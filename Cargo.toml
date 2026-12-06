@@ -19,6 +19,7 @@ taffy = "0.7"
 bytemuck = { version = "1.21", features = ["derive"] }
 pollster = "0.4"
 thiserror = "2.0"
+cosmic-text = "0.12"
 
 [workspace.lints.clippy]
 perf = { level = "warn", priority = -1 }

@@ -10,6 +10,7 @@ taffy.workspace = true
 bytemuck.workspace = true
 pollster.workspace = true
 thiserror.workspace = true
+cosmic-text.workspace = true
 
 [lints]
 workspace = true

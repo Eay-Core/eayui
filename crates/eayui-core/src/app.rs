@@ -2,6 +2,7 @@ use crate::element::{ActionId, NodeId, UiArena};
 use crate::error::{EayError, Result};
 use crate::layout::compute_layout;
 use crate::renderer::{collect_instances, GlobalsUniform, RectInstance};
+use crate::text::{GlyphAtlas, GlyphInstance, TextEngine, ATLAS_INITIAL_SIZE};
 use crate::theme::EayTheme;
 use bytemuck::bytes_of;
 use std::sync::Arc;
@@ -40,7 +41,9 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
         window: None,
         gpu: None,
         arena: UiArena::default(),
+        text_engine: TextEngine::new(),
         instances: Vec::new(),
+        glyph_instances: Vec::new(),
         cursor_pos: (0.0, 0.0),
         scale_factor: 1.0,
         modifiers: ModifiersState::default(),
@@ -60,6 +63,9 @@ struct GpuContext {
     config: wgpu::SurfaceConfiguration,
     scale_factor: f32,
     pipeline: wgpu::RenderPipeline,
+    text_pipeline: wgpu::RenderPipeline,
+    atlas_texture: wgpu::Texture,
+    atlas_bind_group: wgpu::BindGroup,
     globals_buffer: wgpu::Buffer,
     globals_bind_group: wgpu::BindGroup,
 }
@@ -176,6 +182,112 @@ impl GpuContext {
             cache: None,
         });
 
+        let text_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("eayui_text_shader"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("text_shader.wgsl").into()),
+        });
+
+        let atlas_texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("eayui_glyph_atlas"),
+            size: wgpu::Extent3d {
+                width: ATLAS_INITIAL_SIZE,
+                height: ATLAS_INITIAL_SIZE,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::R8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let atlas_view = atlas_texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let atlas_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("eayui_glyph_sampler"),
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+
+        let atlas_bind_group_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("eayui_atlas_bgl"),
+                entries: &[
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 0,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Texture {
+                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            multisampled: false,
+                        },
+                        count: None,
+                    },
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                        count: None,
+                    },
+                ],
+            });
+
+        let atlas_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("eayui_atlas_bg"),
+            layout: &atlas_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&atlas_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&atlas_sampler),
+                },
+            ],
+        });
+
+        let text_pipeline_layout =
+            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("eayui_text_pipeline_layout"),
+                bind_group_layouts: &[&bind_group_layout, &atlas_bind_group_layout],
+                push_constant_ranges: &[],
+            });
+
+        let text_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("eayui_text_pipeline"),
+            layout: Some(&text_pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &text_shader,
+                entry_point: Some("vs_main"),
+                buffers: &[wgpu::VertexBufferLayout {
+                    array_stride: std::mem::size_of::<GlyphInstance>() as wgpu::BufferAddress,
+                    step_mode: wgpu::VertexStepMode::Instance,
+                    attributes: &wgpu::vertex_attr_array![
+                        0 => Float32x4,
+                        1 => Float32x4,
+                        2 => Float32x4,
+                    ],
+                }],
+                compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &text_shader,
+                entry_point: Some("fs_main"),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+                compilation_options: Default::default(),
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview: None,
+            cache: None,
+        });
+
         Ok(Self {
             surface,
             device,
@@ -183,6 +295,9 @@ impl GpuContext {
             config,
             scale_factor,
             pipeline,
+            text_pipeline,
+            atlas_texture,
+            atlas_bind_group,
             globals_buffer,
             globals_bind_group,
         })
@@ -208,7 +323,41 @@ impl GpuContext {
         }
     }
 
-    fn render_frame(&mut self, clear_color: wgpu::Color, instances: &[RectInstance]) {
+    fn upload_atlas_if_dirty(&self, atlas: &mut GlyphAtlas) {
+        if !atlas.dirty {
+            return;
+        }
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.atlas_texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &atlas.data,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(atlas.size),
+                rows_per_image: Some(atlas.size),
+            },
+            wgpu::Extent3d {
+                width: atlas.size,
+                height: atlas.size,
+                depth_or_array_layers: 1,
+            },
+        );
+        atlas.dirty = false;
+    }
+
+    fn render_frame(
+        &mut self,
+        clear_color: wgpu::Color,
+        instances: &[RectInstance],
+        glyph_instances: &[GlyphInstance],
+        atlas: &mut GlyphAtlas,
+    ) {
+        self.upload_atlas_if_dirty(atlas);
+
         if let Ok(frame) = self.surface.get_current_texture() {
             let view = frame
                 .texture
@@ -223,6 +372,19 @@ impl GpuContext {
                         .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                             label: Some("eayui_instance_buf"),
                             contents: bytemuck::cast_slice(instances),
+                            usage: wgpu::BufferUsages::VERTEX,
+                        }),
+                )
+            } else {
+                None
+            };
+
+            let glyph_buffer = if !glyph_instances.is_empty() {
+                Some(
+                    self.device
+                        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                            label: Some("eayui_glyph_buf"),
+                            contents: bytemuck::cast_slice(glyph_instances),
                             usage: wgpu::BufferUsages::VERTEX,
                         }),
                 )
@@ -252,6 +414,14 @@ impl GpuContext {
                     pass.set_vertex_buffer(0, buf.slice(..));
                     pass.draw(0..6, 0..instances.len() as u32);
                 }
+
+                if let Some(ref gbuf) = glyph_buffer {
+                    pass.set_pipeline(&self.text_pipeline);
+                    pass.set_bind_group(0, &self.globals_bind_group, &[]);
+                    pass.set_bind_group(1, &self.atlas_bind_group, &[]);
+                    pass.set_vertex_buffer(0, gbuf.slice(..));
+                    pass.draw(0..6, 0..glyph_instances.len() as u32);
+                }
             }
 
             self.queue.submit(Some(encoder.finish()));
@@ -265,7 +435,9 @@ struct EayWindowRunner<A: EayApp> {
     window: Option<Arc<Window>>,
     gpu: Option<GpuContext>,
     arena: UiArena,
+    text_engine: TextEngine,
     instances: Vec<RectInstance>,
+    glyph_instances: Vec<GlyphInstance>,
     cursor_pos: (f32, f32),
     scale_factor: f32,
     modifiers: ModifiersState,
@@ -408,19 +580,38 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
                     let size = win.inner_size();
                     self.arena.clear();
                     self.instances.clear();
+                    self.glyph_instances.clear();
 
                     let theme = *self.app.theme();
                     let root = self.app.view(&mut self.arena, &theme);
                     let (logical_w, logical_h) =
                         logical_viewport_size(size.width, size.height, self.scale_factor);
-                    if let Err(err) = compute_layout(&mut self.arena, root, logical_w, logical_h) {
+                    if let Err(err) = compute_layout(
+                        &mut self.arena,
+                        root,
+                        logical_w,
+                        logical_h,
+                        &mut self.text_engine,
+                    ) {
                         self.startup_error = Some(err);
                         event_loop.exit();
                         return;
                     }
-                    collect_instances(&self.arena, root, &mut self.instances);
+                    collect_instances(
+                        &self.arena,
+                        root,
+                        self.scale_factor,
+                        &mut self.text_engine,
+                        &mut self.instances,
+                        &mut self.glyph_instances,
+                    );
 
-                    gpu.render_frame(theme.bg_canvas.to_wgpu_color(), &self.instances);
+                    gpu.render_frame(
+                        theme.bg_canvas.to_wgpu_color(),
+                        &self.instances,
+                        &self.glyph_instances,
+                        &mut self.text_engine.atlas,
+                    );
                 }
             }
             _ => {}
