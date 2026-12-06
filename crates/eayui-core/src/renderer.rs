@@ -100,10 +100,29 @@ pub fn collect_instances(
     if arena.nodes.is_empty() {
         return;
     }
-    emit_node(arena, root, scale_factor, text_engine, draw_list);
+    if arena.paint_order.is_empty() {
+        emit_subtree(arena, root, scale_factor, text_engine, draw_list);
+    } else {
+        for &node_id in &arena.paint_order {
+            emit_single_node(arena, node_id, scale_factor, text_engine, draw_list);
+        }
+    }
 }
 
-fn emit_node(
+fn emit_subtree(
+    arena: &UiArena,
+    node_id: NodeId,
+    scale_factor: f32,
+    text_engine: &mut TextEngine,
+    draw_list: &mut FrameDrawList,
+) {
+    emit_single_node(arena, node_id, scale_factor, text_engine, draw_list);
+    for &child in &arena.nodes[node_id].children {
+        emit_subtree(arena, child, scale_factor, text_engine, draw_list);
+    }
+}
+
+fn emit_single_node(
     arena: &UiArena,
     node_id: NodeId,
     scale_factor: f32,
@@ -169,10 +188,6 @@ fn emit_node(
         );
         let end = draw_list.glyphs.len() as u32;
         draw_list.push_glyph_range(node.clip_rect, start, end);
-    }
-
-    for &child in &node.children {
-        emit_node(arena, child, scale_factor, text_engine, draw_list);
     }
 }
 

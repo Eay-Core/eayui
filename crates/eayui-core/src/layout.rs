@@ -2,7 +2,9 @@ use crate::element::{FlexDir, NodeId, NodeKind, Rect, UiArena};
 use crate::error::{EayError, Result};
 use crate::text::TextEngine;
 use taffy::Overflow;
-use taffy::prelude::{AvailableSpace, FlexDirection, Size, Style, TaffyTree, auto, length};
+use taffy::prelude::{
+    AvailableSpace, FlexDirection, Position, Size, Style, TaffyTree, auto, length,
+};
 
 pub fn compute_layout(
     arena: &mut UiArena,
@@ -38,6 +40,17 @@ pub fn compute_layout(
             height: node.style.height.map(length).unwrap_or(auto()),
         };
         let style = Style {
+            position: if node.style.position_absolute {
+                Position::Absolute
+            } else {
+                Position::Relative
+            },
+            inset: taffy::Rect {
+                top: node.style.inset[0].map(length).unwrap_or(auto()),
+                right: node.style.inset[1].map(length).unwrap_or(auto()),
+                bottom: node.style.inset[2].map(length).unwrap_or(auto()),
+                left: node.style.inset[3].map(length).unwrap_or(auto()),
+            },
             flex_direction: match node.style.direction {
                 FlexDir::Row => FlexDirection::Row,
                 FlexDir::Column => FlexDirection::Column,
@@ -112,7 +125,28 @@ pub fn compute_layout(
         },
     )?;
 
-    apply_bounds(arena, &taffy, &taffy_nodes, root, 0.0, 0.0, None)
+    apply_bounds(
+        arena,
+        &taffy,
+        &taffy_nodes,
+        root,
+        ApplyCtx {
+            parent_x: 0.0,
+            parent_y: 0.0,
+            active_clip: None,
+            inherited_z: 0,
+        },
+    )?;
+    rebuild_paint_order(arena, root);
+    Ok(())
+}
+
+#[derive(Clone, Copy)]
+struct ApplyCtx {
+    parent_x: f32,
+    parent_y: f32,
+    active_clip: Option<Rect>,
+    inherited_z: i32,
 }
 
 fn apply_bounds(
@@ -120,13 +154,17 @@ fn apply_bounds(
     taffy: &TaffyTree<Option<NodeId>>,
     taffy_nodes: &[taffy::NodeId],
     node_id: NodeId,
-    parent_x: f32,
-    parent_y: f32,
-    active_clip: Option<Rect>,
+    ctx: ApplyCtx,
 ) -> Result<()> {
     let layout = taffy.layout(taffy_nodes[node_id])?;
-    let abs_x = parent_x + layout.location.x;
-    let abs_y = parent_y + layout.location.y;
+    let abs_x = ctx.parent_x + layout.location.x;
+    let abs_y = ctx.parent_y + layout.location.y;
+
+    let effective_z = if arena.nodes[node_id].style.z_index != 0 {
+        arena.nodes[node_id].style.z_index
+    } else {
+        ctx.inherited_z
+    };
 
     let bounds = Rect {
         x: abs_x,
@@ -135,15 +173,16 @@ fn apply_bounds(
         height: layout.size.height,
     };
     arena.nodes[node_id].computed_bounds = bounds;
-    arena.nodes[node_id].clip_rect = active_clip;
+    arena.nodes[node_id].clip_rect = ctx.active_clip;
+    arena.nodes[node_id].effective_z = effective_z;
 
     let child_clip = if arena.nodes[node_id].style.clip {
-        Some(match active_clip {
+        Some(match ctx.active_clip {
             Some(prev) => prev.intersect(&bounds),
             None => bounds,
         })
     } else {
-        active_clip
+        ctx.active_clip
     };
 
     let children = arena.nodes[node_id].children.clone();
@@ -175,18 +214,31 @@ fn apply_bounds(
     arena.nodes[node_id].max_scroll_y = max_scroll_y;
 
     let child_origin_y = abs_y - scroll_offset_y;
+    let child_ctx = ApplyCtx {
+        parent_x: abs_x,
+        parent_y: child_origin_y,
+        active_clip: child_clip,
+        inherited_z: effective_z,
+    };
     for child_id in children {
-        apply_bounds(
-            arena,
-            taffy,
-            taffy_nodes,
-            child_id,
-            abs_x,
-            child_origin_y,
-            child_clip,
-        )?;
+        apply_bounds(arena, taffy, taffy_nodes, child_id, child_ctx)?;
     }
     Ok(())
+}
+
+fn rebuild_paint_order(arena: &mut UiArena, root: NodeId) {
+    arena.paint_order.clear();
+    let mut tree_order = Vec::with_capacity(arena.nodes.len());
+    collect_preorder(arena, root, &mut tree_order);
+    tree_order.sort_by_key(|&id| arena.nodes[id].effective_z);
+    arena.paint_order = tree_order;
+}
+
+fn collect_preorder(arena: &UiArena, node_id: NodeId, out: &mut Vec<NodeId>) {
+    out.push(node_id);
+    for &child in &arena.nodes[node_id].children {
+        collect_preorder(arena, child, out);
+    }
 }
 
 #[cfg(test)]
@@ -294,5 +346,46 @@ mod tests {
         );
         assert!(txt_bounds.height > single_line_h);
         assert!(container_bounds.height >= txt_bounds.height + 24.0);
+    }
+
+    #[test]
+    fn overlay_z_index_should_paint_last_and_win_hit_test() {
+        let mut arena = UiArena::default();
+        let mut text_engine = TextEngine::new();
+
+        let overlay_btn = div()
+            .absolute()
+            .inset(Some(0.0), None, None, Some(0.0))
+            .w(200.0)
+            .h(200.0)
+            .z_index(10)
+            .on_click(99)
+            .build(&mut arena);
+        let base_btn = div()
+            .w(200.0)
+            .h(200.0)
+            .on_click(1)
+            .build(&mut arena);
+        let root = div()
+            .w(400.0)
+            .h(400.0)
+            .children([overlay_btn, base_btn])
+            .build(&mut arena);
+
+        compute_layout(&mut arena, root, 400.0, 400.0, &mut text_engine)
+            .expect("layout succeeds");
+
+        let overlay_pos = arena
+            .paint_order
+            .iter()
+            .position(|&id| id == overlay_btn)
+            .expect("overlay in paint order");
+        let base_pos = arena
+            .paint_order
+            .iter()
+            .position(|&id| id == base_btn)
+            .expect("base in paint order");
+        assert!(overlay_pos > base_pos);
+        assert_eq!(arena.hit_test(50.0, 50.0), Some(99));
     }
 }
