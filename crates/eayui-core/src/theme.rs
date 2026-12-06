@@ -4,6 +4,16 @@
 //! `colors.accent` or `space.md`, not "cyan" or `12.0`. Swapping the palette
 //! (dark, light, monochrome, or an app's own brand) therefore never requires
 //! touching component code.
+//!
+//! Build a custom theme with [`EayTheme::builder`]; colour math used by the
+//! builder (and by contrast checks) lives in [`contrast`].
+
+mod builder;
+pub mod contrast;
+
+pub use builder::EayThemeBuilder;
+
+use crate::error::{EayError, Result};
 
 /// A linear RGBA colour with components in `0.0..=1.0`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -39,6 +49,57 @@ impl Rgba {
     pub const fn with_alpha(mut self, a: f32) -> Self {
         self.a = a;
         self
+    }
+
+    /// Parses `#RGB`, `#RRGGBB` or `#RRGGBBAA` (the leading `#` is optional).
+    ///
+    /// ```
+    /// use eayui_core::Rgba;
+    /// assert_eq!(Rgba::parse_hex("#fff")?, Rgba::hex(0xFFFFFF));
+    /// assert_eq!(Rgba::parse_hex("#00000080")?.a, 128.0 / 255.0);
+    /// assert!(Rgba::parse_hex("#12345").is_err());
+    /// # Ok::<(), eayui_core::EayError>(())
+    /// ```
+    ///
+    /// # Errors
+    /// [`EayError::InvalidColor`] if the length is not 3, 6 or 8 hex digits or
+    /// any character is not a hex digit.
+    pub fn parse_hex(input: &str) -> Result<Self> {
+        let invalid = |reason: &'static str| EayError::InvalidColor {
+            input: input.to_owned(),
+            reason,
+        };
+        let digits = input.strip_prefix('#').unwrap_or(input).as_bytes();
+        let nibble = |b: u8| -> Result<u8> {
+            char::from(b)
+                .to_digit(16)
+                .and_then(|d| u8::try_from(d).ok())
+                .ok_or_else(|| invalid("contains a character that is not a hex digit"))
+        };
+        let byte = |hi: u8, lo: u8| -> Result<u8> { Ok(nibble(hi)? << 4 | nibble(lo)?) };
+
+        let [r, g, b, a] = match *digits {
+            [r, g, b] => {
+                let (r, g, b) = (nibble(r)?, nibble(g)?, nibble(b)?);
+                [r * 17, g * 17, b * 17, 0xFF]
+            }
+            [r1, r2, g1, g2, b1, b2] => [byte(r1, r2)?, byte(g1, g2)?, byte(b1, b2)?, 0xFF],
+            [r1, r2, g1, g2, b1, b2, a1, a2] => {
+                [byte(r1, r2)?, byte(g1, g2)?, byte(b1, b2)?, byte(a1, a2)?]
+            }
+            _ => return Err(invalid("expected #RGB, #RRGGBB or #RRGGBBAA")),
+        };
+        Ok(Self::rgba8(r, g, b, a))
+    }
+
+    /// Builds a colour from 8-bit channels.
+    pub const fn rgba8(r: u8, g: u8, b: u8, a: u8) -> Self {
+        Self {
+            r: r as f32 / 255.0,
+            g: g as f32 / 255.0,
+            b: b as f32 / 255.0,
+            a: a as f32 / 255.0,
+        }
     }
 
     /// Returns `[r, g, b, a]`, the layout expected by GPU instance buffers.
@@ -94,6 +155,140 @@ pub struct ColorTokens {
     pub warning: Rgba,
     /// Destructive or error status.
     pub danger: Rgba,
+}
+
+/// Names one field of [`ColorTokens`], so roles can be set generically
+/// (builder, theme files) and reported by name in errors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ColorRole {
+    /// [`ColorTokens::canvas`]
+    Canvas,
+    /// [`ColorTokens::surface`]
+    Surface,
+    /// [`ColorTokens::elevated`]
+    Elevated,
+    /// [`ColorTokens::hover`]
+    Hover,
+    /// [`ColorTokens::border`]
+    Border,
+    /// [`ColorTokens::border_strong`]
+    BorderStrong,
+    /// [`ColorTokens::focus_ring`]
+    FocusRing,
+    /// [`ColorTokens::text`]
+    Text,
+    /// [`ColorTokens::text_secondary`]
+    TextSecondary,
+    /// [`ColorTokens::text_muted`]
+    TextMuted,
+    /// [`ColorTokens::accent`]
+    Accent,
+    /// [`ColorTokens::accent_hover`]
+    AccentHover,
+    /// [`ColorTokens::accent_subtle`]
+    AccentSubtle,
+    /// [`ColorTokens::on_accent`]
+    OnAccent,
+    /// [`ColorTokens::success`]
+    Success,
+    /// [`ColorTokens::warning`]
+    Warning,
+    /// [`ColorTokens::danger`]
+    Danger,
+}
+
+impl ColorRole {
+    /// Every role, in declaration order.
+    pub const ALL: [Self; 17] = [
+        Self::Canvas,
+        Self::Surface,
+        Self::Elevated,
+        Self::Hover,
+        Self::Border,
+        Self::BorderStrong,
+        Self::FocusRing,
+        Self::Text,
+        Self::TextSecondary,
+        Self::TextMuted,
+        Self::Accent,
+        Self::AccentHover,
+        Self::AccentSubtle,
+        Self::OnAccent,
+        Self::Success,
+        Self::Warning,
+        Self::Danger,
+    ];
+
+    /// The field name in [`ColorTokens`], e.g. `"border_strong"`.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Canvas => "canvas",
+            Self::Surface => "surface",
+            Self::Elevated => "elevated",
+            Self::Hover => "hover",
+            Self::Border => "border",
+            Self::BorderStrong => "border_strong",
+            Self::FocusRing => "focus_ring",
+            Self::Text => "text",
+            Self::TextSecondary => "text_secondary",
+            Self::TextMuted => "text_muted",
+            Self::Accent => "accent",
+            Self::AccentHover => "accent_hover",
+            Self::AccentSubtle => "accent_subtle",
+            Self::OnAccent => "on_accent",
+            Self::Success => "success",
+            Self::Warning => "warning",
+            Self::Danger => "danger",
+        }
+    }
+}
+
+impl ColorTokens {
+    /// Reads the colour for `role`.
+    pub fn get(&self, role: ColorRole) -> Rgba {
+        match role {
+            ColorRole::Canvas => self.canvas,
+            ColorRole::Surface => self.surface,
+            ColorRole::Elevated => self.elevated,
+            ColorRole::Hover => self.hover,
+            ColorRole::Border => self.border,
+            ColorRole::BorderStrong => self.border_strong,
+            ColorRole::FocusRing => self.focus_ring,
+            ColorRole::Text => self.text,
+            ColorRole::TextSecondary => self.text_secondary,
+            ColorRole::TextMuted => self.text_muted,
+            ColorRole::Accent => self.accent,
+            ColorRole::AccentHover => self.accent_hover,
+            ColorRole::AccentSubtle => self.accent_subtle,
+            ColorRole::OnAccent => self.on_accent,
+            ColorRole::Success => self.success,
+            ColorRole::Warning => self.warning,
+            ColorRole::Danger => self.danger,
+        }
+    }
+
+    /// Mutable access to the colour for `role`.
+    pub fn get_mut(&mut self, role: ColorRole) -> &mut Rgba {
+        match role {
+            ColorRole::Canvas => &mut self.canvas,
+            ColorRole::Surface => &mut self.surface,
+            ColorRole::Elevated => &mut self.elevated,
+            ColorRole::Hover => &mut self.hover,
+            ColorRole::Border => &mut self.border,
+            ColorRole::BorderStrong => &mut self.border_strong,
+            ColorRole::FocusRing => &mut self.focus_ring,
+            ColorRole::Text => &mut self.text,
+            ColorRole::TextSecondary => &mut self.text_secondary,
+            ColorRole::TextMuted => &mut self.text_muted,
+            ColorRole::Accent => &mut self.accent,
+            ColorRole::AccentHover => &mut self.accent_hover,
+            ColorRole::AccentSubtle => &mut self.accent_subtle,
+            ColorRole::OnAccent => &mut self.on_accent,
+            ColorRole::Success => &mut self.success,
+            ColorRole::Warning => &mut self.warning,
+            ColorRole::Danger => &mut self.danger,
+        }
+    }
 }
 
 /// Spacing scale on a 4px grid. Use for padding, gaps and offsets.
@@ -211,6 +406,19 @@ impl Default for EayTheme {
             radius: RADIUS_DEFAULT,
             type_scale: TYPE_DEFAULT,
         }
+    }
+}
+
+impl EayTheme {
+    /// Starts a [`EayThemeBuilder`] from the default preset.
+    pub fn builder() -> EayThemeBuilder {
+        EayThemeBuilder::from_base(Self::default())
+    }
+
+    /// Starts a [`EayThemeBuilder`] from this theme, so any preset (or an
+    /// already customised theme) can be the base.
+    pub fn to_builder(self) -> EayThemeBuilder {
+        EayThemeBuilder::from_base(self)
     }
 }
 
@@ -381,5 +589,66 @@ mod tests {
     fn legacy_accent_cyan_should_alias_accent() {
         let t = EayTheme::default();
         assert_eq!(t.accent_cyan(), t.colors.accent);
+    }
+
+    #[test]
+    fn parse_hex_should_expand_short_form() {
+        assert_eq!(Rgba::parse_hex("#f80").unwrap(), Rgba::hex(0xFF8800));
+    }
+
+    #[test]
+    fn parse_hex_should_read_six_digits() {
+        assert_eq!(Rgba::parse_hex("#06B6D4").unwrap(), Rgba::hex(0x06B6D4));
+    }
+
+    #[test]
+    fn parse_hex_should_read_alpha_from_eight_digits() {
+        assert_eq!(Rgba::parse_hex("#FFFFFF00").unwrap().a, 0.0);
+    }
+
+    #[test]
+    fn parse_hex_should_accept_missing_hash() {
+        assert_eq!(Rgba::parse_hex("0a0a0b").unwrap(), Rgba::hex(0x0A0A0B));
+    }
+
+    #[test]
+    fn parse_hex_should_reject_bad_length() {
+        assert!(matches!(
+            Rgba::parse_hex("#12345"),
+            Err(EayError::InvalidColor { .. })
+        ));
+    }
+
+    #[test]
+    fn parse_hex_should_reject_non_hex_digit() {
+        assert!(matches!(
+            Rgba::parse_hex("#12345G"),
+            Err(EayError::InvalidColor { .. })
+        ));
+    }
+
+    #[test]
+    fn parse_hex_should_reject_multibyte_input_without_panicking() {
+        assert!(Rgba::parse_hex("#ééé").is_err());
+    }
+
+    #[test]
+    fn parse_hex_should_reject_empty_input() {
+        assert!(Rgba::parse_hex("#").is_err());
+    }
+
+    #[test]
+    fn color_role_get_mut_should_write_the_named_field() {
+        let mut c = EayTheme::default().colors;
+        *c.get_mut(ColorRole::BorderStrong) = Rgba::hex(0x123456);
+        assert_eq!(c.border_strong, Rgba::hex(0x123456));
+    }
+
+    #[test]
+    fn color_role_names_should_be_unique() {
+        let mut names: Vec<_> = ColorRole::ALL.iter().map(|r| r.name()).collect();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), ColorRole::ALL.len());
     }
 }

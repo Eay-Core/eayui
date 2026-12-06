@@ -11,4 +11,6 @@ pub use element::{
     ActionId, BoxStyle, DivBuilder, FlexDir, NodeId, Rect, ScrollId, UiArena, UiNode, div, text,
 };
 pub use error::{EayError, Result};
-pub use theme::{ColorTokens, EayTheme, RadiusScale, Rgba, SpaceScale, TypeScale};
+pub use theme::{
+    ColorRole, ColorTokens, EayTheme, EayThemeBuilder, RadiusScale, Rgba, SpaceScale, TypeScale,
+};

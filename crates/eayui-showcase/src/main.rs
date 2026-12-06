@@ -3,7 +3,7 @@ use eayui_components::{
     switch_toggle, tabs, text_input,
 };
 use eayui_core::app::{EayApp, run_app};
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
+use eayui_core::{ActionId, ColorRole, EayError, EayTheme, NodeId, UiArena, div, text};
 use winit::keyboard::{ModifiersState, NamedKey};
 
 const ACT_INC_PROGRESS: ActionId = 1;
@@ -11,6 +11,7 @@ const ACT_RESET_PROGRESS: ActionId = 2;
 const ACT_TOGGLE_SAFE_MODE: ActionId = 3;
 const ACT_TOGGLE_AUTO_HASH: ActionId = 4;
 const ACT_FOCUS_INPUT: ActionId = 5;
+const ACT_CYCLE_THEME: ActionId = 6;
 const ACT_TAB_0: ActionId = 10;
 const ACT_TAB_1: ActionId = 11;
 const ACT_TAB_2: ActionId = 12;
@@ -20,8 +21,40 @@ const PROGRESS_W: f32 = 320.0;
 /// Visible height of the scroll demo before content clips.
 const SCROLL_BOX_H: f32 = 120.0;
 
-struct ShowcaseApp {
+/// A named theme the showcase can switch to.
+struct NamedTheme {
+    name: &'static str,
     theme: EayTheme,
+}
+
+/// Themes the showcase cycles through. Built with [`EayTheme::builder`] to
+/// exercise the public API; the proper Dark/Light presets arrive in EAYU-14.
+fn showcase_themes() -> Result<[NamedTheme; 3], EayError> {
+    let base = EayTheme::default();
+    Ok([
+        NamedTheme {
+            name: "Default",
+            theme: base,
+        },
+        NamedTheme {
+            // Accent = the text colour: on_accent, hover and subtle all derived.
+            name: "Mono",
+            theme: base.to_builder().accent(base.colors.text).build()?,
+        },
+        NamedTheme {
+            name: "Cobalt",
+            theme: base
+                .to_builder()
+                .accent_hex("#3E63DD")
+                .color_hex(ColorRole::FocusRing, "#3E63DD")
+                .build()?,
+        },
+    ])
+}
+
+struct ShowcaseApp {
+    themes: [NamedTheme; 3],
+    theme_index: usize,
     active_tab: usize,
     scan_progress: f32,
     safe_mode: bool,
@@ -31,10 +64,11 @@ struct ShowcaseApp {
     event_count: u32,
 }
 
-impl Default for ShowcaseApp {
-    fn default() -> Self {
-        Self {
-            theme: EayTheme::default(),
+impl ShowcaseApp {
+    fn new() -> Result<Self, EayError> {
+        Ok(Self {
+            themes: showcase_themes()?,
+            theme_index: 0,
             active_tab: 0,
             scan_progress: 0.68,
             safe_mode: true,
@@ -42,7 +76,16 @@ impl Default for ShowcaseApp {
             input_focused: false,
             query_text: String::new(),
             event_count: 0,
-        }
+        })
+    }
+
+    fn current_theme(&self) -> &NamedTheme {
+        // Modulo keeps the index in bounds by construction.
+        &self.themes[self.theme_index % self.themes.len()]
+    }
+
+    fn cycle_theme(&mut self) {
+        self.theme_index = (self.theme_index + 1) % self.themes.len();
     }
 }
 
@@ -52,7 +95,7 @@ impl EayApp for ShowcaseApp {
     }
 
     fn theme(&self) -> &EayTheme {
-        &self.theme
+        &self.current_theme().theme
     }
 
     fn on_action(&mut self, action_id: ActionId) {
@@ -73,6 +116,7 @@ impl EayApp for ShowcaseApp {
             ACT_FOCUS_INPUT => {
                 self.input_focused = !self.input_focused;
             }
+            ACT_CYCLE_THEME => self.cycle_theme(),
             ACT_TAB_0 => self.active_tab = 0,
             ACT_TAB_1 => self.active_tab = 1,
             ACT_TAB_2 => self.active_tab = 2,
@@ -91,6 +135,8 @@ impl EayApp for ShowcaseApp {
             self.query_text.pop();
         } else if key == NamedKey::Escape {
             self.input_focused = false;
+        } else if key == NamedKey::F2 {
+            self.cycle_theme();
         }
     }
 
@@ -107,10 +153,18 @@ impl EayApp for ShowcaseApp {
             "WGPU SDF • TAFFY • ZERO WEBVIEW",
             BadgeTone::Accent,
         );
+        let theme_label = format!("Theme: {} (F2)", self.current_theme().name);
+        let theme_switch = button(
+            arena,
+            theme,
+            &theme_label,
+            ButtonVariant::Secondary,
+            ACT_CYCLE_THEME,
+        );
         let header = div()
             .row()
             .gap(theme.space.md)
-            .children([title, ver_badge])
+            .children([title, ver_badge, theme_switch])
             .build(arena);
 
         let nav_tabs = tabs(
@@ -276,6 +330,6 @@ impl EayApp for ShowcaseApp {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    run_app(ShowcaseApp::default())?;
+    run_app(ShowcaseApp::new()?)?;
     Ok(())
 }
