@@ -204,6 +204,7 @@ impl<'a> Modal<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
+            .shadow_lg()
             .z_index(s.z_index + 1)
             .children(dialog_children)
             .build(arena);
@@ -552,6 +553,7 @@ impl<'a> Tooltip<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
+            .shadow_md()
             .z_index(s.z_index)
             .child(hint_text)
             .build(arena);

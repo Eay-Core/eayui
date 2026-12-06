@@ -1,6 +1,28 @@
 use crate::theme::Rgba;
 use std::collections::HashMap;
 
+/// Advances a critically/under-damped spring `(value, velocity)` toward `target` over `dt` seconds.
+#[must_use]
+pub fn step_spring(
+    value: f32,
+    velocity: f32,
+    target: f32,
+    stiffness: f32,
+    damping: f32,
+    dt: f32,
+) -> (f32, f32) {
+    let dt = dt.clamp(0.001, 0.05);
+    let force = (target - value) * stiffness;
+    let accel = force - velocity * damping;
+    let next_vel = velocity + accel * dt;
+    let next_val = value + next_vel * dt;
+    if (target - next_val).abs() < 0.002 && next_vel.abs() < 0.005 {
+        (target, 0.0)
+    } else {
+        (next_val, next_vel)
+    }
+}
+
 /// Index of a node inside [`UiArena::nodes`].
 pub type NodeId = usize;
 /// Application-defined action identifier dispatched on pointer click.
@@ -80,6 +102,12 @@ pub struct BoxStyle {
     pub border_width: f32,
     /// Corner radius in logical pixels.
     pub radius: f32,
+    /// Optional soft drop-shadow blur radius in logical pixels.
+    pub shadow_blur: f32,
+    /// Vertical offset of the soft drop-shadow in logical pixels.
+    pub shadow_offset_y: f32,
+    /// Optional soft drop-shadow colour.
+    pub shadow_color: Option<Rgba>,
     /// Whether descendants are scissored to this container's bounds.
     pub clip: bool,
     /// Optional vertical scroll identifier for retaining scroll position.
@@ -112,6 +140,9 @@ impl Default for BoxStyle {
             border_color: None,
             border_width: 0.0,
             radius: 0.0,
+            shadow_blur: 0.0,
+            shadow_offset_y: 0.0,
+            shadow_color: None,
             clip: false,
             scroll_id: None,
             z_index: 0,
@@ -336,13 +367,15 @@ impl UiArena {
         entry.0
     }
 
-    /// Advances smooth hover, scalar, and inertial scroll transitions by `delta` (`0.0..=1.0`).
+    /// Advances smooth hover, spring scalar, and inertial scroll transitions over `dt` seconds.
     ///
     /// Returns `true` while any transition is still animating so the
     /// window loop can schedule another frame.
-    pub fn step_animations(&mut self, delta: f32) -> bool {
-        let step = delta.clamp(0.02, 1.0);
-        self.elapsed_secs += 0.016;
+    pub fn step_animations(&mut self, dt_secs: f32) -> bool {
+        let dt = dt_secs.clamp(0.001, 0.05);
+        let hover_step = (dt * 9.5).clamp(0.04, 1.0);
+        let smooth_alpha = 1.0 - (-18.0 * dt).exp();
+        self.elapsed_secs += dt;
         if let Some(hovered) = self.hovered_action {
             self.hover_progress.entry(hovered).or_insert(0.0);
         }
@@ -354,10 +387,10 @@ impl UiArena {
                 0.0
             };
             let diff = target - *progress;
-            if diff.abs() <= step {
+            if diff.abs() <= hover_step {
                 *progress = target;
             } else {
-                *progress += diff.signum() * step;
+                *progress += diff.signum() * hover_step;
                 animating = true;
             }
             *progress > 0.0 || self.hovered_action == Some(action)
@@ -367,7 +400,7 @@ impl UiArena {
             if diff.abs() <= 0.004 {
                 *current = *target;
             } else {
-                *current += diff * (step * 1.6).min(0.45);
+                *current += diff * smooth_alpha;
                 animating = true;
             }
         }
@@ -377,7 +410,7 @@ impl UiArena {
             if diff.abs() <= 0.35 {
                 *current = target;
             } else {
-                *current += diff * 0.28;
+                *current += diff * smooth_alpha;
                 animating = true;
             }
         }
@@ -613,6 +646,24 @@ impl DivBuilder {
     pub fn rounded(mut self, radius: f32) -> Self {
         self.style.radius = radius;
         self
+    }
+
+    /// Adds a soft SDF drop-shadow behind this container.
+    pub fn shadow(mut self, blur: f32, offset_y: f32, color: Rgba) -> Self {
+        self.style.shadow_blur = blur.max(0.0);
+        self.style.shadow_offset_y = offset_y;
+        self.style.shadow_color = Some(color);
+        self
+    }
+
+    /// Adds a medium elevation shadow suited for popovers, menus, and tooltips.
+    pub fn shadow_md(self) -> Self {
+        self.shadow(16.0, 6.0, Rgba::rgba8(0, 0, 0, 115))
+    }
+
+    /// Adds a deep elevation shadow suited for modals, dialogs, and command palettes.
+    pub fn shadow_lg(self) -> Self {
+        self.shadow(28.0, 12.0, Rgba::rgba8(0, 0, 0, 155))
     }
 
     /// Clips descendant rendering and hit-testing to this container's bounds.

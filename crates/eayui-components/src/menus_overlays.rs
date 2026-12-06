@@ -110,6 +110,7 @@ fn build_menu_panel(
         .bg(c.elevated)
         .border(BORDER_W, c.border_strong)
         .rounded(theme.radius.md)
+        .shadow_md()
         .z_index(z_index)
         .children(rows)
         .build(arena)
@@ -249,6 +250,7 @@ impl<'a> AlertDialog<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(theme.radius.lg)
+            .shadow_lg()
             .z_index(MODAL_Z_INDEX + 1)
             .children([
                 text_semibold(arena, self.title, c.text, theme.type_scale.heading),
@@ -548,6 +550,7 @@ impl Popover {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
+            .shadow_md()
             .z_index(POPOVER_Z_INDEX + 1)
             .child(self.content)
             .build(arena);

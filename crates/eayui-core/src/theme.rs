@@ -104,6 +104,18 @@ impl Rgba {
         }
     }
 
+    /// Linearly interpolates between `self` and `other` by `t` (`0.0..=1.0`).
+    #[must_use]
+    pub fn lerp(self, other: Self, t: f32) -> Self {
+        let f = t.clamp(0.0, 1.0);
+        Self {
+            r: self.r + (other.r - self.r) * f,
+            g: self.g + (other.g - self.g) * f,
+            b: self.b + (other.b - self.b) * f,
+            a: self.a + (other.a - self.a) * f,
+        }
+    }
+
     /// Returns `[r, g, b, a]`, the layout expected by GPU instance buffers.
     pub fn to_array(self) -> [f32; 4] {
         [self.r, self.g, self.b, self.a]
@@ -450,6 +462,37 @@ impl EayTheme {
             space: SPACE_DEFAULT,
             radius: RADIUS_DEFAULT,
             type_scale: TYPE_DEFAULT,
+        }
+    }
+
+    /// Smoothly interpolates all colour tokens between `self` and `target` by `t` (`0.0..=1.0`).
+    #[must_use]
+    pub fn lerp(&self, target: &Self, t: f32) -> Self {
+        let a = &self.colors;
+        let b = &target.colors;
+        Self {
+            colors: ColorTokens {
+                canvas: a.canvas.lerp(b.canvas, t),
+                surface: a.surface.lerp(b.surface, t),
+                elevated: a.elevated.lerp(b.elevated, t),
+                hover: a.hover.lerp(b.hover, t),
+                border: a.border.lerp(b.border, t),
+                border_strong: a.border_strong.lerp(b.border_strong, t),
+                focus_ring: a.focus_ring.lerp(b.focus_ring, t),
+                text: a.text.lerp(b.text, t),
+                text_secondary: a.text_secondary.lerp(b.text_secondary, t),
+                text_muted: a.text_muted.lerp(b.text_muted, t),
+                accent: a.accent.lerp(b.accent, t),
+                accent_hover: a.accent_hover.lerp(b.accent_hover, t),
+                accent_subtle: a.accent_subtle.lerp(b.accent_subtle, t),
+                on_accent: a.on_accent.lerp(b.on_accent, t),
+                success: a.success.lerp(b.success, t),
+                warning: a.warning.lerp(b.warning, t),
+                danger: a.danger.lerp(b.danger, t),
+            },
+            space: target.space,
+            radius: target.radius,
+            type_scale: target.type_scale,
         }
     }
 

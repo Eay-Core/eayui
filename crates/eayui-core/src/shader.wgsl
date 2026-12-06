@@ -11,7 +11,7 @@ struct RectInput {
     @location(0) rect: vec4<f32>,         // x, y, w, h
     @location(1) fill_color: vec4<f32>,   // r, g, b, a
     @location(2) border_color: vec4<f32>, // r, g, b, a
-    @location(3) params: vec4<f32>,       // radius, border_width, 0, 0
+    @location(3) params: vec4<f32>,       // radius, border_width, shadow_blur, 0
 };
 
 struct VertexOutput {
@@ -22,6 +22,7 @@ struct VertexOutput {
     @location(3) border_color: vec4<f32>,
     @location(4) radius: f32,
     @location(5) border_width: f32,
+    @location(6) shadow_blur: f32,
 };
 
 @vertex
@@ -52,6 +53,7 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: RectInput) -> VertexOutput {
     out.border_color = inst.border_color;
     out.radius = inst.params.x * scale;
     out.border_width = inst.params.y * scale;
+    out.shadow_blur = inst.params.z * scale;
     return out;
 }
 
@@ -62,6 +64,19 @@ fn sd_rounded_box(p: vec2<f32>, b: vec2<f32>, r: f32) -> f32 {
 
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
+    if (in.shadow_blur > 0.0) {
+        let inner_half = max(in.half_size - vec2<f32>(in.shadow_blur, in.shadow_blur), vec2<f32>(1.0, 1.0));
+        let r = min(in.radius, min(inner_half.x, inner_half.y));
+        let dist = sd_rounded_box(in.local_pos, inner_half, r);
+        let t = clamp(dist / max(in.shadow_blur, 1.0), -1.0, 1.0);
+        let soft = exp(-max(t, 0.0) * 3.0) * (1.0 - smoothstep(0.0, 1.0, t));
+        let alpha = in.fill_color.a * soft;
+        if (alpha <= 0.002) {
+            discard;
+        }
+        return vec4<f32>(in.fill_color.rgb, alpha);
+    }
+
     let r = min(in.radius, min(in.half_size.x, in.half_size.y));
     let dist = sd_rounded_box(in.local_pos, in.half_size, r);
 

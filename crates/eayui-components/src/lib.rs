@@ -13,6 +13,7 @@ pub mod data_display;
 pub mod display;
 pub mod form_controls;
 pub mod forms_extended;
+pub mod icons;
 pub mod layout_nav;
 pub mod menus_overlays;
 pub mod navigation;
@@ -62,6 +63,7 @@ pub use forms_extended::{
     resolve_calendar_style, resolve_combobox_style, resolve_form_field_style,
     resolve_input_otp_style, resolve_label_style,
 };
+pub use icons::{Icon, IconKind};
 pub use layout_nav::{
     AspectRatio, Collapsible, Pagination, Resizable, ResizableDirection, ScrollArea, Sidebar,
     SidebarGroup, SidebarItem, compute_aspect_height, compute_split_sizes, pagination_window,

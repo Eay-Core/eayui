@@ -214,6 +214,7 @@ impl<'a> CommandPalette<'a> {
             .bg(c.elevated)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.lg)
+            .shadow_lg()
             .z_index(PALETTE_Z_INDEX + 1)
             .children([search_input, results_list, hint_bar])
             .build(arena);

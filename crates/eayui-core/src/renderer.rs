@@ -173,6 +173,26 @@ fn emit_single_node(
         (base, _) => base,
     };
 
+    if let Some(shadow_color) = node.style.shadow_color
+        && node.style.shadow_blur > 0.0
+    {
+        let blur = node.style.shadow_blur;
+        draw_list.push_rect(
+            node.clip_rect,
+            RectInstance {
+                rect: [
+                    node.computed_bounds.x - blur,
+                    node.computed_bounds.y - blur + node.style.shadow_offset_y,
+                    node.computed_bounds.width + blur * 2.0,
+                    node.computed_bounds.height + blur * 2.0,
+                ],
+                fill_color: shadow_color.to_array(),
+                border_color: [0.0; 4],
+                params: [node.style.radius, 0.0, blur, 0.0],
+            },
+        );
+    }
+
     if effective_bg.is_some()
         || (node.style.border_color.is_some() && node.style.border_width > 0.0)
     {

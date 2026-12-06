@@ -68,6 +68,8 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             cursor_pos: (0.0, 0.0),
             scale_factor: 1.0,
             modifiers: ModifiersState::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            last_frame: std::time::Instant::now(),
             startup_error: None,
         };
         event_loop.run_app(&mut runner)?;
@@ -93,6 +95,8 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             cursor_pos: (0.0, 0.0),
             scale_factor: 1.0,
             modifiers: ModifiersState::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            last_frame: std::time::Instant::now(),
             startup_error: None,
         };
         event_loop.spawn_app(runner);
@@ -534,6 +538,8 @@ struct EayWindowRunner<A: EayApp> {
     cursor_pos: (f32, f32),
     scale_factor: f32,
     modifiers: ModifiersState,
+    #[cfg(not(target_arch = "wasm32"))]
+    last_frame: std::time::Instant,
     startup_error: Option<EayError>,
 }
 
@@ -792,7 +798,16 @@ impl<A: EayApp> EayWindowRunner<A> {
             WindowEvent::RedrawRequested => {
                 if let (Some(win), Some(gpu)) = (&self.window, &mut self.gpu) {
                     let size = win.inner_size();
-                    let animating = self.arena.step_animations(0.18);
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let dt = {
+                        let now = std::time::Instant::now();
+                        let elapsed = now.duration_since(self.last_frame).as_secs_f32();
+                        self.last_frame = now;
+                        elapsed.clamp(0.001, 0.05)
+                    };
+                    #[cfg(target_arch = "wasm32")]
+                    let dt = 1.0_f32 / 60.0;
+                    let animating = self.arena.step_animations(dt);
                     self.arena.clear();
                     self.draw_list.clear();
 

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
 
-use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
+use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W, Icon, IconKind};
 
 /// Default z-index for [`Select`] dropdown menus and dismissal scrims.
 pub const SELECT_Z_INDEX: i32 = 150;
@@ -400,6 +400,7 @@ impl<'a> Select<'a> {
                 .bg(s.menu_bg)
                 .border(BORDER_W, theme.colors.border_strong)
                 .rounded(s.radius)
+                .shadow_md()
                 .z_index(SELECT_Z_INDEX + 1)
                 .children(menu_rows)
                 .build(arena);
@@ -712,12 +713,14 @@ impl<'a> Accordion<'a> {
         for item in self.items {
             let title_node = text_medium(arena, item.title, s.header_fg, theme.type_scale.body);
             let spacer = div().grow(1.0).build(arena);
-            let chev = text(
-                arena,
-                accordion_chevron(item.expanded),
-                s.chevron_fg,
-                theme.type_scale.small,
-            );
+            let chev = Icon::new(if item.expanded {
+                IconKind::ChevronDown
+            } else {
+                IconKind::ChevronRight
+            })
+            .size(12.0)
+            .color(s.chevron_fg)
+            .build(arena, theme);
 
             let header = div()
                 .row()

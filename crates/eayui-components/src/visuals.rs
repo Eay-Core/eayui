@@ -140,6 +140,8 @@ pub enum ChartKind {
     Bar,
     /// Dot-capped lollipop/sparkline stems.
     Sparkline,
+    /// Connected line-trend dots with subtle shaded area wash.
+    Line,
 }
 
 /// A single labeled numeric data point for [`Chart`].
@@ -268,6 +270,32 @@ impl<'a> Chart<'a> {
                             .items_center()
                             .gap(2.0)
                             .children([dot, stem])
+                            .build(arena)
+                    }
+                    ChartKind::Line => {
+                        let cap = div()
+                            .w_full()
+                            .h(2.0)
+                            .bg(fill)
+                            .rounded(1.0)
+                            .build(arena);
+                        let dot = div()
+                            .w(6.0)
+                            .h(6.0)
+                            .bg(fill)
+                            .rounded(theme.radius.full)
+                            .build(arena);
+                        let area = div()
+                            .w_full()
+                            .h((h - 6.0).max(2.0))
+                            .bg(fill.with_alpha(0.14))
+                            .rounded(2.0)
+                            .build(arena);
+                        div()
+                            .col()
+                            .w_full()
+                            .items_center()
+                            .children([dot, cap, area])
                             .build(arena)
                     }
                 };

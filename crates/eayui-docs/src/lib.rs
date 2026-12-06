@@ -149,7 +149,9 @@ pub struct DocsApp {
     detail_tab: DetailTab,
     code_copied: bool,
     preset: ThemePreset,
+    prev_theme: EayTheme,
     theme: EayTheme,
+    theme_transition: f32,
     palette_open: bool,
     palette_query: String,
     palette_selected: usize,
@@ -168,12 +170,15 @@ impl DocsApp {
     #[must_use]
     pub fn new(initial_route: Route) -> Self {
         let preset = ThemePreset::Dark;
+        let built = preset.build_theme();
         Self {
             route: initial_route,
             detail_tab: DetailTab::Preview,
             code_copied: false,
             preset,
-            theme: preset.build_theme(),
+            prev_theme: built,
+            theme: built,
+            theme_transition: 1.0,
             palette_open: false,
             palette_query: String::new(),
             palette_selected: 0,
@@ -262,10 +267,17 @@ impl EayApp for DocsApp {
             }
             ACT_COPY_CODE => {
                 self.code_copied = true;
+                if let Route::ComponentDetail(id) = self.route {
+                    let doc = find_by_id(id);
+                    let snippet = format!("{}\n\n{}", doc.import_path, doc.code_example);
+                    copy_to_clipboard(&snippet);
+                }
             }
             ACT_CYCLE_THEME => {
+                self.prev_theme = self.theme;
                 self.preset = self.preset.next();
                 self.theme = self.preset.build_theme();
+                self.theme_transition = 0.0;
             }
             ACT_OPEN_PALETTE | ACT_PREVIEW_OPEN_PALETTE => {
                 self.palette_open = true;
@@ -566,6 +578,7 @@ impl EayApp for DocsApp {
     }
 
     fn view(&self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
+        let _blend = arena.animate_value(0x7468_656D_6500_0001, self.theme_transition);
         let navbar = self.render_navbar(arena);
 
         let body = if self.route == Route::Home {
@@ -694,6 +707,23 @@ impl EayApp for DocsApp {
             .children(root_children)
             .build(arena)
     }
+}
+
+/// Copies `text` to the OS clipboard on macOS (`pbcopy`).
+fn copy_to_clipboard(text: &str) {
+    #[cfg(target_os = "macos")]
+    {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        if let Ok(mut child) = Command::new("pbcopy").stdin(Stdio::piped()).spawn() {
+            if let Some(mut stdin) = child.stdin.take() {
+                let _ = stdin.write_all(text.as_bytes());
+            }
+            let _ = child.wait();
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = text;
 }
 
 /// Runs `eayui-docs` on native desktop or browser WASM canvas.

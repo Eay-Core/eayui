@@ -1,0 +1,344 @@
+//! Multi-line [`TextArea`] input container.
+
+use std::borrow::Cow;
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
+
+const TEXTAREA_CARET_W: f32 = 2.0;
+const TEXTAREA_LINE_HEIGHT_FACTOR: f32 = 1.45;
+
+// ---------------------------------------------------------------------------
+// TextArea
+// ---------------------------------------------------------------------------
+
+/// Computes the minimum logical height of a [`TextArea`] from `min_rows`,
+/// `font_size`, and vertical padding.
+#[must_use]
+pub fn compute_text_area_height(min_rows: usize, font_size: f32, pad_y: f32) -> f32 {
+    let rows = min_rows.max(1) as f32;
+    let line_h = (font_size * TEXTAREA_LINE_HEIGHT_FACTOR).max(font_size);
+    rows * line_h + pad_y * 2.0
+}
+
+/// Per-instance style overrides for [`TextArea`].
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct TextAreaStyle {
+    /// Override background fill colour.
+    pub bg: Option<Rgba>,
+    /// Override hover background colour.
+    pub hover_bg: Option<Rgba>,
+    /// Override text colour.
+    pub fg: Option<Rgba>,
+    /// Override border / focus ring colour.
+    pub border: Option<Rgba>,
+    /// Override border / focus ring thickness in logical pixels.
+    pub border_width: Option<f32>,
+    /// Override corner radius in logical pixels.
+    pub radius: Option<f32>,
+    /// Override horizontal inner padding in logical pixels.
+    pub pad_x: Option<f32>,
+    /// Override vertical inner padding in logical pixels.
+    pub pad_y: Option<f32>,
+    /// Override text font size in logical pixels.
+    pub font_size: Option<f32>,
+    /// Override explicit container height in logical pixels.
+    pub height: Option<f32>,
+}
+
+/// Fully resolved visual properties for [`TextArea`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ResolvedTextAreaStyle {
+    /// Background fill colour.
+    pub bg: Rgba,
+    /// Hover background colour, if interactive.
+    pub hover_bg: Option<Rgba>,
+    /// Text foreground colour.
+    pub fg: Rgba,
+    /// Border or focus ring colour.
+    pub border: Rgba,
+    /// Border or focus ring thickness in logical pixels.
+    pub border_width: f32,
+    /// Corner radius in logical pixels.
+    pub radius: f32,
+    /// Horizontal inner padding in logical pixels.
+    pub pad_x: f32,
+    /// Vertical inner padding in logical pixels.
+    pub pad_y: f32,
+    /// Text font size in logical pixels.
+    pub font_size: f32,
+    /// Container height in logical pixels.
+    pub height: f32,
+}
+
+/// Pure style-resolution function for [`TextArea`].
+#[must_use]
+pub fn resolve_text_area_style(
+    theme: &EayTheme,
+    size: ControlSize,
+    state: ControlState,
+    invalid: bool,
+    is_empty: bool,
+    min_rows: usize,
+    overrides: TextAreaStyle,
+) -> ResolvedTextAreaStyle {
+    let c = &theme.colors;
+    let (default_px, default_py, default_font) = match size {
+        ControlSize::Sm => (theme.space.sm, theme.space.xs, theme.type_scale.small),
+        ControlSize::Md => (theme.space.md, theme.space.sm, theme.type_scale.body),
+        ControlSize::Lg => (theme.space.lg, theme.space.md, theme.type_scale.label),
+    };
+
+    let bg = if state.disabled {
+        c.surface
+    } else {
+        c.elevated
+    };
+    let hover_bg = if state.disabled { None } else { Some(c.hover) };
+    let fg = if state.disabled || is_empty {
+        c.text_muted
+    } else {
+        c.text
+    };
+
+    let (border, border_width) = if invalid {
+        (
+            c.danger,
+            if state.focused {
+                FOCUS_RING_W
+            } else {
+                BORDER_W
+            },
+        )
+    } else if state.focused && !state.disabled {
+        (c.focus_ring, FOCUS_RING_W)
+    } else {
+        (c.border, BORDER_W)
+    };
+
+    let pad_y = overrides.pad_y.unwrap_or(default_py);
+    let font_size = overrides.font_size.unwrap_or(default_font);
+    let default_height = compute_text_area_height(min_rows, font_size, pad_y);
+
+    ResolvedTextAreaStyle {
+        bg: overrides.bg.unwrap_or(bg),
+        hover_bg: overrides.hover_bg.or(hover_bg),
+        fg: overrides.fg.unwrap_or(fg),
+        border: overrides.border.unwrap_or(border),
+        border_width: overrides.border_width.unwrap_or(border_width),
+        radius: overrides.radius.unwrap_or(theme.radius.md),
+        pad_x: overrides.pad_x.unwrap_or(default_px),
+        pad_y,
+        font_size,
+        height: overrides.height.unwrap_or(default_height),
+    }
+}
+
+/// Multi-line text input container with configurable `min_rows`, caret, focus ring, and invalid state.
+#[derive(Debug, Clone)]
+pub struct TextArea<'a> {
+    value: Cow<'a, str>,
+    placeholder: Cow<'a, str>,
+    label: Option<Cow<'a, str>>,
+    hint: Option<Cow<'a, str>>,
+    min_rows: usize,
+    width: Option<f32>,
+    size: ControlSize,
+    state: ControlState,
+    invalid: bool,
+    on_click: Option<ActionId>,
+    style: TextAreaStyle,
+}
+
+impl<'a> TextArea<'a> {
+    /// Creates a new [`TextArea`] displaying `value` (or `placeholder` when empty).
+    #[must_use]
+    pub fn new(value: impl Into<Cow<'a, str>>) -> Self {
+        Self {
+            value: value.into(),
+            placeholder: Cow::Borrowed(""),
+            label: None,
+            hint: None,
+            min_rows: 3,
+            width: None,
+            size: ControlSize::Md,
+            state: ControlState::default(),
+            invalid: false,
+            on_click: None,
+            style: TextAreaStyle::default(),
+        }
+    }
+
+    /// Sets the placeholder text shown when `value` is empty.
+    #[must_use]
+    pub fn placeholder(mut self, placeholder: impl Into<Cow<'a, str>>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+
+    /// Sets an optional label rendered above the text area.
+    #[must_use]
+    pub fn label(mut self, label: impl Into<Cow<'a, str>>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    /// Sets an optional helper or validation message rendered below the text area.
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<Cow<'a, str>>) -> Self {
+        self.hint = Some(hint.into());
+        self
+    }
+
+    /// Sets the minimum visible row count (default `3`).
+    #[must_use]
+    pub fn min_rows(mut self, rows: usize) -> Self {
+        self.min_rows = rows.max(1);
+        self
+    }
+
+    /// Sets an explicit width in logical pixels (defaults to `flex_grow = 1.0`).
+    #[must_use]
+    pub fn width(mut self, width: f32) -> Self {
+        self.width = Some(width);
+        self
+    }
+
+    /// Sets the control size tier (`Sm`, `Md`, `Lg`).
+    #[must_use]
+    pub fn size(mut self, size: ControlSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// Sets the interactive [`ControlState`] (`focused`, `disabled`).
+    #[must_use]
+    pub fn state(mut self, state: ControlState) -> Self {
+        self.state = state;
+        self
+    }
+
+    /// Marks the text area as keyboard-focused (2px `focus_ring` + caret).
+    #[must_use]
+    pub fn focused(mut self, focused: bool) -> Self {
+        self.state.focused = focused;
+        self
+    }
+
+    /// Marks the text area as disabled (muted and non-interactive).
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.state.disabled = disabled;
+        self
+    }
+
+    /// Marks the text area as invalid (`danger` border and hint colour).
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+
+    /// Attaches a click action ID to focus the text area.
+    #[must_use]
+    pub fn on_click(mut self, action: ActionId) -> Self {
+        self.on_click = Some(action);
+        self
+    }
+
+    /// Applies per-instance style overrides.
+    #[must_use]
+    pub fn style(mut self, style: TextAreaStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Emits the text area node tree into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let is_empty = self.value.is_empty();
+        let s = resolve_text_area_style(
+            theme,
+            self.size,
+            self.state,
+            self.invalid,
+            is_empty,
+            self.min_rows,
+            self.style,
+        );
+
+        let display_str = if is_empty {
+            self.placeholder.into_owned()
+        } else {
+            self.value.into_owned()
+        };
+
+        let txt_node = text(arena, display_str, s.fg, s.font_size);
+
+        let content_node = if self.state.focused && !self.state.disabled {
+            let caret = div()
+                .w(TEXTAREA_CARET_W)
+                .h(s.font_size + 2.0)
+                .bg(theme.colors.focus_ring)
+                .rounded(1.0)
+                .build(arena);
+            if is_empty {
+                div().row().gap(2.0).children([caret, txt_node]).build(arena)
+            } else {
+                div().row().gap(2.0).children([txt_node, caret]).build(arena)
+            }
+        } else {
+            txt_node
+        };
+
+        let mut box_builder = div()
+            .col()
+            .h(s.height)
+            .px(s.pad_x)
+            .py(s.pad_y)
+            .bg(s.bg)
+            .border(s.border_width, s.border)
+            .rounded(s.radius)
+            .clip()
+            .child(content_node);
+
+        if let Some(w) = self.width {
+            box_builder = box_builder.w(w);
+        } else {
+            box_builder = box_builder.grow(1.0);
+        }
+        if let Some(hbg) = s.hover_bg {
+            box_builder = box_builder.hover_bg(hbg);
+        }
+        if !self.state.disabled
+            && let Some(action) = self.on_click
+        {
+            box_builder = box_builder.on_click(action);
+        }
+
+        let field = box_builder.build(arena);
+
+        if self.label.is_none() && self.hint.is_none() {
+            return field;
+        }
+
+        let mut wrapper = div().col().gap(theme.space.xs);
+        if let Some(lbl) = self.label {
+            wrapper = wrapper.child(text(
+                arena,
+                lbl,
+                theme.colors.text_secondary,
+                theme.type_scale.small,
+            ));
+        }
+        wrapper = wrapper.child(field);
+        if let Some(h) = self.hint {
+            let hint_color = if self.invalid {
+                theme.colors.danger
+            } else {
+                theme.colors.text_muted
+            };
+            wrapper = wrapper.child(text(arena, h, hint_color, theme.type_scale.caption));
+        }
+        wrapper.build(arena)
+    }
+}
+

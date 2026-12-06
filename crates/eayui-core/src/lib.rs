@@ -20,8 +20,8 @@ pub mod theme;
 pub use app::{EayApp, UiContext, run_app};
 pub use element::{
     ActionId, Align, BoxStyle, DivBuilder, FlexDir, FontFamily, FontWeight, Justify, NodeId, Rect,
-    ScrollId, UiArena, UiNode, div, text, text_bold, text_medium, text_mono, text_semibold,
-    text_weighted, text_with_family,
+    ScrollId, UiArena, UiNode, div, step_spring, text, text_bold, text_medium, text_mono,
+    text_semibold, text_weighted, text_with_family,
 };
 pub use error::{EayError, Result};
 pub use theme::{
