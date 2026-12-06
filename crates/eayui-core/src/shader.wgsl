@@ -1,6 +1,7 @@
 struct Globals {
     viewport_size: vec2<f32>,
-    _pad: vec2<f32>,
+    scale_factor: f32,
+    _pad: f32,
 };
 
 @group(0) @binding(0)
@@ -35,7 +36,9 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: RectInput) -> VertexOutput {
     );
 
     let uv = quad[vid];
-    let pixel_pos = inst.rect.xy + uv * inst.rect.zw;
+    let scale = globals.scale_factor;
+    let phys_rect = inst.rect * scale;
+    let pixel_pos = phys_rect.xy + uv * phys_rect.zw;
     let ndc = vec2<f32>(
         (pixel_pos.x / globals.viewport_size.x) * 2.0 - 1.0,
         1.0 - (pixel_pos.y / globals.viewport_size.y) * 2.0
@@ -43,12 +46,12 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: RectInput) -> VertexOutput {
 
     var out: VertexOutput;
     out.clip_pos = vec4<f32>(ndc, 0.0, 1.0);
-    out.local_pos = (uv - 0.5) * inst.rect.zw;
-    out.half_size = inst.rect.zw * 0.5;
+    out.local_pos = (uv - 0.5) * phys_rect.zw;
+    out.half_size = phys_rect.zw * 0.5;
     out.fill_color = inst.fill_color;
     out.border_color = inst.border_color;
-    out.radius = inst.params.x;
-    out.border_width = inst.params.y;
+    out.radius = inst.params.x * scale;
+    out.border_width = inst.params.y * scale;
     return out;
 }
 

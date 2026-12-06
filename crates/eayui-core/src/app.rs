@@ -42,6 +42,7 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
         arena: UiArena::default(),
         instances: Vec::new(),
         cursor_pos: (0.0, 0.0),
+        scale_factor: 1.0,
         modifiers: ModifiersState::default(),
         startup_error: None,
     };
@@ -57,6 +58,7 @@ struct GpuContext {
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
+    scale_factor: f32,
     pipeline: wgpu::RenderPipeline,
     globals_buffer: wgpu::Buffer,
     globals_bind_group: wgpu::BindGroup,
@@ -65,6 +67,7 @@ struct GpuContext {
 impl GpuContext {
     fn new(window: Arc<Window>) -> Result<Self> {
         let size = window.inner_size();
+        let scale_factor = (window.scale_factor() as f32).max(0.1);
         let instance = wgpu::Instance::default();
         let surface = instance.create_surface(window)?;
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
@@ -102,10 +105,7 @@ impl GpuContext {
             source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
         });
 
-        let globals = GlobalsUniform {
-            viewport_size: [config.width as f32, config.height as f32],
-            _pad: [0.0, 0.0],
-        };
+        let globals = GlobalsUniform::new(config.width, config.height, scale_factor);
         let globals_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("eayui_globals_buf"),
             contents: bytes_of(&globals),
@@ -181,10 +181,22 @@ impl GpuContext {
             device,
             queue,
             config,
+            scale_factor,
             pipeline,
             globals_buffer,
             globals_bind_group,
         })
+    }
+
+    fn write_globals(&self) {
+        let globals = GlobalsUniform::new(self.config.width, self.config.height, self.scale_factor);
+        self.queue
+            .write_buffer(&self.globals_buffer, 0, bytes_of(&globals));
+    }
+
+    fn set_scale_factor(&mut self, scale_factor: f32) {
+        self.scale_factor = scale_factor.max(0.1);
+        self.write_globals();
     }
 
     fn resize(&mut self, width: u32, height: u32) {
@@ -192,12 +204,7 @@ impl GpuContext {
             self.config.width = width;
             self.config.height = height;
             self.surface.configure(&self.device, &self.config);
-            let globals = GlobalsUniform {
-                viewport_size: [width as f32, height as f32],
-                _pad: [0.0, 0.0],
-            };
-            self.queue
-                .write_buffer(&self.globals_buffer, 0, bytes_of(&globals));
+            self.write_globals();
         }
     }
 
@@ -260,8 +267,23 @@ struct EayWindowRunner<A: EayApp> {
     arena: UiArena,
     instances: Vec<RectInstance>,
     cursor_pos: (f32, f32),
+    scale_factor: f32,
     modifiers: ModifiersState,
     startup_error: Option<EayError>,
+}
+
+/// Converts a physical cursor position to logical UI coordinates.
+#[inline]
+pub(crate) fn physical_to_logical(x: f64, y: f64, scale_factor: f32) -> (f32, f32) {
+    let scale = scale_factor.max(0.1);
+    (x as f32 / scale, y as f32 / scale)
+}
+
+/// Converts physical framebuffer dimensions to logical viewport dimensions.
+#[inline]
+pub(crate) fn logical_viewport_size(width: u32, height: u32, scale_factor: f32) -> (f32, f32) {
+    let scale = scale_factor.max(0.1);
+    (width as f32 / scale, height as f32 / scale)
 }
 
 impl<A: EayApp> EayWindowRunner<A> {
@@ -288,6 +310,7 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
                     let window = Arc::new(win);
                     match GpuContext::new(window.clone()) {
                         Ok(gpu) => {
+                            self.scale_factor = gpu.scale_factor;
                             self.window = Some(window);
                             self.gpu = Some(gpu);
                         }
@@ -311,6 +334,16 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
             WindowEvent::ModifiersChanged(new_mods) => {
                 self.modifiers = new_mods.state();
             }
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                let scale = (scale_factor as f32).max(0.1);
+                self.scale_factor = scale;
+                if let Some(gpu) = &mut self.gpu {
+                    gpu.set_scale_factor(scale);
+                }
+                if let Some(win) = &self.window {
+                    win.request_redraw();
+                }
+            }
             WindowEvent::Resized(size) => {
                 if let Some(gpu) = &mut self.gpu {
                     gpu.resize(size.width, size.height);
@@ -320,7 +353,7 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
-                self.cursor_pos = (position.x as f32, position.y as f32);
+                self.cursor_pos = physical_to_logical(position.x, position.y, self.scale_factor);
                 let hit = self.hit_test(self.cursor_pos.0, self.cursor_pos.1);
                 if hit != self.arena.hovered_action {
                     self.arena.hovered_action = hit;
@@ -378,12 +411,9 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
 
                     let theme = *self.app.theme();
                     let root = self.app.view(&mut self.arena, &theme);
-                    if let Err(err) = compute_layout(
-                        &mut self.arena,
-                        root,
-                        size.width as f32,
-                        size.height as f32,
-                    ) {
+                    let (logical_w, logical_h) =
+                        logical_viewport_size(size.width, size.height, self.scale_factor);
+                    if let Err(err) = compute_layout(&mut self.arena, root, logical_w, logical_h) {
                         self.startup_error = Some(err);
                         event_loop.exit();
                         return;
@@ -395,5 +425,35 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
             }
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::element::Rect;
+
+    #[test]
+    fn physical_to_logical_should_divide_by_scale_factor() {
+        let (lx, ly) = physical_to_logical(400.0, 200.0, 2.0);
+        assert_eq!((lx, ly), (200.0, 100.0));
+    }
+
+    #[test]
+    fn logical_viewport_size_should_scale_physical_dimensions() {
+        let (w, h) = logical_viewport_size(2240, 1480, 2.0);
+        assert_eq!((w, h), (1120.0, 740.0));
+    }
+
+    #[test]
+    fn logical_hit_test_should_align_with_scaled_physical_cursor() {
+        let button_bounds = Rect {
+            x: 100.0,
+            y: 50.0,
+            width: 120.0,
+            height: 36.0,
+        };
+        let (lx, ly) = physical_to_logical(250.0, 130.0, 2.0);
+        assert!(button_bounds.contains(lx, ly));
     }
 }
