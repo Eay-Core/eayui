@@ -180,8 +180,16 @@ impl Default for TextEngine {
 impl TextEngine {
     /// Initializes a new [`TextEngine`] with system fonts and an empty atlas.
     pub fn new() -> Self {
+        #[cfg(not(target_arch = "wasm32"))]
+        let font_system = FontSystem::new();
+        #[cfg(target_arch = "wasm32")]
+        let font_system = {
+            let mut db = cosmic_text::fontdb::Database::new();
+            db.load_font_data(include_bytes!("../assets/Inter-Regular.ttf").to_vec());
+            FontSystem::new_with_locale_and_db("en-US".to_string(), db)
+        };
         Self {
-            font_system: FontSystem::new(),
+            font_system,
             swash_cache: SwashCache::new(),
             atlas: GlyphAtlas::default(),
             scratch_alpha: Vec::new(),

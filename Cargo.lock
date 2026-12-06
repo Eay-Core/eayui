@@ -409,7 +409,21 @@ dependencies = [
  "taffy",
  "thiserror 2.0.21",
  "toml",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
  "wgpu",
+ "winit",
+]
+
+[[package]]
+name = "eayui-docs"
+version = "0.1.0"
+dependencies = [
+ "eayui-components",
+ "eayui-core",
+ "wasm-bindgen",
+ "web-sys",
  "winit",
 ]
 
