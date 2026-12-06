@@ -188,6 +188,7 @@ impl<'a> Switch<'a> {
 
         let mut root = div()
             .row()
+            .items_center()
             .gap(theme.space.sm)
             .py(theme.space.xs)
             .child(track)
@@ -351,6 +352,7 @@ impl<'a> Tabs<'a> {
 
         div()
             .row()
+            .items_center()
             .gap(theme.space.xs)
             .p(theme.space.xs)
             .bg(s.strip_bg)

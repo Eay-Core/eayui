@@ -779,6 +779,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             WindowEvent::RedrawRequested => {
                 if let (Some(win), Some(gpu)) = (&self.window, &mut self.gpu) {
                     let size = win.inner_size();
+                    let animating = self.arena.step_animations(0.18);
                     self.arena.clear();
                     self.draw_list.clear();
 
@@ -810,6 +811,9 @@ impl<A: EayApp> EayWindowRunner<A> {
                         &self.draw_list,
                         &mut self.text_engine.atlas,
                     );
+                    if animating {
+                        win.request_redraw();
+                    }
                 }
             }
             _ => {}

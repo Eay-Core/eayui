@@ -1,9 +1,10 @@
-use crate::element::{FlexDir, NodeId, NodeKind, Rect, UiArena};
+use crate::element::{Align, FlexDir, Justify, NodeId, NodeKind, Rect, UiArena};
 use crate::error::{EayError, Result};
 use crate::text::TextEngine;
 use taffy::Overflow;
 use taffy::prelude::{
-    AvailableSpace, FlexDirection, Position, Size, Style, TaffyTree, auto, length,
+    AlignItems, AvailableSpace, FlexDirection, JustifyContent, Position, Size, Style, TaffyTree,
+    auto, length, percent,
 };
 
 /// Computes Flexbox layout for `root` inside `(viewport_width, viewport_height)`
@@ -41,10 +42,43 @@ pub fn compute_layout(
     let mut taffy_nodes = Vec::with_capacity(arena.nodes.len());
 
     for (idx, node) in arena.nodes.iter().enumerate() {
-        let size = Size {
-            width: node.style.width.map(length).unwrap_or(auto()),
-            height: node.style.height.map(length).unwrap_or(auto()),
+        let size = if idx == root {
+            Size {
+                width: node.style.width.map(length).unwrap_or_else(|| length(viewport_width)),
+                height: node.style.height.map(length).unwrap_or_else(|| length(viewport_height)),
+            }
+        } else {
+            Size {
+                width: if let Some(w) = node.style.width {
+                    length(w)
+                } else if node.style.width_full {
+                    percent(1.0_f32)
+                } else {
+                    auto()
+                },
+                height: node.style.height.map(length).unwrap_or(auto()),
+            }
         };
+        let max_size = Size {
+            width: node.style.max_width.map(length).unwrap_or(auto()),
+            height: auto(),
+        };
+        let min_size = Size {
+            width: auto(),
+            height: node.style.min_height.map(length).unwrap_or(auto()),
+        };
+        let align_items = node.style.align_items.map(|a| match a {
+            Align::Start => AlignItems::FlexStart,
+            Align::Center => AlignItems::Center,
+            Align::End => AlignItems::FlexEnd,
+            Align::Stretch => AlignItems::Stretch,
+        });
+        let justify_content = node.style.justify_content.map(|j| match j {
+            Justify::Start => JustifyContent::FlexStart,
+            Justify::Center => JustifyContent::Center,
+            Justify::End => JustifyContent::FlexEnd,
+            Justify::SpaceBetween => JustifyContent::SpaceBetween,
+        });
         let style = Style {
             position: if node.style.position_absolute {
                 Position::Absolute
@@ -61,6 +95,8 @@ pub fn compute_layout(
                 FlexDir::Row => FlexDirection::Row,
                 FlexDir::Column => FlexDirection::Column,
             },
+            align_items,
+            justify_content,
             gap: Size {
                 width: length(node.style.gap),
                 height: length(node.style.gap),
@@ -72,6 +108,8 @@ pub fn compute_layout(
                 bottom: length(node.style.padding_y),
             },
             size,
+            min_size,
+            max_size,
             flex_grow: node.style.flex_grow,
             flex_shrink: if is_scroll_child[idx] { 0.0 } else { 1.0 },
             overflow: if node.style.scroll_id.is_some() {
@@ -112,7 +150,10 @@ pub fn compute_layout(
                 return Size::ZERO;
             };
             let NodeKind::Text {
-                content, font_size, ..
+                content,
+                font_size,
+                weight,
+                ..
             } = &nodes_ref[*node_idx].kind
             else {
                 return Size::ZERO;
@@ -123,7 +164,8 @@ pub fn compute_layout(
                 AvailableSpace::MinContent => Some(1.0),
                 AvailableSpace::MaxContent => None,
             });
-            let (tw, th) = text_engine.measure_text(content, *font_size, width_constraint);
+            let (tw, th) =
+                text_engine.measure_text_weighted(content, *font_size, *weight, width_constraint);
             Size {
                 width: known_dimensions.width.unwrap_or(tw),
                 height: known_dimensions.height.unwrap_or(th),

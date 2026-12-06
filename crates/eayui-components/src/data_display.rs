@@ -197,15 +197,12 @@ impl<'a> Avatar<'a> {
         let initials = avatar_initials(self.name.as_ref());
         let txt = text(arena, initials, s.fg, s.font_size);
 
-        let pad_x = ((s.size - s.font_size * 1.2) * 0.5).max(theme.space.xs);
-        let pad_y = ((s.size - s.font_size) * 0.5).max(theme.space.xs);
-
         let mut badge = div()
             .row()
+            .items_center()
+            .justify_center()
             .w(s.size)
             .h(s.size)
-            .px(pad_x)
-            .py(pad_y)
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)

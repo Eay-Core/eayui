@@ -1,6 +1,6 @@
 //! Customizable button component and shared control sizing/state types.
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
 use std::borrow::Cow;
 
 use crate::BORDER_W;
@@ -276,9 +276,11 @@ impl<'a> Button<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let resolved = resolve_button_style(theme, self.variant, self.size, self.state, self.style);
 
-        let label_node = text(arena, self.label.as_ref(), resolved.fg, resolved.font_size);
+        let label_node = text_medium(arena, self.label.as_ref(), resolved.fg, resolved.font_size);
         let mut builder = div()
             .row()
+            .items_center()
+            .justify_center()
             .px(resolved.pad_x)
             .py(resolved.pad_y)
             .rounded(resolved.radius)

@@ -1,8 +1,25 @@
+use crate::element::FontWeight;
 use bytemuck::{Pod, Zeroable};
 use cosmic_text::{
-    Attrs, Buffer, CacheKey, Family, FontSystem, Metrics, Shaping, SwashCache, SwashContent, Wrap,
+    Attrs, Buffer, CacheKey, Family, FontSystem, Metrics, Shaping, SwashCache, SwashContent,
+    Weight, Wrap,
 };
 use std::collections::HashMap;
+
+fn to_cosmic_weight(weight: FontWeight) -> Weight {
+    match weight {
+        FontWeight::Regular => Weight::NORMAL,
+        FontWeight::Medium => Weight::MEDIUM,
+        FontWeight::SemiBold => Weight::SEMIBOLD,
+        FontWeight::Bold => Weight::BOLD,
+    }
+}
+
+fn text_attrs(weight: FontWeight) -> Attrs<'static> {
+    Attrs::new()
+        .family(Family::Name("Inter"))
+        .weight(to_cosmic_weight(weight))
+}
 
 /// Initial width and height of the GPU glyph atlas texture in pixels.
 pub const ATLAS_INITIAL_SIZE: u32 = 1024;
@@ -178,16 +195,17 @@ impl Default for TextEngine {
 }
 
 impl TextEngine {
-    /// Initializes a new [`TextEngine`] with system fonts and an empty atlas.
+    /// Initializes a new [`TextEngine`] with bundled Inter font weights and an empty atlas.
     pub fn new() -> Self {
+        let mut db = cosmic_text::fontdb::Database::new();
+        db.load_font_data(include_bytes!("../assets/Inter-Regular.ttf").to_vec());
+        db.load_font_data(include_bytes!("../assets/Inter-Medium.ttf").to_vec());
+        db.load_font_data(include_bytes!("../assets/Inter-SemiBold.ttf").to_vec());
+        db.load_font_data(include_bytes!("../assets/Inter-Bold.ttf").to_vec());
         #[cfg(not(target_arch = "wasm32"))]
-        let font_system = FontSystem::new();
-        #[cfg(target_arch = "wasm32")]
-        let font_system = {
-            let mut db = cosmic_text::fontdb::Database::new();
-            db.load_font_data(include_bytes!("../assets/Inter-Regular.ttf").to_vec());
-            FontSystem::new_with_locale_and_db("en-US".to_string(), db)
-        };
+        db.load_system_fonts();
+        db.set_sans_serif_family("Inter");
+        let font_system = FontSystem::new_with_locale_and_db("en-US".to_string(), db);
         Self {
             font_system,
             swash_cache: SwashCache::new(),
@@ -207,6 +225,18 @@ impl TextEngine {
         &mut self,
         content: &str,
         font_size: f32,
+        max_width: Option<f32>,
+    ) -> (f32, f32) {
+        self.measure_text_weighted(content, font_size, FontWeight::Regular, max_width)
+    }
+
+    /// Measures logical width and height for `content` at `font_size` and `weight`,
+    /// wrapping at `max_width` when `Some(width)` is provided.
+    pub fn measure_text_weighted(
+        &mut self,
+        content: &str,
+        font_size: f32,
+        weight: FontWeight,
         max_width: Option<f32>,
     ) -> (f32, f32) {
         let size = font_size.max(1.0);
@@ -229,7 +259,7 @@ impl TextEngine {
         buffer.set_text(
             &mut self.font_system,
             content,
-            Attrs::new().family(Family::SansSerif),
+            text_attrs(weight),
             Shaping::Advanced,
         );
         buffer.shape_until_scroll(&mut self.font_system, false);
@@ -274,6 +304,34 @@ impl TextEngine {
         color: [f32; 4],
         out: &mut Vec<GlyphInstance>,
     ) {
+        self.shape_text_weighted_into(
+            content,
+            x,
+            y,
+            max_width,
+            font_size,
+            FontWeight::Regular,
+            scale_factor,
+            color,
+            out,
+        );
+    }
+
+    /// Shapes `content` at logical coordinates `(x, y)` with explicit `weight`, optional
+    /// `max_width` wrapping, and `scale_factor`, appending rasterized `GlyphInstance`s into `out`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn shape_text_weighted_into(
+        &mut self,
+        content: &str,
+        x: f32,
+        y: f32,
+        max_width: Option<f32>,
+        font_size: f32,
+        weight: FontWeight,
+        scale_factor: f32,
+        color: [f32; 4],
+        out: &mut Vec<GlyphInstance>,
+    ) {
         if content.is_empty() {
             return;
         }
@@ -300,7 +358,7 @@ impl TextEngine {
         buffer.set_text(
             &mut self.font_system,
             content,
-            Attrs::new().family(Family::SansSerif),
+            text_attrs(weight),
             Shaping::Advanced,
         );
         buffer.shape_until_scroll(&mut self.font_system, false);

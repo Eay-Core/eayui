@@ -549,10 +549,10 @@ impl<'a> Stepper<'a> {
         );
         let mut dec_btn = div()
             .row()
+            .items_center()
+            .justify_center()
             .w(s.button_size)
             .h(s.button_size)
-            .px(theme.space.sm)
-            .py(theme.space.xs)
             .bg(if can_dec {
                 s.button_bg
             } else {
@@ -586,10 +586,10 @@ impl<'a> Stepper<'a> {
         );
         let mut inc_btn = div()
             .row()
+            .items_center()
+            .justify_center()
             .w(s.button_size)
             .h(s.button_size)
-            .px(theme.space.sm)
-            .py(theme.space.xs)
             .bg(if can_inc {
                 s.button_bg
             } else {
@@ -609,6 +609,7 @@ impl<'a> Stepper<'a> {
 
         let control = div()
             .row()
+            .items_center()
             .gap(theme.space.xs)
             .p(theme.space.xs)
             .bg(s.bg)
@@ -621,6 +622,7 @@ impl<'a> Stepper<'a> {
             let lbl_node = text(arena, lbl, s.fg, s.font_size);
             return div()
                 .row()
+                .items_center()
                 .gap(theme.space.md)
                 .children([lbl_node, control])
                 .build(arena);

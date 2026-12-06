@@ -17,6 +17,32 @@ pub enum FlexDir {
     Column,
 }
 
+/// Cross-axis alignment (`align-items`) for children inside a container.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Align {
+    /// Align children to the start of the cross axis.
+    Start,
+    /// Center children along the cross axis.
+    Center,
+    /// Align children to the end of the cross axis.
+    End,
+    /// Stretch children to fill the cross axis.
+    Stretch,
+}
+
+/// Main-axis distribution (`justify-content`) for children inside a container.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Justify {
+    /// Pack children toward the start of the main axis.
+    Start,
+    /// Center children along the main axis.
+    Center,
+    /// Pack children toward the end of the main axis.
+    End,
+    /// Distribute remaining space evenly between children.
+    SpaceBetween,
+}
+
 /// Visual and Flexbox layout properties for a [`UiNode`].
 #[derive(Debug, Clone)]
 pub struct BoxStyle {
@@ -32,6 +58,16 @@ pub struct BoxStyle {
     pub width: Option<f32>,
     /// Optional fixed height in logical pixels.
     pub height: Option<f32>,
+    /// Optional maximum width in logical pixels.
+    pub max_width: Option<f32>,
+    /// Optional minimum height in logical pixels.
+    pub min_height: Option<f32>,
+    /// When `true`, stretches width to `100%` of parent (`percent(1.0)`).
+    pub width_full: bool,
+    /// Optional cross-axis alignment (`align-items`).
+    pub align_items: Option<Align>,
+    /// Optional main-axis distribution (`justify-content`).
+    pub justify_content: Option<Justify>,
     /// Flex-grow factor when inside a parent container.
     pub flex_grow: f32,
     /// Optional background fill colour.
@@ -65,6 +101,11 @@ impl Default for BoxStyle {
             padding_y: 0.0,
             width: None,
             height: None,
+            max_width: None,
+            min_height: None,
+            width_full: false,
+            align_items: None,
+            justify_content: None,
             flex_grow: 0.0,
             bg: None,
             hover_bg: None,
@@ -80,6 +121,20 @@ impl Default for BoxStyle {
     }
 }
 
+/// Font weight tier for shaped text nodes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FontWeight {
+    /// Regular weight (400).
+    #[default]
+    Regular,
+    /// Medium weight (500).
+    Medium,
+    /// Semi-bold weight (600).
+    SemiBold,
+    /// Bold weight (700).
+    Bold,
+}
+
 /// Discriminates container nodes from text leaf nodes.
 #[derive(Debug, Clone)]
 pub enum NodeKind {
@@ -93,6 +148,8 @@ pub enum NodeKind {
         color: Rgba,
         /// Font size in logical pixels.
         font_size: f32,
+        /// Font weight tier (`Regular`, `Medium`, `SemiBold`, `Bold`).
+        weight: FontWeight,
     },
 }
 
@@ -188,6 +245,8 @@ pub struct UiArena {
     pub paint_order: Vec<NodeId>,
     /// Currently hovered [`ActionId`], if any.
     pub hovered_action: Option<ActionId>,
+    /// Smooth hover animation progress (`0.0..=1.0`) per [`ActionId`].
+    pub hover_progress: HashMap<ActionId, f32>,
     /// Persistent vertical scroll offsets keyed by [`ScrollId`].
     pub scroll_offsets: HashMap<ScrollId, f32>,
 }
@@ -209,6 +268,45 @@ impl UiArena {
     /// Returns `true` if `action_id` is currently hovered by the pointer.
     pub fn is_hovered(&self, action_id: ActionId) -> bool {
         self.hovered_action == Some(action_id)
+    }
+
+    /// Returns the smoothed hover factor (`0.0..=1.0`) for `action_id`.
+    pub fn hover_factor(&self, action_id: ActionId) -> f32 {
+        if let Some(&t) = self.hover_progress.get(&action_id) {
+            t.clamp(0.0, 1.0)
+        } else if self.hovered_action == Some(action_id) {
+            1.0
+        } else {
+            0.0
+        }
+    }
+
+    /// Advances smooth hover transitions by `delta` (`0.0..=1.0`).
+    ///
+    /// Returns `true` while any hover transition is still animating so the
+    /// window loop can schedule another frame.
+    pub fn step_animations(&mut self, delta: f32) -> bool {
+        let step = delta.clamp(0.02, 1.0);
+        if let Some(hovered) = self.hovered_action {
+            self.hover_progress.entry(hovered).or_insert(0.0);
+        }
+        let mut animating = false;
+        self.hover_progress.retain(|&action, progress| {
+            let target = if self.hovered_action == Some(action) {
+                1.0
+            } else {
+                0.0
+            };
+            let diff = target - *progress;
+            if diff.abs() <= step {
+                *progress = target;
+            } else {
+                *progress += diff.signum() * step;
+                animating = true;
+            }
+            *progress > 0.0 || self.hovered_action == Some(action)
+        });
+        animating
     }
 
     /// Returns the stored vertical scroll offset for `scroll_id` (default `0.0`).
@@ -337,6 +435,72 @@ impl DivBuilder {
         self
     }
 
+    /// Sets a maximum width in logical pixels.
+    pub fn max_w(mut self, max_width: f32) -> Self {
+        self.style.max_width = Some(max_width);
+        self
+    }
+
+    /// Sets a minimum height in logical pixels.
+    pub fn min_h(mut self, min_height: f32) -> Self {
+        self.style.min_height = Some(min_height);
+        self
+    }
+
+    /// Stretches width to `100%` of the parent container.
+    pub fn w_full(mut self) -> Self {
+        self.style.width_full = true;
+        self
+    }
+
+    /// Centers children along the cross axis (`align-items: center`).
+    pub fn items_center(mut self) -> Self {
+        self.style.align_items = Some(Align::Center);
+        self
+    }
+
+    /// Aligns children to the start of the cross axis (`align-items: flex-start`).
+    pub fn items_start(mut self) -> Self {
+        self.style.align_items = Some(Align::Start);
+        self
+    }
+
+    /// Aligns children to the end of the cross axis (`align-items: flex-end`).
+    pub fn items_end(mut self) -> Self {
+        self.style.align_items = Some(Align::End);
+        self
+    }
+
+    /// Stretches children along the cross axis (`align-items: stretch`).
+    pub fn items_stretch(mut self) -> Self {
+        self.style.align_items = Some(Align::Stretch);
+        self
+    }
+
+    /// Centers children along the main axis (`justify-content: center`).
+    pub fn justify_center(mut self) -> Self {
+        self.style.justify_content = Some(Justify::Center);
+        self
+    }
+
+    /// Packs children at the start of the main axis (`justify-content: flex-start`).
+    pub fn justify_start(mut self) -> Self {
+        self.style.justify_content = Some(Justify::Start);
+        self
+    }
+
+    /// Packs children at the end of the main axis (`justify-content: flex-end`).
+    pub fn justify_end(mut self) -> Self {
+        self.style.justify_content = Some(Justify::End);
+        self
+    }
+
+    /// Distributes space evenly between children (`justify-content: space-between`).
+    pub fn justify_between(mut self) -> Self {
+        self.style.justify_content = Some(Justify::SpaceBetween);
+        self
+    }
+
     /// Sets the Flexbox `flex-grow` factor.
     pub fn grow(mut self, factor: f32) -> Self {
         self.style.flex_grow = factor;
@@ -444,13 +608,25 @@ impl DivBuilder {
     }
 }
 
-/// Allocates a shaped text leaf node inside `arena`.
+/// Allocates a shaped text leaf node inside `arena` using [`FontWeight::Regular`].
 pub fn text(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: f32) -> NodeId {
+    text_weighted(arena, content, color, size, FontWeight::Regular)
+}
+
+/// Allocates a shaped text leaf node with an explicit [`FontWeight`].
+pub fn text_weighted(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+    weight: FontWeight,
+) -> NodeId {
     arena.alloc(UiNode {
         kind: NodeKind::Text {
             content: content.into(),
             color,
             font_size: size,
+            weight,
         },
         style: BoxStyle::default(),
         children: Vec::new(),
@@ -461,6 +637,31 @@ pub fn text(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: 
         scroll_offset_y: 0.0,
         max_scroll_y: 0.0,
     })
+}
+
+/// Allocates a medium-weight (500) shaped text leaf node inside `arena`.
+pub fn text_medium(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+) -> NodeId {
+    text_weighted(arena, content, color, size, FontWeight::Medium)
+}
+
+/// Allocates a semi-bold (600) shaped text leaf node inside `arena`.
+pub fn text_semibold(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+) -> NodeId {
+    text_weighted(arena, content, color, size, FontWeight::SemiBold)
+}
+
+/// Allocates a bold (700) shaped text leaf node inside `arena`.
+pub fn text_bold(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: f32) -> NodeId {
+    text_weighted(arena, content, color, size, FontWeight::Bold)
 }
 
 #[cfg(test)]

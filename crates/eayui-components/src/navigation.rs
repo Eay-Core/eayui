@@ -303,6 +303,7 @@ impl<'a> Select<'a> {
 
         let mut trigger = div()
             .row()
+            .items_center()
             .w(self.width)
             .gap(theme.space.sm)
             .px(s.pad_x)
@@ -571,7 +572,7 @@ impl<'a> Breadcrumb<'a> {
             }
         }
 
-        div().row().gap(s.gap).children(nodes).build(arena)
+        div().row().items_center().gap(s.gap).children(nodes).build(arena)
     }
 }
 
@@ -720,6 +721,7 @@ impl<'a> Accordion<'a> {
 
             let header = div()
                 .row()
+                .items_center()
                 .px(s.padding)
                 .py(theme.space.sm)
                 .hover_bg(s.header_hover_bg)

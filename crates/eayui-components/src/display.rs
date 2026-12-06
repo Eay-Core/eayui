@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_semibold};
 
 use crate::{
     BORDER_W, BadgeTone, PROGRESS_HEIGHT, PROGRESS_MIN_FILL, TINT_BADGE, TINT_BANNER,
@@ -116,6 +116,8 @@ impl<'a> Badge<'a> {
         let txt = text(arena, self.label, s.fg, s.font_size);
         div()
             .row()
+            .items_center()
+            .justify_center()
             .px(s.pad_x)
             .py(s.pad_y)
             .bg(s.bg)
@@ -229,7 +231,7 @@ impl<'a> Card<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_card_style(theme, self.style);
         let c = &theme.colors;
-        let mut header_children = vec![text(arena, self.title, c.text, theme.type_scale.label)];
+        let mut header_children = vec![text_semibold(arena, self.title, c.text, theme.type_scale.label)];
         if let Some(sub) = self.subtitle {
             header_children.push(text(arena, sub, c.text_muted, theme.type_scale.small));
         }
@@ -342,7 +344,7 @@ impl<'a> StatTile<'a> {
         let s = resolve_stat_tile_style(theme, self.style);
         let c = &theme.colors;
         let lbl = text(arena, self.label, c.text_muted, theme.type_scale.caption);
-        let val = text(arena, self.value, c.text, theme.type_scale.title);
+        let val = text_bold(arena, self.value, c.text, theme.type_scale.title);
 
         let mut row_items = vec![val];
         if let Some((tag_text, tone)) = self.tag {
@@ -351,6 +353,7 @@ impl<'a> StatTile<'a> {
 
         let value_row = div()
             .row()
+            .items_center()
             .gap(theme.space.sm)
             .children(row_items)
             .build(arena);

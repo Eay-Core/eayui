@@ -153,15 +153,24 @@ fn emit_single_node(
     draw_list: &mut FrameDrawList,
 ) {
     let node = &arena.nodes[node_id];
-    let is_hovered = node
+    let hover_t = node
         .on_click
-        .map(|act| arena.hovered_action == Some(act))
-        .unwrap_or(false);
+        .map(|act| {
+            let linear = arena.hover_factor(act);
+            // Smooth cubic ease-out for silky hover transitions.
+            1.0 - (1.0 - linear).powi(3)
+        })
+        .unwrap_or(0.0);
 
-    let effective_bg = if is_hovered {
-        node.style.hover_bg.or(node.style.bg)
-    } else {
-        node.style.bg
+    let effective_bg = match (node.style.bg, node.style.hover_bg) {
+        (Some(base), Some(hover)) if hover_t > 0.0 => Some(crate::theme::Rgba {
+            r: base.r + (hover.r - base.r) * hover_t,
+            g: base.g + (hover.g - base.g) * hover_t,
+            b: base.b + (hover.b - base.b) * hover_t,
+            a: base.a + (hover.a - base.a) * hover_t,
+        }),
+        (None, Some(hover)) if hover_t > 0.0 => Some(hover.with_alpha(hover.a * hover_t)),
+        (base, _) => base,
     };
 
     if effective_bg.is_some()
@@ -194,17 +203,19 @@ fn emit_single_node(
         content,
         color,
         font_size,
+        weight,
     } = &node.kind
     {
         let start = draw_list.glyphs.len() as u32;
         let max_width =
             (node.computed_bounds.width > 0.0).then_some(node.computed_bounds.width + 1.0);
-        text_engine.shape_text_into(
+        text_engine.shape_text_weighted_into(
             content,
             node.computed_bounds.x,
             node.computed_bounds.y,
             max_width,
             *font_size,
+            *weight,
             scale_factor,
             color.to_array(),
             &mut draw_list.glyphs,

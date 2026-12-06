@@ -265,7 +265,12 @@ impl<'a> Checkbox<'a> {
 
         let box_node = box_builder.build(arena);
 
-        let mut root = div().row().gap(theme.space.sm).py(theme.space.xs).child(box_node);
+        let mut root = div()
+            .row()
+            .items_center()
+            .gap(theme.space.sm)
+            .py(theme.space.xs)
+            .child(box_node);
 
         if let Some(lbl) = self.label {
             let txt = text(arena, lbl, s.fg, s.font_size);
@@ -563,6 +568,7 @@ impl<'a> RadioGroup<'a> {
 
             let mut row = div()
                 .row()
+                .items_center()
                 .gap(theme.space.sm)
                 .py(theme.space.xs)
                 .px(theme.space.xs)
