@@ -7,3 +7,6 @@ edition.workspace = true
 eayui-core = { path = "../eayui-core" }
 eayui-components = { path = "../eayui-components" }
 winit.workspace = true
+
+[lints]
+workspace = true

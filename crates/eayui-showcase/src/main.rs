@@ -204,21 +204,20 @@ impl EayApp for ShowcaseApp {
             vec![bar, btn_row, search_box],
         );
 
+        let dry_run_banner = alert_banner(
+            arena,
+            theme,
+            "Dry-Run Mode Enabled",
+            "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.",
+            BadgeTone::Cyan,
+        );
+
         let right_card = card(
             arena,
             theme,
             "Switches & Contextual Alerts",
             Some("Composable design system blocks for eay-sweep & eay-workspace"),
-            vec![
-                toggles,
-                alert_banner(
-                    arena,
-                    theme,
-                    "Dry-Run Mode Enabled",
-                    "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.",
-                    BadgeTone::Cyan,
-                ),
-            ],
+            vec![toggles, dry_run_banner],
         );
 
         let body_grid = div()
@@ -238,5 +237,6 @@ impl EayApp for ShowcaseApp {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    run_app(ShowcaseApp::default())
+    run_app(ShowcaseApp::default())?;
+    Ok(())
 }

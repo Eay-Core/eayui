@@ -1,4 +1,5 @@
 use crate::element::{ActionId, NodeId, UiArena};
+use crate::error::{EayError, Result};
 use crate::layout::compute_layout;
 use crate::renderer::{collect_instances, GlobalsUniform, RectInstance};
 use crate::theme::EayTheme;
@@ -31,7 +32,7 @@ pub trait EayApp {
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId;
 }
 
-pub fn run_app<A: EayApp + 'static>(app: A) -> Result<(), Box<dyn std::error::Error>> {
+pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
     let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Wait);
     let mut runner = EayWindowRunner {
@@ -42,8 +43,12 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<(), Box<dyn std::error::Er
         instances: Vec::new(),
         cursor_pos: (0.0, 0.0),
         modifiers: ModifiersState::default(),
+        startup_error: None,
     };
     event_loop.run_app(&mut runner)?;
+    if let Some(err) = runner.startup_error {
+        return Err(err);
+    }
     Ok(())
 }
 
@@ -58,34 +63,35 @@ struct GpuContext {
 }
 
 impl GpuContext {
-    fn new(window: Arc<Window>) -> Self {
+    fn new(window: Arc<Window>) -> Result<Self> {
         let size = window.inner_size();
         let instance = wgpu::Instance::default();
-        let surface = instance
-            .create_surface(window)
-            .expect("failed to create wgpu surface");
+        let surface = instance.create_surface(window)?;
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
             compatible_surface: Some(&surface),
             force_fallback_adapter: false,
         }))
-        .expect("no suitable GPU adapter found");
+        .ok_or(EayError::NoGpuAdapter)?;
 
         let (device, queue) = pollster::block_on(adapter.request_device(
             &wgpu::DeviceDescriptor::default(),
             None,
-        ))
-        .expect("failed to open wgpu device");
+        ))?;
 
         let caps = surface.get_capabilities(&adapter);
-        let format = caps.formats[0];
+        let format = *caps.formats.first().ok_or(EayError::UnsupportedSurface)?;
+        let alpha_mode = *caps
+            .alpha_modes
+            .first()
+            .ok_or(EayError::UnsupportedSurface)?;
         let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             format,
             width: size.width.max(1),
             height: size.height.max(1),
             present_mode: wgpu::PresentMode::Fifo,
-            alpha_mode: caps.alpha_modes[0],
+            alpha_mode,
             view_formats: vec![],
             desired_maximum_frame_latency: 2,
         };
@@ -170,7 +176,7 @@ impl GpuContext {
             cache: None,
         });
 
-        Self {
+        Ok(Self {
             surface,
             device,
             queue,
@@ -178,7 +184,7 @@ impl GpuContext {
             pipeline,
             globals_buffer,
             globals_bind_group,
-        }
+        })
     }
 
     fn resize(&mut self, width: u32, height: u32) {
@@ -255,15 +261,16 @@ struct EayWindowRunner<A: EayApp> {
     instances: Vec<RectInstance>,
     cursor_pos: (f32, f32),
     modifiers: ModifiersState,
+    startup_error: Option<EayError>,
 }
 
 impl<A: EayApp> EayWindowRunner<A> {
     fn hit_test(&self, x: f32, y: f32) -> Option<ActionId> {
         for node in self.arena.nodes.iter().rev() {
-            if let Some(action) = node.on_click {
-                if node.computed_bounds.contains(x, y) {
-                    return Some(action);
-                }
+            if let Some(action) = node.on_click
+                && node.computed_bounds.contains(x, y)
+            {
+                return Some(action);
             }
         }
         None
@@ -276,14 +283,25 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
             let attrs = Window::default_attributes()
                 .with_title(self.app.title())
                 .with_inner_size(winit::dpi::LogicalSize::new(1120.0, 740.0));
-            let window = Arc::new(
-                event_loop
-                    .create_window(attrs)
-                    .expect("failed to create window"),
-            );
-            let gpu = GpuContext::new(window.clone());
-            self.window = Some(window);
-            self.gpu = Some(gpu);
+            match event_loop.create_window(attrs) {
+                Ok(win) => {
+                    let window = Arc::new(win);
+                    match GpuContext::new(window.clone()) {
+                        Ok(gpu) => {
+                            self.window = Some(window);
+                            self.gpu = Some(gpu);
+                        }
+                        Err(err) => {
+                            self.startup_error = Some(err);
+                            event_loop.exit();
+                        }
+                    }
+                }
+                Err(err) => {
+                    self.startup_error = Some(EayError::WindowCreation(err));
+                    event_loop.exit();
+                }
+            }
         }
     }
 
@@ -360,7 +378,16 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
 
                     let theme = *self.app.theme();
                     let root = self.app.view(&mut self.arena, &theme);
-                    compute_layout(&mut self.arena, root, size.width as f32, size.height as f32);
+                    if let Err(err) = compute_layout(
+                        &mut self.arena,
+                        root,
+                        size.width as f32,
+                        size.height as f32,
+                    ) {
+                        self.startup_error = Some(err);
+                        event_loop.exit();
+                        return;
+                    }
                     collect_instances(&self.arena, root, &mut self.instances);
 
                     gpu.render_frame(theme.bg_canvas.to_wgpu_color(), &self.instances);

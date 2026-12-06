@@ -18,3 +18,10 @@ wgpu = "24.0"
 taffy = "0.7"
 bytemuck = { version = "1.21", features = ["derive"] }
 pollster = "0.4"
+thiserror = "2.0"
+
+[workspace.lints.clippy]
+perf = { level = "warn", priority = -1 }
+redundant_clone = "warn"
+large_enum_variant = "warn"
+needless_collect = "warn"

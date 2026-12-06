@@ -5,3 +5,6 @@ edition.workspace = true
 
 [dependencies]
 eayui-core = { path = "../eayui-core" }
+
+[lints]
+workspace = true

@@ -226,3 +226,57 @@ pub fn text(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: 
         computed_bounds: Rect::default(),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rect_contains_should_accept_points_inside_bounds() {
+        let rect = Rect {
+            x: 10.0,
+            y: 20.0,
+            width: 100.0,
+            height: 50.0,
+        };
+        assert!(rect.contains(10.0, 20.0));
+        assert!(rect.contains(60.0, 45.0));
+        assert!(rect.contains(110.0, 70.0));
+    }
+
+    #[test]
+    fn rect_contains_should_reject_points_outside_bounds() {
+        let rect = Rect {
+            x: 10.0,
+            y: 20.0,
+            width: 100.0,
+            height: 50.0,
+        };
+        assert!(!rect.contains(9.9, 25.0));
+        assert!(!rect.contains(110.1, 25.0));
+        assert!(!rect.contains(50.0, 19.9));
+        assert!(!rect.contains(50.0, 70.1));
+    }
+
+    #[test]
+    fn arena_should_allocate_sequential_ids_and_clear() {
+        let mut arena = UiArena::default();
+        let first = div().build(&mut arena);
+        let second = div().build(&mut arena);
+        assert_eq!(first, 0);
+        assert_eq!(second, 1);
+        assert_eq!(arena.nodes.len(), 2);
+
+        arena.clear();
+        assert!(arena.nodes.is_empty());
+    }
+
+    #[test]
+    fn arena_is_hovered_should_match_hovered_action() {
+        let mut arena = UiArena::default();
+        assert!(!arena.is_hovered(42));
+        arena.hovered_action = Some(42);
+        assert!(arena.is_hovered(42));
+        assert!(!arena.is_hovered(7));
+    }
+}
