@@ -1,6 +1,6 @@
 use bytemuck::{Pod, Zeroable};
 use cosmic_text::{
-    Attrs, Buffer, CacheKey, Family, FontSystem, Metrics, Shaping, SwashCache, SwashContent,
+    Attrs, Buffer, CacheKey, Family, FontSystem, Metrics, Shaping, SwashCache, SwashContent, Wrap,
 };
 use std::collections::HashMap;
 
@@ -171,6 +171,17 @@ impl TextEngine {
 
     /// Measures single-line logical width and height for `content` at `font_size`.
     pub fn measure_single_line(&mut self, content: &str, font_size: f32) -> (f32, f32) {
+        self.measure_text(content, font_size, None)
+    }
+
+    /// Measures logical width and height for `content` at `font_size`, wrapping at `max_width`
+    /// when `Some(width)` is provided.
+    pub fn measure_text(
+        &mut self,
+        content: &str,
+        font_size: f32,
+        max_width: Option<f32>,
+    ) -> (f32, f32) {
         let size = font_size.max(1.0);
         let line_height = (size * 1.35).ceil();
         if content.is_empty() {
@@ -179,7 +190,19 @@ impl TextEngine {
 
         let metrics = Metrics::new(size, line_height);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(&mut self.font_system, None, None);
+        buffer.set_wrap(
+            &mut self.font_system,
+            if max_width.is_some() {
+                Wrap::WordOrGlyph
+            } else {
+                Wrap::None
+            },
+        );
+        buffer.set_size(
+            &mut self.font_system,
+            max_width.map(|w| w.max(1.0)),
+            None,
+        );
         buffer.set_text(
             &mut self.font_system,
             content,
@@ -189,20 +212,40 @@ impl TextEngine {
         buffer.shape_until_scroll(&mut self.font_system, false);
 
         let mut max_w: f32 = 0.0;
+        let mut line_count: usize = 0;
         for run in buffer.layout_runs() {
             max_w = max_w.max(run.line_w);
+            line_count += 1;
         }
-        (max_w.ceil().max(4.0), line_height)
+        let lines = line_count.max(1) as f32;
+        (max_w.ceil().max(4.0), lines * line_height)
     }
 
-    /// Shapes `content` at logical coordinates `(x, y)` with `scale_factor` and appends
-    /// rasterized `GlyphInstance`s into `out`.
+    /// Shapes single-line `content` at logical coordinates `(x, y)` with `scale_factor` and
+    /// appends rasterized `GlyphInstance`s into `out`.
     #[allow(clippy::too_many_arguments)]
     pub fn shape_line_into(
         &mut self,
         content: &str,
         x: f32,
         y: f32,
+        font_size: f32,
+        scale_factor: f32,
+        color: [f32; 4],
+        out: &mut Vec<GlyphInstance>,
+    ) {
+        self.shape_text_into(content, x, y, None, font_size, scale_factor, color, out);
+    }
+
+    /// Shapes `content` at logical coordinates `(x, y)` with optional `max_width` wrapping and
+    /// `scale_factor`, appending rasterized `GlyphInstance`s into `out`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn shape_text_into(
+        &mut self,
+        content: &str,
+        x: f32,
+        y: f32,
+        max_width: Option<f32>,
         font_size: f32,
         scale_factor: f32,
         color: [f32; 4],
@@ -218,7 +261,19 @@ impl TextEngine {
         let metrics = Metrics::new(phys_font_size, phys_line_height);
 
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(&mut self.font_system, None, None);
+        buffer.set_wrap(
+            &mut self.font_system,
+            if max_width.is_some() {
+                Wrap::WordOrGlyph
+            } else {
+                Wrap::None
+            },
+        );
+        buffer.set_size(
+            &mut self.font_system,
+            max_width.map(|w| (w * scale).max(1.0)),
+            None,
+        );
         buffer.set_text(
             &mut self.font_system,
             content,
@@ -369,5 +424,17 @@ mod tests {
 
         assert!(long_w > short_w);
         assert_eq!(short_h, long_h);
+    }
+
+    #[test]
+    fn text_engine_should_wrap_and_grow_height_when_constrained() {
+        let mut engine = TextEngine::new();
+        let sample = "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.";
+        let (single_w, single_h) = engine.measure_text(sample, 13.0, None);
+        let (wrapped_w, wrapped_h) = engine.measure_text(sample, 13.0, Some(140.0));
+
+        assert!(wrapped_w <= 141.0);
+        assert!(single_w > wrapped_w);
+        assert!(wrapped_h > single_h);
     }
 }
