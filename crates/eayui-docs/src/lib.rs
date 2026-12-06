@@ -1,26 +1,32 @@
 //! Native Rust `eayui` documentation & interactive component showcase app.
 //!
-//! Renders a CupertinoUI-inspired 3-column layout (top navbar, left category
-//! sidebar, center `/docs/components` index or per-component doc page, and
-//! right "On This Page" sidebar) using real `eayui-components` builders on both
-//! native desktop and WebAssembly (`wasm32-unknown-unknown`).
+//! Renders a shadcn/ui-inspired 3-column layout (top navbar, left category
+//! sidebar, center `/docs/components` 3-column directory or per-component
+//! `Preview | Code` doc page, and right "On This Page" sidebar) using real
+//! `eayui-components` builders on both native desktop and WebAssembly
+//! (`wasm32-unknown-unknown`).
 
 #![deny(missing_docs)]
 
 pub mod catalog;
 pub mod previews;
 
-use catalog::{COMPONENTS, Category, ComponentId, find_by_id, find_by_slug};
+use catalog::{COMPONENTS, Category, ComponentId, find_by_id, find_by_slug, index_of};
 use eayui_components::{
-    Badge, BadgeTone, Button, ButtonVariant, Card, CommandItem, CommandPalette, ControlSize,
-    ControlState, DrawerSide, SplitDrawer, Tabs, filter_commands,
+    Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Card, CheckboxState,
+    CommandItem, CommandPalette, ControlSize, ControlState, DataTable, DrawerSide, Modal,
+    Separator, SplitDrawer, TableColumn, TableRow, Tabs, filter_commands,
 };
 use eayui_core::{
     ActionId, ColorRole, EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, div, run_app, text,
 };
 use previews::{
-    ACT_PREVIEW_INPUT, ACT_PREVIEW_OPEN_DRAWER, ACT_PREVIEW_OPEN_PALETTE, ACT_PREVIEW_PRIMARY,
-    ACT_PREVIEW_SWITCH, ACT_PREVIEW_TABS_BASE, ACT_PREVIEW_TREEMAP_BASE, PreviewState,
+    ACT_PREVIEW_ACCORDION_BASE, ACT_PREVIEW_CHECKBOX, ACT_PREVIEW_INPUT, ACT_PREVIEW_OPEN_DRAWER,
+    ACT_PREVIEW_OPEN_MODAL, ACT_PREVIEW_OPEN_PALETTE, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_RADIO_BASE,
+    ACT_PREVIEW_SELECT_DISMISS, ACT_PREVIEW_SELECT_OPT_BASE, ACT_PREVIEW_SELECT_TOGGLE,
+    ACT_PREVIEW_SLIDER_STEP, ACT_PREVIEW_STEPPER_DEC, ACT_PREVIEW_STEPPER_INC, ACT_PREVIEW_SWITCH,
+    ACT_PREVIEW_TABLE_ROW_BASE, ACT_PREVIEW_TABS_BASE, ACT_PREVIEW_TEXTAREA,
+    ACT_PREVIEW_TOAST_TOGGLE, ACT_PREVIEW_TOOLTIP_TOGGLE, ACT_PREVIEW_TREEMAP_BASE, PreviewState,
     build_preview,
 };
 use winit::keyboard::{ModifiersState, NamedKey};
@@ -35,6 +41,9 @@ const ACT_OPEN_PALETTE: ActionId = 13;
 const ACT_CLOSE_PALETTE: ActionId = 14;
 const ACT_CYCLE_THEME: ActionId = 15;
 const ACT_CLOSE_DRAWER: ActionId = 16;
+const ACT_CLOSE_MODAL: ActionId = 17;
+const ACT_DETAIL_TAB_PREVIEW: ActionId = 18;
+const ACT_DETAIL_TAB_CODE: ActionId = 19;
 
 const ACT_SELECT_COMPONENT_BASE: ActionId = 100;
 
@@ -46,19 +55,34 @@ const ACT_MATRIX_STATE_FOCUSED: ActionId = 304;
 const ACT_MATRIX_STATE_DISABLED: ActionId = 305;
 const ACT_MATRIX_STATE_INVALID: ActionId = 306;
 
-const ACT_PALETTE_ITEM_BASE: ActionId = 500;
+const ACT_PALETTE_ITEM_BASE: ActionId = 600;
 
 /// Active route inside `eayui-docs`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Route {
     /// `/docs` Getting Started overview.
     Docs,
-    /// `/docs/components` 2-column component directory.
+    /// `/docs/components` 3-column shadcn/ui-style component directory.
     ComponentsIndex,
     /// `/docs/components/<slug>` dedicated interactive component page.
     ComponentDetail(ComponentId),
     /// `/themes` monochrome preset & design token reference.
     Themes,
+}
+
+/// Active tab inside a component detail page (`Preview` or `Code`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum DetailTab {
+    #[default]
+    Preview,
+    Code,
+}
+
+/// Which text input inside previews currently owns keyboard focus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FocusedField {
+    TextInput,
+    TextArea,
 }
 
 /// Theme preset options cycled by the top-right theme switcher.
@@ -106,12 +130,13 @@ impl ThemePreset {
 /// Root `EayApp` state for `eayui-docs`.
 pub struct DocsApp {
     route: Route,
+    detail_tab: DetailTab,
     preset: ThemePreset,
     theme: EayTheme,
     palette_open: bool,
     palette_query: String,
     palette_selected: usize,
-    input_focused: bool,
+    focused_field: Option<FocusedField>,
     preview: PreviewState,
 }
 
@@ -123,21 +148,24 @@ impl Default for DocsApp {
 
 impl DocsApp {
     /// Creates a new [`DocsApp`] starting at `initial_route`.
+    #[must_use]
     pub fn new(initial_route: Route) -> Self {
         let preset = ThemePreset::Dark;
         Self {
             route: initial_route,
+            detail_tab: DetailTab::Preview,
             preset,
             theme: preset.build_theme(),
             palette_open: false,
             palette_query: String::new(),
             palette_selected: 0,
-            input_focused: false,
+            focused_field: None,
             preview: PreviewState::default(),
         }
     }
 
     /// Parses a hash fragment like `#/docs/components/button` into a [`Route`].
+    #[must_use]
     pub fn parse_hash(hash: &str) -> Route {
         let trimmed = hash.trim_start_matches('#').trim_matches('/');
         if trimmed == "docs" {
@@ -155,6 +183,7 @@ impl DocsApp {
     }
 
     /// Formats the current route as a URL hash fragment.
+    #[must_use]
     pub fn route_hash(&self) -> String {
         match self.route {
             Route::Docs => "#/docs".to_string(),
@@ -171,6 +200,14 @@ impl DocsApp {
         }
     }
 
+    fn navigate_to(&mut self, route: Route) {
+        self.route = route;
+        self.detail_tab = DetailTab::Preview;
+        self.focused_field = None;
+        self.preview.select_open = false;
+        self.sync_browser_hash();
+    }
+
     fn palette_items(&self) -> Vec<CommandItem<'static>> {
         let mut items: Vec<CommandItem<'static>> = COMPONENTS
             .iter()
@@ -183,10 +220,10 @@ impl DocsApp {
             .collect();
         items.push(
             CommandItem::new(
-                "Components Index",
+                "Components Directory",
                 ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64,
             )
-            .detail("Browse all 13 eayui-components")
+            .detail("Browse all 28 eayui-components")
             .shortcut("/docs/components"),
         );
         items.push(
@@ -210,11 +247,6 @@ impl DocsApp {
         let badge = Badge::new("v0.1")
             .tone(BadgeTone::Neutral)
             .build(arena, &self.theme);
-        let left = div()
-            .row()
-            .gap(self.theme.space.sm)
-            .children([brand, badge])
-            .build(arena);
 
         let nav_docs = Button::new("Docs")
             .variant(if self.route == Route::Docs {
@@ -248,10 +280,12 @@ impl DocsApp {
             .size(ControlSize::Sm)
             .on_click(ACT_NAV_THEMES)
             .build(arena, &self.theme);
-        let nav_links = div()
+
+        // shadcn/ui top bar keeps brand + nav links together on the left.
+        let left = div()
             .row()
-            .gap(self.theme.space.xs)
-            .children([nav_docs, nav_comp, nav_themes])
+            .gap(self.theme.space.sm)
+            .children([brand, badge, nav_docs, nav_comp, nav_themes])
             .build(arena);
 
         let search_btn = Button::new("Search documentation...   Cmd+K")
@@ -270,8 +304,7 @@ impl DocsApp {
             .children([search_btn, theme_btn])
             .build(arena);
 
-        let spacer_l = div().grow(1.0).build(arena);
-        let spacer_r = div().grow(1.0).build(arena);
+        let spacer = div().grow(1.0).build(arena);
 
         div()
             .row()
@@ -280,7 +313,7 @@ impl DocsApp {
             .py(self.theme.space.sm)
             .bg(self.theme.colors.surface)
             .border(1.0, self.theme.colors.border)
-            .children([left, spacer_l, nav_links, spacer_r, right])
+            .children([left, spacer, right])
             .build(arena)
     }
 
@@ -289,8 +322,8 @@ impl DocsApp {
 
         let gs_heading = text(
             arena,
-            "Getting Started",
-            self.theme.colors.text_muted,
+            "Get Started",
+            self.theme.colors.text,
             self.theme.type_scale.small,
         );
         let gs_intro = Button::new("Introduction")
@@ -303,7 +336,7 @@ impl DocsApp {
             .full_width(true)
             .on_click(ACT_NAV_DOCS)
             .build(arena, &self.theme);
-        let gs_all = Button::new("All Components")
+        let gs_all = Button::new("Components (28)")
             .variant(if self.route == Route::ComponentsIndex {
                 ButtonVariant::Secondary
             } else {
@@ -313,7 +346,7 @@ impl DocsApp {
             .full_width(true)
             .on_click(ACT_NAV_COMPONENTS)
             .build(arena, &self.theme);
-        let gs_themes = Button::new("Theming & Tokens")
+        let gs_themes = Button::new("Theming")
             .variant(if self.route == Route::Themes {
                 ButtonVariant::Secondary
             } else {
@@ -326,10 +359,11 @@ impl DocsApp {
         nodes.extend([gs_heading, gs_intro, gs_all, gs_themes]);
 
         for cat in Category::ALL {
+            nodes.push(Separator::horizontal().margin(4.0).build(arena, &self.theme));
             let cat_hdr = text(
                 arena,
                 cat.label(),
-                self.theme.colors.text_muted,
+                self.theme.colors.text,
                 self.theme.type_scale.small,
             );
             nodes.push(cat_hdr);
@@ -354,7 +388,7 @@ impl DocsApp {
 
         div()
             .col()
-            .w(220.0)
+            .w(224.0)
             .p(self.theme.space.md)
             .gap(self.theme.space.xs)
             .bg(self.theme.colors.canvas)
@@ -386,7 +420,7 @@ impl DocsApp {
                 }
             }
             Route::ComponentDetail(_) => {
-                for label in ["Preview", "Builder API", "Props & Style"] {
+                for label in ["Preview", "Usage", "API Reference"] {
                     let lbl = text(
                         arena,
                         label,
@@ -397,7 +431,7 @@ impl DocsApp {
                 }
             }
             Route::Docs => {
-                for label in ["Architecture", "Quick Start", "WASM & Native"] {
+                for label in ["Overview", "Architecture", "Quick Start"] {
                     let lbl = text(
                         arena,
                         label,
@@ -429,40 +463,66 @@ impl DocsApp {
             .build(arena)
     }
 
+    /// Renders a shadcn/ui-inspired `/docs/components` 3-column directory.
     fn render_components_index(&self, arena: &mut UiArena) -> NodeId {
+        let crumb = Breadcrumb::new([
+            BreadcrumbItem::link("Docs", ACT_NAV_DOCS),
+            BreadcrumbItem::current("Components"),
+        ])
+        .build(arena, &self.theme);
+
         let title = text(
             arena,
             "Components",
             self.theme.colors.text,
             self.theme.type_scale.title,
         );
+        let count_badge = Badge::new(format!("{} components", COMPONENTS.len()))
+            .tone(BadgeTone::Neutral)
+            .build(arena, &self.theme);
+        let title_row = div()
+            .row()
+            .gap(self.theme.space.sm)
+            .children([title, count_badge])
+            .build(arena);
+
         let subtitle = text(
             arena,
-            "GPU-instanced UI components written in pure Rust and compiled natively for desktop and WebAssembly.",
+            "Here you can find all GPU-instanced Rust components available in eayui-components. Click any component for a live interactive preview and Builder API reference.",
             self.theme.colors.text_muted,
             self.theme.type_scale.body,
         );
+        let top_sep = Separator::horizontal().margin(4.0).build(arena, &self.theme);
 
-        let mut sections = vec![title, subtitle];
+        let mut sections = vec![crumb, title_row, subtitle, top_sep];
 
         for cat in Category::ALL {
-            let cat_title = text(
-                arena,
-                cat.label(),
-                self.theme.colors.text,
-                self.theme.type_scale.heading,
-            );
-            sections.push(cat_title);
-
             let cat_items: Vec<(usize, &catalog::ComponentDoc)> = COMPONENTS
                 .iter()
                 .enumerate()
                 .filter(|(_, c)| c.category == cat)
                 .collect();
 
-            for pair in cat_items.chunks(2) {
-                let mut row_cards = Vec::new();
-                for &(idx, doc) in pair {
+            let cat_title = text(
+                arena,
+                cat.label(),
+                self.theme.colors.text,
+                self.theme.type_scale.heading,
+            );
+            let cat_count = Badge::new(format!("{}", cat_items.len()))
+                .tone(BadgeTone::Neutral)
+                .build(arena, &self.theme);
+            let cat_row = div()
+                .row()
+                .gap(self.theme.space.sm)
+                .children([cat_title, cat_count])
+                .build(arena);
+            sections.push(cat_row);
+
+            // 3-column grid mirroring ui.shadcn.com/docs/components.
+            for triple in cat_items.chunks(3) {
+                let mut row_cards = Vec::with_capacity(3);
+                for &(idx, doc) in triple {
                     let card_title = text(
                         arena,
                         doc.name,
@@ -473,7 +533,7 @@ impl DocsApp {
                         arena,
                         doc.summary,
                         self.theme.colors.text_muted,
-                        self.theme.type_scale.small,
+                        self.theme.type_scale.caption,
                     );
                     let card = div()
                         .col()
@@ -483,15 +543,14 @@ impl DocsApp {
                         .bg(self.theme.colors.surface)
                         .hover_bg(self.theme.colors.elevated)
                         .border(1.0, self.theme.colors.border)
-                        .rounded(self.theme.radius.lg)
+                        .rounded(self.theme.radius.md)
                         .on_click(ACT_SELECT_COMPONENT_BASE + idx as u64)
                         .children([card_title, card_desc])
                         .build(arena);
                     row_cards.push(card);
                 }
-                if pair.len() == 1 {
-                    let spacer = div().grow(1.0).build(arena);
-                    row_cards.push(spacer);
+                for _ in triple.len()..3 {
+                    row_cards.push(div().grow(1.0).build(arena));
                 }
                 let row = div()
                     .row()
@@ -509,21 +568,18 @@ impl DocsApp {
             .build(arena)
     }
 
+    /// Renders a shadcn/ui-inspired component detail page with `Preview | Code` tabs,
+    /// Usage snippet, `DataTable` API Reference, and Prev/Next pagination.
     fn render_component_detail(&self, arena: &mut UiArena, id: ComponentId) -> NodeId {
         let doc = find_by_id(id);
-        let back = Button::new("<- All Components")
-            .variant(ButtonVariant::Ghost)
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_COMPONENTS)
-            .build(arena, &self.theme);
-        let cat_badge = Badge::new(doc.category.label())
-            .tone(BadgeTone::Accent)
-            .build(arena, &self.theme);
-        let top_row = div()
-            .row()
-            .gap(self.theme.space.sm)
-            .children([back, cat_badge])
-            .build(arena);
+        let current_idx = index_of(id);
+
+        let crumb = Breadcrumb::new([
+            BreadcrumbItem::link("Docs", ACT_NAV_DOCS),
+            BreadcrumbItem::link("Components", ACT_NAV_COMPONENTS),
+            BreadcrumbItem::current(doc.name),
+        ])
+        .build(arena, &self.theme);
 
         let title = text(
             arena,
@@ -531,6 +587,15 @@ impl DocsApp {
             self.theme.colors.text,
             self.theme.type_scale.title,
         );
+        let cat_badge = Badge::new(doc.category.label())
+            .tone(BadgeTone::Neutral)
+            .build(arena, &self.theme);
+        let title_row = div()
+            .row()
+            .gap(self.theme.space.sm)
+            .children([title, cat_badge])
+            .build(arena);
+
         let summary = text(
             arena,
             doc.summary,
@@ -538,154 +603,213 @@ impl DocsApp {
             self.theme.type_scale.body,
         );
 
-        let mut children = vec![top_row, title, summary];
+        let mut children = vec![crumb, title_row, summary];
 
-        if doc.supports_control_matrix {
-            let sm = Button::new("Sm")
-                .variant(if self.preview.size == ControlSize::Sm {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Secondary
-                })
-                .size(ControlSize::Sm)
-                .on_click(ACT_MATRIX_SIZE_SM)
-                .build(arena, &self.theme);
-            let md = Button::new("Md")
-                .variant(if self.preview.size == ControlSize::Md {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Secondary
-                })
-                .size(ControlSize::Sm)
-                .on_click(ACT_MATRIX_SIZE_MD)
-                .build(arena, &self.theme);
-            let lg = Button::new("Lg")
-                .variant(if self.preview.size == ControlSize::Lg {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Secondary
-                })
-                .size(ControlSize::Sm)
-                .on_click(ACT_MATRIX_SIZE_LG)
-                .build(arena, &self.theme);
+        // shadcn/ui-style Preview | Code segmented switcher.
+        let active_tab_idx = match self.detail_tab {
+            DetailTab::Preview => 0,
+            DetailTab::Code => 1,
+        };
+        let stage_tabs = Tabs::new(
+            [
+                ("Preview", ACT_DETAIL_TAB_PREVIEW),
+                ("Code", ACT_DETAIL_TAB_CODE),
+            ],
+            active_tab_idx,
+        )
+        .size(ControlSize::Sm)
+        .build(arena, &self.theme);
+        children.push(stage_tabs);
 
-            let st_def = Button::new("Default")
-                .variant(
-                    if !self.preview.control_state.focused
-                        && !self.preview.control_state.disabled
-                        && !self.preview.input_invalid
-                    {
-                        ButtonVariant::Primary
-                    } else {
-                        ButtonVariant::Secondary
-                    },
-                )
-                .size(ControlSize::Sm)
-                .on_click(ACT_MATRIX_STATE_DEFAULT)
-                .build(arena, &self.theme);
-            let st_foc = Button::new("Focused")
-                .variant(if self.preview.control_state.focused {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Secondary
-                })
-                .size(ControlSize::Sm)
-                .on_click(ACT_MATRIX_STATE_FOCUSED)
-                .build(arena, &self.theme);
-            let st_dis = Button::new("Disabled")
-                .variant(if self.preview.control_state.disabled {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Secondary
-                })
-                .size(ControlSize::Sm)
-                .on_click(ACT_MATRIX_STATE_DISABLED)
-                .build(arena, &self.theme);
-            let st_inv = Button::new("Invalid")
-                .variant(if self.preview.input_invalid {
-                    ButtonVariant::Danger
-                } else {
-                    ButtonVariant::Secondary
-                })
-                .size(ControlSize::Sm)
-                .on_click(ACT_MATRIX_STATE_INVALID)
-                .build(arena, &self.theme);
+        match self.detail_tab {
+            DetailTab::Preview => {
+                if doc.supports_control_matrix {
+                    let sm = Button::new("Sm")
+                        .variant(if self.preview.size == ControlSize::Sm {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Secondary
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_SIZE_SM)
+                        .build(arena, &self.theme);
+                    let md = Button::new("Md")
+                        .variant(if self.preview.size == ControlSize::Md {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Secondary
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_SIZE_MD)
+                        .build(arena, &self.theme);
+                    let lg = Button::new("Lg")
+                        .variant(if self.preview.size == ControlSize::Lg {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Secondary
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_SIZE_LG)
+                        .build(arena, &self.theme);
 
-            let controls_row = div()
-                .row()
-                .gap(self.theme.space.xs)
-                .children([sm, md, lg, st_def, st_foc, st_dis, st_inv])
-                .build(arena);
-            children.push(controls_row);
+                    let sep = Separator::vertical()
+                        .length(20.0)
+                        .margin(4.0)
+                        .build(arena, &self.theme);
+
+                    let st_def = Button::new("Default")
+                        .variant(
+                            if !self.preview.control_state.focused
+                                && !self.preview.control_state.disabled
+                                && !self.preview.input_invalid
+                            {
+                                ButtonVariant::Primary
+                            } else {
+                                ButtonVariant::Secondary
+                            },
+                        )
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_STATE_DEFAULT)
+                        .build(arena, &self.theme);
+                    let st_foc = Button::new("Focused")
+                        .variant(if self.preview.control_state.focused {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Secondary
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_STATE_FOCUSED)
+                        .build(arena, &self.theme);
+                    let st_dis = Button::new("Disabled")
+                        .variant(if self.preview.control_state.disabled {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Secondary
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_STATE_DISABLED)
+                        .build(arena, &self.theme);
+                    let st_inv = Button::new("Invalid")
+                        .variant(if self.preview.input_invalid {
+                            ButtonVariant::Danger
+                        } else {
+                            ButtonVariant::Secondary
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_STATE_INVALID)
+                        .build(arena, &self.theme);
+
+                    let controls_row = div()
+                        .row()
+                        .gap(self.theme.space.xs)
+                        .children([sm, md, lg, sep, st_def, st_foc, st_dis, st_inv])
+                        .build(arena);
+                    children.push(controls_row);
+                }
+
+                let preview_body = build_preview(arena, &self.theme, id, &self.preview);
+                let stage = div()
+                    .col()
+                    .p(self.theme.space.xl)
+                    .bg(self.theme.colors.surface)
+                    .border(1.0, self.theme.colors.border)
+                    .rounded(self.theme.radius.lg)
+                    .child(preview_body)
+                    .build(arena);
+                children.push(stage);
+            }
+            DetailTab::Code => {
+                let code_body = text(
+                    arena,
+                    doc.code_example,
+                    self.theme.colors.text,
+                    self.theme.type_scale.small,
+                );
+                let code_card = div()
+                    .col()
+                    .p(self.theme.space.lg)
+                    .bg(self.theme.colors.elevated)
+                    .border(1.0, self.theme.colors.border)
+                    .rounded(self.theme.radius.lg)
+                    .child(code_body)
+                    .build(arena);
+                children.push(code_card);
+            }
         }
 
-        let preview_body = build_preview(arena, &self.theme, id, &self.preview);
-        let preview_card = Card::new("Live Rust Preview")
-            .subtitle("Rendered directly via wgpu SDF & cosmic-text")
-            .child(preview_body)
-            .build(arena, &self.theme);
-        children.push(preview_card);
+        children.push(Separator::horizontal().margin(4.0).build(arena, &self.theme));
 
-        let code_hdr = text(
+        // Usage section (like shadcn/ui Usage block).
+        let usage_hdr = text(
             arena,
-            "Builder API",
+            "Usage",
             self.theme.colors.text,
             self.theme.type_scale.heading,
         );
-        let code_body = text(
+        let import_txt = text(
             arena,
-            doc.code_example,
-            self.theme.colors.text,
+            doc.import_path,
+            self.theme.colors.text_secondary,
             self.theme.type_scale.small,
         );
-        let code_card = div()
+        let import_box = div()
             .col()
             .p(self.theme.space.md)
             .bg(self.theme.colors.elevated)
             .border(1.0, self.theme.colors.border)
             .rounded(self.theme.radius.md)
-            .child(code_body)
+            .child(import_txt)
             .build(arena);
-        children.push(code_hdr);
-        children.push(code_card);
+        children.extend([usage_hdr, import_box]);
 
+        // API Reference rendered with DataTable.
         let props_hdr = text(
             arena,
-            "Props & Style",
+            "API Reference",
             self.theme.colors.text,
             self.theme.type_scale.heading,
         );
-        children.push(props_hdr);
+        let prop_rows: Vec<TableRow<'_>> = doc
+            .props
+            .iter()
+            .map(|&(name, ty, desc)| TableRow::new([name, ty, desc]))
+            .collect();
+        let props_table = DataTable::new(
+            [
+                TableColumn::new("Prop / Method").width(160.0),
+                TableColumn::new("Type").width(180.0),
+                TableColumn::new("Description"),
+            ],
+            prop_rows,
+        )
+        .build(arena, &self.theme);
+        children.extend([props_hdr, props_table]);
 
-        let mut prop_rows = Vec::new();
-        for &(name, ty, desc) in doc.props {
-            let n = text(
-                arena,
-                name,
-                self.theme.colors.text,
-                self.theme.type_scale.small,
-            );
-            let t = Badge::new(ty)
-                .tone(BadgeTone::Neutral)
+        children.push(Separator::horizontal().margin(4.0).build(arena, &self.theme));
+
+        // Bottom Prev / Next component pagination (shadcn/ui signature footer).
+        let mut pager_children = Vec::new();
+        if current_idx > 0 {
+            let prev = &COMPONENTS[current_idx - 1];
+            let prev_btn = Button::new(format!("<- {}", prev.name))
+                .variant(ButtonVariant::Secondary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_SELECT_COMPONENT_BASE + (current_idx - 1) as u64)
                 .build(arena, &self.theme);
-            let d = text(
-                arena,
-                desc,
-                self.theme.colors.text_muted,
-                self.theme.type_scale.small,
-            );
-            let row = div()
-                .row()
-                .gap(self.theme.space.md)
-                .py(self.theme.space.xs)
-                .children([n, t, d])
-                .build(arena);
-            prop_rows.push(row);
+            pager_children.push(prev_btn);
         }
-        let props_card = Card::new("API Reference")
-            .children(prop_rows)
-            .build(arena, &self.theme);
-        children.push(props_card);
+        pager_children.push(div().grow(1.0).build(arena));
+        if current_idx + 1 < COMPONENTS.len() {
+            let next = &COMPONENTS[current_idx + 1];
+            let next_btn = Button::new(format!("{} ->", next.name))
+                .variant(ButtonVariant::Secondary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_SELECT_COMPONENT_BASE + (current_idx + 1) as u64)
+                .build(arena, &self.theme);
+            pager_children.push(next_btn);
+        }
+        let pager = div().row().children(pager_children).build(arena);
+        children.push(pager);
 
         div()
             .col()
@@ -713,7 +837,7 @@ impl DocsApp {
             self.theme.colors.text_muted,
             self.theme.type_scale.body,
         );
-        let cta = Button::new("Browse 13 Components")
+        let cta = Button::new(format!("Browse {} Components", COMPONENTS.len()))
             .variant(ButtonVariant::Primary)
             .on_click(ACT_NAV_COMPONENTS)
             .build(arena, &self.theme);
@@ -809,19 +933,13 @@ impl EayApp for DocsApp {
     }
 
     fn on_action(&mut self, action_id: ActionId) {
+        let comp_count = COMPONENTS.len() as u64;
         match action_id {
-            ACT_NAV_DOCS => {
-                self.route = Route::Docs;
-                self.sync_browser_hash();
-            }
-            ACT_NAV_COMPONENTS => {
-                self.route = Route::ComponentsIndex;
-                self.sync_browser_hash();
-            }
-            ACT_NAV_THEMES => {
-                self.route = Route::Themes;
-                self.sync_browser_hash();
-            }
+            ACT_NAV_DOCS => self.navigate_to(Route::Docs),
+            ACT_NAV_COMPONENTS => self.navigate_to(Route::ComponentsIndex),
+            ACT_NAV_THEMES => self.navigate_to(Route::Themes),
+            ACT_DETAIL_TAB_PREVIEW => self.detail_tab = DetailTab::Preview,
+            ACT_DETAIL_TAB_CODE => self.detail_tab = DetailTab::Code,
             ACT_CYCLE_THEME => {
                 self.preset = self.preset.next();
                 self.theme = self.preset.build_theme();
@@ -840,15 +958,59 @@ impl EayApp for DocsApp {
             ACT_CLOSE_DRAWER => {
                 self.preview.drawer_open = false;
             }
+            ACT_PREVIEW_OPEN_MODAL => {
+                self.preview.modal_open = true;
+            }
+            ACT_CLOSE_MODAL => {
+                self.preview.modal_open = false;
+            }
             ACT_PREVIEW_PRIMARY => {
                 self.preview.button_clicks += 1;
             }
             ACT_PREVIEW_SWITCH => {
                 self.preview.switch_on = !self.preview.switch_on;
             }
+            ACT_PREVIEW_CHECKBOX => {
+                self.preview.checkbox_state = match self.preview.checkbox_state {
+                    CheckboxState::Unchecked => CheckboxState::Checked,
+                    CheckboxState::Checked => CheckboxState::Indeterminate,
+                    CheckboxState::Indeterminate => CheckboxState::Unchecked,
+                };
+            }
+            ACT_PREVIEW_SLIDER_STEP => {
+                self.preview.slider_value = if self.preview.slider_value >= 100.0 {
+                    0.0
+                } else {
+                    (self.preview.slider_value + 15.0).min(100.0)
+                };
+            }
+            ACT_PREVIEW_STEPPER_DEC => {
+                self.preview.stepper_value = (self.preview.stepper_value - 1).max(0);
+            }
+            ACT_PREVIEW_STEPPER_INC => {
+                self.preview.stepper_value = (self.preview.stepper_value + 1).min(10);
+            }
             ACT_PREVIEW_INPUT => {
-                self.input_focused = !self.input_focused;
-                self.preview.control_state.focused = self.input_focused;
+                let next_focus = self.focused_field != Some(FocusedField::TextInput);
+                self.focused_field = next_focus.then_some(FocusedField::TextInput);
+                self.preview.control_state.focused = next_focus;
+            }
+            ACT_PREVIEW_TEXTAREA => {
+                let next_focus = self.focused_field != Some(FocusedField::TextArea);
+                self.focused_field = next_focus.then_some(FocusedField::TextArea);
+                self.preview.control_state.focused = next_focus;
+            }
+            ACT_PREVIEW_SELECT_TOGGLE => {
+                self.preview.select_open = !self.preview.select_open;
+            }
+            ACT_PREVIEW_SELECT_DISMISS => {
+                self.preview.select_open = false;
+            }
+            ACT_PREVIEW_TOAST_TOGGLE => {
+                self.preview.toast_visible = !self.preview.toast_visible;
+            }
+            ACT_PREVIEW_TOOLTIP_TOGGLE => {
+                self.preview.tooltip_visible = !self.preview.tooltip_visible;
             }
             ACT_MATRIX_SIZE_SM => self.preview.size = ControlSize::Sm,
             ACT_MATRIX_SIZE_MD => self.preview.size = ControlSize::Md,
@@ -856,6 +1018,7 @@ impl EayApp for DocsApp {
             ACT_MATRIX_STATE_DEFAULT => {
                 self.preview.control_state = ControlState::default();
                 self.preview.input_invalid = false;
+                self.focused_field = None;
             }
             ACT_MATRIX_STATE_FOCUSED => {
                 self.preview.control_state = ControlState {
@@ -868,15 +1031,17 @@ impl EayApp for DocsApp {
                     focused: false,
                     disabled: true,
                 };
+                self.focused_field = None;
             }
             ACT_MATRIX_STATE_INVALID => {
                 self.preview.input_invalid = !self.preview.input_invalid;
             }
-            id if (ACT_SELECT_COMPONENT_BASE..ACT_SELECT_COMPONENT_BASE + 13).contains(&id) => {
+            id if (ACT_SELECT_COMPONENT_BASE..ACT_SELECT_COMPONENT_BASE + comp_count)
+                .contains(&id) =>
+            {
                 let idx = (id - ACT_SELECT_COMPONENT_BASE) as usize;
                 if let Some(doc) = COMPONENTS.get(idx) {
-                    self.route = Route::ComponentDetail(doc.id);
-                    self.sync_browser_hash();
+                    self.navigate_to(Route::ComponentDetail(doc.id));
                 }
             }
             id if (ACT_PREVIEW_TABS_BASE..ACT_PREVIEW_TABS_BASE + 4).contains(&id) => {
@@ -885,14 +1050,26 @@ impl EayApp for DocsApp {
             id if (ACT_PREVIEW_TREEMAP_BASE..ACT_PREVIEW_TREEMAP_BASE + 4).contains(&id) => {
                 self.preview.treemap_selected = Some((id - ACT_PREVIEW_TREEMAP_BASE) as usize);
             }
+            id if (ACT_PREVIEW_RADIO_BASE..ACT_PREVIEW_RADIO_BASE + 3).contains(&id) => {
+                self.preview.radio_selected = (id - ACT_PREVIEW_RADIO_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_SELECT_OPT_BASE..ACT_PREVIEW_SELECT_OPT_BASE + 3).contains(&id) => {
+                self.preview.select_selected = Some((id - ACT_PREVIEW_SELECT_OPT_BASE) as usize);
+                self.preview.select_open = false;
+            }
+            id if (ACT_PREVIEW_ACCORDION_BASE..ACT_PREVIEW_ACCORDION_BASE + 3).contains(&id) => {
+                let idx = (id - ACT_PREVIEW_ACCORDION_BASE) as usize;
+                self.preview.accordion_open[idx] = !self.preview.accordion_open[idx];
+            }
+            id if (ACT_PREVIEW_TABLE_ROW_BASE..ACT_PREVIEW_TABLE_ROW_BASE + 3).contains(&id) => {
+                self.preview.table_selected_row = Some((id - ACT_PREVIEW_TABLE_ROW_BASE) as usize);
+            }
             id if id >= ACT_PALETTE_ITEM_BASE => {
                 let idx = (id - ACT_PALETTE_ITEM_BASE) as usize;
                 if let Some(doc) = COMPONENTS.get(idx) {
-                    self.route = Route::ComponentDetail(doc.id);
-                    self.sync_browser_hash();
+                    self.navigate_to(Route::ComponentDetail(doc.id));
                 } else if idx == COMPONENTS.len() {
-                    self.route = Route::ComponentsIndex;
-                    self.sync_browser_hash();
+                    self.navigate_to(Route::ComponentsIndex);
                 } else if idx == COMPONENTS.len() + 1 {
                     self.preset = self.preset.next();
                     self.theme = self.preset.build_theme();
@@ -907,8 +1084,11 @@ impl EayApp for DocsApp {
         if self.palette_open {
             self.palette_query.push_str(text_str);
             self.palette_selected = 0;
-        } else if self.input_focused {
-            self.preview.input_value.push_str(text_str);
+        } else if let Some(field) = self.focused_field {
+            match field {
+                FocusedField::TextInput => self.preview.input_value.push_str(text_str),
+                FocusedField::TextArea => self.preview.textarea_value.push_str(text_str),
+            }
         }
     }
 
@@ -922,14 +1102,35 @@ impl EayApp for DocsApp {
             NamedKey::Escape => {
                 self.palette_open = false;
                 self.preview.drawer_open = false;
-                self.input_focused = false;
+                self.preview.modal_open = false;
+                self.preview.select_open = false;
+                self.focused_field = None;
+                self.preview.control_state.focused = false;
             }
             NamedKey::Backspace => {
                 if self.palette_open {
                     self.palette_query.pop();
                     self.palette_selected = 0;
-                } else if self.input_focused {
-                    self.preview.input_value.pop();
+                } else if let Some(field) = self.focused_field {
+                    match field {
+                        FocusedField::TextInput => {
+                            self.preview.input_value.pop();
+                        }
+                        FocusedField::TextArea => {
+                            self.preview.textarea_value.pop();
+                        }
+                    }
+                }
+            }
+            NamedKey::Enter => {
+                if self.palette_open {
+                    let items = self.palette_items();
+                    let filtered = filter_commands(&items, &self.palette_query);
+                    if let Some(item) = filtered.get(self.palette_selected) {
+                        self.on_action(item.action_id);
+                    }
+                } else if self.focused_field == Some(FocusedField::TextArea) {
+                    self.preview.textarea_value.push('\n');
                 }
             }
             NamedKey::ArrowDown if self.palette_open => {
@@ -944,13 +1145,6 @@ impl EayApp for DocsApp {
                 let count = filter_commands(&items, &self.palette_query).len();
                 if count > 0 {
                     self.palette_selected = (self.palette_selected + count - 1) % count;
-                }
-            }
-            NamedKey::Enter if self.palette_open => {
-                let items = self.palette_items();
-                let filtered = filter_commands(&items, &self.palette_query);
-                if let Some(item) = filtered.get(self.palette_selected) {
-                    self.on_action(item.action_id);
                 }
             }
             _ => {}
@@ -997,6 +1191,31 @@ impl EayApp for DocsApp {
                 .child(info)
                 .build(arena, &self.theme);
             root_children.push(drawer);
+        }
+
+        if self.preview.modal_open {
+            let body = text(
+                arena,
+                "This Modal uses MODAL_Z_INDEX (250) with a backdrop scrim, Esc dismissal, and footer actions.",
+                self.theme.colors.text_muted,
+                self.theme.type_scale.body,
+            );
+            let cancel = Button::new("Cancel")
+                .variant(ButtonVariant::Secondary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_CLOSE_MODAL)
+                .build(arena, &self.theme);
+            let confirm = Button::new("Confirm")
+                .variant(ButtonVariant::Primary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_CLOSE_MODAL)
+                .build(arena, &self.theme);
+            let modal = Modal::new("Confirm Release", ACT_CLOSE_MODAL)
+                .description("Publish eayui v0.1.0 with all 28 GPU-rendered components.")
+                .child(body)
+                .footer_actions([cancel, confirm])
+                .build(arena, &self.theme);
+            root_children.push(modal);
         }
 
         if self.palette_open {
@@ -1055,8 +1274,8 @@ mod tests {
             Route::ComponentDetail(ComponentId::Button)
         );
         assert_eq!(
-            DocsApp::parse_hash("#/docs/components/treemap-canvas"),
-            Route::ComponentDetail(ComponentId::TreemapCanvas)
+            DocsApp::parse_hash("#/docs/components/data-table"),
+            Route::ComponentDetail(ComponentId::DataTable)
         );
         assert_eq!(DocsApp::parse_hash("#/docs"), Route::Docs);
         assert_eq!(DocsApp::parse_hash("#/themes"), Route::Themes);
@@ -1064,7 +1283,7 @@ mod tests {
     }
 
     #[test]
-    fn docs_app_should_render_all_13_component_pages_without_panic() {
+    fn docs_app_should_render_all_28_component_pages_and_code_tabs_without_panic() {
         let mut app = DocsApp::default();
         let mut arena = UiArena::default();
         for (idx, doc) in COMPONENTS.iter().enumerate() {
@@ -1072,7 +1291,11 @@ mod tests {
             assert_eq!(app.route, Route::ComponentDetail(doc.id));
             arena.clear();
             let theme = *app.theme();
-            let _root = app.view(&mut arena, &theme);
+            let _preview_root = app.view(&mut arena, &theme);
+
+            app.on_action(ACT_DETAIL_TAB_CODE);
+            arena.clear();
+            let _code_root = app.view(&mut arena, &theme);
         }
     }
 }

@@ -9,7 +9,12 @@
 pub mod button;
 pub mod command_palette;
 pub mod controls;
+pub mod data_display;
 pub mod display;
+pub mod form_controls;
+pub mod navigation;
+pub mod numeric_inputs;
+pub mod overlays;
 pub mod split_drawer;
 pub mod text_input;
 pub mod treemap_canvas;
@@ -26,12 +31,42 @@ pub use controls::{
     ResolvedSwitchStyle, ResolvedTabsStyle, Switch, SwitchStyle, Tabs, TabsStyle,
     resolve_switch_style, resolve_tabs_style,
 };
+pub use data_display::{
+    Avatar, AvatarShape, AvatarStatus, AvatarStyle, ColumnAlign, DataTable, DataTableStyle,
+    ResolvedAvatarStyle, ResolvedDataTableStyle, ResolvedSkeletonStyle, Skeleton, SkeletonShape,
+    SkeletonStyle, TableColumn, TableRow, avatar_initials, resolve_avatar_style,
+    resolve_column_widths, resolve_data_table_style, resolve_skeleton_style,
+};
 pub use display::{
     AlertBanner, AlertBannerStyle, Badge, BadgeStyle, Card, CardStyle, ProgressBar,
     ProgressBarStyle, ResolvedAlertBannerStyle, ResolvedBadgeStyle, ResolvedCardStyle,
     ResolvedProgressBarStyle, ResolvedStatTileStyle, StatTile, StatTileStyle,
     resolve_alert_banner_style, resolve_badge_style, resolve_card_style,
     resolve_progress_bar_style, resolve_stat_tile_style,
+};
+pub use form_controls::{
+    Checkbox, CheckboxState, CheckboxStyle, RadioGroup, RadioGroupStyle, RadioItem,
+    RadioOrientation, ResolvedCheckboxStyle, ResolvedRadioGroupStyle, ResolvedSeparatorStyle,
+    Separator, SeparatorOrientation, SeparatorStyle, resolve_checkbox_style,
+    resolve_radio_group_style, resolve_separator_style,
+};
+pub use navigation::{
+    Accordion, AccordionItem, AccordionStyle, Breadcrumb, BreadcrumbItem, BreadcrumbStyle,
+    ResolvedAccordionStyle, ResolvedBreadcrumbStyle, ResolvedSelectStyle, SELECT_Z_INDEX, Select,
+    SelectOption, SelectStyle, accordion_chevron, resolve_accordion_style,
+    resolve_breadcrumb_style, resolve_select_label, resolve_select_style,
+};
+pub use numeric_inputs::{
+    ResolvedSliderStyle, ResolvedStepperStyle, ResolvedTextAreaStyle, Slider, SliderStyle,
+    Stepper, StepperStyle, TextArea, TextAreaStyle, clamp_stepper_value,
+    compute_text_area_height, normalize_slider_ratio, resolve_slider_style, resolve_stepper_style,
+    resolve_text_area_style, step_slider_value,
+};
+pub use overlays::{
+    MODAL_DEFAULT_WIDTH, MODAL_Z_INDEX, Modal, ModalStyle, ResolvedModalStyle, ResolvedToastStyle,
+    ResolvedTooltipStyle, TOOLTIP_Z_INDEX, Toast, ToastStyle, ToastTone, Tooltip,
+    TooltipPlacement, TooltipStyle, resolve_modal_style, resolve_toast_style,
+    resolve_tooltip_style,
 };
 pub use split_drawer::{DRAWER_DEFAULT_WIDTH, DRAWER_Z_INDEX, DrawerSide, SplitDrawer};
 pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_text_input_style};
