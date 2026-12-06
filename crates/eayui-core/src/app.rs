@@ -653,12 +653,29 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
-            UserEvent::GpuReady(Ok((window, gpu))) => {
-                self.scale_factor = gpu.scale_factor;
+            UserEvent::GpuReady(Ok((window, mut gpu))) => {
+                let scale = (window.scale_factor() as f32).max(0.1);
+                gpu.set_scale_factor(scale);
+                let size = window.inner_size();
+                if size.width > 0 && size.height > 0 {
+                    gpu.resize(size.width, size.height);
+                }
+                self.scale_factor = scale;
                 self.gpu = Some(gpu);
                 window.request_redraw();
             }
             UserEvent::GpuReady(Err(err)) => {
+                let msg = format!("eayui GPU init failed: {err}");
+                web_sys::console::error_1(&msg.clone().into());
+                if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+                    if let Some(overlay) = doc.get_element_by_id("boot-overlay") {
+                        let _ = overlay.set_attribute("class", "");
+                    }
+                    if let Some(err_el) = doc.get_element_by_id("boot-error") {
+                        let _ = err_el.set_attribute("style", "display: block");
+                        err_el.set_text_content(Some(&msg));
+                    }
+                }
                 self.startup_error = Some(err);
                 event_loop.exit();
             }

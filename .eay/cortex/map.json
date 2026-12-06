@@ -1,10 +1,10 @@
 {
   "version": 2,
-  "built_at": 1796532613.0,
+  "built_at": 1796534594.0,
   "files": {
     ".github/workflows/ci.yml": {
-      "size": 821,
-      "hash": "6bfd006284dc9c753171927c",
+      "size": 1004,
+      "hash": "08d6a7ae07d50a898f4e0a7e",
       "lang": "yaml",
       "symbols": [
         {
@@ -30,8 +30,8 @@
       ]
     },
     ".gitignore": {
-      "size": 71,
-      "hash": "511eb4af8877d236b06de35b"
+      "size": 84,
+      "hash": "4f72c07dbe662d60d9e8ccfc"
     },
     "Cargo.lock": {
       "size": 69344,
@@ -1508,7 +1508,7 @@
     },
     "crates/eayui-core/src/app.rs": {
       "size": 31534,
-      "hash": "957303dd821e95f79b1af1db",
+      "hash": "dffd37ab63124d0b58f94af9",
       "lang": "rust",
       "symbols": [
         {
@@ -3298,8 +3298,8 @@
       ]
     },
     "crates/eayui-docs/src/catalog.rs": {
-      "size": 13467,
-      "hash": "22e4556efffb1daf2efcc9ff",
+      "size": 14538,
+      "hash": "893a678008d5e79f8965e896",
       "lang": "rust",
       "symbols": [
         {
@@ -3348,29 +3348,32 @@
         {
           "name": "find_by_id",
           "kind": "fn",
-          "line": 299
+          "line": 367
         },
         {
           "name": "find_by_slug",
           "kind": "fn",
-          "line": 307
+          "line": 375
         },
         {
           "name": "tests",
           "kind": "mod",
-          "line": 312
+          "line": 380
         },
         {
           "name": "catalog_should_cover_all_13_components_with_unique_slugs",
           "kind": "method",
-          "line": 316,
+          "line": 384,
           "parent": "tests"
         }
+      ],
+      "imports": [
+        "crates/eayui-docs/src/lib.rs"
       ]
     },
     "crates/eayui-docs/src/lib.rs": {
-      "size": 37068,
-      "hash": "0d24cef10da0e345b7137f20",
+      "size": 37126,
+      "hash": "7be771150497e01127df8c13",
       "lang": "rust",
       "symbols": [
         {
@@ -3566,105 +3569,105 @@
         {
           "name": "render_left_sidebar",
           "kind": "method",
-          "line": 284,
+          "line": 287,
           "parent": "DocsApp"
         },
         {
           "name": "render_right_sidebar",
           "kind": "method",
-          "line": 364,
+          "line": 367,
           "parent": "DocsApp"
         },
         {
           "name": "render_components_index",
           "kind": "method",
-          "line": 429,
+          "line": 432,
           "parent": "DocsApp"
         },
         {
           "name": "render_component_detail",
           "kind": "method",
-          "line": 509,
+          "line": 512,
           "parent": "DocsApp"
         },
         {
           "name": "render_docs_intro",
           "kind": "method",
-          "line": 694,
+          "line": 697,
           "parent": "DocsApp"
         },
         {
           "name": "render_themes_page",
           "kind": "method",
-          "line": 728,
+          "line": 731,
           "parent": "DocsApp"
         },
         {
           "name": "EayApp for DocsApp",
           "kind": "impl",
-          "line": 799
+          "line": 802
         },
         {
           "name": "title",
           "kind": "method",
-          "line": 800,
+          "line": 803,
           "parent": "EayApp for DocsApp"
         },
         {
           "name": "theme",
           "kind": "method",
-          "line": 804,
+          "line": 807,
           "parent": "EayApp for DocsApp"
         },
         {
           "name": "on_action",
           "kind": "method",
-          "line": 808,
+          "line": 811,
           "parent": "EayApp for DocsApp"
         },
         {
           "name": "on_text_input",
           "kind": "method",
-          "line": 903,
+          "line": 906,
           "parent": "EayApp for DocsApp"
         },
         {
           "name": "on_key_named",
           "kind": "method",
-          "line": 912,
+          "line": 915,
           "parent": "EayApp for DocsApp"
         },
         {
           "name": "view",
           "kind": "method",
-          "line": 957,
+          "line": 960,
           "parent": "EayApp for DocsApp"
         },
         {
           "name": "run",
           "kind": "fn",
-          "line": 1024
+          "line": 1027
         },
         {
           "name": "wasm_start",
           "kind": "fn",
-          "line": 1040
+          "line": 1043
         },
         {
           "name": "tests",
           "kind": "mod",
-          "line": 1045
+          "line": 1048
         },
         {
           "name": "parse_hash_should_resolve_component_detail_and_fallback_to_index",
           "kind": "method",
-          "line": 1049,
+          "line": 1052,
           "parent": "tests"
         },
         {
           "name": "docs_app_should_render_all_13_component_pages_without_panic",
           "kind": "method",
-          "line": 1064,
+          "line": 1067,
           "parent": "tests"
         }
       ],
@@ -3688,8 +3691,8 @@
       ]
     },
     "crates/eayui-docs/src/previews.rs": {
-      "size": 12737,
-      "hash": "58c5b814c60ff352599c5b08",
+      "size": 13198,
+      "hash": "e39726454ff023ef96de55f2",
       "lang": "rust",
       "symbols": [
         {
@@ -3700,63 +3703,63 @@
         {
           "name": "ACT_PREVIEW_SECONDARY",
           "kind": "const",
-          "line": 13
+          "line": 14
         },
         {
           "name": "ACT_PREVIEW_SWITCH",
           "kind": "const",
-          "line": 14
+          "line": 16
         },
         {
           "name": "ACT_PREVIEW_TABS_BASE",
           "kind": "const",
-          "line": 15
+          "line": 18
         },
         {
           "name": "ACT_PREVIEW_INPUT",
           "kind": "const",
-          "line": 16
+          "line": 20
         },
         {
           "name": "ACT_PREVIEW_OPEN_DRAWER",
           "kind": "const",
-          "line": 17
+          "line": 22
         },
         {
           "name": "ACT_PREVIEW_OPEN_PALETTE",
           "kind": "const",
-          "line": 18
+          "line": 24
         },
         {
           "name": "ACT_PREVIEW_TREEMAP_BASE",
           "kind": "const",
-          "line": 19
+          "line": 26
         },
         {
           "name": "SCROLL_PREVIEW_VIRTUAL",
           "kind": "const",
-          "line": 22
+          "line": 29
         },
         {
           "name": "PreviewState",
           "kind": "struct",
-          "line": 25
+          "line": 32
         },
         {
           "name": "Default for PreviewState",
           "kind": "impl",
-          "line": 46
+          "line": 53
         },
         {
           "name": "default",
           "kind": "method",
-          "line": 47,
+          "line": 54,
           "parent": "Default for PreviewState"
         },
         {
           "name": "build_preview",
           "kind": "fn",
-          "line": 63
+          "line": 70
         }
       ],
       "imports": [
@@ -4125,191 +4128,36 @@
       ]
     },
     "landing/index.html": {
-      "size": 57107,
-      "hash": "9d85b92aab724b6f4d839b99",
+      "size": 2193,
+      "hash": "d33febc9c5c52db3e291ee63",
       "lang": "html",
       "symbols": [
         {
-          "name": "#tokens",
+          "name": "#boot-overlay",
           "kind": "element",
-          "line": 471
+          "line": 53
         },
         {
-          "name": "#active-theme-badge",
+          "name": "#boot-status",
           "kind": "element",
-          "line": 477
+          "line": 54
         },
         {
-          "name": "#token-grid",
+          "name": "#boot-error",
           "kind": "element",
-          "line": 479
+          "line": 55
         },
         {
-          "name": "#components",
+          "name": "#eayui-canvas",
           "kind": "element",
-          "line": 483
-        },
-        {
-          "name": "#btn-demo-row",
-          "kind": "element",
-          "line": 511
-        },
-        {
-          "name": "#pct-label",
-          "kind": "element",
-          "line": 530
-        },
-        {
-          "name": "#progress-bar",
-          "kind": "element",
-          "line": 536
-        },
-        {
-          "name": "#tabs-demo",
-          "kind": "element",
-          "line": 549
-        },
-        {
-          "name": "#tab-readout",
-          "kind": "element",
-          "line": 554
-        },
-        {
-          "name": "#demo-input-hint",
-          "kind": "element",
-          "line": 574
-        },
-        {
-          "name": "#layout",
-          "kind": "element",
-          "line": 595
-        },
-        {
-          "name": "#flex-dir",
-          "kind": "element",
-          "line": 611
-        },
-        {
-          "name": "#flex-gap",
-          "kind": "element",
-          "line": 618
-        },
-        {
-          "name": "#flex-pad",
-          "kind": "element",
-          "line": 627
-        },
-        {
-          "name": "#flex-justify",
-          "kind": "element",
-          "line": 635
-        },
-        {
-          "name": "#flex-align",
-          "kind": "element",
-          "line": 644
-        },
-        {
-          "name": "#flex-stage",
-          "kind": "element",
-          "line": 653
-        },
-        {
-          "name": "#flex-code",
-          "kind": "element",
-          "line": 658
-        },
-        {
-          "name": "#scroll-readout",
-          "kind": "element",
-          "line": 667
-        },
-        {
-          "name": "#scroll-demo",
-          "kind": "element",
-          "line": 669
-        },
-        {
-          "name": "#z-stage",
-          "kind": "element",
-          "line": 687
-        },
-        {
-          "name": "#advanced",
-          "kind": "element",
-          "line": 703
-        },
-        {
-          "name": "#vlist-stats",
-          "kind": "element",
-          "line": 721
-        },
-        {
-          "name": "#vlist-window",
-          "kind": "element",
-          "line": 727
-        },
-        {
-          "name": "#vlist-viewport",
-          "kind": "element",
-          "line": 729
-        },
-        {
-          "name": "#vlist-spacer",
-          "kind": "element",
-          "line": 730
-        },
-        {
-          "name": "#vlist-window-el",
-          "kind": "element",
-          "line": 731
-        },
-        {
-          "name": "#treemap-readout",
-          "kind": "element",
-          "line": 740
-        },
-        {
-          "name": "#treemap-stage",
-          "kind": "element",
-          "line": 742
-        },
-        {
-          "name": "#architecture",
-          "kind": "element",
-          "line": 748
-        },
-        {
-          "name": "#palette-modal",
-          "kind": "element",
-          "line": 787
-        },
-        {
-          "name": "#palette-list",
-          "kind": "element",
-          "line": 790
-        },
-        {
-          "name": "#drawer-backdrop",
-          "kind": "element",
-          "line": 795
-        },
-        {
-          "name": "#drawer-panel",
-          "kind": "element",
-          "line": 796
-        },
-        {
-          "name": "#drawer-left-btn",
-          "kind": "element",
-          "line": 803
-        },
-        {
-          "name": "#drawer-right-btn",
-          "kind": "element",
-          "line": 804
+          "line": 57
         }
       ]
+    },
+    "scripts/build-wasm.sh": {
+      "size": 818,
+      "hash": "60931afeb92aed8f2946ab06",
+      "lang": "bash"
     }
   }
 }
