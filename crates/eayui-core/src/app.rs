@@ -783,10 +783,13 @@ impl<A: EayApp> EayWindowRunner<A> {
                     self.arena.clear();
                     self.draw_list.clear();
 
-                    let theme = *self.app.theme();
-                    let root = self.app.view(&mut self.arena, &theme);
                     let (logical_w, logical_h) =
                         logical_viewport_size(size.width, size.height, self.scale_factor);
+                    self.arena.viewport_width = logical_w;
+                    self.arena.viewport_height = logical_h;
+
+                    let theme = *self.app.theme();
+                    let root = self.app.view(&mut self.arena, &theme);
                     if let Err(err) = compute_layout(
                         &mut self.arena,
                         root,
@@ -811,7 +814,12 @@ impl<A: EayApp> EayWindowRunner<A> {
                         &self.draw_list,
                         &mut self.text_engine.atlas,
                     );
-                    if animating {
+                    let has_pending_anim = self
+                        .arena
+                        .animated_values
+                        .values()
+                        .any(|(cur, tgt)| (*tgt - *cur).abs() > 0.004);
+                    if animating || has_pending_anim {
                         win.request_redraw();
                     }
                 }

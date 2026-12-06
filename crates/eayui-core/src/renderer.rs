@@ -180,7 +180,20 @@ fn emit_single_node(
         let border = node
             .style
             .border_color
-            .map(|c| c.to_array())
+            .map(|c| {
+                if hover_t > 0.0 && node.on_click.is_some() {
+                    // Gently brighten hairline borders on interactive hover.
+                    let lift = 0.14 * hover_t;
+                    [
+                        (c.r + lift).min(1.0),
+                        (c.g + lift).min(1.0),
+                        (c.b + lift).min(1.0),
+                        c.a,
+                    ]
+                } else {
+                    c.to_array()
+                }
+            })
             .unwrap_or([0.0; 4]);
 
         draw_list.push_rect(

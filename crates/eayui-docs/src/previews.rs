@@ -142,6 +142,15 @@ pub fn build_preview(
     component: ComponentId,
     state: &PreviewState,
 ) -> NodeId {
+    let vw = arena.viewport_width;
+    let stage_w = if vw >= 1120.0 {
+        440.0
+    } else if vw >= 800.0 {
+        (vw - 360.0).clamp(260.0, 420.0)
+    } else {
+        (vw - 96.0).clamp(220.0, 380.0)
+    };
+    let bar_w = stage_w.min(340.0);
     match component {
         ComponentId::Button => {
             let b1 = Button::new("Primary")
@@ -256,14 +265,14 @@ pub fn build_preview(
         ComponentId::Slider => {
             let s1 = Slider::new(state.slider_value, 0.0, 100.0)
                 .step(5.0)
-                .width(300.0)
+                .width(bar_w)
                 .label("Render Scale (%) — click track to step")
                 .size(state.size)
                 .state(state.control_state)
                 .on_click(ACT_PREVIEW_SLIDER_STEP)
                 .build(arena, theme);
             let s2 = Slider::new(0.75, 0.0, 1.0)
-                .width(300.0)
+                .width(bar_w)
                 .label("Surface Opacity")
                 .size(state.size)
                 .state(state.control_state)
@@ -368,7 +377,7 @@ pub fn build_preview(
                 .body(b2),
             ])
             .build(arena, theme);
-            div().col().w(440.0).child(acc).build(arena)
+            div().col().w(stage_w).child(acc).build(arena)
         }
         ComponentId::Breadcrumb => {
             let bc1 = Breadcrumb::new([
@@ -656,9 +665,9 @@ pub fn build_preview(
                 .build(arena)
         }
         ComponentId::ProgressBar => {
-            let p1 = ProgressBar::new(360.0, 0.25).build(arena, theme);
-            let p2 = ProgressBar::new(360.0, 0.68).build(arena, theme);
-            let p3 = ProgressBar::new(360.0, 1.0).build(arena, theme);
+            let p1 = ProgressBar::new(bar_w, 0.25).build(arena, theme);
+            let p2 = ProgressBar::new(bar_w, 0.68).build(arena, theme);
+            let p3 = ProgressBar::new(bar_w, 1.0).build(arena, theme);
             div()
                 .col()
                 .gap(theme.space.md)
@@ -667,15 +676,16 @@ pub fn build_preview(
         }
         ComponentId::Skeleton => {
             let avatar = Skeleton::circle(40.0).build(arena, theme);
-            let l1 = Skeleton::line(200.0).build(arena, theme);
-            let l2 = Skeleton::line(140.0).build(arena, theme);
+            let l1 = Skeleton::line((bar_w - 64.0).max(120.0)).build(arena, theme);
+            let l2 = Skeleton::line((bar_w - 110.0).max(90.0)).build(arena, theme);
             let lines = div().col().gap(theme.space.xs).children([l1, l2]).build(arena);
             let header = div()
                 .row()
+                .items_center()
                 .gap(theme.space.md)
                 .children([avatar, lines])
                 .build(arena);
-            let block = Skeleton::block(320.0, 72.0).build(arena, theme);
+            let block = Skeleton::block(bar_w, 72.0).build(arena, theme);
             div()
                 .col()
                 .gap(theme.space.md)
@@ -711,7 +721,7 @@ pub fn build_preview(
                     .tone(TreemapTone::Warning)
                     .on_click(ACT_PREVIEW_TREEMAP_BASE + 3),
             ];
-            let canvas = TreemapCanvas::new(&items, 460.0, 180.0)
+            let canvas = TreemapCanvas::new(&items, stage_w, 180.0)
                 .selected(state.treemap_selected)
                 .build(arena, theme);
             let selected_lbl = state

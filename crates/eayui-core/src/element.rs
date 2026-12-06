@@ -237,7 +237,6 @@ impl Rect {
 }
 
 /// Flat per-frame arena storing all [`UiNode`]s, z-sorted paint order, and persistent scroll state.
-#[derive(Default)]
 pub struct UiArena {
     /// Allocated UI nodes for the current frame.
     pub nodes: Vec<UiNode>,
@@ -247,8 +246,29 @@ pub struct UiArena {
     pub hovered_action: Option<ActionId>,
     /// Smooth hover animation progress (`0.0..=1.0`) per [`ActionId`].
     pub hover_progress: HashMap<ActionId, f32>,
+    /// Smoothly interpolated scalar values keyed by an application/component ID.
+    pub animated_values: HashMap<u64, (f32, f32)>,
+    /// Current logical viewport width in pixels (populated each frame before `view`).
+    pub viewport_width: f32,
+    /// Current logical viewport height in pixels (populated each frame before `view`).
+    pub viewport_height: f32,
     /// Persistent vertical scroll offsets keyed by [`ScrollId`].
     pub scroll_offsets: HashMap<ScrollId, f32>,
+}
+
+impl Default for UiArena {
+    fn default() -> Self {
+        Self {
+            nodes: Vec::new(),
+            paint_order: Vec::new(),
+            hovered_action: None,
+            hover_progress: HashMap::new(),
+            animated_values: HashMap::new(),
+            viewport_width: 1280.0,
+            viewport_height: 800.0,
+            scroll_offsets: HashMap::new(),
+        }
+    }
 }
 
 impl UiArena {
@@ -281,9 +301,19 @@ impl UiArena {
         }
     }
 
-    /// Advances smooth hover transitions by `delta` (`0.0..=1.0`).
+    /// Registers or updates a smoothly animated scalar value keyed by `key`.
     ///
-    /// Returns `true` while any hover transition is still animating so the
+    /// Returns the current interpolated value; on the first call for `key` it
+    /// initializes immediately to `target` without a startup jump.
+    pub fn animate_value(&mut self, key: u64, target: f32) -> f32 {
+        let entry = self.animated_values.entry(key).or_insert((target, target));
+        entry.1 = target;
+        entry.0
+    }
+
+    /// Advances smooth hover and scalar transitions by `delta` (`0.0..=1.0`).
+    ///
+    /// Returns `true` while any transition is still animating so the
     /// window loop can schedule another frame.
     pub fn step_animations(&mut self, delta: f32) -> bool {
         let step = delta.clamp(0.02, 1.0);
@@ -306,6 +336,15 @@ impl UiArena {
             }
             *progress > 0.0 || self.hovered_action == Some(action)
         });
+        for (current, target) in self.animated_values.values_mut() {
+            let diff = *target - *current;
+            if diff.abs() <= 0.004 {
+                *current = *target;
+            } else {
+                *current += diff * (step * 1.4).min(0.45);
+                animating = true;
+            }
+        }
         animating
     }
 

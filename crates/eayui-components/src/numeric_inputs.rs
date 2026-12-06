@@ -253,7 +253,12 @@ impl<'a> Slider<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_slider_style(theme, self.size, self.state, self.style);
         let snapped = step_slider_value(self.value, self.min, self.max, self.step);
-        let ratio = normalize_slider_ratio(snapped, self.min, self.max);
+        let raw_ratio = normalize_slider_ratio(snapped, self.min, self.max);
+        let ratio = if let Some(act) = self.on_click {
+            arena.animate_value(0x511D_0000_0000_0000 | act, raw_ratio)
+        } else {
+            raw_ratio
+        };
 
         let usable_w = (self.width - s.thumb_width).max(0.0);
         let thumb_left = usable_w * ratio;

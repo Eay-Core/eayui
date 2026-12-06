@@ -48,6 +48,7 @@ const ACT_CLOSE_DRAWER: ActionId = 16;
 const ACT_CLOSE_MODAL: ActionId = 17;
 const ACT_DETAIL_TAB_PREVIEW: ActionId = 18;
 const ACT_DETAIL_TAB_CODE: ActionId = 19;
+const ACT_COPY_CODE: ActionId = 20;
 
 const ACT_SELECT_COMPONENT_BASE: ActionId = 100;
 
@@ -137,6 +138,7 @@ impl ThemePreset {
 pub struct DocsApp {
     route: Route,
     detail_tab: DetailTab,
+    code_copied: bool,
     preset: ThemePreset,
     theme: EayTheme,
     palette_open: bool,
@@ -160,6 +162,7 @@ impl DocsApp {
         Self {
             route: initial_route,
             detail_tab: DetailTab::Preview,
+            code_copied: false,
             preset,
             theme: preset.build_theme(),
             palette_open: false,
@@ -216,9 +219,97 @@ impl DocsApp {
     fn navigate_to(&mut self, route: Route) {
         self.route = route;
         self.detail_tab = DetailTab::Preview;
+        self.code_copied = false;
         self.focused_field = None;
         self.preview.select_open = false;
         self.sync_browser_hash();
+    }
+
+    /// Renders a uniform, line-numbered code block with a header bar and Copy button.
+    fn render_code_block(
+        &self,
+        arena: &mut UiArena,
+        title: &str,
+        code: &str,
+        show_line_numbers: bool,
+    ) -> NodeId {
+        let t = &self.theme;
+        let c = &t.colors;
+
+        let hdr_title = text_medium(arena, title, c.text_muted, t.type_scale.caption);
+        let copy_btn = Button::new(if self.code_copied { "Copied!" } else { "Copy" })
+            .variant(ButtonVariant::Ghost)
+            .size(ControlSize::Sm)
+            .on_click(ACT_COPY_CODE)
+            .build(arena, t);
+        let header = div()
+            .row()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .px(t.space.md)
+            .py(t.space.xs)
+            .bg(c.elevated)
+            .children([hdr_title, copy_btn])
+            .build(arena);
+
+        let divider = Separator::horizontal().build(arena, t);
+
+        let mut line_nodes = Vec::new();
+        for (idx, raw_line) in code.lines().enumerate() {
+            let trimmed = raw_line.trim_start();
+            let line_color = if trimmed.starts_with("//") {
+                c.text_muted
+            } else if trimmed.starts_with("use ") || trimmed.starts_with("cargo ") {
+                c.text_secondary
+            } else {
+                c.text
+            };
+            let display = if raw_line.is_empty() { " " } else { raw_line };
+            let code_txt = text(arena, display, line_color, t.type_scale.small);
+
+            if show_line_numbers {
+                let num = div()
+                    .row()
+                    .w(24.0)
+                    .justify_end()
+                    .child(text(
+                        arena,
+                        format!("{}", idx + 1),
+                        c.text_muted,
+                        t.type_scale.caption,
+                    ))
+                    .build(arena);
+                let row = div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .gap(t.space.md)
+                    .children([num, code_txt])
+                    .build(arena);
+                line_nodes.push(row);
+            } else {
+                line_nodes.push(code_txt);
+            }
+        }
+
+        let body = div()
+            .col()
+            .w_full()
+            .gap(4.0)
+            .p(t.space.md)
+            .children(line_nodes)
+            .build(arena);
+
+        div()
+            .col()
+            .w_full()
+            .bg(c.surface)
+            .border(1.0, c.border)
+            .rounded(t.radius.lg)
+            .clip()
+            .children([header, divider, body])
+            .build(arena)
     }
 
     fn palette_items(&self) -> Vec<CommandItem<'static>> {
@@ -300,7 +391,13 @@ impl DocsApp {
             .children([brand, badge, nav_docs, nav_comp, nav_themes])
             .build(arena);
 
-        let search_btn = Button::new("Search documentation...   Cmd+K")
+        let is_compact = arena.viewport_width < 800.0;
+        let search_label = if is_compact {
+            "Search  Cmd+K"
+        } else {
+            "Search documentation...   Cmd+K"
+        };
+        let search_btn = Button::new(search_label)
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
             .on_click(ACT_OPEN_PALETTE)
@@ -317,13 +414,18 @@ impl DocsApp {
             .children([search_btn, theme_btn])
             .build(arena);
 
+        let nav_px = if is_compact {
+            self.theme.space.md
+        } else {
+            self.theme.space.xl
+        };
         let inner = div()
             .row()
             .w_full()
-            .max_w(1320.0)
+            .max_w(1280.0)
             .items_center()
             .justify_between()
-            .px(self.theme.space.lg)
+            .px(nav_px)
             .children([left, right])
             .build(arena);
 
@@ -635,12 +737,36 @@ impl DocsApp {
             arena,
         );
 
-        let top_row = div()
-            .row()
-            .w_full()
-            .gap(t.space.md)
-            .children([card_revenue, card_subs, card_calendar, card_goal])
-            .build(arena);
+        let vw = arena.viewport_width;
+        let top_section = if vw >= 1120.0 {
+            div()
+                .row()
+                .w_full()
+                .gap(t.space.md)
+                .children([card_revenue, card_subs, card_calendar, card_goal])
+                .build(arena)
+        } else if vw >= 760.0 {
+            let r1 = div()
+                .row()
+                .w_full()
+                .gap(t.space.md)
+                .children([card_revenue, card_subs])
+                .build(arena);
+            let r2 = div()
+                .row()
+                .w_full()
+                .gap(t.space.md)
+                .children([card_calendar, card_goal])
+                .build(arena);
+            div().col().w_full().gap(t.space.md).children([r1, r2]).build(arena)
+        } else {
+            div()
+                .col()
+                .w_full()
+                .gap(t.space.md)
+                .children([card_revenue, card_subs, card_calendar, card_goal])
+                .build(arena)
+        };
 
         // --- Bottom Row (3 balanced columns matching v3.shadcn.com) ---
         // Col 1: Team Members + Cookie Settings
@@ -847,21 +973,44 @@ impl DocsApp {
             arena,
         );
 
-        let bottom_row = div()
-            .row()
-            .w_full()
-            .gap(t.space.md)
-            .children([col_left, col_mid, col_right])
-            .build(arena);
+        let bottom_section = if vw >= 1120.0 {
+            div()
+                .row()
+                .w_full()
+                .gap(t.space.md)
+                .children([col_left, col_mid, col_right])
+                .build(arena)
+        } else if vw >= 760.0 {
+            let b1 = div()
+                .row()
+                .w_full()
+                .gap(t.space.md)
+                .children([col_left, col_mid])
+                .build(arena);
+            div()
+                .col()
+                .w_full()
+                .gap(t.space.md)
+                .children([b1, col_right])
+                .build(arena)
+        } else {
+            div()
+                .col()
+                .w_full()
+                .gap(t.space.md)
+                .children([col_left, col_mid, col_right])
+                .build(arena)
+        };
 
+        let page_px = if vw < 800.0 { t.space.md } else { t.space.xl };
         let container = div()
             .col()
             .w_full()
             .max_w(1280.0)
             .gap(t.space.md)
-            .px(t.space.xl)
-            .py(t.space.md)
-            .children([hero, ex_tabs, top_row, bottom_row])
+            .px(page_px)
+            .py(t.space.lg)
+            .children([hero, ex_tabs, top_section, bottom_section])
             .build(arena);
 
         div()
@@ -1091,10 +1240,18 @@ impl DocsApp {
                 .build(arena);
             sections.push(cat_row);
 
-            for triple in cat_items.chunks(3) {
-                let mut row_cards = Vec::with_capacity(3);
-                for &(idx, doc) in triple {
-                    let card_title = text(
+            let cols = if arena.viewport_width >= 1120.0 {
+                3
+            } else if arena.viewport_width >= 760.0 {
+                2
+            } else {
+                1
+            };
+
+            for chunk in cat_items.chunks(cols) {
+                let mut row_cards = Vec::with_capacity(cols);
+                for &(idx, doc) in chunk {
+                    let card_title = text_semibold(
                         arena,
                         doc.name,
                         self.theme.colors.text,
@@ -1109,18 +1266,18 @@ impl DocsApp {
                     let card = div()
                         .col()
                         .grow(1.0)
-                        .p(self.theme.space.md)
+                        .p(self.theme.space.lg)
                         .gap(self.theme.space.xs)
                         .bg(self.theme.colors.surface)
                         .hover_bg(self.theme.colors.elevated)
                         .border(1.0, self.theme.colors.border)
-                        .rounded(self.theme.radius.md)
+                        .rounded(self.theme.radius.lg)
                         .on_click(ACT_SELECT_COMPONENT_BASE + idx as u64)
                         .children([card_title, card_desc])
                         .build(arena);
                     row_cards.push(card);
                 }
-                for _ in triple.len()..3 {
+                for _ in chunk.len()..cols {
                     row_cards.push(div().grow(1.0).build(arena));
                 }
                 let row = div()
@@ -1347,17 +1504,13 @@ impl DocsApp {
                 children.push(stage);
             }
             DetailTab::Code => {
-                let code_body = text(arena, doc.code_example, c.text, t.type_scale.small);
-                let code_card = div()
-                    .col()
-                    .w_full()
-                    .min_h(200.0)
-                    .p(t.space.lg)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .rounded(t.radius.lg)
-                    .child(code_body)
-                    .build(arena);
+                let full_snippet = format!("{}\n\n{}", doc.import_path, doc.code_example);
+                let code_card = self.render_code_block(
+                    arena,
+                    &format!("examples/{}.rs", doc.slug.replace('-', "_")),
+                    &full_snippet,
+                    true,
+                );
                 children.push(code_card);
             }
         }
@@ -1365,39 +1518,17 @@ impl DocsApp {
         // Installation section matching v3.shadcn.com
         let install_hdr = text_semibold(arena, "Installation", c.text, t.type_scale.heading);
         let install_sep = Separator::horizontal().build(arena, t);
-        let install_cmd = text(
+        let install_box = self.render_code_block(
             arena,
+            "Cargo CLI",
             "cargo add eayui-core eayui-components",
-            c.text,
-            t.type_scale.small,
+            false,
         );
-        let install_box = div()
-            .col()
-            .w_full()
-            .gap(t.space.xs)
-            .p(t.space.md)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.md)
-            .children([
-                text(arena, "Cargo CLI", c.text_muted, t.type_scale.caption),
-                install_cmd,
-            ])
-            .build(arena);
         children.extend([install_hdr, install_sep, install_box]);
 
         let usage_hdr = text_semibold(arena, "Usage", c.text, t.type_scale.heading);
         let usage_sep = Separator::horizontal().build(arena, t);
-        let import_txt = text(arena, doc.import_path, c.text_secondary, t.type_scale.small);
-        let import_box = div()
-            .col()
-            .w_full()
-            .p(t.space.md)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.md)
-            .child(import_txt)
-            .build(arena);
+        let import_box = self.render_code_block(arena, "Rust Import", doc.import_path, false);
         children.extend([usage_hdr, usage_sep, import_box]);
 
         let props_hdr = text_semibold(arena, "API Reference", c.text, t.type_scale.heading);
@@ -1580,8 +1711,17 @@ impl EayApp for DocsApp {
             ACT_NAV_DOCS => self.navigate_to(Route::Docs),
             ACT_NAV_COMPONENTS => self.navigate_to(Route::ComponentsIndex),
             ACT_NAV_THEMES => self.navigate_to(Route::Themes),
-            ACT_DETAIL_TAB_PREVIEW => self.detail_tab = DetailTab::Preview,
-            ACT_DETAIL_TAB_CODE => self.detail_tab = DetailTab::Code,
+            ACT_DETAIL_TAB_PREVIEW => {
+                self.detail_tab = DetailTab::Preview;
+                self.code_copied = false;
+            }
+            ACT_DETAIL_TAB_CODE => {
+                self.detail_tab = DetailTab::Code;
+                self.code_copied = false;
+            }
+            ACT_COPY_CODE => {
+                self.code_copied = true;
+            }
             ACT_CYCLE_THEME => {
                 self.preset = self.preset.next();
                 self.theme = self.preset.build_theme();
@@ -1799,8 +1939,14 @@ impl EayApp for DocsApp {
         let body = if self.route == Route::Home {
             self.render_home_landing(arena)
         } else {
-            let left_sidebar = self.render_left_sidebar(arena);
-            let right_sidebar = self.render_right_sidebar(arena);
+            let vw = arena.viewport_width;
+            let show_left = vw >= 800.0;
+            let show_right = vw >= 1120.0;
+            let main_pad = if vw < 800.0 {
+                self.theme.space.md
+            } else {
+                self.theme.space.xl
+            };
 
             let main_content = match self.route {
                 Route::Home => unreachable!(),
@@ -1812,17 +1958,26 @@ impl EayApp for DocsApp {
             let main_scroll = div()
                 .col()
                 .grow(1.0)
-                .p(self.theme.space.xl)
+                .p(main_pad)
                 .scroll_y(SCROLL_MAIN)
                 .child(main_content)
                 .build(arena);
 
+            let mut col_children = Vec::with_capacity(3);
+            if show_left {
+                col_children.push(self.render_left_sidebar(arena));
+            }
+            col_children.push(main_scroll);
+            if show_right {
+                col_children.push(self.render_right_sidebar(arena));
+            }
+
             let columns = div()
                 .row()
                 .w_full()
-                .max_w(1320.0)
+                .max_w(1280.0)
                 .grow(1.0)
-                .children([left_sidebar, main_scroll, right_sidebar])
+                .children(col_children)
                 .build(arena);
 
             div()

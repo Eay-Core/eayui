@@ -159,10 +159,15 @@ impl<'a> Switch<'a> {
     /// Emits the switch into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_switch_style(theme, self.enabled, self.size, self.state, self.style);
-        let knob_offset = if self.enabled {
+        let target_offset = if self.enabled {
             SWITCH_ON_OFFSET
         } else {
             SWITCH_INSET
+        };
+        let knob_offset = if let Some(act) = self.on_click {
+            arena.animate_value(0x5717_0000_0000_0000 | act, target_offset)
+        } else {
+            target_offset
         };
 
         let knob = div()
