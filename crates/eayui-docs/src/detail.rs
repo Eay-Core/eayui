@@ -1,0 +1,307 @@
+//! Per-component interactive documentation page (`/docs/components/<slug>`).
+
+use crate::catalog::{COMPONENTS, ComponentId, find_by_id, index_of};
+use crate::previews::build_preview;
+use crate::{
+    ACT_CYCLE_THEME, ACT_DETAIL_TAB_CODE, ACT_DETAIL_TAB_PREVIEW, ACT_MATRIX_SIZE_LG,
+    ACT_MATRIX_SIZE_MD, ACT_MATRIX_SIZE_SM, ACT_MATRIX_STATE_DEFAULT, ACT_MATRIX_STATE_DISABLED,
+    ACT_MATRIX_STATE_FOCUSED, ACT_MATRIX_STATE_INVALID, ACT_NAV_COMPONENTS, ACT_NAV_DOCS,
+    ACT_SELECT_COMPONENT_BASE, DetailTab, DocsApp,
+};
+use eayui_components::{
+    Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, DataTable,
+    Separator, TableColumn, TableRow,
+};
+use eayui_core::{ActionId, NodeId, UiArena, div, text, text_bold, text_medium, text_semibold};
+
+impl DocsApp {
+    pub(crate) fn render_component_detail(&self, arena: &mut UiArena, id: ComponentId) -> NodeId {
+        let t = &self.theme;
+        let c = &t.colors;
+        let doc = find_by_id(id);
+        let current_idx = index_of(id);
+
+        let crumb = Breadcrumb::new([
+            BreadcrumbItem::link("Docs", ACT_NAV_DOCS),
+            BreadcrumbItem::link("Components", ACT_NAV_COMPONENTS),
+            BreadcrumbItem::current(doc.name),
+        ])
+        .separator(">")
+        .build(arena, t);
+
+        let title = text_bold(arena, doc.name, c.text, 28.0);
+        let summary = text(arena, doc.summary, c.text_muted, t.type_scale.body);
+
+        let badge_cat = Badge::new(doc.category.label())
+            .tone(BadgeTone::Neutral)
+            .build(arena, t);
+        let badge_api = Badge::new("Builder API")
+            .tone(BadgeTone::Neutral)
+            .build(arena, t);
+        let badge_row = div()
+            .row()
+            .items_center()
+            .gap(t.space.xs)
+            .children([badge_cat, badge_api])
+            .build(arena);
+
+        // Sleek underline Preview | Code tabs matching v3.shadcn.com
+        let underline_tab = |arena: &mut UiArena, label: &str, active: bool, action: ActionId| {
+            let lbl = if active {
+                text_semibold(arena, label, c.text, t.type_scale.small)
+            } else {
+                text_medium(arena, label, c.text_muted, t.type_scale.small)
+            };
+            let bar = div()
+                .w_full()
+                .h(2.0)
+                .bg(if active { c.accent } else { c.canvas })
+                .build(arena);
+            div()
+                .col()
+                .gap(t.space.xs)
+                .px(t.space.sm)
+                .py(t.space.xs)
+                .hover_bg(c.elevated)
+                .rounded(t.radius.sm)
+                .on_click(action)
+                .children([lbl, bar])
+                .build(arena)
+        };
+        let tab_preview = underline_tab(
+            arena,
+            "Preview",
+            self.detail_tab == DetailTab::Preview,
+            ACT_DETAIL_TAB_PREVIEW,
+        );
+        let tab_code = underline_tab(
+            arena,
+            "Code",
+            self.detail_tab == DetailTab::Code,
+            ACT_DETAIL_TAB_CODE,
+        );
+        let tabs_bar = div()
+            .col()
+            .w_full()
+            .children([
+                div()
+                    .row()
+                    .items_center()
+                    .gap(t.space.sm)
+                    .children([tab_preview, tab_code])
+                    .build(arena),
+                Separator::horizontal().build(arena, t),
+            ])
+            .build(arena);
+
+        let mut children = vec![crumb, title, summary, badge_row, tabs_bar];
+
+        match self.detail_tab {
+            DetailTab::Preview => {
+                // Top toolbar inside the Preview Stage (Theme + optional Size/State matrix)
+                let mut toolbar_left = vec![
+                    Badge::new(format!("Theme: {}", self.preset.label()))
+                        .tone(BadgeTone::Neutral)
+                        .build(arena, t),
+                ];
+                if doc.supports_control_matrix {
+                    let sm = Button::new("Sm")
+                        .variant(if self.preview.size == ControlSize::Sm {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_SIZE_SM)
+                        .build(arena, t);
+                    let md = Button::new("Md")
+                        .variant(if self.preview.size == ControlSize::Md {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_SIZE_MD)
+                        .build(arena, t);
+                    let lg = Button::new("Lg")
+                        .variant(if self.preview.size == ControlSize::Lg {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_SIZE_LG)
+                        .build(arena, t);
+                    let sep = Separator::vertical().length(16.0).build(arena, t);
+                    let st_def = Button::new("Default")
+                        .variant(
+                            if !self.preview.control_state.focused
+                                && !self.preview.control_state.disabled
+                                && !self.preview.input_invalid
+                            {
+                                ButtonVariant::Secondary
+                            } else {
+                                ButtonVariant::Ghost
+                            },
+                        )
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_STATE_DEFAULT)
+                        .build(arena, t);
+                    let st_foc = Button::new("Focused")
+                        .variant(if self.preview.control_state.focused {
+                            ButtonVariant::Secondary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_STATE_FOCUSED)
+                        .build(arena, t);
+                    let st_dis = Button::new("Disabled")
+                        .variant(if self.preview.control_state.disabled {
+                            ButtonVariant::Secondary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_STATE_DISABLED)
+                        .build(arena, t);
+                    let st_inv = Button::new("Invalid")
+                        .variant(if self.preview.input_invalid {
+                            ButtonVariant::Danger
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MATRIX_STATE_INVALID)
+                        .build(arena, t);
+                    toolbar_left.extend([sm, md, lg, sep, st_def, st_foc, st_dis, st_inv]);
+                }
+
+                let left_grp = div()
+                    .row()
+                    .items_center()
+                    .gap(t.space.xs)
+                    .children(toolbar_left)
+                    .build(arena);
+                let theme_switch = Button::new(format!("Preset: {}", self.preset.label()))
+                    .variant(ButtonVariant::Secondary)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_CYCLE_THEME)
+                    .build(arena, t);
+                let stage_toolbar = div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .justify_between()
+                    .children([left_grp, theme_switch])
+                    .build(arena);
+
+                let preview_body = build_preview(arena, t, id, &self.preview);
+                let preview_center = div()
+                    .col()
+                    .w_full()
+                    .grow(1.0)
+                    .min_h(260.0)
+                    .items_center()
+                    .justify_center()
+                    .py(t.space.xl)
+                    .child(preview_body)
+                    .build(arena);
+
+                let stage = div()
+                    .col()
+                    .w_full()
+                    .min_h(320.0)
+                    .p(t.space.md)
+                    .bg(c.canvas)
+                    .border(1.0, c.border)
+                    .rounded(t.radius.lg)
+                    .children([stage_toolbar, preview_center])
+                    .build(arena);
+                children.push(stage);
+            }
+            DetailTab::Code => {
+                let full_snippet = format!("{}\n\n{}", doc.import_path, doc.code_example);
+                let code_card = self.render_code_block(
+                    arena,
+                    &format!("examples/{}.rs", doc.slug.replace('-', "_")),
+                    &full_snippet,
+                    true,
+                );
+                children.push(code_card);
+            }
+        }
+
+        // Installation section matching v3.shadcn.com
+        let install_hdr = text_semibold(arena, "Installation", c.text, t.type_scale.heading);
+        let install_sep = Separator::horizontal().build(arena, t);
+        let install_box = self.render_code_block(
+            arena,
+            "Cargo CLI",
+            "cargo add eayui-core eayui-components",
+            false,
+        );
+        children.extend([install_hdr, install_sep, install_box]);
+
+        let usage_hdr = text_semibold(arena, "Usage", c.text, t.type_scale.heading);
+        let usage_sep = Separator::horizontal().build(arena, t);
+        let import_box = self.render_code_block(arena, "Rust Import", doc.import_path, false);
+        children.extend([usage_hdr, usage_sep, import_box]);
+
+        let props_hdr = text_semibold(arena, "API Reference", c.text, t.type_scale.heading);
+        let props_sep = Separator::horizontal().build(arena, t);
+        let prop_rows: Vec<TableRow<'_>> = doc
+            .props
+            .iter()
+            .map(|&(name, ty, desc)| TableRow::new([name, ty, desc]))
+            .collect();
+        let props_table = DataTable::new(
+            [
+                TableColumn::new("Prop / Method").width(150.0),
+                TableColumn::new("Type").width(170.0),
+                TableColumn::new("Description"),
+            ],
+            prop_rows,
+        )
+        .build(arena, t);
+        children.extend([props_hdr, props_sep, props_table]);
+
+        children.push(Separator::horizontal().margin(4.0).build(arena, t));
+
+        let mut pager_children = Vec::new();
+        if current_idx > 0 {
+            let prev = &COMPONENTS[current_idx - 1];
+            let prev_btn = Button::new(format!("<- {}", prev.name))
+                .variant(ButtonVariant::Secondary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_SELECT_COMPONENT_BASE + (current_idx - 1) as u64)
+                .build(arena, t);
+            pager_children.push(prev_btn);
+        }
+        pager_children.push(div().grow(1.0).build(arena));
+        if current_idx + 1 < COMPONENTS.len() {
+            let next = &COMPONENTS[current_idx + 1];
+            let next_btn = Button::new(format!("{} ->", next.name))
+                .variant(ButtonVariant::Secondary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_SELECT_COMPONENT_BASE + (current_idx + 1) as u64)
+                .build(arena, t);
+            pager_children.push(next_btn);
+        }
+        let pager = div()
+            .row()
+            .w_full()
+            .items_center()
+            .children(pager_children)
+            .build(arena);
+        children.push(pager);
+
+        div()
+            .col()
+            .w_full()
+            .gap(t.space.md)
+            .children(children)
+            .build(arena)
+    }
+
+}
