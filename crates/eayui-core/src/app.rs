@@ -479,15 +479,7 @@ pub(crate) fn logical_viewport_size(width: u32, height: u32, scale_factor: f32) 
 
 impl<A: EayApp> EayWindowRunner<A> {
     fn hit_test(&self, x: f32, y: f32) -> Option<ActionId> {
-        for node in self.arena.nodes.iter().rev() {
-            if let Some(action) = node.on_click
-                && node.computed_bounds.contains(x, y)
-                && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
-            {
-                return Some(action);
-            }
-        }
-        None
+        self.arena.hit_test(x, y)
     }
 }
 

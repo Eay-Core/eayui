@@ -27,6 +27,9 @@ pub struct BoxStyle {
     pub radius: f32,
     pub clip: bool,
     pub scroll_id: Option<ScrollId>,
+    pub z_index: i32,
+    pub position_absolute: bool,
+    pub inset: [Option<f32>; 4], // [top, right, bottom, left]
 }
 
 impl Default for BoxStyle {
@@ -46,6 +49,9 @@ impl Default for BoxStyle {
             radius: 0.0,
             clip: false,
             scroll_id: None,
+            z_index: 0,
+            position_absolute: false,
+            inset: [None; 4],
         }
     }
 }
@@ -68,6 +74,7 @@ pub struct UiNode {
     pub on_click: Option<ActionId>,
     pub computed_bounds: Rect,
     pub clip_rect: Option<Rect>,
+    pub effective_z: i32,
     pub scroll_offset_y: f32,
     pub max_scroll_y: f32,
 }
@@ -127,6 +134,7 @@ impl Rect {
 #[derive(Default)]
 pub struct UiArena {
     pub nodes: Vec<UiNode>,
+    pub paint_order: Vec<NodeId>,
     pub hovered_action: Option<ActionId>,
     pub scroll_offsets: HashMap<ScrollId, f32>,
 }
@@ -134,6 +142,7 @@ pub struct UiArena {
 impl UiArena {
     pub fn clear(&mut self) {
         self.nodes.clear();
+        self.paint_order.clear();
     }
 
     pub fn alloc(&mut self, node: UiNode) -> NodeId {
@@ -155,7 +164,15 @@ impl UiArena {
     }
 
     pub fn scroll_by(&mut self, x: f32, y: f32, delta_y: f32) -> bool {
-        for node in self.nodes.iter().rev() {
+        let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
+            Box::new((0..self.nodes.len()).rev())
+        } else {
+            Box::new(self.paint_order.iter().copied().rev())
+        };
+        for id in iter {
+            let Some(node) = self.nodes.get(id) else {
+                continue;
+            };
             if let Some(scroll_id) = node.style.scroll_id {
                 let in_bounds = node.computed_bounds.contains(x, y)
                     && node.clip_rect.is_none_or(|clip| clip.contains(x, y));
@@ -171,6 +188,26 @@ impl UiArena {
             }
         }
         false
+    }
+
+    pub fn hit_test(&self, x: f32, y: f32) -> Option<ActionId> {
+        let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
+            Box::new((0..self.nodes.len()).rev())
+        } else {
+            Box::new(self.paint_order.iter().copied().rev())
+        };
+        for id in iter {
+            let Some(node) = self.nodes.get(id) else {
+                continue;
+            };
+            if let Some(action) = node.on_click
+                && node.computed_bounds.contains(x, y)
+                && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            {
+                return Some(action);
+            }
+        }
+        None
     }
 }
 
@@ -267,6 +304,31 @@ impl DivBuilder {
         self
     }
 
+    pub fn z_index(mut self, z: i32) -> Self {
+        self.style.z_index = z;
+        self
+    }
+
+    pub fn absolute(mut self) -> Self {
+        self.style.position_absolute = true;
+        self
+    }
+
+    pub fn inset(
+        mut self,
+        top: Option<f32>,
+        right: Option<f32>,
+        bottom: Option<f32>,
+        left: Option<f32>,
+    ) -> Self {
+        self.style.inset = [top, right, bottom, left];
+        self
+    }
+
+    pub fn inset_all(self, value: f32) -> Self {
+        self.inset(Some(value), Some(value), Some(value), Some(value))
+    }
+
     pub fn on_click(mut self, action_id: ActionId) -> Self {
         self.on_click = Some(action_id);
         self
@@ -290,6 +352,7 @@ impl DivBuilder {
             on_click: self.on_click,
             computed_bounds: Rect::default(),
             clip_rect: None,
+            effective_z: 0,
             scroll_offset_y: 0.0,
             max_scroll_y: 0.0,
         })
@@ -308,6 +371,7 @@ pub fn text(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: 
         on_click: None,
         computed_bounds: Rect::default(),
         clip_rect: None,
+        effective_z: 0,
         scroll_offset_y: 0.0,
         max_scroll_y: 0.0,
     })

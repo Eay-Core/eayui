@@ -5,10 +5,14 @@
 //! named constants below so it is never an anonymous literal.
 
 pub mod button;
+pub mod split_drawer;
 
 pub use button::{
     Button, ButtonStyle, ButtonVariant, ControlSize, ControlState, FOCUS_RING_W,
     ResolvedButtonStyle, button, resolve_button_style,
+};
+pub use split_drawer::{
+    DRAWER_DEFAULT_WIDTH, DRAWER_Z_INDEX, DrawerSide, SplitDrawer, split_drawer,
 };
 
 use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};

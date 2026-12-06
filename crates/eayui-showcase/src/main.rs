@@ -1,6 +1,6 @@
 use eayui_components::{
-    BadgeTone, Button, ButtonStyle, ButtonVariant, ControlSize, alert_banner, badge, card,
-    progress_bar, stat_tile, switch_toggle, tabs, text_input,
+    BadgeTone, Button, ButtonStyle, ButtonVariant, ControlSize, SplitDrawer, alert_banner, badge,
+    card, progress_bar, stat_tile, switch_toggle, tabs, text_input,
 };
 use eayui_core::app::{EayApp, run_app};
 use eayui_core::{ActionId, ColorRole, EayError, EayTheme, NodeId, UiArena, div, text};
@@ -12,6 +12,8 @@ const ACT_TOGGLE_SAFE_MODE: ActionId = 3;
 const ACT_TOGGLE_AUTO_HASH: ActionId = 4;
 const ACT_FOCUS_INPUT: ActionId = 5;
 const ACT_CYCLE_THEME: ActionId = 6;
+const ACT_OPEN_DRAWER: ActionId = 7;
+const ACT_CLOSE_DRAWER: ActionId = 8;
 const ACT_TAB_0: ActionId = 10;
 const ACT_TAB_1: ActionId = 11;
 const ACT_TAB_2: ActionId = 12;
@@ -59,6 +61,7 @@ struct ShowcaseApp {
     safe_mode: bool,
     auto_hash: bool,
     input_focused: bool,
+    drawer_open: bool,
     query_text: String,
     event_count: u32,
 }
@@ -73,6 +76,7 @@ impl ShowcaseApp {
             safe_mode: true,
             auto_hash: true,
             input_focused: false,
+            drawer_open: false,
             query_text: String::new(),
             event_count: 0,
         })
@@ -116,6 +120,8 @@ impl EayApp for ShowcaseApp {
                 self.input_focused = !self.input_focused;
             }
             ACT_CYCLE_THEME => self.cycle_theme(),
+            ACT_OPEN_DRAWER => self.drawer_open = true,
+            ACT_CLOSE_DRAWER => self.drawer_open = false,
             ACT_TAB_0 => self.active_tab = 0,
             ACT_TAB_1 => self.active_tab = 1,
             ACT_TAB_2 => self.active_tab = 2,
@@ -134,6 +140,7 @@ impl EayApp for ShowcaseApp {
             self.query_text.pop();
         } else if key == NamedKey::Escape {
             self.input_focused = false;
+            self.drawer_open = false;
         } else if key == NamedKey::F2 {
             self.cycle_theme();
         }
@@ -158,10 +165,15 @@ impl EayApp for ShowcaseApp {
             .size(ControlSize::Sm)
             .on_click(ACT_CYCLE_THEME)
             .build(arena, theme);
+        let drawer_btn = Button::new("Inspect Drawer")
+            .variant(ButtonVariant::Secondary)
+            .size(ControlSize::Sm)
+            .on_click(ACT_OPEN_DRAWER)
+            .build(arena, theme);
         let header = div()
             .row()
             .gap(theme.space.md)
-            .children([title, ver_badge, theme_switch])
+            .children([title, ver_badge, theme_switch, drawer_btn])
             .build(arena);
 
         let nav_tabs = tabs(
@@ -348,12 +360,60 @@ impl EayApp for ShowcaseApp {
             .children([left_card, right_card])
             .build(arena);
 
+        let mut root_children = vec![header, nav_tabs, stats_row, body_grid];
+        if self.drawer_open {
+            let drawer_items: Vec<NodeId> = [
+                ("Active Theme", self.current_theme().name.to_string()),
+                ("Active Tab", format!("#{}", self.active_tab + 1)),
+                (
+                    "Scan Progress",
+                    format!("{:.0}%", self.scan_progress * 100.0),
+                ),
+                (
+                    "Safe Mode",
+                    if self.safe_mode { "Enabled" } else { "Off" }.to_string(),
+                ),
+                ("Pointer Events", self.event_count.to_string()),
+            ]
+            .into_iter()
+            .map(|(k, v)| {
+                let k_node = text(arena, k, theme.colors.text_muted, theme.type_scale.small);
+                let v_node = text(arena, v, theme.colors.text, theme.type_scale.body);
+                div()
+                    .row()
+                    .gap(theme.space.sm)
+                    .p(theme.space.sm)
+                    .rounded(theme.radius.sm)
+                    .bg(theme.colors.surface)
+                    .border(1.0, theme.colors.border)
+                    .children([k_node, v_node])
+                    .build(arena)
+            })
+            .collect();
+
+            let drawer_note = alert_banner(
+                arena,
+                theme,
+                "Overlay Layering Active",
+                "Click outside this panel or press Esc to close the SplitDrawer.",
+                BadgeTone::Accent,
+            );
+
+            let drawer = SplitDrawer::new("Arena Inspector", ACT_CLOSE_DRAWER)
+                .subtitle("Slide-over overlay with backdrop scrim & z-layer hit-testing")
+                .scroll_y(2)
+                .children(drawer_items)
+                .child(drawer_note)
+                .build(arena, theme);
+            root_children.push(drawer);
+        }
+
         div()
             .col()
             .gap(18.0)
             .p(theme.space.xl)
             .bg(theme.colors.canvas)
-            .children([header, nav_tabs, stats_row, body_grid])
+            .children(root_children)
             .build(arena)
     }
 }
