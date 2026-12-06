@@ -1,0 +1,339 @@
+//! Customizable single-line text input with focus ring, caret indicator, and validation state.
+
+use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use std::borrow::Cow;
+
+/// Caret bar width in logical pixels.
+const CARET_W: f32 = 2.0;
+
+/// Per-instance style overrides for [`TextInput`].
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct TextInputStyle {
+    /// Override background fill colour.
+    pub bg: Option<Rgba>,
+    /// Override hover background fill colour.
+    pub hover_bg: Option<Rgba>,
+    /// Override text colour.
+    pub fg: Option<Rgba>,
+    /// Override border / focus ring colour.
+    pub border: Option<Rgba>,
+    /// Override border / focus ring thickness.
+    pub border_width: Option<f32>,
+    /// Override corner radius.
+    pub radius: Option<f32>,
+    /// Override horizontal inner padding.
+    pub pad_x: Option<f32>,
+    /// Override vertical inner padding.
+    pub pad_y: Option<f32>,
+    /// Override text font size.
+    pub font_size: Option<f32>,
+}
+
+/// Fully resolved visual properties for [`TextInput`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ResolvedTextInputStyle {
+    /// Background fill colour.
+    pub bg: Rgba,
+    /// Hover background fill colour, if interactive.
+    pub hover_bg: Option<Rgba>,
+    /// Foreground text colour.
+    pub fg: Rgba,
+    /// Border / focus ring colour.
+    pub border: Rgba,
+    /// Border / focus ring width in logical pixels.
+    pub border_width: f32,
+    /// Corner radius in logical pixels.
+    pub radius: f32,
+    /// Horizontal inner padding in logical pixels.
+    pub pad_x: f32,
+    /// Vertical inner padding in logical pixels.
+    pub pad_y: f32,
+    /// Font size in logical pixels.
+    pub font_size: f32,
+}
+
+/// Pure style resolution for [`TextInput`].
+pub fn resolve_text_input_style(
+    theme: &EayTheme,
+    size: ControlSize,
+    state: ControlState,
+    invalid: bool,
+    is_empty: bool,
+    overrides: TextInputStyle,
+) -> ResolvedTextInputStyle {
+    let c = &theme.colors;
+    let (pad_x, pad_y, font_size) = match size {
+        ControlSize::Sm => (theme.space.sm, theme.space.xs, theme.type_scale.small),
+        ControlSize::Md => (theme.space.md, theme.space.sm, theme.type_scale.body),
+        ControlSize::Lg => (theme.space.lg, theme.space.md, theme.type_scale.label),
+    };
+
+    let bg = if state.disabled {
+        c.surface
+    } else {
+        c.elevated
+    };
+    let hover_bg = if state.disabled { None } else { Some(c.hover) };
+    let fg = if state.disabled || is_empty {
+        c.text_muted
+    } else {
+        c.text
+    };
+
+    let (border, border_width) = if invalid {
+        (c.danger, if state.focused { FOCUS_RING_W } else { BORDER_W })
+    } else if state.focused && !state.disabled {
+        (c.focus_ring, FOCUS_RING_W)
+    } else {
+        (c.border, BORDER_W)
+    };
+
+    ResolvedTextInputStyle {
+        bg: overrides.bg.unwrap_or(bg),
+        hover_bg: overrides.hover_bg.or(hover_bg),
+        fg: overrides.fg.unwrap_or(fg),
+        border: overrides.border.unwrap_or(border),
+        border_width: overrides.border_width.unwrap_or(border_width),
+        radius: overrides.radius.unwrap_or(theme.radius.md),
+        pad_x: overrides.pad_x.unwrap_or(pad_x),
+        pad_y: overrides.pad_y.unwrap_or(pad_y),
+        font_size: overrides.font_size.unwrap_or(font_size),
+    }
+}
+
+/// Builder for a customizable single-line text input.
+pub struct TextInput<'a> {
+    value: Cow<'a, str>,
+    placeholder: Cow<'a, str>,
+    label: Option<Cow<'a, str>>,
+    hint: Option<Cow<'a, str>>,
+    width: Option<f32>,
+    size: ControlSize,
+    state: ControlState,
+    invalid: bool,
+    style: TextInputStyle,
+    on_click: Option<ActionId>,
+}
+
+impl<'a> TextInput<'a> {
+    /// Create a new text input displaying `value` (or `placeholder` when empty).
+    pub fn new(value: impl Into<Cow<'a, str>>) -> Self {
+        Self {
+            value: value.into(),
+            placeholder: Cow::Borrowed(""),
+            label: None,
+            hint: None,
+            width: None,
+            size: ControlSize::Md,
+            state: ControlState::default(),
+            invalid: false,
+            style: TextInputStyle::default(),
+            on_click: None,
+        }
+    }
+
+    /// Set the placeholder text shown when `value` is empty.
+    pub fn placeholder(mut self, placeholder: impl Into<Cow<'a, str>>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+
+    /// Optional field label rendered above the input box.
+    pub fn label(mut self, label: impl Into<Cow<'a, str>>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    /// Optional helper or validation message rendered below the input box.
+    pub fn hint(mut self, hint: impl Into<Cow<'a, str>>) -> Self {
+        self.hint = Some(hint.into());
+        self
+    }
+
+    /// Explicit width in logical pixels (defaults to filling parent width).
+    pub fn width(mut self, width: f32) -> Self {
+        self.width = Some(width);
+        self
+    }
+
+    /// Set the control size tier (`Sm`, `Md`, `Lg`).
+    pub fn size(mut self, size: ControlSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// Mark the input as focused (renders a 2px `focus_ring` border and caret).
+    pub fn focused(mut self, focused: bool) -> Self {
+        self.state.focused = focused;
+        self
+    }
+
+    /// Mark the input as disabled (muted colours, no click action).
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.state.disabled = disabled;
+        self
+    }
+
+    /// Mark the input as invalid (renders a `danger` border).
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+
+    /// Apply per-instance style overrides.
+    pub fn style(mut self, style: TextInputStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Register the click action used to focus the input.
+    pub fn on_click(mut self, action_id: ActionId) -> Self {
+        self.on_click = Some(action_id);
+        self
+    }
+
+    /// Build the text input node into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let is_empty = self.value.is_empty();
+        let resolved = resolve_text_input_style(
+            theme,
+            self.size,
+            self.state,
+            self.invalid,
+            is_empty,
+            self.style,
+        );
+
+        let display_str = if is_empty {
+            self.placeholder.into_owned()
+        } else {
+            self.value.into_owned()
+        };
+
+        let txt_node = text(arena, display_str, resolved.fg, resolved.font_size);
+
+        let mut field_builder = div()
+            .row()
+            .gap(theme.space.xs)
+            .px(resolved.pad_x)
+            .py(resolved.pad_y)
+            .bg(resolved.bg)
+            .border(resolved.border_width, resolved.border)
+            .rounded(resolved.radius);
+
+        if let Some(w) = self.width {
+            field_builder = field_builder.w(w);
+        } else {
+            field_builder = field_builder.grow(1.0);
+        }
+        if let Some(hbg) = resolved.hover_bg {
+            field_builder = field_builder.hover_bg(hbg);
+        }
+        if !self.state.disabled
+            && let Some(action) = self.on_click
+        {
+            field_builder = field_builder.on_click(action);
+        }
+
+        if self.state.focused && !self.state.disabled {
+            let caret = div()
+                .w(CARET_W)
+                .h(resolved.font_size + 2.0)
+                .bg(theme.colors.focus_ring)
+                .rounded(1.0)
+                .build(arena);
+            if is_empty {
+                field_builder = field_builder.child(caret).child(txt_node);
+            } else {
+                field_builder = field_builder.child(txt_node).child(caret);
+            }
+        } else {
+            field_builder = field_builder.child(txt_node);
+        }
+
+        let field = field_builder.build(arena);
+
+        if self.label.is_none() && self.hint.is_none() {
+            return field;
+        }
+
+        let mut wrapper = div().col().gap(theme.space.xs);
+        if let Some(lbl) = self.label {
+            wrapper = wrapper.child(text(
+                arena,
+                lbl,
+                theme.colors.text_secondary,
+                theme.type_scale.small,
+            ));
+        }
+        wrapper = wrapper.child(field);
+        if let Some(h) = self.hint {
+            let hint_color = if self.invalid {
+                theme.colors.danger
+            } else {
+                theme.colors.text_muted
+            };
+            wrapper = wrapper.child(text(arena, h, hint_color, theme.type_scale.caption));
+        }
+        wrapper.build(arena)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn focused_text_input_should_use_focus_ring_and_2px_border() {
+        let t = EayTheme::default();
+        let style = resolve_text_input_style(
+            &t,
+            ControlSize::Md,
+            ControlState {
+                focused: true,
+                disabled: false,
+            },
+            false,
+            false,
+            TextInputStyle::default(),
+        );
+        assert_eq!(style.border, t.colors.focus_ring);
+        assert_eq!(style.border_width, FOCUS_RING_W);
+    }
+
+    #[test]
+    fn invalid_text_input_should_use_danger_border() {
+        let t = EayTheme::default();
+        let style = resolve_text_input_style(
+            &t,
+            ControlSize::Md,
+            ControlState::default(),
+            true,
+            false,
+            TextInputStyle::default(),
+        );
+        assert_eq!(style.border, t.colors.danger);
+    }
+
+    #[test]
+    fn disabled_text_input_should_not_register_click_action() {
+        let mut arena = UiArena::default();
+        let t = EayTheme::default();
+        let id = TextInput::new("locked")
+            .disabled(true)
+            .on_click(42)
+            .build(&mut arena, &t);
+        assert_eq!(arena.nodes[id].on_click, None);
+    }
+
+    #[test]
+    fn focused_text_input_should_render_caret_node() {
+        let mut arena = UiArena::default();
+        let t = EayTheme::default();
+        let id = TextInput::new("hello").focused(true).build(&mut arena, &t);
+        assert_eq!(arena.nodes[id].children.len(), 2);
+        let caret = arena.nodes[id].children[1];
+        assert_eq!(arena.nodes[caret].style.width, Some(CARET_W));
+    }
+}
