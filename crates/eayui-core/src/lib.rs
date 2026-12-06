@@ -1,9 +1,20 @@
+#![deny(missing_docs)]
+
+//! Core GPU UI engine, layout solver, text shaper, and design tokens for `eayui`.
+
+/// Window lifecycle, wgpu surface/pipeline management, and pointer/keyboard event loop.
 pub mod app;
+/// Arena-allocated UI element tree, Flexbox builders, and hit-testing.
 pub mod element;
+/// Typed error hierarchy (`EayError`) and `Result` alias.
 pub mod error;
+/// Taffy Flexbox layout integration and text intrinsic sizing.
 pub mod layout;
+/// Instanced SDF rectangle and glyph draw-list collection.
 pub mod renderer;
+/// `cosmic-text` glyph shaping and `R8Unorm` shelf-packed GPU texture atlas.
 pub mod text;
+/// Monochrome design tokens, WCAG contrast helpers, and theme builders.
 pub mod theme;
 
 pub use app::{EayApp, UiContext, run_app};

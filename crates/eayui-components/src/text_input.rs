@@ -82,7 +82,14 @@ pub fn resolve_text_input_style(
     };
 
     let (border, border_width) = if invalid {
-        (c.danger, if state.focused { FOCUS_RING_W } else { BORDER_W })
+        (
+            c.danger,
+            if state.focused {
+                FOCUS_RING_W
+            } else {
+                BORDER_W
+            },
+        )
     } else if state.focused && !state.disabled {
         (c.focus_ring, FOCUS_RING_W)
     } else {

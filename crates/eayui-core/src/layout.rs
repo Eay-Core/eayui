@@ -6,6 +6,12 @@ use taffy::prelude::{
     AvailableSpace, FlexDirection, Position, Size, Style, TaffyTree, auto, length,
 };
 
+/// Computes Flexbox layout for `root` inside `(viewport_width, viewport_height)`
+/// and populates `computed_bounds`, `clip_rect`, `effective_z`, and `paint_order`.
+///
+/// # Errors
+/// Returns [`EayError::InvalidRootNode`] if `root` is out of bounds or
+/// [`EayError::Layout`] if `taffy` fails.
 pub fn compute_layout(
     arena: &mut UiArena,
     root: NodeId,
@@ -361,19 +367,14 @@ mod tests {
             .z_index(10)
             .on_click(99)
             .build(&mut arena);
-        let base_btn = div()
-            .w(200.0)
-            .h(200.0)
-            .on_click(1)
-            .build(&mut arena);
+        let base_btn = div().w(200.0).h(200.0).on_click(1).build(&mut arena);
         let root = div()
             .w(400.0)
             .h(400.0)
             .children([overlay_btn, base_btn])
             .build(&mut arena);
 
-        compute_layout(&mut arena, root, 400.0, 400.0, &mut text_engine)
-            .expect("layout succeeds");
+        compute_layout(&mut arena, root, 400.0, 400.0, &mut text_engine).expect("layout succeeds");
 
         let overlay_pos = arena
             .paint_order

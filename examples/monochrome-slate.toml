@@ -1,0 +1,18 @@
+# Example custom monochrome theme for eayui (`feature = "theme-file"`).
+# Unspecified tokens inherit from `base` ("dark" or "light").
+
+base = "dark"
+
+[colors]
+canvas = "#0B0C0E"
+surface = "#131519"
+elevated = "#1C1F26"
+border = "#2A2E37"
+border_strong = "#434956"
+accent = "#F4F5F7"
+focus_ring = "#F4F5F7"
+
+[radius]
+sm = 3.0
+md = 6.0
+lg = 10.0

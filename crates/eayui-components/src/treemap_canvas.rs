@@ -271,12 +271,7 @@ impl<'a> TreemapCanvas<'a> {
             let mut node = div()
                 .col()
                 .absolute()
-                .inset(
-                    Some(cell.rect.y),
-                    None,
-                    None,
-                    Some(cell.rect.x),
-                )
+                .inset(Some(cell.rect.y), None, None, Some(cell.rect.x))
                 .w(cell.rect.width)
                 .h(cell.rect.height)
                 .p(theme.space.xs)

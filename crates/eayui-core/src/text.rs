@@ -24,18 +24,27 @@ pub struct GlyphInstance {
 /// Cached placement and metrics of a rasterized glyph in the atlas.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct GlyphEntry {
+    /// X origin inside the atlas texture in pixels.
     pub atlas_x: u32,
+    /// Y origin inside the atlas texture in pixels.
     pub atlas_y: u32,
+    /// Rasterized bitmap width in pixels.
     pub width: u32,
+    /// Rasterized bitmap height in pixels.
     pub height: u32,
+    /// Horizontal bearing from pen position in pixels.
     pub left: i32,
+    /// Vertical bearing from baseline in pixels.
     pub top: i32,
 }
 
 /// CPU-side shelf-packed R8 alpha atlas for rasterized glyphs.
 pub struct GlyphAtlas {
+    /// Square texture edge length in pixels.
     pub size: u32,
+    /// Row-major R8 alpha coverage bytes (`size * size`).
     pub data: Vec<u8>,
+    /// True when `data` has been modified since the last GPU upload.
     pub dirty: bool,
     cursor_x: u32,
     cursor_y: u32,
@@ -50,6 +59,7 @@ impl Default for GlyphAtlas {
 }
 
 impl GlyphAtlas {
+    /// Creates an empty square [`GlyphAtlas`] of at least 64×64 pixels.
     pub fn new(size: u32) -> Self {
         let size = size.max(64);
         Self {
@@ -63,10 +73,12 @@ impl GlyphAtlas {
         }
     }
 
+    /// Looks up a previously inserted glyph by its `cosmic-text` [`CacheKey`].
     pub fn lookup(&self, key: CacheKey) -> Option<Option<GlyphEntry>> {
         self.entries.get(&key).copied()
     }
 
+    /// Number of glyph keys cached in the atlas.
     pub fn entry_count(&self) -> usize {
         self.entries.len()
     }
@@ -136,6 +148,7 @@ impl GlyphAtlas {
         Some(entry)
     }
 
+    /// Computes normalized `[u_min, v_min, u_max, v_max]` texture coordinates for `entry`.
     pub fn uv_rect(&self, entry: GlyphEntry) -> [f32; 4] {
         let inv = 1.0 / self.size as f32;
         [
@@ -149,8 +162,11 @@ impl GlyphAtlas {
 
 /// Manages `cosmic-text` font shaping, glyph rasterization, and the CPU-side glyph atlas.
 pub struct TextEngine {
+    /// Loaded `cosmic-text` system fonts.
     pub font_system: FontSystem,
+    /// CPU glyph rasterizer cache.
     pub swash_cache: SwashCache,
+    /// Shelf-packed R8 alpha atlas.
     pub atlas: GlyphAtlas,
     scratch_alpha: Vec<u8>,
 }
@@ -162,6 +178,7 @@ impl Default for TextEngine {
 }
 
 impl TextEngine {
+    /// Initializes a new [`TextEngine`] with system fonts and an empty atlas.
     pub fn new() -> Self {
         Self {
             font_system: FontSystem::new(),

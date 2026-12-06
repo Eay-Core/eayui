@@ -6,10 +6,12 @@
 //! touching component code.
 //!
 //! Build a custom theme with [`EayTheme::builder`]; colour math used by the
-//! builder (and by contrast checks) lives in [`contrast`].
+//! builder (and by contrast checks) lives in [`crate::theme::contrast`].
 
 mod builder;
 pub mod contrast;
+#[cfg(feature = "theme-file")]
+mod file;
 
 pub use builder::EayThemeBuilder;
 
@@ -465,99 +467,6 @@ impl EayTheme {
 
 /// Legacy hue-named accessors, kept so downstream code keeps compiling while
 /// it migrates to role-based tokens. Removed in the contract step (EAYU-19).
-impl EayTheme {
-    /// Use `colors.canvas`.
-    #[deprecated(note = "use `theme.colors.canvas`")]
-    pub fn bg_canvas(&self) -> Rgba {
-        self.colors.canvas
-    }
-    /// Use `colors.surface`.
-    #[deprecated(note = "use `theme.colors.surface`")]
-    pub fn bg_surface(&self) -> Rgba {
-        self.colors.surface
-    }
-    /// Use `colors.elevated`.
-    #[deprecated(note = "use `theme.colors.elevated`")]
-    pub fn bg_elevated(&self) -> Rgba {
-        self.colors.elevated
-    }
-    /// Use `colors.hover`.
-    #[deprecated(note = "use `theme.colors.hover`")]
-    pub fn bg_hover(&self) -> Rgba {
-        self.colors.hover
-    }
-    /// Use `colors.border`.
-    #[deprecated(note = "use `theme.colors.border`")]
-    pub fn border_hairline(&self) -> Rgba {
-        self.colors.border
-    }
-    /// Use `colors.border_strong`.
-    #[deprecated(note = "use `theme.colors.border_strong`")]
-    pub fn border_focus(&self) -> Rgba {
-        self.colors.border_strong
-    }
-    /// Use `colors.text`.
-    #[deprecated(note = "use `theme.colors.text`")]
-    pub fn text_primary(&self) -> Rgba {
-        self.colors.text
-    }
-    /// Use `colors.text_secondary`.
-    #[deprecated(note = "use `theme.colors.text_secondary`")]
-    pub fn text_secondary(&self) -> Rgba {
-        self.colors.text_secondary
-    }
-    /// Use `colors.text_muted`.
-    #[deprecated(note = "use `theme.colors.text_muted`")]
-    pub fn text_muted(&self) -> Rgba {
-        self.colors.text_muted
-    }
-    /// Use `colors.accent`.
-    #[deprecated(note = "use `theme.colors.accent`")]
-    pub fn accent_cyan(&self) -> Rgba {
-        self.colors.accent
-    }
-    /// Use `colors.accent_hover`.
-    #[deprecated(note = "use `theme.colors.accent_hover`")]
-    pub fn accent_cyan_hover(&self) -> Rgba {
-        self.colors.accent_hover
-    }
-    /// Use `colors.accent_subtle`.
-    #[deprecated(note = "use `theme.colors.accent_subtle`")]
-    pub fn accent_cyan_dim(&self) -> Rgba {
-        self.colors.accent_subtle
-    }
-    /// Use `colors.success`.
-    #[deprecated(note = "use `theme.colors.success`")]
-    pub fn status_success(&self) -> Rgba {
-        self.colors.success
-    }
-    /// Use `colors.warning`.
-    #[deprecated(note = "use `theme.colors.warning`")]
-    pub fn status_warning(&self) -> Rgba {
-        self.colors.warning
-    }
-    /// Use `colors.danger`.
-    #[deprecated(note = "use `theme.colors.danger`")]
-    pub fn status_danger(&self) -> Rgba {
-        self.colors.danger
-    }
-    /// Use `radius.sm`.
-    #[deprecated(note = "use `theme.radius.sm`")]
-    pub fn radius_sm(&self) -> f32 {
-        self.radius.sm
-    }
-    /// Use `radius.md`.
-    #[deprecated(note = "use `theme.radius.md`")]
-    pub fn radius_md(&self) -> f32 {
-        self.radius.md
-    }
-    /// Use `radius.lg`.
-    #[deprecated(note = "use `theme.radius.lg`")]
-    pub fn radius_lg(&self) -> f32 {
-        self.radius.lg
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -720,13 +629,6 @@ mod tests {
         let t = TYPE_DEFAULT;
         let all = [t.caption, t.small, t.body, t.label, t.heading, t.title];
         assert!(all.windows(2).all(|w| w[0] < w[1]), "{all:?}");
-    }
-
-    #[test]
-    #[expect(deprecated, reason = "verifying the legacy alias still resolves")]
-    fn legacy_accent_cyan_should_alias_accent() {
-        let t = EayTheme::default();
-        assert_eq!(t.accent_cyan(), t.colors.accent);
     }
 
     #[test]
