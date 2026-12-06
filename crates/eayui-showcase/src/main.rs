@@ -1,6 +1,7 @@
 use eayui_components::{
-    BadgeTone, Button, ButtonStyle, ButtonVariant, ControlSize, SplitDrawer, alert_banner, badge,
-    card, progress_bar, stat_tile, switch_toggle, tabs, text_input,
+    BadgeTone, Button, ButtonStyle, ButtonVariant, CommandItem, CommandPalette, ControlSize,
+    SplitDrawer, TreemapCanvas, TreemapItem, TreemapTone, VirtualList, alert_banner, badge, card,
+    filter_commands, progress_bar, stat_tile, switch_toggle, tabs, text_input,
 };
 use eayui_core::app::{EayApp, run_app};
 use eayui_core::{ActionId, ColorRole, EayError, EayTheme, NodeId, UiArena, div, text};
@@ -14,9 +15,12 @@ const ACT_FOCUS_INPUT: ActionId = 5;
 const ACT_CYCLE_THEME: ActionId = 6;
 const ACT_OPEN_DRAWER: ActionId = 7;
 const ACT_CLOSE_DRAWER: ActionId = 8;
+const ACT_OPEN_PALETTE: ActionId = 9;
+const ACT_CLOSE_PALETTE: ActionId = 13;
 const ACT_TAB_0: ActionId = 10;
 const ACT_TAB_1: ActionId = 11;
 const ACT_TAB_2: ActionId = 12;
+const ACT_TREEMAP_BASE: ActionId = 200;
 
 /// Width of the scan progress bar; matches the default text input width.
 const PROGRESS_W: f32 = 320.0;
@@ -62,6 +66,10 @@ struct ShowcaseApp {
     auto_hash: bool,
     input_focused: bool,
     drawer_open: bool,
+    palette_open: bool,
+    palette_query: String,
+    palette_selected: usize,
+    treemap_selected: Option<usize>,
     query_text: String,
     event_count: u32,
 }
@@ -77,9 +85,31 @@ impl ShowcaseApp {
             auto_hash: true,
             input_focused: false,
             drawer_open: false,
+            palette_open: false,
+            palette_query: String::new(),
+            palette_selected: 0,
+            treemap_selected: Some(0),
             query_text: String::new(),
             event_count: 0,
         })
+    }
+
+    fn command_items(&self) -> [CommandItem<'static>; 6] {
+        [
+            CommandItem::new("Cycle Theme", ACT_CYCLE_THEME)
+                .detail("Switch between Dark, Light, and Cobalt presets")
+                .shortcut("F2"),
+            CommandItem::new("Open Arena Inspector", ACT_OPEN_DRAWER)
+                .detail("Inspect live UiArena state in SplitDrawer"),
+            CommandItem::new("Advance Scan Progress", ACT_INC_PROGRESS)
+                .detail("Increment scan progress by +15%"),
+            CommandItem::new("Reset Scan Progress", ACT_RESET_PROGRESS)
+                .detail("Reset scan progress back to 25%"),
+            CommandItem::new("Toggle Safe Mode", ACT_TOGGLE_SAFE_MODE)
+                .detail("Move files to Trash instead of hard deleting"),
+            CommandItem::new("Switch to Telemetry Tab", ACT_TAB_1)
+                .detail("View 1M-row VirtualList and TreemapCanvas"),
+        ]
     }
 
     fn current_theme(&self) -> &NamedTheme {
@@ -122,20 +152,71 @@ impl EayApp for ShowcaseApp {
             ACT_CYCLE_THEME => self.cycle_theme(),
             ACT_OPEN_DRAWER => self.drawer_open = true,
             ACT_CLOSE_DRAWER => self.drawer_open = false,
+            ACT_OPEN_PALETTE => {
+                self.palette_open = true;
+                self.palette_selected = 0;
+            }
+            ACT_CLOSE_PALETTE => self.palette_open = false,
             ACT_TAB_0 => self.active_tab = 0,
             ACT_TAB_1 => self.active_tab = 1,
             ACT_TAB_2 => self.active_tab = 2,
+            id if (ACT_TREEMAP_BASE..ACT_TREEMAP_BASE + 16).contains(&id) => {
+                self.treemap_selected = Some((id - ACT_TREEMAP_BASE) as usize);
+            }
             _ => {}
+        }
+        if self.palette_open && action_id != ACT_OPEN_PALETTE {
+            self.palette_open = false;
         }
     }
 
     fn on_text_input(&mut self, text: &str) {
-        if self.input_focused {
+        if self.palette_open {
+            self.palette_query.push_str(text);
+            self.palette_selected = 0;
+        } else if self.input_focused {
             self.query_text.push_str(text);
         }
     }
 
-    fn on_key_named(&mut self, key: NamedKey, _modifiers: ModifiersState) {
+    fn on_key_named(&mut self, key: NamedKey, modifiers: ModifiersState) {
+        let cmd_or_ctrl = modifiers.super_key() || modifiers.control_key();
+        // `eayui-core` maps Cmd+K / Ctrl+K to NamedKey::F1 with modifier state preserved.
+        if cmd_or_ctrl && key == NamedKey::F1 {
+            self.palette_open = !self.palette_open;
+            self.palette_selected = 0;
+            return;
+        }
+
+        if self.palette_open {
+            let items = self.command_items();
+            let filtered = filter_commands(&items, &self.palette_query);
+            match key {
+                NamedKey::Escape => self.palette_open = false,
+                NamedKey::Backspace => {
+                    self.palette_query.pop();
+                    self.palette_selected = 0;
+                }
+                NamedKey::ArrowDown if !filtered.is_empty() => {
+                    self.palette_selected = (self.palette_selected + 1) % filtered.len();
+                }
+                NamedKey::ArrowUp if !filtered.is_empty() => {
+                    self.palette_selected = if self.palette_selected == 0 {
+                        filtered.len() - 1
+                    } else {
+                        self.palette_selected - 1
+                    };
+                }
+                NamedKey::Enter => {
+                    if let Some(item) = filtered.get(self.palette_selected) {
+                        self.on_action(item.action_id);
+                    }
+                }
+                _ => {}
+            }
+            return;
+        }
+
         if self.input_focused && key == NamedKey::Backspace {
             self.query_text.pop();
         } else if key == NamedKey::Escape {
@@ -170,10 +251,15 @@ impl EayApp for ShowcaseApp {
             .size(ControlSize::Sm)
             .on_click(ACT_OPEN_DRAWER)
             .build(arena, theme);
+        let palette_btn = Button::new("Commands (Cmd+K)")
+            .variant(ButtonVariant::Secondary)
+            .size(ControlSize::Sm)
+            .on_click(ACT_OPEN_PALETTE)
+            .build(arena, theme);
         let header = div()
             .row()
             .gap(theme.space.md)
-            .children([title, ver_badge, theme_switch, drawer_btn])
+            .children([title, ver_badge, theme_switch, drawer_btn, palette_btn])
             .build(arena);
 
         let nav_tabs = tabs(
@@ -316,42 +402,62 @@ impl EayApp for ShowcaseApp {
             BadgeTone::Accent,
         );
 
-        let scroll_items: Vec<NodeId> = (1..=12)
-            .map(|idx| {
-                let label = text(
-                    arena,
-                    format!("Scrollable Row #{idx:02} — scissor clipped"),
-                    theme.colors.text_secondary,
-                    theme.type_scale.small,
-                );
-                div()
-                    .px(10.0)
-                    .py(6.0)
-                    .rounded(6.0)
-                    .bg(theme.colors.elevated)
-                    .child(label)
-                    .build(arena)
-            })
-            .collect();
+        let vlist = VirtualList::new(1_000_000, 28.0, SCROLL_BOX_H, 1, |a, t, idx| {
+            let row_label = text(
+                a,
+                format!("Virtual Row #{idx:07} — 1M+ windowed"),
+                t.colors.text_secondary,
+                t.type_scale.small,
+            );
+            div()
+                .px(10.0)
+                .py(5.0)
+                .h(28.0)
+                .rounded(6.0)
+                .bg(t.colors.elevated)
+                .child(row_label)
+                .build(a)
+        })
+        .build(arena, theme);
 
-        let scroll_box = div()
-            .col()
-            .gap(6.0)
-            .p(theme.space.sm)
-            .h(SCROLL_BOX_H)
-            .rounded(theme.radius.md)
-            .bg(theme.colors.canvas)
-            .border(1.0, theme.colors.border)
-            .scroll_y(1)
-            .children(scroll_items)
-            .build(arena);
+        let treemap_items = [
+            TreemapItem::new("target/debug (1.8 GB)", 1800.0)
+                .tone(TreemapTone::Warning)
+                .on_click(ACT_TREEMAP_BASE),
+            TreemapItem::new("node_modules (920 MB)", 920.0)
+                .tone(TreemapTone::Danger)
+                .on_click(ACT_TREEMAP_BASE + 1),
+            TreemapItem::new("crates/eayui (410 MB)", 410.0)
+                .tone(TreemapTone::Accent)
+                .on_click(ACT_TREEMAP_BASE + 2),
+            TreemapItem::new(".git/objects (260 MB)", 260.0)
+                .tone(TreemapTone::Success)
+                .on_click(ACT_TREEMAP_BASE + 3),
+            TreemapItem::new("docs (85 MB)", 85.0)
+                .tone(TreemapTone::Neutral)
+                .on_click(ACT_TREEMAP_BASE + 4),
+        ];
+        let selected_label = self
+            .treemap_selected
+            .and_then(|idx| treemap_items.get(idx))
+            .map(|item| format!("Selected cell: {}", item.label))
+            .unwrap_or_else(|| "Click any treemap cell to inspect".to_string());
+        let treemap_caption = text(
+            arena,
+            selected_label,
+            theme.colors.text_muted,
+            theme.type_scale.caption,
+        );
+        let treemap = TreemapCanvas::new(&treemap_items, 420.0, 128.0)
+            .selected(self.treemap_selected)
+            .build(arena, theme);
 
         let right_card = card(
             arena,
             theme,
-            "Switches, Alerts & Scroll",
-            Some("Composable design system blocks for eay-sweep & eay-workspace"),
-            vec![toggles, dry_run_banner, scroll_box],
+            "VirtualList (1M) & Treemap",
+            Some("Windowed 1M+ row list + GPU-instanced treemap visualizer"),
+            vec![toggles, dry_run_banner, vlist, treemap, treemap_caption],
         );
 
         let body_grid = div()
@@ -406,6 +512,18 @@ impl EayApp for ShowcaseApp {
                 .child(drawer_note)
                 .build(arena, theme);
             root_children.push(drawer);
+        }
+        if self.palette_open {
+            let items = self.command_items();
+            let palette = CommandPalette::new(
+                &self.palette_query,
+                &items,
+                self.palette_selected,
+                ACT_CLOSE_PALETTE,
+            )
+            .scroll_y(3)
+            .build(arena, theme);
+            root_children.push(palette);
         }
 
         div()

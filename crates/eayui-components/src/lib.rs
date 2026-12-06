@@ -5,15 +5,27 @@
 //! named constants below so it is never an anonymous literal.
 
 pub mod button;
+pub mod command_palette;
 pub mod split_drawer;
+pub mod text_input;
+pub mod treemap_canvas;
+pub mod virtual_list;
 
 pub use button::{
     Button, ButtonStyle, ButtonVariant, ControlSize, ControlState, FOCUS_RING_W,
     ResolvedButtonStyle, button, resolve_button_style,
 };
+pub use command_palette::{
+    CommandItem, CommandPalette, PALETTE_WIDTH, PALETTE_Z_INDEX, filter_commands,
+};
 pub use split_drawer::{
     DRAWER_DEFAULT_WIDTH, DRAWER_Z_INDEX, DrawerSide, SplitDrawer, split_drawer,
 };
+pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_text_input_style};
+pub use treemap_canvas::{
+    TreemapCanvas, TreemapCell, TreemapItem, TreemapTone, layout_treemap,
+};
+pub use virtual_list::{DEFAULT_OVERSCAN, VirtualList, VirtualWindow, compute_virtual_window};
 
 use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
 
@@ -55,8 +67,6 @@ mod legacy {
     pub const CARD_PAD: f32 = 18.0;
     /// Gap between a stat value and its badge, and between switch and label.
     pub const INLINE_GAP: f32 = 10.0;
-    /// Text input vertical padding.
-    pub const INPUT_PAD_Y: f32 = 10.0;
     /// Tab horizontal padding.
     pub const TAB_PAD_X: f32 = 14.0;
     /// Gap between tabs.
@@ -278,29 +288,12 @@ pub fn text_input(
     focused: bool,
     on_click: ActionId,
 ) -> NodeId {
-    let c = &theme.colors;
-    let (display_str, txt_color) = if value.is_empty() {
-        (placeholder, c.text_muted)
-    } else {
-        (value, c.text)
-    };
-
-    let border_col = if focused { c.focus_ring } else { c.border };
-
-    let txt_node = text(arena, display_str, txt_color, theme.type_scale.body);
-
-    div()
-        .row()
-        .w(TEXT_INPUT_DEFAULT_W)
-        .px(theme.space.md)
-        .py(legacy::INPUT_PAD_Y)
-        .bg(c.elevated)
-        .hover_bg(c.hover)
-        .border(BORDER_W, border_col)
-        .rounded(theme.radius.md)
+    TextInput::new(value)
+        .placeholder(placeholder)
+        .width(TEXT_INPUT_DEFAULT_W)
+        .focused(focused)
         .on_click(on_click)
-        .child(txt_node)
-        .build(arena)
+        .build(arena, theme)
 }
 
 /// A segmented tab strip. `items` pairs each label with the action it fires.
