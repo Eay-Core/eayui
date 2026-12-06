@@ -14,6 +14,7 @@ mod blocks;
 mod charts;
 mod chrome;
 mod detail;
+mod examples;
 mod home;
 mod pages;
 

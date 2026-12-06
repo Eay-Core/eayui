@@ -22,6 +22,7 @@ pub mod menus_overlays;
 pub mod navigation;
 pub mod numeric_inputs;
 pub mod overlays;
+pub mod shadcn_extras;
 pub mod sidebar;
 pub mod split_drawer;
 pub mod text_input;
@@ -102,6 +103,7 @@ pub use overlays::{
     ResolvedTooltipStyle, TOOLTIP_Z_INDEX, Toast, ToastStyle, ToastTone, Tooltip, TooltipPlacement,
     TooltipStyle, resolve_modal_style, resolve_toast_style, resolve_tooltip_style,
 };
+pub use shadcn_extras::{Empty, InputGroup, Kbd, Spinner, ToggleGroup, ToggleGroupItem};
 pub use split_drawer::{DRAWER_DEFAULT_WIDTH, DRAWER_Z_INDEX, DrawerSide, SplitDrawer};
 pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_text_input_style};
 pub use treemap_canvas::{TreemapCanvas, TreemapCell, TreemapItem, TreemapTone, layout_treemap};

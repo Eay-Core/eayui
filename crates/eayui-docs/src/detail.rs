@@ -248,6 +248,9 @@ impl DocsApp {
         let import_box = self.render_code_block(arena, "Rust Import", doc.import_path, false);
         children.extend([usage_hdr, usage_sep, import_box]);
 
+        let examples_section = self.render_component_examples(arena, id);
+        children.push(examples_section);
+
         let props_hdr = text_semibold(arena, "API Reference", c.text, t.type_scale.heading);
         let props_sep = Separator::horizontal().build(arena, t);
         let prop_rows: Vec<TableRow<'_>> = doc

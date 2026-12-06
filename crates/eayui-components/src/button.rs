@@ -3,7 +3,7 @@
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
 use std::borrow::Cow;
 
-use crate::BORDER_W;
+use crate::{BORDER_W, Icon, IconKind, Spinner};
 
 /// Thickness of the keyboard focus ring in logical pixels.
 pub const FOCUS_RING_W: f32 = 2.0;
@@ -37,8 +37,12 @@ pub enum ButtonVariant {
     Primary,
     /// Elevated fill with a hairline border.
     Secondary,
+    /// Transparent fill with a crisp hairline border (`shadcn` `variant="outline"`).
+    Outline,
     /// No fill until hovered.
     Ghost,
+    /// Text-only link button (`shadcn` `variant="link"`).
+    Link,
     /// Destructive action, tinted with `danger`.
     Danger,
 }
@@ -117,7 +121,15 @@ pub fn resolve_button_style(
             Some(c.border),
             BORDER_W,
         ),
+        ButtonVariant::Outline => (
+            None,
+            Some(c.elevated),
+            c.text,
+            Some(c.border_strong),
+            BORDER_W,
+        ),
         ButtonVariant::Ghost => (None, Some(c.elevated), c.text_secondary, None, 0.0),
+        ButtonVariant::Link => (None, None, c.accent, None, 0.0),
         ButtonVariant::Danger => (
             Some(c.danger.with_alpha(0.18)),
             Some(c.danger.with_alpha(0.28)),
@@ -212,6 +224,9 @@ pub struct Button<'a> {
     size: ControlSize,
     state: ControlState,
     full_width: bool,
+    leading_icon: Option<IconKind>,
+    trailing_icon: Option<IconKind>,
+    loading: bool,
     style: ButtonStyle,
     on_click: Option<ActionId>,
 }
@@ -225,9 +240,30 @@ impl<'a> Button<'a> {
             size: ControlSize::Md,
             state: ControlState::default(),
             full_width: false,
+            leading_icon: None,
+            trailing_icon: None,
+            loading: false,
             style: ButtonStyle::default(),
             on_click: None,
         }
+    }
+
+    /// Prepends a leading GPU [`IconKind`] inside the button.
+    pub fn leading_icon(mut self, icon: IconKind) -> Self {
+        self.leading_icon = Some(icon);
+        self
+    }
+
+    /// Appends a trailing GPU [`IconKind`] inside the button.
+    pub fn trailing_icon(mut self, icon: IconKind) -> Self {
+        self.trailing_icon = Some(icon);
+        self
+    }
+
+    /// Displays an animated [`Spinner`] and disables clicks while loading.
+    pub fn loading(mut self, loading: bool) -> Self {
+        self.loading = loading;
+        self
     }
 
     /// Sets the visual variant (`Primary`, `Secondary`, `Ghost`, `Danger`).
@@ -274,23 +310,66 @@ impl<'a> Button<'a> {
 
     /// Allocates the button node tree in `arena` using tokens from `theme`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let resolved = resolve_button_style(theme, self.variant, self.size, self.state, self.style);
+        let effective_state = ControlState {
+            focused: self.state.focused,
+            disabled: self.state.disabled || self.loading,
+        };
+        let resolved =
+            resolve_button_style(theme, self.variant, self.size, effective_state, self.style);
 
-        let label_node = text_medium(arena, self.label.as_ref(), resolved.fg, resolved.font_size);
+        let icon_sz = match self.size {
+            ControlSize::Sm => 12.0,
+            ControlSize::Md => 14.0,
+            ControlSize::Lg => 16.0,
+        };
+        let mut inner = Vec::with_capacity(3);
+        if self.loading {
+            inner.push(
+                Spinner::new()
+                    .size(icon_sz)
+                    .color(resolved.fg)
+                    .build(arena, theme),
+            );
+        } else if let Some(ic) = self.leading_icon {
+            inner.push(
+                Icon::new(ic)
+                    .size(icon_sz)
+                    .color(resolved.fg)
+                    .build(arena, theme),
+            );
+        }
+        if !self.label.is_empty() {
+            inner.push(text_medium(
+                arena,
+                self.label.as_ref(),
+                resolved.fg,
+                resolved.font_size,
+            ));
+        }
+        if let Some(ic) = self.trailing_icon {
+            inner.push(
+                Icon::new(ic)
+                    .size(icon_sz)
+                    .color(resolved.fg)
+                    .build(arena, theme),
+            );
+        }
+
         let mut builder = div()
             .row()
             .items_center()
             .justify_center()
+            .gap(6.0)
             .px(resolved.pad_x)
             .py(resolved.pad_y)
             .rounded(resolved.radius)
-            .child(label_node);
+            .children(inner);
 
         if self.full_width {
             builder = builder.w_full();
         }
 
-        if !self.state.disabled
+        if !effective_state.disabled
             && let Some(action) = self.on_click
         {
             builder = builder.on_click(action);

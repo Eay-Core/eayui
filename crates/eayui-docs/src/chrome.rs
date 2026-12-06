@@ -377,7 +377,13 @@ impl DocsApp {
                 }
             }
             Route::ComponentDetail(_) => {
-                for label in ["Preview", "Installation", "Usage", "API Reference"] {
+                for label in [
+                    "Preview",
+                    "Installation",
+                    "Usage",
+                    "Examples & Variants",
+                    "API Reference",
+                ] {
                     links.push(text(arena, label, c.text_muted, t.type_scale.small));
                 }
             }
