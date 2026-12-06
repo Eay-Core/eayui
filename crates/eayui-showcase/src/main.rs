@@ -27,23 +27,22 @@ struct NamedTheme {
     theme: EayTheme,
 }
 
-/// Themes the showcase cycles through. Built with [`EayTheme::builder`] to
-/// exercise the public API; the proper Dark/Light presets arrive in EAYU-14.
+/// Themes the showcase cycles through (`Dark`, `Light`, `Cobalt`).
 fn showcase_themes() -> Result<[NamedTheme; 3], EayError> {
-    let base = EayTheme::default();
+    let dark = EayTheme::dark();
+    let light = EayTheme::light();
     Ok([
         NamedTheme {
-            name: "Default",
-            theme: base,
+            name: "Dark",
+            theme: dark,
         },
         NamedTheme {
-            // Accent = the text colour: on_accent, hover and subtle all derived.
-            name: "Mono",
-            theme: base.to_builder().accent(base.colors.text).build()?,
+            name: "Light",
+            theme: light,
         },
         NamedTheme {
             name: "Cobalt",
-            theme: base
+            theme: dark
                 .to_builder()
                 .accent_hex("#3E63DD")
                 .color_hex(ColorRole::FocusRing, "#3E63DD")

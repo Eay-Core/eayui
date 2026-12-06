@@ -382,6 +382,17 @@ pub struct EayTheme {
 
 impl Default for EayTheme {
     fn default() -> Self {
+        Self::dark()
+    }
+}
+
+impl EayTheme {
+    /// Monochrome dark preset (also [`Default::default`]).
+    ///
+    /// Hierarchy comes from zinc luminance steps, crisp hairline borders, and
+    /// an inverted monochrome accent (`#FAFAFA` on `#09090B` canvas). Semantic
+    /// hues are reserved strictly for `success`, `warning`, and `danger`.
+    pub const fn dark() -> Self {
         Self {
             colors: ColorTokens {
                 canvas: Rgba::hex(0x09090B),
@@ -390,13 +401,13 @@ impl Default for EayTheme {
                 hover: Rgba::hex(0x222226),
                 border: Rgba::hex(0x27272A),
                 border_strong: Rgba::hex(0x3F3F46),
-                focus_ring: Rgba::hex(0x06B6D4),
+                focus_ring: Rgba::hex(0xFAFAFA),
                 text: Rgba::hex(0xFAFAFA),
-                text_secondary: Rgba::hex(0xA1A1AA),
-                text_muted: Rgba::hex(0x71717A),
-                accent: Rgba::hex(0x06B6D4),
-                accent_hover: Rgba::hex(0x22D3EE),
-                accent_subtle: Rgba::hex(0x06B6D4).with_alpha(0.14),
+                text_secondary: Rgba::hex(0xB4B4BD),
+                text_muted: Rgba::hex(0x8E8E98),
+                accent: Rgba::hex(0xFAFAFA),
+                accent_hover: Rgba::hex(0xE4E4E7),
+                accent_subtle: Rgba::hex(0xFAFAFA).with_alpha(0.12),
                 on_accent: Rgba::hex(0x09090B),
                 success: Rgba::hex(0x10B981),
                 warning: Rgba::hex(0xF59E0B),
@@ -407,10 +418,40 @@ impl Default for EayTheme {
             type_scale: TYPE_DEFAULT,
         }
     }
-}
 
-impl EayTheme {
-    /// Starts a [`EayThemeBuilder`] from the default preset.
+    /// Monochrome light preset.
+    ///
+    /// Warm-neutral alabaster surfaces with near-black inverted accent
+    /// (`#18181B` on `#FAFAFA` canvas) and darkened semantic hues tuned for
+    /// WCAG AA contrast on light surfaces.
+    pub const fn light() -> Self {
+        Self {
+            colors: ColorTokens {
+                canvas: Rgba::hex(0xFAFAFA),
+                surface: Rgba::hex(0xF4F4F5),
+                elevated: Rgba::hex(0xFFFFFF),
+                hover: Rgba::hex(0xE4E4E7),
+                border: Rgba::hex(0xD4D4D8),
+                border_strong: Rgba::hex(0xA1A1AA),
+                focus_ring: Rgba::hex(0x181818),
+                text: Rgba::hex(0x09090B),
+                text_secondary: Rgba::hex(0x3F3F46),
+                text_muted: Rgba::hex(0x52525B),
+                accent: Rgba::hex(0x181818),
+                accent_hover: Rgba::hex(0x272727),
+                accent_subtle: Rgba::hex(0x181818).with_alpha(0.08),
+                on_accent: Rgba::hex(0xFAFAFA),
+                success: Rgba::hex(0x047857),
+                warning: Rgba::hex(0xB45309),
+                danger: Rgba::hex(0xDC2626),
+            },
+            space: SPACE_DEFAULT,
+            radius: RADIUS_DEFAULT,
+            type_scale: TYPE_DEFAULT,
+        }
+    }
+
+    /// Starts a [`EayThemeBuilder`] from the default (`dark`) preset.
     pub fn builder() -> EayThemeBuilder {
         EayThemeBuilder::from_base(Self::default())
     }
@@ -549,6 +590,103 @@ mod tests {
                 ..Rgba::hex(0x123456)
             }
         );
+    }
+
+    #[test]
+    fn dark_preset_should_satisfy_wcag_aa_contrast_and_monochrome_accent() {
+        let t = EayTheme::dark();
+        let c = &t.colors;
+        // Normal text on canvas & surface >= 4.5:1 (WCAG AA)
+        assert!(
+            contrast::contrast_ratio(c.text, c.canvas) >= 4.5,
+            "text on canvas: {}",
+            contrast::contrast_ratio(c.text, c.canvas)
+        );
+        assert!(
+            contrast::contrast_ratio(c.text, c.surface) >= 4.5,
+            "text on surface: {}",
+            contrast::contrast_ratio(c.text, c.surface)
+        );
+        assert!(
+            contrast::contrast_ratio(c.text_secondary, c.canvas) >= 4.5,
+            "text_secondary on canvas: {}",
+            contrast::contrast_ratio(c.text_secondary, c.canvas)
+        );
+        assert!(
+            contrast::contrast_ratio(c.text_muted, c.canvas) >= 4.5,
+            "text_muted on canvas: {}",
+            contrast::contrast_ratio(c.text_muted, c.canvas)
+        );
+        // on_accent on accent >= 4.5:1 (WCAG AA)
+        assert!(
+            contrast::contrast_ratio(c.on_accent, c.accent) >= 4.5,
+            "on_accent on accent: {}",
+            contrast::contrast_ratio(c.on_accent, c.accent)
+        );
+        // Focus ring on surface >= 3.0:1 (WCAG UI components)
+        assert!(
+            contrast::contrast_ratio(c.focus_ring, c.surface) >= 3.0,
+            "focus_ring on surface: {}",
+            contrast::contrast_ratio(c.focus_ring, c.surface)
+        );
+        // Semantic status hues on surface >= 3.0:1
+        assert!(contrast::contrast_ratio(c.success, c.surface) >= 3.0);
+        assert!(contrast::contrast_ratio(c.warning, c.surface) >= 3.0);
+        assert!(contrast::contrast_ratio(c.danger, c.surface) >= 3.0);
+        // Monochrome accent: equal RGB channels (no electric cyan).
+        assert!((c.accent.r - c.accent.g).abs() < 1e-6);
+        assert!((c.accent.g - c.accent.b).abs() < 1e-6);
+    }
+
+    #[test]
+    fn light_preset_should_satisfy_wcag_aa_contrast_and_monochrome_accent() {
+        let t = EayTheme::light();
+        let c = &t.colors;
+        // Normal text on canvas & surface >= 4.5:1 (WCAG AA)
+        assert!(
+            contrast::contrast_ratio(c.text, c.canvas) >= 4.5,
+            "text on canvas: {}",
+            contrast::contrast_ratio(c.text, c.canvas)
+        );
+        assert!(
+            contrast::contrast_ratio(c.text, c.surface) >= 4.5,
+            "text on surface: {}",
+            contrast::contrast_ratio(c.text, c.surface)
+        );
+        assert!(
+            contrast::contrast_ratio(c.text_secondary, c.surface) >= 4.5,
+            "text_secondary on surface: {}",
+            contrast::contrast_ratio(c.text_secondary, c.surface)
+        );
+        assert!(
+            contrast::contrast_ratio(c.text_muted, c.surface) >= 4.5,
+            "text_muted on surface: {}",
+            contrast::contrast_ratio(c.text_muted, c.surface)
+        );
+        // on_accent on accent >= 4.5:1 (WCAG AA)
+        assert!(
+            contrast::contrast_ratio(c.on_accent, c.accent) >= 4.5,
+            "on_accent on accent: {}",
+            contrast::contrast_ratio(c.on_accent, c.accent)
+        );
+        // Focus ring on surface >= 3.0:1 (WCAG UI components)
+        assert!(
+            contrast::contrast_ratio(c.focus_ring, c.surface) >= 3.0,
+            "focus_ring on surface: {}",
+            contrast::contrast_ratio(c.focus_ring, c.surface)
+        );
+        // Semantic status hues on surface >= 3.0:1
+        assert!(contrast::contrast_ratio(c.success, c.surface) >= 3.0);
+        assert!(contrast::contrast_ratio(c.warning, c.surface) >= 3.0);
+        assert!(contrast::contrast_ratio(c.danger, c.surface) >= 3.0);
+        // Monochrome accent: equal RGB channels.
+        assert!((c.accent.r - c.accent.g).abs() < 1e-6);
+        assert!((c.accent.g - c.accent.b).abs() < 1e-6);
+    }
+
+    #[test]
+    fn default_theme_should_equal_dark_preset() {
+        assert_eq!(EayTheme::default(), EayTheme::dark());
     }
 
     #[test]
