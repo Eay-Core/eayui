@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
 
@@ -707,10 +707,10 @@ impl<'a> Accordion<'a> {
     /// Emits the accordion node tree into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_accordion_style(theme, self.style);
-        let mut sections = Vec::with_capacity(self.items.len());
+        let mut sections = Vec::with_capacity(self.items.len() * 2);
 
         for item in self.items {
-            let title_node = text(arena, item.title, s.header_fg, theme.type_scale.body);
+            let title_node = text_medium(arena, item.title, s.header_fg, theme.type_scale.body);
             let spacer = div().grow(1.0).build(arena);
             let chev = text(
                 arena,
@@ -721,11 +721,12 @@ impl<'a> Accordion<'a> {
 
             let header = div()
                 .row()
+                .w_full()
                 .items_center()
-                .px(s.padding)
-                .py(theme.space.sm)
+                .px(theme.space.xs)
+                .py(s.padding)
                 .hover_bg(s.header_hover_bg)
-                .rounded(s.radius)
+                .rounded(theme.radius.sm)
                 .on_click(item.on_toggle)
                 .children([title_node, spacer, chev])
                 .build(arena);
@@ -734,23 +735,24 @@ impl<'a> Accordion<'a> {
             if item.expanded
                 && let Some(body_id) = item.body
             {
-                let divider = div().h(BORDER_W).bg(s.border).grow(1.0).build(arena);
-                let body_wrap = div().col().p(s.padding).child(body_id).build(arena);
-                section_children.push(divider);
+                let body_wrap = div()
+                    .col()
+                    .w_full()
+                    .px(theme.space.xs)
+                    .py(theme.space.sm)
+                    .child(body_id)
+                    .build(arena);
                 section_children.push(body_wrap);
             }
 
-            let section = div()
-                .col()
-                .bg(s.bg)
-                .border(BORDER_W, s.border)
-                .rounded(s.radius)
-                .children(section_children)
-                .build(arena);
+            let divider = div().w_full().h(BORDER_W).bg(s.border).build(arena);
+            section_children.push(divider);
+
+            let section = div().col().w_full().children(section_children).build(arena);
             sections.push(section);
         }
 
-        div().col().gap(s.gap).children(sections).build(arena)
+        div().col().w_full().children(sections).build(arena)
     }
 }
 
@@ -819,7 +821,8 @@ mod tests {
         assert_eq!(accordion_chevron(false), ">");
         let open_sec = arena.nodes[acc].children[0];
         let closed_sec = arena.nodes[acc].children[1];
+        // Open: [header, body_wrap, divider]; Closed: [header, divider]
         assert_eq!(arena.nodes[open_sec].children.len(), 3);
-        assert_eq!(arena.nodes[closed_sec].children.len(), 1);
+        assert_eq!(arena.nodes[closed_sec].children.len(), 2);
     }
 }

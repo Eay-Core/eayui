@@ -331,43 +331,44 @@ pub fn build_preview(
         ComponentId::Accordion => {
             let b0 = text(
                 arena,
-                "All rectangles are rendered in a single instanced SDF draw call with crisp hairline borders.",
+                "Yes. Every control enforces WCAG AA contrast ratios and 2px keyboard focus rings.",
                 theme.colors.text_muted,
                 theme.type_scale.small,
             );
             let b1 = text(
                 arena,
-                "Design tokens are strictly role-based (canvas, surface, elevated, accent) with WCAG AA validation.",
+                "Yes. Styled with monochrome zinc tokens and per-instance *Style overrides.",
                 theme.colors.text_muted,
                 theme.type_scale.small,
             );
             let b2 = text(
                 arena,
-                "The same Rust component tree compiles natively for desktop and wasm32-unknown-unknown.",
+                "Yes. GPU-instanced SDF rendering with cubic ease-out hover transitions at 120 FPS.",
                 theme.colors.text_muted,
                 theme.type_scale.small,
             );
-            Accordion::new([
+            let acc = Accordion::new([
                 AccordionItem::new(
-                    "How does the GPU SDF pipeline work?",
+                    "Is it accessible?",
                     state.accordion_open[0],
                     ACT_PREVIEW_ACCORDION_BASE,
                 )
                 .body(b0),
                 AccordionItem::new(
-                    "Can I customize colors with TOML themes?",
+                    "Is it styled?",
                     state.accordion_open[1],
                     ACT_PREVIEW_ACCORDION_BASE + 1,
                 )
                 .body(b1),
                 AccordionItem::new(
-                    "Does eayui run in the browser?",
+                    "Is it animated?",
                     state.accordion_open[2],
                     ACT_PREVIEW_ACCORDION_BASE + 2,
                 )
                 .body(b2),
             ])
-            .build(arena, theme)
+            .build(arena, theme);
+            div().col().w(440.0).child(acc).build(arena)
         }
         ComponentId::Breadcrumb => {
             let bc1 = Breadcrumb::new([
