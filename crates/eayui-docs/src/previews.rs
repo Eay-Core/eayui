@@ -2,17 +2,20 @@
 
 use crate::catalog::ComponentId;
 use eayui_components::{
-    Accordion, AccordionItem, AlertBanner, AppShell, AspectRatio, Avatar, AvatarShape,
-    AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Calendar,
-    Card, Carousel, Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, Checkbox,
-    CheckboxState, Collapsible, ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize,
-    ControlState, DataTable, DatePicker, DropdownMenu, FormField, HoverCard, IconKind, InputOtp,
-    Label, LayoutGrid, MenuItem, Menubar, MenubarMenu, NavMenuItem, Navbar, NavigationMenu,
-    Pagination, Popover, ProgressBar, RadioGroup, RadioItem, RadioOrientation, Resizable,
-    ScrollArea, Select, SelectOption, Separator, Sidebar, SidebarGroup, SidebarItem,
-    SidebarSubItem, Skeleton, Slider, SortDirection, StatTile, Stepper, Switch, TableColumn,
-    TableRow, Tabs, TextArea, TextInput, Toast, ToastTone, Tooltip, TooltipPlacement,
-    TreemapCanvas, TreemapItem, TreemapTone, UserTile, VirtualList,
+    Accordion, AccordionItem, AlertBanner, AppShell, AspectRatio, Attachment, Avatar, AvatarShape,
+    AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonGroup, ButtonVariant,
+    Calendar, Card, Carousel, Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries,
+    ChatMarker, ChatMessage, ChatRole, Checkbox, CheckboxState, ChipItem, Chips, Collapsible,
+    ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
+    DatePicker, Drawer, DropdownMenu, Dropzone, Empty, FormField, HoverCard, IconKind, InputGroup,
+    InputOtp, InputPrompt, Kbd, Label, LayoutGrid, MenuItem, Menubar, MenubarMenu, MultiSelect,
+    MultiSelectOption, NavMenuItem, Navbar, NavigationMenu, Pagination, Popover, ProgressBar,
+    RadioGroup, RadioItem, RadioOrientation, Resizable, ScrollArea, Select, SelectOption,
+    Separator, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, Skeleton, Slider, Sonner,
+    SonnerItem, SortDirection, Spinner, StatTile, Status, StatusKind, Stepper, Switch, Table,
+    TableColumn, TableRow, Tabs, TextArea, TextInput, Toast, ToastTone, Toggle, ToggleGroup,
+    ToggleGroupItem, ToggleVariant, Toolbar, Tooltip, TooltipPlacement, TreemapCanvas, TreemapItem,
+    TreemapTone, UserTile, VirtualList,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text, text_bold, text_semibold,
@@ -1609,6 +1612,339 @@ pub fn build_preview(
                 .gap(theme.space.sm)
                 .children([controls, chart])
                 .build(arena)
+        }
+        ComponentId::Toggle => div()
+            .row()
+            .items_center()
+            .gap(theme.space.sm)
+            .children([
+                Toggle::new("Bold", state.switch_on)
+                    .on_click(ACT_PREVIEW_SWITCH)
+                    .build(arena, theme),
+                Toggle::new("Italic", !state.switch_on)
+                    .variant(ToggleVariant::Outline)
+                    .icon(IconKind::Check)
+                    .on_click(ACT_PREVIEW_SWITCH)
+                    .build(arena, theme),
+            ])
+            .build(arena),
+        ComponentId::ToggleGroup => ToggleGroup::new([
+            ToggleGroupItem::new("Day", state.active_tab == 0, ACT_PREVIEW_TABS_BASE)
+                .icon(IconKind::Grid),
+            ToggleGroupItem::new("Week", state.active_tab == 1, ACT_PREVIEW_TABS_BASE + 1),
+            ToggleGroupItem::new("Month", state.active_tab == 2, ACT_PREVIEW_TABS_BASE + 2),
+        ])
+        .build(arena, theme),
+        ComponentId::Drawer => {
+            let body_txt = text(
+                arena,
+                "Daily GPU frame target: 120 FPS (8.3 ms budget).",
+                theme.colors.text_secondary,
+                theme.type_scale.small,
+            );
+            let submit = Button::new("Save Goal")
+                .variant(ButtonVariant::Primary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_PRIMARY)
+                .build(arena, theme);
+            let cancel = Button::new("Cancel")
+                .variant(ButtonVariant::Outline)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, theme);
+            Drawer::new("Move Goal", ACT_PREVIEW_SECONDARY)
+                .description("Set your daily performance target.")
+                .child(body_txt)
+                .footer_actions([cancel, submit])
+                .max_width(stage_w)
+                .build(arena, theme)
+        }
+        ComponentId::Sonner => Sonner::new([
+            SonnerItem::new("Release v0.8.0 published")
+                .description("70 Pure Rust GPU components deployed to GitHub Pages.")
+                .tone(ToastTone::Success)
+                .action("View", ACT_PREVIEW_PRIMARY)
+                .on_dismiss(ACT_PREVIEW_SECONDARY),
+            SonnerItem::new("Shader atlas updated")
+                .description("Inter + JetBrains Mono glyph cache warmed in 0.4ms.")
+                .tone(ToastTone::Info)
+                .on_dismiss(ACT_PREVIEW_SECONDARY),
+        ])
+        .width(stage_w.min(380.0))
+        .build(arena, theme),
+        ComponentId::Table => {
+            let tbl = Table::new(
+                ["Invoice", "Status", "Method", "Amount"],
+                [
+                    ["INV-001", "Paid", "Credit Card", "$250.00"],
+                    ["INV-002", "Pending", "PayPal", "$150.00"],
+                    ["INV-003", "Paid", "Wire", "$550.00"],
+                ],
+            )
+            .caption("A list of your recent invoices.")
+            .build(arena, theme);
+            div().col().w(stage_w).child(tbl).build(arena)
+        }
+        ComponentId::Spinner => div()
+            .row()
+            .items_center()
+            .gap(theme.space.lg)
+            .children([
+                Spinner::new().size(16.0).build(arena, theme),
+                Spinner::new()
+                    .size(22.0)
+                    .color(theme.colors.accent)
+                    .build(arena, theme),
+                Spinner::new()
+                    .size(28.0)
+                    .color(theme.colors.success)
+                    .build(arena, theme),
+            ])
+            .build(arena),
+        ComponentId::Empty => {
+            let e = Empty::new("No workspaces found")
+                .description("Create a new Pure Rust GPU workspace to begin.")
+                .icon(IconKind::Plus)
+                .actions([Button::new("New Workspace")
+                    .variant(ButtonVariant::Primary)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .build(arena, theme)])
+                .build(arena, theme);
+            div().col().w(stage_w).child(e).build(arena)
+        }
+        ComponentId::InputGroup => {
+            let inp = TextInput::new("eayui.dev")
+                .placeholder("domain.com")
+                .build(arena, theme);
+            InputGroup::new(inp)
+                .leading_text("https://")
+                .trailing(Kbd::new("Enter").build(arena, theme))
+                .width(bar_w)
+                .build(arena, theme)
+        }
+        ComponentId::Kbd => div()
+            .row()
+            .items_center()
+            .gap(theme.space.sm)
+            .children([
+                Kbd::new("Cmd").build(arena, theme),
+                Kbd::new("Shift").build(arena, theme),
+                Kbd::new("K").build(arena, theme),
+                Kbd::new("Esc").build(arena, theme),
+            ])
+            .build(arena),
+        ComponentId::Navbar => {
+            let nav = Navbar::new()
+                .on_toggle_sidebar(ACT_PREVIEW_SIDEBAR_COLLAPSE)
+                .left([Breadcrumb::new([
+                    BreadcrumbItem::link("Workspace", ACT_PREVIEW_SECONDARY),
+                    BreadcrumbItem::current("Analytics"),
+                ])
+                .build(arena, theme)])
+                .right([Button::new("Deploy")
+                    .variant(ButtonVariant::Primary)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .build(arena, theme)])
+                .build(arena, theme);
+            div().col().w(stage_w).child(nav).build(arena)
+        }
+        ComponentId::UserTile => div()
+            .col()
+            .w(260.0)
+            .gap(theme.space.sm)
+            .children([
+                UserTile::new("shadcn")
+                    .subtitle("m@example.com")
+                    .status(AvatarStatus::Online)
+                    .bordered(true)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, theme),
+                UserTile::new("Ada Lovelace")
+                    .subtitle("GPU Architect")
+                    .status(AvatarStatus::Away)
+                    .bordered(true)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, theme),
+            ])
+            .build(arena),
+        ComponentId::LayoutGrid => {
+            let tiles: Vec<NodeId> = (1..=6)
+                .map(|i| {
+                    div()
+                        .row()
+                        .h(52.0)
+                        .items_center()
+                        .justify_center()
+                        .bg(theme.colors.surface)
+                        .border(1.0, theme.colors.border)
+                        .rounded(theme.radius.md)
+                        .child(text(
+                            arena,
+                            format!("Cell {i}"),
+                            theme.colors.text_secondary,
+                            theme.type_scale.caption,
+                        ))
+                        .build(arena)
+                })
+                .collect();
+            let g = LayoutGrid::new(3, tiles)
+                .gap(theme.space.sm)
+                .build(arena, theme);
+            div().col().w(stage_w).child(g).build(arena)
+        }
+        ComponentId::AppShell => {
+            let side = Sidebar::new([SidebarGroup::new(
+                "App",
+                [
+                    SidebarItem::new("Overview", true, ACT_PREVIEW_SECONDARY).icon(IconKind::Grid),
+                    SidebarItem::new("Metrics", false, ACT_PREVIEW_SECONDARY)
+                        .icon(IconKind::Search),
+                ],
+            )])
+            .width(150.0)
+            .build(arena, theme);
+            let nav = Navbar::new()
+                .height(40.0)
+                .left([text_semibold(
+                    arena,
+                    "AppShell Frame",
+                    theme.colors.text,
+                    theme.type_scale.caption,
+                )])
+                .build(arena, theme);
+            let body = div()
+                .row()
+                .h(84.0)
+                .items_center()
+                .justify_center()
+                .bg(theme.colors.surface)
+                .border(1.0, theme.colors.border)
+                .rounded(theme.radius.md)
+                .child(text(
+                    arena,
+                    "Main Content Slot",
+                    theme.colors.text_muted,
+                    theme.type_scale.small,
+                ))
+                .build(arena);
+            let shell = AppShell::new(side, nav, body).build(arena, theme);
+            div().col().w(stage_w).child(shell).build(arena)
+        }
+        ComponentId::ChatMessage => {
+            let att = Attachment::new("shader.wgsl")
+                .meta("4.2 KB")
+                .build(arena, theme);
+            let mk = ChatMarker::new("Today").build(arena, theme);
+            let m1 = ChatMessage::new(
+                "You",
+                "Can eayui render 70 components natively in Pure Rust GPU?",
+                ChatRole::User,
+            )
+            .timestamp("18:04")
+            .id(1)
+            .build(arena, theme);
+            let m2 = ChatMessage::new(
+                "Antigravity",
+                "Yes! Every component runs on wgpu + taffy + cosmic-text at 120 FPS.",
+                ChatRole::Assistant,
+            )
+            .timestamp("18:05")
+            .attachments([att])
+            .id(2)
+            .build(arena, theme);
+            div()
+                .col()
+                .w(stage_w)
+                .gap(theme.space.sm)
+                .children([mk, m1, m2])
+                .build(arena)
+        }
+        ComponentId::InputPrompt => {
+            let att = Attachment::new("Cargo.toml")
+                .meta("1.1 KB")
+                .on_remove(ACT_PREVIEW_SECONDARY)
+                .build(arena, theme);
+            let prompt = InputPrompt::new("", ACT_PREVIEW_PRIMARY)
+                .model_badge("eayui-gpu")
+                .attachments([att])
+                .on_attach(ACT_PREVIEW_SECONDARY)
+                .build(arena, theme);
+            div().col().w(stage_w).child(prompt).build(arena)
+        }
+        ComponentId::ButtonGroup => {
+            let b1 = Button::new("Code")
+                .variant(ButtonVariant::Ghost)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_PRIMARY)
+                .build(arena, theme);
+            let b2 = Button::new("Preview")
+                .variant(ButtonVariant::Secondary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, theme);
+            let b3 = Button::new("Split")
+                .variant(ButtonVariant::Ghost)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, theme);
+            ButtonGroup::new([b1, b2, b3]).build(arena, theme)
+        }
+        ComponentId::Chips => Chips::new([
+            ChipItem::new("Rust", true)
+                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_remove(ACT_PREVIEW_SECONDARY),
+            ChipItem::new("wgpu", true)
+                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_remove(ACT_PREVIEW_SECONDARY),
+            ChipItem::new("WASM", false).on_click(ACT_PREVIEW_SECONDARY),
+            ChipItem::new("120 FPS", false).on_click(ACT_PREVIEW_SECONDARY),
+        ])
+        .build(arena, theme),
+        ComponentId::Status => div()
+            .row()
+            .items_center()
+            .gap(theme.space.sm)
+            .children([
+                Status::new("Online", StatusKind::Online).build(arena, theme),
+                Status::new("Building", StatusKind::Building).build(arena, theme),
+                Status::new("Degraded", StatusKind::Degraded).build(arena, theme),
+                Status::new("Offline", StatusKind::Offline).build(arena, theme),
+            ])
+            .build(arena),
+        ComponentId::MultiSelect => MultiSelect::new(
+            [
+                MultiSelectOption::new("Metal", true, ACT_PREVIEW_PRIMARY),
+                MultiSelectOption::new("Vulkan", true, ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new("WebGPU", false, ACT_PREVIEW_SECONDARY),
+            ],
+            state.select_open,
+            ACT_PREVIEW_SELECT_TOGGLE,
+        )
+        .width(bar_w)
+        .build(arena, theme),
+        ComponentId::Dropzone => {
+            let dz = Dropzone::new("Drop WGSL shaders or assets here", ACT_PREVIEW_PRIMARY)
+                .build(arena, theme);
+            div().col().w(stage_w).child(dz).build(arena)
+        }
+        ComponentId::Toolbar => {
+            let tg = ToggleGroup::new([
+                ToggleGroupItem::new("B", true, ACT_PREVIEW_TABS_BASE),
+                ToggleGroupItem::new("I", false, ACT_PREVIEW_TABS_BASE + 1),
+                ToggleGroupItem::new("U", false, ACT_PREVIEW_TABS_BASE + 2),
+            ])
+            .size(ControlSize::Sm)
+            .build(arena, theme);
+            let sep = Separator::vertical().length(18.0).build(arena, theme);
+            let kbd = Kbd::new("Cmd+S").build(arena, theme);
+            let save = Button::new("Save")
+                .variant(ButtonVariant::Primary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_PRIMARY)
+                .build(arena, theme);
+            Toolbar::new([tg, sep, kbd, save]).build(arena, theme)
         }
     }
 }

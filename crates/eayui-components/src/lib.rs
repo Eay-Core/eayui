@@ -6,9 +6,11 @@
 
 #![deny(missing_docs)]
 
+pub mod action_primitives;
 pub mod app_shell;
 pub mod button;
 pub mod chart;
+pub mod chat;
 pub mod command_palette;
 pub mod controls;
 pub mod data_display;
@@ -22,6 +24,7 @@ pub mod menus_overlays;
 pub mod navigation;
 pub mod numeric_inputs;
 pub mod overlays;
+pub mod shadcn_complete;
 pub mod shadcn_extras;
 pub mod sidebar;
 pub mod split_drawer;
@@ -30,6 +33,10 @@ pub mod treemap_canvas;
 pub mod virtual_list;
 pub mod visuals;
 
+pub use action_primitives::{
+    ButtonGroup, ChipItem, Chips, Dropzone, MultiSelect, MultiSelectOption, Status, StatusKind,
+    Toolbar,
+};
 pub use app_shell::{
     AppShell, LayoutGrid, Navbar, NavbarStyle, ResolvedNavbarStyle, ResolvedUserTileStyle,
     UserTile, UserTileStyle, compute_grid_columns, resolve_navbar_style, resolve_user_tile_style,
@@ -38,6 +45,7 @@ pub use button::{
     Button, ButtonStyle, ButtonVariant, ControlSize, ControlState, FOCUS_RING_W,
     ResolvedButtonStyle, resolve_button_style,
 };
+pub use chat::{Attachment, ChatBubble, ChatMarker, ChatMessage, ChatRole, InputPrompt};
 pub use command_palette::{
     CommandItem, CommandPalette, PALETTE_WIDTH, PALETTE_Z_INDEX, filter_commands,
 };
@@ -103,6 +111,7 @@ pub use overlays::{
     ResolvedTooltipStyle, TOOLTIP_Z_INDEX, Toast, ToastStyle, ToastTone, Tooltip, TooltipPlacement,
     TooltipStyle, resolve_modal_style, resolve_toast_style, resolve_tooltip_style,
 };
+pub use shadcn_complete::{Drawer, Sonner, SonnerItem, Table, Toggle, ToggleStyle, ToggleVariant};
 pub use shadcn_extras::{Empty, InputGroup, Kbd, Spinner, ToggleGroup, ToggleGroupItem};
 pub use split_drawer::{DRAWER_DEFAULT_WIDTH, DRAWER_Z_INDEX, DrawerSide, SplitDrawer};
 pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_text_input_style};

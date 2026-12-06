@@ -10,11 +10,12 @@ use crate::previews::{
 };
 use crate::{ACT_NAV_COMPONENTS, DocsApp, SCROLL_MAIN};
 use eayui_components::{
-    AppShell, Avatar, AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button,
-    ButtonVariant, Chart, ChartKind, ChartPoint, Checkbox, ColumnAlign, ControlSize, DataTable,
-    FormField, IconKind, InputOtp, LayoutGrid, Navbar, ProgressBar, RadioGroup, RadioItem,
-    RadioOrientation, Separator, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, StatTile,
-    Switch, TableColumn, TableRow, TextInput, Toast, ToastTone, UserTile,
+    AppShell, Attachment, Avatar, AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem,
+    Button, ButtonVariant, Chart, ChartKind, ChartPoint, ChatMarker, ChatMessage, ChatRole,
+    Checkbox, ColumnAlign, ControlSize, DataTable, FormField, IconKind, InputOtp, InputPrompt,
+    LayoutGrid, Navbar, ProgressBar, RadioGroup, RadioItem, RadioOrientation, Separator, Sidebar,
+    SidebarGroup, SidebarItem, SidebarSubItem, StatTile, Status, StatusKind, Switch, TableColumn,
+    TableRow, TextInput, Toast, ToastTone, UserTile,
 };
 use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_semibold};
 
@@ -35,7 +36,7 @@ impl DocsApp {
             c.text_muted,
             t.type_scale.body,
         );
-        let hdr_btn = Button::new("Browse all 49 Components ->")
+        let hdr_btn = Button::new("Browse all 70 Components ->")
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
             .on_click(ACT_NAV_COMPONENTS)
@@ -413,6 +414,8 @@ impl DocsApp {
 
         let sidebar_07_block = self.render_sidebar_07_block(arena, vw);
         let dashboard_01_block = self.render_dashboard_01_block(arena, vw);
+        let chat_01_block = self.render_chat_workspace_block(arena);
+        let footer_01_block = self.render_footer_block(arena, vw);
 
         let container = div()
             .col()
@@ -426,9 +429,11 @@ impl DocsApp {
                 Separator::horizontal().build(arena, t),
                 sidebar_07_block,
                 dashboard_01_block,
+                chat_01_block,
                 row1,
                 dash_block,
                 kanban_block,
+                footer_01_block,
             ])
             .build(arena);
 
@@ -754,6 +759,213 @@ impl DocsApp {
                     .tone(BadgeTone::Neutral)
                     .build(arena, t),
                 shell,
+            ])
+            .build(arena)
+    }
+
+    /// Renders `chat-01`: AI Chat Workspace block with conversation sidebar,
+    /// live Status navbar, ChatMessage + Attachment thread, and InputPrompt composer.
+    fn render_chat_workspace_block(&self, arena: &mut UiArena) -> NodeId {
+        let t = &self.theme;
+        let c = &t.colors;
+
+        let new_chat = Button::new("+ New Chat")
+            .variant(ButtonVariant::Primary)
+            .size(ControlSize::Sm)
+            .full_width(true)
+            .on_click(ACT_PREVIEW_PRIMARY)
+            .build(arena, t);
+        let user_ftr = UserTile::new("EAY Dev")
+            .subtitle("dev@eay.core")
+            .status(AvatarStatus::Online)
+            .on_click(ACT_PREVIEW_PRIMARY)
+            .build(arena, t);
+        let side = Sidebar::new([SidebarGroup::new(
+            "Recent Threads",
+            [
+                SidebarItem::new("eayui v0.8.0 Architecture", true, ACT_PREVIEW_PRIMARY)
+                    .icon(IconKind::Grid),
+                SidebarItem::new("WGSL SDF Drop Shadows", false, ACT_PREVIEW_PRIMARY)
+                    .icon(IconKind::Copy),
+                SidebarItem::new("TextEngine Glyph Cache", false, ACT_PREVIEW_PRIMARY)
+                    .icon(IconKind::Search),
+            ],
+        )])
+        .id(10)
+        .width(210.0)
+        .header(new_chat)
+        .footer(user_ftr)
+        .build(arena, t);
+
+        let nav = Navbar::new()
+            .height(46.0)
+            .left([text_semibold(
+                arena,
+                "eayui AI Workspace",
+                c.text,
+                t.type_scale.small,
+            )])
+            .right([Status::new("GPU Engine Online", StatusKind::Online).build(arena, t)])
+            .build(arena, t);
+
+        let mk = ChatMarker::new("Today").build(arena, t);
+        let m1 = ChatMessage::new(
+            "You",
+            "Generate a Pure Rust GPU dashboard with collapsible sidebar and patterned charts.",
+            ChatRole::User,
+        )
+        .timestamp("18:08")
+        .id(11)
+        .build(arena, t);
+        let att = Attachment::new("dashboard.rs")
+            .meta("6.4 KB")
+            .build(arena, t);
+        let m2 = ChatMessage::new(
+            "Antigravity",
+            "Done! Composed AppShell + Sidebar + Chart (Striped/Wave/Donut) + DataTable in 100% Pure Rust GPU with zero HTML/CSS.",
+            ChatRole::Assistant,
+        )
+        .timestamp("18:09")
+        .attachments([att])
+        .id(12)
+        .build(arena, t);
+        let composer_att = Attachment::new("theme.toml")
+            .meta("1.2 KB")
+            .on_remove(ACT_PREVIEW_PRIMARY)
+            .build(arena, t);
+        let composer = InputPrompt::new("", ACT_PREVIEW_PRIMARY)
+            .model_badge("eayui-gpu • 120 FPS")
+            .attachments([composer_att])
+            .on_attach(ACT_PREVIEW_PRIMARY)
+            .build(arena, t);
+
+        let content = div()
+            .col()
+            .w_full()
+            .gap(t.space.md)
+            .children([mk, m1, m2, composer])
+            .build(arena);
+        let shell = AppShell::new(side, nav, content).build(arena, t);
+
+        div()
+            .col()
+            .w_full()
+            .gap(t.space.sm)
+            .children([
+                Badge::new("chat-01 • AI Chat Workspace (Sidebar + ChatMessage + InputPrompt)")
+                    .tone(BadgeTone::Neutral)
+                    .build(arena, t),
+                shell,
+            ])
+            .build(arena)
+    }
+
+    /// Renders `footer-01`: multi-column SaaS/OSS application footer block.
+    fn render_footer_block(&self, arena: &mut UiArena, vw: f32) -> NodeId {
+        let t = &self.theme;
+        let c = &t.colors;
+
+        let col_list = |title: &str, links: &[&str], arena: &mut UiArena| -> NodeId {
+            let mut items = vec![text_semibold(arena, title, c.text, t.type_scale.small)];
+            for &l in links {
+                items.push(text(arena, l, c.text_muted, t.type_scale.caption));
+            }
+            div().col().gap(6.0).children(items).build(arena)
+        };
+
+        let brand = div()
+            .col()
+            .gap(6.0)
+            .children([
+                text_bold(arena, "eayui", c.text, t.type_scale.label),
+                text(
+                    arena,
+                    "70 Pure Rust GPU components for Native Desktop & WebAssembly.",
+                    c.text_muted,
+                    t.type_scale.caption,
+                ),
+                Status::new("v0.8.0 Stable", StatusKind::Online).build(arena, t),
+            ])
+            .build(arena);
+        let col_docs = col_list(
+            "Documentation",
+            &[
+                "Getting Started",
+                "Components (70)",
+                "Blocks",
+                "Charts",
+                "Themes",
+            ],
+            arena,
+        );
+        let col_engine = col_list(
+            "Engine",
+            &[
+                "wgpu SDF Pipeline",
+                "Taffy Flexbox",
+                "Cosmic-Text Atlas",
+                "WASM Target",
+            ],
+            arena,
+        );
+        let col_comm = col_list(
+            "Ecosystem",
+            &[
+                "Eay-Core/eayui",
+                "eay-workspace",
+                "eay-sweep",
+                "MIT License",
+            ],
+            arena,
+        );
+
+        let grid = LayoutGrid::responsive(
+            (vw - 120.0).max(260.0),
+            200.0,
+            4,
+            [brand, col_docs, col_engine, col_comm],
+        )
+        .gap(t.space.lg)
+        .build(arena, t);
+
+        let bottom = div()
+            .row()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .children([
+                text(
+                    arena,
+                    "© 2026 EAY Corp. Built 100% in Rust.",
+                    c.text_muted,
+                    t.type_scale.caption,
+                ),
+                Badge::new("Zero HTML / CSS")
+                    .tone(BadgeTone::Neutral)
+                    .build(arena, t),
+            ])
+            .build(arena);
+
+        let card = div()
+            .col()
+            .w_full()
+            .gap(t.space.md)
+            .p(t.space.lg)
+            .bg(c.surface)
+            .border(1.0, c.border)
+            .rounded(t.radius.lg)
+            .children([grid, Separator::horizontal().build(arena, t), bottom])
+            .build(arena);
+
+        div()
+            .col()
+            .w_full()
+            .gap(t.space.sm)
+            .children([
+                Badge::new("footer-01 • Multi-Column Responsive Footer")
+                    .tone(BadgeTone::Neutral)
+                    .build(arena, t),
+                card,
             ])
             .build(arena)
     }

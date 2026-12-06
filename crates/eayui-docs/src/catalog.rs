@@ -146,6 +146,48 @@ pub enum ComponentId {
     TreemapCanvas,
     /// `VirtualList` windowed list builder.
     VirtualList,
+    /// `Toggle` single two-state pressable button.
+    Toggle,
+    /// `ToggleGroup` segmented multi-option toggle control.
+    ToggleGroup,
+    /// `Drawer` bottom sheet overlay with drag handle.
+    Drawer,
+    /// `Sonner` stacked multi-toast notification queue.
+    Sonner,
+    /// `Table` lightweight semantic table primitive.
+    Table,
+    /// `Spinner` animated GPU loading indicator.
+    Spinner,
+    /// `Empty` structured empty-state placeholder card.
+    Empty,
+    /// `InputGroup` input wrapper with leading/trailing addons.
+    InputGroup,
+    /// `Kbd` keyboard shortcut keycap pill.
+    Kbd,
+    /// `Navbar` top application navigation bar.
+    Navbar,
+    /// `UserTile` sidebar/header profile tile.
+    UserTile,
+    /// `LayoutGrid` responsive multi-column GPU layout grid.
+    LayoutGrid,
+    /// `AppShell` full workspace frame (Sidebar + Navbar + Content).
+    AppShell,
+    /// `ChatMessage` AI & messaging conversation primitives.
+    ChatMessage,
+    /// `InputPrompt` AI prompt composer with attachments & send button.
+    InputPrompt,
+    /// `ButtonGroup` joined horizontal button strip.
+    ButtonGroup,
+    /// `Chips` selectable & removable filter tag pills.
+    Chips,
+    /// `Status` live pulsing operational health badge.
+    Status,
+    /// `MultiSelect` multi-choice dropdown with selected chips.
+    MultiSelect,
+    /// `Dropzone` file upload drop target card.
+    Dropzone,
+    /// `Toolbar` grouped horizontal action bar.
+    Toolbar,
 }
 
 /// Static specification for a component documentation page.
@@ -172,7 +214,7 @@ pub struct ComponentDoc {
 }
 
 /// Complete catalog of all 49 `eayui-components` builders.
-pub const COMPONENTS: [ComponentDoc; 49] = [
+pub const COMPONENTS: [ComponentDoc; 70] = [
     // --- Form Controls ---
     ComponentDoc {
         id: ComponentId::Button,
@@ -1403,6 +1445,337 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
             ("size", "(f32, f32)", "Logical plot width and height"),
         ],
     },
+    ComponentDoc {
+        id: ComponentId::Toggle,
+        slug: "toggle",
+        name: "Toggle",
+        category: Category::FormControls,
+        summary: "Two-state pressable toggle button (Default & Outline variants with optional icon).",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Toggle, ToggleVariant};",
+        code_example: "Toggle::new(\"Bold\", pressed)\n    .variant(ToggleVariant::Outline)\n    .on_click(ACT_TOGGLE)\n    .build(arena, theme)",
+        props: &[
+            ("pressed", "bool", "Active pressed state"),
+            ("variant", "ToggleVariant", "Default or Outline"),
+            ("icon", "IconKind", "Optional leading GPU icon"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::ToggleGroup,
+        slug: "toggle-group",
+        name: "Toggle Group",
+        category: Category::FormControls,
+        summary: "Segmented toggle button group for 2–7 mutually exclusive or multi-select options.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{ToggleGroup, ToggleGroupItem};",
+        code_example: "ToggleGroup::new([\n    ToggleGroupItem::new(\"Day\", true, 1),\n    ToggleGroupItem::new(\"Week\", false, 2),\n    ToggleGroupItem::new(\"Month\", false, 3),\n])\n.build(arena, theme)",
+        props: &[
+            (
+                "items",
+                "IntoIterator<Item = ToggleGroupItem>",
+                "Toggle options",
+            ),
+            ("size", "ControlSize", "Sm, Md, or Lg density"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Drawer,
+        slug: "drawer",
+        name: "Drawer",
+        category: Category::Overlays,
+        summary: "Bottom-anchored sheet with drag handle pill, description, and action footer.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Drawer;",
+        code_example: "Drawer::new(\"Move Goal\", ACT_DISMISS)\n    .description(\"Set your daily activity target.\")\n    .build(arena, theme)",
+        props: &[
+            ("title", "Into<Cow<str>>", "Drawer heading"),
+            ("description", "Into<Cow<str>>", "Optional subtitle"),
+            (
+                "footer_actions",
+                "IntoIterator<Item = NodeId>",
+                "Action buttons",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Sonner,
+        slug: "sonner",
+        name: "Sonner",
+        category: Category::Overlays,
+        summary: "Stacked multi-toast notification queue with semantic tone dots and inline action buttons.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Sonner, SonnerItem, ToastTone};",
+        code_example: "Sonner::new([\n    SonnerItem::new(\"Release published\")\n        .description(\"eayui v0.8.0 pushed to main\")\n        .tone(ToastTone::Success)\n        .action(\"Undo\", ACT_UNDO),\n])\n.build(arena, theme)",
+        props: &[
+            (
+                "items",
+                "IntoIterator<Item = SonnerItem>",
+                "Stacked notifications",
+            ),
+            ("width", "f32", "Queue width in logical pixels"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Table,
+        slug: "table",
+        name: "Table",
+        category: Category::DataDisplay,
+        summary: "Lightweight semantic table primitive with header row, hoverable rows, and caption.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Table;",
+        code_example: "Table::new(\n    [\"Invoice\", \"Status\", \"Amount\"],\n    [[\"INV-001\", \"Paid\", \"$250.00\"]],\n)\n.caption(\"Recent invoices\")\n.build(arena, theme)",
+        props: &[
+            ("headers", "IntoIterator", "Column header strings"),
+            ("rows", "IntoIterator", "Row cell strings"),
+            ("caption", "Into<Cow<str>>", "Optional muted caption"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Spinner,
+        slug: "spinner",
+        name: "Spinner",
+        category: Category::Overlays,
+        summary: "Animated 6-dot orbiting GPU loading spinner for buttons, cards, and async views.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Spinner;",
+        code_example: "Spinner::new().size(20.0).build(arena, theme)",
+        props: &[
+            ("size", "f32", "Diameter in logical pixels"),
+            ("color", "Rgba", "Optional colour override"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Empty,
+        slug: "empty",
+        name: "Empty",
+        category: Category::DataDisplay,
+        summary: "Structured empty-state card with framed icon emblem, description, and CTA buttons.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Empty, IconKind};",
+        code_example: "Empty::new(\"No projects yet\")\n    .description(\"Create a project to get started.\")\n    .icon(IconKind::Plus)\n    .build(arena, theme)",
+        props: &[
+            ("title", "Into<Cow<str>>", "Primary heading"),
+            ("description", "Into<Cow<str>>", "Helper subtitle"),
+            ("actions", "IntoIterator<Item = NodeId>", "Action buttons"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::InputGroup,
+        slug: "input-group",
+        name: "Input Group",
+        category: Category::FormControls,
+        summary: "Composable input container pairing leading text/icon addons with trailing buttons or Kbd.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{InputGroup, TextInput, Kbd};",
+        code_example: "let input = TextInput::new(\"eayui.dev\").build(arena, theme);\nInputGroup::new(input)\n    .leading_text(\"https://\")\n    .trailing(Kbd::new(\"Enter\").build(arena, theme))\n    .build(arena, theme)",
+        props: &[
+            ("leading_text", "Into<Cow<str>>", "Prefix text addon"),
+            ("leading_icon", "IconKind", "Prefix GPU icon"),
+            ("trailing", "NodeId", "Trailing button/Kbd node"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Kbd,
+        slug: "kbd",
+        name: "Kbd",
+        category: Category::DataDisplay,
+        summary: "Monospace keyboard shortcut keycap badge for command bars and menus.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Kbd;",
+        code_example: "Kbd::new(\"Cmd+K\").build(arena, theme)",
+        props: &[("label", "Into<Cow<str>>", "Shortcut key text")],
+    },
+    ComponentDoc {
+        id: ComponentId::Navbar,
+        slug: "navbar",
+        name: "Navbar",
+        category: Category::Navigation,
+        summary: "Top application header bar with sidebar collapse toggle, left/center/right slots, and NavbarStyle.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Navbar;",
+        code_example: "Navbar::new()\n    .on_toggle_sidebar(ACT_TOGGLE)\n    .left([crumb])\n    .right([cta])\n    .build(arena, theme)",
+        props: &[
+            ("on_toggle_sidebar", "ActionId", "Leading collapse button"),
+            (
+                "left / center / right",
+                "IntoIterator<Item = NodeId>",
+                "Slot contents",
+            ),
+            ("style", "NavbarStyle", "Per-instance style overrides"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::UserTile,
+        slug: "user-tile",
+        name: "User Tile",
+        category: Category::DataDisplay,
+        summary: "Sidebar/header user profile tile pairing Avatar, status dot, display name, email, and compact mode.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{UserTile, AvatarStatus};",
+        code_example: "UserTile::new(\"shadcn\")\n    .subtitle(\"m@example.com\")\n    .status(AvatarStatus::Online)\n    .build(arena, theme)",
+        props: &[
+            (
+                "name / subtitle",
+                "Into<Cow<str>>",
+                "Display name & email/role",
+            ),
+            ("compact", "bool", "Avatar-only mode for collapsed sidebar"),
+            ("status", "AvatarStatus", "Presence dot"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::LayoutGrid,
+        slug: "layout-grid",
+        name: "Layout Grid",
+        category: Category::Navigation,
+        summary: "Equal-width multi-column GPU layout grid with fixed or responsive auto-breakpoint columns.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::LayoutGrid;",
+        code_example: "LayoutGrid::responsive(viewport_w, 220.0, 3, cards)\n    .gap(theme.space.md)\n    .build(arena, theme)",
+        props: &[
+            ("columns", "usize", "Fixed or responsive column count"),
+            ("gap", "f32", "Uniform row/column gap"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::AppShell,
+        slug: "app-shell",
+        name: "App Shell",
+        category: Category::Navigation,
+        summary: "Full workspace layout frame combining Sidebar, Navbar, and main content area.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::AppShell;",
+        code_example: "AppShell::new(sidebar, navbar, content).build(arena, theme)",
+        props: &[
+            (
+                "sidebar / navbar / content",
+                "NodeId",
+                "Pre-built shell slots",
+            ),
+            ("content_padding", "f32", "Inner content padding"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::ChatMessage,
+        slug: "chat-message",
+        name: "Chat Message",
+        category: Category::DataDisplay,
+        summary: "AI & messaging suite: ChatMessage, ChatBubble (with spawn animation), Attachment, and ChatMarker.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{ChatMessage, ChatRole, ChatMarker, Attachment};",
+        code_example: "ChatMessage::new(\"Antigravity\", \"Build succeeded!\", ChatRole::Assistant)\n    .timestamp(\"18:05\")\n    .id(1)\n    .build(arena, theme)",
+        props: &[
+            ("role", "ChatRole", "User, Assistant, or System"),
+            (
+                "attachments",
+                "IntoIterator<Item = NodeId>",
+                "Attachment chips",
+            ),
+            ("id", "u64", "Spawn entrance animation ID"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::InputPrompt,
+        slug: "input-prompt",
+        name: "Input Prompt",
+        category: Category::FormControls,
+        summary: "AI prompt composer with attachment chips, model badge, attach button, and send action.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::InputPrompt;",
+        code_example: "InputPrompt::new(\"\", ACT_SEND)\n    .model_badge(\"eayui-gpu\")\n    .on_attach(ACT_ATTACH)\n    .build(arena, theme)",
+        props: &[
+            ("value / placeholder", "Into<Cow<str>>", "Prompt text"),
+            ("model_badge", "Into<Cow<str>>", "Active model label"),
+            ("on_send / on_attach", "ActionId", "Composer actions"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::ButtonGroup,
+        slug: "button-group",
+        name: "Button Group",
+        category: Category::FormControls,
+        summary: "Joined horizontal button strip sharing a unified outer border and hairline dividers.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::ButtonGroup;",
+        code_example: "ButtonGroup::new([btn_left, btn_mid, btn_right]).build(arena, theme)",
+        props: &[(
+            "buttons",
+            "IntoIterator<Item = NodeId>",
+            "Joined button nodes",
+        )],
+    },
+    ComponentDoc {
+        id: ComponentId::Chips,
+        slug: "chips",
+        name: "Chips",
+        category: Category::FormControls,
+        summary: "Row of selectable and removable filter tag pills.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Chips, ChipItem};",
+        code_example: "Chips::new([\n    ChipItem::new(\"Rust\", true).on_remove(ACT_RM),\n    ChipItem::new(\"WGPU\", false),\n])\n.build(arena, theme)",
+        props: &[("items", "IntoIterator<Item = ChipItem>", "Chip items")],
+    },
+    ComponentDoc {
+        id: ComponentId::Status,
+        slug: "status",
+        name: "Status",
+        category: Category::Overlays,
+        summary: "Live operational health pill with animated pulsing dot (Online, Building, Degraded, Offline).",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Status, StatusKind};",
+        code_example: "Status::new(\"All systems operational\", StatusKind::Online).build(arena, theme)",
+        props: &[
+            ("kind", "StatusKind", "Online, Building, Degraded, Offline"),
+            ("pulse", "bool", "Live pulsing dot animation"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::MultiSelect,
+        slug: "multi-select",
+        name: "Multi Select",
+        category: Category::FormControls,
+        summary: "Multi-choice dropdown displaying selected chips in its trigger with checkmarked options.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{MultiSelect, MultiSelectOption};",
+        code_example: "MultiSelect::new([\n    MultiSelectOption::new(\"Metal\", true, 1),\n    MultiSelectOption::new(\"Vulkan\", false, 2),\n], open, ACT_TOGGLE)\n.build(arena, theme)",
+        props: &[
+            (
+                "options",
+                "IntoIterator<Item = MultiSelectOption>",
+                "Toggleable items",
+            ),
+            ("open", "bool", "Dropdown open state"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Dropzone,
+        slug: "dropzone",
+        name: "Dropzone",
+        category: Category::FormControls,
+        summary: "File upload drop target card with icon emblem, format hint, and browse CTA.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Dropzone;",
+        code_example: "Dropzone::new(\"Drop assets or WGSL shaders here\", ACT_BROWSE).build(arena, theme)",
+        props: &[
+            (
+                "title / subtitle",
+                "Into<Cow<str>>",
+                "Prompt & format hints",
+            ),
+            ("on_browse", "ActionId", "Click/browse action"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Toolbar,
+        slug: "toolbar",
+        name: "Toolbar",
+        category: Category::Navigation,
+        summary: "Elevated horizontal action bar grouping buttons, toggles, separators, and Kbd hints.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Toolbar;",
+        code_example: "Toolbar::new([toggle_group, sep, action_btn]).build(arena, theme)",
+        props: &[("items", "IntoIterator<Item = NodeId>", "Toolbar controls")],
+    },
 ];
 
 /// Looks up a component spec by its [`ComponentId`].
@@ -1431,11 +1804,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_49_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 49);
+    fn catalog_should_cover_all_70_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 70);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 49);
+        assert_eq!(slugs.len(), 70);
     }
 }
