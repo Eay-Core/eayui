@@ -4,6 +4,13 @@
 //! Fixed component geometry (switch track, progress bar thickness) lives in
 //! named constants below so it is never an anonymous literal.
 
+pub mod button;
+
+pub use button::{
+    Button, ButtonStyle, ButtonVariant, ControlSize, ControlState, FOCUS_RING_W,
+    ResolvedButtonStyle, button, resolve_button_style,
+};
+
 use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
 
 /// Height of the progress bar track and fill.
@@ -38,10 +45,6 @@ const TINT_BANNER_BORDER: f32 = 0.35;
 /// Kept so the token migration renders pixel-identical. Each value moves
 /// onto the scale when its component gets a style struct (EAYU-13/16/17).
 mod legacy {
-    /// Button horizontal padding.
-    pub const BUTTON_PAD_X: f32 = 14.0;
-    /// Button vertical padding.
-    pub const BUTTON_PAD_Y: f32 = 9.0;
     /// Gap between a card's header and its children.
     pub const CARD_GAP: f32 = 14.0;
     /// Card inner padding.
@@ -56,90 +59,6 @@ mod legacy {
     pub const TAB_GAP: f32 = 6.0;
     /// Alert banner inner padding.
     pub const BANNER_PAD: f32 = 14.0;
-}
-
-/// Visual weight of a [`button`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ButtonVariant {
-    /// Solid accent fill; the main action on a screen.
-    Primary,
-    /// Elevated fill with a hairline border.
-    Secondary,
-    /// No fill until hovered.
-    Ghost,
-    /// Destructive action, tinted with `danger`.
-    Danger,
-}
-
-/// Resolved colours for one button variant.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct ButtonColors {
-    bg: Option<eayui_core::Rgba>,
-    hover: Option<eayui_core::Rgba>,
-    fg: eayui_core::Rgba,
-    border: Option<eayui_core::Rgba>,
-}
-
-fn button_colors(theme: &EayTheme, variant: ButtonVariant) -> ButtonColors {
-    let c = &theme.colors;
-    match variant {
-        ButtonVariant::Primary => ButtonColors {
-            bg: Some(c.accent),
-            hover: Some(c.accent_hover),
-            fg: c.on_accent,
-            border: None,
-        },
-        ButtonVariant::Secondary => ButtonColors {
-            bg: Some(c.elevated),
-            hover: Some(c.hover),
-            fg: c.text,
-            border: Some(c.border),
-        },
-        ButtonVariant::Ghost => ButtonColors {
-            bg: None,
-            hover: Some(c.elevated),
-            fg: c.text_secondary,
-            border: None,
-        },
-        ButtonVariant::Danger => ButtonColors {
-            bg: Some(c.danger.with_alpha(0.18)),
-            hover: Some(c.danger.with_alpha(0.28)),
-            fg: c.danger,
-            border: Some(c.danger.with_alpha(0.4)),
-        },
-    }
-}
-
-/// A clickable button that dispatches `on_click` when pressed.
-pub fn button(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    label: &str,
-    variant: ButtonVariant,
-    on_click: ActionId,
-) -> NodeId {
-    let colors = button_colors(theme, variant);
-
-    let label_node = text(arena, label, colors.fg, theme.type_scale.body);
-    let mut builder = div()
-        .row()
-        .px(legacy::BUTTON_PAD_X)
-        .py(legacy::BUTTON_PAD_Y)
-        .rounded(theme.radius.sm)
-        .on_click(on_click)
-        .child(label_node);
-
-    if let Some(bg) = colors.bg {
-        builder = builder.bg(bg);
-    }
-    if let Some(hover) = colors.hover {
-        builder = builder.hover_bg(hover);
-    }
-    if let Some(border) = colors.border {
-        builder = builder.border(BORDER_W, border);
-    }
-
-    builder.build(arena)
 }
 
 /// Semantic tone for badges and banners.
@@ -472,7 +391,14 @@ mod tests {
     fn primary_button_should_draw_label_in_on_accent() {
         let t = EayTheme::default();
         assert_eq!(
-            button_colors(&t, ButtonVariant::Primary).fg,
+            resolve_button_style(
+                &t,
+                ButtonVariant::Primary,
+                ControlSize::Md,
+                ControlState::default(),
+                ButtonStyle::default(),
+            )
+            .fg,
             t.colors.on_accent
         );
     }
@@ -481,7 +407,14 @@ mod tests {
     fn primary_button_should_fill_with_accent() {
         let t = EayTheme::default();
         assert_eq!(
-            button_colors(&t, ButtonVariant::Primary).bg,
+            resolve_button_style(
+                &t,
+                ButtonVariant::Primary,
+                ControlSize::Md,
+                ControlState::default(),
+                ButtonStyle::default(),
+            )
+            .bg,
             Some(t.colors.accent)
         );
     }
@@ -489,7 +422,17 @@ mod tests {
     #[test]
     fn ghost_button_should_have_no_resting_fill() {
         let t = EayTheme::default();
-        assert_eq!(button_colors(&t, ButtonVariant::Ghost).bg, None);
+        assert_eq!(
+            resolve_button_style(
+                &t,
+                ButtonVariant::Ghost,
+                ControlSize::Md,
+                ControlState::default(),
+                ButtonStyle::default(),
+            )
+            .bg,
+            None
+        );
     }
 
     #[test]

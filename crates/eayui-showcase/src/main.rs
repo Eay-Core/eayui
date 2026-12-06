@@ -1,6 +1,6 @@
 use eayui_components::{
-    BadgeTone, ButtonVariant, alert_banner, badge, button, card, progress_bar, stat_tile,
-    switch_toggle, tabs, text_input,
+    BadgeTone, Button, ButtonStyle, ButtonVariant, ControlSize, alert_banner, badge, card,
+    progress_bar, stat_tile, switch_toggle, tabs, text_input,
 };
 use eayui_core::app::{EayApp, run_app};
 use eayui_core::{ActionId, ColorRole, EayError, EayTheme, NodeId, UiArena, div, text};
@@ -154,13 +154,11 @@ impl EayApp for ShowcaseApp {
             BadgeTone::Accent,
         );
         let theme_label = format!("Theme: {} (F2)", self.current_theme().name);
-        let theme_switch = button(
-            arena,
-            theme,
-            &theme_label,
-            ButtonVariant::Secondary,
-            ACT_CYCLE_THEME,
-        );
+        let theme_switch = Button::new(theme_label)
+            .variant(ButtonVariant::Secondary)
+            .size(ControlSize::Sm)
+            .on_click(ACT_CYCLE_THEME)
+            .build(arena, theme);
         let header = div()
             .row()
             .gap(theme.space.md)
@@ -209,23 +207,55 @@ impl EayApp for ShowcaseApp {
         let bar = progress_bar(arena, theme, PROGRESS_W, self.scan_progress);
         let btn_row = div()
             .row()
-            .gap(10.0)
+            .gap(theme.space.sm)
             .children([
-                button(
-                    arena,
-                    theme,
-                    "Advance (+15%)",
-                    ButtonVariant::Primary,
-                    ACT_INC_PROGRESS,
-                ),
-                button(
-                    arena,
-                    theme,
-                    "Reset",
-                    ButtonVariant::Secondary,
-                    ACT_RESET_PROGRESS,
-                ),
-                button(arena, theme, "Protected Path", ButtonVariant::Danger, 99),
+                Button::new("Advance (+15%)")
+                    .variant(ButtonVariant::Primary)
+                    .size(ControlSize::Md)
+                    .on_click(ACT_INC_PROGRESS)
+                    .build(arena, theme),
+                Button::new("Reset")
+                    .variant(ButtonVariant::Secondary)
+                    .size(ControlSize::Md)
+                    .on_click(ACT_RESET_PROGRESS)
+                    .build(arena, theme),
+                Button::new("Ghost")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ControlSize::Sm)
+                    .on_click(98)
+                    .build(arena, theme),
+                Button::new("Protected Path")
+                    .variant(ButtonVariant::Danger)
+                    .size(ControlSize::Md)
+                    .on_click(99)
+                    .build(arena, theme),
+            ])
+            .build(arena);
+
+        let btn_states_row = div()
+            .row()
+            .gap(theme.space.sm)
+            .children([
+                Button::new("Large")
+                    .variant(ButtonVariant::Secondary)
+                    .size(ControlSize::Lg)
+                    .build(arena, theme),
+                Button::new("Focused")
+                    .variant(ButtonVariant::Secondary)
+                    .focused(true)
+                    .build(arena, theme),
+                Button::new("Disabled")
+                    .variant(ButtonVariant::Primary)
+                    .disabled(true)
+                    .on_click(ACT_INC_PROGRESS)
+                    .build(arena, theme),
+                Button::new("Pill Override")
+                    .variant(ButtonVariant::Secondary)
+                    .style(ButtonStyle {
+                        radius: Some(theme.radius.full),
+                        ..Default::default()
+                    })
+                    .build(arena, theme),
             ])
             .build(arena);
 
@@ -264,7 +294,7 @@ impl EayApp for ShowcaseApp {
             theme,
             "Interactive Primitives",
             Some("Hover, click, and focus states rendered via custom WGSL SDF shaders"),
-            vec![bar, btn_row, search_box],
+            vec![bar, btn_row, btn_states_row, search_box],
         );
 
         let dry_run_banner = alert_banner(
