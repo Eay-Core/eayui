@@ -1,1 +1,0 @@
-{"rustc":11722972603611519644,"features":"[\"std\"]","declared_features":"[\"default\", \"serde\", \"std\"]","target":16726739959372814593,"profile":7308913786630036594,"path":14649645081712480074,"deps":[],"local":[{"CheckDepInfo":{"dep_info":"debug/.fingerprint/grid-57eb9f0977302532/dep-lib-grid","checksum":false}}],"rustflags":[],"config":9396254390672932401,"compile_kind":0}

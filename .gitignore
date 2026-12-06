@@ -1,3 +1,5 @@
 # eay project transcripts
 .eay/sessions/
-.target/
+
+# Cargo build output
+/target
