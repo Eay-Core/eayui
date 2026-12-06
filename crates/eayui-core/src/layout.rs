@@ -29,24 +29,13 @@ pub fn compute_layout(
         }
     }
 
-    let mut taffy: TaffyTree<()> = TaffyTree::new();
+    let mut taffy: TaffyTree<Option<NodeId>> = TaffyTree::new();
     let mut taffy_nodes = Vec::with_capacity(arena.nodes.len());
 
     for (idx, node) in arena.nodes.iter().enumerate() {
-        let (width, height) = match &node.kind {
-            NodeKind::Text {
-                content, font_size, ..
-            } => {
-                let (tw, th) = text_engine.measure_single_line(content, *font_size);
-                (
-                    length(node.style.width.unwrap_or(tw)),
-                    length(node.style.height.unwrap_or(th)),
-                )
-            }
-            NodeKind::Container => (
-                node.style.width.map(length).unwrap_or(auto()),
-                node.style.height.map(length).unwrap_or(auto()),
-            ),
+        let size = Size {
+            width: node.style.width.map(length).unwrap_or(auto()),
+            height: node.style.height.map(length).unwrap_or(auto()),
         };
         let style = Style {
             flex_direction: match node.style.direction {
@@ -63,7 +52,7 @@ pub fn compute_layout(
                 top: length(node.style.padding_y),
                 bottom: length(node.style.padding_y),
             },
-            size: Size { width, height },
+            size,
             flex_grow: node.style.flex_grow,
             flex_shrink: if is_scroll_child[idx] { 0.0 } else { 1.0 },
             overflow: if node.style.scroll_id.is_some() {
@@ -76,7 +65,11 @@ pub fn compute_layout(
             },
             ..Default::default()
         };
-        let t_id = taffy.new_leaf(style)?;
+        let context = match node.kind {
+            NodeKind::Text { .. } => Some(idx),
+            NodeKind::Container => None,
+        };
+        let t_id = taffy.new_leaf_with_context(style, context)?;
         taffy_nodes.push(t_id);
     }
 
@@ -91,14 +84,40 @@ pub fn compute_layout(
         width: AvailableSpace::Definite(viewport_width),
         height: AvailableSpace::Definite(viewport_height),
     };
-    taffy.compute_layout(taffy_nodes[root], available)?;
+    let nodes_ref = &arena.nodes;
+    taffy.compute_layout_with_measure(
+        taffy_nodes[root],
+        available,
+        |known_dimensions, available_space, _taffy_node, node_context, _style| {
+            let Some(Some(node_idx)) = node_context else {
+                return Size::ZERO;
+            };
+            let NodeKind::Text {
+                content, font_size, ..
+            } = &nodes_ref[*node_idx].kind
+            else {
+                return Size::ZERO;
+            };
+
+            let width_constraint = known_dimensions.width.or(match available_space.width {
+                AvailableSpace::Definite(w) => Some(w),
+                AvailableSpace::MinContent => Some(1.0),
+                AvailableSpace::MaxContent => None,
+            });
+            let (tw, th) = text_engine.measure_text(content, *font_size, width_constraint);
+            Size {
+                width: known_dimensions.width.unwrap_or(tw),
+                height: known_dimensions.height.unwrap_or(th),
+            }
+        },
+    )?;
 
     apply_bounds(arena, &taffy, &taffy_nodes, root, 0.0, 0.0, None)
 }
 
 fn apply_bounds(
     arena: &mut UiArena,
-    taffy: &TaffyTree<()>,
+    taffy: &TaffyTree<Option<NodeId>>,
     taffy_nodes: &[taffy::NodeId],
     node_id: NodeId,
     parent_x: f32,
@@ -245,5 +264,36 @@ mod tests {
             arena.nodes[child_a].clip_rect,
             Some(arena.nodes[scroller].computed_bounds)
         );
+    }
+
+    #[test]
+    fn compute_layout_should_wrap_multiline_text_inside_constrained_container() {
+        use crate::element::text;
+        use crate::theme::EayTheme;
+
+        let mut arena = UiArena::default();
+        let mut text_engine = TextEngine::new();
+        let theme = EayTheme::default();
+        let txt = text(
+            &mut arena,
+            "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.",
+            theme.text_primary,
+            13.0,
+        );
+        let container = div().col().w(180.0).p(12.0).child(txt).build(&mut arena);
+
+        compute_layout(&mut arena, container, 800.0, 600.0, &mut text_engine)
+            .expect("layout succeeds");
+
+        let txt_bounds = arena.nodes[txt].computed_bounds;
+        let container_bounds = arena.nodes[container].computed_bounds;
+        let (_, single_line_h) = text_engine.measure_single_line("A", 13.0);
+
+        assert!(
+            txt_bounds.width <= 156.5,
+            "expected txt_bounds.width <= 156.5, got {txt_bounds:?}, container={container_bounds:?}"
+        );
+        assert!(txt_bounds.height > single_line_h);
+        assert!(container_bounds.height >= txt_bounds.height + 24.0);
     }
 }

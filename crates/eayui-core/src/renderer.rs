@@ -154,10 +154,12 @@ fn emit_node(
     } = &node.kind
     {
         let start = draw_list.glyphs.len() as u32;
-        text_engine.shape_line_into(
+        let max_width = (node.computed_bounds.width > 0.0).then_some(node.computed_bounds.width + 1.0);
+        text_engine.shape_text_into(
             content,
             node.computed_bounds.x,
             node.computed_bounds.y,
+            max_width,
             *font_size,
             scale_factor,
             color.to_array(),

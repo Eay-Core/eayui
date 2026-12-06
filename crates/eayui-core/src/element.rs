@@ -292,19 +292,13 @@ impl DivBuilder {
 }
 
 pub fn text(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: f32) -> NodeId {
-    let text_str = content.into();
-    let approx_width = (text_str.len() as f32) * (size * 0.56);
     arena.alloc(UiNode {
         kind: NodeKind::Text {
-            content: text_str,
+            content: content.into(),
             color,
             font_size: size,
         },
-        style: BoxStyle {
-            width: Some(approx_width.max(4.0)),
-            height: Some(size * 1.35),
-            ..Default::default()
-        },
+        style: BoxStyle::default(),
         children: Vec::new(),
         on_click: None,
         computed_bounds: Rect::default(),
