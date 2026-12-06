@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/eayui-core",
+    "crates/eayui-components",
+    "crates/eayui-showcase",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["EAY Corp"]
+license = "MIT"
+
+[workspace.dependencies]
+winit = "0.30"
+wgpu = "24.0"
+taffy = "0.7"
+bytemuck = { version = "1.21", features = ["derive"] }
+pollster = "0.4"

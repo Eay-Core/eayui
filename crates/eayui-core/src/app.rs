@@ -1,0 +1,372 @@
+use crate::element::{ActionId, NodeId, UiArena};
+use crate::layout::compute_layout;
+use crate::renderer::{collect_instances, GlobalsUniform, RectInstance};
+use crate::theme::EayTheme;
+use bytemuck::bytes_of;
+use std::sync::Arc;
+use wgpu::util::DeviceExt;
+use winit::application::ApplicationHandler;
+use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::{Key, ModifiersState, NamedKey};
+use winit::window::{Window, WindowId};
+
+pub struct UiContext {
+    pub modifiers: ModifiersState,
+}
+
+pub trait EayApp {
+    fn title(&self) -> &str {
+        "eayui application"
+    }
+
+    fn theme(&self) -> &EayTheme;
+
+    fn on_action(&mut self, action_id: ActionId);
+
+    fn on_text_input(&mut self, _text: &str) {}
+
+    fn on_key_named(&mut self, _key: NamedKey, _modifiers: ModifiersState) {}
+
+    fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId;
+}
+
+pub fn run_app<A: EayApp + 'static>(app: A) -> Result<(), Box<dyn std::error::Error>> {
+    let event_loop = EventLoop::new()?;
+    event_loop.set_control_flow(ControlFlow::Wait);
+    let mut runner = EayWindowRunner {
+        app,
+        window: None,
+        gpu: None,
+        arena: UiArena::default(),
+        instances: Vec::new(),
+        cursor_pos: (0.0, 0.0),
+        modifiers: ModifiersState::default(),
+    };
+    event_loop.run_app(&mut runner)?;
+    Ok(())
+}
+
+struct GpuContext {
+    surface: wgpu::Surface<'static>,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    config: wgpu::SurfaceConfiguration,
+    pipeline: wgpu::RenderPipeline,
+    globals_buffer: wgpu::Buffer,
+    globals_bind_group: wgpu::BindGroup,
+}
+
+impl GpuContext {
+    fn new(window: Arc<Window>) -> Self {
+        let size = window.inner_size();
+        let instance = wgpu::Instance::default();
+        let surface = instance
+            .create_surface(window)
+            .expect("failed to create wgpu surface");
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::HighPerformance,
+            compatible_surface: Some(&surface),
+            force_fallback_adapter: false,
+        }))
+        .expect("no suitable GPU adapter found");
+
+        let (device, queue) = pollster::block_on(adapter.request_device(
+            &wgpu::DeviceDescriptor::default(),
+            None,
+        ))
+        .expect("failed to open wgpu device");
+
+        let caps = surface.get_capabilities(&adapter);
+        let format = caps.formats[0];
+        let config = wgpu::SurfaceConfiguration {
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            format,
+            width: size.width.max(1),
+            height: size.height.max(1),
+            present_mode: wgpu::PresentMode::Fifo,
+            alpha_mode: caps.alpha_modes[0],
+            view_formats: vec![],
+            desired_maximum_frame_latency: 2,
+        };
+        surface.configure(&device, &config);
+
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("eayui_sdf_shader"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
+        });
+
+        let globals = GlobalsUniform {
+            viewport_size: [config.width as f32, config.height as f32],
+            _pad: [0.0, 0.0],
+        };
+        let globals_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("eayui_globals_buf"),
+            contents: bytes_of(&globals),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
+
+        let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("eayui_globals_bgl"),
+            entries: &[wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::VERTEX,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+                count: None,
+            }],
+        });
+
+        let globals_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("eayui_globals_bg"),
+            layout: &bind_group_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: globals_buffer.as_entire_binding(),
+            }],
+        });
+
+        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("eayui_pipeline_layout"),
+            bind_group_layouts: &[&bind_group_layout],
+            push_constant_ranges: &[],
+        });
+
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("eayui_sdf_pipeline"),
+            layout: Some(&pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs_main"),
+                buffers: &[wgpu::VertexBufferLayout {
+                    array_stride: std::mem::size_of::<RectInstance>() as wgpu::BufferAddress,
+                    step_mode: wgpu::VertexStepMode::Instance,
+                    attributes: &wgpu::vertex_attr_array![
+                        0 => Float32x4,
+                        1 => Float32x4,
+                        2 => Float32x4,
+                        3 => Float32x4,
+                    ],
+                }],
+                compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: Some("fs_main"),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+                compilation_options: Default::default(),
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview: None,
+            cache: None,
+        });
+
+        Self {
+            surface,
+            device,
+            queue,
+            config,
+            pipeline,
+            globals_buffer,
+            globals_bind_group,
+        }
+    }
+
+    fn resize(&mut self, width: u32, height: u32) {
+        if width > 0 && height > 0 {
+            self.config.width = width;
+            self.config.height = height;
+            self.surface.configure(&self.device, &self.config);
+            let globals = GlobalsUniform {
+                viewport_size: [width as f32, height as f32],
+                _pad: [0.0, 0.0],
+            };
+            self.queue
+                .write_buffer(&self.globals_buffer, 0, bytes_of(&globals));
+        }
+    }
+
+    fn render_frame(&mut self, clear_color: wgpu::Color, instances: &[RectInstance]) {
+        if let Ok(frame) = self.surface.get_current_texture() {
+            let view = frame
+                .texture
+                .create_view(&wgpu::TextureViewDescriptor::default());
+            let mut encoder = self
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+
+            let instance_buffer = if !instances.is_empty() {
+                Some(
+                    self.device
+                        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                            label: Some("eayui_instance_buf"),
+                            contents: bytemuck::cast_slice(instances),
+                            usage: wgpu::BufferUsages::VERTEX,
+                        }),
+                )
+            } else {
+                None
+            };
+
+            {
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("eayui_main_pass"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &view,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(clear_color),
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                });
+
+                if let Some(ref buf) = instance_buffer {
+                    pass.set_pipeline(&self.pipeline);
+                    pass.set_bind_group(0, &self.globals_bind_group, &[]);
+                    pass.set_vertex_buffer(0, buf.slice(..));
+                    pass.draw(0..6, 0..instances.len() as u32);
+                }
+            }
+
+            self.queue.submit(Some(encoder.finish()));
+            frame.present();
+        }
+    }
+}
+
+struct EayWindowRunner<A: EayApp> {
+    app: A,
+    window: Option<Arc<Window>>,
+    gpu: Option<GpuContext>,
+    arena: UiArena,
+    instances: Vec<RectInstance>,
+    cursor_pos: (f32, f32),
+    modifiers: ModifiersState,
+}
+
+impl<A: EayApp> EayWindowRunner<A> {
+    fn hit_test(&self, x: f32, y: f32) -> Option<ActionId> {
+        for node in self.arena.nodes.iter().rev() {
+            if let Some(action) = node.on_click {
+                if node.computed_bounds.contains(x, y) {
+                    return Some(action);
+                }
+            }
+        }
+        None
+    }
+}
+
+impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_none() {
+            let attrs = Window::default_attributes()
+                .with_title(self.app.title())
+                .with_inner_size(winit::dpi::LogicalSize::new(1120.0, 740.0));
+            let window = Arc::new(
+                event_loop
+                    .create_window(attrs)
+                    .expect("failed to create window"),
+            );
+            let gpu = GpuContext::new(window.clone());
+            self.window = Some(window);
+            self.gpu = Some(gpu);
+        }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        match event {
+            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::ModifiersChanged(new_mods) => {
+                self.modifiers = new_mods.state();
+            }
+            WindowEvent::Resized(size) => {
+                if let Some(gpu) = &mut self.gpu {
+                    gpu.resize(size.width, size.height);
+                }
+                if let Some(win) = &self.window {
+                    win.request_redraw();
+                }
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                self.cursor_pos = (position.x as f32, position.y as f32);
+                let hit = self.hit_test(self.cursor_pos.0, self.cursor_pos.1);
+                if hit != self.arena.hovered_action {
+                    self.arena.hovered_action = hit;
+                    if let Some(win) = &self.window {
+                        win.request_redraw();
+                    }
+                }
+            }
+            WindowEvent::MouseInput {
+                state: ElementState::Released,
+                button: MouseButton::Left,
+                ..
+            } => {
+                if let Some(action) = self.hit_test(self.cursor_pos.0, self.cursor_pos.1) {
+                    self.app.on_action(action);
+                    if let Some(win) = &self.window {
+                        win.request_redraw();
+                    }
+                }
+            }
+            WindowEvent::KeyboardInput {
+                event:
+                    KeyEvent {
+                        logical_key,
+                        state: ElementState::Pressed,
+                        text,
+                        ..
+                    },
+                ..
+            } => {
+                match logical_key {
+                    Key::Named(named) => {
+                        self.app.on_key_named(named, self.modifiers);
+                    }
+                    Key::Character(ref ch) => {
+                        if self.modifiers.super_key() || self.modifiers.control_key() {
+                            if ch.eq_ignore_ascii_case("k") {
+                                self.app.on_key_named(NamedKey::F1, self.modifiers);
+                            }
+                        } else if let Some(txt) = text {
+                            self.app.on_text_input(txt.as_str());
+                        }
+                    }
+                    _ => {}
+                }
+                if let Some(win) = &self.window {
+                    win.request_redraw();
+                }
+            }
+            WindowEvent::RedrawRequested => {
+                if let (Some(win), Some(gpu)) = (&self.window, &mut self.gpu) {
+                    let size = win.inner_size();
+                    self.arena.clear();
+                    self.instances.clear();
+
+                    let theme = *self.app.theme();
+                    let root = self.app.view(&mut self.arena, &theme);
+                    compute_layout(&mut self.arena, root, size.width as f32, size.height as f32);
+                    collect_instances(&self.arena, root, &mut self.instances);
+
+                    gpu.render_frame(theme.bg_canvas.to_wgpu_color(), &self.instances);
+                }
+            }
+            _ => {}
+        }
+    }
+}

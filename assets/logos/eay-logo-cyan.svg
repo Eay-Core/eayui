@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="96" fill="#09090B" />
+  <g stroke="#FAFAFA" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <!-- E (Top Peak) -->
+    <path d="M290 86 L256 66 L222 86 V162 L256 142 L290 162" />
+    <path d="M222 124 H272" />
+    <!-- A (Center Core) -->
+    <path d="M204 286 L256 188 L308 286" />
+    <path d="M222 254 H290" />
+    <path d="M234 304 L256 318 L278 304" />
+    <!-- Y (Bottom Anchor) -->
+    <path d="M196 326 L256 360 L316 326" />
+    <path d="M256 360 V444" />
+    <!-- Neural / Hexagonal Routing Pathways -->
+    <path d="M186 112 L96 164 V244 L168 286" />
+    <path d="M186 156 L134 186 V222 L156 235" />
+    <path d="M198 193 L172 208 V224" />
+    <path d="M134 304 V336 L218 384" />
+    <path d="M96 284 V358 L218 428" />
+    <path d="M326 112 L416 164 V244 L344 286" />
+    <path d="M326 156 L378 186 V222 L356 235" />
+    <path d="M314 193 L340 208 V224" />
+    <path d="M378 304 V336 L294 384" />
+    <path d="M416 284 V358 L294 428" />
+  </g>
+  <!-- Electric Cyan Core Node -->
+  <polygon points="256,216 270,232 256,248 242,232" fill="#06B6D4" />
+</svg>

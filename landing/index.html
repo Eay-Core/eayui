@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eayui — Pure Rust GPU UI Engine & Design System</title>
+  <style>
+    :root {
+      --bg-canvas: #09090b;
+      --bg-surface: #111114;
+      --bg-elevated: #18181b;
+      --bg-hover: #222226;
+      --border: #27272a;
+      --border-focus: #3f3f46;
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --cyan: #06b6d4;
+      --cyan-hover: #22d3ee;
+      --cyan-dim: rgba(6, 182, 212, 0.14);
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre { font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace; }
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+
+    nav {
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 9, 11, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 40;
+    }
+    .nav-inner { height: 64px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; letter-spacing: -0.02em; font-size: 16px; }
+    .nav-links { display: flex; gap: 24px; align-items: center; font-size: 13.5px; color: var(--text-secondary); }
+    .nav-links a { color: inherit; text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover { color: var(--text-primary); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
+      cursor: pointer; border: 1px solid transparent; transition: all 0.15s;
+    }
+    .btn-primary { background: var(--cyan); color: #09090b; font-weight: 600; }
+    .btn-primary:hover { background: var(--cyan-hover); }
+    .btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border); }
+    .btn-secondary:hover { background: var(--bg-hover); border-color: var(--border-focus); }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: var(--red); border-color: rgba(239, 68, 68, 0.35); }
+
+    .hero { padding: 84px 0 64px; text-align: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+      background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(6, 182, 212, 0.28);
+      margin-bottom: 24px; letter-spacing: 0.03em;
+    }
+    h1 {
+      font-size: clamp(2.25rem, 5vw, 3.75rem); font-weight: 700;
+      letter-spacing: -0.035em; line-height: 1.08; max-width: 840px; margin: 0 auto 20px;
+    }
+    .hero p { color: var(--text-secondary); font-size: 17px; max-width: 640px; margin: 0 auto 32px; }
+    .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    .metrics-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-top: 56px; text-align: left;
+    }
+    .stat-tile {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 16px;
+    }
+    .stat-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; }
+    .stat-val { font-size: 22px; font-weight: 600; margin-top: 6px; display: flex; align-items: center; gap: 10px; }
+
+    .section { padding: 56px 0; border-top: 1px solid var(--border); }
+    .section-title { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .section-desc { color: var(--text-secondary); font-size: 14px; margin-bottom: 28px; }
+
+    .bento { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 16px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; }
+    .card-title { font-size: 14.5px; font-weight: 600; }
+
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+    .badge-cyan { background: var(--cyan-dim); color: var(--cyan); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.15); color: var(--emerald); }
+    .badge-amber { background: rgba(245, 158, 11, 0.15); color: var(--amber); }
+    .badge-red { background: rgba(239, 68, 68, 0.15); color: var(--red); }
+
+    .switch-row { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; user-select: none; }
+    .switch-track {
+      width: 36px; height: 20px; border-radius: 999px; background: var(--bg-elevated);
+      border: 1px solid var(--border); position: relative; transition: background 0.2s;
+    }
+    .switch-track.on { background: var(--cyan); border-color: var(--cyan); }
+    .switch-knob {
+      width: 14px; height: 14px; border-radius: 50%; background: var(--text-muted);
+      position: absolute; top: 2px; left: 3px; transition: all 0.2s;
+    }
+    .switch-track.on .switch-knob { left: 17px; background: #09090b; }
+
+    .input-demo {
+      width: 100%; background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; color: var(--text-primary); font-size: 13px; outline: none;
+    }
+    .input-demo:focus { border-color: var(--cyan); }
+
+    .alert-box {
+      padding: 12px 14px; border-radius: 8px; background: rgba(6, 182, 212, 0.08);
+      border: 1px solid rgba(6, 182, 212, 0.32); font-size: 12.5px;
+    }
+    .alert-box strong { color: var(--cyan); display: block; margin-bottom: 2px; }
+
+    .swatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .swatch { border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; background: var(--bg-surface); }
+    .swatch-box { height: 32px; border-radius: 5px; margin-bottom: 8px; border: 1px solid rgba(255,255,255,0.08); }
+
+    .progress-track { height: 7px; background: var(--bg-elevated); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--cyan); width: 68%; transition: width 0.25s ease; }
+
+    pre {
+      background: #0c0c0f; border: 1px solid var(--border); border-radius: 8px;
+      padding: 18px; font-size: 12.5px; color: #e4e4e7; overflow-x: auto;
+    }
+    .kw { color: #06b6d4; }
+    .str { color: #10b981; }
+    .fn { color: #f4f4f5; }
+
+    /* Command Palette Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .palette {
+      width: 100%; max-width: 540px; background: var(--bg-surface);
+      border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+    }
+    .palette input {
+      width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--border);
+      padding: 16px; color: var(--text-primary); font-size: 14px; outline: none;
+    }
+    .palette-item {
+      padding: 12px 16px; display: flex; justify-content: space-between; font-size: 13px;
+      color: var(--text-secondary); cursor: pointer;
+    }
+    .palette-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="container nav-inner">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 512 512" fill="none">
+          <g stroke="#FAFAFA" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M290 86 L256 66 L222 86 V162 L256 142 L290 162" />
+            <path d="M222 124 H272" />
+            <path d="M204 286 L256 188 L308 286" />
+            <path d="M222 254 H290" />
+            <path d="M234 304 L256 318 L278 304" />
+            <path d="M196 326 L256 360 L316 326" />
+            <path d="M256 360 V444" />
+            <path d="M186 112 L96 164 V244 L168 286" />
+            <path d="M326 112 L416 164 V244 L344 286" />
+          </g>
+          <polygon points="256,216 270,232 256,248 242,232" fill="#06B6D4" />
+        </svg>
+        <span>eayui</span>
+      </div>
+      <div class="nav-links">
+        <a href="#tokens">Tokens</a>
+        <a href="#components">Components</a>
+        <a href="#architecture">Rust API</a>
+        <button class="btn btn-secondary" onclick="togglePalette()">Command Palette <kbd style="opacity:.6">⌘K</kbd></button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="pill">PURE RUST • WGSL SDF PIPELINE • TAFFY FLEXBOX • ZERO WEBVIEW</div>
+      <h1>The Native GPU UI Engine Powering the EAY Ecosystem.</h1>
+      <p>
+        Built from scratch in Rust with a flat Arena Tree, single-draw-call SDF shaders, and obsidian monochrome tokens—engineered for <strong>eay-sweep</strong> and <strong>eay-workspace</strong>.
+      </p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="document.getElementById('components').scrollIntoView({behavior:'smooth'})">Explore Interactive Gallery</button>
+        <button class="btn btn-secondary" onclick="copyCmd()">cargo run -p eayui-showcase</button>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="stat-tile">
+          <div class="stat-label">GPU Batching</div>
+          <div class="stat-val">1 Draw Call <span class="badge badge-emerald">SDF</span></div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Tree Allocation</div>
+          <div class="stat-val">Flat Arena <span class="badge badge-cyan">0 Rc/RefCell</span></div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Layout Engine</div>
+          <div class="stat-val">Taffy 0.7 <span class="badge badge-emerald">Flexbox</span></div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">Idle Resource Cost</div>
+          <div class="stat-val">0% CPU/GPU <span class="badge badge-cyan">Event-Driven</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tokens" class="section">
+      <h2 class="section-title">EAY Design Tokens</h2>
+      <p class="section-desc">Obsidian monochrome surfaces paired with 1px hairline borders and Electric Cyan core highlights.</p>
+      <div class="swatch-grid">
+        <div class="swatch"><div class="swatch-box" style="background:#09090B"></div><strong>bg_canvas</strong><br/><span style="color:var(--text-muted)">#09090B</span></div>
+        <div class="swatch"><div class="swatch-box" style="background:#111114"></div><strong>bg_surface</strong><br/><span style="color:var(--text-muted)">#111114</span></div>
+        <div class="swatch"><div class="swatch-box" style="background:#18181B"></div><strong>bg_elevated</strong><br/><span style="color:var(--text-muted)">#18181B</span></div>
+        <div class="swatch"><div class="swatch-box" style="background:#27272A"></div><strong>border_hairline</strong><br/><span style="color:var(--text-muted)">#27272A</span></div>
+        <div class="swatch"><div class="swatch-box" style="background:#06B6D4"></div><strong>accent_cyan</strong><br/><span style="color:var(--text-muted)">#06B6D4</span></div>
+        <div class="swatch"><div class="swatch-box" style="background:#10B981"></div><strong>status_success</strong><br/><span style="color:var(--text-muted)">#10B981</span></div>
+      </div>
+    </section>
+
+    <section id="components" class="section">
+      <h2 class="section-title">Interactive Component Showcase</h2>
+      <p class="section-desc">Live web mirror of the native Rust primitives in <code>crates/eayui-components</code>.</p>
+      <div class="bento">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Buttons, Badges & Progress</span>
+            <span class="badge badge-cyan" id="pct-label">68%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progress-bar"></div></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="bumpProgress()">Advance (+15%)</button>
+            <button class="btn btn-secondary" onclick="resetProgress()">Reset</button>
+            <button class="btn btn-danger">Protected Path</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="badge badge-cyan">AGENT READY</span>
+            <span class="badge badge-emerald">BLAKE3 VERIFIED</span>
+            <span class="badge badge-amber">CAUTION</span>
+            <span class="badge badge-red">BLOCKED</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Switches, Inputs & Alerts</span>
+            <span class="badge badge-emerald">Interactive</span>
+          </div>
+          <div class="switch-row" onclick="toggleSwitch(this)">
+            <div class="switch-track on"><div class="switch-knob"></div></div>
+            <span>SafetyGuard OS Path Protection</span>
+          </div>
+          <div class="switch-row" onclick="toggleSwitch(this)">
+            <div class="switch-track on"><div class="switch-knob"></div></div>
+            <span>BLAKE3 Partial Hash Caching</span>
+          </div>
+          <input class="input-demo" type="text" placeholder="Filter components or test focus ring..." />
+          <div class="alert-box">
+            <strong>Dry-Run Mode Enabled</strong>
+            All AI Agent ActionPlans require explicit confirmation prior to disk mutation.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section">
+      <h2 class="section-title">Declarative Rust Builder API</h2>
+      <p class="section-desc">Ergonomic method chaining compiled directly into flat GPU <code>RectInstance</code> buffers.</p>
+      <pre><code><span class="kw">use</span> eayui_core::{div, text, EayTheme, NodeId, UiArena};
+<span class="kw">use</span> eayui_components::{alert_banner, button, card, switch_toggle, BadgeTone, ButtonVariant};
+
+<span class="kw">pub fn</span> <span class="fn">render_control_panel</span>(arena: &amp;<span class="kw">mut</span> UiArena, theme: &amp;EayTheme, safe_mode: <span class="kw">bool</span>) -&gt; NodeId {
+    <span class="kw">let</span> toggle = switch_toggle(arena, theme, <span class="str">"SafetyGuard Protection"</span>, safe_mode, 1);
+    <span class="kw">let</span> banner = alert_banner(arena, theme, <span class="str">"Dry-Run Ready"</span>, <span class="str">"No files mutated yet."</span>, BadgeTone::Cyan);
+    <span class="kw">let</span> cta = button(arena, theme, <span class="str">"Execute Plan"</span>, ButtonVariant::Primary, 2);
+
+    card(arena, theme, <span class="str">"Agent Execution"</span>, <span class="kw">Some</span>(<span class="str">"eay-core MCP bridge"</span>), <span class="kw">vec!</span>[toggle, banner, cta])
+}</code></pre>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="palette-modal" onclick="if(event.target===this) togglePalette()">
+    <div class="palette">
+      <input type="text" placeholder="Search eayui components, tokens, or actions..." id="palette-input" oninput="filterPalette(this.value)" />
+      <div id="palette-list">
+        <div class="palette-item" onclick="togglePalette()"><span>button(arena, theme, label, variant, action)</span><span>eayui-components</span></div>
+        <div class="palette-item" onclick="togglePalette()"><span>switch_toggle(arena, theme, label, enabled, action)</span><span>eayui-components</span></div>
+        <div class="palette-item" onclick="togglePalette()"><span>text_input(arena, theme, value, placeholder, focused)</span><span>eayui-components</span></div>
+        <div class="palette-item" onclick="togglePalette()"><span>tabs(arena, theme, items, active_index)</span><span>eayui-components</span></div>
+        <div class="palette-item" onclick="togglePalette()"><span>alert_banner(arena, theme, title, message, tone)</span><span>eayui-components</span></div>
+        <div class="palette-item" onclick="togglePalette()"><span>stat_tile(arena, theme, label, value, tag)</span><span>eayui-components</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let pct = 68;
+    function bumpProgress() {
+      pct = Math.min(100, pct + 15);
+      document.getElementById('progress-bar').style.width = pct + '%';
+      document.getElementById('pct-label').textContent = pct + '%';
+    }
+    function resetProgress() {
+      pct = 20;
+      document.getElementById('progress-bar').style.width = pct + '%';
+      document.getElementById('pct-label').textContent = pct + '%';
+    }
+    function toggleSwitch(row) {
+      row.querySelector('.switch-track').classList.toggle('on');
+    }
+    function togglePalette() {
+      const m = document.getElementById('palette-modal');
+      m.classList.toggle('open');
+      if (m.classList.contains('open')) {
+        const inp = document.getElementById('palette-input');
+        inp.value = '';
+        filterPalette('');
+        inp.focus();
+      }
+    }
+    function filterPalette(q) {
+      const term = q.toLowerCase();
+      document.querySelectorAll('#palette-list .palette-item').forEach(el => {
+        el.style.display = el.textContent.toLowerCase().includes(term) ? 'flex' : 'none';
+      });
+    }
+    function copyCmd() {
+      navigator.clipboard?.writeText('cargo run -p eayui-showcase');
+      alert('Copied: cargo run -p eayui-showcase');
+    }
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        togglePalette();
+      } else if (e.key === 'Escape') {
+        document.getElementById('palette-modal').classList.remove('open');
+      }
+    });
+  </script>
+</body>
+</html>

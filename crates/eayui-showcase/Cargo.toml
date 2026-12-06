@@ -1,0 +1,9 @@
+[package]
+name = "eayui-showcase"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+eayui-core = { path = "../eayui-core" }
+eayui-components = { path = "../eayui-components" }
+winit.workspace = true

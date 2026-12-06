@@ -1,0 +1,7 @@
+[package]
+name = "eayui-components"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+eayui-core = { path = "../eayui-core" }
