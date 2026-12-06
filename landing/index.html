@@ -1,171 +1,403 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>eayui — Pure Rust GPU UI Engine & Design System</title>
+  <title>eayui — Pure Rust GPU UI Engine &amp; Design System</title>
   <style>
-    :root {
-      --bg-canvas: #09090b;
-      --bg-surface: #111114;
-      --bg-elevated: #18181b;
-      --bg-hover: #222226;
+    :root,
+    [data-theme="dark"] {
+      --canvas: #09090b;
+      --surface: #111114;
+      --elevated: #18181b;
+      --hover: #222226;
       --border: #27272a;
-      --border-focus: #3f3f46;
-      --text-primary: #fafafa;
+      --border-strong: #3f3f46;
+      --focus-ring: #fafafa;
+      --text: #fafafa;
       --text-secondary: #a1a1aa;
       --text-muted: #71717a;
-      --cyan: #06b6d4;
-      --cyan-hover: #22d3ee;
-      --cyan-dim: rgba(6, 182, 212, 0.14);
-      --emerald: #10b981;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      --accent: #f4f4f5;
+      --accent-hover: #e4e4e7;
+      --accent-subtle: rgba(244, 244, 245, 0.12);
+      --on-accent: #09090b;
+      --success: #10b981;
+      --success-dim: rgba(16, 185, 129, 0.14);
+      --warning: #f59e0b;
+      --warning-dim: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --danger-dim: rgba(239, 68, 68, 0.14);
+      --nav-bg: rgba(9, 9, 11, 0.86);
+      --code-bg: #0c0c0f;
+      --scrim: rgba(0, 0, 0, 0.72);
     }
+
+    [data-theme="light"] {
+      --canvas: #fafafa;
+      --surface: #ffffff;
+      --elevated: #f4f4f5;
+      --hover: #e4e4e7;
+      --border: #e4e4e7;
+      --border-strong: #a1a1aa;
+      --focus-ring: #18181b;
+      --text: #09090b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --accent: #18181b;
+      --accent-hover: #27272a;
+      --accent-subtle: rgba(24, 24, 27, 0.08);
+      --on-accent: #fafafa;
+      --success: #059669;
+      --success-dim: rgba(5, 150, 105, 0.12);
+      --warning: #b45309;
+      --warning-dim: rgba(180, 83, 9, 0.12);
+      --danger: #dc2626;
+      --danger-dim: rgba(220, 38, 38, 0.12);
+      --nav-bg: rgba(250, 250, 250, 0.88);
+      --code-bg: #f4f4f5;
+      --scrim: rgba(9, 9, 11, 0.45);
+    }
+
+    [data-theme="cobalt"] {
+      --canvas: #09090b;
+      --surface: #111114;
+      --elevated: #18181b;
+      --hover: #222226;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --focus-ring: #3e63dd;
+      --text: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #3e63dd;
+      --accent-hover: #5474e5;
+      --accent-subtle: rgba(62, 99, 221, 0.16);
+      --on-accent: #fafafa;
+      --success: #10b981;
+      --success-dim: rgba(16, 185, 129, 0.14);
+      --warning: #f59e0b;
+      --warning-dim: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --danger-dim: rgba(239, 68, 68, 0.14);
+      --nav-bg: rgba(9, 9, 11, 0.86);
+      --code-bg: #0c0c0f;
+      --scrim: rgba(0, 0, 0, 0.72);
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
-      background: var(--bg-canvas);
-      color: var(--text-primary);
+      background: var(--canvas);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      transition: background 0.15s ease, color 0.15s ease;
     }
-    code, pre { font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace; }
-    .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+    code, pre, kbd { font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
 
+    /* Navbar */
     nav {
       border-bottom: 1px solid var(--border);
-      background: rgba(9, 9, 11, 0.85);
+      background: var(--nav-bg);
       backdrop-filter: blur(12px);
       position: sticky; top: 0; z-index: 40;
     }
-    .nav-inner { height: 64px; display: flex; align-items: center; justify-content: space-between; }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; letter-spacing: -0.02em; font-size: 16px; }
-    .nav-links { display: flex; gap: 24px; align-items: center; font-size: 13.5px; color: var(--text-secondary); }
+    .nav-inner {
+      min-height: 64px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 8px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; font-size: 16px; color: var(--text); text-decoration: none; }
+    .brand-tag {
+      font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 4px;
+      background: var(--accent-subtle); color: var(--accent); border: 1px solid var(--border);
+    }
+    .nav-links { display: flex; gap: 18px; align-items: center; font-size: 13px; color: var(--text-secondary); flex-wrap: wrap; }
     .nav-links a { color: inherit; text-decoration: none; transition: color 0.15s; }
-    .nav-links a:hover { color: var(--text-primary); }
+    .nav-links a:hover { color: var(--text); }
 
+    /* Segmented Tabs (Theme & Controls) */
+    .seg-group {
+      display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+      background: var(--elevated); border: 1px solid var(--border); border-radius: 7px;
+    }
+    .seg-btn {
+      background: transparent; color: var(--text-secondary); border: none;
+      padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: all 0.12s;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active {
+      background: var(--accent); color: var(--on-accent); font-weight: 600;
+    }
+
+    /* Buttons */
     .btn {
-      display: inline-flex; align-items: center; gap: 8px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
       cursor: pointer; border: 1px solid transparent; transition: all 0.15s;
+      background: transparent; color: var(--text);
     }
-    .btn-primary { background: var(--cyan); color: #09090b; font-weight: 600; }
-    .btn-primary:hover { background: var(--cyan-hover); }
-    .btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border); }
-    .btn-secondary:hover { background: var(--bg-hover); border-color: var(--border-focus); }
-    .btn-danger { background: rgba(239, 68, 68, 0.15); color: var(--red); border-color: rgba(239, 68, 68, 0.35); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-md { padding: 8px 14px; font-size: 13px; }
+    .btn-lg { padding: 11px 18px; font-size: 14px; }
 
-    .hero { padding: 84px 0 64px; text-align: center; }
+    .btn-primary { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: var(--elevated); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: var(--hover); border-color: var(--border-strong); }
+    .btn-ghost { background: transparent; color: var(--text-secondary); }
+    .btn-ghost:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+    .btn-danger { background: var(--danger-dim); color: var(--danger); border-color: var(--danger); }
+    .btn-danger:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .btn.is-focused, .btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+    .btn:disabled, .btn.is-disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Hero */
+    .hero { padding: 72px 0 56px; text-align: center; }
     .pill {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
-      background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(6, 182, 212, 0.28);
-      margin-bottom: 24px; letter-spacing: 0.03em;
+      background: var(--accent-subtle); color: var(--text); border: 1px solid var(--border);
+      margin-bottom: 20px; letter-spacing: 0.03em;
     }
     h1 {
-      font-size: clamp(2.25rem, 5vw, 3.75rem); font-weight: 700;
-      letter-spacing: -0.035em; line-height: 1.08; max-width: 840px; margin: 0 auto 20px;
+      font-size: clamp(2.15rem, 5vw, 3.6rem); font-weight: 700;
+      letter-spacing: -0.035em; line-height: 1.08; max-width: 840px; margin: 0 auto 18px;
     }
-    .hero p { color: var(--text-secondary); font-size: 17px; max-width: 640px; margin: 0 auto 32px; }
-    .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .hero p { color: var(--text-secondary); font-size: 16.5px; max-width: 660px; margin: 0 auto 28px; }
+    .hero-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
     .metrics-strip {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px; margin-top: 56px; text-align: left;
+      gap: 12px; margin-top: 48px; text-align: left;
     }
     .stat-tile {
-      background: var(--bg-surface); border: 1px solid var(--border);
+      background: var(--surface); border: 1px solid var(--border);
       border-radius: 8px; padding: 16px;
     }
     .stat-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; }
-    .stat-val { font-size: 22px; font-weight: 600; margin-top: 6px; display: flex; align-items: center; gap: 10px; }
+    .stat-val { font-size: 20px; font-weight: 600; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
+    /* Sections */
     .section { padding: 56px 0; border-top: 1px solid var(--border); }
-    .section-title { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
-    .section-desc { color: var(--text-secondary); font-size: 14px; margin-bottom: 28px; }
+    .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .section-title { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .section-desc { color: var(--text-secondary); font-size: 14px; }
 
-    .bento { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
     .card {
-      background: var(--bg-surface); border: 1px solid var(--border);
-      border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
     }
-    .card-header { display: flex; justify-content: space-between; align-items: center; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .card-title { font-size: 14.5px; font-weight: 600; }
+    .card-sub { font-size: 12.5px; color: var(--text-secondary); }
 
-    .badge { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
-    .badge-cyan { background: var(--cyan-dim); color: var(--cyan); }
-    .badge-emerald { background: rgba(16, 185, 129, 0.15); color: var(--emerald); }
-    .badge-amber { background: rgba(245, 158, 11, 0.15); color: var(--amber); }
-    .badge-red { background: rgba(239, 68, 68, 0.15); color: var(--red); }
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; font-size: 11px;
+      padding: 2px 8px; border-radius: 4px; font-weight: 500; border: 1px solid transparent;
+    }
+    .badge-neutral { background: var(--elevated); color: var(--text-secondary); border-color: var(--border); }
+    .badge-accent { background: var(--accent-subtle); color: var(--text); border-color: var(--border-strong); }
+    .badge-success { background: var(--success-dim); color: var(--success); }
+    .badge-warning { background: var(--warning-dim); color: var(--warning); }
+    .badge-danger { background: var(--danger-dim); color: var(--danger); }
 
-    .switch-row { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; user-select: none; }
+    /* Token Swatches */
+    .swatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .swatch { border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; background: var(--surface); }
+    .swatch-box { height: 32px; border-radius: 5px; margin-bottom: 8px; border: 1px solid var(--border); }
+    .swatch-hex { color: var(--text-muted); font-family: ui-monospace, monospace; font-size: 11px; }
+
+    /* Controls: Switch, Input, Progress, Alert */
+    .switch-row { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; user-select: none; }
+    .switch-row.is-disabled { opacity: 0.45; cursor: not-allowed; }
     .switch-track {
-      width: 36px; height: 20px; border-radius: 999px; background: var(--bg-elevated);
-      border: 1px solid var(--border); position: relative; transition: background 0.2s;
+      width: 38px; height: 21px; border-radius: 999px; background: var(--elevated);
+      border: 1px solid var(--border); position: relative; transition: all 0.15s; flex-shrink: 0;
     }
-    .switch-track.on { background: var(--cyan); border-color: var(--cyan); }
+    .switch-track.sm { width: 32px; height: 18px; }
+    .switch-track.lg { width: 44px; height: 24px; }
+    .switch-track.on { background: var(--accent); border-color: var(--accent); }
+    .switch-track.is-focused { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
     .switch-knob {
-      width: 14px; height: 14px; border-radius: 50%; background: var(--text-muted);
-      position: absolute; top: 2px; left: 3px; transition: all 0.2s;
+      width: 15px; height: 15px; border-radius: 50%; background: var(--text-muted);
+      position: absolute; top: 2px; left: 2px; transition: all 0.15s;
     }
-    .switch-track.on .switch-knob { left: 17px; background: #09090b; }
+    .switch-track.sm .switch-knob { width: 12px; height: 12px; }
+    .switch-track.lg .switch-knob { width: 18px; height: 18px; }
+    .switch-track.on .switch-knob { left: calc(100% - 17px); background: var(--on-accent); }
+    .switch-track.sm.on .switch-knob { left: calc(100% - 14px); }
+    .switch-track.lg.on .switch-knob { left: calc(100% - 20px); }
 
+    .input-wrap { display: flex; flex-direction: column; gap: 5px; }
+    .input-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
     .input-demo {
-      width: 100%; background: var(--bg-elevated); border: 1px solid var(--border);
-      border-radius: 8px; padding: 10px 12px; color: var(--text-primary); font-size: 13px; outline: none;
+      width: 100%; background: var(--elevated); border: 1px solid var(--border);
+      border-radius: 7px; padding: 9px 12px; color: var(--text); font-size: 13px; outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .input-demo:focus { border-color: var(--cyan); }
+    .input-demo.sm { padding: 6px 10px; font-size: 12px; }
+    .input-demo.lg { padding: 11px 14px; font-size: 14px; }
+    .input-demo:focus, .input-demo.is-focused {
+      border-color: var(--focus-ring);
+      box-shadow: 0 0 0 2px var(--focus-ring);
+    }
+    .input-demo.is-invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 1px var(--danger);
+    }
+    .input-demo:disabled { opacity: 0.45; cursor: not-allowed; }
+    .input-hint { font-size: 11.5px; color: var(--text-muted); }
+    .input-hint.is-invalid { color: var(--danger); }
+
+    .progress-track { height: 8px; background: var(--elevated); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); width: 68%; transition: width 0.25s ease; }
 
     .alert-box {
-      padding: 12px 14px; border-radius: 8px; background: rgba(6, 182, 212, 0.08);
-      border: 1px solid rgba(6, 182, 212, 0.32); font-size: 12.5px;
+      padding: 11px 13px; border-radius: 8px; font-size: 12.5px; border: 1px solid var(--border);
+      background: var(--elevated);
     }
-    .alert-box strong { color: var(--cyan); display: block; margin-bottom: 2px; }
+    .alert-box strong { display: block; margin-bottom: 2px; font-size: 12.5px; }
+    .alert-box.accent { background: var(--accent-subtle); border-color: var(--border-strong); }
+    .alert-box.success { background: var(--success-dim); border-color: var(--success); }
+    .alert-box.success strong { color: var(--success); }
+    .alert-box.warning { background: var(--warning-dim); border-color: var(--warning); }
+    .alert-box.warning strong { color: var(--warning); }
+    .alert-box.danger { background: var(--danger-dim); border-color: var(--danger); }
+    .alert-box.danger strong { color: var(--danger); }
 
-    .swatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-    .swatch { border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; background: var(--bg-surface); }
-    .swatch-box { height: 32px; border-radius: 5px; margin-bottom: 8px; border: 1px solid rgba(255,255,255,0.08); }
-
-    .progress-track { height: 7px; background: var(--bg-elevated); border-radius: 4px; overflow: hidden; }
-    .progress-fill { height: 100%; background: var(--cyan); width: 68%; transition: width 0.25s ease; }
-
+    /* Code blocks */
     pre {
-      background: #0c0c0f; border: 1px solid var(--border); border-radius: 8px;
-      padding: 18px; font-size: 12.5px; color: #e4e4e7; overflow-x: auto;
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px; font-size: 12px; color: var(--text); overflow-x: auto; line-height: 1.55;
     }
-    .kw { color: #06b6d4; }
-    .str { color: #10b981; }
-    .fn { color: #f4f4f5; }
+    .kw { color: var(--text-secondary); font-weight: 600; }
+    .str { color: var(--success); }
+    .fn { color: var(--text); font-weight: 600; }
+    .cm { color: var(--text-muted); }
+
+    /* Layout Playground */
+    .layout-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .control-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+    .control-field label { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .control-field select {
+      background: var(--elevated); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 8px; font-size: 12.5px; outline: none;
+    }
+    .flex-stage {
+      min-height: 190px; background: var(--code-bg); border: 1px dashed var(--border-strong);
+      border-radius: 8px; display: flex; transition: all 0.15s;
+    }
+    .flex-item {
+      background: var(--elevated); border: 1px solid var(--border-strong);
+      border-radius: 6px; padding: 10px 14px; font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Scroll_y & Z-Index Demo */
+    .scroll-box {
+      height: 170px; overflow-y: auto; border: 1px solid var(--border);
+      border-radius: 8px; background: var(--code-bg); padding: 8px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .scroll-row {
+      padding: 8px 10px; border-radius: 6px; background: var(--surface);
+      border: 1px solid var(--border); font-size: 12px; display: flex; justify-content: space-between;
+    }
+    .z-stage {
+      position: relative; height: 170px; border: 1px solid var(--border);
+      border-radius: 8px; background: var(--code-bg); overflow: hidden;
+    }
+    .z-layer {
+      position: absolute; padding: 12px 14px; border-radius: 8px; font-size: 12px;
+      border: 1px solid var(--border-strong); cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+      user-select: none;
+    }
+    .z-layer:hover { transform: translateY(-1px); }
+
+    /* VirtualList 1M */
+    .vlist-viewport {
+      height: 240px; overflow-y: auto; border: 1px solid var(--border);
+      border-radius: 8px; background: var(--code-bg); position: relative;
+    }
+    .vlist-spacer { position: relative; width: 100%; }
+    .vlist-window { position: absolute; left: 0; right: 0; top: 0; }
+    .vlist-row {
+      height: 32px; padding: 0 12px; display: flex; align-items: center;
+      justify-content: space-between; border-bottom: 1px solid var(--border);
+      font-size: 12px; font-family: ui-monospace, monospace;
+    }
+    .vlist-row:hover { background: var(--hover); }
+
+    /* TreemapCanvas */
+    .treemap-stage {
+      position: relative; height: 240px; width: 100%; border: 1px solid var(--border);
+      border-radius: 8px; background: var(--code-bg); overflow: hidden;
+    }
+    .treemap-cell {
+      position: absolute; border: 1px solid var(--canvas); padding: 8px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      cursor: pointer; transition: filter 0.12s, outline 0.12s; overflow: hidden;
+    }
+    .treemap-cell:hover { filter: brightness(1.15); z-index: 2; }
+    .treemap-cell.selected { outline: 2px solid var(--focus-ring); outline-offset: -2px; z-index: 3; }
 
     /* Command Palette Modal */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
-      display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 50;
+      position: fixed; inset: 0; background: var(--scrim);
+      display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 60;
     }
     .modal-backdrop.open { display: flex; }
     .palette {
-      width: 100%; max-width: 540px; background: var(--bg-surface);
-      border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
-      box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+      width: calc(100% - 32px); max-width: 560px; background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: 12px; overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
     }
     .palette input {
       width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--border);
-      padding: 16px; color: var(--text-primary); font-size: 14px; outline: none;
+      padding: 15px 16px; color: var(--text); font-size: 14px; outline: none;
     }
+    .palette-list { max-height: 340px; overflow-y: auto; }
     .palette-item {
-      padding: 12px 16px; display: flex; justify-content: space-between; font-size: 13px;
-      color: var(--text-secondary); cursor: pointer;
+      padding: 10px 16px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; color: var(--text-secondary); cursor: pointer;
     }
-    .palette-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .palette-item:hover, .palette-item.active { background: var(--elevated); color: var(--text); }
+
+    /* SplitDrawer Overlay */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: var(--scrim); z-index: 55;
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer-panel {
+      position: fixed; top: 0; bottom: 0; width: min(380px, 92vw);
+      background: var(--surface); border-color: var(--border-strong);
+      z-index: 56; display: flex; flex-direction: column; padding: 20px; gap: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    .drawer-panel.right { right: 0; border-left: 1px solid var(--border-strong); }
+    .drawer-panel.left { left: 0; border-right: 1px solid var(--border-strong); }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 32px 0;
+      color: var(--text-muted); font-size: 12.5px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
   </style>
 </head>
 <body>
   <nav>
     <div class="container nav-inner">
-      <div class="brand">
-        <svg width="28" height="28" viewBox="0 0 512 512" fill="none">
-          <g stroke="#FAFAFA" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+      <a href="#" class="brand">
+        <svg width="26" height="26" viewBox="0 0 512 512" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
             <path d="M290 86 L256 66 L222 86 V162 L256 142 L290 162" />
             <path d="M222 124 H272" />
             <path d="M204 286 L256 188 L308 286" />
@@ -176,141 +408,504 @@
             <path d="M186 112 L96 164 V244 L168 286" />
             <path d="M326 112 L416 164 V244 L344 286" />
           </g>
-          <polygon points="256,216 270,232 256,248 242,232" fill="#06B6D4" />
+          <polygon points="256,216 270,232 256,248 242,232" fill="var(--accent)" />
         </svg>
         <span>eayui</span>
-      </div>
+        <span class="brand-tag">v0.1 · Rust</span>
+      </a>
+
       <div class="nav-links">
         <a href="#tokens">Tokens</a>
         <a href="#components">Components</a>
+        <a href="#layout">Layout</a>
+        <a href="#advanced">Advanced</a>
         <a href="#architecture">Rust API</a>
-        <button class="btn btn-secondary" onclick="togglePalette()">Command Palette <kbd style="opacity:.6">⌘K</kbd></button>
+
+        <div class="seg-group" role="group" aria-label="Theme preset">
+          <button class="seg-btn active" data-theme-btn="dark" onclick="setTheme('dark')">Dark</button>
+          <button class="seg-btn" data-theme-btn="light" onclick="setTheme('light')">Light</button>
+          <button class="seg-btn" data-theme-btn="cobalt" onclick="setTheme('cobalt')">Cobalt</button>
+        </div>
+
+        <button class="btn btn-secondary btn-sm" onclick="openDrawer('right')">Drawer</button>
+        <button class="btn btn-primary btn-sm" onclick="togglePalette()">Palette <kbd style="opacity:.75;font-size:11px">⌘K</kbd></button>
       </div>
     </div>
   </nav>
 
   <main class="container">
+    <!-- HERO -->
     <section class="hero">
-      <div class="pill">PURE RUST • WGSL SDF PIPELINE • TAFFY FLEXBOX • ZERO WEBVIEW</div>
-      <h1>The Native GPU UI Engine Powering the EAY Ecosystem.</h1>
+      <div class="pill">PURE RUST · WGPU SDF PIPELINE · COSMIC-TEXT ATLAS · TAFFY FLEXBOX</div>
+      <h1>The Native GPU UI Engine &amp; Industrial Monochrome System.</h1>
       <p>
-        Built from scratch in Rust with a flat Arena Tree, single-draw-call SDF shaders, and obsidian monochrome tokens—engineered for <strong>eay-sweep</strong> and <strong>eay-workspace</strong>.
+        Built from scratch in Rust with a flat <code>UiArena</code>, single-draw-call SDF shaders, HiDPI coordinate scaling, and WCAG-guarded monochrome tokens—powering <strong>eay-sweep</strong> and <strong>eay-workspace</strong>.
       </p>
       <div class="hero-actions">
-        <button class="btn btn-primary" onclick="document.getElementById('components').scrollIntoView({behavior:'smooth'})">Explore Interactive Gallery</button>
-        <button class="btn btn-secondary" onclick="copyCmd()">cargo run -p eayui-showcase</button>
+        <button class="btn btn-primary btn-lg" onclick="document.getElementById('components').scrollIntoView()">Explore 13 Components</button>
+        <button class="btn btn-secondary btn-lg" onclick="document.getElementById('layout').scrollIntoView()">Layout Playground</button>
+        <button class="btn btn-ghost btn-lg" onclick="copyCmd()"><code>cargo run -p eayui-showcase</code></button>
       </div>
 
       <div class="metrics-strip">
         <div class="stat-tile">
           <div class="stat-label">GPU Batching</div>
-          <div class="stat-val">1 Draw Call <span class="badge badge-emerald">SDF</span></div>
+          <div class="stat-val">1 Draw Call <span class="badge badge-success">SDF</span></div>
         </div>
         <div class="stat-tile">
           <div class="stat-label">Tree Allocation</div>
-          <div class="stat-val">Flat Arena <span class="badge badge-cyan">0 Rc/RefCell</span></div>
+          <div class="stat-val">Flat Arena <span class="badge badge-accent">0 Rc/RefCell</span></div>
         </div>
         <div class="stat-tile">
-          <div class="stat-label">Layout Engine</div>
-          <div class="stat-val">Taffy 0.7 <span class="badge badge-emerald">Flexbox</span></div>
+          <div class="stat-label">Text &amp; Layout</div>
+          <div class="stat-val">Cosmic + Taffy <span class="badge badge-success">HiDPI</span></div>
         </div>
         <div class="stat-tile">
-          <div class="stat-label">Idle Resource Cost</div>
-          <div class="stat-val">0% CPU/GPU <span class="badge badge-cyan">Event-Driven</span></div>
+          <div class="stat-label">Components</div>
+          <div class="stat-val">13 Builders <span class="badge badge-neutral">missing_docs</span></div>
         </div>
       </div>
     </section>
 
+    <!-- TOKENS (EAYU-20) -->
     <section id="tokens" class="section">
-      <h2 class="section-title">EAY Design Tokens</h2>
-      <p class="section-desc">Obsidian monochrome surfaces paired with 1px hairline borders and Electric Cyan core highlights.</p>
-      <div class="swatch-grid">
-        <div class="swatch"><div class="swatch-box" style="background:#09090B"></div><strong>bg_canvas</strong><br/><span style="color:var(--text-muted)">#09090B</span></div>
-        <div class="swatch"><div class="swatch-box" style="background:#111114"></div><strong>bg_surface</strong><br/><span style="color:var(--text-muted)">#111114</span></div>
-        <div class="swatch"><div class="swatch-box" style="background:#18181B"></div><strong>bg_elevated</strong><br/><span style="color:var(--text-muted)">#18181B</span></div>
-        <div class="swatch"><div class="swatch-box" style="background:#27272A"></div><strong>border_hairline</strong><br/><span style="color:var(--text-muted)">#27272A</span></div>
-        <div class="swatch"><div class="swatch-box" style="background:#06B6D4"></div><strong>accent_cyan</strong><br/><span style="color:var(--text-muted)">#06B6D4</span></div>
-        <div class="swatch"><div class="swatch-box" style="background:#10B981"></div><strong>status_success</strong><br/><span style="color:var(--text-muted)">#10B981</span></div>
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Monochrome Design Tokens</h2>
+          <p class="section-desc">Semantic roles with <code>accent = ink</code> and WCAG-guarded <code>on_accent</code>. Switch Dark / Light / Cobalt in the navbar to inspect live values.</p>
+        </div>
+        <span class="badge badge-accent" id="active-theme-badge">Preset: EayTheme::dark()</span>
       </div>
+      <div class="swatch-grid" id="token-grid"></div>
     </section>
 
+    <!-- COMPONENT GALLERY (EAYU-21) -->
     <section id="components" class="section">
-      <h2 class="section-title">Interactive Component Showcase</h2>
-      <p class="section-desc">Live web mirror of the native Rust primitives in <code>crates/eayui-components</code>.</p>
-      <div class="bento">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Interactive Component Gallery (9 Core Builders)</h2>
+          <p class="section-desc">Live mirror of <code>eayui-components</code> builders with <code>ControlSize</code> and <code>ControlState</code> matrix.</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div class="seg-group" role="group" aria-label="ControlSize">
+            <button class="seg-btn" data-size-btn="sm" onclick="setSize('sm')">Sm</button>
+            <button class="seg-btn active" data-size-btn="md" onclick="setSize('md')">Md</button>
+            <button class="seg-btn" data-size-btn="lg" onclick="setSize('lg')">Lg</button>
+          </div>
+          <div class="seg-group" role="group" aria-label="ControlState">
+            <button class="seg-btn active" data-state-btn="default" onclick="setState('default')">Default</button>
+            <button class="seg-btn" data-state-btn="focused" onclick="setState('focused')">Focused</button>
+            <button class="seg-btn" data-state-btn="disabled" onclick="setState('disabled')">Disabled</button>
+            <button class="seg-btn" data-state-btn="invalid" onclick="setState('invalid')">Invalid</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <!-- 1. Button & 2. Badge -->
         <div class="card">
           <div class="card-header">
-            <span class="card-title">Buttons, Badges & Progress</span>
-            <span class="badge badge-cyan" id="pct-label">68%</span>
+            <span class="card-title">Button &amp; Badge</span>
+            <span class="badge badge-neutral">Builder</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" id="btn-demo-row">
+            <button class="btn btn-primary btn-md" data-ctrl="btn">Primary</button>
+            <button class="btn btn-secondary btn-md" data-ctrl="btn">Secondary</button>
+            <button class="btn btn-ghost btn-md" data-ctrl="btn">Ghost</button>
+            <button class="btn btn-danger btn-md" data-ctrl="btn">Danger</button>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="badge badge-neutral">Neutral</span>
+            <span class="badge badge-accent">Accent</span>
+            <span class="badge badge-success">Success</span>
+            <span class="badge badge-warning">Warning</span>
+            <span class="badge badge-danger">Danger</span>
+          </div>
+        </div>
+
+        <!-- 3. Card, 4. StatTile, 5. ProgressBar -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">StatTile &amp; ProgressBar</span>
+            <span class="badge badge-accent" id="pct-label">68%</span>
+          </div>
+          <div class="stat-tile" style="padding:12px;">
+            <div class="stat-label">Indexed Files</div>
+            <div class="stat-val" style="font-size:18px;">142,880 <span class="badge badge-success">BLAKE3</span></div>
           </div>
           <div class="progress-track"><div class="progress-fill" id="progress-bar"></div></div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-primary" onclick="bumpProgress()">Advance (+15%)</button>
-            <button class="btn btn-secondary" onclick="resetProgress()">Reset</button>
-            <button class="btn btn-danger">Protected Path</button>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <span class="badge badge-cyan">AGENT READY</span>
-            <span class="badge badge-emerald">BLAKE3 VERIFIED</span>
-            <span class="badge badge-amber">CAUTION</span>
-            <span class="badge badge-red">BLOCKED</span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-primary btn-sm" onclick="bumpProgress()">Advance (+15%)</button>
+            <button class="btn btn-secondary btn-sm" onclick="resetProgress()">Reset</button>
           </div>
         </div>
 
+        <!-- 6. Switch & 7. Tabs -->
         <div class="card">
           <div class="card-header">
-            <span class="card-title">Switches, Inputs & Alerts</span>
-            <span class="badge badge-emerald">Interactive</span>
+            <span class="card-title">Switch &amp; Tabs</span>
+            <span class="badge badge-success">Interactive</span>
+          </div>
+          <div class="seg-group" id="tabs-demo">
+            <button class="seg-btn active" onclick="selectTab(this, 0)">Overview</button>
+            <button class="seg-btn" onclick="selectTab(this, 1)">Theme Lab</button>
+            <button class="seg-btn" onclick="selectTab(this, 2)">Telemetry</button>
+          </div>
+          <div class="card-sub" id="tab-readout">Active Tab: Overview (index 0)</div>
+          <div class="switch-row" onclick="toggleSwitch(this)">
+            <div class="switch-track md on" data-ctrl="switch"><div class="switch-knob"></div></div>
+            <span>SafetyGuard OS Protection</span>
           </div>
           <div class="switch-row" onclick="toggleSwitch(this)">
-            <div class="switch-track on"><div class="switch-knob"></div></div>
-            <span>SafetyGuard OS Path Protection</span>
+            <div class="switch-track md" data-ctrl="switch"><div class="switch-knob"></div></div>
+            <span>BLAKE3 Partial Hash Cache</span>
           </div>
-          <div class="switch-row" onclick="toggleSwitch(this)">
-            <div class="switch-track on"><div class="switch-knob"></div></div>
-            <span>BLAKE3 Partial Hash Caching</span>
+        </div>
+
+        <!-- 8. TextInput -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">TextInput</span>
+            <span class="badge badge-neutral">2px focus_ring</span>
           </div>
-          <input class="input-demo" type="text" placeholder="Filter components or test focus ring..." />
-          <div class="alert-box">
-            <strong>Dry-Run Mode Enabled</strong>
-            All AI Agent ActionPlans require explicit confirmation prior to disk mutation.
+          <div class="input-wrap">
+            <label class="input-label" for="demo-input">Workspace Path</label>
+            <input id="demo-input" class="input-demo md" data-ctrl="input" type="text" value="/Users/dev/eay-workspace" placeholder="Enter directory path..." />
+            <span class="input-hint" id="demo-input-hint">2px monochrome focus ring on focus; danger ring when invalid.</span>
+          </div>
+        </div>
+
+        <!-- 9. AlertBanner -->
+        <div class="card" style="grid-column: span 2;">
+          <div class="card-header">
+            <span class="card-title">AlertBanner Tones</span>
+            <span class="badge badge-neutral">Neutral · Accent · Success · Warning · Danger</span>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="alert-box accent"><strong>Accent / Dry-Run Ready</strong>ActionPlan staged. Zero bytes mutated on disk.</div>
+            <div class="alert-box success"><strong>Success / Verified</strong>All 110 workspace tests and clippy gates passed.</div>
+            <div class="alert-box warning"><strong>Warning / Protected Root</strong>System directory requires explicit confirmation.</div>
+            <div class="alert-box danger"><strong>Danger / Blocked</strong>Destructive operation halted by SafetyGuard.</div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- LAYOUT ENGINE & FLEXBOX PLAYGROUND (EAYU-22) -->
+    <section id="layout" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Layout Engine, Scroll &amp; Overlay Playground</h2>
+          <p class="section-desc">Backed by <code>taffy</code> Flexbox, physical <code>wgpu</code> scissor clipping, and z-sorted overlay hit-testing.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <span class="card-title">Flexbox <code>div()</code> Builder Playground</span>
+          <span class="badge badge-accent">Live Rust Sync</span>
+        </div>
+        <div class="layout-controls">
+          <div class="control-field">
+            <label for="flex-dir">Direction</label>
+            <select id="flex-dir" onchange="updateFlexPlayground()">
+              <option value="row" selected>Row</option>
+              <option value="column">Column</option>
+            </select>
+          </div>
+          <div class="control-field">
+            <label for="flex-gap">Gap</label>
+            <select id="flex-gap" onchange="updateFlexPlayground()">
+              <option value="0">0px</option>
+              <option value="8" selected>8px</option>
+              <option value="16">16px</option>
+              <option value="24">24px</option>
+            </select>
+          </div>
+          <div class="control-field">
+            <label for="flex-pad">Padding</label>
+            <select id="flex-pad" onchange="updateFlexPlayground()">
+              <option value="8">8px</option>
+              <option value="16" selected>16px</option>
+              <option value="24">24px</option>
+            </select>
+          </div>
+          <div class="control-field">
+            <label for="flex-justify">Justify Content</label>
+            <select id="flex-justify" onchange="updateFlexPlayground()">
+              <option value="flex-start" selected>FlexStart</option>
+              <option value="center">Center</option>
+              <option value="space-between">SpaceBetween</option>
+              <option value="flex-end">FlexEnd</option>
+            </select>
+          </div>
+          <div class="control-field">
+            <label for="flex-align">Align Items</label>
+            <select id="flex-align" onchange="updateFlexPlayground()">
+              <option value="stretch">Stretch</option>
+              <option value="center" selected>Center</option>
+              <option value="flex-start">FlexStart</option>
+              <option value="flex-end">FlexEnd</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="flex-stage" id="flex-stage">
+            <div class="flex-item">Node A</div>
+            <div class="flex-item" style="min-height:54px;">Node B</div>
+            <div class="flex-item">Node C</div>
+          </div>
+          <pre id="flex-code"></pre>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Scroll_y & Scissor Clipping -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Scrollable <code>scroll_y(id)</code> &amp; Scissor Clipping</span>
+            <span class="badge badge-neutral" id="scroll-readout">offset: 0px</span>
+          </div>
+          <div class="scroll-box" id="scroll-demo" onscroll="updateScrollReadout()">
+            <div class="scroll-row"><span>Row 01 · crates/eayui-core/src/app.rs</span><span class="badge badge-neutral">clipped</span></div>
+            <div class="scroll-row"><span>Row 02 · crates/eayui-core/src/element.rs</span><span class="badge badge-neutral">clipped</span></div>
+            <div class="scroll-row"><span>Row 03 · crates/eayui-core/src/layout.rs</span><span class="badge badge-neutral">clipped</span></div>
+            <div class="scroll-row"><span>Row 04 · crates/eayui-core/src/renderer.rs</span><span class="badge badge-neutral">clipped</span></div>
+            <div class="scroll-row"><span>Row 05 · crates/eayui-core/src/text.rs</span><span class="badge badge-neutral">clipped</span></div>
+            <div class="scroll-row"><span>Row 06 · crates/eayui-components/src/button.rs</span><span class="badge badge-neutral">clipped</span></div>
+            <div class="scroll-row"><span>Row 07 · crates/eayui-components/src/virtual_list.rs</span><span class="badge badge-neutral">clipped</span></div>
+            <div class="scroll-row"><span>Row 08 · crates/eayui-components/src/treemap_canvas.rs</span><span class="badge badge-neutral">clipped</span></div>
+          </div>
+        </div>
+
+        <!-- z_index Overlay Layering -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Overlay <code>z_index</code> &amp; Hit-Test Order</span>
+            <button class="btn btn-secondary btn-sm" onclick="cycleTopLayer()">Bring Next to Front</button>
+          </div>
+          <div class="z-stage" id="z-stage">
+            <div class="z-layer" data-z-card="0" onclick="focusZCard(0)" style="left:18px; top:20px; width:190px; background:var(--surface); z-index:1;">
+              <strong>Base Panel</strong><br/><span style="color:var(--text-muted)">z_index(1)</span>
+            </div>
+            <div class="z-layer" data-z-card="1" onclick="focusZCard(1)" style="left:90px; top:52px; width:190px; background:var(--elevated); z-index:10;">
+              <strong>Popover Card</strong><br/><span style="color:var(--text-muted)">z_index(10)</span>
+            </div>
+            <div class="z-layer" data-z-card="2" onclick="focusZCard(2)" style="left:165px; top:84px; width:190px; background:var(--surface); border-color:var(--accent); z-index:20;">
+              <strong>Overlay Modal</strong><br/><span style="color:var(--text-muted)">z_index(20) · Top</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADVANCED COMPONENTS (EAYU-23) -->
+    <section id="advanced" class="section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Advanced Data &amp; Overlay Components</h2>
+          <p class="section-desc">Windowed 1M-row virtualization, GPU-instanced treemap visualization, <code>SplitDrawer</code>, and <code>CommandPalette</code>.</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="openDrawer('left')">Open Left Drawer</button>
+          <button class="btn btn-primary btn-sm" onclick="openDrawer('right')">Open Right Drawer</button>
+          <button class="btn btn-secondary btn-sm" onclick="togglePalette()">Open Palette (⌘K)</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- VirtualList 1,000,000 rows -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">VirtualList (1,000,000 Rows)</span>
+            <span class="badge badge-success" id="vlist-stats">Rendered: 12 nodes</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-secondary btn-sm" onclick="jumpVList(0)">Top (#0)</button>
+            <button class="btn btn-secondary btn-sm" onclick="jumpVList(500000)">Jump #500,000</button>
+            <button class="btn btn-secondary btn-sm" onclick="jumpVList(999990)">End (#999,990)</button>
+            <span class="card-sub" id="vlist-window">Window: #0 – #11</span>
+          </div>
+          <div class="vlist-viewport" id="vlist-viewport" onscroll="renderVList()">
+            <div class="vlist-spacer" id="vlist-spacer">
+              <div class="vlist-window" id="vlist-window-el"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TreemapCanvas -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">TreemapCanvas</span>
+            <span class="badge badge-accent" id="treemap-readout">Click or hover a cell</span>
+          </div>
+          <div class="treemap-stage" id="treemap-stage"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RUST BUILDER API -->
     <section id="architecture" class="section">
-      <h2 class="section-title">Declarative Rust Builder API</h2>
-      <p class="section-desc">Ergonomic method chaining compiled directly into flat GPU <code>RectInstance</code> buffers.</p>
-      <pre><code><span class="kw">use</span> eayui_core::{div, text, EayTheme, NodeId, UiArena};
-<span class="kw">use</span> eayui_components::{alert_banner, button, card, switch_toggle, BadgeTone, ButtonVariant};
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Declarative Rust Builder API</h2>
+          <p class="section-desc">Current <code>eayui-components</code> builder + <code>*Style</code> override API with <code>#![deny(missing_docs)]</code>.</p>
+        </div>
+      </div>
+      <pre><code><span class="kw">use</span> eayui_core::{EayTheme, NodeId, UiArena};
+<span class="kw">use</span> eayui_components::{
+    AlertBanner, BadgeTone, Button, ButtonVariant, Card, ControlSize, Switch,
+};
 
 <span class="kw">pub fn</span> <span class="fn">render_control_panel</span>(arena: &amp;<span class="kw">mut</span> UiArena, theme: &amp;EayTheme, safe_mode: <span class="kw">bool</span>) -&gt; NodeId {
-    <span class="kw">let</span> toggle = switch_toggle(arena, theme, <span class="str">"SafetyGuard Protection"</span>, safe_mode, 1);
-    <span class="kw">let</span> banner = alert_banner(arena, theme, <span class="str">"Dry-Run Ready"</span>, <span class="str">"No files mutated yet."</span>, BadgeTone::Cyan);
-    <span class="kw">let</span> cta = button(arena, theme, <span class="str">"Execute Plan"</span>, ButtonVariant::Primary, 2);
+    <span class="kw">let</span> toggle = Switch::new(<span class="str">"SafetyGuard Protection"</span>, safe_mode, <span class="str">1</span>)
+        .size(ControlSize::Md)
+        .build(arena, theme);
 
-    card(arena, theme, <span class="str">"Agent Execution"</span>, <span class="kw">Some</span>(<span class="str">"eay-core MCP bridge"</span>), <span class="kw">vec!</span>[toggle, banner, cta])
+    <span class="kw">let</span> banner = AlertBanner::new(<span class="str">"Dry-Run Ready"</span>, <span class="str">"No files mutated yet."</span>)
+        .tone(BadgeTone::Accent)
+        .build(arena, theme);
+
+    <span class="kw">let</span> cta = Button::new(<span class="str">"Execute Plan"</span>, <span class="str">2</span>)
+        .variant(ButtonVariant::Primary)
+        .size(ControlSize::Md)
+        .build(arena, theme);
+
+    Card::new(<span class="str">"Agent Execution"</span>, <span class="kw">vec!</span>[toggle, banner, cta])
+        .subtitle(<span class="str">"eay-core MCP bridge"</span>)
+        .build(arena, theme)
 }</code></pre>
     </section>
+
+    <footer>
+      <span>eayui · Pure Rust GPU UI Engine &amp; Industrial Monochrome Design System</span>
+      <span>13 Components · WGPU SDF · Taffy Flexbox · Cosmic-Text</span>
+    </footer>
   </main>
 
+  <!-- CommandPalette Modal (Cmd+K) -->
   <div class="modal-backdrop" id="palette-modal" onclick="if(event.target===this) togglePalette()">
-    <div class="palette">
-      <input type="text" placeholder="Search eayui components, tokens, or actions..." id="palette-input" oninput="filterPalette(this.value)" />
-      <div id="palette-list">
-        <div class="palette-item" onclick="togglePalette()"><span>button(arena, theme, label, variant, action)</span><span>eayui-components</span></div>
-        <div class="palette-item" onclick="togglePalette()"><span>switch_toggle(arena, theme, label, enabled, action)</span><span>eayui-components</span></div>
-        <div class="palette-item" onclick="togglePalette()"><span>text_input(arena, theme, value, placeholder, focused)</span><span>eayui-components</span></div>
-        <div class="palette-item" onclick="togglePalette()"><span>tabs(arena, theme, items, active_index)</span><span>eayui-components</span></div>
-        <div class="palette-item" onclick="togglePalette()"><span>alert_banner(arena, theme, title, message, tone)</span><span>eayui-components</span></div>
-        <div class="palette-item" onclick="togglePalette()"><span>stat_tile(arena, theme, label, value, tag)</span><span>eayui-components</span></div>
-      </div>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Command Palette">
+      <input type="text" placeholder="Filter all 13 eayui-components builders or actions..." id="palette-input" oninput="filterPalette(this.value)" />
+      <div class="palette-list" id="palette-list"></div>
     </div>
   </div>
 
+  <!-- SplitDrawer Overlay -->
+  <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+  <aside class="drawer-panel right" id="drawer-panel" style="display:none;" role="dialog" aria-modal="true" aria-label="SplitDrawer Inspector">
+    <div class="card-header">
+      <span class="card-title">SplitDrawer Inspector</span>
+      <button class="btn btn-secondary btn-sm" onclick="closeDrawer()">Close (Esc)</button>
+    </div>
+    <p class="card-sub">Slide-over overlay with backdrop scrim, z-layer hit-testing, and keyboard Esc dismissal.</p>
+    <div class="seg-group">
+      <button class="seg-btn" id="drawer-left-btn" onclick="openDrawer('left')">Left Side</button>
+      <button class="seg-btn active" id="drawer-right-btn" onclick="openDrawer('right')">Right Side</button>
+    </div>
+    <div class="alert-box accent">
+      <strong>Overlay Z-Layer Active</strong>
+      Pointer events behind the scrim are blocked while the drawer is open.
+    </div>
+  </aside>
+
   <script>
+    // --- Theme Presets (EAYU-20) ---
+    const THEME_TOKENS = {
+      dark: {
+        label: 'Preset: EayTheme::dark()',
+        tokens: [
+          ['canvas', '#09090B'], ['surface', '#111114'], ['elevated', '#18181B'],
+          ['border', '#27272A'], ['text', '#FAFAFA'], ['accent', '#F4F4F5'],
+          ['on_accent', '#09090B'], ['focus_ring', '#FAFAFA'],
+          ['success', '#10B981'], ['warning', '#F59E0B'], ['danger', '#EF4444']
+        ]
+      },
+      light: {
+        label: 'Preset: EayTheme::light()',
+        tokens: [
+          ['canvas', '#FAFAFA'], ['surface', '#FFFFFF'], ['elevated', '#F4F4F5'],
+          ['border', '#E4E4E7'], ['text', '#09090B'], ['accent', '#18181B'],
+          ['on_accent', '#FAFAFA'], ['focus_ring', '#18181B'],
+          ['success', '#059669'], ['warning', '#B45309'], ['danger', '#DC2626']
+        ]
+      },
+      cobalt: {
+        label: 'Preset: Cobalt Accent',
+        tokens: [
+          ['canvas', '#09090B'], ['surface', '#111114'], ['elevated', '#18181B'],
+          ['border', '#27272A'], ['text', '#FAFAFA'], ['accent', '#3E63DD'],
+          ['on_accent', '#FAFAFA'], ['focus_ring', '#3E63DD'],
+          ['success', '#10B981'], ['warning', '#F59E0B'], ['danger', '#EF4444']
+        ]
+      }
+    };
+
+    function setTheme(name) {
+      document.documentElement.setAttribute('data-theme', name);
+      document.querySelectorAll('[data-theme-btn]').forEach(b => {
+        b.classList.toggle('active', b.dataset.themeBtn === name);
+      });
+      const preset = THEME_TOKENS[name];
+      document.getElementById('active-theme-badge').textContent = preset.label;
+      const grid = document.getElementById('token-grid');
+      grid.innerHTML = preset.tokens.map(([k, hex]) => `
+        <div class="swatch">
+          <div class="swatch-box" style="background:${hex}"></div>
+          <strong>${k}</strong><br/>
+          <span class="swatch-hex">${hex}</span>
+        </div>
+      `).join('');
+      renderTreemap();
+    }
+
+    // --- Component Gallery Controls (EAYU-21) ---
+    let currentSize = 'md';
+    let currentState = 'default';
     let pct = 68;
+
+    function setSize(sz) {
+      currentSize = sz;
+      document.querySelectorAll('[data-size-btn]').forEach(b => b.classList.toggle('active', b.dataset.sizeBtn === sz));
+      document.querySelectorAll('[data-ctrl="btn"]').forEach(el => {
+        el.classList.remove('btn-sm', 'btn-md', 'btn-lg');
+        el.classList.add('btn-' + sz);
+      });
+      document.querySelectorAll('[data-ctrl="switch"]').forEach(el => {
+        el.classList.remove('sm', 'md', 'lg');
+        el.classList.add(sz);
+      });
+      const inp = document.getElementById('demo-input');
+      inp.classList.remove('sm', 'md', 'lg');
+      inp.classList.add(sz);
+    }
+
+    function setState(st) {
+      currentState = st;
+      document.querySelectorAll('[data-state-btn]').forEach(b => b.classList.toggle('active', b.dataset.stateBtn === st));
+      const focused = st === 'focused';
+      const disabled = st === 'disabled';
+      const invalid = st === 'invalid';
+
+      document.querySelectorAll('[data-ctrl="btn"]').forEach(el => {
+        el.classList.toggle('is-focused', focused);
+        el.disabled = disabled;
+      });
+      document.querySelectorAll('[data-ctrl="switch"]').forEach(el => {
+        el.classList.toggle('is-focused', focused);
+        el.parentElement.classList.toggle('is-disabled', disabled);
+      });
+      const inp = document.getElementById('demo-input');
+      const hint = document.getElementById('demo-input-hint');
+      inp.classList.toggle('is-focused', focused);
+      inp.classList.toggle('is-invalid', invalid);
+      inp.disabled = disabled;
+      hint.classList.toggle('is-invalid', invalid);
+      hint.textContent = invalid
+        ? 'Invalid path: protected system directory cannot be modified.'
+        : '2px monochrome focus ring on focus; danger ring when invalid.';
+    }
+
     function bumpProgress() {
       pct = Math.min(100, pct + 15);
       document.getElementById('progress-bar').style.width = pct + '%';
@@ -322,8 +917,226 @@
       document.getElementById('pct-label').textContent = pct + '%';
     }
     function toggleSwitch(row) {
+      if (row.classList.contains('is-disabled')) return;
       row.querySelector('.switch-track').classList.toggle('on');
     }
+    function selectTab(btn, idx) {
+      document.querySelectorAll('#tabs-demo .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-readout').textContent = `Active Tab: ${btn.textContent} (index ${idx})`;
+    }
+
+    // --- Layout Playground (EAYU-22) ---
+    function updateFlexPlayground() {
+      const dir = document.getElementById('flex-dir').value;
+      const gap = document.getElementById('flex-gap').value;
+      const pad = document.getElementById('flex-pad').value;
+      const justify = document.getElementById('flex-justify').value;
+      const align = document.getElementById('flex-align').value;
+
+      const stage = document.getElementById('flex-stage');
+      stage.style.flexDirection = dir;
+      stage.style.gap = gap + 'px';
+      stage.style.padding = pad + 'px';
+      stage.style.justifyContent = justify;
+      stage.style.alignItems = align;
+
+      const rustDir = dir === 'row' ? '.row()' : '.col()';
+      const rustJustify = {
+        'flex-start': 'JustifyContent::FlexStart',
+        'center': 'JustifyContent::Center',
+        'space-between': 'JustifyContent::SpaceBetween',
+        'flex-end': 'JustifyContent::FlexEnd'
+      }[justify];
+      const rustAlign = {
+        'stretch': 'AlignItems::Stretch',
+        'center': 'AlignItems::Center',
+        'flex-start': 'AlignItems::FlexStart',
+        'flex-end': 'AlignItems::FlexEnd'
+      }[align];
+
+      document.getElementById('flex-code').innerHTML =
+`<span class="kw">let</span> container = div()
+    ${rustDir}
+    .gap(${gap}.0)
+    .padding(${pad}.0)
+    .justify_content(${rustJustify})
+    .align_items(${rustAlign})
+    .children(<span class="kw">vec!</span>[node_a, node_b, node_c])
+    .build(arena);`;
+    }
+
+    function updateScrollReadout() {
+      const el = document.getElementById('scroll-demo');
+      document.getElementById('scroll-readout').textContent = `offset: ${Math.round(el.scrollTop)}px / ${el.scrollHeight - el.clientHeight}px`;
+    }
+
+    let zOrder = [1, 10, 20];
+    function focusZCard(idx) {
+      const maxZ = Math.max(...zOrder);
+      zOrder[idx] = maxZ + 1;
+      document.querySelectorAll('[data-z-card]').forEach(el => {
+        const i = Number(el.dataset.zCard);
+        el.style.zIndex = zOrder[i];
+        const isTop = zOrder[i] === Math.max(...zOrder);
+        el.style.borderColor = isTop ? 'var(--accent)' : 'var(--border-strong)';
+        el.querySelector('span').textContent = `z_index(${zOrder[i]})${isTop ? ' · Top' : ''}`;
+      });
+    }
+    let nextCycle = 0;
+    function cycleTopLayer() {
+      focusZCard(nextCycle);
+      nextCycle = (nextCycle + 1) % 3;
+    }
+
+    // --- VirtualList 1,000,000 Rows (EAYU-23) ---
+    const VLIST_TOTAL = 1_000_000;
+    const VLIST_ROW_H = 32;
+    const VLIST_OVERSCAN = 2;
+
+    function initVList() {
+      // Scale spacer height within browser max CSS pixel limits while mapping 1:1 scroll ratio
+      document.getElementById('vlist-spacer').style.height = (VLIST_TOTAL * VLIST_ROW_H) + 'px';
+      renderVList();
+    }
+
+    function renderVList() {
+      const vp = document.getElementById('vlist-viewport');
+      const winEl = document.getElementById('vlist-window-el');
+      const maxScroll = Math.max(1, vp.scrollHeight - vp.clientHeight);
+      const ratio = vp.scrollTop / maxScroll;
+      const visibleCount = Math.ceil(vp.clientHeight / VLIST_ROW_H);
+      const start = Math.max(0, Math.min(VLIST_TOTAL - visibleCount, Math.floor(ratio * (VLIST_TOTAL - visibleCount))));
+      const renderStart = Math.max(0, start - VLIST_OVERSCAN);
+      const renderEnd = Math.min(VLIST_TOTAL, start + visibleCount + VLIST_OVERSCAN);
+
+      winEl.style.transform = `translateY(${vp.scrollTop - ((start - renderStart) * VLIST_ROW_H)}px)`;
+      let html = '';
+      for (let i = renderStart; i < renderEnd; i++) {
+        const hash = ((i * 2654435761) >>> 0).toString(16).padStart(8, '0');
+        html += `<div class="vlist-row"><span>#${i.toLocaleString()} · item_${i}.rs</span><span style="color:var(--text-muted)">0x${hash}</span></div>`;
+      }
+      winEl.innerHTML = html;
+      document.getElementById('vlist-stats').textContent = `Rendered: ${renderEnd - renderStart} nodes`;
+      document.getElementById('vlist-window').textContent = `Window: #${start.toLocaleString()} – #${(start + visibleCount - 1).toLocaleString()}`;
+    }
+
+    function jumpVList(idx) {
+      const vp = document.getElementById('vlist-viewport');
+      const maxScroll = Math.max(1, vp.scrollHeight - vp.clientHeight);
+      vp.scrollTop = (idx / VLIST_TOTAL) * maxScroll;
+      renderVList();
+    }
+
+    // --- TreemapCanvas (EAYU-23) ---
+    const TREEMAP_DATA = [
+      { name: 'eayui-core', size: 420, tone: 'accent' },
+      { name: 'wgpu-backend', size: 280, tone: 'neutral' },
+      { name: 'eayui-components', size: 210, tone: 'success' },
+      { name: 'cosmic-text', size: 150, tone: 'neutral' },
+      { name: 'taffy-layout', size: 110, tone: 'warning' },
+      { name: 'eayui-showcase', size: 80, tone: 'neutral' },
+      { name: 'assets-svg', size: 45, tone: 'danger' }
+    ];
+    let selectedTreemap = null;
+
+    function layoutTreemap(items, x, y, w, h, out) {
+      if (!items.length) return;
+      if (items.length === 1) {
+        out.push({ item: items[0], x, y, w, h });
+        return;
+      }
+      const total = items.reduce((s, it) => s + it.size, 0);
+      let acc = 0;
+      let split = 1;
+      for (let i = 0; i < items.length - 1; i++) {
+        acc += items[i].size;
+        split = i + 1;
+        if (acc >= total * 0.5) break;
+      }
+      const left = items.slice(0, split);
+      const right = items.slice(split);
+      const ratio = left.reduce((s, it) => s + it.size, 0) / total;
+      if (w >= h) {
+        const lw = w * ratio;
+        layoutTreemap(left, x, y, lw, h, out);
+        layoutTreemap(right, x + lw, y, w - lw, h, out);
+      } else {
+        const lh = h * ratio;
+        layoutTreemap(left, x, y, w, lh, out);
+        layoutTreemap(right, x, y + lh, w, h - lh, out);
+      }
+    }
+
+    function renderTreemap() {
+      const stage = document.getElementById('treemap-stage');
+      const rects = [];
+      layoutTreemap(TREEMAP_DATA, 0, 0, 100, 100, rects);
+      const toneBg = {
+        accent: 'var(--accent-subtle)',
+        neutral: 'var(--elevated)',
+        success: 'var(--success-dim)',
+        warning: 'var(--warning-dim)',
+        danger: 'var(--danger-dim)'
+      };
+      stage.innerHTML = rects.map((r, idx) => `
+        <div class="treemap-cell ${selectedTreemap === idx ? 'selected' : ''}"
+             style="left:${r.x}%; top:${r.y}%; width:${r.w}%; height:${r.h}%; background:${toneBg[r.item.tone]};"
+             onmouseenter="inspectTreemap(${idx}, false)"
+             onclick="inspectTreemap(${idx}, true)">
+          <strong style="font-size:12px;">${r.item.name}</strong>
+          <span style="font-size:11px; color:var(--text-secondary);">${r.item.size} KB</span>
+        </div>
+      `).join('');
+    }
+
+    function inspectTreemap(idx, select) {
+      const item = TREEMAP_DATA[idx];
+      if (select) {
+        selectedTreemap = idx;
+        renderTreemap();
+      }
+      document.getElementById('treemap-readout').textContent = `${item.name} · ${item.size} KB (${item.tone})`;
+    }
+
+    // --- SplitDrawer (EAYU-23) ---
+    function openDrawer(side) {
+      const panel = document.getElementById('drawer-panel');
+      const backdrop = document.getElementById('drawer-backdrop');
+      panel.classList.remove('left', 'right');
+      panel.classList.add(side);
+      panel.style.display = 'flex';
+      backdrop.classList.add('open');
+      document.getElementById('drawer-left-btn').classList.toggle('active', side === 'left');
+      document.getElementById('drawer-right-btn').classList.toggle('active', side === 'right');
+    }
+    function closeDrawer() {
+      document.getElementById('drawer-panel').style.display = 'none';
+      document.getElementById('drawer-backdrop').classList.remove('open');
+    }
+
+    // --- CommandPalette with all 13 Builders (EAYU-23) ---
+    const PALETTE_ITEMS = [
+      { label: 'Button::new(label, action_id)', category: 'Builder · Controls', target: '#components' },
+      { label: 'Badge::new(label)', category: 'Builder · Display', target: '#components' },
+      { label: 'Card::new(title, children)', category: 'Builder · Display', target: '#components' },
+      { label: 'StatTile::new(label, value)', category: 'Builder · Display', target: '#components' },
+      { label: 'ProgressBar::new(progress)', category: 'Builder · Display', target: '#components' },
+      { label: 'Switch::new(label, enabled, action_id)', category: 'Builder · Controls', target: '#components' },
+      { label: 'Tabs::new(items, active, action_id)', category: 'Builder · Controls', target: '#components' },
+      { label: 'TextInput::new(value, placeholder)', category: 'Builder · Inputs', target: '#components' },
+      { label: 'AlertBanner::new(title, message)', category: 'Builder · Display', target: '#components' },
+      { label: 'SplitDrawer::new(side, content)', category: 'Builder · Overlay', action: () => openDrawer('right') },
+      { label: 'CommandPalette::new(items, query)', category: 'Builder · Overlay', target: '#advanced' },
+      { label: 'VirtualList::new(total, row_height)', category: 'Builder · Data', target: '#advanced' },
+      { label: 'TreemapCanvas::new(items)', category: 'Builder · Data', target: '#advanced' },
+      { label: 'Theme: Switch to Dark', category: 'Preset', action: () => setTheme('dark') },
+      { label: 'Theme: Switch to Light', category: 'Preset', action: () => setTheme('light') },
+      { label: 'Theme: Switch to Cobalt', category: 'Preset', action: () => setTheme('cobalt') }
+    ];
+    let filteredPalette = [...PALETTE_ITEMS];
+    let paletteIndex = 0;
+
     function togglePalette() {
       const m = document.getElementById('palette-modal');
       m.classList.toggle('open');
@@ -334,24 +1147,76 @@
         inp.focus();
       }
     }
+
     function filterPalette(q) {
-      const term = q.toLowerCase();
-      document.querySelectorAll('#palette-list .palette-item').forEach(el => {
-        el.style.display = el.textContent.toLowerCase().includes(term) ? 'flex' : 'none';
-      });
+      const term = q.trim().toLowerCase();
+      filteredPalette = PALETTE_ITEMS.filter(it =>
+        it.label.toLowerCase().includes(term) || it.category.toLowerCase().includes(term)
+      );
+      paletteIndex = 0;
+      renderPaletteList();
     }
+
+    function renderPaletteList() {
+      const list = document.getElementById('palette-list');
+      if (!filteredPalette.length) {
+        list.innerHTML = `<div class="palette-item"><span>No matching components or actions</span></div>`;
+        return;
+      }
+      list.innerHTML = filteredPalette.map((it, idx) => `
+        <div class="palette-item ${idx === paletteIndex ? 'active' : ''}" onclick="executePaletteItem(${idx})">
+          <code>${it.label}</code>
+          <span style="font-size:11.5px; color:var(--text-muted);">${it.category}</span>
+        </div>
+      `).join('');
+    }
+
+    function executePaletteItem(idx) {
+      const it = filteredPalette[idx];
+      if (!it) return;
+      togglePalette();
+      if (it.action) it.action();
+      else if (it.target) document.querySelector(it.target)?.scrollIntoView();
+    }
+
     function copyCmd() {
       navigator.clipboard?.writeText('cargo run -p eayui-showcase');
-      alert('Copied: cargo run -p eayui-showcase');
     }
+
     window.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('palette-modal');
+      const isPaletteOpen = modal.classList.contains('open');
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         togglePalette();
-      } else if (e.key === 'Escape') {
-        document.getElementById('palette-modal').classList.remove('open');
+        return;
+      }
+      if (e.key === 'Escape') {
+        modal.classList.remove('open');
+        closeDrawer();
+        return;
+      }
+      if (isPaletteOpen && filteredPalette.length) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          paletteIndex = (paletteIndex + 1) % filteredPalette.length;
+          renderPaletteList();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          paletteIndex = (paletteIndex - 1 + filteredPalette.length) % filteredPalette.length;
+          renderPaletteList();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          executePaletteItem(paletteIndex);
+        }
       }
     });
+
+    // Initialize interactive demos
+    setTheme('dark');
+    updateFlexPlayground();
+    initVList();
+    renderTreemap();
   </script>
 </body>
 </html>
