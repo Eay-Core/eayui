@@ -144,21 +144,12 @@ impl<'a> CommandPalette<'a> {
                 c.text_muted,
                 theme.type_scale.small,
             );
-            list_rows.push(
-                div()
-                    .p(theme.space.md)
-                    .child(empty_msg)
-                    .build(arena),
-            );
+            list_rows.push(div().p(theme.space.md).child(empty_msg).build(arena));
         } else {
             for (idx, item) in filtered.iter().enumerate() {
                 let is_selected = idx == clamped_selected;
                 let row_bg = if is_selected { c.hover } else { c.elevated };
-                let border_col = if is_selected {
-                    c.focus_ring
-                } else {
-                    c.border
-                };
+                let border_col = if is_selected { c.focus_ring } else { c.border };
 
                 let label_node = text(arena, item.label, c.text, theme.type_scale.body);
                 let mut left_col = div().col().gap(2.0).grow(1.0).child(label_node);

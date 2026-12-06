@@ -1,34 +1,58 @@
 use crate::theme::Rgba;
 use std::collections::HashMap;
 
+/// Index of a node inside [`UiArena::nodes`].
 pub type NodeId = usize;
+/// Application-defined action identifier dispatched on pointer click.
 pub type ActionId = u64;
+/// Stable identifier for persisting scroll offsets across frames.
 pub type ScrollId = u64;
 
+/// Flexbox main-axis layout direction for a container node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FlexDir {
+    /// Lay out children horizontally from left to right.
     Row,
+    /// Lay out children vertically from top to bottom.
     Column,
 }
 
+/// Visual and Flexbox layout properties for a [`UiNode`].
 #[derive(Debug, Clone)]
 pub struct BoxStyle {
+    /// Main-axis flex direction.
     pub direction: FlexDir,
+    /// Spacing between adjacent children in logical pixels.
     pub gap: f32,
+    /// Left and right inner padding in logical pixels.
     pub padding_x: f32,
+    /// Top and bottom inner padding in logical pixels.
     pub padding_y: f32,
+    /// Optional fixed width in logical pixels.
     pub width: Option<f32>,
+    /// Optional fixed height in logical pixels.
     pub height: Option<f32>,
+    /// Flex-grow factor when inside a parent container.
     pub flex_grow: f32,
+    /// Optional background fill colour.
     pub bg: Option<Rgba>,
+    /// Optional background fill colour applied while hovered.
     pub hover_bg: Option<Rgba>,
+    /// Optional border stroke colour.
     pub border_color: Option<Rgba>,
+    /// Border stroke thickness in logical pixels.
     pub border_width: f32,
+    /// Corner radius in logical pixels.
     pub radius: f32,
+    /// Whether descendants are scissored to this container's bounds.
     pub clip: bool,
+    /// Optional vertical scroll identifier for retaining scroll position.
     pub scroll_id: Option<ScrollId>,
+    /// Stacking order relative to siblings/overlays.
     pub z_index: i32,
+    /// Whether this node is positioned absolutely within its parent.
     pub position_absolute: bool,
+    /// Edge offsets `[top, right, bottom, left]` for absolute positioning.
     pub inset: [Option<f32>; 4], // [top, right, bottom, left]
 }
 
@@ -56,42 +80,65 @@ impl Default for BoxStyle {
     }
 }
 
+/// Discriminates container nodes from text leaf nodes.
 #[derive(Debug, Clone)]
 pub enum NodeKind {
+    /// Flexbox container box.
     Container,
+    /// Shaped text leaf node.
     Text {
+        /// UTF-8 text string.
         content: String,
+        /// Text foreground colour.
         color: Rgba,
+        /// Font size in logical pixels.
         font_size: f32,
     },
 }
 
+/// Arena-allocated UI node storing style, children, and computed layout bounds.
 #[derive(Debug, Clone)]
 pub struct UiNode {
+    /// Container or text payload.
     pub kind: NodeKind,
+    /// Layout and paint properties.
     pub style: BoxStyle,
+    /// Child node indices.
     pub children: Vec<NodeId>,
+    /// Optional click action dispatched on pointer press.
     pub on_click: Option<ActionId>,
+    /// Computed logical bounds populated by [`crate::layout::compute_layout`].
     pub computed_bounds: Rect,
+    /// Intersected logical scissor bounds inherited from clipping ancestors.
     pub clip_rect: Option<Rect>,
+    /// Effective stacking layer inherited/accumulated during layout.
     pub effective_z: i32,
+    /// Current vertical scroll offset in logical pixels.
     pub scroll_offset_y: f32,
+    /// Maximum vertical scroll extent in logical pixels.
     pub max_scroll_y: f32,
 }
 
+/// Axis-aligned rectangle in logical pixels.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Rect {
+    /// Left edge X coordinate.
     pub x: f32,
+    /// Top edge Y coordinate.
     pub y: f32,
+    /// Rectangle width.
     pub width: f32,
+    /// Rectangle height.
     pub height: f32,
 }
 
 impl Rect {
+    /// Returns `true` if `(px, py)` lies inside or on the boundary of `self`.
     pub fn contains(&self, px: f32, py: f32) -> bool {
         px >= self.x && px <= self.x + self.width && py >= self.y && py <= self.y + self.height
     }
 
+    /// Returns the overlapping region between `self` and `other`.
     pub fn intersect(&self, other: &Rect) -> Rect {
         let x1 = self.x.max(other.x);
         let y1 = self.y.max(other.y);
@@ -105,6 +152,7 @@ impl Rect {
         }
     }
 
+    /// Converts this logical rect into a clamped physical `[x, y, width, height]` scissor rect.
     pub fn to_physical_scissor(
         &self,
         scale_factor: f32,
@@ -131,38 +179,49 @@ impl Rect {
     }
 }
 
+/// Flat per-frame arena storing all [`UiNode`]s, z-sorted paint order, and persistent scroll state.
 #[derive(Default)]
 pub struct UiArena {
+    /// Allocated UI nodes for the current frame.
     pub nodes: Vec<UiNode>,
+    /// Z-sorted node indices populated by [`crate::layout::compute_layout`].
     pub paint_order: Vec<NodeId>,
+    /// Currently hovered [`ActionId`], if any.
     pub hovered_action: Option<ActionId>,
+    /// Persistent vertical scroll offsets keyed by [`ScrollId`].
     pub scroll_offsets: HashMap<ScrollId, f32>,
 }
 
 impl UiArena {
+    /// Clears per-frame nodes and paint order while preserving `scroll_offsets`.
     pub fn clear(&mut self) {
         self.nodes.clear();
         self.paint_order.clear();
     }
 
+    /// Allocates `node` in the arena and returns its [`NodeId`].
     pub fn alloc(&mut self, node: UiNode) -> NodeId {
         let id = self.nodes.len();
         self.nodes.push(node);
         id
     }
 
+    /// Returns `true` if `action_id` is currently hovered by the pointer.
     pub fn is_hovered(&self, action_id: ActionId) -> bool {
         self.hovered_action == Some(action_id)
     }
 
+    /// Returns the stored vertical scroll offset for `scroll_id` (default `0.0`).
     pub fn scroll_offset(&self, scroll_id: ScrollId) -> f32 {
         self.scroll_offsets.get(&scroll_id).copied().unwrap_or(0.0)
     }
 
+    /// Sets the vertical scroll offset for `scroll_id`, clamped to `>= 0.0`.
     pub fn set_scroll_offset(&mut self, scroll_id: ScrollId, offset: f32) {
         self.scroll_offsets.insert(scroll_id, offset.max(0.0));
     }
 
+    /// Applies a vertical scroll `delta_y` to the topmost scrollable container under `(x, y)`.
     pub fn scroll_by(&mut self, x: f32, y: f32, delta_y: f32) -> bool {
         let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
             Box::new((0..self.nodes.len()).rev())
@@ -190,6 +249,7 @@ impl UiArena {
         false
     }
 
+    /// Returns the topmost clickable [`ActionId`] under logical coordinates `(x, y)`.
     pub fn hit_test(&self, x: f32, y: f32) -> Option<ActionId> {
         let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
             Box::new((0..self.nodes.len()).rev())
@@ -211,12 +271,14 @@ impl UiArena {
     }
 }
 
+/// Fluent builder for constructing a Flexbox [`UiNode`] container.
 pub struct DivBuilder {
     style: BoxStyle,
     children: Vec<NodeId>,
     on_click: Option<ActionId>,
 }
 
+/// Starts building a new Flexbox container [`DivBuilder`].
 pub fn div() -> DivBuilder {
     DivBuilder {
         style: BoxStyle::default(),
@@ -226,94 +288,112 @@ pub fn div() -> DivBuilder {
 }
 
 impl DivBuilder {
+    /// Sets the flex direction to horizontal [`FlexDir::Row`].
     pub fn row(mut self) -> Self {
         self.style.direction = FlexDir::Row;
         self
     }
 
+    /// Sets the flex direction to vertical [`FlexDir::Column`].
     pub fn col(mut self) -> Self {
         self.style.direction = FlexDir::Column;
         self
     }
 
+    /// Sets the gap between adjacent children in logical pixels.
     pub fn gap(mut self, gap: f32) -> Self {
         self.style.gap = gap;
         self
     }
 
+    /// Sets uniform horizontal and vertical inner padding in logical pixels.
     pub fn p(mut self, padding: f32) -> Self {
         self.style.padding_x = padding;
         self.style.padding_y = padding;
         self
     }
 
+    /// Sets horizontal inner padding in logical pixels.
     pub fn px(mut self, padding_x: f32) -> Self {
         self.style.padding_x = padding_x;
         self
     }
 
+    /// Sets vertical inner padding in logical pixels.
     pub fn py(mut self, padding_y: f32) -> Self {
         self.style.padding_y = padding_y;
         self
     }
 
+    /// Sets a fixed width in logical pixels.
     pub fn w(mut self, width: f32) -> Self {
         self.style.width = Some(width);
         self
     }
 
+    /// Sets a fixed height in logical pixels.
     pub fn h(mut self, height: f32) -> Self {
         self.style.height = Some(height);
         self
     }
 
+    /// Sets the Flexbox `flex-grow` factor.
     pub fn grow(mut self, factor: f32) -> Self {
         self.style.flex_grow = factor;
         self
     }
 
+    /// Sets the background fill colour.
     pub fn bg(mut self, color: Rgba) -> Self {
         self.style.bg = Some(color);
         self
     }
 
+    /// Sets the background fill colour used when hovered.
     pub fn hover_bg(mut self, color: Rgba) -> Self {
         self.style.hover_bg = Some(color);
         self
     }
 
+    /// Sets the border stroke width and colour.
     pub fn border(mut self, width: f32, color: Rgba) -> Self {
         self.style.border_width = width;
         self.style.border_color = Some(color);
         self
     }
 
+    /// Sets the corner radius in logical pixels.
     pub fn rounded(mut self, radius: f32) -> Self {
         self.style.radius = radius;
         self
     }
 
+    /// Clips descendant rendering and hit-testing to this container's bounds.
     pub fn clip(mut self) -> Self {
         self.style.clip = true;
         self
     }
 
+    /// Enables vertical scrolling with persistent state keyed by `scroll_id`.
     pub fn scroll_y(mut self, scroll_id: ScrollId) -> Self {
         self.style.clip = true;
         self.style.scroll_id = Some(scroll_id);
         self
     }
 
+    /// Sets the relative stacking `z_index` for this container and its descendants.
     pub fn z_index(mut self, z: i32) -> Self {
         self.style.z_index = z;
         self
     }
 
+    /// Positions this container absolutely within its parent.
     pub fn absolute(mut self) -> Self {
         self.style.position_absolute = true;
         self
     }
 
+    /// Sets optional `[top, right, bottom, left]` inset offsets for absolute positioning.
     pub fn inset(
         mut self,
         top: Option<f32>,
@@ -325,25 +405,30 @@ impl DivBuilder {
         self
     }
 
+    /// Sets all four inset offsets to `value`.
     pub fn inset_all(self, value: f32) -> Self {
         self.inset(Some(value), Some(value), Some(value), Some(value))
     }
 
+    /// Attaches an [`ActionId`] dispatched when this container is clicked.
     pub fn on_click(mut self, action_id: ActionId) -> Self {
         self.on_click = Some(action_id);
         self
     }
 
+    /// Appends a single child [`NodeId`].
     pub fn child(mut self, child_id: NodeId) -> Self {
         self.children.push(child_id);
         self
     }
 
+    /// Appends multiple child [`NodeId`]s.
     pub fn children(mut self, child_ids: impl IntoIterator<Item = NodeId>) -> Self {
         self.children.extend(child_ids);
         self
     }
 
+    /// Allocates the configured container node inside `arena` and returns its [`NodeId`].
     pub fn build(self, arena: &mut UiArena) -> NodeId {
         arena.alloc(UiNode {
             kind: NodeKind::Container,
@@ -359,6 +444,7 @@ impl DivBuilder {
     }
 }
 
+/// Allocates a shaped text leaf node inside `arena`.
 pub fn text(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: f32) -> NodeId {
     arena.alloc(UiNode {
         kind: NodeKind::Text {

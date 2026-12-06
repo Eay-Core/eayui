@@ -3,27 +3,39 @@ use crate::text::{GlyphInstance, TextEngine};
 use bytemuck::{Pod, Zeroable};
 use std::ops::Range;
 
+/// A contiguous draw batch sharing a single `clip_rect` scissor.
 #[derive(Clone, Debug)]
 pub struct DrawBatch<T> {
+    /// Optional logical scissor rectangle.
     pub clip_rect: Option<Rect>,
+    /// Instances in this batch.
     pub instances: Vec<T>,
 }
 
+/// Index range into an instance buffer paired with its logical scissor rectangle.
 #[derive(Clone, Debug)]
 pub struct ScissorRange {
+    /// Optional logical scissor rectangle.
     pub clip_rect: Option<Rect>,
+    /// Range of instances covered by this scissor.
     pub range: Range<u32>,
 }
 
+/// Per-frame GPU instance buffers and scissor-batched draw ranges.
 #[derive(Default)]
 pub struct FrameDrawList {
+    /// Instanced SDF rectangles.
     pub rects: Vec<RectInstance>,
+    /// Scissor ranges partitioning `rects`.
     pub rect_batches: Vec<ScissorRange>,
+    /// Instanced rasterized glyph quads.
     pub glyphs: Vec<GlyphInstance>,
+    /// Scissor ranges partitioning `glyphs`.
     pub glyph_batches: Vec<ScissorRange>,
 }
 
 impl FrameDrawList {
+    /// Clears all instances and batches for reuse on the next frame.
     pub fn clear(&mut self) {
         self.rects.clear();
         self.rect_batches.clear();
@@ -63,24 +75,34 @@ impl FrameDrawList {
     }
 }
 
+/// Per-instance GPU payload for the SDF rounded-rectangle shader.
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct RectInstance {
+    /// Logical `[x, y, width, height]` bounds.
     pub rect: [f32; 4],
+    /// Fill RGBA colour.
     pub fill_color: [f32; 4],
+    /// Border RGBA colour.
     pub border_color: [f32; 4],
+    /// Shader parameters: `[radius, border_width, 0.0, 0.0]`.
     pub params: [f32; 4], // [radius, border_width, 0.0, 0.0]
 }
 
+/// Global uniform buffer shared across SDF rect and glyph shaders.
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct GlobalsUniform {
+    /// Physical framebuffer `[width, height]`.
     pub viewport_size: [f32; 2],
+    /// HiDPI scale factor (`>= 0.1`).
     pub scale_factor: f32,
+    /// Padding for 16-byte WGSL alignment.
     pub _pad: f32,
 }
 
 impl GlobalsUniform {
+    /// Constructs a [`GlobalsUniform`] from physical framebuffer dimensions and `scale_factor`.
     pub fn new(physical_width: u32, physical_height: u32, scale_factor: f32) -> Self {
         Self {
             viewport_size: [physical_width as f32, physical_height as f32],
@@ -90,6 +112,7 @@ impl GlobalsUniform {
     }
 }
 
+/// Collects instanced SDF rectangles and shaped glyphs from `arena` into `draw_list`.
 pub fn collect_instances(
     arena: &UiArena,
     root: NodeId,

@@ -13,26 +13,39 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{Window, WindowId};
 
+/// Per-frame UI context passed to application callbacks.
 pub struct UiContext {
+    /// Current keyboard modifier flags.
     pub modifiers: ModifiersState,
 }
 
+/// Application trait implemented by `eayui` desktop programs.
 pub trait EayApp {
+    /// Window title displayed in the OS title bar.
     fn title(&self) -> &str {
         "eayui application"
     }
 
+    /// Active design theme used to style the frame.
     fn theme(&self) -> &EayTheme;
 
+    /// Dispatched when a clickable node with an [`ActionId`] is activated.
     fn on_action(&mut self, action_id: ActionId);
 
+    /// Dispatched when text characters are typed into the focused window.
     fn on_text_input(&mut self, _text: &str) {}
 
+    /// Dispatched on named key presses (arrows, Enter, Escape, shortcuts).
     fn on_key_named(&mut self, _key: NamedKey, _modifiers: ModifiersState) {}
 
+    /// Builds the declarative UI tree for the current frame and returns the root [`NodeId`].
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId;
 }
 
+/// Initializes the window, `wgpu` surface, and event loop for `app`.
+///
+/// # Errors
+/// Returns [`EayError`] if the event loop, window, or GPU device cannot be created.
 pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
     let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Wait);

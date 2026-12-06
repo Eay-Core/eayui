@@ -1,10 +1,10 @@
 use eayui_components::{
-    BadgeTone, Button, ButtonStyle, ButtonVariant, CommandItem, CommandPalette, ControlSize,
-    SplitDrawer, TreemapCanvas, TreemapItem, TreemapTone, VirtualList, alert_banner, badge, card,
-    filter_commands, progress_bar, stat_tile, switch_toggle, tabs, text_input,
+    AlertBanner, Badge, BadgeTone, Button, ButtonStyle, ButtonVariant, Card, CommandItem,
+    CommandPalette, ControlSize, ProgressBar, SplitDrawer, StatTile, Switch, Tabs, TextInput,
+    TreemapCanvas, TreemapItem, TreemapTone, VirtualList, filter_commands,
 };
 use eayui_core::app::{EayApp, run_app};
-use eayui_core::{ActionId, ColorRole, EayError, EayTheme, NodeId, UiArena, div, text};
+use eayui_core::{ActionId, ColorRole, EayError, EayTheme, NodeId, Rgba, UiArena, div, text};
 use winit::keyboard::{ModifiersState, NamedKey};
 
 const ACT_INC_PROGRESS: ActionId = 1;
@@ -20,6 +20,8 @@ const ACT_CLOSE_PALETTE: ActionId = 13;
 const ACT_TAB_0: ActionId = 10;
 const ACT_TAB_1: ActionId = 11;
 const ACT_TAB_2: ActionId = 12;
+const ACT_TAB_3: ActionId = 14;
+const ACT_THEME_BASE: ActionId = 50;
 const ACT_TREEMAP_BASE: ActionId = 200;
 
 /// Width of the scan progress bar; matches the default text input width.
@@ -33,7 +35,7 @@ struct NamedTheme {
     theme: EayTheme,
 }
 
-/// Themes the showcase cycles through (`Dark`, `Light`, `Cobalt`).
+/// Themes the showcase exposes in the Theme Lab (`Dark`, `Light`, `Cobalt`).
 fn showcase_themes() -> Result<[NamedTheme; 3], EayError> {
     let dark = EayTheme::dark();
     let light = EayTheme::light();
@@ -88,27 +90,23 @@ impl ShowcaseApp {
             palette_open: false,
             palette_query: String::new(),
             palette_selected: 0,
-            treemap_selected: Some(0),
+            treemap_selected: None,
             query_text: String::new(),
             event_count: 0,
         })
     }
 
-    fn command_items(&self) -> [CommandItem<'static>; 6] {
-        [
-            CommandItem::new("Cycle Theme", ACT_CYCLE_THEME)
-                .detail("Switch between Dark, Light, and Cobalt presets")
-                .shortcut("F2"),
-            CommandItem::new("Open Arena Inspector", ACT_OPEN_DRAWER)
-                .detail("Inspect live UiArena state in SplitDrawer"),
-            CommandItem::new("Advance Scan Progress", ACT_INC_PROGRESS)
-                .detail("Increment scan progress by +15%"),
-            CommandItem::new("Reset Scan Progress", ACT_RESET_PROGRESS)
-                .detail("Reset scan progress back to 25%"),
-            CommandItem::new("Toggle Safe Mode", ACT_TOGGLE_SAFE_MODE)
-                .detail("Move files to Trash instead of hard deleting"),
-            CommandItem::new("Switch to Telemetry Tab", ACT_TAB_1)
-                .detail("View 1M-row VirtualList and TreemapCanvas"),
+    fn command_items(&self) -> Vec<CommandItem<'static>> {
+        vec![
+            CommandItem::new("Cycle Theme Preset", ACT_CYCLE_THEME).shortcut("F2"),
+            CommandItem::new("Open Theme Lab", ACT_TAB_3).shortcut("Tab 4"),
+            CommandItem::new("Open Arena Inspector Drawer", ACT_OPEN_DRAWER).shortcut("Drawer"),
+            CommandItem::new("Advance Scan Progress (+15%)", ACT_INC_PROGRESS).shortcut("+15%"),
+            CommandItem::new("Reset Scan Progress", ACT_RESET_PROGRESS).shortcut("25%"),
+            CommandItem::new("Toggle SafetyGuard Protection", ACT_TOGGLE_SAFE_MODE)
+                .shortcut("Switch"),
+            CommandItem::new("Toggle BLAKE3 Hash Caching", ACT_TOGGLE_AUTO_HASH).shortcut("Switch"),
+            CommandItem::new("Focus Search Input", ACT_FOCUS_INPUT).shortcut("Input"),
         ]
     }
 
@@ -119,6 +117,175 @@ impl ShowcaseApp {
 
     fn cycle_theme(&mut self) {
         self.theme_index = (self.theme_index + 1) % self.themes.len();
+    }
+
+    fn build_theme_lab(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let preset_buttons: Vec<NodeId> = self
+            .themes
+            .iter()
+            .enumerate()
+            .map(|(idx, preset)| {
+                let variant = if idx == self.theme_index {
+                    ButtonVariant::Primary
+                } else {
+                    ButtonVariant::Secondary
+                };
+                Button::new(preset.name)
+                    .variant(variant)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_THEME_BASE + idx as ActionId)
+                    .build(arena, theme)
+            })
+            .collect();
+
+        let preset_row = div()
+            .row()
+            .gap(theme.space.sm)
+            .children(preset_buttons)
+            .build(arena);
+
+        let c = &theme.colors;
+        let swatches: [(&str, Rgba); 7] = [
+            ("canvas", c.canvas),
+            ("surface", c.surface),
+            ("elevated", c.elevated),
+            ("border", c.border),
+            ("accent", c.accent),
+            ("on_accent", c.on_accent),
+            ("text", c.text),
+        ];
+
+        let swatch_nodes: Vec<NodeId> = swatches
+            .into_iter()
+            .map(|(name, color)| {
+                let chip = div()
+                    .w(28.0)
+                    .h(20.0)
+                    .bg(color)
+                    .border(1.0, c.border_strong)
+                    .rounded(theme.radius.sm)
+                    .build(arena);
+                let lbl = text(arena, name, c.text_muted, theme.type_scale.caption);
+                div()
+                    .col()
+                    .gap(theme.space.xs)
+                    .children([chip, lbl])
+                    .build(arena)
+            })
+            .collect();
+
+        let swatch_strip = div()
+            .row()
+            .gap(theme.space.md)
+            .children(swatch_nodes)
+            .build(arena);
+
+        let tokens_card = Card::new("Theme Presets & Color Tokens")
+            .subtitle("Switch presets live or inspect semantic monochrome roles")
+            .child(preset_row)
+            .child(swatch_strip)
+            .build(arena, theme);
+
+        let btn_matrix = div()
+            .row()
+            .gap(theme.space.sm)
+            .children([
+                Button::new("Primary")
+                    .variant(ButtonVariant::Primary)
+                    .build(arena, theme),
+                Button::new("Secondary")
+                    .variant(ButtonVariant::Secondary)
+                    .build(arena, theme),
+                Button::new("Ghost")
+                    .variant(ButtonVariant::Ghost)
+                    .build(arena, theme),
+                Button::new("Danger")
+                    .variant(ButtonVariant::Danger)
+                    .build(arena, theme),
+                Button::new("Focused")
+                    .variant(ButtonVariant::Secondary)
+                    .focused(true)
+                    .build(arena, theme),
+                Button::new("Disabled")
+                    .variant(ButtonVariant::Primary)
+                    .disabled(true)
+                    .build(arena, theme),
+            ])
+            .build(arena);
+
+        let switch_matrix = div()
+            .row()
+            .gap(theme.space.lg)
+            .children([
+                Switch::new("Enabled", true)
+                    .size(ControlSize::Sm)
+                    .build(arena, theme),
+                Switch::new("Focused", false)
+                    .focused(true)
+                    .build(arena, theme),
+                Switch::new("Disabled", true)
+                    .disabled(true)
+                    .build(arena, theme),
+            ])
+            .build(arena);
+
+        let input_matrix = div()
+            .row()
+            .gap(theme.space.md)
+            .children([
+                TextInput::new("Valid value")
+                    .label("Default")
+                    .width(180.0)
+                    .build(arena, theme),
+                TextInput::new("Focus ring")
+                    .label("Focused")
+                    .focused(true)
+                    .width(180.0)
+                    .build(arena, theme),
+                TextInput::new("Bad path")
+                    .label("Invalid")
+                    .invalid(true)
+                    .hint("Must be absolute")
+                    .width(180.0)
+                    .build(arena, theme),
+            ])
+            .build(arena);
+
+        let badge_matrix = div()
+            .row()
+            .gap(theme.space.sm)
+            .children([
+                Badge::new("Neutral")
+                    .tone(BadgeTone::Neutral)
+                    .build(arena, theme),
+                Badge::new("Accent")
+                    .tone(BadgeTone::Accent)
+                    .build(arena, theme),
+                Badge::new("Success")
+                    .tone(BadgeTone::Success)
+                    .build(arena, theme),
+                Badge::new("Warning")
+                    .tone(BadgeTone::Warning)
+                    .build(arena, theme),
+                Badge::new("Danger")
+                    .tone(BadgeTone::Danger)
+                    .build(arena, theme),
+            ])
+            .build(arena);
+
+        let matrix_card = Card::new("Component State Matrix")
+            .subtitle("Buttons, switches, inputs, and badges across interactive states")
+            .child(btn_matrix)
+            .child(switch_matrix)
+            .child(input_matrix)
+            .child(badge_matrix)
+            .build(arena, theme);
+
+        div()
+            .col()
+            .gap(theme.space.lg)
+            .children([tokens_card, matrix_card])
+            .build(arena)
     }
 }
 
@@ -160,6 +327,10 @@ impl EayApp for ShowcaseApp {
             ACT_TAB_0 => self.active_tab = 0,
             ACT_TAB_1 => self.active_tab = 1,
             ACT_TAB_2 => self.active_tab = 2,
+            ACT_TAB_3 => self.active_tab = 3,
+            id if (ACT_THEME_BASE..ACT_THEME_BASE + 3).contains(&id) => {
+                self.theme_index = (id - ACT_THEME_BASE) as usize;
+            }
             id if (ACT_TREEMAP_BASE..ACT_TREEMAP_BASE + 16).contains(&id) => {
                 self.treemap_selected = Some((id - ACT_TREEMAP_BASE) as usize);
             }
@@ -234,12 +405,9 @@ impl EayApp for ShowcaseApp {
             theme.colors.text,
             theme.type_scale.heading,
         );
-        let ver_badge = badge(
-            arena,
-            theme,
-            "WGPU SDF • TAFFY • ZERO WEBVIEW",
-            BadgeTone::Accent,
-        );
+        let ver_badge = Badge::new("WGPU SDF • TAFFY • ZERO WEBVIEW")
+            .tone(BadgeTone::Accent)
+            .build(arena, theme);
         let theme_label = format!("Theme: {} (F2)", self.current_theme().name);
         let theme_switch = Button::new(theme_label)
             .variant(ButtonVariant::Secondary)
@@ -262,211 +430,185 @@ impl EayApp for ShowcaseApp {
             .children([title, ver_badge, theme_switch, drawer_btn, palette_btn])
             .build(arena);
 
-        let nav_tabs = tabs(
-            arena,
-            theme,
-            &[
+        let nav_tabs = Tabs::new(
+            [
                 ("Controls & Inputs", ACT_TAB_0),
                 ("Telemetry & Status", ACT_TAB_1),
                 ("Safety & Alerts", ACT_TAB_2),
+                ("Theme Lab", ACT_TAB_3),
             ],
             self.active_tab,
-        );
+        )
+        .build(arena, theme);
 
         let stats_row = div()
             .row()
             .gap(theme.space.lg)
             .children([
-                stat_tile(
-                    arena,
-                    theme,
-                    "RENDER PIPELINE",
-                    "1 Draw Call",
-                    Some(("SDF INSTANCED", BadgeTone::Success)),
-                ),
-                stat_tile(
-                    arena,
-                    theme,
-                    "ARENA NODES",
-                    &format!("{} active", arena.nodes.len()),
-                    Some(("ZERO ALLOC", BadgeTone::Accent)),
-                ),
-                stat_tile(
-                    arena,
-                    theme,
-                    "DISPATCHED EVENTS",
-                    &format!("{} clicks", self.event_count),
-                    Some(("DETERMINISTIC", BadgeTone::Neutral)),
-                ),
-            ])
-            .build(arena);
-
-        let bar = progress_bar(arena, theme, PROGRESS_W, self.scan_progress);
-        let btn_row = div()
-            .row()
-            .gap(theme.space.sm)
-            .children([
-                Button::new("Advance (+15%)")
-                    .variant(ButtonVariant::Primary)
-                    .size(ControlSize::Md)
-                    .on_click(ACT_INC_PROGRESS)
+                StatTile::new("RENDER PIPELINE", "1 Draw Call")
+                    .tag("SDF INSTANCED", BadgeTone::Success)
                     .build(arena, theme),
-                Button::new("Reset")
-                    .variant(ButtonVariant::Secondary)
-                    .size(ControlSize::Md)
-                    .on_click(ACT_RESET_PROGRESS)
+                StatTile::new("ARENA NODES", format!("{} active", arena.nodes.len()))
+                    .tag("ZERO ALLOC", BadgeTone::Accent)
                     .build(arena, theme),
-                Button::new("Ghost")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ControlSize::Sm)
-                    .on_click(98)
-                    .build(arena, theme),
-                Button::new("Protected Path")
-                    .variant(ButtonVariant::Danger)
-                    .size(ControlSize::Md)
-                    .on_click(99)
+                StatTile::new("DISPATCHED EVENTS", format!("{} clicks", self.event_count))
+                    .tag("DETERMINISTIC", BadgeTone::Neutral)
                     .build(arena, theme),
             ])
             .build(arena);
 
-        let btn_states_row = div()
-            .row()
-            .gap(theme.space.sm)
-            .children([
-                Button::new("Large")
-                    .variant(ButtonVariant::Secondary)
-                    .size(ControlSize::Lg)
-                    .build(arena, theme),
-                Button::new("Focused")
-                    .variant(ButtonVariant::Secondary)
-                    .focused(true)
-                    .build(arena, theme),
-                Button::new("Disabled")
-                    .variant(ButtonVariant::Primary)
-                    .disabled(true)
-                    .on_click(ACT_INC_PROGRESS)
-                    .build(arena, theme),
-                Button::new("Pill Override")
-                    .variant(ButtonVariant::Secondary)
-                    .style(ButtonStyle {
-                        radius: Some(theme.radius.full),
-                        ..Default::default()
-                    })
-                    .build(arena, theme),
-            ])
-            .build(arena);
+        let main_body = if self.active_tab == 3 {
+            self.build_theme_lab(arena, theme)
+        } else {
+            let bar = ProgressBar::new(PROGRESS_W, self.scan_progress).build(arena, theme);
+            let btn_row = div()
+                .row()
+                .gap(theme.space.sm)
+                .children([
+                    Button::new("Advance (+15%)")
+                        .variant(ButtonVariant::Primary)
+                        .size(ControlSize::Md)
+                        .on_click(ACT_INC_PROGRESS)
+                        .build(arena, theme),
+                    Button::new("Reset")
+                        .variant(ButtonVariant::Secondary)
+                        .size(ControlSize::Md)
+                        .on_click(ACT_RESET_PROGRESS)
+                        .build(arena, theme),
+                    Button::new("Ghost")
+                        .variant(ButtonVariant::Ghost)
+                        .size(ControlSize::Sm)
+                        .on_click(98)
+                        .build(arena, theme),
+                    Button::new("Protected Path")
+                        .variant(ButtonVariant::Danger)
+                        .size(ControlSize::Md)
+                        .on_click(99)
+                        .build(arena, theme),
+                ])
+                .build(arena);
 
-        let toggles = div()
-            .col()
-            .gap(theme.space.sm)
-            .children([
-                switch_toggle(
-                    arena,
-                    theme,
-                    "SafetyGuard OS Path Protection",
-                    self.safe_mode,
-                    ACT_TOGGLE_SAFE_MODE,
-                ),
-                switch_toggle(
-                    arena,
-                    theme,
-                    "BLAKE3 Partial Hash Caching",
-                    self.auto_hash,
-                    ACT_TOGGLE_AUTO_HASH,
-                ),
-            ])
-            .build(arena);
+            let btn_states_row = div()
+                .row()
+                .gap(theme.space.sm)
+                .children([
+                    Button::new("Large")
+                        .variant(ButtonVariant::Secondary)
+                        .size(ControlSize::Lg)
+                        .build(arena, theme),
+                    Button::new("Focused")
+                        .variant(ButtonVariant::Secondary)
+                        .focused(true)
+                        .build(arena, theme),
+                    Button::new("Disabled")
+                        .variant(ButtonVariant::Primary)
+                        .disabled(true)
+                        .on_click(ACT_INC_PROGRESS)
+                        .build(arena, theme),
+                    Button::new("Pill Override")
+                        .variant(ButtonVariant::Secondary)
+                        .style(ButtonStyle {
+                            radius: Some(theme.radius.full),
+                            ..Default::default()
+                        })
+                        .build(arena, theme),
+                ])
+                .build(arena);
 
-        let search_box = text_input(
-            arena,
-            theme,
-            &self.query_text,
-            "Click here & type to test keyboard input...",
-            self.input_focused,
-            ACT_FOCUS_INPUT,
-        );
+            let toggles = div()
+                .col()
+                .gap(theme.space.sm)
+                .children([
+                    Switch::new("SafetyGuard OS Path Protection", self.safe_mode)
+                        .on_click(ACT_TOGGLE_SAFE_MODE)
+                        .build(arena, theme),
+                    Switch::new("BLAKE3 Partial Hash Caching", self.auto_hash)
+                        .on_click(ACT_TOGGLE_AUTO_HASH)
+                        .build(arena, theme),
+                ])
+                .build(arena);
 
-        let left_card = card(
-            arena,
-            theme,
-            "Interactive Primitives",
-            Some("Hover, click, and focus states rendered via custom WGSL SDF shaders"),
-            vec![bar, btn_row, btn_states_row, search_box],
-        );
+            let search_box = TextInput::new(&self.query_text)
+                .placeholder("Click here & type to test keyboard input...")
+                .focused(self.input_focused)
+                .on_click(ACT_FOCUS_INPUT)
+                .build(arena, theme);
 
-        let dry_run_banner = alert_banner(
-            arena,
-            theme,
-            "Dry-Run Mode Enabled",
-            "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.",
-            BadgeTone::Accent,
-        );
+            let left_card = Card::new("Interactive Primitives")
+                .subtitle("Hover, click, and focus states rendered via custom WGSL SDF shaders")
+                .children([bar, btn_row, btn_states_row, search_box])
+                .build(arena, theme);
 
-        let vlist = VirtualList::new(1_000_000, 28.0, SCROLL_BOX_H, 1, |a, t, idx| {
-            let row_label = text(
-                a,
-                format!("Virtual Row #{idx:07} — 1M+ windowed"),
-                t.colors.text_secondary,
-                t.type_scale.small,
-            );
-            div()
-                .px(10.0)
-                .py(5.0)
-                .h(28.0)
-                .rounded(6.0)
-                .bg(t.colors.elevated)
-                .child(row_label)
-                .build(a)
-        })
-        .build(arena, theme);
-
-        let treemap_items = [
-            TreemapItem::new("target/debug (1.8 GB)", 1800.0)
-                .tone(TreemapTone::Warning)
-                .on_click(ACT_TREEMAP_BASE),
-            TreemapItem::new("node_modules (920 MB)", 920.0)
-                .tone(TreemapTone::Danger)
-                .on_click(ACT_TREEMAP_BASE + 1),
-            TreemapItem::new("crates/eayui (410 MB)", 410.0)
-                .tone(TreemapTone::Accent)
-                .on_click(ACT_TREEMAP_BASE + 2),
-            TreemapItem::new(".git/objects (260 MB)", 260.0)
-                .tone(TreemapTone::Success)
-                .on_click(ACT_TREEMAP_BASE + 3),
-            TreemapItem::new("docs (85 MB)", 85.0)
-                .tone(TreemapTone::Neutral)
-                .on_click(ACT_TREEMAP_BASE + 4),
-        ];
-        let selected_label = self
-            .treemap_selected
-            .and_then(|idx| treemap_items.get(idx))
-            .map(|item| format!("Selected cell: {}", item.label))
-            .unwrap_or_else(|| "Click any treemap cell to inspect".to_string());
-        let treemap_caption = text(
-            arena,
-            selected_label,
-            theme.colors.text_muted,
-            theme.type_scale.caption,
-        );
-        let treemap = TreemapCanvas::new(&treemap_items, 420.0, 128.0)
-            .selected(self.treemap_selected)
+            let dry_run_banner = AlertBanner::new(
+                "Dry-Run Mode Enabled",
+                "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.",
+            )
+            .tone(BadgeTone::Accent)
             .build(arena, theme);
 
-        let right_card = card(
-            arena,
-            theme,
-            "VirtualList (1M) & Treemap",
-            Some("Windowed 1M+ row list + GPU-instanced treemap visualizer"),
-            vec![toggles, dry_run_banner, vlist, treemap, treemap_caption],
-        );
+            let vlist = VirtualList::new(1_000_000, 28.0, SCROLL_BOX_H, 1, |a, t, idx| {
+                let row_label = text(
+                    a,
+                    format!("Virtual Row #{idx:07} — 1M+ windowed"),
+                    t.colors.text_secondary,
+                    t.type_scale.small,
+                );
+                div()
+                    .px(10.0)
+                    .py(5.0)
+                    .h(28.0)
+                    .rounded(6.0)
+                    .bg(t.colors.elevated)
+                    .child(row_label)
+                    .build(a)
+            })
+            .build(arena, theme);
 
-        let body_grid = div()
-            .row()
-            .gap(theme.space.lg)
-            .children([left_card, right_card])
-            .build(arena);
+            let treemap_items = [
+                TreemapItem::new("target/debug (1.8 GB)", 1800.0)
+                    .tone(TreemapTone::Warning)
+                    .on_click(ACT_TREEMAP_BASE),
+                TreemapItem::new("node_modules (920 MB)", 920.0)
+                    .tone(TreemapTone::Danger)
+                    .on_click(ACT_TREEMAP_BASE + 1),
+                TreemapItem::new("crates/eayui (410 MB)", 410.0)
+                    .tone(TreemapTone::Accent)
+                    .on_click(ACT_TREEMAP_BASE + 2),
+                TreemapItem::new(".git/objects (260 MB)", 260.0)
+                    .tone(TreemapTone::Success)
+                    .on_click(ACT_TREEMAP_BASE + 3),
+                TreemapItem::new("docs (85 MB)", 85.0)
+                    .tone(TreemapTone::Neutral)
+                    .on_click(ACT_TREEMAP_BASE + 4),
+            ];
+            let selected_label = self
+                .treemap_selected
+                .and_then(|idx| treemap_items.get(idx))
+                .map(|item| format!("Selected cell: {}", item.label))
+                .unwrap_or_else(|| "Click any treemap cell to inspect".to_string());
+            let treemap_caption = text(
+                arena,
+                selected_label,
+                theme.colors.text_muted,
+                theme.type_scale.caption,
+            );
+            let treemap = TreemapCanvas::new(&treemap_items, 420.0, 128.0)
+                .selected(self.treemap_selected)
+                .build(arena, theme);
 
-        let mut root_children = vec![header, nav_tabs, stats_row, body_grid];
+            let right_card = Card::new("VirtualList (1M) & Treemap")
+                .subtitle("Windowed 1M+ row list + GPU-instanced treemap visualizer")
+                .children([toggles, dry_run_banner, vlist, treemap, treemap_caption])
+                .build(arena, theme);
+
+            div()
+                .row()
+                .gap(theme.space.lg)
+                .children([left_card, right_card])
+                .build(arena)
+        };
+
+        let mut root_children = vec![header, nav_tabs, stats_row, main_body];
         if self.drawer_open {
             let drawer_items: Vec<NodeId> = [
                 ("Active Theme", self.current_theme().name.to_string()),
@@ -497,13 +639,12 @@ impl EayApp for ShowcaseApp {
             })
             .collect();
 
-            let drawer_note = alert_banner(
-                arena,
-                theme,
+            let drawer_note = AlertBanner::new(
                 "Overlay Layering Active",
                 "Click outside this panel or press Esc to close the SplitDrawer.",
-                BadgeTone::Accent,
-            );
+            )
+            .tone(BadgeTone::Accent)
+            .build(arena, theme);
 
             let drawer = SplitDrawer::new("Arena Inspector", ACT_CLOSE_DRAWER)
                 .subtitle("Slide-over overlay with backdrop scrim & z-layer hit-testing")
@@ -521,14 +662,13 @@ impl EayApp for ShowcaseApp {
                 self.palette_selected,
                 ACT_CLOSE_PALETTE,
             )
-            .scroll_y(3)
             .build(arena, theme);
             root_children.push(palette);
         }
 
         div()
             .col()
-            .gap(18.0)
+            .gap(theme.space.lg)
             .p(theme.space.xl)
             .bg(theme.colors.canvas)
             .children(root_children)
@@ -536,7 +676,7 @@ impl EayApp for ShowcaseApp {
     }
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    run_app(ShowcaseApp::new()?)?;
-    Ok(())
+fn main() -> Result<(), EayError> {
+    let app = ShowcaseApp::new()?;
+    run_app(app)
 }
