@@ -1,4 +1,4 @@
-use crate::element::FontWeight;
+use crate::element::{FontFamily, FontWeight};
 use bytemuck::{Pod, Zeroable};
 use cosmic_text::{
     Attrs, Buffer, CacheKey, Family, FontSystem, Metrics, Shaping, SwashCache, SwashContent,
@@ -15,10 +15,12 @@ fn to_cosmic_weight(weight: FontWeight) -> Weight {
     }
 }
 
-fn text_attrs(weight: FontWeight) -> Attrs<'static> {
-    Attrs::new()
-        .family(Family::Name("Inter"))
-        .weight(to_cosmic_weight(weight))
+fn text_attrs(weight: FontWeight, family: FontFamily) -> Attrs<'static> {
+    let fam = match family {
+        FontFamily::Sans => Family::Name("Inter"),
+        FontFamily::Mono => Family::Name("JetBrains Mono"),
+    };
+    Attrs::new().family(fam).weight(to_cosmic_weight(weight))
 }
 
 /// Initial width and height of the GPU glyph atlas texture in pixels.
@@ -202,9 +204,11 @@ impl TextEngine {
         db.load_font_data(include_bytes!("../assets/Inter-Medium.ttf").to_vec());
         db.load_font_data(include_bytes!("../assets/Inter-SemiBold.ttf").to_vec());
         db.load_font_data(include_bytes!("../assets/Inter-Bold.ttf").to_vec());
+        db.load_font_data(include_bytes!("../assets/JetBrainsMono-Regular.ttf").to_vec());
         #[cfg(not(target_arch = "wasm32"))]
         db.load_system_fonts();
         db.set_sans_serif_family("Inter");
+        db.set_monospace_family("JetBrains Mono");
         let font_system = FontSystem::new_with_locale_and_db("en-US".to_string(), db);
         Self {
             font_system,
@@ -239,6 +243,18 @@ impl TextEngine {
         weight: FontWeight,
         max_width: Option<f32>,
     ) -> (f32, f32) {
+        self.measure_text_styled(content, font_size, weight, FontFamily::Sans, max_width)
+    }
+
+    /// Measures logical width and height for `content` with explicit `weight` and `family`.
+    pub fn measure_text_styled(
+        &mut self,
+        content: &str,
+        font_size: f32,
+        weight: FontWeight,
+        family: FontFamily,
+        max_width: Option<f32>,
+    ) -> (f32, f32) {
         let size = font_size.max(1.0);
         let line_height = (size * 1.35).ceil();
         if content.is_empty() {
@@ -259,7 +275,7 @@ impl TextEngine {
         buffer.set_text(
             &mut self.font_system,
             content,
-            text_attrs(weight),
+            text_attrs(weight, family),
             Shaping::Advanced,
         );
         buffer.shape_until_scroll(&mut self.font_system, false);
@@ -332,6 +348,35 @@ impl TextEngine {
         color: [f32; 4],
         out: &mut Vec<GlyphInstance>,
     ) {
+        self.shape_text_styled_into(
+            content,
+            x,
+            y,
+            max_width,
+            font_size,
+            weight,
+            FontFamily::Sans,
+            scale_factor,
+            color,
+            out,
+        );
+    }
+
+    /// Shapes `content` with explicit `weight` and `family` into `out`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn shape_text_styled_into(
+        &mut self,
+        content: &str,
+        x: f32,
+        y: f32,
+        max_width: Option<f32>,
+        font_size: f32,
+        weight: FontWeight,
+        family: FontFamily,
+        scale_factor: f32,
+        color: [f32; 4],
+        out: &mut Vec<GlyphInstance>,
+    ) {
         if content.is_empty() {
             return;
         }
@@ -358,7 +403,7 @@ impl TextEngine {
         buffer.set_text(
             &mut self.font_system,
             content,
-            text_attrs(weight),
+            text_attrs(weight, family),
             Shaping::Advanced,
         );
         buffer.shape_until_scroll(&mut self.font_system, false);

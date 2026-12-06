@@ -153,6 +153,7 @@ pub fn compute_layout(
                 content,
                 font_size,
                 weight,
+                family,
                 ..
             } = &nodes_ref[*node_idx].kind
             else {
@@ -164,8 +165,13 @@ pub fn compute_layout(
                 AvailableSpace::MinContent => Some(1.0),
                 AvailableSpace::MaxContent => None,
             });
-            let (tw, th) =
-                text_engine.measure_text_weighted(content, *font_size, *weight, width_constraint);
+            let (tw, th) = text_engine.measure_text_styled(
+                content,
+                *font_size,
+                *weight,
+                *family,
+                width_constraint,
+            );
             Size {
                 width: known_dimensions.width.unwrap_or(tw),
                 height: known_dimensions.height.unwrap_or(th),
@@ -252,10 +258,11 @@ fn apply_bounds(
         max_scroll_y = max_scroll_y.max(children_overflow);
 
         let raw_offset = arena.scroll_offset(scroll_id);
-        scroll_offset_y = raw_offset.clamp(0.0, max_scroll_y);
-        if (scroll_offset_y - raw_offset).abs() > f32::EPSILON {
-            arena.set_scroll_offset(scroll_id, scroll_offset_y);
+        let clamped_target = raw_offset.clamp(0.0, max_scroll_y);
+        if (clamped_target - raw_offset).abs() > f32::EPSILON {
+            arena.set_scroll_offset(scroll_id, clamped_target);
         }
+        scroll_offset_y = arena.visual_scroll_offset(scroll_id).clamp(0.0, max_scroll_y);
     }
 
     arena.nodes[node_id].scroll_offset_y = scroll_offset_y;

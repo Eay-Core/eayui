@@ -121,6 +121,16 @@ impl Default for BoxStyle {
     }
 }
 
+/// Font family tier for shaped text nodes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FontFamily {
+    /// Proportional UI sans-serif (`Inter`).
+    #[default]
+    Sans,
+    /// Fixed-width code monospace (`JetBrains Mono`).
+    Mono,
+}
+
 /// Font weight tier for shaped text nodes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FontWeight {
@@ -150,6 +160,8 @@ pub enum NodeKind {
         font_size: f32,
         /// Font weight tier (`Regular`, `Medium`, `SemiBold`, `Bold`).
         weight: FontWeight,
+        /// Font family (`Sans` or `Mono`).
+        family: FontFamily,
     },
 }
 
@@ -244,16 +256,24 @@ pub struct UiArena {
     pub paint_order: Vec<NodeId>,
     /// Currently hovered [`ActionId`], if any.
     pub hovered_action: Option<ActionId>,
+    /// Currently pointer-pressed [`ActionId`], if any (tactile active state).
+    pub active_action: Option<ActionId>,
     /// Smooth hover animation progress (`0.0..=1.0`) per [`ActionId`].
     pub hover_progress: HashMap<ActionId, f32>,
     /// Smoothly interpolated scalar values keyed by an application/component ID.
     pub animated_values: HashMap<u64, (f32, f32)>,
+    /// Elapsed animation clock in seconds (used for shimmer / pulse effects).
+    pub elapsed_secs: f32,
+    /// Set by components that request continuous ambient animation (e.g. `Skeleton` shimmer).
+    pub wants_continuous_frame: bool,
     /// Current logical viewport width in pixels (populated each frame before `view`).
     pub viewport_width: f32,
     /// Current logical viewport height in pixels (populated each frame before `view`).
     pub viewport_height: f32,
-    /// Persistent vertical scroll offsets keyed by [`ScrollId`].
+    /// Persistent target vertical scroll offsets keyed by [`ScrollId`].
     pub scroll_offsets: HashMap<ScrollId, f32>,
+    /// Smoothly damped visual scroll offsets keyed by [`ScrollId`].
+    pub visual_scroll_offsets: HashMap<ScrollId, f32>,
 }
 
 impl Default for UiArena {
@@ -262,11 +282,15 @@ impl Default for UiArena {
             nodes: Vec::new(),
             paint_order: Vec::new(),
             hovered_action: None,
+            active_action: None,
             hover_progress: HashMap::new(),
             animated_values: HashMap::new(),
+            elapsed_secs: 0.0,
+            wants_continuous_frame: false,
             viewport_width: 1280.0,
             viewport_height: 800.0,
             scroll_offsets: HashMap::new(),
+            visual_scroll_offsets: HashMap::new(),
         }
     }
 }
@@ -276,6 +300,7 @@ impl UiArena {
     pub fn clear(&mut self) {
         self.nodes.clear();
         self.paint_order.clear();
+        self.wants_continuous_frame = false;
     }
 
     /// Allocates `node` in the arena and returns its [`NodeId`].
@@ -311,12 +336,13 @@ impl UiArena {
         entry.0
     }
 
-    /// Advances smooth hover and scalar transitions by `delta` (`0.0..=1.0`).
+    /// Advances smooth hover, scalar, and inertial scroll transitions by `delta` (`0.0..=1.0`).
     ///
     /// Returns `true` while any transition is still animating so the
     /// window loop can schedule another frame.
     pub fn step_animations(&mut self, delta: f32) -> bool {
         let step = delta.clamp(0.02, 1.0);
+        self.elapsed_secs += 0.016;
         if let Some(hovered) = self.hovered_action {
             self.hover_progress.entry(hovered).or_insert(0.0);
         }
@@ -341,11 +367,29 @@ impl UiArena {
             if diff.abs() <= 0.004 {
                 *current = *target;
             } else {
-                *current += diff * (step * 1.4).min(0.45);
+                *current += diff * (step * 1.6).min(0.45);
+                animating = true;
+            }
+        }
+        for (&scroll_id, &target) in &self.scroll_offsets {
+            let current = self.visual_scroll_offsets.entry(scroll_id).or_insert(target);
+            let diff = target - *current;
+            if diff.abs() <= 0.35 {
+                *current = target;
+            } else {
+                *current += diff * 0.28;
                 animating = true;
             }
         }
         animating
+    }
+
+    /// Returns the smoothly damped visual vertical scroll offset for `scroll_id`.
+    pub fn visual_scroll_offset(&self, scroll_id: ScrollId) -> f32 {
+        self.visual_scroll_offsets
+            .get(&scroll_id)
+            .copied()
+            .unwrap_or_else(|| self.scroll_offset(scroll_id))
     }
 
     /// Returns the stored vertical scroll offset for `scroll_id` (default `0.0`).
@@ -660,12 +704,30 @@ pub fn text_weighted(
     size: f32,
     weight: FontWeight,
 ) -> NodeId {
+    text_with_family(arena, content, color, size, weight, FontFamily::Sans)
+}
+
+/// Allocates a monospace (`JetBrains Mono`) shaped text leaf node inside `arena`.
+pub fn text_mono(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: f32) -> NodeId {
+    text_with_family(arena, content, color, size, FontWeight::Regular, FontFamily::Mono)
+}
+
+/// Allocates a shaped text leaf node with explicit [`FontWeight`] and [`FontFamily`].
+pub fn text_with_family(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+    weight: FontWeight,
+    family: FontFamily,
+) -> NodeId {
     arena.alloc(UiNode {
         kind: NodeKind::Text {
             content: content.into(),
             color,
             font_size: size,
             weight,
+            family,
         },
         style: BoxStyle::default(),
         children: Vec::new(),

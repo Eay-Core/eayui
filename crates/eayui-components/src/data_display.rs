@@ -347,13 +347,23 @@ impl Skeleton {
         self
     }
 
-    /// Emits the skeleton node into `arena`.
+    /// Emits the skeleton node into `arena` with subtle live shimmer modulation.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_skeleton_style(theme, self.shape, self.style);
+        arena.wants_continuous_frame = true;
+        // Smooth sine shimmer between `bg` and `theme.colors.hover` (inspired by eay-workspace Shimmer).
+        let pulse = ((arena.elapsed_secs * 2.6).sin() * 0.5 + 0.5) * 0.55;
+        let hi = theme.colors.hover;
+        let shimmer_bg = Rgba {
+            r: s.bg.r + (hi.r - s.bg.r) * pulse,
+            g: s.bg.g + (hi.g - s.bg.g) * pulse,
+            b: s.bg.b + (hi.b - s.bg.b) * pulse,
+            a: s.bg.a,
+        };
         let mut node = div()
             .w(self.width)
             .h(self.height)
-            .bg(s.bg)
+            .bg(shimmer_bg)
             .rounded(s.radius);
         if let Some(border) = s.border {
             node = node.border(BORDER_W, border);

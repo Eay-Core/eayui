@@ -176,7 +176,16 @@ fn emit_single_node(
     if effective_bg.is_some()
         || (node.style.border_color.is_some() && node.style.border_width > 0.0)
     {
-        let fill = effective_bg.map(|c| c.to_array()).unwrap_or([0.0; 4]);
+    let is_active = node
+        .on_click
+        .is_some_and(|act| arena.active_action == Some(act));
+    let mut fill = effective_bg.map(|c| c.to_array()).unwrap_or([0.0; 4]);
+    if is_active && fill[3] > 0.0 {
+        // Subtle tactile press dim.
+        fill[0] *= 0.92;
+        fill[1] *= 0.92;
+        fill[2] *= 0.92;
+    }
         let border = node
             .style
             .border_color
@@ -217,18 +226,20 @@ fn emit_single_node(
         color,
         font_size,
         weight,
+        family,
     } = &node.kind
     {
         let start = draw_list.glyphs.len() as u32;
         let max_width =
             (node.computed_bounds.width > 0.0).then_some(node.computed_bounds.width + 1.0);
-        text_engine.shape_text_weighted_into(
+        text_engine.shape_text_styled_into(
             content,
             node.computed_bounds.x,
             node.computed_bounds.y,
             max_width,
             *font_size,
             *weight,
+            *family,
             scale_factor,
             color.to_array(),
             &mut draw_list.glyphs,

@@ -723,15 +723,28 @@ impl<A: EayApp> EayWindowRunner<A> {
                 }
             }
             WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Left,
+                ..
+            } => {
+                self.arena.active_action = self.hit_test(self.cursor_pos.0, self.cursor_pos.1);
+                if self.arena.active_action.is_some()
+                    && let Some(win) = &self.window
+                {
+                    win.request_redraw();
+                }
+            }
+            WindowEvent::MouseInput {
                 state: ElementState::Released,
                 button: MouseButton::Left,
                 ..
             } => {
+                self.arena.active_action = None;
                 if let Some(action) = self.hit_test(self.cursor_pos.0, self.cursor_pos.1) {
                     self.app.on_action(action);
-                    if let Some(win) = &self.window {
-                        win.request_redraw();
-                    }
+                }
+                if let Some(win) = &self.window {
+                    win.request_redraw();
                 }
             }
             WindowEvent::MouseWheel { delta, .. } => {
@@ -819,7 +832,15 @@ impl<A: EayApp> EayWindowRunner<A> {
                         .animated_values
                         .values()
                         .any(|(cur, tgt)| (*tgt - *cur).abs() > 0.004);
-                    if animating || has_pending_anim {
+                    let has_pending_scroll = self.arena.scroll_offsets.iter().any(|(id, tgt)| {
+                        let cur = self.arena.visual_scroll_offset(*id);
+                        (*tgt - cur).abs() > 0.35
+                    });
+                    if animating
+                        || has_pending_anim
+                        || has_pending_scroll
+                        || self.arena.wants_continuous_frame
+                    {
                         win.request_redraw();
                     }
                 }

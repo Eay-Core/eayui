@@ -20,7 +20,7 @@ use eayui_components::{
 };
 use eayui_core::{
     ActionId, ColorRole, EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, div, run_app, text,
-    text_bold, text_medium, text_semibold,
+    text_bold, text_medium, text_mono, text_semibold,
 };
 use previews::{
     ACT_PREVIEW_ACCORDION_BASE, ACT_PREVIEW_CAL_DAY_BASE, ACT_PREVIEW_CAL_NEXT,
@@ -274,14 +274,14 @@ impl DocsApp {
                 c.text
             };
             let display = if raw_line.is_empty() { " " } else { raw_line };
-            let code_txt = text(arena, display, line_color, t.type_scale.small);
+            let code_txt = text_mono(arena, display, line_color, t.type_scale.small);
 
             if show_line_numbers {
                 let num = div()
                     .row()
                     .w(24.0)
                     .justify_end()
-                    .child(text(
+                    .child(text_mono(
                         arena,
                         format!("{}", idx + 1),
                         c.text_muted,
