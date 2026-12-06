@@ -2,6 +2,7 @@ use crate::element::{FlexDir, NodeId, NodeKind, Rect, UiArena};
 use crate::error::{EayError, Result};
 use crate::text::TextEngine;
 use taffy::prelude::{auto, length, AvailableSpace, FlexDirection, Size, Style, TaffyTree};
+use taffy::Overflow;
 
 pub fn compute_layout(
     arena: &mut UiArena,
@@ -17,10 +18,21 @@ pub fn compute_layout(
         return Err(EayError::InvalidRootNode(root));
     }
 
+    let mut is_scroll_child = vec![false; arena.nodes.len()];
+    for node in &arena.nodes {
+        if node.style.scroll_id.is_some() {
+            for &child in &node.children {
+                if child < is_scroll_child.len() {
+                    is_scroll_child[child] = true;
+                }
+            }
+        }
+    }
+
     let mut taffy: TaffyTree<()> = TaffyTree::new();
     let mut taffy_nodes = Vec::with_capacity(arena.nodes.len());
 
-    for node in &arena.nodes {
+    for (idx, node) in arena.nodes.iter().enumerate() {
         let (width, height) = match &node.kind {
             NodeKind::Text {
                 content, font_size, ..
@@ -53,6 +65,15 @@ pub fn compute_layout(
             },
             size: Size { width, height },
             flex_grow: node.style.flex_grow,
+            flex_shrink: if is_scroll_child[idx] { 0.0 } else { 1.0 },
+            overflow: if node.style.scroll_id.is_some() {
+                taffy::Point {
+                    x: Overflow::Visible,
+                    y: Overflow::Scroll,
+                }
+            } else {
+                taffy::Point::default()
+            },
             ..Default::default()
         };
         let t_id = taffy.new_leaf(style)?;
@@ -72,7 +93,7 @@ pub fn compute_layout(
     };
     taffy.compute_layout(taffy_nodes[root], available)?;
 
-    apply_bounds(arena, &taffy, &taffy_nodes, root, 0.0, 0.0)
+    apply_bounds(arena, &taffy, &taffy_nodes, root, 0.0, 0.0, None)
 }
 
 fn apply_bounds(
@@ -82,21 +103,70 @@ fn apply_bounds(
     node_id: NodeId,
     parent_x: f32,
     parent_y: f32,
+    active_clip: Option<Rect>,
 ) -> Result<()> {
     let layout = taffy.layout(taffy_nodes[node_id])?;
     let abs_x = parent_x + layout.location.x;
     let abs_y = parent_y + layout.location.y;
 
-    arena.nodes[node_id].computed_bounds = Rect {
+    let bounds = Rect {
         x: abs_x,
         y: abs_y,
         width: layout.size.width,
         height: layout.size.height,
     };
+    arena.nodes[node_id].computed_bounds = bounds;
+    arena.nodes[node_id].clip_rect = active_clip;
+
+    let child_clip = if arena.nodes[node_id].style.clip {
+        Some(match active_clip {
+            Some(prev) => prev.intersect(&bounds),
+            None => bounds,
+        })
+    } else {
+        active_clip
+    };
 
     let children = arena.nodes[node_id].children.clone();
+    let mut scroll_offset_y = 0.0_f32;
+    let mut max_scroll_y = 0.0_f32;
+
+    if let Some(scroll_id) = arena.nodes[node_id].style.scroll_id {
+        let content_height = (layout.content_size.height - layout.size.height).max(0.0);
+        let padding_bottom = arena.nodes[node_id].style.padding_y;
+        max_scroll_y = (content_height + padding_bottom).max(0.0);
+        // Compute actual children extent if taffy content_size didn't expand
+        let mut max_child_bottom = 0.0_f32;
+        for &child_id in &children {
+            let child_layout = taffy.layout(taffy_nodes[child_id])?;
+            max_child_bottom =
+                max_child_bottom.max(child_layout.location.y + child_layout.size.height);
+        }
+        let children_overflow =
+            (max_child_bottom + padding_bottom - layout.size.height).max(0.0);
+        max_scroll_y = max_scroll_y.max(children_overflow);
+
+        let raw_offset = arena.scroll_offset(scroll_id);
+        scroll_offset_y = raw_offset.clamp(0.0, max_scroll_y);
+        if (scroll_offset_y - raw_offset).abs() > f32::EPSILON {
+            arena.set_scroll_offset(scroll_id, scroll_offset_y);
+        }
+    }
+
+    arena.nodes[node_id].scroll_offset_y = scroll_offset_y;
+    arena.nodes[node_id].max_scroll_y = max_scroll_y;
+
+    let child_origin_y = abs_y - scroll_offset_y;
     for child_id in children {
-        apply_bounds(arena, taffy, taffy_nodes, child_id, abs_x, abs_y)?;
+        apply_bounds(
+            arena,
+            taffy,
+            taffy_nodes,
+            child_id,
+            abs_x,
+            child_origin_y,
+            child_clip,
+        )?;
     }
     Ok(())
 }
@@ -147,5 +217,33 @@ mod tests {
         assert_eq!(bounds_b.x, 118.0);
         assert_eq!(bounds_b.y, 10.0);
         assert_eq!(bounds_b.width, 120.0);
+    }
+
+    #[test]
+    fn compute_layout_should_apply_scroll_offset_and_clip_rect_to_children() {
+        let mut arena = UiArena::default();
+        let mut text_engine = TextEngine::new();
+        arena.set_scroll_offset(7, 25.0);
+
+        let child_a = div().w(100.0).h(60.0).build(&mut arena);
+        let child_b = div().w(100.0).h(60.0).build(&mut arena);
+        let scroller = div()
+            .col()
+            .w(120.0)
+            .h(80.0)
+            .scroll_y(7)
+            .children([child_a, child_b])
+            .build(&mut arena);
+
+        compute_layout(&mut arena, scroller, 400.0, 300.0, &mut text_engine)
+            .expect("layout succeeds");
+
+        assert_eq!(arena.nodes[scroller].max_scroll_y, 40.0);
+        assert_eq!(arena.nodes[child_a].computed_bounds.y, -25.0);
+        assert_eq!(arena.nodes[child_b].computed_bounds.y, 35.0);
+        assert_eq!(
+            arena.nodes[child_a].clip_rect,
+            Some(arena.nodes[scroller].computed_bounds)
+        );
     }
 }

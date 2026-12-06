@@ -212,12 +212,42 @@ impl EayApp for ShowcaseApp {
             BadgeTone::Cyan,
         );
 
+        let scroll_items: Vec<NodeId> = (1..=12)
+            .map(|idx| {
+                let label = text(
+                    arena,
+                    format!("Scrollable Row #{idx:02} — scissor clipped"),
+                    theme.text_secondary,
+                    12.0,
+                );
+                div()
+                    .px(10.0)
+                    .py(6.0)
+                    .rounded(6.0)
+                    .bg(theme.bg_elevated)
+                    .child(label)
+                    .build(arena)
+            })
+            .collect();
+
+        let scroll_box = div()
+            .col()
+            .gap(6.0)
+            .p(8.0)
+            .h(120.0)
+            .rounded(8.0)
+            .bg(theme.bg_canvas)
+            .border(1.0, theme.border_hairline)
+            .scroll_y(1)
+            .children(scroll_items)
+            .build(arena);
+
         let right_card = card(
             arena,
             theme,
-            "Switches & Contextual Alerts",
+            "Switches, Alerts & Scroll",
             Some("Composable design system blocks for eay-sweep & eay-workspace"),
-            vec![toggles, dry_run_banner],
+            vec![toggles, dry_run_banner, scroll_box],
         );
 
         let body_grid = div()

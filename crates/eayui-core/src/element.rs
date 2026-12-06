@@ -1,7 +1,9 @@
 use crate::theme::Rgba;
+use std::collections::HashMap;
 
 pub type NodeId = usize;
 pub type ActionId = u64;
+pub type ScrollId = u64;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FlexDir {
@@ -23,6 +25,8 @@ pub struct BoxStyle {
     pub border_color: Option<Rgba>,
     pub border_width: f32,
     pub radius: f32,
+    pub clip: bool,
+    pub scroll_id: Option<ScrollId>,
 }
 
 impl Default for BoxStyle {
@@ -40,6 +44,8 @@ impl Default for BoxStyle {
             border_color: None,
             border_width: 0.0,
             radius: 0.0,
+            clip: false,
+            scroll_id: None,
         }
     }
 }
@@ -61,9 +67,12 @@ pub struct UiNode {
     pub children: Vec<NodeId>,
     pub on_click: Option<ActionId>,
     pub computed_bounds: Rect,
+    pub clip_rect: Option<Rect>,
+    pub scroll_offset_y: f32,
+    pub max_scroll_y: f32,
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Rect {
     pub x: f32,
     pub y: f32,
@@ -75,12 +84,46 @@ impl Rect {
     pub fn contains(&self, px: f32, py: f32) -> bool {
         px >= self.x && px <= self.x + self.width && py >= self.y && py <= self.y + self.height
     }
+
+    pub fn intersect(&self, other: &Rect) -> Rect {
+        let x1 = self.x.max(other.x);
+        let y1 = self.y.max(other.y);
+        let x2 = (self.x + self.width).min(other.x + other.width);
+        let y2 = (self.y + self.height).min(other.y + other.height);
+        Rect {
+            x: x1,
+            y: y1,
+            width: (x2 - x1).max(0.0),
+            height: (y2 - y1).max(0.0),
+        }
+    }
+
+    pub fn to_physical_scissor(&self, scale_factor: f32, fb_width: u32, fb_height: u32) -> [u32; 4] {
+        let scale = scale_factor.max(0.1);
+        let x0 = (self.x * scale).floor().max(0.0) as u32;
+        let y0 = (self.y * scale).floor().max(0.0) as u32;
+        let x1 = ((self.x + self.width) * scale).ceil().max(0.0) as u32;
+        let y1 = ((self.y + self.height) * scale).ceil().max(0.0) as u32;
+
+        let clamped_x0 = x0.min(fb_width);
+        let clamped_y0 = y0.min(fb_height);
+        let clamped_x1 = x1.min(fb_width).max(clamped_x0);
+        let clamped_y1 = y1.min(fb_height).max(clamped_y0);
+
+        [
+            clamped_x0,
+            clamped_y0,
+            clamped_x1 - clamped_x0,
+            clamped_y1 - clamped_y0,
+        ]
+    }
 }
 
 #[derive(Default)]
 pub struct UiArena {
     pub nodes: Vec<UiNode>,
     pub hovered_action: Option<ActionId>,
+    pub scroll_offsets: HashMap<ScrollId, f32>,
 }
 
 impl UiArena {
@@ -96,6 +139,33 @@ impl UiArena {
 
     pub fn is_hovered(&self, action_id: ActionId) -> bool {
         self.hovered_action == Some(action_id)
+    }
+
+    pub fn scroll_offset(&self, scroll_id: ScrollId) -> f32 {
+        self.scroll_offsets.get(&scroll_id).copied().unwrap_or(0.0)
+    }
+
+    pub fn set_scroll_offset(&mut self, scroll_id: ScrollId, offset: f32) {
+        self.scroll_offsets.insert(scroll_id, offset.max(0.0));
+    }
+
+    pub fn scroll_by(&mut self, x: f32, y: f32, delta_y: f32) -> bool {
+        for node in self.nodes.iter().rev() {
+            if let Some(scroll_id) = node.style.scroll_id {
+                let in_bounds = node.computed_bounds.contains(x, y)
+                    && node.clip_rect.is_none_or(|clip| clip.contains(x, y));
+                if in_bounds {
+                    let current = self.scroll_offset(scroll_id);
+                    let next = (current - delta_y).clamp(0.0, node.max_scroll_y);
+                    if (next - current).abs() > f32::EPSILON {
+                        self.scroll_offsets.insert(scroll_id, next);
+                        return true;
+                    }
+                    return false;
+                }
+            }
+        }
+        false
     }
 }
 
@@ -181,6 +251,17 @@ impl DivBuilder {
         self
     }
 
+    pub fn clip(mut self) -> Self {
+        self.style.clip = true;
+        self
+    }
+
+    pub fn scroll_y(mut self, scroll_id: ScrollId) -> Self {
+        self.style.clip = true;
+        self.style.scroll_id = Some(scroll_id);
+        self
+    }
+
     pub fn on_click(mut self, action_id: ActionId) -> Self {
         self.on_click = Some(action_id);
         self
@@ -203,6 +284,9 @@ impl DivBuilder {
             children: self.children,
             on_click: self.on_click,
             computed_bounds: Rect::default(),
+            clip_rect: None,
+            scroll_offset_y: 0.0,
+            max_scroll_y: 0.0,
         })
     }
 }
@@ -224,6 +308,9 @@ pub fn text(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: 
         children: Vec::new(),
         on_click: None,
         computed_bounds: Rect::default(),
+        clip_rect: None,
+        scroll_offset_y: 0.0,
+        max_scroll_y: 0.0,
     })
 }
 
@@ -278,5 +365,62 @@ mod tests {
         arena.hovered_action = Some(42);
         assert!(arena.is_hovered(42));
         assert!(!arena.is_hovered(7));
+    }
+
+    #[test]
+    fn rect_intersect_should_compute_overlapping_region() {
+        let a = Rect {
+            x: 10.0,
+            y: 10.0,
+            width: 100.0,
+            height: 80.0,
+        };
+        let b = Rect {
+            x: 50.0,
+            y: 40.0,
+            width: 100.0,
+            height: 80.0,
+        };
+        assert_eq!(
+            a.intersect(&b),
+            Rect {
+                x: 50.0,
+                y: 40.0,
+                width: 60.0,
+                height: 50.0,
+            }
+        );
+    }
+
+    #[test]
+    fn rect_to_physical_scissor_should_scale_and_clamp_to_framebuffer() {
+        let rect = Rect {
+            x: 10.0,
+            y: 20.0,
+            width: 200.0,
+            height: 150.0,
+        };
+        assert_eq!(rect.to_physical_scissor(2.0, 300, 300), [20, 40, 280, 260]);
+    }
+
+    #[test]
+    fn arena_scroll_by_should_clamp_within_max_scroll_y() {
+        let mut arena = UiArena::default();
+        let node_id = div().scroll_y(9).build(&mut arena);
+        arena.nodes[node_id].computed_bounds = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 200.0,
+            height: 100.0,
+        };
+        arena.nodes[node_id].max_scroll_y = 120.0;
+
+        assert!(arena.scroll_by(50.0, 50.0, -40.0));
+        assert_eq!(arena.scroll_offset(9), 40.0);
+
+        assert!(arena.scroll_by(50.0, 50.0, -200.0));
+        assert_eq!(arena.scroll_offset(9), 120.0);
+
+        assert!(!arena.scroll_by(250.0, 50.0, -20.0));
     }
 }

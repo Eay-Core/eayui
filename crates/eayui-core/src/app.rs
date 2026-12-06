@@ -1,14 +1,14 @@
 use crate::element::{ActionId, NodeId, UiArena};
 use crate::error::{EayError, Result};
 use crate::layout::compute_layout;
-use crate::renderer::{collect_instances, GlobalsUniform, RectInstance};
+use crate::renderer::{collect_instances, FrameDrawList, GlobalsUniform, RectInstance};
 use crate::text::{GlyphAtlas, GlyphInstance, TextEngine, ATLAS_INITIAL_SIZE};
 use crate::theme::EayTheme;
 use bytemuck::bytes_of;
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
+use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{Window, WindowId};
@@ -42,8 +42,7 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
         gpu: None,
         arena: UiArena::default(),
         text_engine: TextEngine::new(),
-        instances: Vec::new(),
-        glyph_instances: Vec::new(),
+        draw_list: FrameDrawList::default(),
         cursor_pos: (0.0, 0.0),
         scale_factor: 1.0,
         modifiers: ModifiersState::default(),
@@ -352,8 +351,7 @@ impl GpuContext {
     fn render_frame(
         &mut self,
         clear_color: wgpu::Color,
-        instances: &[RectInstance],
-        glyph_instances: &[GlyphInstance],
+        draw_list: &FrameDrawList,
         atlas: &mut GlyphAtlas,
     ) {
         self.upload_atlas_if_dirty(atlas);
@@ -366,12 +364,12 @@ impl GpuContext {
                 .device
                 .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
 
-            let instance_buffer = if !instances.is_empty() {
+            let instance_buffer = if !draw_list.rects.is_empty() {
                 Some(
                     self.device
                         .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                             label: Some("eayui_instance_buf"),
-                            contents: bytemuck::cast_slice(instances),
+                            contents: bytemuck::cast_slice(&draw_list.rects),
                             usage: wgpu::BufferUsages::VERTEX,
                         }),
                 )
@@ -379,18 +377,21 @@ impl GpuContext {
                 None
             };
 
-            let glyph_buffer = if !glyph_instances.is_empty() {
+            let glyph_buffer = if !draw_list.glyphs.is_empty() {
                 Some(
                     self.device
                         .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                             label: Some("eayui_glyph_buf"),
-                            contents: bytemuck::cast_slice(glyph_instances),
+                            contents: bytemuck::cast_slice(&draw_list.glyphs),
                             usage: wgpu::BufferUsages::VERTEX,
                         }),
                 )
             } else {
                 None
             };
+
+            let fb_width = self.config.width;
+            let fb_height = self.config.height;
 
             {
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -412,7 +413,18 @@ impl GpuContext {
                     pass.set_pipeline(&self.pipeline);
                     pass.set_bind_group(0, &self.globals_bind_group, &[]);
                     pass.set_vertex_buffer(0, buf.slice(..));
-                    pass.draw(0..6, 0..instances.len() as u32);
+                    for batch in &draw_list.rect_batches {
+                        let [sx, sy, sw, sh] = match batch.clip_rect {
+                            Some(rect) => {
+                                rect.to_physical_scissor(self.scale_factor, fb_width, fb_height)
+                            }
+                            None => [0, 0, fb_width, fb_height],
+                        };
+                        if sw > 0 && sh > 0 {
+                            pass.set_scissor_rect(sx, sy, sw, sh);
+                            pass.draw(0..6, batch.range.clone());
+                        }
+                    }
                 }
 
                 if let Some(ref gbuf) = glyph_buffer {
@@ -420,7 +432,18 @@ impl GpuContext {
                     pass.set_bind_group(0, &self.globals_bind_group, &[]);
                     pass.set_bind_group(1, &self.atlas_bind_group, &[]);
                     pass.set_vertex_buffer(0, gbuf.slice(..));
-                    pass.draw(0..6, 0..glyph_instances.len() as u32);
+                    for batch in &draw_list.glyph_batches {
+                        let [sx, sy, sw, sh] = match batch.clip_rect {
+                            Some(rect) => {
+                                rect.to_physical_scissor(self.scale_factor, fb_width, fb_height)
+                            }
+                            None => [0, 0, fb_width, fb_height],
+                        };
+                        if sw > 0 && sh > 0 {
+                            pass.set_scissor_rect(sx, sy, sw, sh);
+                            pass.draw(0..6, batch.range.clone());
+                        }
+                    }
                 }
             }
 
@@ -436,8 +459,7 @@ struct EayWindowRunner<A: EayApp> {
     gpu: Option<GpuContext>,
     arena: UiArena,
     text_engine: TextEngine,
-    instances: Vec<RectInstance>,
-    glyph_instances: Vec<GlyphInstance>,
+    draw_list: FrameDrawList,
     cursor_pos: (f32, f32),
     scale_factor: f32,
     modifiers: ModifiersState,
@@ -463,6 +485,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         for node in self.arena.nodes.iter().rev() {
             if let Some(action) = node.on_click
                 && node.computed_bounds.contains(x, y)
+                && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
             {
                 return Some(action);
             }
@@ -546,6 +569,19 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
                     }
                 }
             }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let delta_y = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => y * 36.0,
+                    MouseScrollDelta::PixelDelta(pos) => pos.y as f32 / self.scale_factor.max(0.1),
+                };
+                if self
+                    .arena
+                    .scroll_by(self.cursor_pos.0, self.cursor_pos.1, delta_y)
+                    && let Some(win) = &self.window
+                {
+                    win.request_redraw();
+                }
+            }
             WindowEvent::KeyboardInput {
                 event:
                     KeyEvent {
@@ -579,8 +615,7 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
                 if let (Some(win), Some(gpu)) = (&self.window, &mut self.gpu) {
                     let size = win.inner_size();
                     self.arena.clear();
-                    self.instances.clear();
-                    self.glyph_instances.clear();
+                    self.draw_list.clear();
 
                     let theme = *self.app.theme();
                     let root = self.app.view(&mut self.arena, &theme);
@@ -602,14 +637,12 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
                         root,
                         self.scale_factor,
                         &mut self.text_engine,
-                        &mut self.instances,
-                        &mut self.glyph_instances,
+                        &mut self.draw_list,
                     );
 
                     gpu.render_frame(
                         theme.bg_canvas.to_wgpu_color(),
-                        &self.instances,
-                        &self.glyph_instances,
+                        &self.draw_list,
                         &mut self.text_engine.atlas,
                     );
                 }
