@@ -1,8 +1,8 @@
 use crate::element::{FlexDir, NodeId, NodeKind, Rect, UiArena};
 use crate::error::{EayError, Result};
 use crate::text::TextEngine;
-use taffy::prelude::{auto, length, AvailableSpace, FlexDirection, Size, Style, TaffyTree};
 use taffy::Overflow;
+use taffy::prelude::{AvailableSpace, FlexDirection, Size, Style, TaffyTree, auto, length};
 
 pub fn compute_layout(
     arena: &mut UiArena,
@@ -161,8 +161,7 @@ fn apply_bounds(
             max_child_bottom =
                 max_child_bottom.max(child_layout.location.y + child_layout.size.height);
         }
-        let children_overflow =
-            (max_child_bottom + padding_bottom - layout.size.height).max(0.0);
+        let children_overflow = (max_child_bottom + padding_bottom - layout.size.height).max(0.0);
         max_scroll_y = max_scroll_y.max(children_overflow);
 
         let raw_offset = arena.scroll_offset(scroll_id);
@@ -277,8 +276,8 @@ mod tests {
         let txt = text(
             &mut arena,
             "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.",
-            theme.text_primary,
-            13.0,
+            theme.colors.text,
+            theme.type_scale.body,
         );
         let container = div().col().w(180.0).p(12.0).child(txt).build(&mut arena);
 

@@ -1,9 +1,9 @@
 use eayui_components::{
-    alert_banner, badge, button, card, progress_bar, stat_tile, switch_toggle, tabs, text_input,
-    BadgeTone, ButtonVariant,
+    BadgeTone, ButtonVariant, alert_banner, badge, button, card, progress_bar, stat_tile,
+    switch_toggle, tabs, text_input,
 };
-use eayui_core::app::{run_app, EayApp};
-use eayui_core::{div, text, ActionId, EayTheme, NodeId, UiArena};
+use eayui_core::app::{EayApp, run_app};
+use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
 use winit::keyboard::{ModifiersState, NamedKey};
 
 const ACT_INC_PROGRESS: ActionId = 1;
@@ -14,6 +14,11 @@ const ACT_FOCUS_INPUT: ActionId = 5;
 const ACT_TAB_0: ActionId = 10;
 const ACT_TAB_1: ActionId = 11;
 const ACT_TAB_2: ActionId = 12;
+
+/// Width of the scan progress bar; matches the default text input width.
+const PROGRESS_W: f32 = 320.0;
+/// Visible height of the scroll demo before content clips.
+const SCROLL_BOX_H: f32 = 120.0;
 
 struct ShowcaseApp {
     theme: EayTheme,
@@ -90,11 +95,21 @@ impl EayApp for ShowcaseApp {
     }
 
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let title = text(arena, "EAYUI // NATIVE GPU COMPONENT GALLERY", theme.text_primary, 18.0);
-        let ver_badge = badge(arena, theme, "WGPU SDF • TAFFY • ZERO WEBVIEW", BadgeTone::Cyan);
+        let title = text(
+            arena,
+            "EAYUI // NATIVE GPU COMPONENT GALLERY",
+            theme.colors.text,
+            theme.type_scale.heading,
+        );
+        let ver_badge = badge(
+            arena,
+            theme,
+            "WGPU SDF • TAFFY • ZERO WEBVIEW",
+            BadgeTone::Accent,
+        );
         let header = div()
             .row()
-            .gap(12.0)
+            .gap(theme.space.md)
             .children([title, ver_badge])
             .build(arena);
 
@@ -111,7 +126,7 @@ impl EayApp for ShowcaseApp {
 
         let stats_row = div()
             .row()
-            .gap(16.0)
+            .gap(theme.space.lg)
             .children([
                 stat_tile(
                     arena,
@@ -125,7 +140,7 @@ impl EayApp for ShowcaseApp {
                     theme,
                     "ARENA NODES",
                     &format!("{} active", arena.nodes.len()),
-                    Some(("ZERO ALLOC", BadgeTone::Cyan)),
+                    Some(("ZERO ALLOC", BadgeTone::Accent)),
                 ),
                 stat_tile(
                     arena,
@@ -137,7 +152,7 @@ impl EayApp for ShowcaseApp {
             ])
             .build(arena);
 
-        let bar = progress_bar(arena, theme, 320.0, self.scan_progress);
+        let bar = progress_bar(arena, theme, PROGRESS_W, self.scan_progress);
         let btn_row = div()
             .row()
             .gap(10.0)
@@ -156,19 +171,13 @@ impl EayApp for ShowcaseApp {
                     ButtonVariant::Secondary,
                     ACT_RESET_PROGRESS,
                 ),
-                button(
-                    arena,
-                    theme,
-                    "Protected Path",
-                    ButtonVariant::Danger,
-                    99,
-                ),
+                button(arena, theme, "Protected Path", ButtonVariant::Danger, 99),
             ])
             .build(arena);
 
         let toggles = div()
             .col()
-            .gap(8.0)
+            .gap(theme.space.sm)
             .children([
                 switch_toggle(
                     arena,
@@ -209,7 +218,7 @@ impl EayApp for ShowcaseApp {
             theme,
             "Dry-Run Mode Enabled",
             "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.",
-            BadgeTone::Cyan,
+            BadgeTone::Accent,
         );
 
         let scroll_items: Vec<NodeId> = (1..=12)
@@ -217,14 +226,14 @@ impl EayApp for ShowcaseApp {
                 let label = text(
                     arena,
                     format!("Scrollable Row #{idx:02} — scissor clipped"),
-                    theme.text_secondary,
-                    12.0,
+                    theme.colors.text_secondary,
+                    theme.type_scale.small,
                 );
                 div()
                     .px(10.0)
                     .py(6.0)
                     .rounded(6.0)
-                    .bg(theme.bg_elevated)
+                    .bg(theme.colors.elevated)
                     .child(label)
                     .build(arena)
             })
@@ -233,11 +242,11 @@ impl EayApp for ShowcaseApp {
         let scroll_box = div()
             .col()
             .gap(6.0)
-            .p(8.0)
-            .h(120.0)
-            .rounded(8.0)
-            .bg(theme.bg_canvas)
-            .border(1.0, theme.border_hairline)
+            .p(theme.space.sm)
+            .h(SCROLL_BOX_H)
+            .rounded(theme.radius.md)
+            .bg(theme.colors.canvas)
+            .border(1.0, theme.colors.border)
             .scroll_y(1)
             .children(scroll_items)
             .build(arena);
@@ -252,15 +261,15 @@ impl EayApp for ShowcaseApp {
 
         let body_grid = div()
             .row()
-            .gap(16.0)
+            .gap(theme.space.lg)
             .children([left_card, right_card])
             .build(arena);
 
         div()
             .col()
             .gap(18.0)
-            .p(24.0)
-            .bg(theme.bg_canvas)
+            .p(theme.space.xl)
+            .bg(theme.colors.canvas)
             .children([header, nav_tabs, stats_row, body_grid])
             .build(arena)
     }

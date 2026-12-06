@@ -1,8 +1,8 @@
 use crate::element::{ActionId, NodeId, UiArena};
 use crate::error::{EayError, Result};
 use crate::layout::compute_layout;
-use crate::renderer::{collect_instances, FrameDrawList, GlobalsUniform, RectInstance};
-use crate::text::{GlyphAtlas, GlyphInstance, TextEngine, ATLAS_INITIAL_SIZE};
+use crate::renderer::{FrameDrawList, GlobalsUniform, RectInstance, collect_instances};
+use crate::text::{ATLAS_INITIAL_SIZE, GlyphAtlas, GlyphInstance, TextEngine};
 use crate::theme::EayTheme;
 use bytemuck::bytes_of;
 use std::sync::Arc;
@@ -82,10 +82,8 @@ impl GpuContext {
         }))
         .ok_or(EayError::NoGpuAdapter)?;
 
-        let (device, queue) = pollster::block_on(adapter.request_device(
-            &wgpu::DeviceDescriptor::default(),
-            None,
-        ))?;
+        let (device, queue) =
+            pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default(), None))?;
 
         let caps = surface.get_capabilities(&adapter);
         let format = *caps.formats.first().ok_or(EayError::UnsupportedSurface)?;
@@ -246,12 +244,11 @@ impl GpuContext {
             ],
         });
 
-        let text_pipeline_layout =
-            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                label: Some("eayui_text_pipeline_layout"),
-                bind_group_layouts: &[&bind_group_layout, &atlas_bind_group_layout],
-                push_constant_ranges: &[],
-            });
+        let text_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("eayui_text_pipeline_layout"),
+            bind_group_layouts: &[&bind_group_layout, &atlas_bind_group_layout],
+            push_constant_ranges: &[],
+        });
 
         let text_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("eayui_text_pipeline"),
@@ -641,7 +638,7 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
                     );
 
                     gpu.render_frame(
-                        theme.bg_canvas.to_wgpu_color(),
+                        theme.colors.canvas.to_wgpu_color(),
                         &self.draw_list,
                         &mut self.text_engine.atlas,
                     );

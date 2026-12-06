@@ -98,7 +98,12 @@ impl Rect {
         }
     }
 
-    pub fn to_physical_scissor(&self, scale_factor: f32, fb_width: u32, fb_height: u32) -> [u32; 4] {
+    pub fn to_physical_scissor(
+        &self,
+        scale_factor: f32,
+        fb_width: u32,
+        fb_height: u32,
+    ) -> [u32; 4] {
         let scale = scale_factor.max(0.1);
         let x0 = (self.x * scale).floor().max(0.0) as u32;
         let y0 = (self.y * scale).floor().max(0.0) as u32;

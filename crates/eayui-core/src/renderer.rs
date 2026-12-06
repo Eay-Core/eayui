@@ -122,7 +122,8 @@ fn emit_node(
         node.style.bg
     };
 
-    if effective_bg.is_some() || (node.style.border_color.is_some() && node.style.border_width > 0.0)
+    if effective_bg.is_some()
+        || (node.style.border_color.is_some() && node.style.border_width > 0.0)
     {
         let fill = effective_bg.map(|c| c.to_array()).unwrap_or([0.0; 4]);
         let border = node
@@ -154,7 +155,8 @@ fn emit_node(
     } = &node.kind
     {
         let start = draw_list.glyphs.len() as u32;
-        let max_width = (node.computed_bounds.width > 0.0).then_some(node.computed_bounds.width + 1.0);
+        let max_width =
+            (node.computed_bounds.width > 0.0).then_some(node.computed_bounds.width + 1.0);
         text_engine.shape_text_into(
             content,
             node.computed_bounds.x,
