@@ -1,0 +1,1384 @@
+{
+  "version": 2,
+  "built_at": 1796525082.0,
+  "files": {
+    ".gitignore": {
+      "size": 49,
+      "hash": "615b4d5294fa4aaff595b2f3"
+    },
+    "Cargo.lock": {
+      "size": 67614,
+      "hash": "0fb81ea394d77086ede29b0e"
+    },
+    "Cargo.toml": {
+      "size": 547,
+      "hash": "787c249dab2d07e8c99d1f3d",
+      "lang": "toml",
+      "symbols": [
+        {
+          "name": "workspace",
+          "kind": "section",
+          "line": 1
+        },
+        {
+          "name": "workspace.package",
+          "kind": "section",
+          "line": 9
+        },
+        {
+          "name": "workspace.dependencies",
+          "kind": "section",
+          "line": 15
+        },
+        {
+          "name": "workspace.lints.clippy",
+          "kind": "section",
+          "line": 24
+        }
+      ]
+    },
+    "README.md": {
+      "size": 1494,
+      "hash": "ed29a643e43b624ce020afe3",
+      "lang": "markdown",
+      "symbols": [
+        {
+          "name": "`eayui`",
+          "kind": "heading",
+          "line": 1
+        },
+        {
+          "name": "Workspace Architecture",
+          "kind": "heading",
+          "line": 7
+        },
+        {
+          "name": "Documentation",
+          "kind": "heading",
+          "line": 14
+        },
+        {
+          "name": "Quick Start",
+          "kind": "heading",
+          "line": 21
+        }
+      ]
+    },
+    "assets/logos/eay-logo-cyan.svg": {
+      "size": 1199,
+      "hash": "ab74c5e3ddd55a9c4a8fcdac"
+    },
+    "assets/logos/eay-logo-mono.svg": {
+      "size": 905,
+      "hash": "76a258497e9794f8fa11c807"
+    },
+    "crates/.DS_Store": {
+      "size": 6148,
+      "hash": "c98b87a78957c35a8bb6a014"
+    },
+    "crates/eayui-components/Cargo.toml": {
+      "size": 168,
+      "hash": "f1aacd43ef0ebbe71ecdc650",
+      "lang": "toml",
+      "symbols": [
+        {
+          "name": "package",
+          "kind": "section",
+          "line": 1
+        },
+        {
+          "name": "dependencies",
+          "kind": "section",
+          "line": 6
+        },
+        {
+          "name": "lints",
+          "kind": "section",
+          "line": 9
+        }
+      ]
+    },
+    "crates/eayui-components/src/lib.rs": {
+      "size": 8052,
+      "hash": "c16c7c640b4eca2ef7caf99f",
+      "lang": "rust",
+      "symbols": [
+        {
+          "name": "ButtonVariant",
+          "kind": "enum",
+          "line": 4
+        },
+        {
+          "name": "button",
+          "kind": "fn",
+          "line": 11
+        },
+        {
+          "name": "BadgeTone",
+          "kind": "enum",
+          "line": 63
+        },
+        {
+          "name": "badge",
+          "kind": "fn",
+          "line": 71
+        },
+        {
+          "name": "card",
+          "kind": "fn",
+          "line": 91
+        },
+        {
+          "name": "stat_tile",
+          "kind": "fn",
+          "line": 121
+        },
+        {
+          "name": "progress_bar",
+          "kind": "fn",
+          "line": 151
+        },
+        {
+          "name": "switch_toggle",
+          "kind": "fn",
+          "line": 172
+        },
+        {
+          "name": "text_input",
+          "kind": "fn",
+          "line": 221
+        },
+        {
+          "name": "tabs",
+          "kind": "fn",
+          "line": 257
+        },
+        {
+          "name": "alert_banner",
+          "kind": "fn",
+          "line": 303
+        }
+      ],
+      "imports": [
+        "crates/eayui-core/src/lib.rs",
+        "crates/eayui-core/src/text.rs"
+      ]
+    },
+    "crates/eayui-core/Cargo.toml": {
+      "size": 298,
+      "hash": "f920bd89cacb4ec8c14611f3",
+      "lang": "toml",
+      "symbols": [
+        {
+          "name": "package",
+          "kind": "section",
+          "line": 1
+        },
+        {
+          "name": "dependencies",
+          "kind": "section",
+          "line": 6
+        },
+        {
+          "name": "lints",
+          "kind": "section",
+          "line": 15
+        }
+      ]
+    },
+    "crates/eayui-core/src/app.rs": {
+      "size": 25793,
+      "hash": "71a9005b61036d847a38fcad",
+      "lang": "rust",
+      "symbols": [
+        {
+          "name": "UiContext",
+          "kind": "struct",
+          "line": 16
+        },
+        {
+          "name": "EayApp",
+          "kind": "trait",
+          "line": 20
+        },
+        {
+          "name": "title",
+          "kind": "method",
+          "line": 21,
+          "parent": "EayApp"
+        },
+        {
+          "name": "theme",
+          "kind": "method",
+          "line": 25,
+          "parent": "EayApp"
+        },
+        {
+          "name": "on_action",
+          "kind": "method",
+          "line": 27,
+          "parent": "EayApp"
+        },
+        {
+          "name": "on_text_input",
+          "kind": "method",
+          "line": 29,
+          "parent": "EayApp"
+        },
+        {
+          "name": "on_key_named",
+          "kind": "method",
+          "line": 31,
+          "parent": "EayApp"
+        },
+        {
+          "name": "view",
+          "kind": "method",
+          "line": 33,
+          "parent": "EayApp"
+        },
+        {
+          "name": "run_app",
+          "kind": "fn",
+          "line": 36
+        },
+        {
+          "name": "GpuContext",
+          "kind": "struct",
+          "line": 58
+        },
+        {
+          "name": "GpuContext",
+          "kind": "impl",
+          "line": 72
+        },
+        {
+          "name": "new",
+          "kind": "method",
+          "line": 73,
+          "parent": "GpuContext"
+        },
+        {
+          "name": "write_globals",
+          "kind": "method",
+          "line": 305,
+          "parent": "GpuContext"
+        },
+        {
+          "name": "set_scale_factor",
+          "kind": "method",
+          "line": 311,
+          "parent": "GpuContext"
+        },
+        {
+          "name": "resize",
+          "kind": "method",
+          "line": 316,
+          "parent": "GpuContext"
+        },
+        {
+          "name": "upload_atlas_if_dirty",
+          "kind": "method",
+          "line": 325,
+          "parent": "GpuContext"
+        },
+        {
+          "name": "render_frame",
+          "kind": "method",
+          "line": 351,
+          "parent": "GpuContext"
+        },
+        {
+          "name": "EayWindowRunner",
+          "kind": "struct",
+          "line": 456
+        },
+        {
+          "name": "physical_to_logical",
+          "kind": "fn",
+          "line": 471
+        },
+        {
+          "name": "logical_viewport_size",
+          "kind": "fn",
+          "line": 478
+        },
+        {
+          "name": "EayWindowRunner<A>",
+          "kind": "impl",
+          "line": 483
+        },
+        {
+          "name": "hit_test",
+          "kind": "method",
+          "line": 484,
+          "parent": "EayWindowRunner<A>"
+        },
+        {
+          "name": "ApplicationHandler for EayWindowRunner<A>",
+          "kind": "impl",
+          "line": 497
+        },
+        {
+          "name": "resumed",
+          "kind": "method",
+          "line": 498,
+          "parent": "ApplicationHandler for EayWindowRunner<A>"
+        },
+        {
+          "name": "window_event",
+          "kind": "method",
+          "line": 526,
+          "parent": "ApplicationHandler for EayWindowRunner<A>"
+        },
+        {
+          "name": "tests",
+          "kind": "mod",
+          "line": 656
+        },
+        {
+          "name": "physical_to_logical_should_divide_by_scale_factor",
+          "kind": "method",
+          "line": 661,
+          "parent": "tests"
+        },
+        {
+          "name": "logical_viewport_size_should_scale_physical_dimensions",
+          "kind": "method",
+          "line": 667,
+          "parent": "tests"
+        },
+        {
+          "name": "logical_hit_test_should_align_with_scaled_physical_cursor",
+          "kind": "method",
+          "line": 673,
+          "parent": "tests"
+        }
+      ],
+      "imports": [
+        "crates/eayui-core/src/element.rs",
+        "crates/eayui-core/src/error.rs",
+        "crates/eayui-core/src/layout.rs",
+        "crates/eayui-core/src/lib.rs",
+        "crates/eayui-core/src/renderer.rs",
+        "crates/eayui-core/src/text.rs",
+        "crates/eayui-core/src/theme.rs"
+      ]
+    },
+    "crates/eayui-core/src/element.rs": {
+      "size": 9522,
+      "hash": "b00b48a3ba1e9041a818a225",
+      "lang": "rust",
+      "symbols": [
+        {
+          "name": "NodeId",
+          "kind": "type",
+          "line": 4
+        },
+        {
+          "name": "ActionId",
+          "kind": "type",
+          "line": 5
+        },
+        {
+          "name": "ScrollId",
+          "kind": "type",
+          "line": 6
+        },
+        {
+          "name": "FlexDir",
+          "kind": "enum",
+          "line": 9
+        },
+        {
+          "name": "BoxStyle",
+          "kind": "struct",
+          "line": 15
+        },
+        {
+          "name": "Default for BoxStyle",
+          "kind": "impl",
+          "line": 32
+        },
+        {
+          "name": "default",
+          "kind": "method",
+          "line": 33,
+          "parent": "Default for BoxStyle"
+        },
+        {
+          "name": "NodeKind",
+          "kind": "enum",
+          "line": 54
+        },
+        {
+          "name": "UiNode",
+          "kind": "struct",
+          "line": 64
+        },
+        {
+          "name": "Rect",
+          "kind": "struct",
+          "line": 76
+        },
+        {
+          "name": "Rect",
+          "kind": "impl",
+          "line": 83
+        },
+        {
+          "name": "contains",
+          "kind": "method",
+          "line": 84,
+          "parent": "Rect"
+        },
+        {
+          "name": "intersect",
+          "kind": "method",
+          "line": 88,
+          "parent": "Rect"
+        },
+        {
+          "name": "to_physical_scissor",
+          "kind": "method",
+          "line": 101,
+          "parent": "Rect"
+        },
+        {
+          "name": "UiArena",
+          "kind": "struct",
+          "line": 123
+        },
+        {
+          "name": "UiArena",
+          "kind": "impl",
+          "line": 129
+        },
+        {
+          "name": "clear",
+          "kind": "method",
+          "line": 130,
+          "parent": "UiArena"
+        },
+        {
+          "name": "alloc",
+          "kind": "method",
+          "line": 134,
+          "parent": "UiArena"
+        },
+        {
+          "name": "is_hovered",
+          "kind": "method",
+          "line": 140,
+          "parent": "UiArena"
+        },
+        {
+          "name": "scroll_offset",
+          "kind": "method",
+          "line": 144,
+          "parent": "UiArena"
+        },
+        {
+          "name": "set_scroll_offset",
+          "kind": "method",
+          "line": 148,
+          "parent": "UiArena"
+        },
+        {
+          "name": "scroll_by",
+          "kind": "method",
+          "line": 152,
+          "parent": "UiArena"
+        },
+        {
+          "name": "DivBuilder",
+          "kind": "struct",
+          "line": 172
+        },
+        {
+          "name": "div",
+          "kind": "fn",
+          "line": 178
+        },
+        {
+          "name": "DivBuilder",
+          "kind": "impl",
+          "line": 186
+        },
+        {
+          "name": "row",
+          "kind": "method",
+          "line": 187,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "col",
+          "kind": "method",
+          "line": 192,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "gap",
+          "kind": "method",
+          "line": 197,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "p",
+          "kind": "method",
+          "line": 202,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "px",
+          "kind": "method",
+          "line": 208,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "py",
+          "kind": "method",
+          "line": 213,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "w",
+          "kind": "method",
+          "line": 218,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "h",
+          "kind": "method",
+          "line": 223,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "grow",
+          "kind": "method",
+          "line": 228,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "bg",
+          "kind": "method",
+          "line": 233,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "hover_bg",
+          "kind": "method",
+          "line": 238,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "border",
+          "kind": "method",
+          "line": 243,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "rounded",
+          "kind": "method",
+          "line": 249,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "clip",
+          "kind": "method",
+          "line": 254,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "scroll_y",
+          "kind": "method",
+          "line": 259,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "on_click",
+          "kind": "method",
+          "line": 265,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "child",
+          "kind": "method",
+          "line": 270,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "children",
+          "kind": "method",
+          "line": 275,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "build",
+          "kind": "method",
+          "line": 280,
+          "parent": "DivBuilder"
+        },
+        {
+          "name": "text",
+          "kind": "fn",
+          "line": 294
+        },
+        {
+          "name": "tests",
+          "kind": "mod",
+          "line": 318
+        },
+        {
+          "name": "rect_contains_should_accept_points_inside_bounds",
+          "kind": "method",
+          "line": 322,
+          "parent": "tests"
+        },
+        {
+          "name": "rect_contains_should_reject_points_outside_bounds",
+          "kind": "method",
+          "line": 335,
+          "parent": "tests"
+        },
+        {
+          "name": "arena_should_allocate_sequential_ids_and_clear",
+          "kind": "method",
+          "line": 349,
+          "parent": "tests"
+        },
+        {
+          "name": "arena_is_hovered_should_match_hovered_action",
+          "kind": "method",
+          "line": 362,
+          "parent": "tests"
+        }
+      ],
+      "imports": [
+        "crates/eayui-core/src/lib.rs",
+        "crates/eayui-core/src/theme.rs"
+      ]
+    },
+    "crates/eayui-core/src/error.rs": {
+      "size": 828,
+      "hash": "78bd336a520dfd809bec72df",
+      "lang": "rust",
+      "symbols": [
+        {
+          "name": "EayError",
+          "kind": "enum",
+          "line": 4
+        },
+        {
+          "name": "Result",
+          "kind": "type",
+          "line": 30
+        }
+      ]
+    },
+    "crates/eayui-core/src/layout.rs": {
+      "size": 7035,
+      "hash": "1219aa2929da6a8f1fd1fb5e",
+      "lang": "rust",
+      "symbols": [
+        {
+          "name": "compute_layout",
+          "kind": "fn",
+          "line": 6
+        },
+        {
+          "name": "apply_bounds",
+          "kind": "fn",
+          "line": 86
+        },
+        {
+          "name": "tests",
+          "kind": "mod",
+          "line": 162
+        },
+        {
+          "name": "compute_layout_should_return_ok_for_empty_arena",
+          "kind": "method",
+          "line": 167,
+          "parent": "tests"
+        },
+        {
+          "name": "compute_layout_should_return_error_for_invalid_root",
+          "kind": "method",
+          "line": 175,
+          "parent": "tests"
+        },
+        {
+          "name": "compute_layout_should_position_row_children_with_gap_and_padding",
+          "kind": "method",
+          "line": 184,
+          "parent": "tests"
+        }
+      ],
+      "imports": [
+        "crates/eayui-core/src/element.rs",
+        "crates/eayui-core/src/error.rs",
+        "crates/eayui-core/src/lib.rs",
+        "crates/eayui-core/src/text.rs"
+      ]
+    },
+    "crates/eayui-core/src/lib.rs": {
+      "size": 329,
+      "hash": "1200517626f319f0eb52594c",
+      "lang": "rust",
+      "symbols": [
+        {
+          "name": "app",
+          "kind": "mod",
+          "line": 1
+        },
+        {
+          "name": "element",
+          "kind": "mod",
+          "line": 2
+        },
+        {
+          "name": "error",
+          "kind": "mod",
+          "line": 3
+        },
+        {
+          "name": "layout",
+          "kind": "mod",
+          "line": 4
+        },
+        {
+          "name": "renderer",
+          "kind": "mod",
+          "line": 5
+        },
+        {
+          "name": "text",
+          "kind": "mod",
+          "line": 6
+        },
+        {
+          "name": "theme",
+          "kind": "mod",
+          "line": 7
+        }
+      ],
+      "imports": [
+        "crates/eayui-core/src/app.rs",
+        "crates/eayui-core/src/element.rs",
+        "crates/eayui-core/src/error.rs",
+        "crates/eayui-core/src/layout.rs",
+        "crates/eayui-core/src/renderer.rs",
+        "crates/eayui-core/src/text.rs",
+        "crates/eayui-core/src/theme.rs"
+      ]
+    },
+    "crates/eayui-core/src/renderer.rs": {
+      "size": 4874,
+      "hash": "6113c0efeaa71e4cc5f61392",
+      "lang": "rust",
+      "symbols": [
+        {
+          "name": "DrawBatch",
+          "kind": "struct",
+          "line": 7
+        },
+        {
+          "name": "ScissorRange",
+          "kind": "struct",
+          "line": 13
+        },
+        {
+          "name": "FrameDrawList",
+          "kind": "struct",
+          "line": 19
+        },
+        {
+          "name": "FrameDrawList",
+          "kind": "impl",
+          "line": 26
+        },
+        {
+          "name": "clear",
+          "kind": "method",
+          "line": 27,
+          "parent": "FrameDrawList"
+        },
+        {
+          "name": "push_rect",
+          "kind": "method",
+          "line": 34,
+          "parent": "FrameDrawList"
+        },
+        {
+          "name": "push_glyph_range",
+          "kind": "method",
+          "line": 40,
+          "parent": "FrameDrawList"
+        },
+        {
+          "name": "extend_batch",
+          "kind": "method",
+          "line": 46,
+          "parent": "FrameDrawList"
+        },
+        {
+          "name": "RectInstance",
+          "kind": "struct",
+          "line": 68
+        },
+        {
+          "name": "GlobalsUniform",
+          "kind": "struct",
+          "line": 77
+        },
+        {
+          "name": "GlobalsUniform",
+          "kind": "impl",
+          "line": 83
+        },
+        {
+          "name": "new",
+          "kind": "method",
+          "line": 84,
+          "parent": "GlobalsUniform"
+        },
+        {
+          "name": "collect_instances",
+          "kind": "fn",
+          "line": 93
+        },
+        {
+          "name": "emit_node",
+          "kind": "fn",
+          "line": 106
+        },
+        {
+          "name": "tests",
+          "kind": "mod",
+          "line": 176
+        },
+        {
+          "name": "globals_uniform_should_clamp_non_positive_scale_factor",
+          "kind": "method",
+          "line": 180,
+          "parent": "tests"
+        }
+      ],
+      "imports": [
+        "crates/eayui-core/src/element.rs",
+        "crates/eayui-core/src/lib.rs",
+        "crates/eayui-core/src/text.rs"
+      ]
+    },
+    "crates/eayui-core/src/shader.wgsl": {
+      "size": 2492,
+      "hash": "acbc7ab8fd9e053fbef59148"
+    },
+    "crates/eayui-core/src/text.rs": {
+      "size": 11913,
+      "hash": "fcc284099ec4bd12c58d0e1a",
+      "lang": "rust",
+      "symbols": [
+        {
+          "name": "ATLAS_INITIAL_SIZE",
+          "kind": "const",
+          "line": 8
+        },
+        {
+          "name": "GLYPH_PADDING",
+          "kind": "const",
+          "line": 10
+        },
+        {
+          "name": "GlyphInstance",
+          "kind": "struct",
+          "line": 15
+        },
+        {
+          "name": "GlyphEntry",
+          "kind": "struct",
+          "line": 26
+        },
+        {
+          "name": "GlyphAtlas",
+          "kind": "struct",
+          "line": 36
+        },
+        {
+          "name": "Default for GlyphAtlas",
+          "kind": "impl",
+          "line": 46
+        },
+        {
+          "name": "default",
+          "kind": "method",
+          "line": 47,
+          "parent": "Default for GlyphAtlas"
+        },
+        {
+          "name": "GlyphAtlas",
+          "kind": "impl",
+          "line": 52
+        },
+        {
+          "name": "new",
+          "kind": "method",
+          "line": 53,
+          "parent": "GlyphAtlas"
+        },
+        {
+          "name": "lookup",
+          "kind": "method",
+          "line": 66,
+          "parent": "GlyphAtlas"
+        },
+        {
+          "name": "entry_count",
+          "kind": "method",
+          "line": 70,
+          "parent": "GlyphAtlas"
+        },
+        {
+          "name": "insert",
+          "kind": "method",
+          "line": 76,
+          "parent": "GlyphAtlas"
+        },
+        {
+          "name": "uv_rect",
+          "kind": "method",
+          "line": 137,
+          "parent": "GlyphAtlas"
+        },
+        {
+          "name": "TextEngine",
+          "kind": "struct",
+          "line": 149
+        },
+        {
+          "name": "Default for TextEngine",
+          "kind": "impl",
+          "line": 156
+        },
+        {
+          "name": "default",
+          "kind": "method",
+          "line": 157,
+          "parent": "Default for TextEngine"
+        },
+        {
+          "name": "TextEngine",
+          "kind": "impl",
+          "line": 162
+        },
+        {
+          "name": "new",
+          "kind": "method",
+          "line": 163,
+          "parent": "TextEngine"
+        },
+        {
+          "name": "measure_single_line",
+          "kind": "method",
+          "line": 173,
+          "parent": "TextEngine"
+        },
+        {
+          "name": "shape_line_into",
+          "kind": "method",
+          "line": 201,
+          "parent": "TextEngine"
+        },
+        {
+          "name": "rasterize_and_insert",
+          "kind": "method",
+          "line": 257,
+          "parent": "TextEngine"
+        },
+        {
+          "name": "tests",
+          "kind": "mod",
+          "line": 313
+        },
+        {
+          "name": "dummy_key",
+          "kind": "method",
+          "line": 317,
+          "parent": "tests"
+        },
+        {
+          "name": "glyph_atlas_should_insert_lookup_and_avoid_duplicate_packing",
+          "kind": "method",
+          "line": 329,
+          "parent": "tests"
+        },
+        {
+          "name": "glyph_atlas_should_wrap_to_next_shelf_and_compute_valid_uvs",
+          "kind": "method",
+          "line": 347,
+          "parent": "tests"
+        },
+        {
+          "name": "text_engine_should_measure_wider_for_longer_strings",
+          "kind": "method",
+          "line": 364,
+          "parent": "tests"
+        }
+      ],
+      "imports": [
+        "crates/eayui-core/src/lib.rs"
+      ]
+    },
+    "crates/eayui-core/src/text_shader.wgsl": {
+      "size": 1562,
+      "hash": "76c40c9e13dd8312932bdbaf"
+    },
+    "crates/eayui-core/src/theme.rs": {
+      "size": 2229,
+      "hash": "926f114c174cb2d3bbdbd624",
+      "lang": "rust",
+      "symbols": [
+        {
+          "name": "Rgba",
+          "kind": "struct",
+          "line": 2
+        },
+        {
+          "name": "Rgba",
+          "kind": "impl",
+          "line": 9
+        },
+        {
+          "name": "hex",
+          "kind": "method",
+          "line": 10,
+          "parent": "Rgba"
+        },
+        {
+          "name": "with_alpha",
+          "kind": "method",
+          "line": 19,
+          "parent": "Rgba"
+        },
+        {
+          "name": "to_array",
+          "kind": "method",
+          "line": 24,
+          "parent": "Rgba"
+        },
+        {
+          "name": "to_wgpu_color",
+          "kind": "method",
+          "line": 28,
+          "parent": "Rgba"
+        },
+        {
+          "name": "EayTheme",
+          "kind": "struct",
+          "line": 39
+        },
+        {
+          "name": "Default for EayTheme",
+          "kind": "impl",
+          "line": 63
+        },
+        {
+          "name": "default",
+          "kind": "method",
+          "line": 64,
+          "parent": "Default for EayTheme"
+        }
+      ]
+    },
+    "crates/eayui-showcase/Cargo.toml": {
+      "size": 241,
+      "hash": "0f549de9433960633404156c",
+      "lang": "toml",
+      "symbols": [
+        {
+          "name": "package",
+          "kind": "section",
+          "line": 1
+        },
+        {
+          "name": "dependencies",
+          "kind": "section",
+          "line": 6
+        },
+        {
+          "name": "lints",
+          "kind": "section",
+          "line": 11
+        }
+      ]
+    },
+    "crates/eayui-showcase/src/main.rs": {
+      "size": 7063,
+      "hash": "eac443e1b72b1bd3978a8cef",
+      "lang": "rust",
+      "symbols": [
+        {
+          "name": "ACT_INC_PROGRESS",
+          "kind": "const",
+          "line": 9
+        },
+        {
+          "name": "ACT_RESET_PROGRESS",
+          "kind": "const",
+          "line": 10
+        },
+        {
+          "name": "ACT_TOGGLE_SAFE_MODE",
+          "kind": "const",
+          "line": 11
+        },
+        {
+          "name": "ACT_TOGGLE_AUTO_HASH",
+          "kind": "const",
+          "line": 12
+        },
+        {
+          "name": "ACT_FOCUS_INPUT",
+          "kind": "const",
+          "line": 13
+        },
+        {
+          "name": "ACT_TAB_0",
+          "kind": "const",
+          "line": 14
+        },
+        {
+          "name": "ACT_TAB_1",
+          "kind": "const",
+          "line": 15
+        },
+        {
+          "name": "ACT_TAB_2",
+          "kind": "const",
+          "line": 16
+        },
+        {
+          "name": "ShowcaseApp",
+          "kind": "struct",
+          "line": 18
+        },
+        {
+          "name": "Default for ShowcaseApp",
+          "kind": "impl",
+          "line": 29
+        },
+        {
+          "name": "default",
+          "kind": "method",
+          "line": 30,
+          "parent": "Default for ShowcaseApp"
+        },
+        {
+          "name": "EayApp for ShowcaseApp",
+          "kind": "impl",
+          "line": 44
+        },
+        {
+          "name": "title",
+          "kind": "method",
+          "line": 45,
+          "parent": "EayApp for ShowcaseApp"
+        },
+        {
+          "name": "theme",
+          "kind": "method",
+          "line": 49,
+          "parent": "EayApp for ShowcaseApp"
+        },
+        {
+          "name": "on_action",
+          "kind": "method",
+          "line": 53,
+          "parent": "EayApp for ShowcaseApp"
+        },
+        {
+          "name": "on_text_input",
+          "kind": "method",
+          "line": 78,
+          "parent": "EayApp for ShowcaseApp"
+        },
+        {
+          "name": "on_key_named",
+          "kind": "method",
+          "line": 84,
+          "parent": "EayApp for ShowcaseApp"
+        },
+        {
+          "name": "view",
+          "kind": "method",
+          "line": 92,
+          "parent": "EayApp for ShowcaseApp"
+        },
+        {
+          "name": "main",
+          "kind": "fn",
+          "line": 239
+        }
+      ],
+      "imports": [
+        "crates/eayui-components/src/lib.rs",
+        "crates/eayui-core/src/app.rs",
+        "crates/eayui-core/src/lib.rs",
+        "crates/eayui-core/src/text.rs"
+      ]
+    },
+    "docs/ARCHITECTURE.md": {
+      "size": 3261,
+      "hash": "30537577a5fbd5c2d78126b3",
+      "lang": "markdown",
+      "symbols": [
+        {
+          "name": "`eayui` — Custom UI Engine Architecture",
+          "kind": "heading",
+          "line": 1
+        },
+        {
+          "name": "1. Core Architectural Pillars",
+          "kind": "heading",
+          "line": 7
+        },
+        {
+          "name": "2. Frame Pipeline Diagram",
+          "kind": "heading",
+          "line": 20
+        }
+      ]
+    },
+    "docs/COMPONENTS.md": {
+      "size": 1243,
+      "hash": "fb8fc766a4310d2c351512ea",
+      "lang": "markdown",
+      "symbols": [
+        {
+          "name": "`eayui` — Component Catalog",
+          "kind": "heading",
+          "line": 1
+        }
+      ]
+    },
+    "docs/DESIGN_SYSTEM.md": {
+      "size": 1381,
+      "hash": "2d3675a0753c6dabf62f348e",
+      "lang": "markdown",
+      "symbols": [
+        {
+          "name": "`eayui` — EAY Design System & Tokens",
+          "kind": "heading",
+          "line": 1
+        },
+        {
+          "name": "1. Color Tokens (`EayTheme`)",
+          "kind": "heading",
+          "line": 5
+        },
+        {
+          "name": "2. Spacing & Radius Scale",
+          "kind": "heading",
+          "line": 22
+        }
+      ]
+    },
+    "docs/GPU_PIPELINE.md": {
+      "size": 1073,
+      "hash": "1a8c1eb1236c4096f317829e",
+      "lang": "markdown",
+      "symbols": [
+        {
+          "name": "`eayui` — WGSL SDF GPU Rendering Pipeline",
+          "kind": "heading",
+          "line": 1
+        },
+        {
+          "name": "1. Per-Instance GPU Data (`RectInstance`)",
+          "kind": "heading",
+          "line": 5
+        },
+        {
+          "name": "2. Signed Distance Field (SDF) Fragment Shader",
+          "kind": "heading",
+          "line": 13
+        }
+      ]
+    },
+    "docs/ROADMAP.md": {
+      "size": 1196,
+      "hash": "48170b5cc2d5507a9190df32",
+      "lang": "markdown",
+      "symbols": [
+        {
+          "name": "`eayui` — Product Roadmap",
+          "kind": "heading",
+          "line": 1
+        },
+        {
+          "name": "Phase 1: Core Engine, WGSL SDF Pipeline & Component Library (Completed in Starte",
+          "kind": "heading",
+          "line": 3
+        },
+        {
+          "name": "Phase 2: Subpixel GPU Text Rasterization (`cosmic-text`)",
+          "kind": "heading",
+          "line": 10
+        },
+        {
+          "name": "Phase 3: Virtualized Lists & Custom Data Visualizations",
+          "kind": "heading",
+          "line": 14
+        },
+        {
+          "name": "Phase 4: Ecosystem Integration",
+          "kind": "heading",
+          "line": 18
+        }
+      ]
+    },
+    "landing/index.html": {
+      "size": 18362,
+      "hash": "6ce41f6f765341b1094cf87d",
+      "lang": "html",
+      "symbols": [
+        {
+          "name": "#tokens",
+          "kind": "element",
+          "line": 224
+        },
+        {
+          "name": "#components",
+          "kind": "element",
+          "line": 237
+        },
+        {
+          "name": "#pct-label",
+          "kind": "element",
+          "line": 244
+        },
+        {
+          "name": "#progress-bar",
+          "kind": "element",
+          "line": 246
+        },
+        {
+          "name": "#architecture",
+          "kind": "element",
+          "line": 282
+        },
+        {
+          "name": "#palette-modal",
+          "kind": "element",
+          "line": 298
+        },
+        {
+          "name": "#palette-list",
+          "kind": "element",
+          "line": 301
+        }
+      ]
+    }
+  }
+}

@@ -1,6 +1,67 @@
-use crate::element::{NodeId, NodeKind, UiArena};
+use crate::element::{NodeId, NodeKind, Rect, UiArena};
 use crate::text::{GlyphInstance, TextEngine};
 use bytemuck::{Pod, Zeroable};
+use std::ops::Range;
+
+#[derive(Clone, Debug)]
+pub struct DrawBatch<T> {
+    pub clip_rect: Option<Rect>,
+    pub instances: Vec<T>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ScissorRange {
+    pub clip_rect: Option<Rect>,
+    pub range: Range<u32>,
+}
+
+#[derive(Default)]
+pub struct FrameDrawList {
+    pub rects: Vec<RectInstance>,
+    pub rect_batches: Vec<ScissorRange>,
+    pub glyphs: Vec<GlyphInstance>,
+    pub glyph_batches: Vec<ScissorRange>,
+}
+
+impl FrameDrawList {
+    pub fn clear(&mut self) {
+        self.rects.clear();
+        self.rect_batches.clear();
+        self.glyphs.clear();
+        self.glyph_batches.clear();
+    }
+
+    fn push_rect(&mut self, clip_rect: Option<Rect>, instance: RectInstance) {
+        let idx = self.rects.len() as u32;
+        self.rects.push(instance);
+        Self::extend_batch(&mut self.rect_batches, clip_rect, idx, idx + 1);
+    }
+
+    fn push_glyph_range(&mut self, clip_rect: Option<Rect>, start: u32, end: u32) {
+        if start < end {
+            Self::extend_batch(&mut self.glyph_batches, clip_rect, start, end);
+        }
+    }
+
+    fn extend_batch(
+        batches: &mut Vec<ScissorRange>,
+        clip_rect: Option<Rect>,
+        start: u32,
+        end: u32,
+    ) {
+        if let Some(last) = batches.last_mut()
+            && last.clip_rect == clip_rect
+            && last.range.end == start
+        {
+            last.range.end = end;
+            return;
+        }
+        batches.push(ScissorRange {
+            clip_rect,
+            range: start..end,
+        });
+    }
+}
 
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
@@ -34,13 +95,12 @@ pub fn collect_instances(
     root: NodeId,
     scale_factor: f32,
     text_engine: &mut TextEngine,
-    rect_out: &mut Vec<RectInstance>,
-    glyph_out: &mut Vec<GlyphInstance>,
+    draw_list: &mut FrameDrawList,
 ) {
     if arena.nodes.is_empty() {
         return;
     }
-    emit_node(arena, root, scale_factor, text_engine, rect_out, glyph_out);
+    emit_node(arena, root, scale_factor, text_engine, draw_list);
 }
 
 fn emit_node(
@@ -48,8 +108,7 @@ fn emit_node(
     node_id: NodeId,
     scale_factor: f32,
     text_engine: &mut TextEngine,
-    rect_out: &mut Vec<RectInstance>,
-    glyph_out: &mut Vec<GlyphInstance>,
+    draw_list: &mut FrameDrawList,
 ) {
     let node = &arena.nodes[node_id];
     let is_hovered = node
@@ -72,17 +131,20 @@ fn emit_node(
             .map(|c| c.to_array())
             .unwrap_or([0.0; 4]);
 
-        rect_out.push(RectInstance {
-            rect: [
-                node.computed_bounds.x,
-                node.computed_bounds.y,
-                node.computed_bounds.width,
-                node.computed_bounds.height,
-            ],
-            fill_color: fill,
-            border_color: border,
-            params: [node.style.radius, node.style.border_width, 0.0, 0.0],
-        });
+        draw_list.push_rect(
+            node.clip_rect,
+            RectInstance {
+                rect: [
+                    node.computed_bounds.x,
+                    node.computed_bounds.y,
+                    node.computed_bounds.width,
+                    node.computed_bounds.height,
+                ],
+                fill_color: fill,
+                border_color: border,
+                params: [node.style.radius, node.style.border_width, 0.0, 0.0],
+            },
+        );
     }
 
     if let NodeKind::Text {
@@ -91,6 +153,7 @@ fn emit_node(
         font_size,
     } = &node.kind
     {
+        let start = draw_list.glyphs.len() as u32;
         text_engine.shape_line_into(
             content,
             node.computed_bounds.x,
@@ -98,19 +161,14 @@ fn emit_node(
             *font_size,
             scale_factor,
             color.to_array(),
-            glyph_out,
+            &mut draw_list.glyphs,
         );
+        let end = draw_list.glyphs.len() as u32;
+        draw_list.push_glyph_range(node.clip_rect, start, end);
     }
 
     for &child in &node.children {
-        emit_node(
-            arena,
-            child,
-            scale_factor,
-            text_engine,
-            rect_out,
-            glyph_out,
-        );
+        emit_node(arena, child, scale_factor, text_engine, draw_list);
     }
 }
 
