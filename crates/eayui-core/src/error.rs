@@ -25,6 +25,12 @@ pub enum EayError {
 
     #[error("invalid root node id: {0}")]
     InvalidRootNode(usize),
+
+    #[error("invalid colour {input:?}: {reason}")]
+    InvalidColor { input: String, reason: &'static str },
+
+    #[error("invalid theme token `{token}`: {reason}")]
+    InvalidThemeToken { token: String, reason: String },
 }
 
 pub type Result<T> = std::result::Result<T, EayError>;
