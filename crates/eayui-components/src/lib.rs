@@ -6,10 +6,13 @@
 
 #![deny(missing_docs)]
 
+pub mod app_shell;
 pub mod button;
+pub mod chart;
 pub mod command_palette;
 pub mod controls;
 pub mod data_display;
+pub mod data_table;
 pub mod display;
 pub mod form_controls;
 pub mod forms_extended;
@@ -19,12 +22,17 @@ pub mod menus_overlays;
 pub mod navigation;
 pub mod numeric_inputs;
 pub mod overlays;
+pub mod sidebar;
 pub mod split_drawer;
 pub mod text_input;
 pub mod treemap_canvas;
 pub mod virtual_list;
 pub mod visuals;
 
+pub use app_shell::{
+    AppShell, LayoutGrid, Navbar, ResolvedUserTileStyle, UserTile, UserTileStyle,
+    compute_grid_columns, resolve_user_tile_style,
+};
 pub use button::{
     Button, ButtonStyle, ButtonVariant, ControlSize, ControlState, FOCUS_RING_W,
     ResolvedButtonStyle, resolve_button_style,
@@ -39,8 +47,9 @@ pub use controls::{
 pub use data_display::{
     Avatar, AvatarShape, AvatarStatus, AvatarStyle, ColumnAlign, DataTable, DataTableStyle,
     ResolvedAvatarStyle, ResolvedDataTableStyle, ResolvedSkeletonStyle, Skeleton, SkeletonShape,
-    SkeletonStyle, TableColumn, TableRow, avatar_initials, resolve_avatar_style,
-    resolve_column_widths, resolve_data_table_style, resolve_skeleton_style,
+    SkeletonStyle, SortDirection, TableColumn, TableRow, avatar_initials, compare_cell_values,
+    paginate_slice, resolve_avatar_style, resolve_column_widths, resolve_data_table_style,
+    resolve_skeleton_style, sort_table_rows,
 };
 pub use display::{
     AlertBanner, AlertBannerStyle, Badge, BadgeStyle, Card, CardStyle, ProgressBar,
@@ -65,8 +74,10 @@ pub use forms_extended::{
 };
 pub use icons::{Icon, IconKind};
 pub use layout_nav::{
-    AspectRatio, Collapsible, Pagination, Resizable, ResizableDirection, ScrollArea, Sidebar,
-    SidebarGroup, SidebarItem, compute_aspect_height, compute_split_sizes, pagination_window,
+    AspectRatio, Collapsible, Pagination, Resizable, ResizableDirection, ResolvedSidebarStyle,
+    SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH, ScrollArea, Sidebar, SidebarGroup, SidebarItem,
+    SidebarStyle, SidebarSubItem, compute_aspect_height, compute_split_sizes, pagination_window,
+    resolve_sidebar_style,
 };
 pub use menus_overlays::{
     AlertDialog, AlertDialogStyle, ContextMenu, DropdownMenu, HoverCard, MenuItem, Menubar,
@@ -96,7 +107,9 @@ pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_
 pub use treemap_canvas::{TreemapCanvas, TreemapCell, TreemapItem, TreemapTone, layout_treemap};
 pub use virtual_list::{DEFAULT_OVERSCAN, VirtualList, VirtualWindow, compute_virtual_window};
 pub use visuals::{
-    Carousel, Chart, ChartKind, ChartPoint, normalize_chart_heights, wrap_slide_index,
+    Carousel, Chart, ChartKind, ChartPoint, ChartSeries, ChartStyle, ResolvedChartStyle,
+    compute_y_ticks, format_chart_value, normalize_chart_heights, resolve_chart_style,
+    wrap_slide_index,
 };
 
 /// Height of the progress bar track and fill.

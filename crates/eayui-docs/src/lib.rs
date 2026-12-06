@@ -20,7 +20,7 @@ mod pages;
 use catalog::{COMPONENTS, ComponentId, find_by_id, find_by_slug};
 use eayui_components::{
     AlertDialog, Button, ButtonVariant, CheckboxState, CommandPalette, ControlSize, ControlState,
-    DrawerSide, Modal, SplitDrawer, filter_commands, wrap_slide_index,
+    DrawerSide, Modal, SortDirection, SplitDrawer, filter_commands, wrap_slide_index,
 };
 use eayui_core::{
     ActionId, ColorRole, EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, div, run_app, text,
@@ -28,6 +28,7 @@ use eayui_core::{
 use previews::{
     ACT_PREVIEW_ACCORDION_BASE, ACT_PREVIEW_CAL_DAY_BASE, ACT_PREVIEW_CAL_NEXT,
     ACT_PREVIEW_CAL_PREV, ACT_PREVIEW_CAROUSEL_NEXT, ACT_PREVIEW_CAROUSEL_PREV,
+    ACT_PREVIEW_CHART_HORIZ_BASE, ACT_PREVIEW_CHART_SELECT_BASE, ACT_PREVIEW_CHART_SERIES_BASE,
     ACT_PREVIEW_CHART_TOGGLE, ACT_PREVIEW_CHECKBOX, ACT_PREVIEW_COLLAPSIBLE_TOGGLE,
     ACT_PREVIEW_COMBO_OPT_BASE, ACT_PREVIEW_COMBO_TOGGLE, ACT_PREVIEW_CONTEXT_TOGGLE,
     ACT_PREVIEW_DATE_TOGGLE, ACT_PREVIEW_DROPDOWN_TOGGLE, ACT_PREVIEW_HOVERCARD_TOGGLE,
@@ -36,10 +37,13 @@ use previews::{
     ACT_PREVIEW_OPEN_PALETTE, ACT_PREVIEW_PAGE_BASE, ACT_PREVIEW_PAGE_NEXT, ACT_PREVIEW_PAGE_PREV,
     ACT_PREVIEW_POPOVER_TOGGLE, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_RADIO_BASE,
     ACT_PREVIEW_RESIZABLE_STEP, ACT_PREVIEW_SELECT_DISMISS, ACT_PREVIEW_SELECT_OPT_BASE,
-    ACT_PREVIEW_SELECT_TOGGLE, ACT_PREVIEW_SLIDER_STEP, ACT_PREVIEW_STEPPER_DEC,
-    ACT_PREVIEW_STEPPER_INC, ACT_PREVIEW_SWITCH, ACT_PREVIEW_TABLE_ROW_BASE, ACT_PREVIEW_TABS_BASE,
-    ACT_PREVIEW_TEXTAREA, ACT_PREVIEW_TOAST_TOGGLE, ACT_PREVIEW_TOOLTIP_TOGGLE,
-    ACT_PREVIEW_TREEMAP_BASE, PreviewState,
+    ACT_PREVIEW_SELECT_TOGGLE, ACT_PREVIEW_SIDEBAR_COLLAPSE, ACT_PREVIEW_SIDEBAR_EXPAND_CHILD,
+    ACT_PREVIEW_SIDEBAR_SUB_BASE, ACT_PREVIEW_SLIDER_STEP, ACT_PREVIEW_STEPPER_DEC,
+    ACT_PREVIEW_STEPPER_INC, ACT_PREVIEW_SWITCH, ACT_PREVIEW_TABLE_COMPACT,
+    ACT_PREVIEW_TABLE_FILTER_BASE, ACT_PREVIEW_TABLE_PAGE_NEXT, ACT_PREVIEW_TABLE_PAGE_PREV,
+    ACT_PREVIEW_TABLE_ROW_BASE, ACT_PREVIEW_TABLE_SORT_BASE, ACT_PREVIEW_TABLE_TOGGLE_ALL,
+    ACT_PREVIEW_TABS_BASE, ACT_PREVIEW_TEXTAREA, ACT_PREVIEW_TOAST_TOGGLE,
+    ACT_PREVIEW_TOOLTIP_TOGGLE, ACT_PREVIEW_TREEMAP_BASE, PreviewState,
 };
 use winit::keyboard::{ModifiersState, NamedKey};
 
@@ -73,7 +77,7 @@ const ACT_MATRIX_STATE_FOCUSED: ActionId = 304;
 const ACT_MATRIX_STATE_DISABLED: ActionId = 305;
 const ACT_MATRIX_STATE_INVALID: ActionId = 306;
 
-const ACT_PALETTE_ITEM_BASE: ActionId = 600;
+const ACT_PALETTE_ITEM_BASE: ActionId = 1000;
 
 /// Active route inside `eayui-docs`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -377,7 +381,26 @@ impl EayApp for DocsApp {
                 self.preview.carousel_slide = wrap_slide_index(self.preview.carousel_slide, 1, 3);
             }
             ACT_PREVIEW_CHART_TOGGLE => {
-                self.preview.chart_sparkline = !self.preview.chart_sparkline;
+                self.preview.chart_kind_idx = (self.preview.chart_kind_idx + 1) % 5;
+            }
+            ACT_PREVIEW_TABLE_TOGGLE_ALL => {
+                let all_on = self.preview.table_selected.iter().all(|&s| s);
+                self.preview.table_selected = [!all_on; 8];
+            }
+            ACT_PREVIEW_TABLE_PAGE_PREV => {
+                self.preview.table_page = self.preview.table_page.saturating_sub(1).max(1);
+            }
+            ACT_PREVIEW_TABLE_PAGE_NEXT => {
+                self.preview.table_page = (self.preview.table_page + 1).min(2);
+            }
+            ACT_PREVIEW_TABLE_COMPACT => {
+                self.preview.table_compact = !self.preview.table_compact;
+            }
+            ACT_PREVIEW_SIDEBAR_COLLAPSE => {
+                self.preview.sidebar_collapsed = !self.preview.sidebar_collapsed;
+            }
+            ACT_PREVIEW_SIDEBAR_EXPAND_CHILD => {
+                self.preview.sidebar_playground_open = !self.preview.sidebar_playground_open;
             }
             ACT_PREVIEW_PRIMARY => {
                 self.preview.button_clicks += 1;
@@ -476,8 +499,46 @@ impl EayApp for DocsApp {
                 let idx = (id - ACT_PREVIEW_ACCORDION_BASE) as usize;
                 self.preview.accordion_open[idx] = !self.preview.accordion_open[idx];
             }
-            id if (ACT_PREVIEW_TABLE_ROW_BASE..ACT_PREVIEW_TABLE_ROW_BASE + 3).contains(&id) => {
-                self.preview.table_selected_row = Some((id - ACT_PREVIEW_TABLE_ROW_BASE) as usize);
+            id if (ACT_PREVIEW_TABLE_ROW_BASE..ACT_PREVIEW_TABLE_ROW_BASE + 8).contains(&id) => {
+                let idx = (id - ACT_PREVIEW_TABLE_ROW_BASE) as usize;
+                self.preview.table_selected[idx] = !self.preview.table_selected[idx];
+            }
+            id if (ACT_PREVIEW_TABLE_SORT_BASE..ACT_PREVIEW_TABLE_SORT_BASE + 4).contains(&id) => {
+                let col = (id - ACT_PREVIEW_TABLE_SORT_BASE) as usize;
+                if self.preview.table_sort_col == col {
+                    self.preview.table_sort_dir = self.preview.table_sort_dir.toggle();
+                } else {
+                    self.preview.table_sort_col = col;
+                    self.preview.table_sort_dir = SortDirection::Asc;
+                }
+            }
+            id if (ACT_PREVIEW_TABLE_FILTER_BASE..ACT_PREVIEW_TABLE_FILTER_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.table_filter_idx = (id - ACT_PREVIEW_TABLE_FILTER_BASE) as usize;
+                self.preview.table_page = 1;
+            }
+            id if (ACT_PREVIEW_CHART_SELECT_BASE..ACT_PREVIEW_CHART_SELECT_BASE + 8)
+                .contains(&id) =>
+            {
+                self.preview.chart_selected = Some((id - ACT_PREVIEW_CHART_SELECT_BASE) as usize);
+            }
+            id if (ACT_PREVIEW_CHART_SERIES_BASE..ACT_PREVIEW_CHART_SERIES_BASE + 2)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_CHART_SERIES_BASE) as usize;
+                self.preview.chart_series_hidden[idx] = !self.preview.chart_series_hidden[idx];
+            }
+            id if (ACT_PREVIEW_CHART_HORIZ_BASE..ACT_PREVIEW_CHART_HORIZ_BASE + 6)
+                .contains(&id) =>
+            {
+                self.preview.chart_horiz_selected =
+                    Some((id - ACT_PREVIEW_CHART_HORIZ_BASE) as usize);
+            }
+            id if (ACT_PREVIEW_SIDEBAR_SUB_BASE..ACT_PREVIEW_SIDEBAR_SUB_BASE + 3)
+                .contains(&id) =>
+            {
+                self.preview.sidebar_active_sub = (id - ACT_PREVIEW_SIDEBAR_SUB_BASE) as usize;
             }
             id if (ACT_PREVIEW_CAL_DAY_BASE..ACT_PREVIEW_CAL_DAY_BASE + 31).contains(&id) => {
                 self.preview.calendar_day = Some((id - ACT_PREVIEW_CAL_DAY_BASE) as u32 + 1);

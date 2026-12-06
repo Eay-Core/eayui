@@ -2,15 +2,16 @@
 
 use crate::catalog::ComponentId;
 use eayui_components::{
-    Accordion, AccordionItem, AlertBanner, AspectRatio, Avatar, AvatarShape, AvatarStatus, Badge,
-    BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Calendar, Card, Carousel, Chart,
-    ChartKind, ChartPoint, Checkbox, CheckboxState, Collapsible, ColumnAlign, Combobox,
-    ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable, DatePicker, DropdownMenu,
-    FormField, HoverCard, InputOtp, Label, MenuItem, Menubar, MenubarMenu, NavMenuItem,
-    NavigationMenu, Pagination, Popover, ProgressBar, RadioGroup, RadioItem, RadioOrientation,
-    Resizable, ScrollArea, Select, SelectOption, Separator, Sidebar, SidebarGroup, SidebarItem,
-    Skeleton, Slider, StatTile, Stepper, Switch, TableColumn, TableRow, Tabs, TextArea, TextInput,
-    Toast, ToastTone, Tooltip, TooltipPlacement, TreemapCanvas, TreemapItem, TreemapTone,
+    Accordion, AccordionItem, AlertBanner, AppShell, AspectRatio, Avatar, AvatarShape,
+    AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Calendar,
+    Card, Carousel, Chart, ChartKind, ChartPoint, ChartSeries, Checkbox, CheckboxState,
+    Collapsible, ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState,
+    DataTable, DatePicker, DropdownMenu, FormField, HoverCard, IconKind, InputOtp, Label,
+    LayoutGrid, MenuItem, Menubar, MenubarMenu, NavMenuItem, Navbar, NavigationMenu, Pagination,
+    Popover, ProgressBar, RadioGroup, RadioItem, RadioOrientation, Resizable, ScrollArea, Select,
+    SelectOption, Separator, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, Skeleton, Slider,
+    SortDirection, StatTile, Stepper, Switch, TableColumn, TableRow, Tabs, TextArea, TextInput,
+    Toast, ToastTone, Tooltip, TooltipPlacement, TreemapCanvas, TreemapItem, TreemapTone, UserTile,
     VirtualList,
 };
 use eayui_core::{
@@ -103,8 +104,32 @@ pub const ACT_PREVIEW_RESIZABLE_STEP: ActionId = 572;
 pub const ACT_PREVIEW_CAROUSEL_PREV: ActionId = 573;
 /// Carousel next slide action.
 pub const ACT_PREVIEW_CAROUSEL_NEXT: ActionId = 574;
-/// Chart kind toggle (`Bar` / `Sparkline`).
+/// Chart kind cycle action (`Bar -> GroupedBar -> Area -> Sparkline -> HorizontalBar`).
 pub const ACT_PREVIEW_CHART_TOGGLE: ActionId = 575;
+/// Base action ID for DataTable column header sorting (`ACT_PREVIEW_TABLE_SORT_BASE + col`).
+pub const ACT_PREVIEW_TABLE_SORT_BASE: ActionId = 576;
+/// DataTable toggle-all row selection action.
+pub const ACT_PREVIEW_TABLE_TOGGLE_ALL: ActionId = 580;
+/// Base action ID for DataTable status filter chips (`All`, `Paid`, `Pending`, `Failed`).
+pub const ACT_PREVIEW_TABLE_FILTER_BASE: ActionId = 581;
+/// DataTable previous page action.
+pub const ACT_PREVIEW_TABLE_PAGE_PREV: ActionId = 585;
+/// DataTable next page action.
+pub const ACT_PREVIEW_TABLE_PAGE_NEXT: ActionId = 586;
+/// DataTable compact density toggle action.
+pub const ACT_PREVIEW_TABLE_COMPACT: ActionId = 587;
+/// Base action ID for Chart category selection (`ACT_PREVIEW_CHART_SELECT_BASE + idx`).
+pub const ACT_PREVIEW_CHART_SELECT_BASE: ActionId = 590;
+/// Base action ID for Chart multi-series legend toggle (`ACT_PREVIEW_CHART_SERIES_BASE + series`).
+pub const ACT_PREVIEW_CHART_SERIES_BASE: ActionId = 600;
+/// Base action ID for HorizontalBar Chart selection on `/charts`.
+pub const ACT_PREVIEW_CHART_HORIZ_BASE: ActionId = 604;
+/// Sidebar collapse-to-icons toggle action.
+pub const ACT_PREVIEW_SIDEBAR_COLLAPSE: ActionId = 610;
+/// Sidebar nested `Playground` group expand/collapse toggle action.
+pub const ACT_PREVIEW_SIDEBAR_EXPAND_CHILD: ActionId = 611;
+/// Base action ID for Sidebar nested child selection (`History`, `Starred`, `Settings`).
+pub const ACT_PREVIEW_SIDEBAR_SUB_BASE: ActionId = 612;
 
 /// Scroll ID for the `VirtualList` live preview.
 pub const SCROLL_PREVIEW_VIRTUAL: ScrollId = 20;
@@ -153,8 +178,18 @@ pub struct PreviewState {
     pub toast_visible: bool,
     /// Whether the `Tooltip` preview bubble is visible.
     pub tooltip_visible: bool,
-    /// Last clicked row in the `DataTable` preview.
-    pub table_selected_row: Option<usize>,
+    /// Selected flags for the 8 rows in the interactive `DataTable` preview.
+    pub table_selected: [bool; 8],
+    /// Active sort column index for the `DataTable` preview.
+    pub table_sort_col: usize,
+    /// Active sort direction for the `DataTable` preview.
+    pub table_sort_dir: SortDirection,
+    /// Active status filter index (`0=All`, `1=Paid`, `2=Pending`, `3=Failed`).
+    pub table_filter_idx: usize,
+    /// Active 1-based page for the `DataTable` preview.
+    pub table_page: usize,
+    /// Compact density toggle for the `DataTable` preview.
+    pub table_compact: bool,
     /// Displayed month (`1..=12`) for `Calendar` / `DatePicker`.
     pub calendar_month: u32,
     /// Selected day (`1..=31`) for `Calendar` / `DatePicker`.
@@ -187,8 +222,20 @@ pub struct PreviewState {
     pub resizable_ratio: f32,
     /// Active slide index for `Carousel`.
     pub carousel_slide: usize,
-    /// Active kind for `Chart` (`Bar` vs `Sparkline`).
-    pub chart_sparkline: bool,
+    /// Active chart mode index (`0=Bar`, `1=GroupedBar`, `2=Area`, `3=Sparkline`, `4=HorizontalBar`).
+    pub chart_kind_idx: usize,
+    /// Selected category index for interactive `Chart` readout.
+    pub chart_selected: Option<usize>,
+    /// Hidden flags for multi-series `Chart` legend toggles (`[Desktop, Mobile]`).
+    pub chart_series_hidden: [bool; 2],
+    /// Selected bar index for the HorizontalBar chart on `/charts`.
+    pub chart_horiz_selected: Option<usize>,
+    /// Whether the demo `Sidebar` is collapsed to icon-rail mode.
+    pub sidebar_collapsed: bool,
+    /// Whether the nested `Playground` item in `Sidebar` is expanded.
+    pub sidebar_playground_open: bool,
+    /// Active nested child index inside `Sidebar` (`0=History`, `1=Starred`, `2=Settings`).
+    pub sidebar_active_sub: usize,
 }
 
 impl Default for PreviewState {
@@ -215,7 +262,12 @@ impl Default for PreviewState {
             modal_open: false,
             toast_visible: true,
             tooltip_visible: true,
-            table_selected_row: None,
+            table_selected: [true, false, true, false, false, false, false, false],
+            table_sort_col: 0,
+            table_sort_dir: SortDirection::Asc,
+            table_filter_idx: 0,
+            table_page: 1,
+            table_compact: false,
             calendar_month: 6,
             calendar_day: Some(13),
             date_picker_open: false,
@@ -232,7 +284,13 @@ impl Default for PreviewState {
             current_page: 2,
             resizable_ratio: 0.45,
             carousel_slide: 0,
-            chart_sparkline: false,
+            chart_kind_idx: 0,
+            chart_selected: Some(5),
+            chart_series_hidden: [false, false],
+            chart_horiz_selected: Some(0),
+            sidebar_collapsed: false,
+            sidebar_playground_open: true,
+            sidebar_active_sub: 0,
         }
     }
 }
@@ -734,42 +792,104 @@ pub fn build_preview(
                 .build(arena, theme)
         }
         ComponentId::DataTable => {
+            let filter_labels = ["All", "Paid", "Pending", "Failed"];
+            let filter_query = if state.table_filter_idx == 0 {
+                ""
+            } else {
+                filter_labels[state.table_filter_idx]
+            };
+
+            let filter_btns: Vec<NodeId> = filter_labels
+                .iter()
+                .enumerate()
+                .map(|(idx, lbl)| {
+                    Button::new(*lbl)
+                        .variant(if state.table_filter_idx == idx {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_PREVIEW_TABLE_FILTER_BASE + idx as u64)
+                        .build(arena, theme)
+                })
+                .collect();
+            let filter_row = div()
+                .row()
+                .items_center()
+                .gap(4.0)
+                .children(filter_btns)
+                .build(arena);
+            let compact_btn = Button::new(if state.table_compact {
+                "Compact: On"
+            } else {
+                "Compact: Off"
+            })
+            .variant(ButtonVariant::Secondary)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_TABLE_COMPACT)
+            .build(arena, theme);
+            let toolbar = div()
+                .row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(theme.space.sm)
+                .children([filter_row, compact_btn])
+                .build(arena);
+
+            let dataset = [
+                ("INV-001", "Paid", "Credit Card", "$250.00"),
+                ("INV-002", "Pending", "PayPal", "$150.00"),
+                ("INV-003", "Failed", "Bank Transfer", "$350.00"),
+                ("INV-004", "Paid", "Credit Card", "$450.00"),
+                ("INV-005", "Paid", "Wire", "$550.00"),
+                ("INV-006", "Pending", "PayPal", "$200.00"),
+                ("INV-007", "Paid", "Credit Card", "$1,250.00"),
+                ("INV-008", "Failed", "Wire", "$95.00"),
+            ];
+            let all_selected = state.table_selected.iter().all(|&s| s);
+            let rows: Vec<TableRow<'_>> = dataset
+                .iter()
+                .enumerate()
+                .map(|(i, &(inv, st, method, amt))| {
+                    TableRow::new([inv, st, method, amt])
+                        .selected(state.table_selected[i])
+                        .on_click(ACT_PREVIEW_TABLE_ROW_BASE + i as u64)
+                })
+                .collect();
+
             let table = DataTable::new(
                 [
-                    TableColumn::new("Crate").width(150.0),
-                    TableColumn::new("Role"),
+                    TableColumn::new("Invoice")
+                        .width(96.0)
+                        .sortable(ACT_PREVIEW_TABLE_SORT_BASE),
                     TableColumn::new("Status")
-                        .width(90.0)
-                        .align(ColumnAlign::Center),
-                    TableColumn::new("Nodes")
-                        .width(80.0)
-                        .align(ColumnAlign::Right),
+                        .width(86.0)
+                        .align(ColumnAlign::Center)
+                        .sortable(ACT_PREVIEW_TABLE_SORT_BASE + 1),
+                    TableColumn::new("Method").sortable(ACT_PREVIEW_TABLE_SORT_BASE + 2),
+                    TableColumn::new("Amount")
+                        .width(96.0)
+                        .align(ColumnAlign::Right)
+                        .sortable(ACT_PREVIEW_TABLE_SORT_BASE + 3),
                 ],
-                [
-                    TableRow::new(["eayui-core", "GPU SDF & Taffy layout", "Stable", "69"])
-                        .on_click(ACT_PREVIEW_TABLE_ROW_BASE),
-                    TableRow::new(["eayui-components", "28 themed builders", "Stable", "51"])
-                        .on_click(ACT_PREVIEW_TABLE_ROW_BASE + 1),
-                    TableRow::new(["eayui-docs", "WASM & Native portal", "Active", "28"])
-                        .on_click(ACT_PREVIEW_TABLE_ROW_BASE + 2),
-                ],
+                rows,
             )
+            .sort(state.table_sort_col, state.table_sort_dir)
+            .filter_query(filter_query)
+            .selectable(all_selected, ACT_PREVIEW_TABLE_TOGGLE_ALL)
+            .compact(state.table_compact)
+            .pagination(
+                state.table_page,
+                4,
+                ACT_PREVIEW_TABLE_PAGE_PREV,
+                ACT_PREVIEW_TABLE_PAGE_NEXT,
+            )
+            .toolbar(toolbar)
             .build(arena, theme);
 
-            let status = text(
-                arena,
-                match state.table_selected_row {
-                    Some(i) => format!("Clicked row #{}", i + 1),
-                    None => "Click any row to trigger row on_click".to_string(),
-                },
-                theme.colors.text_muted,
-                theme.type_scale.small,
-            );
-            div()
-                .col()
-                .gap(theme.space.sm)
-                .children([table, status])
-                .build(arena)
+            div().col().w(stage_w.max(460.0)).child(table).build(arena)
         }
         ComponentId::ProgressBar => {
             let p1 = ProgressBar::new(bar_w, 0.25).build(arena, theme);
@@ -1222,24 +1342,84 @@ pub fn build_preview(
                 .children(rows)
                 .build(arena, theme)
         }
-        ComponentId::Sidebar => Sidebar::new([
-            SidebarGroup::new(
-                "Workspace",
-                [
-                    SidebarItem::new("Dashboard", true, ACT_PREVIEW_SECONDARY),
-                    SidebarItem::new("Analytics", false, ACT_PREVIEW_SECONDARY),
-                    SidebarItem::new("Settings", false, ACT_PREVIEW_SECONDARY),
-                ],
-            ),
-            SidebarGroup::new(
-                "Engine",
-                [
-                    SidebarItem::new("GPU Shaders", false, ACT_PREVIEW_SECONDARY),
-                    SidebarItem::new("Glyph Atlas", false, ACT_PREVIEW_SECONDARY),
-                ],
-            ),
-        ])
-        .build(arena, theme),
+        ComponentId::Sidebar => {
+            let sub_names = ["History", "Starred", "Settings"];
+            let user_footer = UserTile::new("shadcn")
+                .subtitle("m@example.com")
+                .status(AvatarStatus::Online)
+                .compact(state.sidebar_collapsed)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, theme);
+            let side = Sidebar::new([
+                SidebarGroup::new(
+                    "Platform",
+                    [
+                        SidebarItem::new("Playground", true, ACT_PREVIEW_SIDEBAR_EXPAND_CHILD)
+                            .icon(IconKind::Grid)
+                            .expanded(state.sidebar_playground_open)
+                            .children([
+                                SidebarSubItem::new(
+                                    "History",
+                                    state.sidebar_active_sub == 0,
+                                    ACT_PREVIEW_SIDEBAR_SUB_BASE,
+                                ),
+                                SidebarSubItem::new(
+                                    "Starred",
+                                    state.sidebar_active_sub == 1,
+                                    ACT_PREVIEW_SIDEBAR_SUB_BASE + 1,
+                                ),
+                                SidebarSubItem::new(
+                                    "Settings",
+                                    state.sidebar_active_sub == 2,
+                                    ACT_PREVIEW_SIDEBAR_SUB_BASE + 2,
+                                ),
+                            ]),
+                        SidebarItem::new("Models", false, ACT_PREVIEW_SECONDARY)
+                            .icon(IconKind::Copy),
+                        SidebarItem::new("Documentation", false, ACT_PREVIEW_SECONDARY)
+                            .icon(IconKind::Search),
+                    ],
+                ),
+                SidebarGroup::new(
+                    "Projects",
+                    [
+                        SidebarItem::new("Design Engineering", false, ACT_PREVIEW_SECONDARY)
+                            .badge("3"),
+                    ],
+                ),
+            ])
+            .width(210.0)
+            .collapsed(state.sidebar_collapsed)
+            .footer(user_footer)
+            .build(arena, theme);
+
+            let crumb = Breadcrumb::new([
+                BreadcrumbItem::link("Playground", ACT_PREVIEW_SIDEBAR_EXPAND_CHILD),
+                BreadcrumbItem::current(sub_names[state.sidebar_active_sub % 3]),
+            ])
+            .build(arena, theme);
+            let nav = Navbar::new()
+                .height(44.0)
+                .on_toggle_sidebar(ACT_PREVIEW_SIDEBAR_COLLAPSE)
+                .left([crumb])
+                .build(arena, theme);
+
+            let cards: Vec<NodeId> = (0..3)
+                .map(|_| {
+                    div()
+                        .h(56.0)
+                        .bg(theme.colors.surface)
+                        .border(1.0, theme.colors.border)
+                        .rounded(theme.radius.md)
+                        .build(arena)
+                })
+                .collect();
+            let grid = LayoutGrid::new(3, cards)
+                .gap(theme.space.sm)
+                .build(arena, theme);
+            let shell = AppShell::new(side, nav, grid).build(arena, theme);
+            div().col().w(stage_w.max(460.0)).child(shell).build(arena)
+        }
         ComponentId::Carousel => {
             let slides: Vec<NodeId> = [
                 "Slide 1 — 120 FPS SDF",
@@ -1259,31 +1439,76 @@ pub fn build_preview(
             .build(arena, theme)
         }
         ComponentId::Chart => {
-            let toggle = Button::new(if state.chart_sparkline {
-                "Switch to Bar Chart"
-            } else {
-                "Switch to Sparkline"
-            })
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_CHART_TOGGLE)
-            .build(arena, theme);
-            let chart = Chart::new([
-                ChartPoint::new("Jan", 186.0),
-                ChartPoint::new("Feb", 305.0),
-                ChartPoint::new("Mar", 237.0),
-                ChartPoint::new("Apr", 173.0),
-                ChartPoint::new("May", 289.0),
-                ChartPoint::new("Jun", 340.0),
-            ])
-            .kind(if state.chart_sparkline {
-                ChartKind::Sparkline
-            } else {
-                ChartKind::Bar
-            })
-            .size(bar_w, 110.0)
-            .title("Monthly Active Developers")
-            .build(arena, theme);
+            let mode_names = ["Bar", "Grouped Bar", "Area", "Sparkline", "Horizontal"];
+            let mode_idx = state.chart_kind_idx % mode_names.len();
+            let toggle = Button::new(format!("Mode: {} (click to cycle)", mode_names[mode_idx]))
+                .variant(ButtonVariant::Secondary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_CHART_TOGGLE)
+                .build(arena, theme);
+
+            let chart = match mode_idx {
+                1 => Chart::multi_series(
+                    ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+                    [
+                        ChartSeries::new(
+                            "Desktop",
+                            theme.colors.accent,
+                            [186.0, 305.0, 237.0, 173.0, 289.0, 340.0],
+                        )
+                        .hidden(state.chart_series_hidden[0])
+                        .on_toggle(ACT_PREVIEW_CHART_SERIES_BASE),
+                        ChartSeries::new(
+                            "Mobile",
+                            theme.colors.success,
+                            [80.0, 200.0, 120.0, 190.0, 160.0, 210.0],
+                        )
+                        .hidden(state.chart_series_hidden[1])
+                        .on_toggle(ACT_PREVIEW_CHART_SERIES_BASE + 1),
+                    ],
+                )
+                .size(stage_w, 120.0)
+                .title("Grouped Bar — Desktop vs Mobile")
+                .subtitle("Click legend pills or bars to inspect")
+                .selected(state.chart_selected)
+                .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
+                .build(arena, theme),
+                4 => Chart::new([
+                    ChartPoint::new("eayui-core", 42.0),
+                    ChartPoint::new("components", 31.0),
+                    ChartPoint::new("eayui-docs", 18.0),
+                    ChartPoint::new("shaders", 9.0),
+                ])
+                .kind(ChartKind::HorizontalBar)
+                .value_suffix("%")
+                .size(stage_w, 120.0)
+                .title("Horizontal Bar — Crate Footprint")
+                .selected(state.chart_horiz_selected)
+                .on_select_base(ACT_PREVIEW_CHART_HORIZ_BASE)
+                .build(arena, theme),
+                _ => {
+                    let kind = match mode_idx {
+                        2 => ChartKind::Area,
+                        3 => ChartKind::Sparkline,
+                        _ => ChartKind::Bar,
+                    };
+                    Chart::new([
+                        ChartPoint::new("Jan", 186.0),
+                        ChartPoint::new("Feb", 305.0),
+                        ChartPoint::new("Mar", 237.0),
+                        ChartPoint::new("Apr", 173.0),
+                        ChartPoint::new("May", 289.0),
+                        ChartPoint::new("Jun", 340.0),
+                    ])
+                    .kind(kind)
+                    .size(stage_w, 120.0)
+                    .title("Monthly Active Developers")
+                    .subtitle("Click any bar or point to inspect")
+                    .selected(state.chart_selected)
+                    .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
+                    .build(arena, theme)
+                }
+            };
             div()
                 .col()
                 .gap(theme.space.sm)

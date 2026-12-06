@@ -3,11 +3,14 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_medium, text_semibold,
-};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text_semibold};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize};
+
+pub use crate::sidebar::{
+    ResolvedSidebarStyle, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH, Sidebar, SidebarGroup,
+    SidebarItem, SidebarStyle, SidebarSubItem, resolve_sidebar_style,
+};
 
 // ---------------------------------------------------------------------------
 // AspectRatio
@@ -439,158 +442,6 @@ impl ScrollArea {
             box_b = box_b.w_full();
         }
         box_b.build(arena)
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Sidebar
-// ---------------------------------------------------------------------------
-
-/// A single link item inside a [`SidebarGroup`].
-#[derive(Debug, Clone)]
-pub struct SidebarItem<'a> {
-    /// Link label.
-    pub label: Cow<'a, str>,
-    /// Whether this item is currently active.
-    pub active: bool,
-    /// Action dispatched on click.
-    pub on_click: ActionId,
-}
-
-impl<'a> SidebarItem<'a> {
-    /// Creates a new [`SidebarItem`].
-    #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: ActionId) -> Self {
-        Self {
-            label: label.into(),
-            active,
-            on_click,
-        }
-    }
-}
-
-/// A titled group of [`SidebarItem`]s inside a [`Sidebar`].
-#[derive(Debug, Clone)]
-pub struct SidebarGroup<'a> {
-    /// Section heading.
-    pub title: Cow<'a, str>,
-    /// Links inside this group.
-    pub items: Vec<SidebarItem<'a>>,
-}
-
-impl<'a> SidebarGroup<'a> {
-    /// Creates a new [`SidebarGroup`].
-    #[must_use]
-    pub fn new(
-        title: impl Into<Cow<'a, str>>,
-        items: impl IntoIterator<Item = SidebarItem<'a>>,
-    ) -> Self {
-        Self {
-            title: title.into(),
-            items: items.into_iter().collect(),
-        }
-    }
-}
-
-/// Structured application navigation sidebar with optional header, grouped links, and footer.
-#[derive(Debug, Clone)]
-pub struct Sidebar<'a> {
-    width: f32,
-    header: Option<NodeId>,
-    groups: Vec<SidebarGroup<'a>>,
-    footer: Option<NodeId>,
-}
-
-impl<'a> Sidebar<'a> {
-    /// Creates a new [`Sidebar`] from navigation `groups`.
-    #[must_use]
-    pub fn new(groups: impl IntoIterator<Item = SidebarGroup<'a>>) -> Self {
-        Self {
-            width: 220.0,
-            header: None,
-            groups: groups.into_iter().collect(),
-            footer: None,
-        }
-    }
-
-    /// Sets sidebar width in logical pixels.
-    #[must_use]
-    pub fn width(mut self, width: f32) -> Self {
-        self.width = width.max(140.0);
-        self
-    }
-
-    /// Sets an optional top header node.
-    #[must_use]
-    pub fn header(mut self, header: NodeId) -> Self {
-        self.header = Some(header);
-        self
-    }
-
-    /// Sets an optional bottom footer node.
-    #[must_use]
-    pub fn footer(mut self, footer: NodeId) -> Self {
-        self.footer = Some(footer);
-        self
-    }
-
-    /// Emits the sidebar into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let c = &theme.colors;
-        let mut nodes = Vec::new();
-        if let Some(hdr) = self.header {
-            nodes.push(hdr);
-        }
-        for grp in self.groups {
-            nodes.push(
-                div()
-                    .row()
-                    .px(theme.space.sm)
-                    .py(theme.space.xs)
-                    .child(text_semibold(
-                        arena,
-                        grp.title,
-                        c.text,
-                        theme.type_scale.caption,
-                    ))
-                    .build(arena),
-            );
-            for item in grp.items {
-                let lbl = if item.active {
-                    text_medium(arena, item.label, c.text, theme.type_scale.small)
-                } else {
-                    text(arena, item.label, c.text_muted, theme.type_scale.small)
-                };
-                let mut row = div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .px(theme.space.sm)
-                    .py(5.0)
-                    .hover_bg(c.elevated)
-                    .rounded(theme.radius.sm)
-                    .on_click(item.on_click)
-                    .child(lbl);
-                if item.active {
-                    row = row.bg(c.elevated);
-                }
-                nodes.push(row.build(arena));
-            }
-        }
-        if let Some(ftr) = self.footer {
-            nodes.push(div().grow(1.0).build(arena));
-            nodes.push(ftr);
-        }
-        div()
-            .col()
-            .w(self.width)
-            .gap(2.0)
-            .p(theme.space.sm)
-            .bg(c.surface)
-            .border(BORDER_W, c.border)
-            .rounded(theme.radius.lg)
-            .children(nodes)
-            .build(arena)
     }
 }
 

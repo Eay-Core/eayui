@@ -1,0 +1,463 @@
+//! Composable application [`Sidebar`] with collapsible icon rail, nested
+//! [`SidebarSubItem`] children, GPU icons, badges, header, and footer slots.
+
+use std::borrow::Cow;
+
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+};
+
+use crate::{BORDER_W, Icon, IconKind};
+
+/// Default expanded width of a [`Sidebar`] in logical pixels.
+pub const SIDEBAR_WIDTH: f32 = 240.0;
+/// Collapsed icon-rail width of a [`Sidebar`] in logical pixels.
+pub const SIDEBAR_COLLAPSED_WIDTH: f32 = 56.0;
+
+/// A nested child link inside a collapsible [`SidebarItem`].
+#[derive(Debug, Clone)]
+pub struct SidebarSubItem<'a> {
+    /// Sub-item display label (e.g. `"History"`, `"Starred"`).
+    pub label: Cow<'a, str>,
+    /// Whether this sub-item is currently active.
+    pub active: bool,
+    /// Action dispatched on click.
+    pub on_click: ActionId,
+}
+
+impl<'a> SidebarSubItem<'a> {
+    /// Creates a new [`SidebarSubItem`].
+    #[must_use]
+    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: ActionId) -> Self {
+        Self {
+            label: label.into(),
+            active,
+            on_click,
+        }
+    }
+}
+
+/// A top-level link item inside a [`SidebarGroup`], optionally containing an
+/// icon, count badge, and nested collapsible [`SidebarSubItem`] children.
+#[derive(Debug, Clone)]
+pub struct SidebarItem<'a> {
+    /// Link label.
+    pub label: Cow<'a, str>,
+    /// Whether this item is currently active.
+    pub active: bool,
+    /// Action dispatched on click (or to toggle nested children).
+    pub on_click: ActionId,
+    /// Optional leading GPU icon.
+    pub icon: Option<IconKind>,
+    /// Optional trailing compact badge text (e.g. `"3"`).
+    pub badge: Option<Cow<'a, str>>,
+    /// Optional nested child links rendered with an indented tree guide line.
+    pub children: Vec<SidebarSubItem<'a>>,
+    /// Whether nested `children` are currently expanded.
+    pub expanded: bool,
+}
+
+impl<'a> SidebarItem<'a> {
+    /// Creates a new [`SidebarItem`].
+    #[must_use]
+    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: ActionId) -> Self {
+        Self {
+            label: label.into(),
+            active,
+            on_click,
+            icon: None,
+            badge: None,
+            children: Vec::new(),
+            expanded: false,
+        }
+    }
+
+    /// Attaches a leading GPU [`IconKind`] to this item.
+    #[must_use]
+    pub fn icon(mut self, icon: IconKind) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    /// Attaches a trailing compact badge pill (e.g. unread count).
+    #[must_use]
+    pub fn badge(mut self, badge: impl Into<Cow<'a, str>>) -> Self {
+        self.badge = Some(badge.into());
+        self
+    }
+
+    /// Attaches nested collapsible [`SidebarSubItem`] children to this item.
+    #[must_use]
+    pub fn children(mut self, items: impl IntoIterator<Item = SidebarSubItem<'a>>) -> Self {
+        self.children = items.into_iter().collect();
+        self
+    }
+
+    /// Controls whether nested `children` are expanded (default `false`).
+    #[must_use]
+    pub fn expanded(mut self, expanded: bool) -> Self {
+        self.expanded = expanded;
+        self
+    }
+}
+
+/// A titled group of [`SidebarItem`]s inside a [`Sidebar`].
+#[derive(Debug, Clone)]
+pub struct SidebarGroup<'a> {
+    /// Section heading (hidden when the sidebar is collapsed to icon-rail mode).
+    pub title: Cow<'a, str>,
+    /// Links inside this group.
+    pub items: Vec<SidebarItem<'a>>,
+}
+
+impl<'a> SidebarGroup<'a> {
+    /// Creates a new [`SidebarGroup`].
+    #[must_use]
+    pub fn new(
+        title: impl Into<Cow<'a, str>>,
+        items: impl IntoIterator<Item = SidebarItem<'a>>,
+    ) -> Self {
+        Self {
+            title: title.into(),
+            items: items.into_iter().collect(),
+        }
+    }
+}
+
+/// Per-instance style overrides for [`Sidebar`].
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct SidebarStyle {
+    /// Override sidebar background colour.
+    pub bg: Option<Rgba>,
+    /// Override sidebar border colour.
+    pub border: Option<Rgba>,
+    /// Override active item background colour.
+    pub active_bg: Option<Rgba>,
+    /// Override corner radius in logical pixels.
+    pub radius: Option<f32>,
+}
+
+/// Fully resolved visual properties for [`Sidebar`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ResolvedSidebarStyle {
+    /// Sidebar background colour.
+    pub bg: Rgba,
+    /// Sidebar border colour.
+    pub border: Rgba,
+    /// Active item background colour.
+    pub active_bg: Rgba,
+    /// Corner radius in logical pixels.
+    pub radius: f32,
+}
+
+/// Pure style-resolution function for [`Sidebar`].
+#[must_use]
+pub fn resolve_sidebar_style(theme: &EayTheme, overrides: SidebarStyle) -> ResolvedSidebarStyle {
+    let c = &theme.colors;
+    ResolvedSidebarStyle {
+        bg: overrides.bg.unwrap_or(c.surface),
+        border: overrides.border.unwrap_or(c.border),
+        active_bg: overrides.active_bg.unwrap_or(c.elevated),
+        radius: overrides.radius.unwrap_or(theme.radius.lg),
+    }
+}
+
+/// Vertical workspace navigation rail with grouped links, collapsible nested
+/// sub-items, icon-rail collapse mode, header slot, and bottom-pinned footer slot.
+#[derive(Debug, Clone)]
+pub struct Sidebar<'a> {
+    groups: Vec<SidebarGroup<'a>>,
+    width: f32,
+    collapsed: bool,
+    header: Option<NodeId>,
+    footer: Option<NodeId>,
+    style: SidebarStyle,
+}
+
+impl<'a> Sidebar<'a> {
+    /// Creates a new [`Sidebar`] from navigation `groups`.
+    #[must_use]
+    pub fn new(groups: impl IntoIterator<Item = SidebarGroup<'a>>) -> Self {
+        Self {
+            groups: groups.into_iter().collect(),
+            width: SIDEBAR_WIDTH,
+            collapsed: false,
+            header: None,
+            footer: None,
+            style: SidebarStyle::default(),
+        }
+    }
+
+    /// Sets the expanded sidebar width in logical pixels (default `240.0`).
+    #[must_use]
+    pub fn width(mut self, width: f32) -> Self {
+        self.width = width.max(160.0);
+        self
+    }
+
+    /// Collapses the sidebar into a compact `56px` icon rail (default `false`).
+    #[must_use]
+    pub fn collapsed(mut self, collapsed: bool) -> Self {
+        self.collapsed = collapsed;
+        self
+    }
+
+    /// Attaches a top header node (e.g. workspace switcher or `Quick Create` button).
+    #[must_use]
+    pub fn header(mut self, node: NodeId) -> Self {
+        self.header = Some(node);
+        self
+    }
+
+    /// Attaches a bottom-pinned footer node (e.g. [`crate::UserTile`]).
+    #[must_use]
+    pub fn footer(mut self, node: NodeId) -> Self {
+        self.footer = Some(node);
+        self
+    }
+
+    /// Applies per-instance style overrides.
+    #[must_use]
+    pub fn style(mut self, style: SidebarStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Emits the sidebar into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let c = &theme.colors;
+        let s = resolve_sidebar_style(theme, self.style);
+        let target_w = if self.collapsed {
+            SIDEBAR_COLLAPSED_WIDTH
+        } else {
+            self.width
+        };
+        let anim_w = arena.animate_value(0x51DB_AA01, target_w);
+        let show_labels = !self.collapsed && anim_w > 110.0;
+
+        let mut nav_nodes = Vec::new();
+        for g in self.groups {
+            if show_labels && !g.title.is_empty() {
+                nav_nodes.push(
+                    div()
+                        .row()
+                        .w_full()
+                        .px(theme.space.sm)
+                        .py(4.0)
+                        .child(text_medium(
+                            arena,
+                            g.title,
+                            c.text_muted,
+                            theme.type_scale.caption,
+                        ))
+                        .build(arena),
+                );
+            }
+
+            for item in g.items {
+                let has_children = !item.children.is_empty();
+                let fg = if item.active {
+                    c.text
+                } else {
+                    c.text_secondary
+                };
+                let bg = if item.active {
+                    s.active_bg
+                } else {
+                    Rgba::rgba8(0, 0, 0, 0)
+                };
+
+                let mut row_left = Vec::new();
+                if let Some(icon_kind) = item.icon {
+                    row_left.push(
+                        Icon::new(icon_kind)
+                            .size(14.0)
+                            .color(fg)
+                            .build(arena, theme),
+                    );
+                } else if !show_labels {
+                    let initial = item
+                        .label
+                        .chars()
+                        .next()
+                        .map(|ch| ch.to_uppercase().to_string())
+                        .unwrap_or_else(|| "•".to_string());
+                    row_left.push(text_semibold(arena, initial, fg, theme.type_scale.caption));
+                }
+
+                if show_labels {
+                    let lbl = if item.active {
+                        text_semibold(arena, item.label, fg, theme.type_scale.small)
+                    } else {
+                        text(arena, item.label, fg, theme.type_scale.small)
+                    };
+                    row_left.push(lbl);
+                }
+
+                let left_group = div()
+                    .row()
+                    .items_center()
+                    .gap(theme.space.sm)
+                    .children(row_left)
+                    .build(arena);
+
+                let mut row_parts = vec![left_group];
+                if show_labels {
+                    if let Some(badge_txt) = item.badge {
+                        let b = div()
+                            .row()
+                            .items_center()
+                            .justify_center()
+                            .px(6.0)
+                            .py(1.0)
+                            .bg(c.elevated)
+                            .border(BORDER_W, c.border)
+                            .rounded(theme.radius.full)
+                            .child(text_medium(arena, badge_txt, c.text_muted, 10.0))
+                            .build(arena);
+                        row_parts.push(b);
+                    } else if has_children {
+                        let chev = if item.expanded {
+                            IconKind::ChevronDown
+                        } else {
+                            IconKind::ChevronRight
+                        };
+                        row_parts.push(
+                            Icon::new(chev)
+                                .size(12.0)
+                                .color(c.text_muted)
+                                .build(arena, theme),
+                        );
+                    }
+                }
+
+                let mut item_row = div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .px(if show_labels { theme.space.sm } else { 0.0 })
+                    .py(6.0)
+                    .bg(bg)
+                    .hover_bg(c.hover)
+                    .rounded(theme.radius.sm)
+                    .on_click(item.on_click)
+                    .children(row_parts);
+                item_row = if show_labels {
+                    item_row.justify_between()
+                } else {
+                    item_row.justify_center()
+                };
+                nav_nodes.push(item_row.build(arena));
+
+                // Nested sub-items with vertical guide rail when expanded
+                if show_labels && has_children && item.expanded {
+                    let sub_nodes: Vec<NodeId> = item
+                        .children
+                        .into_iter()
+                        .map(|sub| {
+                            let sub_fg = if sub.active { c.text } else { c.text_secondary };
+                            let sub_bg = if sub.active {
+                                s.active_bg
+                            } else {
+                                Rgba::rgba8(0, 0, 0, 0)
+                            };
+                            let sub_lbl = if sub.active {
+                                text_semibold(arena, sub.label, sub_fg, theme.type_scale.small)
+                            } else {
+                                text(arena, sub.label, sub_fg, theme.type_scale.small)
+                            };
+                            div()
+                                .row()
+                                .w_full()
+                                .items_center()
+                                .px(theme.space.sm)
+                                .py(5.0)
+                                .bg(sub_bg)
+                                .hover_bg(c.hover)
+                                .rounded(theme.radius.sm)
+                                .on_click(sub.on_click)
+                                .child(sub_lbl)
+                                .build(arena)
+                        })
+                        .collect();
+
+                    let indent = div().w(12.0).build(arena);
+                    let guide = div().w(1.0).bg(c.border).build(arena);
+                    let sub_col = div()
+                        .col()
+                        .grow(1.0)
+                        .gap(2.0)
+                        .children(sub_nodes)
+                        .build(arena);
+                    let tree = div()
+                        .row()
+                        .w_full()
+                        .gap(theme.space.sm)
+                        .children([indent, guide, sub_col])
+                        .build(arena);
+                    nav_nodes.push(tree);
+                }
+            }
+        }
+
+        let nav_body = div()
+            .col()
+            .w_full()
+            .grow(1.0)
+            .gap(3.0)
+            .children(nav_nodes)
+            .build(arena);
+
+        let mut rail_children = Vec::with_capacity(3);
+        if let Some(hdr) = self.header {
+            rail_children.push(hdr);
+        }
+        rail_children.push(nav_body);
+        if let Some(ftr) = self.footer {
+            rail_children.push(ftr);
+        }
+
+        div()
+            .col()
+            .w(anim_w)
+            .gap(theme.space.sm)
+            .p(theme.space.sm)
+            .bg(s.bg)
+            .border(BORDER_W, s.border)
+            .rounded(s.radius)
+            .children(rail_children)
+            .build(arena)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sidebar_with_nested_children_and_collapse_should_build() {
+        let mut arena = UiArena::default();
+        let t = EayTheme::dark();
+
+        let expanded = Sidebar::new([SidebarGroup::new(
+            "Platform",
+            [SidebarItem::new("Playground", true, 1)
+                .icon(IconKind::Grid)
+                .expanded(true)
+                .children([
+                    SidebarSubItem::new("History", false, 2),
+                    SidebarSubItem::new("Starred", true, 3),
+                ])],
+        )])
+        .build(&mut arena, &t);
+        assert!(!arena.nodes[expanded].children.is_empty());
+
+        let collapsed = Sidebar::new([SidebarGroup::new(
+            "Platform",
+            [SidebarItem::new("Playground", true, 1).icon(IconKind::Grid)],
+        )])
+        .collapsed(true)
+        .build(&mut arena, &t);
+        assert!(!arena.nodes[collapsed].children.is_empty());
+    }
+}

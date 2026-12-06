@@ -23,6 +23,10 @@ pub enum IconKind {
     Search,
     /// Copy double-rect glyph.
     Copy,
+    /// Horizontal 3-bar menu / sidebar toggle glyph.
+    Menu,
+    /// 2x2 dashboard grid glyph.
+    Grid,
 }
 
 /// Builder for a crisp GPU-rendered [`Icon`].
@@ -240,6 +244,40 @@ impl Icon {
                     .rounded(2.0)
                     .build(arena);
                 parts.extend([back, front]);
+            }
+            IconKind::Menu => {
+                for row_y in [0.22_f32, 0.48, 0.74] {
+                    parts.push(
+                        div()
+                            .absolute()
+                            .inset(Some(s * row_y), None, None, Some(s * 0.14))
+                            .w(s * 0.72)
+                            .h(stroke)
+                            .bg(fg)
+                            .rounded(stroke)
+                            .build(arena),
+                    );
+                }
+            }
+            IconKind::Grid => {
+                let cell = s * 0.32;
+                for (y, x) in [
+                    (0.14_f32, 0.14_f32),
+                    (0.14, 0.54),
+                    (0.54, 0.14),
+                    (0.54, 0.54),
+                ] {
+                    parts.push(
+                        div()
+                            .absolute()
+                            .inset(Some(s * y), None, None, Some(s * x))
+                            .w(cell)
+                            .h(cell)
+                            .border(stroke, fg)
+                            .rounded(2.0)
+                            .build(arena),
+                    );
+                }
             }
         }
 
