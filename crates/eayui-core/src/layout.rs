@@ -1,9 +1,18 @@
 use crate::element::{FlexDir, NodeId, Rect, UiArena};
-use taffy::prelude::*;
+use crate::error::{EayError, Result};
+use taffy::prelude::{auto, length, AvailableSpace, FlexDirection, Size, Style, TaffyTree};
 
-pub fn compute_layout(arena: &mut UiArena, root: NodeId, viewport_width: f32, viewport_height: f32) {
+pub fn compute_layout(
+    arena: &mut UiArena,
+    root: NodeId,
+    viewport_width: f32,
+    viewport_height: f32,
+) -> Result<()> {
     if arena.nodes.is_empty() {
-        return;
+        return Ok(());
+    }
+    if root >= arena.nodes.len() {
+        return Err(EayError::InvalidRootNode(root));
     }
 
     let mut taffy: TaffyTree<()> = TaffyTree::new();
@@ -19,7 +28,7 @@ pub fn compute_layout(arena: &mut UiArena, root: NodeId, viewport_width: f32, vi
                 width: length(node.style.gap),
                 height: length(node.style.gap),
             },
-            padding: Rect {
+            padding: taffy::Rect {
                 left: length(node.style.padding_x),
                 right: length(node.style.padding_x),
                 top: length(node.style.padding_y),
@@ -32,16 +41,14 @@ pub fn compute_layout(arena: &mut UiArena, root: NodeId, viewport_width: f32, vi
             flex_grow: node.style.flex_grow,
             ..Default::default()
         };
-        let t_id = taffy.new_leaf(style).expect("failed to allocate taffy node");
+        let t_id = taffy.new_leaf(style)?;
         taffy_nodes.push(t_id);
     }
 
     for (idx, node) in arena.nodes.iter().enumerate() {
         if !node.children.is_empty() {
             let child_t_ids: Vec<_> = node.children.iter().map(|&c| taffy_nodes[c]).collect();
-            taffy
-                .set_children(taffy_nodes[idx], &child_t_ids)
-                .expect("failed to set taffy children");
+            taffy.set_children(taffy_nodes[idx], &child_t_ids)?;
         }
     }
 
@@ -49,11 +56,9 @@ pub fn compute_layout(arena: &mut UiArena, root: NodeId, viewport_width: f32, vi
         width: AvailableSpace::Definite(viewport_width),
         height: AvailableSpace::Definite(viewport_height),
     };
-    taffy
-        .compute_layout(taffy_nodes[root], available)
-        .expect("failed to compute layout");
+    taffy.compute_layout(taffy_nodes[root], available)?;
 
-    apply_bounds(arena, &taffy, &taffy_nodes, root, 0.0, 0.0);
+    apply_bounds(arena, &taffy, &taffy_nodes, root, 0.0, 0.0)
 }
 
 fn apply_bounds(
@@ -63,10 +68,8 @@ fn apply_bounds(
     node_id: NodeId,
     parent_x: f32,
     parent_y: f32,
-) {
-    let layout = taffy
-        .layout(taffy_nodes[node_id])
-        .expect("missing computed layout");
+) -> Result<()> {
+    let layout = taffy.layout(taffy_nodes[node_id])?;
     let abs_x = parent_x + layout.location.x;
     let abs_y = parent_y + layout.location.y;
 
@@ -79,6 +82,53 @@ fn apply_bounds(
 
     let children = arena.nodes[node_id].children.clone();
     for child_id in children {
-        apply_bounds(arena, taffy, taffy_nodes, child_id, abs_x, abs_y);
+        apply_bounds(arena, taffy, taffy_nodes, child_id, abs_x, abs_y)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::element::div;
+
+    #[test]
+    fn compute_layout_should_return_ok_for_empty_arena() {
+        let mut arena = UiArena::default();
+        let res = compute_layout(&mut arena, 0, 800.0, 600.0);
+        assert!(res.is_ok());
+    }
+
+    #[test]
+    fn compute_layout_should_return_error_for_invalid_root() {
+        let mut arena = UiArena::default();
+        let _node = div().w(100.0).h(50.0).build(&mut arena);
+        let res = compute_layout(&mut arena, 99, 800.0, 600.0);
+        assert!(matches!(res, Err(EayError::InvalidRootNode(99))));
+    }
+
+    #[test]
+    fn compute_layout_should_position_row_children_with_gap_and_padding() {
+        let mut arena = UiArena::default();
+        let child_a = div().w(100.0).h(40.0).build(&mut arena);
+        let child_b = div().w(120.0).h(40.0).build(&mut arena);
+        let root = div()
+            .row()
+            .p(10.0)
+            .gap(8.0)
+            .children([child_a, child_b])
+            .build(&mut arena);
+
+        compute_layout(&mut arena, root, 400.0, 200.0).expect("layout should succeed");
+
+        let bounds_a = arena.nodes[child_a].computed_bounds;
+        let bounds_b = arena.nodes[child_b].computed_bounds;
+
+        assert_eq!(bounds_a.x, 10.0);
+        assert_eq!(bounds_a.y, 10.0);
+        assert_eq!(bounds_a.width, 100.0);
+        assert_eq!(bounds_b.x, 118.0);
+        assert_eq!(bounds_b.y, 10.0);
+        assert_eq!(bounds_b.width, 120.0);
     }
 }
