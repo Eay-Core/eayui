@@ -98,7 +98,9 @@ impl GlyphAtlas {
 
         if self.cursor_x + width + GLYPH_PADDING > self.size {
             self.cursor_x = GLYPH_PADDING;
-            self.cursor_y = self.cursor_y.saturating_add(self.row_height + GLYPH_PADDING);
+            self.cursor_y = self
+                .cursor_y
+                .saturating_add(self.row_height + GLYPH_PADDING);
             self.row_height = 0;
         }
 
@@ -198,11 +200,7 @@ impl TextEngine {
                 Wrap::None
             },
         );
-        buffer.set_size(
-            &mut self.font_system,
-            max_width.map(|w| w.max(1.0)),
-            None,
-        );
+        buffer.set_size(&mut self.font_system, max_width.map(|w| w.max(1.0)), None);
         buffer.set_text(
             &mut self.font_system,
             content,
@@ -429,7 +427,8 @@ mod tests {
     #[test]
     fn text_engine_should_wrap_and_grow_height_when_constrained() {
         let mut engine = TextEngine::new();
-        let sample = "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.";
+        let sample =
+            "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.";
         let (single_w, single_h) = engine.measure_text(sample, 13.0, None);
         let (wrapped_w, wrapped_h) = engine.measure_text(sample, 13.0, Some(140.0));
 
