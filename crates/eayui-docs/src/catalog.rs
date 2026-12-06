@@ -1,4 +1,4 @@
-//! Metadata and documentation specs for all 28 `eayui-components` builders.
+//! Metadata and documentation specs for all 49 `eayui-components` builders.
 
 /// Category grouping for the left sidebar and `/docs/components` index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,13 +45,17 @@ impl Category {
     }
 }
 
-/// Identifier for one of the 28 documented `eayui-components` builders.
+/// Identifier for one of the 49 documented `eayui-components` builders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ComponentId {
     /// `Accordion` collapsible sections builder.
     Accordion,
     /// `AlertBanner` status banner builder.
     AlertBanner,
+    /// `AlertDialog` confirmation overlay builder.
+    AlertDialog,
+    /// `AspectRatio` fixed-ratio container builder.
+    AspectRatio,
     /// `Avatar` initials badge builder.
     Avatar,
     /// `Badge` pill builder.
@@ -60,24 +64,62 @@ pub enum ComponentId {
     Breadcrumb,
     /// `Button` builder.
     Button,
+    /// `Calendar` month grid builder.
+    Calendar,
     /// `Card` surface container builder.
     Card,
+    /// `Carousel` slide viewer builder.
+    Carousel,
+    /// `Chart` GPU bar & sparkline builder.
+    Chart,
     /// `Checkbox` tri-state toggle builder.
     Checkbox,
+    /// `Collapsible` disclosure panel builder.
+    Collapsible,
+    /// `Combobox` searchable dropdown builder.
+    Combobox,
     /// `CommandPalette` modal overlay builder.
     CommandPalette,
+    /// `ContextMenu` contextual popup builder.
+    ContextMenu,
     /// `DataTable` structured table builder.
     DataTable,
+    /// `DatePicker` calendar popover builder.
+    DatePicker,
+    /// `DropdownMenu` floating menu builder.
+    DropdownMenu,
+    /// `FormField` labeled field wrapper builder.
+    FormField,
+    /// `HoverCard` floating preview card builder.
+    HoverCard,
+    /// `InputOtp` multi-slot passcode builder.
+    InputOtp,
+    /// `Label` form label builder.
+    Label,
+    /// `Menubar` horizontal app menu bar builder.
+    Menubar,
     /// `Modal` centered dialog overlay builder.
     Modal,
+    /// `NavigationMenu` top-level nav menu builder.
+    NavigationMenu,
+    /// `Pagination` page navigation bar builder.
+    Pagination,
+    /// `Popover` floating content panel builder.
+    Popover,
     /// `ProgressBar` linear bar builder.
     ProgressBar,
     /// `RadioGroup` single-select radio group builder.
     RadioGroup,
+    /// `Resizable` split-pane container builder.
+    Resizable,
+    /// `ScrollArea` scrollable viewport builder.
+    ScrollArea,
     /// `Select` dropdown menu builder.
     Select,
     /// `Separator` hairline divider builder.
     Separator,
+    /// `Sidebar` grouped navigation sidebar builder.
+    Sidebar,
     /// `Skeleton` loading placeholder builder.
     Skeleton,
     /// `Slider` range slider builder.
@@ -129,8 +171,8 @@ pub struct ComponentDoc {
     pub props: &'static [(&'static str, &'static str, &'static str)],
 }
 
-/// Complete catalog of all 28 `eayui-components` builders (alphabetical within categories).
-pub const COMPONENTS: [ComponentDoc; 28] = [
+/// Complete catalog of all 49 `eayui-components` builders.
+pub const COMPONENTS: [ComponentDoc; 49] = [
     // --- Form Controls ---
     ComponentDoc {
         id: ComponentId::Button,
@@ -590,6 +632,325 @@ pub const COMPONENTS: [ComponentDoc; 28] = [
             ("scroll_id", "ScrollId", "Arena scroll state key"),
         ],
     },
+    // --- Extended Form & Date ---
+    ComponentDoc {
+        id: ComponentId::Calendar,
+        slug: "calendar",
+        name: "Calendar",
+        category: Category::FormControls,
+        summary: "Interactive month calendar grid with prev/next month controls and selectable day cells.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Calendar;",
+        code_example: "Calendar::new(2026, 6)\n    .selected_day(Some(13))\n    .on_navigate(ACT_PREV, ACT_NEXT)\n    .on_select_day_base(ACT_DAY_BASE)\n    .build(arena, theme)",
+        props: &[
+            ("year / month", "i32 / u32", "Displayed calendar year and 1..=12 month"),
+            ("selected_day", "Option<u32>", "Highlighted selected day"),
+            ("on_navigate", "ActionId, ActionId", "Previous and next month actions"),
+            ("on_select_day_base", "ActionId", "Dispatches base + (day - 1)"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Combobox,
+        slug: "combobox",
+        name: "Combobox",
+        category: Category::FormControls,
+        summary: "Searchable autocomplete dropdown with live filtering and z-layered option menu.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Combobox, ComboboxOption};",
+        code_example: "Combobox::new(options, selected, &query)\n    .open(is_open)\n    .on_toggle(ACT_TOGGLE)\n    .on_dismiss(ACT_DISMISS)\n    .build(arena, theme)",
+        props: &[
+            ("options", "IntoIterator<Item = ComboboxOption>", "Filterable options"),
+            ("selected", "Option<usize>", "Selected option index"),
+            ("query", "Cow<str>", "Live filter query string"),
+            ("open", "bool", "Controls dropdown visibility"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::DatePicker,
+        slug: "date-picker",
+        name: "DatePicker",
+        category: Category::FormControls,
+        summary: "Trigger button displaying formatted date paired with a z-layered Calendar popover.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::DatePicker;",
+        code_example: "DatePicker::new(2026, 6)\n    .selected_day(selected_day)\n    .open(is_open)\n    .on_toggle(ACT_TOGGLE)\n    .build(arena, theme)",
+        props: &[
+            ("year / month", "i32 / u32", "Calendar month context"),
+            ("selected_day", "Option<u32>", "Selected day formatted on trigger"),
+            ("open", "bool", "Shows or hides the Calendar popover"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::FormField,
+        slug: "form-field",
+        name: "FormField",
+        category: Category::FormControls,
+        summary: "Structured form group combining Label, control node, helper description, and error state.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::FormField;",
+        code_example: "FormField::new(\"Project Name\", input_node)\n    .required(true)\n    .description(\"Displayed across your EAY workspace.\")\n    .build(arena, theme)",
+        props: &[
+            ("label", "Cow<str>", "Field label"),
+            ("control", "NodeId", "Any form control node"),
+            ("description / error", "Cow<str>", "Helper copy and validation error"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::InputOtp,
+        slug: "input-otp",
+        name: "InputOtp",
+        category: Category::FormControls,
+        summary: "Multi-slot one-time passcode input with active slot focus ring and group separator.",
+        supports_control_matrix: true,
+        import_path: "use eayui_components::InputOtp;",
+        code_example: "InputOtp::new(\"482910\", 6)\n    .separator_after(Some(3))\n    .size(ControlSize::Md)\n    .build(arena, theme)",
+        props: &[
+            ("value / slots", "Cow<str> / usize", "Current digits and slot count"),
+            ("separator_after", "Option<usize>", "Optional `-` divider position"),
+            ("size / state", "ControlSize / ControlState", "Slot size and focus/disabled state"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Label,
+        slug: "label",
+        name: "Label",
+        category: Category::FormControls,
+        summary: "Accessible form label with medium Inter typography and optional required indicator.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Label;",
+        code_example: "Label::new(\"Email address\")\n    .required(true)\n    .build(arena, theme)",
+        props: &[
+            ("text", "Cow<str>", "Label text"),
+            ("required", "bool", "Appends semantic danger `*`"),
+            ("disabled", "bool", "Mutes foreground colour"),
+        ],
+    },
+    // --- Extended Menus & Overlays ---
+    ComponentDoc {
+        id: ComponentId::AlertDialog,
+        slug: "alert-dialog",
+        name: "AlertDialog",
+        category: Category::Overlays,
+        summary: "High-emphasis confirmation dialog requiring an explicit Cancel or destructive Confirm action.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::AlertDialog;",
+        code_example: "AlertDialog::new(\n    \"Delete workspace?\",\n    \"This action cannot be undone.\",\n    ACT_CANCEL,\n    ACT_CONFIRM,\n)\n.build(arena, theme)",
+        props: &[
+            ("title / description", "Cow<str>", "Confirmation heading and warning text"),
+            ("destructive", "bool", "Styles confirm button as Danger"),
+            ("on_cancel / on_confirm", "ActionId", "Cancel and confirm actions"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::ContextMenu,
+        slug: "context-menu",
+        name: "ContextMenu",
+        category: Category::Overlays,
+        summary: "Contextual surface paired with a z-layered floating menu of actionable items.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{ContextMenu, MenuItem};",
+        code_example: "ContextMenu::new(surface_node, items)\n    .open(is_open)\n    .on_dismiss(ACT_DISMISS)\n    .build(arena, theme)",
+        props: &[
+            ("surface", "NodeId", "Target surface node"),
+            ("items", "IntoIterator<Item = MenuItem>", "Contextual actions & shortcuts"),
+            ("open", "bool", "Controls menu visibility"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::DropdownMenu,
+        slug: "dropdown-menu",
+        name: "DropdownMenu",
+        category: Category::Overlays,
+        summary: "Trigger button with z-layered floating menu of items, shortcuts, and destructive actions.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{DropdownMenu, MenuItem};",
+        code_example: "DropdownMenu::new(\"Actions\", items)\n    .open(is_open)\n    .on_toggle(ACT_TOGGLE)\n    .on_dismiss(ACT_DISMISS)\n    .build(arena, theme)",
+        props: &[
+            ("trigger_label", "Cow<str>", "Button trigger text"),
+            ("items", "IntoIterator<Item = MenuItem>", "Menu items with shortcuts"),
+            ("open", "bool", "Controls menu visibility"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::HoverCard,
+        slug: "hover-card",
+        name: "HoverCard",
+        category: Category::Overlays,
+        summary: "Rich preview card floating near a trigger element when hovered or toggled.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::HoverCard;",
+        code_example: "HoverCard::new(trigger_node, preview_card)\n    .visible(is_visible)\n    .build(arena, theme)",
+        props: &[
+            ("trigger / content", "NodeId", "Anchor element and floating preview"),
+            ("visible", "bool", "Controls floating card visibility"),
+            ("style", "PopoverStyle", "Override bg, border, width, radius"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Menubar,
+        slug: "menubar",
+        name: "Menubar",
+        category: Category::Navigation,
+        summary: "Desktop-style horizontal menu bar (File, Edit, View) with active dropdown panels.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Menubar, MenubarMenu, MenuItem};",
+        code_example: "Menubar::new(menus, active_menu)\n    .build(arena, theme)",
+        props: &[
+            ("menus", "IntoIterator<Item = MenubarMenu>", "Top-level menu definitions"),
+            ("active_menu", "Option<usize>", "Currently expanded menu index"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::NavigationMenu,
+        slug: "navigation-menu",
+        name: "NavigationMenu",
+        category: Category::Navigation,
+        summary: "Top-level horizontal navigation bar with active highlight and optional dropdown panel.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{NavigationMenu, NavMenuItem};",
+        code_example: "NavigationMenu::new(items, Some(active))\n    .panel(panel_node)\n    .build(arena, theme)",
+        props: &[
+            ("items", "IntoIterator<Item = NavMenuItem>", "Top-level navigation links"),
+            ("active", "Option<usize>", "Active link index"),
+            ("panel", "Option<NodeId>", "Optional floating dropdown content"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Popover,
+        slug: "popover",
+        name: "Popover",
+        category: Category::Overlays,
+        summary: "Z-layered floating content panel anchored to a trigger with scrim dismissal.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Popover;",
+        code_example: "Popover::new(trigger_node, content_node)\n    .open(is_open)\n    .on_dismiss(ACT_DISMISS)\n    .build(arena, theme)",
+        props: &[
+            ("trigger / content", "NodeId", "Trigger element and popover body"),
+            ("open", "bool", "Controls popover visibility"),
+            ("on_dismiss", "ActionId", "Scrim click dismissal action"),
+        ],
+    },
+    // --- Extended Layout & Navigation ---
+    ComponentDoc {
+        id: ComponentId::AspectRatio,
+        slug: "aspect-ratio",
+        name: "AspectRatio",
+        category: Category::Navigation,
+        summary: "Container enforcing a fixed width/height ratio (such as 16:9 or 4:3) with clipping.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::AspectRatio;",
+        code_example: "AspectRatio::new(320.0, 16.0 / 9.0, media_node)\n    .build(arena, theme)",
+        props: &[
+            ("width / ratio", "f32", "Logical width and width/height aspect ratio"),
+            ("child", "NodeId", "Centered clipped child content"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Collapsible,
+        slug: "collapsible",
+        name: "Collapsible",
+        category: Category::Navigation,
+        summary: "Single expandable/collapsible disclosure container with header trigger and body slot.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Collapsible;",
+        code_example: "Collapsible::new(\"@eay-core starred 3 crates\", open, ACT_TOGGLE)\n    .body(content_node)\n    .build(arena, theme)",
+        props: &[
+            ("title", "Cow<str>", "Header label"),
+            ("open", "bool", "Controls body visibility"),
+            ("on_toggle", "ActionId", "Toggle button action"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Pagination,
+        slug: "pagination",
+        name: "Pagination",
+        category: Category::Navigation,
+        summary: "Page navigation bar with Previous, clamped numbered page buttons, and Next.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Pagination;",
+        code_example: "Pagination::new(page, 10, ACT_PREV, ACT_NEXT, ACT_PAGE_BASE)\n    .build(arena, theme)",
+        props: &[
+            ("current / total", "usize", "1-based active page and total page count"),
+            ("on_prev / on_next", "ActionId", "Step backward / forward actions"),
+            ("on_page_base", "ActionId", "Dispatches base + (page - 1)"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Resizable,
+        slug: "resizable",
+        name: "Resizable",
+        category: Category::Navigation,
+        summary: "Two-pane split container with smoothly animated ratio divider handle.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Resizable, ResizableDirection};",
+        code_example: "Resizable::new(420.0, 160.0, ratio, left_node, right_node)\n    .on_step_split(ACT_STEP_SPLIT)\n    .build(arena, theme)",
+        props: &[
+            ("direction", "ResizableDirection", "Horizontal or Vertical split"),
+            ("ratio", "f32", "Primary pane ratio (0.15..=0.85, animated)"),
+            ("on_step_split", "ActionId", "Action triggered on handle click"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::ScrollArea,
+        slug: "scroll-area",
+        name: "ScrollArea",
+        category: Category::Navigation,
+        summary: "Bordered scrollable viewport with persistent ScrollId offset and scissor clipping.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::ScrollArea;",
+        code_example: "ScrollArea::new(SCROLL_ID, 180.0)\n    .children(rows)\n    .build(arena, theme)",
+        props: &[
+            ("scroll_id", "ScrollId", "Persistent arena scroll key"),
+            ("height / width", "f32", "Viewport dimensions"),
+            ("children", "IntoIterator<Item = NodeId>", "Scrollable inner nodes"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Sidebar,
+        slug: "sidebar",
+        name: "Sidebar",
+        category: Category::Navigation,
+        summary: "Structured application sidebar with header, grouped navigation links, and footer.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Sidebar, SidebarGroup, SidebarItem};",
+        code_example: "Sidebar::new(groups)\n    .width(220.0)\n    .header(brand_node)\n    .build(arena, theme)",
+        props: &[
+            ("groups", "IntoIterator<Item = SidebarGroup>", "Titled link groups"),
+            ("width", "f32", "Logical sidebar width"),
+            ("header / footer", "Option<NodeId>", "Optional top & bottom slots"),
+        ],
+    },
+    // --- Visuals & Charts ---
+    ComponentDoc {
+        id: ComponentId::Carousel,
+        slug: "carousel",
+        name: "Carousel",
+        category: Category::DataDisplay,
+        summary: "Horizontal slide viewer with Previous/Next controls and dot pagination indicators.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Carousel;",
+        code_example: "Carousel::new(slides, active_slide, ACT_PREV, ACT_NEXT)\n    .size(340.0, 140.0)\n    .build(arena, theme)",
+        props: &[
+            ("slides", "IntoIterator<Item = NodeId>", "Ordered slide content nodes"),
+            ("active", "usize", "Current slide index"),
+            ("on_prev / on_next", "ActionId", "Navigation actions"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Chart,
+        slug: "chart",
+        name: "Chart",
+        category: Category::DataDisplay,
+        summary: "Pure-GPU Bar and Sparkline chart rendered with instanced SDF rectangles.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Chart, ChartKind, ChartPoint};",
+        code_example: "Chart::new([\n    ChartPoint::new(\"Jan\", 186.0),\n    ChartPoint::new(\"Feb\", 305.0),\n    ChartPoint::new(\"Mar\", 237.0),\n])\n.title(\"Monthly Active Users\")\n.build(arena, theme)",
+        props: &[
+            ("points", "IntoIterator<Item = ChartPoint>", "Labeled numeric data points"),
+            ("kind", "ChartKind", "Bar (default) or Sparkline"),
+            ("size", "(f32, f32)", "Logical plot width and height"),
+        ],
+    },
 ];
 
 /// Looks up a component spec by its [`ComponentId`].
@@ -618,11 +979,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_28_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 28);
+    fn catalog_should_cover_all_49_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 49);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 28);
+        assert_eq!(slugs.len(), 49);
     }
 }

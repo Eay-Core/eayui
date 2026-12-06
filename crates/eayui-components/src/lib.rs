@@ -12,6 +12,9 @@ pub mod controls;
 pub mod data_display;
 pub mod display;
 pub mod form_controls;
+pub mod forms_extended;
+pub mod layout_nav;
+pub mod menus_overlays;
 pub mod navigation;
 pub mod numeric_inputs;
 pub mod overlays;
@@ -19,6 +22,7 @@ pub mod split_drawer;
 pub mod text_input;
 pub mod treemap_canvas;
 pub mod virtual_list;
+pub mod visuals;
 
 pub use button::{
     Button, ButtonStyle, ButtonVariant, ControlSize, ControlState, FOCUS_RING_W,
@@ -50,6 +54,24 @@ pub use form_controls::{
     Separator, SeparatorOrientation, SeparatorStyle, resolve_checkbox_style,
     resolve_radio_group_style, resolve_separator_style,
 };
+pub use forms_extended::{
+    Calendar, CalendarStyle, Combobox, ComboboxOption, ComboboxStyle, DatePicker, FormField,
+    FormFieldStyle, InputOtp, InputOtpStyle, Label, LabelStyle, ResolvedCalendarStyle,
+    ResolvedComboboxStyle, ResolvedFormFieldStyle, ResolvedInputOtpStyle, ResolvedLabelStyle,
+    days_in_month, filter_combobox_options, format_date, month_name, otp_slot_chars,
+    resolve_calendar_style, resolve_combobox_style, resolve_form_field_style,
+    resolve_input_otp_style, resolve_label_style,
+};
+pub use layout_nav::{
+    AspectRatio, Collapsible, Pagination, Resizable, ResizableDirection, ScrollArea, Sidebar,
+    SidebarGroup, SidebarItem, compute_aspect_height, compute_split_sizes, pagination_window,
+};
+pub use menus_overlays::{
+    AlertDialog, AlertDialogStyle, ContextMenu, DropdownMenu, HoverCard, MenuItem, Menubar,
+    MenubarMenu, NavMenuItem, NavigationMenu, POPOVER_Z_INDEX, Popover, PopoverStyle,
+    ResolvedAlertDialogStyle, ResolvedPopoverStyle, resolve_alert_dialog_style,
+    resolve_popover_style,
+};
 pub use navigation::{
     Accordion, AccordionItem, AccordionStyle, Breadcrumb, BreadcrumbItem, BreadcrumbStyle,
     ResolvedAccordionStyle, ResolvedBreadcrumbStyle, ResolvedSelectStyle, SELECT_Z_INDEX, Select,
@@ -69,6 +91,9 @@ pub use overlays::{
     resolve_tooltip_style,
 };
 pub use split_drawer::{DRAWER_DEFAULT_WIDTH, DRAWER_Z_INDEX, DrawerSide, SplitDrawer};
+pub use visuals::{
+    Carousel, Chart, ChartKind, ChartPoint, normalize_chart_heights, wrap_slide_index,
+};
 pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_text_input_style};
 pub use treemap_canvas::{TreemapCanvas, TreemapCell, TreemapItem, TreemapTone, layout_treemap};
 pub use virtual_list::{DEFAULT_OVERSCAN, VirtualList, VirtualWindow, compute_virtual_window};

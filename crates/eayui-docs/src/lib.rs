@@ -12,24 +12,31 @@ pub mod previews;
 
 use catalog::{COMPONENTS, Category, ComponentId, find_by_id, find_by_slug, index_of};
 use eayui_components::{
-    Avatar, AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant,
-    Card, Checkbox, CheckboxState, ColumnAlign, CommandItem, CommandPalette, ControlSize,
-    ControlState, DataTable, DrawerSide, Modal, RadioGroup, RadioItem, RadioOrientation,
-    Separator, SplitDrawer, Switch, TableColumn, TableRow, Tabs, Toast, ToastTone,
-    filter_commands,
+    AlertDialog, Avatar, AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button,
+    ButtonVariant, Card, Checkbox, CheckboxState, ColumnAlign, CommandItem, CommandPalette,
+    ControlSize, ControlState, DataTable, DrawerSide, Modal, RadioGroup, RadioItem,
+    RadioOrientation, Separator, SplitDrawer, Switch, TableColumn, TableRow, Tabs, Toast,
+    ToastTone, filter_commands, wrap_slide_index,
 };
 use eayui_core::{
     ActionId, ColorRole, EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, div, run_app, text,
     text_bold, text_medium, text_semibold,
 };
 use previews::{
-    ACT_PREVIEW_ACCORDION_BASE, ACT_PREVIEW_CHECKBOX, ACT_PREVIEW_INPUT, ACT_PREVIEW_OPEN_DRAWER,
-    ACT_PREVIEW_OPEN_MODAL, ACT_PREVIEW_OPEN_PALETTE, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_RADIO_BASE,
-    ACT_PREVIEW_SELECT_DISMISS, ACT_PREVIEW_SELECT_OPT_BASE, ACT_PREVIEW_SELECT_TOGGLE,
-    ACT_PREVIEW_SLIDER_STEP, ACT_PREVIEW_STEPPER_DEC, ACT_PREVIEW_STEPPER_INC, ACT_PREVIEW_SWITCH,
-    ACT_PREVIEW_TABLE_ROW_BASE, ACT_PREVIEW_TABS_BASE, ACT_PREVIEW_TEXTAREA,
-    ACT_PREVIEW_TOAST_TOGGLE, ACT_PREVIEW_TOOLTIP_TOGGLE, ACT_PREVIEW_TREEMAP_BASE, PreviewState,
-    build_preview,
+    ACT_PREVIEW_ACCORDION_BASE, ACT_PREVIEW_CAL_DAY_BASE, ACT_PREVIEW_CAL_NEXT,
+    ACT_PREVIEW_CAL_PREV, ACT_PREVIEW_CAROUSEL_NEXT, ACT_PREVIEW_CAROUSEL_PREV,
+    ACT_PREVIEW_CHART_TOGGLE, ACT_PREVIEW_CHECKBOX, ACT_PREVIEW_COLLAPSIBLE_TOGGLE,
+    ACT_PREVIEW_COMBO_OPT_BASE, ACT_PREVIEW_COMBO_TOGGLE, ACT_PREVIEW_CONTEXT_TOGGLE,
+    ACT_PREVIEW_DATE_TOGGLE, ACT_PREVIEW_DROPDOWN_TOGGLE, ACT_PREVIEW_HOVERCARD_TOGGLE,
+    ACT_PREVIEW_INPUT, ACT_PREVIEW_MENUBAR_BASE, ACT_PREVIEW_NAVMENU_BASE,
+    ACT_PREVIEW_OPEN_ALERT_DIALOG, ACT_PREVIEW_OPEN_DRAWER, ACT_PREVIEW_OPEN_MODAL,
+    ACT_PREVIEW_OPEN_PALETTE, ACT_PREVIEW_PAGE_BASE, ACT_PREVIEW_PAGE_NEXT, ACT_PREVIEW_PAGE_PREV,
+    ACT_PREVIEW_POPOVER_TOGGLE, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_RADIO_BASE,
+    ACT_PREVIEW_RESIZABLE_STEP, ACT_PREVIEW_SELECT_DISMISS, ACT_PREVIEW_SELECT_OPT_BASE,
+    ACT_PREVIEW_SELECT_TOGGLE, ACT_PREVIEW_SLIDER_STEP, ACT_PREVIEW_STEPPER_DEC,
+    ACT_PREVIEW_STEPPER_INC, ACT_PREVIEW_SWITCH, ACT_PREVIEW_TABLE_ROW_BASE, ACT_PREVIEW_TABS_BASE,
+    ACT_PREVIEW_TEXTAREA, ACT_PREVIEW_TOAST_TOGGLE, ACT_PREVIEW_TOOLTIP_TOGGLE,
+    ACT_PREVIEW_TREEMAP_BASE, PreviewState, build_preview,
 };
 use winit::keyboard::{ModifiersState, NamedKey};
 
@@ -49,6 +56,7 @@ const ACT_CLOSE_MODAL: ActionId = 17;
 const ACT_DETAIL_TAB_PREVIEW: ActionId = 18;
 const ACT_DETAIL_TAB_CODE: ActionId = 19;
 const ACT_COPY_CODE: ActionId = 20;
+const ACT_CLOSE_ALERT_DIALOG: ActionId = 21;
 
 const ACT_SELECT_COMPONENT_BASE: ActionId = 100;
 
@@ -327,7 +335,7 @@ impl DocsApp {
                 "Components Directory",
                 ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64,
             )
-            .detail("Browse all 28 eayui-components")
+            .detail("Browse all 49 eayui-components")
             .shortcut("/docs/components"),
         );
         items.push(
@@ -450,7 +458,7 @@ impl DocsApp {
         // --- Hero (left-aligned inside centered max-w container, matching v3.shadcn.com) ---
         let announce = text_medium(
             arena,
-            "Pure Rust GPU UI  •  28 Components  ->",
+            "Pure Rust GPU UI  •  49 Components  ->",
             c.text_secondary,
             t.type_scale.small,
         );
@@ -497,7 +505,7 @@ impl DocsApp {
                     .size(ControlSize::Sm)
                     .on_click(ACT_NAV_HOME)
                     .build(arena, t),
-                Button::new("Components (28)")
+                Button::new("Components (49)")
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
                     .on_click(ACT_NAV_COMPONENTS)
@@ -1063,7 +1071,7 @@ impl DocsApp {
         nodes.push(sidebar_link(arena, "Introduction", self.route == Route::Docs, ACT_NAV_DOCS));
         nodes.push(sidebar_link(
             arena,
-            "All Components (28)",
+            "All Components (49)",
             self.route == Route::ComponentsIndex,
             ACT_NAV_COMPONENTS,
         ));
@@ -1746,6 +1754,69 @@ impl EayApp for DocsApp {
             ACT_CLOSE_MODAL => {
                 self.preview.modal_open = false;
             }
+            ACT_PREVIEW_OPEN_ALERT_DIALOG => {
+                self.preview.alert_dialog_open = true;
+            }
+            ACT_CLOSE_ALERT_DIALOG => {
+                self.preview.alert_dialog_open = false;
+            }
+            ACT_PREVIEW_CAL_PREV => {
+                self.preview.calendar_month = if self.preview.calendar_month <= 1 {
+                    12
+                } else {
+                    self.preview.calendar_month - 1
+                };
+            }
+            ACT_PREVIEW_CAL_NEXT => {
+                self.preview.calendar_month = if self.preview.calendar_month >= 12 {
+                    1
+                } else {
+                    self.preview.calendar_month + 1
+                };
+            }
+            ACT_PREVIEW_DATE_TOGGLE => {
+                self.preview.date_picker_open = !self.preview.date_picker_open;
+            }
+            ACT_PREVIEW_COMBO_TOGGLE => {
+                self.preview.combobox_open = !self.preview.combobox_open;
+            }
+            ACT_PREVIEW_DROPDOWN_TOGGLE => {
+                self.preview.dropdown_open = !self.preview.dropdown_open;
+            }
+            ACT_PREVIEW_CONTEXT_TOGGLE => {
+                self.preview.context_open = !self.preview.context_open;
+            }
+            ACT_PREVIEW_POPOVER_TOGGLE => {
+                self.preview.popover_open = !self.preview.popover_open;
+            }
+            ACT_PREVIEW_HOVERCARD_TOGGLE => {
+                self.preview.hover_card_open = !self.preview.hover_card_open;
+            }
+            ACT_PREVIEW_COLLAPSIBLE_TOGGLE => {
+                self.preview.collapsible_open = !self.preview.collapsible_open;
+            }
+            ACT_PREVIEW_PAGE_PREV => {
+                self.preview.current_page = self.preview.current_page.saturating_sub(1).max(1);
+            }
+            ACT_PREVIEW_PAGE_NEXT => {
+                self.preview.current_page = (self.preview.current_page + 1).min(10);
+            }
+            ACT_PREVIEW_RESIZABLE_STEP => {
+                self.preview.resizable_ratio = if self.preview.resizable_ratio > 0.65 {
+                    0.3
+                } else {
+                    (self.preview.resizable_ratio + 0.15).min(0.75)
+                };
+            }
+            ACT_PREVIEW_CAROUSEL_PREV => {
+                self.preview.carousel_slide = wrap_slide_index(self.preview.carousel_slide, -1, 3);
+            }
+            ACT_PREVIEW_CAROUSEL_NEXT => {
+                self.preview.carousel_slide = wrap_slide_index(self.preview.carousel_slide, 1, 3);
+            }
+            ACT_PREVIEW_CHART_TOGGLE => {
+                self.preview.chart_sparkline = !self.preview.chart_sparkline;
+            }
             ACT_PREVIEW_PRIMARY => {
                 self.preview.button_clicks += 1;
             }
@@ -1846,6 +1917,28 @@ impl EayApp for DocsApp {
             id if (ACT_PREVIEW_TABLE_ROW_BASE..ACT_PREVIEW_TABLE_ROW_BASE + 3).contains(&id) => {
                 self.preview.table_selected_row = Some((id - ACT_PREVIEW_TABLE_ROW_BASE) as usize);
             }
+            id if (ACT_PREVIEW_CAL_DAY_BASE..ACT_PREVIEW_CAL_DAY_BASE + 31).contains(&id) => {
+                self.preview.calendar_day = Some((id - ACT_PREVIEW_CAL_DAY_BASE) as u32 + 1);
+                self.preview.date_picker_open = false;
+            }
+            id if (ACT_PREVIEW_COMBO_OPT_BASE..ACT_PREVIEW_COMBO_OPT_BASE + 4).contains(&id) => {
+                self.preview.combobox_selected = Some((id - ACT_PREVIEW_COMBO_OPT_BASE) as usize);
+                self.preview.combobox_open = false;
+            }
+            id if (ACT_PREVIEW_MENUBAR_BASE..ACT_PREVIEW_MENUBAR_BASE + 3).contains(&id) => {
+                let idx = (id - ACT_PREVIEW_MENUBAR_BASE) as usize;
+                self.preview.menubar_active = if self.preview.menubar_active == Some(idx) {
+                    None
+                } else {
+                    Some(idx)
+                };
+            }
+            id if (ACT_PREVIEW_NAVMENU_BASE..ACT_PREVIEW_NAVMENU_BASE + 3).contains(&id) => {
+                self.preview.nav_menu_active = (id - ACT_PREVIEW_NAVMENU_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_PAGE_BASE..ACT_PREVIEW_PAGE_BASE + 10).contains(&id) => {
+                self.preview.current_page = (id - ACT_PREVIEW_PAGE_BASE) as usize + 1;
+            }
             id if id >= ACT_PALETTE_ITEM_BASE => {
                 let idx = (id - ACT_PALETTE_ITEM_BASE) as usize;
                 if let Some(doc) = COMPONENTS.get(idx) {
@@ -1885,7 +1978,13 @@ impl EayApp for DocsApp {
                 self.palette_open = false;
                 self.preview.drawer_open = false;
                 self.preview.modal_open = false;
+                self.preview.alert_dialog_open = false;
                 self.preview.select_open = false;
+                self.preview.date_picker_open = false;
+                self.preview.combobox_open = false;
+                self.preview.dropdown_open = false;
+                self.preview.context_open = false;
+                self.preview.popover_open = false;
                 self.focused_field = None;
                 self.preview.control_state.focused = false;
             }
@@ -2031,6 +2130,17 @@ impl EayApp for DocsApp {
             root_children.push(modal);
         }
 
+        if self.preview.alert_dialog_open {
+            let dlg = AlertDialog::new(
+                "Are you absolutely sure?",
+                "This action cannot be undone. This will permanently delete your workspace data.",
+                ACT_CLOSE_ALERT_DIALOG,
+                ACT_CLOSE_ALERT_DIALOG,
+            )
+            .build(arena, &self.theme);
+            root_children.push(dlg);
+        }
+
         if self.palette_open {
             let items = self.palette_items();
             let palette = CommandPalette::new(
@@ -2102,7 +2212,7 @@ mod tests {
     }
 
     #[test]
-    fn docs_app_should_render_home_and_all_28_component_pages_without_panic() {
+    fn docs_app_should_render_home_and_all_49_component_pages_without_panic() {
         let mut app = DocsApp::default();
         let mut arena = UiArena::default();
         let theme = *app.theme();
