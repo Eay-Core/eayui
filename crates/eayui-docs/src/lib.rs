@@ -28,13 +28,14 @@ use eayui_core::{
 use previews::{
     ACT_PREVIEW_ACCORDION_BASE, ACT_PREVIEW_CAL_DAY_BASE, ACT_PREVIEW_CAL_NEXT,
     ACT_PREVIEW_CAL_PREV, ACT_PREVIEW_CAROUSEL_NEXT, ACT_PREVIEW_CAROUSEL_PREV,
-    ACT_PREVIEW_CHART_HORIZ_BASE, ACT_PREVIEW_CHART_SELECT_BASE, ACT_PREVIEW_CHART_SERIES_BASE,
-    ACT_PREVIEW_CHART_TOGGLE, ACT_PREVIEW_CHECKBOX, ACT_PREVIEW_COLLAPSIBLE_TOGGLE,
-    ACT_PREVIEW_COMBO_OPT_BASE, ACT_PREVIEW_COMBO_TOGGLE, ACT_PREVIEW_CONTEXT_TOGGLE,
-    ACT_PREVIEW_DATE_TOGGLE, ACT_PREVIEW_DROPDOWN_TOGGLE, ACT_PREVIEW_HOVERCARD_TOGGLE,
-    ACT_PREVIEW_INPUT, ACT_PREVIEW_MENUBAR_BASE, ACT_PREVIEW_NAVMENU_BASE,
-    ACT_PREVIEW_OPEN_ALERT_DIALOG, ACT_PREVIEW_OPEN_DRAWER, ACT_PREVIEW_OPEN_MODAL,
-    ACT_PREVIEW_OPEN_PALETTE, ACT_PREVIEW_PAGE_BASE, ACT_PREVIEW_PAGE_NEXT, ACT_PREVIEW_PAGE_PREV,
+    ACT_PREVIEW_CHART_HORIZ_BASE, ACT_PREVIEW_CHART_PATTERN_BASE, ACT_PREVIEW_CHART_PIE_BASE,
+    ACT_PREVIEW_CHART_SELECT_BASE, ACT_PREVIEW_CHART_SERIES_BASE, ACT_PREVIEW_CHART_TOGGLE,
+    ACT_PREVIEW_CHECKBOX, ACT_PREVIEW_COLLAPSIBLE_TOGGLE, ACT_PREVIEW_COMBO_OPT_BASE,
+    ACT_PREVIEW_COMBO_TOGGLE, ACT_PREVIEW_CONTEXT_TOGGLE, ACT_PREVIEW_DATE_TOGGLE,
+    ACT_PREVIEW_DROPDOWN_TOGGLE, ACT_PREVIEW_HOVERCARD_TOGGLE, ACT_PREVIEW_INPUT,
+    ACT_PREVIEW_MENUBAR_BASE, ACT_PREVIEW_NAVMENU_BASE, ACT_PREVIEW_OPEN_ALERT_DIALOG,
+    ACT_PREVIEW_OPEN_DRAWER, ACT_PREVIEW_OPEN_MODAL, ACT_PREVIEW_OPEN_PALETTE,
+    ACT_PREVIEW_PAGE_BASE, ACT_PREVIEW_PAGE_NEXT, ACT_PREVIEW_PAGE_PREV,
     ACT_PREVIEW_POPOVER_TOGGLE, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_RADIO_BASE,
     ACT_PREVIEW_RESIZABLE_STEP, ACT_PREVIEW_SELECT_DISMISS, ACT_PREVIEW_SELECT_OPT_BASE,
     ACT_PREVIEW_SELECT_TOGGLE, ACT_PREVIEW_SIDEBAR_COLLAPSE, ACT_PREVIEW_SIDEBAR_EXPAND_CHILD,
@@ -76,6 +77,12 @@ const ACT_MATRIX_STATE_DEFAULT: ActionId = 303;
 const ACT_MATRIX_STATE_FOCUSED: ActionId = 304;
 const ACT_MATRIX_STATE_DISABLED: ActionId = 305;
 const ACT_MATRIX_STATE_INVALID: ActionId = 306;
+
+const ACT_THEME_MODE_DARK: ActionId = 640;
+const ACT_THEME_MODE_LIGHT: ActionId = 641;
+const ACT_THEME_ACCENT_BASE: ActionId = 642;
+const ACT_THEME_RADIUS_BASE: ActionId = 648;
+const ACT_COPY_THEME_CODE: ActionId = 655;
 
 const ACT_PALETTE_ITEM_BASE: ActionId = 1000;
 
@@ -161,6 +168,9 @@ pub struct DocsApp {
     detail_tab: DetailTab,
     code_copied: bool,
     preset: ThemePreset,
+    accent_idx: usize,
+    radius_idx: usize,
+    theme_copied: bool,
     prev_theme: EayTheme,
     theme: EayTheme,
     theme_transition: f32,
@@ -188,6 +198,9 @@ impl DocsApp {
             detail_tab: DetailTab::Preview,
             code_copied: false,
             preset,
+            accent_idx: 0,
+            radius_idx: 2,
+            theme_copied: false,
             prev_theme: built,
             theme: built,
             theme_transition: 1.0,
@@ -197,6 +210,78 @@ impl DocsApp {
             focused_field: None,
             preview: PreviewState::default(),
         }
+    }
+
+    /// Rebuilds the active `EayTheme` from the selected base mode, accent preset, and radius scale.
+    fn rebuild_theme(&mut self) {
+        self.prev_theme = self.theme;
+        let base = if self.preset == ThemePreset::Light {
+            EayTheme::light()
+        } else {
+            EayTheme::dark()
+        };
+        let accent_hex = match self.accent_idx {
+            1 => Some(("#3B82F6", "#FFFFFF")),
+            2 => Some(("#8B5CF6", "#FFFFFF")),
+            3 => Some(("#10B981", "#09090B")),
+            4 => Some(("#F43F5E", "#FFFFFF")),
+            5 => Some(("#F59E0B", "#09090B")),
+            _ => None,
+        };
+        let mut next = if let Some((acc, on_acc)) = accent_hex {
+            base.to_builder()
+                .accent_hex(acc)
+                .color_hex(ColorRole::OnAccent, on_acc)
+                .color_hex(ColorRole::FocusRing, acc)
+                .build()
+                .unwrap_or(base)
+        } else {
+            base
+        };
+        let (r_sm, r_md, r_lg) = match self.radius_idx {
+            0 => (0.0, 0.0, 0.0),
+            1 => (2.0, 4.0, 6.0),
+            3 => (6.0, 10.0, 14.0),
+            4 => (10.0, 14.0, 20.0),
+            _ => (4.0, 6.0, 10.0),
+        };
+        next.radius.sm = r_sm;
+        next.radius.md = r_md;
+        next.radius.lg = r_lg;
+        self.theme = next;
+        self.theme_transition = 0.0;
+        self.theme_copied = false;
+    }
+
+    /// Generates copy-ready Rust code reproducing the active customized [`EayTheme`].
+    pub(crate) fn theme_code_snippet(&self) -> String {
+        let base_fn = if self.preset == ThemePreset::Light {
+            "EayTheme::light()"
+        } else {
+            "EayTheme::dark()"
+        };
+        let accent_line = match self.accent_idx {
+            1 => {
+                "\n    .accent_hex(\"#3B82F6\")\n    .color_hex(ColorRole::FocusRing, \"#3B82F6\")"
+            }
+            2 => {
+                "\n    .accent_hex(\"#8B5CF6\")\n    .color_hex(ColorRole::FocusRing, \"#8B5CF6\")"
+            }
+            3 => {
+                "\n    .accent_hex(\"#10B981\")\n    .color_hex(ColorRole::FocusRing, \"#10B981\")"
+            }
+            4 => {
+                "\n    .accent_hex(\"#F43F5E\")\n    .color_hex(ColorRole::FocusRing, \"#F43F5E\")"
+            }
+            5 => {
+                "\n    .accent_hex(\"#F59E0B\")\n    .color_hex(ColorRole::FocusRing, \"#F59E0B\")"
+            }
+            _ => "",
+        };
+        format!(
+            "let mut theme = {base_fn}\n    .to_builder(){accent_line}\n    .build()?;\ntheme.radius.sm = {:.1};\ntheme.radius.md = {:.1};\ntheme.radius.lg = {:.1};",
+            self.theme.radius.sm, self.theme.radius.md, self.theme.radius.lg
+        )
     }
 
     /// Parses a hash fragment like `#/docs/components/button` into a [`Route`].
@@ -381,7 +466,20 @@ impl EayApp for DocsApp {
                 self.preview.carousel_slide = wrap_slide_index(self.preview.carousel_slide, 1, 3);
             }
             ACT_PREVIEW_CHART_TOGGLE => {
-                self.preview.chart_kind_idx = (self.preview.chart_kind_idx + 1) % 5;
+                self.preview.chart_kind_idx = (self.preview.chart_kind_idx + 1) % 8;
+            }
+            ACT_THEME_MODE_DARK => {
+                self.preset = ThemePreset::Dark;
+                self.rebuild_theme();
+            }
+            ACT_THEME_MODE_LIGHT => {
+                self.preset = ThemePreset::Light;
+                self.rebuild_theme();
+            }
+            ACT_COPY_THEME_CODE => {
+                let snippet = self.theme_code_snippet();
+                copy_to_clipboard(&snippet);
+                self.theme_copied = true;
             }
             ACT_PREVIEW_TABLE_TOGGLE_ALL => {
                 let all_on = self.preview.table_selected.iter().all(|&s| s);
@@ -539,6 +637,22 @@ impl EayApp for DocsApp {
                 .contains(&id) =>
             {
                 self.preview.sidebar_active_sub = (id - ACT_PREVIEW_SIDEBAR_SUB_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_CHART_PATTERN_BASE..ACT_PREVIEW_CHART_PATTERN_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.chart_pattern_idx = (id - ACT_PREVIEW_CHART_PATTERN_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_CHART_PIE_BASE..ACT_PREVIEW_CHART_PIE_BASE + 6).contains(&id) => {
+                self.preview.chart_pie_selected = Some((id - ACT_PREVIEW_CHART_PIE_BASE) as usize);
+            }
+            id if (ACT_THEME_ACCENT_BASE..ACT_THEME_ACCENT_BASE + 6).contains(&id) => {
+                self.accent_idx = (id - ACT_THEME_ACCENT_BASE) as usize;
+                self.rebuild_theme();
+            }
+            id if (ACT_THEME_RADIUS_BASE..ACT_THEME_RADIUS_BASE + 5).contains(&id) => {
+                self.radius_idx = (id - ACT_THEME_RADIUS_BASE) as usize;
+                self.rebuild_theme();
             }
             id if (ACT_PREVIEW_CAL_DAY_BASE..ACT_PREVIEW_CAL_DAY_BASE + 31).contains(&id) => {
                 self.preview.calendar_day = Some((id - ACT_PREVIEW_CAL_DAY_BASE) as u32 + 1);

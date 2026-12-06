@@ -194,6 +194,39 @@ impl<'a> UserTile<'a> {
 // Navbar
 // ---------------------------------------------------------------------------
 
+/// Per-instance style overrides for [`Navbar`].
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct NavbarStyle {
+    /// Override navbar background colour.
+    pub bg: Option<Rgba>,
+    /// Override bottom border colour.
+    pub border: Option<Rgba>,
+    /// Override horizontal padding in logical pixels.
+    pub pad_x: Option<f32>,
+}
+
+/// Fully resolved visual properties for [`Navbar`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ResolvedNavbarStyle {
+    /// Navbar background colour.
+    pub bg: Rgba,
+    /// Bottom border colour.
+    pub border: Rgba,
+    /// Horizontal padding in logical pixels.
+    pub pad_x: f32,
+}
+
+/// Pure style-resolution function for [`Navbar`].
+#[must_use]
+pub fn resolve_navbar_style(theme: &EayTheme, overrides: NavbarStyle) -> ResolvedNavbarStyle {
+    let c = &theme.colors;
+    ResolvedNavbarStyle {
+        bg: overrides.bg.unwrap_or(c.surface),
+        border: overrides.border.unwrap_or(c.border),
+        pad_x: overrides.pad_x.unwrap_or(theme.space.md),
+    }
+}
+
 /// Top application bar with optional sidebar collapse trigger, left breadcrumb/title
 /// slot, optional center slot, and right action slot.
 #[derive(Debug, Clone)]
@@ -204,6 +237,7 @@ pub struct Navbar {
     center: Option<NodeId>,
     right: Vec<NodeId>,
     bg: Option<Rgba>,
+    style: NavbarStyle,
 }
 
 impl Default for Navbar {
@@ -223,7 +257,15 @@ impl Navbar {
             center: None,
             right: Vec::new(),
             bg: None,
+            style: NavbarStyle::default(),
         }
+    }
+
+    /// Applies per-instance style overrides.
+    #[must_use]
+    pub fn style(mut self, style: NavbarStyle) -> Self {
+        self.style = style;
+        self
     }
 
     /// Sets the navbar height in logical pixels (default `52.0`).
@@ -315,15 +357,16 @@ impl Navbar {
         }
         bar_children.push(right_group);
 
+        let s = resolve_navbar_style(theme, self.style);
         div()
             .row()
             .w_full()
             .h(self.height)
             .items_center()
             .justify_between()
-            .px(theme.space.md)
-            .bg(self.bg.unwrap_or(c.surface))
-            .border(BORDER_W, c.border)
+            .px(s.pad_x)
+            .bg(self.bg.unwrap_or(s.bg))
+            .border(BORDER_W, s.border)
             .children(bar_children)
             .build(arena)
     }

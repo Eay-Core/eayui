@@ -153,7 +153,7 @@ impl Default for BoxStyle {
 }
 
 /// Font family tier for shaped text nodes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum FontFamily {
     /// Proportional UI sans-serif (`Inter`).
     #[default]
@@ -163,7 +163,7 @@ pub enum FontFamily {
 }
 
 /// Font weight tier for shaped text nodes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum FontWeight {
     /// Regular weight (400).
     #[default]
@@ -383,6 +383,17 @@ impl UiArena {
     /// initializes immediately to `target` without a startup jump.
     pub fn animate_value(&mut self, key: u64, target: f32) -> f32 {
         let entry = self.animated_values.entry(key).or_insert((target, target));
+        entry.1 = target;
+        entry.0
+    }
+
+    /// Registers or updates a spawn-animated scalar value keyed by `key`.
+    ///
+    /// Unlike [`Self::animate_value`], the first call for `key` starts at
+    /// `initial` and smoothly animates toward `target` (ideal for chart/card
+    /// spawn entrance transitions).
+    pub fn animate_from(&mut self, key: u64, initial: f32, target: f32) -> f32 {
+        let entry = self.animated_values.entry(key).or_insert((initial, target));
         entry.1 = target;
         entry.0
     }

@@ -30,8 +30,8 @@ pub mod virtual_list;
 pub mod visuals;
 
 pub use app_shell::{
-    AppShell, LayoutGrid, Navbar, ResolvedUserTileStyle, UserTile, UserTileStyle,
-    compute_grid_columns, resolve_user_tile_style,
+    AppShell, LayoutGrid, Navbar, NavbarStyle, ResolvedNavbarStyle, ResolvedUserTileStyle,
+    UserTile, UserTileStyle, compute_grid_columns, resolve_navbar_style, resolve_user_tile_style,
 };
 pub use button::{
     Button, ButtonStyle, ButtonVariant, ControlSize, ControlState, FOCUS_RING_W,
@@ -107,9 +107,9 @@ pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_
 pub use treemap_canvas::{TreemapCanvas, TreemapCell, TreemapItem, TreemapTone, layout_treemap};
 pub use virtual_list::{DEFAULT_OVERSCAN, VirtualList, VirtualWindow, compute_virtual_window};
 pub use visuals::{
-    Carousel, Chart, ChartKind, ChartPoint, ChartSeries, ChartStyle, ResolvedChartStyle,
-    compute_y_ticks, format_chart_value, normalize_chart_heights, resolve_chart_style,
-    wrap_slide_index,
+    Carousel, Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChartStyle,
+    ResolvedChartStyle, compute_y_ticks, format_chart_value, interpolate_wave_samples,
+    normalize_chart_heights, resolve_chart_style, wrap_slide_index,
 };
 
 /// Height of the progress bar track and fill.

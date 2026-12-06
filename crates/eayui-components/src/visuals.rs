@@ -5,8 +5,9 @@ use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div};
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize};
 
 pub use crate::chart::{
-    Chart, ChartKind, ChartPoint, ChartSeries, ChartStyle, ResolvedChartStyle, compute_y_ticks,
-    format_chart_value, normalize_chart_heights, resolve_chart_style,
+    Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChartStyle, ResolvedChartStyle,
+    compute_y_ticks, format_chart_value, interpolate_wave_samples, normalize_chart_heights,
+    resolve_chart_style,
 };
 
 // ---------------------------------------------------------------------------

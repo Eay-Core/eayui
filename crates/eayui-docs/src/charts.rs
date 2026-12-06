@@ -1,19 +1,19 @@
 //! GPU Data Visualization & Charts gallery (`/charts`) mirroring `v3.shadcn.com/charts`.
 
 use crate::previews::{
-    ACT_PREVIEW_CHART_HORIZ_BASE, ACT_PREVIEW_CHART_SELECT_BASE, ACT_PREVIEW_CHART_SERIES_BASE,
-    ACT_PREVIEW_TREEMAP_BASE,
+    ACT_PREVIEW_CHART_HORIZ_BASE, ACT_PREVIEW_CHART_PATTERN_BASE, ACT_PREVIEW_CHART_PIE_BASE,
+    ACT_PREVIEW_CHART_SELECT_BASE, ACT_PREVIEW_CHART_SERIES_BASE, ACT_PREVIEW_TREEMAP_BASE,
 };
 use crate::{DocsApp, SCROLL_MAIN};
 use eayui_components::{
-    Badge, BadgeTone, Chart, ChartKind, ChartPoint, ChartSeries, Separator, TreemapCanvas,
-    TreemapItem, TreemapTone,
+    Badge, BadgeTone, Button, ButtonVariant, Chart, ChartFillPattern, ChartKind, ChartPoint,
+    ChartSeries, ControlSize, Separator, TreemapCanvas, TreemapItem, TreemapTone,
 };
 use eayui_core::{NodeId, UiArena, div, text, text_bold, text_semibold};
 
 impl DocsApp {
-    /// Renders the `/charts` gallery showcasing Grouped Bar, Area, Bar, Horizontal Bar,
-    /// Sparkline, and Treemap GPU visualizations with live selection & legend toggles.
+    /// Renders the `/charts` gallery showcasing Patterned Bar, Grouped Bar, Wave,
+    /// Donut, Pie, Area, Horizontal Bar, Sparkline, and Treemap GPU visualizations.
     pub(crate) fn render_charts_page(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
@@ -26,10 +26,41 @@ impl DocsApp {
             (vw - 96.0).clamp(240.0, 460.0)
         };
 
+        let pattern_names = ["Solid", "Striped", "Dotted", "Gradient"];
+        let active_pattern = match self.preview.chart_pattern_idx % 4 {
+            1 => ChartFillPattern::Striped,
+            2 => ChartFillPattern::Dotted,
+            3 => ChartFillPattern::Gradient,
+            _ => ChartFillPattern::Solid,
+        };
+
+        let pat_btns: Vec<NodeId> = pattern_names
+            .iter()
+            .enumerate()
+            .map(|(i, lbl)| {
+                Button::new(*lbl)
+                    .variant(if self.preview.chart_pattern_idx % 4 == i {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Secondary
+                    })
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_PREVIEW_CHART_PATTERN_BASE + i as u64)
+                    .build(arena, t)
+            })
+            .collect();
+
+        let pattern_bar = div()
+            .row()
+            .items_center()
+            .gap(t.space.xs)
+            .children(pat_btns)
+            .build(arena);
+
         let header = div()
             .col()
             .w_full()
-            .gap(t.space.xs)
+            .gap(t.space.sm)
             .children([
                 Badge::new("Pure Rust GPU Charts")
                     .tone(BadgeTone::Neutral)
@@ -37,10 +68,19 @@ impl DocsApp {
                 text_bold(arena, "Beautiful GPU Charts", c.text, 30.0),
                 text(
                     arena,
-                    "Instanced SDF Grouped Bar, Area, Horizontal Bar, Sparkline, and Treemap visualizations with Y-axis gridlines, interactive legend toggles, and click readouts.",
+                    "Spawn-animated SDF Bar (Solid / Striped / Dotted / Gradient), Wave, Donut, Pie, Area, Horizontal Bar, Sparkline, and Treemap charts.",
                     c.text_muted,
                     t.type_scale.body,
                 ),
+                div()
+                    .row()
+                    .items_center()
+                    .gap(t.space.sm)
+                    .children([
+                        text(arena, "Bar Pattern:", c.text_secondary, t.type_scale.small),
+                        pattern_bar,
+                    ])
+                    .build(arena),
             ])
             .build(arena);
 
@@ -63,29 +103,64 @@ impl DocsApp {
                 .on_toggle(ACT_PREVIEW_CHART_SERIES_BASE + 1),
             ],
         )
+        .id(201)
+        .pattern(active_pattern)
         .size(chart_w, 140.0)
         .title("Grouped Bar — Desktop vs Mobile")
-        .subtitle("Click legend pills to toggle series or bars to inspect")
+        .subtitle("Click legend pills to toggle series or switch bar pattern above")
         .selected(self.preview.chart_selected)
         .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
         .build(arena, t);
 
-        let area_chart = Chart::new([
-            ChartPoint::new("Jan", 120.0),
-            ChartPoint::new("Feb", 168.0),
-            ChartPoint::new("Mar", 152.0),
-            ChartPoint::new("Apr", 224.0),
-            ChartPoint::new("May", 268.0),
-            ChartPoint::new("Jun", 318.0),
+        let wave_chart = Chart::new([
+            ChartPoint::new("Jan", 110.0),
+            ChartPoint::new("Feb", 248.0),
+            ChartPoint::new("Mar", 172.0),
+            ChartPoint::new("Apr", 312.0),
+            ChartPoint::new("May", 226.0),
+            ChartPoint::new("Jun", 342.0),
         ])
-        .kind(ChartKind::Area)
+        .kind(ChartKind::Wave)
+        .id(202)
         .color(c.success)
         .value_suffix("k")
         .size(chart_w, 140.0)
-        .title("Area Trend — Throughput (ops/s)")
-        .subtitle("Y-axis gridlines with live point selection")
+        .title("Wave Chart — Smooth Signal Curve")
+        .subtitle("Cosine-interpolated GPU wave with spawn animation")
         .selected(self.preview.chart_selected)
         .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
+        .build(arena, t);
+
+        let donut_chart = Chart::new([
+            ChartPoint::new("Desktop", 54.0),
+            ChartPoint::new("Mobile", 28.0),
+            ChartPoint::new("Tablet", 12.0),
+            ChartPoint::new("CLI", 6.0),
+        ])
+        .kind(ChartKind::Donut)
+        .id(203)
+        .value_suffix("%")
+        .size(chart_w, 150.0)
+        .title("Donut Chart — Platform Distribution")
+        .subtitle("Click any slice or legend item to highlight")
+        .selected(self.preview.chart_pie_selected)
+        .on_select_base(ACT_PREVIEW_CHART_PIE_BASE)
+        .build(arena, t);
+
+        let pie_chart = Chart::new([
+            ChartPoint::new("eayui-core", 42.0),
+            ChartPoint::new("components", 31.0),
+            ChartPoint::new("eayui-docs", 18.0),
+            ChartPoint::new("shaders", 9.0),
+        ])
+        .kind(ChartKind::Pie)
+        .id(204)
+        .value_suffix("%")
+        .size(chart_w, 150.0)
+        .title("Pie Chart — Workspace Crate Footprint")
+        .subtitle("Radial GPU SDF pie slices with interactive legend")
+        .selected(self.preview.chart_pie_selected)
+        .on_select_base(ACT_PREVIEW_CHART_PIE_BASE)
         .build(arena, t);
 
         let bar_chart = Chart::new([
@@ -97,10 +172,12 @@ impl DocsApp {
             ChartPoint::new("Jun", 340.0),
         ])
         .kind(ChartKind::Bar)
+        .id(205)
+        .pattern(active_pattern)
         .show_values(true)
         .size(chart_w, 130.0)
         .title("Bar Chart — Monthly Active Developers")
-        .subtitle("Direct value labels + click readout")
+        .subtitle("Supports Solid, Striped, Dotted, and Gradient fills")
         .selected(self.preview.chart_selected)
         .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
         .build(arena, t);
@@ -112,10 +189,12 @@ impl DocsApp {
             ChartPoint::new("shaders", 9.0),
         ])
         .kind(ChartKind::HorizontalBar)
+        .id(206)
+        .pattern(active_pattern)
         .color(c.warning)
         .value_suffix("%")
         .size(chart_w, 130.0)
-        .title("Horizontal Bar — Workspace Crate Share")
+        .title("Horizontal Bar — Ranked Breakdown")
         .subtitle("Click any bar to inspect breakdown")
         .selected(self.preview.chart_horiz_selected)
         .on_select_base(ACT_PREVIEW_CHART_HORIZ_BASE)
@@ -131,6 +210,7 @@ impl DocsApp {
             ChartPoint::new("S", 88.0),
         ])
         .kind(ChartKind::Sparkline)
+        .id(207)
         .color(c.warning)
         .size(chart_w, 120.0)
         .title("Sparkline — Daily Build Velocity")
@@ -191,9 +271,10 @@ impl DocsApp {
             }
         };
 
-        let row1 = pair_row(grouped_chart, area_chart, arena);
-        let row2 = pair_row(bar_chart, horiz_chart, arena);
-        let row3 = pair_row(spark_chart, treemap_card, arena);
+        let row1 = pair_row(grouped_chart, wave_chart, arena);
+        let row2 = pair_row(donut_chart, pie_chart, arena);
+        let row3 = pair_row(bar_chart, horiz_chart, arena);
+        let row4 = pair_row(spark_chart, treemap_card, arena);
 
         let container = div()
             .col()
@@ -208,6 +289,7 @@ impl DocsApp {
                 row1,
                 row2,
                 row3,
+                row4,
             ])
             .build(arena);
 

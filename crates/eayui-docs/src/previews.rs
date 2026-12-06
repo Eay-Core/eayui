@@ -4,15 +4,15 @@ use crate::catalog::ComponentId;
 use eayui_components::{
     Accordion, AccordionItem, AlertBanner, AppShell, AspectRatio, Avatar, AvatarShape,
     AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Calendar,
-    Card, Carousel, Chart, ChartKind, ChartPoint, ChartSeries, Checkbox, CheckboxState,
-    Collapsible, ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState,
-    DataTable, DatePicker, DropdownMenu, FormField, HoverCard, IconKind, InputOtp, Label,
-    LayoutGrid, MenuItem, Menubar, MenubarMenu, NavMenuItem, Navbar, NavigationMenu, Pagination,
-    Popover, ProgressBar, RadioGroup, RadioItem, RadioOrientation, Resizable, ScrollArea, Select,
-    SelectOption, Separator, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, Skeleton, Slider,
-    SortDirection, StatTile, Stepper, Switch, TableColumn, TableRow, Tabs, TextArea, TextInput,
-    Toast, ToastTone, Tooltip, TooltipPlacement, TreemapCanvas, TreemapItem, TreemapTone, UserTile,
-    VirtualList,
+    Card, Carousel, Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, Checkbox,
+    CheckboxState, Collapsible, ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize,
+    ControlState, DataTable, DatePicker, DropdownMenu, FormField, HoverCard, IconKind, InputOtp,
+    Label, LayoutGrid, MenuItem, Menubar, MenubarMenu, NavMenuItem, Navbar, NavigationMenu,
+    Pagination, Popover, ProgressBar, RadioGroup, RadioItem, RadioOrientation, Resizable,
+    ScrollArea, Select, SelectOption, Separator, Sidebar, SidebarGroup, SidebarItem,
+    SidebarSubItem, Skeleton, Slider, SortDirection, StatTile, Stepper, Switch, TableColumn,
+    TableRow, Tabs, TextArea, TextInput, Toast, ToastTone, Tooltip, TooltipPlacement,
+    TreemapCanvas, TreemapItem, TreemapTone, UserTile, VirtualList,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text, text_bold, text_semibold,
@@ -130,6 +130,10 @@ pub const ACT_PREVIEW_SIDEBAR_COLLAPSE: ActionId = 610;
 pub const ACT_PREVIEW_SIDEBAR_EXPAND_CHILD: ActionId = 611;
 /// Base action ID for Sidebar nested child selection (`History`, `Starred`, `Settings`).
 pub const ACT_PREVIEW_SIDEBAR_SUB_BASE: ActionId = 612;
+/// Base action ID for Chart fill pattern switcher (`Solid`, `Striped`, `Dotted`, `Gradient`).
+pub const ACT_PREVIEW_CHART_PATTERN_BASE: ActionId = 620;
+/// Base action ID for Pie/Donut slice selection.
+pub const ACT_PREVIEW_CHART_PIE_BASE: ActionId = 624;
 
 /// Scroll ID for the `VirtualList` live preview.
 pub const SCROLL_PREVIEW_VIRTUAL: ScrollId = 20;
@@ -236,6 +240,10 @@ pub struct PreviewState {
     pub sidebar_playground_open: bool,
     /// Active nested child index inside `Sidebar` (`0=History`, `1=Starred`, `2=Settings`).
     pub sidebar_active_sub: usize,
+    /// Active fill pattern index for `Chart` (`0=Solid`, `1=Striped`, `2=Dotted`, `3=Gradient`).
+    pub chart_pattern_idx: usize,
+    /// Selected slice index for Pie/Donut charts.
+    pub chart_pie_selected: Option<usize>,
 }
 
 impl Default for PreviewState {
@@ -291,6 +299,8 @@ impl Default for PreviewState {
             sidebar_collapsed: false,
             sidebar_playground_open: true,
             sidebar_active_sub: 0,
+            chart_pattern_idx: 1,
+            chart_pie_selected: Some(0),
         }
     }
 }
@@ -1440,13 +1450,52 @@ pub fn build_preview(
             .build(arena, theme)
         }
         ComponentId::Chart => {
-            let mode_names = ["Bar", "Grouped Bar", "Area", "Sparkline", "Horizontal"];
+            let mode_names = [
+                "Bar",
+                "Grouped Bar",
+                "Wave",
+                "Donut",
+                "Pie",
+                "Area",
+                "Sparkline",
+                "Horizontal",
+            ];
+            let pattern_names = ["Solid", "Striped", "Dotted", "Gradient"];
+            let pattern = match state.chart_pattern_idx % 4 {
+                1 => ChartFillPattern::Striped,
+                2 => ChartFillPattern::Dotted,
+                3 => ChartFillPattern::Gradient,
+                _ => ChartFillPattern::Solid,
+            };
             let mode_idx = state.chart_kind_idx % mode_names.len();
-            let toggle = Button::new(format!("Mode: {} (click to cycle)", mode_names[mode_idx]))
+            let toggle = Button::new(format!("Mode: {} (cycle)", mode_names[mode_idx]))
                 .variant(ButtonVariant::Secondary)
                 .size(ControlSize::Sm)
                 .on_click(ACT_PREVIEW_CHART_TOGGLE)
                 .build(arena, theme);
+            let pat_btns: Vec<NodeId> = pattern_names
+                .iter()
+                .enumerate()
+                .map(|(i, lbl)| {
+                    Button::new(*lbl)
+                        .variant(if state.chart_pattern_idx % 4 == i {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_PREVIEW_CHART_PATTERN_BASE + i as u64)
+                        .build(arena, theme)
+                })
+                .collect();
+            let controls = div()
+                .row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(theme.space.xs)
+                .children([toggle, div().row().gap(4.0).children(pat_btns).build(arena)])
+                .build(arena);
 
             let chart = match mode_idx {
                 1 => Chart::multi_series(
@@ -1468,19 +1517,62 @@ pub fn build_preview(
                         .on_toggle(ACT_PREVIEW_CHART_SERIES_BASE + 1),
                     ],
                 )
+                .id(101)
+                .pattern(pattern)
                 .size(stage_w, 120.0)
                 .title("Grouped Bar — Desktop vs Mobile")
                 .subtitle("Click legend pills or bars to inspect")
                 .selected(state.chart_selected)
                 .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
                 .build(arena, theme),
-                4 => Chart::new([
+                2 => Chart::new([
+                    ChartPoint::new("Jan", 110.0),
+                    ChartPoint::new("Feb", 240.0),
+                    ChartPoint::new("Mar", 180.0),
+                    ChartPoint::new("Apr", 310.0),
+                    ChartPoint::new("May", 220.0),
+                    ChartPoint::new("Jun", 340.0),
+                ])
+                .kind(ChartKind::Wave)
+                .id(102)
+                .color(theme.colors.accent)
+                .size(stage_w, 120.0)
+                .title("Wave Chart — Smooth Signal Curve")
+                .subtitle("Cosine-interpolated GPU wave with spawn animation")
+                .selected(state.chart_selected)
+                .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
+                .build(arena, theme),
+                3 | 4 => Chart::new([
+                    ChartPoint::new("Desktop", 54.0),
+                    ChartPoint::new("Mobile", 28.0),
+                    ChartPoint::new("Tablet", 12.0),
+                    ChartPoint::new("CLI", 6.0),
+                ])
+                .kind(if mode_idx == 3 {
+                    ChartKind::Donut
+                } else {
+                    ChartKind::Pie
+                })
+                .id(103 + mode_idx as u64)
+                .value_suffix("%")
+                .size(stage_w, 140.0)
+                .title(if mode_idx == 3 {
+                    "Donut Chart — Traffic Share"
+                } else {
+                    "Pie Chart — Traffic Share"
+                })
+                .selected(state.chart_pie_selected)
+                .on_select_base(ACT_PREVIEW_CHART_PIE_BASE)
+                .build(arena, theme),
+                7 => Chart::new([
                     ChartPoint::new("eayui-core", 42.0),
                     ChartPoint::new("components", 31.0),
                     ChartPoint::new("eayui-docs", 18.0),
                     ChartPoint::new("shaders", 9.0),
                 ])
                 .kind(ChartKind::HorizontalBar)
+                .id(107)
+                .pattern(pattern)
                 .value_suffix("%")
                 .size(stage_w, 120.0)
                 .title("Horizontal Bar — Crate Footprint")
@@ -1489,8 +1581,8 @@ pub fn build_preview(
                 .build(arena, theme),
                 _ => {
                     let kind = match mode_idx {
-                        2 => ChartKind::Area,
-                        3 => ChartKind::Sparkline,
+                        5 => ChartKind::Area,
+                        6 => ChartKind::Sparkline,
                         _ => ChartKind::Bar,
                     };
                     Chart::new([
@@ -1502,9 +1594,11 @@ pub fn build_preview(
                         ChartPoint::new("Jun", 340.0),
                     ])
                     .kind(kind)
+                    .id(100 + mode_idx as u64)
+                    .pattern(pattern)
                     .size(stage_w, 120.0)
                     .title("Monthly Active Developers")
-                    .subtitle("Click any bar or point to inspect")
+                    .subtitle("Switch Solid / Striped / Dotted / Gradient patterns")
                     .selected(state.chart_selected)
                     .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
                     .build(arena, theme)
@@ -1513,7 +1607,7 @@ pub fn build_preview(
             div()
                 .col()
                 .gap(theme.space.sm)
-                .children([toggle, chart])
+                .children([controls, chart])
                 .build(arena)
         }
     }

@@ -5,6 +5,8 @@ use cosmic_text::{
     Weight, Wrap,
 };
 use std::collections::HashMap;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 
 fn to_cosmic_weight(weight: FontWeight) -> Weight {
     match weight {
@@ -179,6 +181,47 @@ impl GlyphAtlas {
     }
 }
 
+/// Maximum number of cached text measurement entries before clearing.
+const MAX_MEASURE_CACHE_ENTRIES: usize = 4096;
+/// Maximum number of cached shaped glyph runs before clearing.
+const MAX_SHAPE_CACHE_ENTRIES: usize = 2048;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct MeasureCacheKey {
+    text_hash: u64,
+    text_len: usize,
+    size_tenths: u32,
+    max_w_px: Option<u32>,
+    weight: FontWeight,
+    family: FontFamily,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct ShapeCacheKey {
+    text_hash: u64,
+    text_len: usize,
+    size_tenths: u32,
+    max_w_px: Option<u32>,
+    scale_hundredths: u32,
+    weight: FontWeight,
+    family: FontFamily,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct CachedGlyph {
+    rel_x: f32,
+    rel_y: f32,
+    width: f32,
+    height: f32,
+    uv_rect: [f32; 4],
+}
+
+fn hash_text(s: &str) -> u64 {
+    let mut h = DefaultHasher::new();
+    s.hash(&mut h);
+    h.finish()
+}
+
 /// Manages `cosmic-text` font shaping, glyph rasterization, and the CPU-side glyph atlas.
 pub struct TextEngine {
     /// Loaded `cosmic-text` system fonts.
@@ -188,6 +231,8 @@ pub struct TextEngine {
     /// Shelf-packed R8 alpha atlas.
     pub atlas: GlyphAtlas,
     scratch_alpha: Vec<u8>,
+    measure_cache: HashMap<MeasureCacheKey, (f32, f32)>,
+    shape_cache: HashMap<ShapeCacheKey, Vec<CachedGlyph>>,
 }
 
 impl Default for TextEngine {
@@ -215,6 +260,8 @@ impl TextEngine {
             swash_cache: SwashCache::new(),
             atlas: GlyphAtlas::default(),
             scratch_alpha: Vec::new(),
+            measure_cache: HashMap::new(),
+            shape_cache: HashMap::new(),
         }
     }
 
@@ -261,6 +308,18 @@ impl TextEngine {
             return (4.0, line_height);
         }
 
+        let cache_key = MeasureCacheKey {
+            text_hash: hash_text(content),
+            text_len: content.len(),
+            size_tenths: (size * 10.0).round() as u32,
+            max_w_px: max_width.map(|w| w.max(1.0).round() as u32),
+            weight,
+            family,
+        };
+        if let Some(&cached) = self.measure_cache.get(&cache_key) {
+            return cached;
+        }
+
         let metrics = Metrics::new(size, line_height);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         buffer.set_wrap(
@@ -287,7 +346,12 @@ impl TextEngine {
             line_count += 1;
         }
         let lines = line_count.max(1) as f32;
-        (max_w.ceil().max(4.0), lines * line_height)
+        let measured = (max_w.ceil().max(4.0), lines * line_height);
+        if self.measure_cache.len() >= MAX_MEASURE_CACHE_ENTRIES {
+            self.measure_cache.clear();
+        }
+        self.measure_cache.insert(cache_key, measured);
+        measured
     }
 
     /// Shapes single-line `content` at logical coordinates `(x, y)` with `scale_factor` and
@@ -382,6 +446,31 @@ impl TextEngine {
         }
 
         let scale = scale_factor.max(0.1);
+        let origin_x = (x * scale).round();
+        let origin_y = (y * scale).round();
+
+        let cache_key = ShapeCacheKey {
+            text_hash: hash_text(content),
+            text_len: content.len(),
+            size_tenths: (font_size.max(1.0) * 10.0).round() as u32,
+            max_w_px: max_width.map(|w| w.max(1.0).round() as u32),
+            scale_hundredths: (scale * 100.0).round() as u32,
+            weight,
+            family,
+        };
+
+        if let Some(cached) = self.shape_cache.get(&cache_key) {
+            out.reserve(cached.len());
+            for g in cached {
+                out.push(GlyphInstance {
+                    rect: [origin_x + g.rel_x, origin_y + g.rel_y, g.width, g.height],
+                    uv_rect: g.uv_rect,
+                    color,
+                });
+            }
+            return;
+        }
+
         let phys_font_size = (font_size * scale).max(1.0);
         let phys_line_height = (phys_font_size * 1.35).ceil();
         let metrics = Metrics::new(phys_font_size, phys_line_height);
@@ -408,13 +497,11 @@ impl TextEngine {
         );
         buffer.shape_until_scroll(&mut self.font_system, false);
 
-        let origin_x = x * scale;
-        let origin_y = y * scale;
-
+        let mut cached_glyphs = Vec::new();
         for run in buffer.layout_runs() {
-            let line_y = origin_y + run.line_y;
+            let line_y = run.line_y;
             for glyph in run.glyphs.iter() {
-                let physical_glyph = glyph.physical((origin_x, line_y), 1.0);
+                let physical_glyph = glyph.physical((0.0, line_y), 1.0);
                 let key = physical_glyph.cache_key;
 
                 let entry = match self.atlas.lookup(key) {
@@ -423,16 +510,31 @@ impl TextEngine {
                 };
 
                 if let Some(entry) = entry {
-                    let gx = (physical_glyph.x + entry.left) as f32;
-                    let gy = (physical_glyph.y - entry.top) as f32;
+                    let rel_x = (physical_glyph.x + entry.left) as f32;
+                    let rel_y = (physical_glyph.y - entry.top) as f32;
+                    let width = entry.width as f32;
+                    let height = entry.height as f32;
+                    let uv_rect = self.atlas.uv_rect(entry);
+                    cached_glyphs.push(CachedGlyph {
+                        rel_x,
+                        rel_y,
+                        width,
+                        height,
+                        uv_rect,
+                    });
                     out.push(GlyphInstance {
-                        rect: [gx, gy, entry.width as f32, entry.height as f32],
-                        uv_rect: self.atlas.uv_rect(entry),
+                        rect: [origin_x + rel_x, origin_y + rel_y, width, height],
+                        uv_rect,
                         color,
                     });
                 }
             }
         }
+
+        if self.shape_cache.len() >= MAX_SHAPE_CACHE_ENTRIES {
+            self.shape_cache.clear();
+        }
+        self.shape_cache.insert(cache_key, cached_glyphs);
     }
 
     fn rasterize_and_insert(&mut self, key: CacheKey) -> Option<GlyphEntry> {
