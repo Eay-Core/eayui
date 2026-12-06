@@ -3,6 +3,7 @@ pub mod element;
 pub mod error;
 pub mod layout;
 pub mod renderer;
+pub mod text;
 pub mod theme;
 
 pub use app::{run_app, EayApp, UiContext};

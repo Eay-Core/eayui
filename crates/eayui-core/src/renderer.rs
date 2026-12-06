@@ -1,4 +1,5 @@
 use crate::element::{NodeId, NodeKind, UiArena};
+use crate::text::{GlyphInstance, TextEngine};
 use bytemuck::{Pod, Zeroable};
 
 #[repr(C)]
@@ -28,14 +29,28 @@ impl GlobalsUniform {
     }
 }
 
-pub fn collect_instances(arena: &UiArena, root: NodeId, out: &mut Vec<RectInstance>) {
+pub fn collect_instances(
+    arena: &UiArena,
+    root: NodeId,
+    scale_factor: f32,
+    text_engine: &mut TextEngine,
+    rect_out: &mut Vec<RectInstance>,
+    glyph_out: &mut Vec<GlyphInstance>,
+) {
     if arena.nodes.is_empty() {
         return;
     }
-    emit_node(arena, root, out);
+    emit_node(arena, root, scale_factor, text_engine, rect_out, glyph_out);
 }
 
-fn emit_node(arena: &UiArena, node_id: NodeId, out: &mut Vec<RectInstance>) {
+fn emit_node(
+    arena: &UiArena,
+    node_id: NodeId,
+    scale_factor: f32,
+    text_engine: &mut TextEngine,
+    rect_out: &mut Vec<RectInstance>,
+    glyph_out: &mut Vec<GlyphInstance>,
+) {
     let node = &arena.nodes[node_id];
     let is_hovered = node
         .on_click
@@ -57,7 +72,7 @@ fn emit_node(arena: &UiArena, node_id: NodeId, out: &mut Vec<RectInstance>) {
             .map(|c| c.to_array())
             .unwrap_or([0.0; 4]);
 
-        out.push(RectInstance {
+        rect_out.push(RectInstance {
             rect: [
                 node.computed_bounds.x,
                 node.computed_bounds.y,
@@ -70,28 +85,32 @@ fn emit_node(arena: &UiArena, node_id: NodeId, out: &mut Vec<RectInstance>) {
         });
     }
 
-    // Render sleek typographic placeholder bar for text nodes until glyph atlas is bound
     if let NodeKind::Text {
-        color, font_size, ..
+        content,
+        color,
+        font_size,
     } = &node.kind
     {
-        let bar_h = (*font_size * 0.45).max(4.0);
-        let y_offset = (node.computed_bounds.height - bar_h) * 0.5;
-        out.push(RectInstance {
-            rect: [
-                node.computed_bounds.x,
-                node.computed_bounds.y + y_offset,
-                node.computed_bounds.width,
-                bar_h,
-            ],
-            fill_color: color.with_alpha(0.85).to_array(),
-            border_color: [0.0; 4],
-            params: [bar_h * 0.5, 0.0, 0.0, 0.0],
-        });
+        text_engine.shape_line_into(
+            content,
+            node.computed_bounds.x,
+            node.computed_bounds.y,
+            *font_size,
+            scale_factor,
+            color.to_array(),
+            glyph_out,
+        );
     }
 
     for &child in &node.children {
-        emit_node(arena, child, out);
+        emit_node(
+            arena,
+            child,
+            scale_factor,
+            text_engine,
+            rect_out,
+            glyph_out,
+        );
     }
 }
 

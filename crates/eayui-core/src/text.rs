@@ -1,0 +1,373 @@
+use bytemuck::{Pod, Zeroable};
+use cosmic_text::{
+    Attrs, Buffer, CacheKey, Family, FontSystem, Metrics, Shaping, SwashCache, SwashContent,
+};
+use std::collections::HashMap;
+
+/// Initial width and height of the GPU glyph atlas texture in pixels.
+pub const ATLAS_INITIAL_SIZE: u32 = 1024;
+/// Padding in pixels between adjacent glyphs in the atlas to prevent bilinear bleeding.
+const GLYPH_PADDING: u32 = 1;
+
+/// Per-glyph instance uploaded to the GPU text render pass.
+#[repr(C)]
+#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+pub struct GlyphInstance {
+    /// Physical pixel destination rect: `[x, y, width, height]`.
+    pub rect: [f32; 4],
+    /// Normalized UV rect in the atlas texture: `[u_min, v_min, u_max, v_max]`.
+    pub uv_rect: [f32; 4],
+    /// RGBA color in linear/theme space.
+    pub color: [f32; 4],
+}
+
+/// Cached placement and metrics of a rasterized glyph in the atlas.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct GlyphEntry {
+    pub atlas_x: u32,
+    pub atlas_y: u32,
+    pub width: u32,
+    pub height: u32,
+    pub left: i32,
+    pub top: i32,
+}
+
+/// CPU-side shelf-packed R8 alpha atlas for rasterized glyphs.
+pub struct GlyphAtlas {
+    pub size: u32,
+    pub data: Vec<u8>,
+    pub dirty: bool,
+    cursor_x: u32,
+    cursor_y: u32,
+    row_height: u32,
+    entries: HashMap<CacheKey, Option<GlyphEntry>>,
+}
+
+impl Default for GlyphAtlas {
+    fn default() -> Self {
+        Self::new(ATLAS_INITIAL_SIZE)
+    }
+}
+
+impl GlyphAtlas {
+    pub fn new(size: u32) -> Self {
+        let size = size.max(64);
+        Self {
+            size,
+            data: vec![0; (size * size) as usize],
+            dirty: true,
+            cursor_x: GLYPH_PADDING,
+            cursor_y: GLYPH_PADDING,
+            row_height: 0,
+            entries: HashMap::new(),
+        }
+    }
+
+    pub fn lookup(&self, key: CacheKey) -> Option<Option<GlyphEntry>> {
+        self.entries.get(&key).copied()
+    }
+
+    pub fn entry_count(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// Allocates space for a glyph bitmap and copies its alpha coverage into the atlas.
+    /// Returns `None` if the glyph has zero dimensions or the atlas is full.
+    pub fn insert(
+        &mut self,
+        key: CacheKey,
+        width: u32,
+        height: u32,
+        left: i32,
+        top: i32,
+        alpha_pixels: &[u8],
+    ) -> Option<GlyphEntry> {
+        if let Some(existing) = self.entries.get(&key) {
+            return *existing;
+        }
+
+        if width == 0 || height == 0 || alpha_pixels.len() < (width * height) as usize {
+            self.entries.insert(key, None);
+            return None;
+        }
+
+        if width + GLYPH_PADDING * 2 > self.size || height + GLYPH_PADDING * 2 > self.size {
+            self.entries.insert(key, None);
+            return None;
+        }
+
+        if self.cursor_x + width + GLYPH_PADDING > self.size {
+            self.cursor_x = GLYPH_PADDING;
+            self.cursor_y = self.cursor_y.saturating_add(self.row_height + GLYPH_PADDING);
+            self.row_height = 0;
+        }
+
+        if self.cursor_y + height + GLYPH_PADDING > self.size {
+            // Atlas full: do not cache as permanently empty; return None for this frame.
+            return None;
+        }
+
+        let atlas_x = self.cursor_x;
+        let atlas_y = self.cursor_y;
+
+        for row in 0..height {
+            let src_start = (row * width) as usize;
+            let src_end = src_start + width as usize;
+            let dst_start = ((atlas_y + row) * self.size + atlas_x) as usize;
+            let dst_end = dst_start + width as usize;
+            self.data[dst_start..dst_end].copy_from_slice(&alpha_pixels[src_start..src_end]);
+        }
+
+        self.cursor_x += width + GLYPH_PADDING;
+        self.row_height = self.row_height.max(height);
+        self.dirty = true;
+
+        let entry = GlyphEntry {
+            atlas_x,
+            atlas_y,
+            width,
+            height,
+            left,
+            top,
+        };
+        self.entries.insert(key, Some(entry));
+        Some(entry)
+    }
+
+    pub fn uv_rect(&self, entry: GlyphEntry) -> [f32; 4] {
+        let inv = 1.0 / self.size as f32;
+        [
+            entry.atlas_x as f32 * inv,
+            entry.atlas_y as f32 * inv,
+            (entry.atlas_x + entry.width) as f32 * inv,
+            (entry.atlas_y + entry.height) as f32 * inv,
+        ]
+    }
+}
+
+/// Manages `cosmic-text` font shaping, glyph rasterization, and the CPU-side glyph atlas.
+pub struct TextEngine {
+    pub font_system: FontSystem,
+    pub swash_cache: SwashCache,
+    pub atlas: GlyphAtlas,
+    scratch_alpha: Vec<u8>,
+}
+
+impl Default for TextEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TextEngine {
+    pub fn new() -> Self {
+        Self {
+            font_system: FontSystem::new(),
+            swash_cache: SwashCache::new(),
+            atlas: GlyphAtlas::default(),
+            scratch_alpha: Vec::new(),
+        }
+    }
+
+    /// Measures single-line logical width and height for `content` at `font_size`.
+    pub fn measure_single_line(&mut self, content: &str, font_size: f32) -> (f32, f32) {
+        let size = font_size.max(1.0);
+        let line_height = (size * 1.35).ceil();
+        if content.is_empty() {
+            return (4.0, line_height);
+        }
+
+        let metrics = Metrics::new(size, line_height);
+        let mut buffer = Buffer::new(&mut self.font_system, metrics);
+        buffer.set_size(&mut self.font_system, None, None);
+        buffer.set_text(
+            &mut self.font_system,
+            content,
+            Attrs::new().family(Family::SansSerif),
+            Shaping::Advanced,
+        );
+        buffer.shape_until_scroll(&mut self.font_system, false);
+
+        let mut max_w: f32 = 0.0;
+        for run in buffer.layout_runs() {
+            max_w = max_w.max(run.line_w);
+        }
+        (max_w.ceil().max(4.0), line_height)
+    }
+
+    /// Shapes `content` at logical coordinates `(x, y)` with `scale_factor` and appends
+    /// rasterized `GlyphInstance`s into `out`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn shape_line_into(
+        &mut self,
+        content: &str,
+        x: f32,
+        y: f32,
+        font_size: f32,
+        scale_factor: f32,
+        color: [f32; 4],
+        out: &mut Vec<GlyphInstance>,
+    ) {
+        if content.is_empty() {
+            return;
+        }
+
+        let scale = scale_factor.max(0.1);
+        let phys_font_size = (font_size * scale).max(1.0);
+        let phys_line_height = (phys_font_size * 1.35).ceil();
+        let metrics = Metrics::new(phys_font_size, phys_line_height);
+
+        let mut buffer = Buffer::new(&mut self.font_system, metrics);
+        buffer.set_size(&mut self.font_system, None, None);
+        buffer.set_text(
+            &mut self.font_system,
+            content,
+            Attrs::new().family(Family::SansSerif),
+            Shaping::Advanced,
+        );
+        buffer.shape_until_scroll(&mut self.font_system, false);
+
+        let origin_x = x * scale;
+        let origin_y = y * scale;
+
+        for run in buffer.layout_runs() {
+            let line_y = origin_y + run.line_y;
+            for glyph in run.glyphs.iter() {
+                let physical_glyph = glyph.physical((origin_x, line_y), 1.0);
+                let key = physical_glyph.cache_key;
+
+                let entry = match self.atlas.lookup(key) {
+                    Some(cached) => cached,
+                    None => self.rasterize_and_insert(key),
+                };
+
+                if let Some(entry) = entry {
+                    let gx = (physical_glyph.x + entry.left) as f32;
+                    let gy = (physical_glyph.y - entry.top) as f32;
+                    out.push(GlyphInstance {
+                        rect: [gx, gy, entry.width as f32, entry.height as f32],
+                        uv_rect: self.atlas.uv_rect(entry),
+                        color,
+                    });
+                }
+            }
+        }
+    }
+
+    fn rasterize_and_insert(&mut self, key: CacheKey) -> Option<GlyphEntry> {
+        let image = self
+            .swash_cache
+            .get_image_uncached(&mut self.font_system, key)?;
+
+        let width = image.placement.width;
+        let height = image.placement.height;
+        if width == 0 || height == 0 {
+            return self.atlas.insert(key, 0, 0, 0, 0, &[]);
+        }
+
+        match image.content {
+            SwashContent::Mask => self.atlas.insert(
+                key,
+                width,
+                height,
+                image.placement.left,
+                image.placement.top,
+                &image.data,
+            ),
+            SwashContent::SubpixelMask => {
+                self.scratch_alpha.clear();
+                self.scratch_alpha.reserve((width * height) as usize);
+                for rgb in image.data.chunks_exact(3) {
+                    let avg = ((rgb[0] as u16 + rgb[1] as u16 + rgb[2] as u16) / 3) as u8;
+                    self.scratch_alpha.push(avg);
+                }
+                self.atlas.insert(
+                    key,
+                    width,
+                    height,
+                    image.placement.left,
+                    image.placement.top,
+                    &self.scratch_alpha,
+                )
+            }
+            SwashContent::Color => {
+                self.scratch_alpha.clear();
+                self.scratch_alpha.reserve((width * height) as usize);
+                for rgba in image.data.chunks_exact(4) {
+                    self.scratch_alpha.push(rgba[3]);
+                }
+                self.atlas.insert(
+                    key,
+                    width,
+                    height,
+                    image.placement.left,
+                    image.placement.top,
+                    &self.scratch_alpha,
+                )
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cosmic_text::{FontSystem, SubpixelBin};
+
+    fn dummy_key(id: u16) -> CacheKey {
+        CacheKey {
+            font_id: cosmic_text::fontdb::ID::dummy(),
+            glyph_id: id,
+            font_size_bits: 16.0f32.to_bits(),
+            x_bin: SubpixelBin::Zero,
+            y_bin: SubpixelBin::Zero,
+            flags: cosmic_text::CacheKeyFlags::empty(),
+        }
+    }
+
+    #[test]
+    fn glyph_atlas_should_insert_lookup_and_avoid_duplicate_packing() {
+        let mut atlas = GlyphAtlas::new(64);
+        let key = dummy_key(1);
+        let pixels = vec![255u8; 8 * 10];
+
+        let first = atlas
+            .insert(key, 8, 10, 1, 9, &pixels)
+            .expect("first glyph should fit");
+        let second = atlas
+            .insert(key, 8, 10, 1, 9, &pixels)
+            .expect("cached glyph should be returned");
+
+        assert_eq!(first, second);
+        assert_eq!(atlas.entry_count(), 1);
+        assert_eq!(atlas.lookup(key), Some(Some(first)));
+    }
+
+    #[test]
+    fn glyph_atlas_should_wrap_to_next_shelf_and_compute_valid_uvs() {
+        let mut atlas = GlyphAtlas::new(64);
+        let pixels = vec![180u8; 30 * 12];
+
+        let a = atlas.insert(dummy_key(1), 30, 12, 0, 10, &pixels).unwrap();
+        let b = atlas.insert(dummy_key(2), 30, 12, 0, 10, &pixels).unwrap();
+        let c = atlas.insert(dummy_key(3), 30, 12, 0, 10, &pixels).unwrap();
+
+        assert_eq!(a.atlas_y, b.atlas_y);
+        assert!(c.atlas_y > a.atlas_y);
+
+        let uv = atlas.uv_rect(a);
+        assert!(uv[0] >= 0.0 && uv[1] >= 0.0 && uv[2] <= 1.0 && uv[3] <= 1.0);
+        assert!(uv[2] > uv[0] && uv[3] > uv[1]);
+    }
+
+    #[test]
+    fn text_engine_should_measure_wider_for_longer_strings() {
+        let _ = FontSystem::new();
+        let mut engine = TextEngine::new();
+        let (short_w, short_h) = engine.measure_single_line("Hi", 14.0);
+        let (long_w, long_h) = engine.measure_single_line("Hello, EayUI GPU text!", 14.0);
+
+        assert!(long_w > short_w);
+        assert_eq!(short_h, long_h);
+    }
+}
