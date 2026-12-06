@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "core_budget_tokens": 3000,
+  "min_files": 40,
+  "summaries_enabled": false,
+  "summaries_daily_token_cap": 200000,
+  "summaries_model": "auto"
+}

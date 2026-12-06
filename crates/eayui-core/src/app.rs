@@ -9,9 +9,16 @@ use std::sync::Arc;
 use wgpu::util::DeviceExt;
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
+#[cfg(target_arch = "wasm32")]
+use winit::event_loop::EventLoopProxy;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{Window, WindowId};
+
+#[cfg(target_arch = "wasm32")]
+enum UserEvent {
+    GpuReady(Result<(Arc<Window>, GpuContext)>),
+}
 
 /// Per-frame UI context passed to application callbacks.
 pub struct UiContext {
@@ -47,25 +54,50 @@ pub trait EayApp {
 /// # Errors
 /// Returns [`EayError`] if the event loop, window, or GPU device cannot be created.
 pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
-    let event_loop = EventLoop::new()?;
-    event_loop.set_control_flow(ControlFlow::Wait);
-    let mut runner = EayWindowRunner {
-        app,
-        window: None,
-        gpu: None,
-        arena: UiArena::default(),
-        text_engine: TextEngine::new(),
-        draw_list: FrameDrawList::default(),
-        cursor_pos: (0.0, 0.0),
-        scale_factor: 1.0,
-        modifiers: ModifiersState::default(),
-        startup_error: None,
-    };
-    event_loop.run_app(&mut runner)?;
-    if let Some(err) = runner.startup_error {
-        return Err(err);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let event_loop = EventLoop::new()?;
+        event_loop.set_control_flow(ControlFlow::Wait);
+        let mut runner = EayWindowRunner {
+            app,
+            window: None,
+            gpu: None,
+            arena: UiArena::default(),
+            text_engine: TextEngine::new(),
+            draw_list: FrameDrawList::default(),
+            cursor_pos: (0.0, 0.0),
+            scale_factor: 1.0,
+            modifiers: ModifiersState::default(),
+            startup_error: None,
+        };
+        event_loop.run_app(&mut runner)?;
+        if let Some(err) = runner.startup_error {
+            return Err(err);
+        }
+        Ok(())
     }
-    Ok(())
+    #[cfg(target_arch = "wasm32")]
+    {
+        use winit::platform::web::EventLoopExtWebSys;
+        let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
+        event_loop.set_control_flow(ControlFlow::Wait);
+        let proxy = event_loop.create_proxy();
+        let runner = EayWindowRunner {
+            app,
+            window: None,
+            gpu: None,
+            proxy: Some(proxy),
+            arena: UiArena::default(),
+            text_engine: TextEngine::new(),
+            draw_list: FrameDrawList::default(),
+            cursor_pos: (0.0, 0.0),
+            scale_factor: 1.0,
+            modifiers: ModifiersState::default(),
+            startup_error: None,
+        };
+        event_loop.spawn_app(runner);
+        Ok(())
+    }
 }
 
 struct GpuContext {
@@ -83,20 +115,47 @@ struct GpuContext {
 }
 
 impl GpuContext {
+    #[cfg(not(target_arch = "wasm32"))]
     fn new(window: Arc<Window>) -> Result<Self> {
+        pollster::block_on(Self::new_async(window))
+    }
+
+    async fn new_async(window: Arc<Window>) -> Result<Self> {
         let size = window.inner_size();
         let scale_factor = (window.scale_factor() as f32).max(0.1);
+        #[cfg(not(target_arch = "wasm32"))]
         let instance = wgpu::Instance::default();
+        #[cfg(target_arch = "wasm32")]
+        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::BROWSER_WEBGPU | wgpu::Backends::GL,
+            ..Default::default()
+        });
         let surface = instance.create_surface(window)?;
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
-            compatible_surface: Some(&surface),
-            force_fallback_adapter: false,
-        }))
-        .ok_or(EayError::NoGpuAdapter)?;
+        let adapter = instance
+            .request_adapter(&wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::HighPerformance,
+                compatible_surface: Some(&surface),
+                force_fallback_adapter: false,
+            })
+            .await
+            .ok_or(EayError::NoGpuAdapter)?;
 
-        let (device, queue) =
-            pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default(), None))?;
+        #[cfg(not(target_arch = "wasm32"))]
+        let limits = wgpu::Limits::default();
+        #[cfg(target_arch = "wasm32")]
+        let limits = wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits());
+
+        let (device, queue) = adapter
+            .request_device(
+                &wgpu::DeviceDescriptor {
+                    label: Some("eayui_device"),
+                    required_features: wgpu::Features::empty(),
+                    required_limits: limits,
+                    memory_hints: wgpu::MemoryHints::default(),
+                },
+                None,
+            )
+            .await?;
 
         let caps = surface.get_capabilities(&adapter);
         let format = *caps.formats.first().ok_or(EayError::UnsupportedSurface)?;
@@ -467,6 +526,8 @@ struct EayWindowRunner<A: EayApp> {
     app: A,
     window: Option<Arc<Window>>,
     gpu: Option<GpuContext>,
+    #[cfg(target_arch = "wasm32")]
+    proxy: Option<EventLoopProxy<UserEvent>>,
     arena: UiArena,
     text_engine: TextEngine,
     draw_list: FrameDrawList,
@@ -496,6 +557,7 @@ impl<A: EayApp> EayWindowRunner<A> {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_none() {
@@ -526,6 +588,90 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        self.handle_window_event(event_loop, event);
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_none() {
+            use wasm_bindgen::JsCast;
+            use winit::platform::web::WindowAttributesExtWebSys;
+
+            let web_win = web_sys::window();
+            let canvas = web_win
+                .as_ref()
+                .and_then(|w| w.document())
+                .and_then(|d| d.get_element_by_id("eayui-canvas"))
+                .and_then(|el| el.dyn_into::<web_sys::HtmlCanvasElement>().ok());
+
+            let (logical_w, logical_h) = web_win
+                .as_ref()
+                .map(|w| {
+                    let vw = w
+                        .inner_width()
+                        .ok()
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or(1280.0);
+                    let vh = w
+                        .inner_height()
+                        .ok()
+                        .and_then(|v| v.as_f64())
+                        .unwrap_or(800.0);
+                    (vw.max(320.0), vh.max(240.0))
+                })
+                .unwrap_or((1280.0, 800.0));
+
+            let mut attrs = Window::default_attributes()
+                .with_title(self.app.title())
+                .with_inner_size(winit::dpi::LogicalSize::new(logical_w, logical_h));
+            if let Some(canvas) = canvas {
+                attrs = attrs.with_canvas(Some(canvas));
+            }
+
+            match event_loop.create_window(attrs) {
+                Ok(win) => {
+                    let window = Arc::new(win);
+                    self.window = Some(window.clone());
+                    if let Some(proxy) = self.proxy.clone() {
+                        wasm_bindgen_futures::spawn_local(async move {
+                            let res = GpuContext::new_async(window.clone())
+                                .await
+                                .map(|gpu| (window, gpu));
+                            let _ = proxy.send_event(UserEvent::GpuReady(res));
+                        });
+                    }
+                }
+                Err(err) => {
+                    self.startup_error = Some(EayError::WindowCreation(err));
+                    event_loop.exit();
+                }
+            }
+        }
+    }
+
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
+        match event {
+            UserEvent::GpuReady(Ok((window, gpu))) => {
+                self.scale_factor = gpu.scale_factor;
+                self.gpu = Some(gpu);
+                window.request_redraw();
+            }
+            UserEvent::GpuReady(Err(err)) => {
+                self.startup_error = Some(err);
+                event_loop.exit();
+            }
+        }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        self.handle_window_event(event_loop, event);
+    }
+}
+
+impl<A: EayApp> EayWindowRunner<A> {
+    fn handle_window_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::ModifiersChanged(new_mods) => {

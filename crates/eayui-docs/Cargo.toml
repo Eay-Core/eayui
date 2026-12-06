@@ -1,0 +1,19 @@
+[package]
+name = "eayui-docs"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+eayui-core = { path = "../eayui-core" }
+eayui-components = { path = "../eayui-components" }
+winit.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen.workspace = true
+web-sys.workspace = true
+
+[lints]
+workspace = true
