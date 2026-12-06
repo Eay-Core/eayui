@@ -153,6 +153,10 @@ fn emit_single_node(
     draw_list: &mut FrameDrawList,
 ) {
     let node = &arena.nodes[node_id];
+    let node_opacity = node.effective_opacity;
+    if node_opacity <= 0.001 {
+        return;
+    }
     let linear_hover = arena.node_hover_factor(node_id);
     // Smooth cubic ease-out for silky hover transitions on this exact node.
     let hover_t = if linear_hover > 0.0 {
@@ -185,7 +189,9 @@ fn emit_single_node(
                     node.computed_bounds.width + blur * 2.0,
                     node.computed_bounds.height + blur * 2.0,
                 ],
-                fill_color: shadow_color.to_array(),
+                fill_color: shadow_color
+                    .with_alpha(shadow_color.a * node_opacity)
+                    .to_array(),
                 border_color: [0.0; 4],
                 params: [node.style.radius, 0.0, blur, 0.0],
             },
@@ -196,7 +202,9 @@ fn emit_single_node(
         || (node.style.border_color.is_some() && node.style.border_width > 0.0)
     {
         let is_active = arena.active_node == Some(node_id);
-        let mut fill = effective_bg.map(|c| c.to_array()).unwrap_or([0.0; 4]);
+        let mut fill = effective_bg
+            .map(|c| c.with_alpha(c.a * node_opacity).to_array())
+            .unwrap_or([0.0; 4]);
         if is_active && fill[3] > 0.0 {
             // Subtle tactile press dim.
             fill[0] *= 0.92;
@@ -214,10 +222,10 @@ fn emit_single_node(
                         (c.r + lift).min(1.0),
                         (c.g + lift).min(1.0),
                         (c.b + lift).min(1.0),
-                        c.a,
+                        c.a * node_opacity,
                     ]
                 } else {
-                    c.to_array()
+                    c.with_alpha(c.a * node_opacity).to_array()
                 }
             })
             .unwrap_or([0.0; 4]);
@@ -258,7 +266,7 @@ fn emit_single_node(
             *weight,
             *family,
             scale_factor,
-            color.to_array(),
+            color.with_alpha(color.a * node_opacity).to_array(),
             &mut draw_list.glyphs,
         );
         let end = draw_list.glyphs.len() as u32;

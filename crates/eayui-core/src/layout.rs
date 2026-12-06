@@ -197,6 +197,7 @@ pub fn compute_layout(
             parent_y: 0.0,
             active_clip: None,
             inherited_z: 0,
+            inherited_opacity: 1.0,
         },
     )?;
     rebuild_paint_order(arena, root);
@@ -209,6 +210,7 @@ struct ApplyCtx {
     parent_y: f32,
     active_clip: Option<Rect>,
     inherited_z: i32,
+    inherited_opacity: f32,
 }
 
 fn apply_bounds(
@@ -219,14 +221,16 @@ fn apply_bounds(
     ctx: ApplyCtx,
 ) -> Result<()> {
     let layout = taffy.layout(taffy_nodes[node_id])?;
-    let abs_x = ctx.parent_x + layout.location.x;
-    let abs_y = ctx.parent_y + layout.location.y;
+    let abs_x = ctx.parent_x + layout.location.x + arena.nodes[node_id].style.translate_x;
+    let abs_y = ctx.parent_y + layout.location.y + arena.nodes[node_id].style.translate_y;
 
     let effective_z = if arena.nodes[node_id].style.z_index != 0 {
         arena.nodes[node_id].style.z_index
     } else {
         ctx.inherited_z
     };
+    let effective_opacity =
+        (ctx.inherited_opacity * arena.nodes[node_id].style.opacity).clamp(0.0, 1.0);
 
     let bounds = Rect {
         x: abs_x,
@@ -237,6 +241,7 @@ fn apply_bounds(
     arena.nodes[node_id].computed_bounds = bounds;
     arena.nodes[node_id].clip_rect = ctx.active_clip;
     arena.nodes[node_id].effective_z = effective_z;
+    arena.nodes[node_id].effective_opacity = effective_opacity;
 
     let child_clip = if arena.nodes[node_id].style.clip {
         Some(match ctx.active_clip {
@@ -284,6 +289,7 @@ fn apply_bounds(
         parent_y: child_origin_y,
         active_clip: child_clip,
         inherited_z: effective_z,
+        inherited_opacity: effective_opacity,
     };
     for child_id in children {
         apply_bounds(arena, taffy, taffy_nodes, child_id, child_ctx)?;

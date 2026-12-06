@@ -118,6 +118,12 @@ pub struct BoxStyle {
     pub position_absolute: bool,
     /// Edge offsets `[top, right, bottom, left]` for absolute positioning.
     pub inset: [Option<f32>; 4], // [top, right, bottom, left]
+    /// Multiplicative opacity (`0.0..=1.0`, inherited by descendants).
+    pub opacity: f32,
+    /// Horizontal visual translation offset in logical pixels (inherited by descendants).
+    pub translate_x: f32,
+    /// Vertical visual translation offset in logical pixels (inherited by descendants).
+    pub translate_y: f32,
 }
 
 impl Default for BoxStyle {
@@ -148,6 +154,9 @@ impl Default for BoxStyle {
             z_index: 0,
             position_absolute: false,
             inset: [None; 4],
+            opacity: 1.0,
+            translate_x: 0.0,
+            translate_y: 0.0,
         }
     }
 }
@@ -213,6 +222,8 @@ pub struct UiNode {
     pub clip_rect: Option<Rect>,
     /// Effective stacking layer inherited/accumulated during layout.
     pub effective_z: i32,
+    /// Effective opacity (`0.0..=1.0`) inherited/accumulated during layout.
+    pub effective_opacity: f32,
     /// Current vertical scroll offset in logical pixels.
     pub scroll_offset_y: f32,
     /// Maximum vertical scroll extent in logical pixels.
@@ -299,6 +310,8 @@ pub struct UiArena {
     pub node_hover_progress: HashMap<NodeId, f32>,
     /// Smoothly interpolated scalar values keyed by an application/component ID.
     pub animated_values: HashMap<u64, (f32, f32)>,
+    /// Start timestamps (in `elapsed_secs`) for timed entrance/stagger animations.
+    pub stagger_starts: HashMap<u64, f32>,
     /// Elapsed animation clock in seconds (used for shimmer / pulse effects).
     pub elapsed_secs: f32,
     /// Set by components that request continuous ambient animation (e.g. `Skeleton` shimmer).
@@ -325,6 +338,7 @@ impl Default for UiArena {
             hover_progress: HashMap::new(),
             node_hover_progress: HashMap::new(),
             animated_values: HashMap::new(),
+            stagger_starts: HashMap::new(),
             elapsed_secs: 0.0,
             wants_continuous_frame: false,
             viewport_width: 1280.0,
@@ -396,6 +410,28 @@ impl UiArena {
         let entry = self.animated_values.entry(key).or_insert((initial, target));
         entry.1 = target;
         entry.0
+    }
+
+    /// Registers or updates a timed cubic-ease-out entrance animation keyed by `key`.
+    ///
+    /// On the first call for `key`, records the current `elapsed_secs` as the start
+    /// timestamp, waits `delay_secs`, then eases smoothly from `0.0 -> 1.0` over
+    /// `duration_secs` while requesting continuous frames.
+    pub fn animate_stagger(&mut self, key: u64, delay_secs: f32, duration_secs: f32) -> f32 {
+        let start = *self.stagger_starts.entry(key).or_insert(self.elapsed_secs);
+        let elapsed = (self.elapsed_secs - start - delay_secs.max(0.0)).max(0.0);
+        let dur = duration_secs.max(0.01);
+        let linear = (elapsed / dur).clamp(0.0, 1.0);
+        if linear < 1.0 {
+            self.wants_continuous_frame = true;
+        }
+        // Smooth cubic ease-out curve.
+        1.0 - (1.0 - linear).powi(3)
+    }
+
+    /// Resets any timed stagger animation whose key matches `predicate` so it replays.
+    pub fn reset_stagger_animations(&mut self, mut predicate: impl FnMut(u64) -> bool) {
+        self.stagger_starts.retain(|&k, _| !predicate(k));
     }
 
     /// Advances smooth hover, spring scalar, and inertial scroll transitions over `dt` seconds.
@@ -800,6 +836,19 @@ impl DivBuilder {
         self
     }
 
+    /// Sets multiplicative opacity (`0.0..=1.0`), inherited by descendants.
+    pub fn opacity(mut self, opacity: f32) -> Self {
+        self.style.opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+
+    /// Sets visual `(x, y)` translation offset in logical pixels, inherited by descendants.
+    pub fn translate(mut self, x: f32, y: f32) -> Self {
+        self.style.translate_x = x;
+        self.style.translate_y = y;
+        self
+    }
+
     /// Allocates the configured container node inside `arena` and returns its [`NodeId`].
     pub fn build(self, arena: &mut UiArena) -> NodeId {
         arena.alloc(UiNode {
@@ -810,6 +859,7 @@ impl DivBuilder {
             computed_bounds: Rect::default(),
             clip_rect: None,
             effective_z: 0,
+            effective_opacity: 1.0,
             scroll_offset_y: 0.0,
             max_scroll_y: 0.0,
         })
@@ -872,6 +922,7 @@ pub fn text_with_family(
         computed_bounds: Rect::default(),
         clip_rect: None,
         effective_z: 0,
+        effective_opacity: 1.0,
         scroll_offset_y: 0.0,
         max_scroll_y: 0.0,
     })

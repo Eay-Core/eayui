@@ -188,6 +188,10 @@ pub enum ComponentId {
     Dropzone,
     /// `Toolbar` grouped horizontal action bar.
     Toolbar,
+    /// `Animate` single-child GPU entrance animation wrapper.
+    Animate,
+    /// `AnimateGroup` staggered multi-child GPU entrance container.
+    AnimateGroup,
 }
 
 /// Static specification for a component documentation page.
@@ -214,7 +218,7 @@ pub struct ComponentDoc {
 }
 
 /// Complete catalog of all 49 `eayui-components` builders.
-pub const COMPONENTS: [ComponentDoc; 70] = [
+pub const COMPONENTS: [ComponentDoc; 72] = [
     // --- Form Controls ---
     ComponentDoc {
         id: ComponentId::Button,
@@ -1776,6 +1780,48 @@ pub const COMPONENTS: [ComponentDoc; 70] = [
         code_example: "Toolbar::new([toggle_group, sep, action_btn]).build(arena, theme)",
         props: &[("items", "IntoIterator<Item = NodeId>", "Toolbar controls")],
     },
+    ComponentDoc {
+        id: ComponentId::Animate,
+        slug: "animate",
+        name: "Animate",
+        category: Category::Navigation,
+        summary: "GPU entrance animation wrapper with cubic ease-out opacity & slide presets (Fade, SlideUp, SlideDown, SlideLeft, SlideRight, Pop).",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Animate, AnimatePreset};",
+        code_example: "Animate::new(1, card_node)\n    .preset(AnimatePreset::SlideUp)\n    .delay_ms(40)\n    .duration_ms(320)\n    .build(arena)",
+        props: &[
+            (
+                "preset",
+                "AnimatePreset",
+                "Fade, SlideUp, SlideDown, SlideLeft, SlideRight, Pop",
+            ),
+            (
+                "delay_ms / duration_ms",
+                "u32",
+                "Entrance delay & duration in ms",
+            ),
+            ("distance", "f32", "Slide travel distance in px"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::AnimateGroup,
+        slug: "animate-group",
+        name: "Animate Group",
+        category: Category::Navigation,
+        summary: "Staggered multi-child GPU entrance container that glides children in sequentially at 120 FPS.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{AnimateGroup, AnimatePreset};",
+        code_example: "AnimateGroup::new(1, [card1, card2, card3])\n    .preset(AnimatePreset::SlideUp)\n    .stagger_ms(60)\n    .duration_ms(320)\n    .build(arena)",
+        props: &[
+            ("preset", "AnimatePreset", "Motion preset for all children"),
+            ("stagger_ms", "u32", "Delay between consecutive children"),
+            (
+                "row / gap",
+                "f32",
+                "Horizontal or vertical staggered layout",
+            ),
+        ],
+    },
 ];
 
 /// Looks up a component spec by its [`ComponentId`].
@@ -1804,11 +1850,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_70_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 70);
+    fn catalog_should_cover_all_72_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 72);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 70);
+        assert_eq!(slugs.len(), 72);
     }
 }

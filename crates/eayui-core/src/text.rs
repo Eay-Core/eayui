@@ -560,7 +560,7 @@ impl TextEngine {
             SwashContent::SubpixelMask => {
                 self.scratch_alpha.clear();
                 self.scratch_alpha.reserve((width * height) as usize);
-                for rgb in image.data.chunks_exact(3) {
+                for rgb in image.data.as_chunks::<3>().0 {
                     let avg = ((rgb[0] as u16 + rgb[1] as u16 + rgb[2] as u16) / 3) as u8;
                     self.scratch_alpha.push(avg);
                 }
@@ -576,7 +576,7 @@ impl TextEngine {
             SwashContent::Color => {
                 self.scratch_alpha.clear();
                 self.scratch_alpha.reserve((width * height) as usize);
-                for rgba in image.data.chunks_exact(4) {
+                for rgba in image.data.as_chunks::<4>().0 {
                     self.scratch_alpha.push(rgba[3]);
                 }
                 self.atlas.insert(

@@ -7,6 +7,7 @@
 #![deny(missing_docs)]
 
 pub mod action_primitives;
+pub mod animate;
 pub mod app_shell;
 pub mod button;
 pub mod chart;
@@ -37,6 +38,7 @@ pub use action_primitives::{
     ButtonGroup, ChipItem, Chips, Dropzone, MultiSelect, MultiSelectOption, Status, StatusKind,
     Toolbar,
 };
+pub use animate::{Animate, AnimateGroup, AnimatePreset, compute_animate_offset};
 pub use app_shell::{
     AppShell, LayoutGrid, Navbar, NavbarStyle, ResolvedNavbarStyle, ResolvedUserTileStyle,
     UserTile, UserTileStyle, compute_grid_columns, resolve_navbar_style, resolve_user_tile_style,

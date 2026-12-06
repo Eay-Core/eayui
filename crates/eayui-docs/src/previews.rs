@@ -2,20 +2,21 @@
 
 use crate::catalog::ComponentId;
 use eayui_components::{
-    Accordion, AccordionItem, AlertBanner, AppShell, AspectRatio, Attachment, Avatar, AvatarShape,
-    AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonGroup, ButtonVariant,
-    Calendar, Card, Carousel, Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries,
-    ChatMarker, ChatMessage, ChatRole, Checkbox, CheckboxState, ChipItem, Chips, Collapsible,
-    ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
-    DatePicker, Drawer, DropdownMenu, Dropzone, Empty, FormField, HoverCard, IconKind, InputGroup,
-    InputOtp, InputPrompt, Kbd, Label, LayoutGrid, MenuItem, Menubar, MenubarMenu, MultiSelect,
-    MultiSelectOption, NavMenuItem, Navbar, NavigationMenu, Pagination, Popover, ProgressBar,
-    RadioGroup, RadioItem, RadioOrientation, Resizable, ScrollArea, Select, SelectOption,
-    Separator, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, Skeleton, Slider, Sonner,
-    SonnerItem, SortDirection, Spinner, StatTile, Status, StatusKind, Stepper, Switch, Table,
-    TableColumn, TableRow, Tabs, TextArea, TextInput, Toast, ToastTone, Toggle, ToggleGroup,
-    ToggleGroupItem, ToggleVariant, Toolbar, Tooltip, TooltipPlacement, TreemapCanvas, TreemapItem,
-    TreemapTone, UserTile, VirtualList,
+    Accordion, AccordionItem, AlertBanner, Animate, AnimateGroup, AnimatePreset, AppShell,
+    AspectRatio, Attachment, Avatar, AvatarShape, AvatarStatus, Badge, BadgeTone, Breadcrumb,
+    BreadcrumbItem, Button, ButtonGroup, ButtonVariant, Calendar, Card, Carousel, Chart,
+    ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
+    Checkbox, CheckboxState, ChipItem, Chips, Collapsible, ColumnAlign, Combobox, ComboboxOption,
+    ContextMenu, ControlSize, ControlState, DataTable, DatePicker, Drawer, DropdownMenu, Dropzone,
+    Empty, FormField, HoverCard, IconKind, InputGroup, InputOtp, InputPrompt, Kbd, Label,
+    LayoutGrid, MenuItem, Menubar, MenubarMenu, MultiSelect, MultiSelectOption, NavMenuItem,
+    Navbar, NavigationMenu, Pagination, Popover, ProgressBar, RadioGroup, RadioItem,
+    RadioOrientation, Resizable, ScrollArea, Select, SelectOption, Separator, Sidebar,
+    SidebarGroup, SidebarItem, SidebarSubItem, Skeleton, Slider, Sonner, SonnerItem, SortDirection,
+    Spinner, StatTile, Status, StatusKind, Stepper, Switch, Table, TableColumn, TableRow, Tabs,
+    TextArea, TextInput, Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant,
+    Toolbar, Tooltip, TooltipPlacement, TreemapCanvas, TreemapItem, TreemapTone, UserTile,
+    VirtualList,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text, text_bold, text_semibold,
@@ -137,6 +138,10 @@ pub const ACT_PREVIEW_SIDEBAR_SUB_BASE: ActionId = 612;
 pub const ACT_PREVIEW_CHART_PATTERN_BASE: ActionId = 620;
 /// Base action ID for Pie/Donut slice selection.
 pub const ACT_PREVIEW_CHART_PIE_BASE: ActionId = 624;
+/// Replay action for `Animate` / `AnimateGroup` live preview.
+pub const ACT_PREVIEW_ANIMATE_REPLAY: ActionId = 630;
+/// Base action ID for `AnimatePreset` selector (`631..637`).
+pub const ACT_PREVIEW_ANIMATE_PRESET_BASE: ActionId = 631;
 
 /// Scroll ID for the `VirtualList` live preview.
 pub const SCROLL_PREVIEW_VIRTUAL: ScrollId = 20;
@@ -247,6 +252,10 @@ pub struct PreviewState {
     pub chart_pattern_idx: usize,
     /// Selected slice index for Pie/Donut charts.
     pub chart_pie_selected: Option<usize>,
+    /// Generation counter incremented on "Replay" to re-trigger `Animate` / `AnimateGroup`.
+    pub animate_replay_gen: u64,
+    /// Selected `AnimatePreset` index (`0=Fade`, `1=SlideUp`, `2=SlideDown`, `3=SlideLeft`, `4=SlideRight`, `5=Pop`).
+    pub animate_preset_idx: usize,
 }
 
 impl Default for PreviewState {
@@ -304,6 +313,8 @@ impl Default for PreviewState {
             sidebar_active_sub: 0,
             chart_pattern_idx: 1,
             chart_pie_selected: Some(0),
+            animate_replay_gen: 1,
+            animate_preset_idx: 1,
         }
     }
 }
@@ -1945,6 +1956,121 @@ pub fn build_preview(
                 .on_click(ACT_PREVIEW_PRIMARY)
                 .build(arena, theme);
             Toolbar::new([tg, sep, kbd, save]).build(arena, theme)
+        }
+        ComponentId::Animate | ComponentId::AnimateGroup => {
+            let preset_names = [
+                "Fade",
+                "SlideUp",
+                "SlideDown",
+                "SlideLeft",
+                "SlideRight",
+                "Pop",
+            ];
+            let preset = match state.animate_preset_idx % 6 {
+                0 => AnimatePreset::Fade,
+                2 => AnimatePreset::SlideDown,
+                3 => AnimatePreset::SlideLeft,
+                4 => AnimatePreset::SlideRight,
+                5 => AnimatePreset::Pop,
+                _ => AnimatePreset::SlideUp,
+            };
+            let replay = Button::new("Replay Animation")
+                .variant(ButtonVariant::Primary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_ANIMATE_REPLAY)
+                .build(arena, theme);
+            let preset_btns: Vec<NodeId> = preset_names
+                .iter()
+                .enumerate()
+                .map(|(i, lbl)| {
+                    Button::new(*lbl)
+                        .variant(if state.animate_preset_idx % 6 == i {
+                            ButtonVariant::Secondary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_PREVIEW_ANIMATE_PRESET_BASE + i as u64)
+                        .build(arena, theme)
+                })
+                .collect();
+            let controls = div()
+                .row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(theme.space.xs)
+                .children([
+                    replay,
+                    div().row().gap(4.0).children(preset_btns).build(arena),
+                ])
+                .build(arena);
+
+            let stage_node = if component == ComponentId::Animate {
+                let card = Card::new("GPU Animated Card")
+                    .subtitle("Pure Rust opacity + translate_y cubic ease-out at 120 FPS.")
+                    .children([Badge::new(preset_names[state.animate_preset_idx % 6])
+                        .tone(BadgeTone::Accent)
+                        .build(arena, theme)])
+                    .build(arena, theme);
+                Animate::new(1000 + state.animate_replay_gen, card)
+                    .preset(preset)
+                    .duration_ms(380)
+                    .distance(22.0)
+                    .w_full(true)
+                    .build(arena)
+            } else {
+                let items: Vec<NodeId> = [
+                    ("01 · Layout Engine", "Taffy Flexbox with zero DOM overhead"),
+                    (
+                        "02 · SDF Shader",
+                        "Instanced rounded rects & soft drop shadows",
+                    ),
+                    ("03 · Glyph Atlas", "Cached Inter & JetBrains Mono shaping"),
+                    (
+                        "04 · Stagger Motion",
+                        "Per-node GPU opacity & cubic ease-out",
+                    ),
+                ]
+                .into_iter()
+                .map(|(ttl, sub)| {
+                    div()
+                        .row()
+                        .w_full()
+                        .items_center()
+                        .justify_between()
+                        .px(theme.space.md)
+                        .py(theme.space.sm)
+                        .bg(theme.colors.surface)
+                        .border(1.0, theme.colors.border)
+                        .rounded(theme.radius.md)
+                        .children([
+                            text_semibold(arena, ttl, theme.colors.text, theme.type_scale.small),
+                            text(
+                                arena,
+                                sub,
+                                theme.colors.text_muted,
+                                theme.type_scale.caption,
+                            ),
+                        ])
+                        .build(arena)
+                })
+                .collect();
+                AnimateGroup::new(2000 + state.animate_replay_gen, items)
+                    .preset(preset)
+                    .stagger_ms(70)
+                    .duration_ms(360)
+                    .distance(20.0)
+                    .gap(theme.space.xs)
+                    .build(arena)
+            };
+
+            div()
+                .col()
+                .w(stage_w.max(460.0))
+                .gap(theme.space.md)
+                .children([controls, stage_node])
+                .build(arena)
         }
     }
 }
