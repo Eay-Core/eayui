@@ -1388,6 +1388,7 @@ pub fn build_preview(
                     ],
                 ),
             ])
+            .id(3)
             .width(210.0)
             .collapsed(state.sidebar_collapsed)
             .footer(user_footer)

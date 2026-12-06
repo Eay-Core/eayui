@@ -504,6 +504,7 @@ impl DocsApp {
                 ],
             ),
         ])
+        .id(1)
         .width(230.0)
         .collapsed(self.preview.sidebar_collapsed)
         .header(ws_header)
@@ -623,6 +624,7 @@ impl DocsApp {
                 ],
             ),
         ])
+        .id(2)
         .width(210.0)
         .header(quick_create)
         .footer(user_footer)

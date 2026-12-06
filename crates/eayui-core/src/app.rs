@@ -720,9 +720,14 @@ impl<A: EayApp> EayWindowRunner<A> {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor_pos = physical_to_logical(position.x, position.y, self.scale_factor);
-                let hit = self.hit_test(self.cursor_pos.0, self.cursor_pos.1);
-                if hit != self.arena.hovered_action {
-                    self.arena.hovered_action = hit;
+                let hit = self
+                    .arena
+                    .hit_test_node(self.cursor_pos.0, self.cursor_pos.1);
+                let hit_node = hit.map(|(n, _)| n);
+                let hit_action = hit.and_then(|(_, a)| a);
+                if hit_node != self.arena.hovered_node || hit_action != self.arena.hovered_action {
+                    self.arena.hovered_node = hit_node;
+                    self.arena.hovered_action = hit_action;
                     if let Some(win) = &self.window {
                         win.request_redraw();
                     }
@@ -733,8 +738,12 @@ impl<A: EayApp> EayWindowRunner<A> {
                 button: MouseButton::Left,
                 ..
             } => {
-                self.arena.active_action = self.hit_test(self.cursor_pos.0, self.cursor_pos.1);
-                if self.arena.active_action.is_some()
+                let hit = self
+                    .arena
+                    .hit_test_node(self.cursor_pos.0, self.cursor_pos.1);
+                self.arena.active_node = hit.map(|(n, _)| n);
+                self.arena.active_action = hit.and_then(|(_, a)| a);
+                if self.arena.active_node.is_some()
                     && let Some(win) = &self.window
                 {
                     win.request_redraw();
@@ -745,6 +754,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 button: MouseButton::Left,
                 ..
             } => {
+                self.arena.active_node = None;
                 self.arena.active_action = None;
                 if let Some(action) = self.hit_test(self.cursor_pos.0, self.cursor_pos.1) {
                     self.app.on_action(action);

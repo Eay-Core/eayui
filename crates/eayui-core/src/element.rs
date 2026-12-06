@@ -287,10 +287,16 @@ pub struct UiArena {
     pub paint_order: Vec<NodeId>,
     /// Currently hovered [`ActionId`], if any.
     pub hovered_action: Option<ActionId>,
+    /// Currently hovered [`NodeId`], if any (ensures only the exact node under the cursor highlights).
+    pub hovered_node: Option<NodeId>,
     /// Currently pointer-pressed [`ActionId`], if any (tactile active state).
     pub active_action: Option<ActionId>,
+    /// Currently pointer-pressed [`NodeId`], if any.
+    pub active_node: Option<NodeId>,
     /// Smooth hover animation progress (`0.0..=1.0`) per [`ActionId`].
     pub hover_progress: HashMap<ActionId, f32>,
+    /// Smooth hover animation progress (`0.0..=1.0`) per [`NodeId`].
+    pub node_hover_progress: HashMap<NodeId, f32>,
     /// Smoothly interpolated scalar values keyed by an application/component ID.
     pub animated_values: HashMap<u64, (f32, f32)>,
     /// Elapsed animation clock in seconds (used for shimmer / pulse effects).
@@ -313,8 +319,11 @@ impl Default for UiArena {
             nodes: Vec::new(),
             paint_order: Vec::new(),
             hovered_action: None,
+            hovered_node: None,
             active_action: None,
+            active_node: None,
             hover_progress: HashMap::new(),
+            node_hover_progress: HashMap::new(),
             animated_values: HashMap::new(),
             elapsed_secs: 0.0,
             wants_continuous_frame: false,
@@ -344,6 +353,17 @@ impl UiArena {
     /// Returns `true` if `action_id` is currently hovered by the pointer.
     pub fn is_hovered(&self, action_id: ActionId) -> bool {
         self.hovered_action == Some(action_id)
+    }
+
+    /// Returns the smoothed hover factor (`0.0..=1.0`) for `node_id`.
+    pub fn node_hover_factor(&self, node_id: NodeId) -> f32 {
+        if let Some(&t) = self.node_hover_progress.get(&node_id) {
+            t.clamp(0.0, 1.0)
+        } else if self.hovered_node == Some(node_id) {
+            1.0
+        } else {
+            0.0
+        }
     }
 
     /// Returns the smoothed hover factor (`0.0..=1.0`) for `action_id`.
@@ -379,6 +399,9 @@ impl UiArena {
         if let Some(hovered) = self.hovered_action {
             self.hover_progress.entry(hovered).or_insert(0.0);
         }
+        if let Some(hovered_n) = self.hovered_node {
+            self.node_hover_progress.entry(hovered_n).or_insert(0.0);
+        }
         let mut animating = false;
         self.hover_progress.retain(|&action, progress| {
             let target = if self.hovered_action == Some(action) {
@@ -394,6 +417,21 @@ impl UiArena {
                 animating = true;
             }
             *progress > 0.0 || self.hovered_action == Some(action)
+        });
+        self.node_hover_progress.retain(|&nid, progress| {
+            let target = if self.hovered_node == Some(nid) {
+                1.0
+            } else {
+                0.0
+            };
+            let diff = target - *progress;
+            if diff.abs() <= hover_step {
+                *progress = target;
+            } else {
+                *progress += diff.signum() * hover_step;
+                animating = true;
+            }
+            *progress > 0.0 || self.hovered_node == Some(nid)
         });
         for (current, target) in self.animated_values.values_mut() {
             let diff = *target - *current;
@@ -464,6 +502,28 @@ impl UiArena {
             }
         }
         false
+    }
+
+    /// Returns the topmost interactive `(NodeId, Option<ActionId>)` under logical coordinates `(x, y)`.
+    pub fn hit_test_node(&self, x: f32, y: f32) -> Option<(NodeId, Option<ActionId>)> {
+        let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
+            Box::new((0..self.nodes.len()).rev())
+        } else {
+            Box::new(self.paint_order.iter().copied().rev())
+        };
+        for id in iter {
+            let Some(node) = self.nodes.get(id) else {
+                continue;
+            };
+            let is_interactive = node.on_click.is_some() || node.style.hover_bg.is_some();
+            if is_interactive
+                && node.computed_bounds.contains(x, y)
+                && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            {
+                return Some((id, node.on_click));
+            }
+        }
+        None
     }
 
     /// Returns the topmost clickable [`ActionId`] under logical coordinates `(x, y)`.

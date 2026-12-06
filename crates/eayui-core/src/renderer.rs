@@ -153,14 +153,13 @@ fn emit_single_node(
     draw_list: &mut FrameDrawList,
 ) {
     let node = &arena.nodes[node_id];
-    let hover_t = node
-        .on_click
-        .map(|act| {
-            let linear = arena.hover_factor(act);
-            // Smooth cubic ease-out for silky hover transitions.
-            1.0 - (1.0 - linear).powi(3)
-        })
-        .unwrap_or(0.0);
+    let linear_hover = arena.node_hover_factor(node_id);
+    // Smooth cubic ease-out for silky hover transitions on this exact node.
+    let hover_t = if linear_hover > 0.0 {
+        1.0 - (1.0 - linear_hover).powi(3)
+    } else {
+        0.0
+    };
 
     let effective_bg = match (node.style.bg, node.style.hover_bg) {
         (Some(base), Some(hover)) if hover_t > 0.0 => Some(crate::theme::Rgba {
@@ -196,9 +195,7 @@ fn emit_single_node(
     if effective_bg.is_some()
         || (node.style.border_color.is_some() && node.style.border_width > 0.0)
     {
-        let is_active = node
-            .on_click
-            .is_some_and(|act| arena.active_action == Some(act));
+        let is_active = arena.active_node == Some(node_id);
         let mut fill = effective_bg.map(|c| c.to_array()).unwrap_or([0.0; 4]);
         if is_active && fill[3] > 0.0 {
             // Subtle tactile press dim.

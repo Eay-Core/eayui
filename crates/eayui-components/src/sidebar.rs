@@ -169,6 +169,7 @@ pub struct Sidebar<'a> {
     groups: Vec<SidebarGroup<'a>>,
     width: f32,
     collapsed: bool,
+    anim_id: Option<u64>,
     header: Option<NodeId>,
     footer: Option<NodeId>,
     style: SidebarStyle,
@@ -182,10 +183,19 @@ impl<'a> Sidebar<'a> {
             groups: groups.into_iter().collect(),
             width: SIDEBAR_WIDTH,
             collapsed: false,
+            anim_id: None,
             header: None,
             footer: None,
             style: SidebarStyle::default(),
         }
+    }
+
+    /// Assigns a unique animation ID so collapse/expand transitions smoothly
+    /// without colliding with other [`Sidebar`] instances on the same screen.
+    #[must_use]
+    pub fn id(mut self, id: u64) -> Self {
+        self.anim_id = Some(id);
+        self
     }
 
     /// Sets the expanded sidebar width in logical pixels (default `240.0`).
@@ -232,7 +242,10 @@ impl<'a> Sidebar<'a> {
         } else {
             self.width
         };
-        let anim_w = arena.animate_value(0x51DB_AA01, target_w);
+        let anim_w = match self.anim_id {
+            Some(id) => arena.animate_value(0x51DB_0000_0000_0000 ^ id, target_w),
+            None => target_w,
+        };
         let show_labels = !self.collapsed && anim_w > 110.0;
 
         let mut nav_nodes = Vec::new();
@@ -425,6 +438,7 @@ impl<'a> Sidebar<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
+            .clip()
             .children(rail_children)
             .build(arena)
     }

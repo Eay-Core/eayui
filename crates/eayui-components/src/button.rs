@@ -287,7 +287,7 @@ impl<'a> Button<'a> {
             .child(label_node);
 
         if self.full_width {
-            builder = builder.grow(1.0);
+            builder = builder.w_full();
         }
 
         if !self.state.disabled
@@ -461,13 +461,13 @@ mod tests {
     }
 
     #[test]
-    fn full_width_button_should_set_flex_grow() {
+    fn full_width_button_should_set_width_percent() {
         let mut arena = UiArena::default();
         let theme = EayTheme::default();
         let id = Button::new("Stretch")
             .full_width(true)
             .build(&mut arena, &theme);
-        assert_eq!(arena.nodes[id].style.flex_grow, 1.0);
+        assert!(arena.nodes[id].style.width_full);
     }
 
     #[test]
