@@ -40,7 +40,9 @@ impl DocsApp {
             self.theme.colors.text_muted,
             self.theme.type_scale.body,
         );
-        let top_sep = Separator::horizontal().margin(4.0).build(arena, &self.theme);
+        let top_sep = Separator::horizontal()
+            .margin(4.0)
+            .build(arena, &self.theme);
 
         let mut sections = vec![crumb, title_row, subtitle, top_sep];
 
@@ -125,7 +127,6 @@ impl DocsApp {
             .children(sections)
             .build(arena)
     }
-
 
     pub(crate) fn render_docs_intro(&self, arena: &mut UiArena) -> NodeId {
         let title = text(

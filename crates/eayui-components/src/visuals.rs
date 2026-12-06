@@ -167,10 +167,7 @@ impl<'a> ChartPoint<'a> {
 /// Normalizes `points` values into bar pixel heights within `[4.0, max_height]`.
 #[must_use]
 pub fn normalize_chart_heights(points: &[ChartPoint<'_>], max_height: f32) -> Vec<f32> {
-    let peak = points
-        .iter()
-        .map(|p| p.value)
-        .fold(0.0_f32, f32::max);
+    let peak = points.iter().map(|p| p.value).fold(0.0_f32, f32::max);
     let h = max_height.max(8.0);
     if peak <= f32::EPSILON {
         return vec![4.0; points.len()];
@@ -273,12 +270,7 @@ impl<'a> Chart<'a> {
                             .build(arena)
                     }
                     ChartKind::Line => {
-                        let cap = div()
-                            .w_full()
-                            .h(2.0)
-                            .bg(fill)
-                            .rounded(1.0)
-                            .build(arena);
+                        let cap = div().w_full().h(2.0).bg(fill).rounded(1.0).build(arena);
                         let dot = div()
                             .w(6.0)
                             .h(6.0)
@@ -299,7 +291,12 @@ impl<'a> Chart<'a> {
                             .build(arena)
                     }
                 };
-                let lbl = text(arena, pt.label.as_ref(), c.text_muted, theme.type_scale.caption);
+                let lbl = text(
+                    arena,
+                    pt.label.as_ref(),
+                    c.text_muted,
+                    theme.type_scale.caption,
+                );
                 div()
                     .col()
                     .grow(1.0)

@@ -1,8 +1,8 @@
 //! Multi-line [`TextArea`] input container.
 
-use std::borrow::Cow;
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use std::borrow::Cow;
 
 const TEXTAREA_CARET_W: f32 = 2.0;
 const TEXTAREA_LINE_HEIGHT_FACTOR: f32 = 1.45;
@@ -281,9 +281,17 @@ impl<'a> TextArea<'a> {
                 .rounded(1.0)
                 .build(arena);
             if is_empty {
-                div().row().gap(2.0).children([caret, txt_node]).build(arena)
+                div()
+                    .row()
+                    .gap(2.0)
+                    .children([caret, txt_node])
+                    .build(arena)
             } else {
-                div().row().gap(2.0).children([txt_node, caret]).build(arena)
+                div()
+                    .row()
+                    .gap(2.0)
+                    .children([txt_node, caret])
+                    .build(arena)
             }
         } else {
             txt_node
@@ -341,4 +349,3 @@ impl<'a> TextArea<'a> {
         wrapper.build(arena)
     }
 }
-

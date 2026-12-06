@@ -10,6 +10,8 @@
 pub mod catalog;
 pub mod previews;
 
+mod blocks;
+mod charts;
 mod chrome;
 mod detail;
 mod home;
@@ -49,6 +51,8 @@ const ACT_NAV_HOME: ActionId = 9;
 const ACT_NAV_DOCS: ActionId = 10;
 const ACT_NAV_COMPONENTS: ActionId = 11;
 const ACT_NAV_THEMES: ActionId = 12;
+const ACT_NAV_BLOCKS: ActionId = 22;
+const ACT_NAV_CHARTS: ActionId = 23;
 const ACT_OPEN_PALETTE: ActionId = 13;
 const ACT_CLOSE_PALETTE: ActionId = 14;
 const ACT_CYCLE_THEME: ActionId = 15;
@@ -82,6 +86,10 @@ pub enum Route {
     ComponentsIndex,
     /// `/docs/components/<slug>` dedicated interactive component page.
     ComponentDetail(ComponentId),
+    /// `/blocks` composable UI blocks gallery.
+    Blocks,
+    /// `/charts` GPU data visualization gallery.
+    Charts,
     /// `/themes` monochrome preset & design token reference.
     Themes,
 }
@@ -200,6 +208,12 @@ impl DocsApp {
         if trimmed == "docs/components" {
             return Route::ComponentsIndex;
         }
+        if trimmed == "blocks" {
+            return Route::Blocks;
+        }
+        if trimmed == "charts" {
+            return Route::Charts;
+        }
         if trimmed == "themes" {
             return Route::Themes;
         }
@@ -219,6 +233,8 @@ impl DocsApp {
             Route::Docs => "#/docs".to_string(),
             Route::ComponentsIndex => "#/docs/components".to_string(),
             Route::ComponentDetail(id) => format!("#/docs/components/{}", find_by_id(id).slug),
+            Route::Blocks => "#/blocks".to_string(),
+            Route::Charts => "#/charts".to_string(),
             Route::Themes => "#/themes".to_string(),
         }
     }
@@ -238,7 +254,6 @@ impl DocsApp {
         self.preview.select_open = false;
         self.sync_browser_hash();
     }
-
 }
 
 impl EayApp for DocsApp {
@@ -256,6 +271,8 @@ impl EayApp for DocsApp {
             ACT_NAV_HOME => self.navigate_to(Route::Home),
             ACT_NAV_DOCS => self.navigate_to(Route::Docs),
             ACT_NAV_COMPONENTS => self.navigate_to(Route::ComponentsIndex),
+            ACT_NAV_BLOCKS => self.navigate_to(Route::Blocks),
+            ACT_NAV_CHARTS => self.navigate_to(Route::Charts),
             ACT_NAV_THEMES => self.navigate_to(Route::Themes),
             ACT_DETAIL_TAB_PREVIEW => {
                 self.detail_tab = DetailTab::Preview;
@@ -581,57 +598,60 @@ impl EayApp for DocsApp {
         let _blend = arena.animate_value(0x7468_656D_6500_0001, self.theme_transition);
         let navbar = self.render_navbar(arena);
 
-        let body = if self.route == Route::Home {
-            self.render_home_landing(arena)
-        } else {
-            let vw = arena.viewport_width;
-            let show_left = vw >= 800.0;
-            let show_right = vw >= 1120.0;
-            let main_pad = if vw < 800.0 {
-                self.theme.space.md
-            } else {
-                self.theme.space.xl
-            };
+        let body = match self.route {
+            Route::Home => self.render_home_landing(arena),
+            Route::Blocks => self.render_blocks_page(arena),
+            Route::Charts => self.render_charts_page(arena),
+            _ => {
+                let vw = arena.viewport_width;
+                let show_left = vw >= 800.0;
+                let show_right = vw >= 1120.0;
+                let main_pad = if vw < 800.0 {
+                    self.theme.space.md
+                } else {
+                    self.theme.space.xl
+                };
 
-            let main_content = match self.route {
-                Route::Home => unreachable!(),
-                Route::Docs => self.render_docs_intro(arena),
-                Route::ComponentsIndex => self.render_components_index(arena),
-                Route::ComponentDetail(id) => self.render_component_detail(arena, id),
-                Route::Themes => self.render_themes_page(arena),
-            };
-            let main_scroll = div()
-                .col()
-                .grow(1.0)
-                .p(main_pad)
-                .scroll_y(SCROLL_MAIN)
-                .child(main_content)
-                .build(arena);
+                let main_content = match self.route {
+                    Route::Home | Route::Blocks | Route::Charts => unreachable!(),
+                    Route::Docs => self.render_docs_intro(arena),
+                    Route::ComponentsIndex => self.render_components_index(arena),
+                    Route::ComponentDetail(id) => self.render_component_detail(arena, id),
+                    Route::Themes => self.render_themes_page(arena),
+                };
+                let main_scroll = div()
+                    .col()
+                    .grow(1.0)
+                    .p(main_pad)
+                    .scroll_y(SCROLL_MAIN)
+                    .child(main_content)
+                    .build(arena);
 
-            let mut col_children = Vec::with_capacity(3);
-            if show_left {
-                col_children.push(self.render_left_sidebar(arena));
+                let mut col_children = Vec::with_capacity(3);
+                if show_left {
+                    col_children.push(self.render_left_sidebar(arena));
+                }
+                col_children.push(main_scroll);
+                if show_right {
+                    col_children.push(self.render_right_sidebar(arena));
+                }
+
+                let columns = div()
+                    .row()
+                    .w_full()
+                    .max_w(1280.0)
+                    .grow(1.0)
+                    .children(col_children)
+                    .build(arena);
+
+                div()
+                    .row()
+                    .w_full()
+                    .grow(1.0)
+                    .justify_center()
+                    .child(columns)
+                    .build(arena)
             }
-            col_children.push(main_scroll);
-            if show_right {
-                col_children.push(self.render_right_sidebar(arena));
-            }
-
-            let columns = div()
-                .row()
-                .w_full()
-                .max_w(1280.0)
-                .grow(1.0)
-                .children(col_children)
-                .build(arena);
-
-            div()
-                .row()
-                .w_full()
-                .grow(1.0)
-                .justify_center()
-                .child(columns)
-                .build(arena)
         };
 
         let mut root_children = vec![navbar, body];
@@ -771,6 +791,8 @@ mod tests {
             Route::ComponentDetail(ComponentId::DataTable)
         );
         assert_eq!(DocsApp::parse_hash("#/docs"), Route::Docs);
+        assert_eq!(DocsApp::parse_hash("#/blocks"), Route::Blocks);
+        assert_eq!(DocsApp::parse_hash("#/charts"), Route::Charts);
         assert_eq!(DocsApp::parse_hash("#/themes"), Route::Themes);
     }
 
@@ -780,6 +802,12 @@ mod tests {
         let mut arena = UiArena::default();
         let theme = *app.theme();
         let _home = app.view(&mut arena, &theme);
+
+        for nav_action in [ACT_NAV_DOCS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_THEMES] {
+            app.on_action(nav_action);
+            arena.clear();
+            let _page = app.view(&mut arena, &theme);
+        }
 
         for (idx, doc) in COMPONENTS.iter().enumerate() {
             app.on_action(ACT_SELECT_COMPONENT_BASE + idx as u64);

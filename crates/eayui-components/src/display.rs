@@ -231,7 +231,12 @@ impl<'a> Card<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_card_style(theme, self.style);
         let c = &theme.colors;
-        let mut header_children = vec![text_semibold(arena, self.title, c.text, theme.type_scale.label)];
+        let mut header_children = vec![text_semibold(
+            arena,
+            self.title,
+            c.text,
+            theme.type_scale.label,
+        )];
         if let Some(sub) = self.subtitle {
             header_children.push(text(arena, sub, c.text_muted, theme.type_scale.small));
         }

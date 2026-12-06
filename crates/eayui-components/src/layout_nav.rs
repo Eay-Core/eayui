@@ -547,7 +547,12 @@ impl<'a> Sidebar<'a> {
                     .row()
                     .px(theme.space.sm)
                     .py(theme.space.xs)
-                    .child(text_semibold(arena, grp.title, c.text, theme.type_scale.caption))
+                    .child(text_semibold(
+                        arena,
+                        grp.title,
+                        c.text,
+                        theme.type_scale.caption,
+                    ))
                     .build(arena),
             );
             for item in grp.items {

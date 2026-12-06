@@ -1,15 +1,19 @@
 # `eayui`
 
-**Pure Rust Custom GPU UI Engine, Design System, and Component Library for the EAY Ecosystem.**
+**Pure Rust Custom GPU UI Engine, Design System, and 49-Component Library (Full shadcn/ui Parity) for the EAY Ecosystem.**
 
-Built from scratch on top of `winit`, `wgpu`, `taffy`, and `bytemuck`—zero webviews, zero third-party widget frameworks, 100% customizable monochrome + electric cyan design tokens powering **`eay-sweep`**, **`eay-workspace`**, and future EAY desktop apps.
+Built from scratch on top of `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytemuck`—zero webviews, zero HTML/CSS, 120 FPS instanced SDF rendering with soft drop-shadows, real-time spring/damping animations, 4 bundled **Inter** weights + **JetBrains Mono**, and WCAG AA monochrome design tokens across native desktop and WebAssembly.
 
 ## Workspace Architecture
-- **`crates/eayui-core`**: Real `wgpu` SDF rounded-rect & hairline-border instanced GPU pipeline, flat `UiArena`, `taffy` Flexbox solver, hover/focus/click hit-testing, and `EayTheme` tokens.
-- **`crates/eayui-components`**: Complete component library (`Button`, `Badge`, `Card`, `StatTile`, `ProgressBar`, `TextInput`, `Switch`, `Tabs`, `AlertBanner`, `SplitDrawer`, `CommandPalette`).
+- **`crates/eayui-core`**: Instanced `wgpu` SDF rounded-rect, hairline-border & soft drop-shadow pipeline, flat `UiArena`, `taffy` Flexbox layout solver (`align_items`, `justify_content`, `max_w`, `w_full`), smooth damped scroll & hover/spring animations, `cosmic-text` glyph atlas (`Inter` 400/500/600/700 + `JetBrains Mono`), and role-based `EayTheme` tokens.
+- **`crates/eayui-components`**: **49 themed Builder API components** (+ geometric GPU `Icon`) covering full shadcn/ui parity:
+  - **Form & Date (15)**: `Button`, `Checkbox`, `RadioGroup`, `Select`, `Slider`, `Stepper`, `Switch`, `TextInput`, `TextArea`, `Label`, `FormField`, `InputOtp`, `Combobox`, `Calendar`, `DatePicker`
+  - **Navigation & Layout (12)**: `Accordion`, `AspectRatio`, `Breadcrumb`, `Collapsible`, `Menubar`, `NavigationMenu`, `Pagination`, `Resizable`, `ScrollArea`, `Separator`, `Sidebar`, `Tabs`
+  - **Overlays & Feedback (11)**: `AlertBanner`, `AlertDialog`, `CommandPalette`, `ContextMenu`, `DropdownMenu`, `HoverCard`, `Modal`, `Popover`, `SplitDrawer`, `Toast`, `Tooltip`
+  - **Data, Visuals & High-Throughput (11)**: `Avatar`, `Badge`, `Card`, `Carousel`, `Chart` (`Bar`, `Line`, `Sparkline`), `DataTable`, `ProgressBar`, `Skeleton` (live shimmer), `StatTile`, `TreemapCanvas`, `VirtualList` (1M+ rows)
+- **`crates/eayui-docs`**: Interactive `v3.shadcn.com`-inspired documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Themes`) compiled natively for desktop and to `wasm32-unknown-unknown` for `landing/`.
 - **`crates/eayui-showcase`**: Native Rust desktop Component Kitchen Sink (`cargo run -p eayui-showcase`).
-- **`landing/`**: Interactive web showcase & documentation portal (`landing/index.html`).
-- **`assets/logos/`**: Official EAY hexagonal neural-routing SVG brand assets.
+- **`landing/`**: WebAssembly host auto-deployed via `.github/workflows/pages.yml`.
 
 ## Documentation
 - [Architecture Blueprint](docs/ARCHITECTURE.md)
@@ -20,9 +24,14 @@ Built from scratch on top of `winit`, `wgpu`, `taffy`, and `bytemuck`—zero web
 
 ## Quick Start
 ```bash
-# Verify compilation across the entire workspace
-cargo check --workspace
+# Run all workspace tests & strict clippy
+cargo test --workspace --locked
+cargo clippy --all-targets --all-features --locked -- -D warnings
 
-# Run the native GPU-rendered Rust Component Showcase
-cargo run -p eayui-showcase
+# Run the interactive Pure Rust GPU documentation portal (desktop)
+cargo run -p eayui-docs
+
+# Build & serve the WebAssembly documentation portal locally
+./scripts/build-wasm.sh
+python3 -m http.server -d landing 4173
 ```

@@ -560,7 +560,12 @@ impl<'a> RadioGroup<'a> {
             let lbl = text(arena, item.label, label_color, s.font_size);
 
             let text_col = if let Some(desc) = item.description {
-                let d = text(arena, desc, theme.colors.text_muted, theme.type_scale.caption);
+                let d = text(
+                    arena,
+                    desc,
+                    theme.colors.text_muted,
+                    theme.type_scale.caption,
+                );
                 div().col().gap(2.0).children([lbl, d]).build(arena)
             } else {
                 lbl
@@ -738,7 +743,9 @@ impl Separator {
         }
 
         match self.orientation {
-            SeparatorOrientation::Horizontal => div().row().py(s.margin).child(line_id).build(arena),
+            SeparatorOrientation::Horizontal => {
+                div().row().py(s.margin).child(line_id).build(arena)
+            }
             SeparatorOrientation::Vertical => div().col().px(s.margin).child(line_id).build(arena),
         }
     }

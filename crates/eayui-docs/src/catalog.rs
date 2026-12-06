@@ -184,11 +184,23 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Button, ButtonVariant, ControlSize};",
         code_example: "Button::new(\"Deploy\")\n    .variant(ButtonVariant::Primary)\n    .size(ControlSize::Md)\n    .on_click(ACT_DEPLOY)\n    .build(arena, theme)",
         props: &[
-            ("variant", "ButtonVariant", "Primary, Secondary, Ghost, Danger"),
+            (
+                "variant",
+                "ButtonVariant",
+                "Primary, Secondary, Ghost, Danger",
+            ),
             ("size", "ControlSize", "Sm, Md (default), Lg"),
-            ("focused / disabled", "bool", "Applies focus_ring or mutes control"),
+            (
+                "focused / disabled",
+                "bool",
+                "Applies focus_ring or mutes control",
+            ),
             ("full_width", "bool", "Expands button to fill parent width"),
-            ("style", "ButtonStyle", "Per-instance bg, fg, border, radius overrides"),
+            (
+                "style",
+                "ButtonStyle",
+                "Per-instance bg, fg, border, radius overrides",
+            ),
         ],
     },
     ComponentDoc {
@@ -201,11 +213,27 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Checkbox, CheckboxState, ControlSize};",
         code_example: "Checkbox::new(CheckboxState::Checked)\n    .label(\"Enable GPU validation\")\n    .size(ControlSize::Md)\n    .on_click(ACT_CHECKBOX)\n    .build(arena, theme)",
         props: &[
-            ("checked", "CheckboxState", "Unchecked, Checked, or Indeterminate"),
+            (
+                "checked",
+                "CheckboxState",
+                "Unchecked, Checked, or Indeterminate",
+            ),
             ("label", "impl Into<Cow<str>>", "Optional trailing label"),
-            ("size", "ControlSize", "Sm, Md, Lg box dimensions and typography"),
-            ("focused / disabled", "bool", "2px focus_ring or disabled muted state"),
-            ("style", "CheckboxStyle", "Override box_bg, indicator_fg, border, radius"),
+            (
+                "size",
+                "ControlSize",
+                "Sm, Md, Lg box dimensions and typography",
+            ),
+            (
+                "focused / disabled",
+                "bool",
+                "2px focus_ring or disabled muted state",
+            ),
+            (
+                "style",
+                "CheckboxStyle",
+                "Override box_bg, indicator_fg, border, radius",
+            ),
         ],
     },
     ComponentDoc {
@@ -218,11 +246,27 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{RadioGroup, RadioItem, RadioOrientation};",
         code_example: "RadioGroup::new(\n    [\n        RadioItem::new(\"Metal\", ACT_OPT_0),\n        RadioItem::new(\"Vulkan\", ACT_OPT_1),\n    ],\n    Some(selected),\n)\n.orientation(RadioOrientation::Vertical)\n.build(arena, theme)",
         props: &[
-            ("items", "IntoIterator<Item = RadioItem>", "Selectable items with on_select actions"),
+            (
+                "items",
+                "IntoIterator<Item = RadioItem>",
+                "Selectable items with on_select actions",
+            ),
             ("selected", "Option<usize>", "Currently selected item index"),
-            ("orientation", "RadioOrientation", "Vertical (default) or Horizontal"),
-            ("size / state", "ControlSize / ControlState", "Size tier and focus/disabled state"),
-            ("style", "RadioGroupStyle", "Override ring_bg, active_border, dot_bg, gap"),
+            (
+                "orientation",
+                "RadioOrientation",
+                "Vertical (default) or Horizontal",
+            ),
+            (
+                "size / state",
+                "ControlSize / ControlState",
+                "Size tier and focus/disabled state",
+            ),
+            (
+                "style",
+                "RadioGroupStyle",
+                "Override ring_bg, active_border, dot_bg, gap",
+            ),
         ],
     },
     ComponentDoc {
@@ -235,11 +279,27 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Select, SelectOption};",
         code_example: "Select::new(\n    [\n        SelectOption::new(\"Dark\", ACT_SEL_0),\n        SelectOption::new(\"Light\", ACT_SEL_1),\n    ],\n    selected,\n)\n.open(is_open)\n.on_toggle(ACT_TOGGLE)\n.on_dismiss(ACT_DISMISS)\n.build(arena, theme)",
         props: &[
-            ("options", "IntoIterator<Item = SelectOption>", "Menu rows with label, detail, on_select"),
-            ("selected", "Option<usize>", "Selected option index or placeholder"),
+            (
+                "options",
+                "IntoIterator<Item = SelectOption>",
+                "Menu rows with label, detail, on_select",
+            ),
+            (
+                "selected",
+                "Option<usize>",
+                "Selected option index or placeholder",
+            ),
             ("open", "bool", "Mounts z-layered dropdown menu & scrim"),
-            ("on_toggle / on_dismiss", "ActionId", "Toggle trigger and scrim dismissal actions"),
-            ("style", "SelectStyle", "Override trigger_bg, menu_bg, border, radius"),
+            (
+                "on_toggle / on_dismiss",
+                "ActionId",
+                "Toggle trigger and scrim dismissal actions",
+            ),
+            (
+                "style",
+                "SelectStyle",
+                "Override trigger_bg, menu_bg, border, radius",
+            ),
         ],
     },
     ComponentDoc {
@@ -252,11 +312,27 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Slider, ControlSize};",
         code_example: "Slider::new(value, 0.0, 100.0)\n    .step(5.0)\n    .label(\"Render Scale\")\n    .on_click(ACT_SLIDER)\n    .build(arena, theme)",
         props: &[
-            ("value / min / max", "f32", "Current value and inclusive range bounds"),
+            (
+                "value / min / max",
+                "f32",
+                "Current value and inclusive range bounds",
+            ),
             ("step", "Option<f32>", "Optional quantization increment"),
-            ("label / show_value", "Cow<str> / bool", "Optional heading and formatted readout"),
-            ("size / state", "ControlSize / ControlState", "Track/thumb sizing and focus/disabled state"),
-            ("style", "SliderStyle", "Override track_bg, fill_bg, thumb_bg, border"),
+            (
+                "label / show_value",
+                "Cow<str> / bool",
+                "Optional heading and formatted readout",
+            ),
+            (
+                "size / state",
+                "ControlSize / ControlState",
+                "Track/thumb sizing and focus/disabled state",
+            ),
+            (
+                "style",
+                "SliderStyle",
+                "Override track_bg, fill_bg, thumb_bg, border",
+            ),
         ],
     },
     ComponentDoc {
@@ -269,11 +345,27 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::Stepper;",
         code_example: "Stepper::new(count, 0, 10)\n    .label(\"Worker Threads\")\n    .on_decrement(ACT_DEC)\n    .on_increment(ACT_INC)\n    .build(arena, theme)",
         props: &[
-            ("value / min / max", "i64", "Clamped integer value and bounds"),
-            ("on_decrement / on_increment", "ActionId", "Actions disabled automatically at min/max"),
+            (
+                "value / min / max",
+                "i64",
+                "Clamped integer value and bounds",
+            ),
+            (
+                "on_decrement / on_increment",
+                "ActionId",
+                "Actions disabled automatically at min/max",
+            ),
             ("label", "impl Into<Cow<str>>", "Optional leading label"),
-            ("size / state", "ControlSize / ControlState", "Button dimensions and focus/disabled state"),
-            ("style", "StepperStyle", "Override bg, button_bg, border, radius"),
+            (
+                "size / state",
+                "ControlSize / ControlState",
+                "Button dimensions and focus/disabled state",
+            ),
+            (
+                "style",
+                "StepperStyle",
+                "Override bg, button_bg, border, radius",
+            ),
         ],
     },
     ComponentDoc {
@@ -289,8 +381,16 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
             ("label", "impl Into<Cow<str>>", "Trailing switch label"),
             ("enabled", "bool", "Current boolean toggle state"),
             ("on_click", "ActionId", "Action dispatched on click"),
-            ("size / state", "ControlSize / ControlState", "Typography tier and focus/disabled state"),
-            ("style", "SwitchStyle", "Override track_bg, knob_bg, border, fg"),
+            (
+                "size / state",
+                "ControlSize / ControlState",
+                "Typography tier and focus/disabled state",
+            ),
+            (
+                "style",
+                "SwitchStyle",
+                "Override track_bg, knob_bg, border, fg",
+            ),
         ],
     },
     ComponentDoc {
@@ -303,11 +403,27 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::TextArea;",
         code_example: "TextArea::new(&notes)\n    .label(\"Release Notes\")\n    .placeholder(\"Describe your changes...\")\n    .min_rows(4)\n    .invalid(has_error)\n    .on_click(ACT_FOCUS_AREA)\n    .build(arena, theme)",
         props: &[
-            ("value / placeholder", "Cow<str>", "Current text or muted placeholder"),
+            (
+                "value / placeholder",
+                "Cow<str>",
+                "Current text or muted placeholder",
+            ),
             ("min_rows", "usize", "Minimum visible lines (default 3)"),
-            ("label / hint", "Cow<str>", "Optional field label and helper/error hint"),
-            ("invalid", "bool", "Applies danger border and error hint tint"),
-            ("style", "TextAreaStyle", "Override bg, border, height, padding, radius"),
+            (
+                "label / hint",
+                "Cow<str>",
+                "Optional field label and helper/error hint",
+            ),
+            (
+                "invalid",
+                "bool",
+                "Applies danger border and error hint tint",
+            ),
+            (
+                "style",
+                "TextAreaStyle",
+                "Override bg, border, height, padding, radius",
+            ),
         ],
     },
     ComponentDoc {
@@ -320,11 +436,27 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::TextInput;",
         code_example: "TextInput::new(&value)\n    .placeholder(\"Filter crate...\")\n    .label(\"Workspace Crate\")\n    .invalid(has_error)\n    .on_click(ACT_INPUT)\n    .build(arena, theme)",
         props: &[
-            ("value / placeholder", "Cow<str>", "Current text or muted placeholder"),
-            ("label / hint", "Cow<str>", "Optional field label and helper text"),
+            (
+                "value / placeholder",
+                "Cow<str>",
+                "Current text or muted placeholder",
+            ),
+            (
+                "label / hint",
+                "Cow<str>",
+                "Optional field label and helper text",
+            ),
             ("invalid", "bool", "Applies danger border & tint"),
-            ("focused / disabled", "bool", "Renders 2px focus_ring + caret or mutes field"),
-            ("style", "TextInputStyle", "Override bg, fg, border, radius, padding"),
+            (
+                "focused / disabled",
+                "bool",
+                "Renders 2px focus_ring + caret or mutes field",
+            ),
+            (
+                "style",
+                "TextInputStyle",
+                "Override bg, fg, border, radius, padding",
+            ),
         ],
     },
     // --- Navigation & Layout ---
@@ -338,10 +470,26 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Accordion, AccordionItem};",
         code_example: "Accordion::new([\n    AccordionItem::new(\"GPU Pipeline\", open_0, ACT_ACC_0).body(body_0),\n    AccordionItem::new(\"Theming\", open_1, ACT_ACC_1).body(body_1),\n])\n.build(arena, theme)",
         props: &[
-            ("items", "IntoIterator<Item = AccordionItem>", "Collapsible sections with header & body slot"),
-            ("expanded", "bool", "Controls body visibility and chevron glyph"),
-            ("on_toggle", "ActionId", "Action dispatched when section header is clicked"),
-            ("style", "AccordionStyle", "Override bg, border, header_fg, padding, gap"),
+            (
+                "items",
+                "IntoIterator<Item = AccordionItem>",
+                "Collapsible sections with header & body slot",
+            ),
+            (
+                "expanded",
+                "bool",
+                "Controls body visibility and chevron glyph",
+            ),
+            (
+                "on_toggle",
+                "ActionId",
+                "Action dispatched when section header is clicked",
+            ),
+            (
+                "style",
+                "AccordionStyle",
+                "Override bg, border, header_fg, padding, gap",
+            ),
         ],
     },
     ComponentDoc {
@@ -354,9 +502,21 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Breadcrumb, BreadcrumbItem};",
         code_example: "Breadcrumb::new([\n    BreadcrumbItem::link(\"Docs\", ACT_DOCS),\n    BreadcrumbItem::link(\"Components\", ACT_COMPONENTS),\n    BreadcrumbItem::current(\"Button\"),\n])\n.separator(\"/\")\n.build(arena, theme)",
         props: &[
-            ("items", "IntoIterator<Item = BreadcrumbItem>", "Ordered link or current page segments"),
-            ("separator", "impl Into<Cow<str>>", "Separator glyph between segments (default \"/\")"),
-            ("style", "BreadcrumbStyle", "Override link_fg, current_fg, separator_fg, gap"),
+            (
+                "items",
+                "IntoIterator<Item = BreadcrumbItem>",
+                "Ordered link or current page segments",
+            ),
+            (
+                "separator",
+                "impl Into<Cow<str>>",
+                "Separator glyph between segments (default \"/\")",
+            ),
+            (
+                "style",
+                "BreadcrumbStyle",
+                "Override link_fg, current_fg, separator_fg, gap",
+            ),
         ],
     },
     ComponentDoc {
@@ -369,11 +529,23 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::Separator;",
         code_example: "Separator::horizontal()\n    .thickness(1.0)\n    .margin(8.0)\n    .build(arena, theme)",
         props: &[
-            ("horizontal / vertical", "SeparatorOrientation", "Divider orientation constructor"),
-            ("thickness", "f32", "Line thickness in logical px (default 1.0)"),
+            (
+                "horizontal / vertical",
+                "SeparatorOrientation",
+                "Divider orientation constructor",
+            ),
+            (
+                "thickness",
+                "f32",
+                "Line thickness in logical px (default 1.0)",
+            ),
             ("margin", "f32", "Cross-axis outer margin in logical px"),
             ("length", "Option<f32>", "Optional explicit width or height"),
-            ("style", "SeparatorStyle", "Override color, thickness, margin, length"),
+            (
+                "style",
+                "SeparatorStyle",
+                "Override color, thickness, margin, length",
+            ),
         ],
     },
     ComponentDoc {
@@ -386,10 +558,18 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::Tabs;",
         code_example: "Tabs::new(\n    [(\"Preview\", ACT_TAB_0), (\"Code\", ACT_TAB_1)],\n    active_index,\n)\n.size(ControlSize::Md)\n.build(arena, theme)",
         props: &[
-            ("items", "IntoIterator<Item = (S, ActionId)>", "Ordered (label, action) pairs"),
+            (
+                "items",
+                "IntoIterator<Item = (S, ActionId)>",
+                "Ordered (label, action) pairs",
+            ),
             ("active_index", "usize", "Index of the currently active tab"),
             ("size", "ControlSize", "Sm, Md, Lg padding & typography"),
-            ("style", "TabsStyle", "Override strip_bg, active_bg, active_fg, pad"),
+            (
+                "style",
+                "TabsStyle",
+                "Override strip_bg, active_bg, active_fg, pad",
+            ),
         ],
     },
     // --- Overlays & Feedback ---
@@ -403,9 +583,21 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{AlertBanner, BadgeTone};",
         code_example: "AlertBanner::new(\"Build Healthy\", \"All workspace checks passed.\")\n    .tone(BadgeTone::Success)\n    .build(arena, theme)",
         props: &[
-            ("title / message", "Cow<str>", "Header line and wrapped body copy"),
-            ("tone", "BadgeTone", "Neutral, Accent, Success, Warning, Danger"),
-            ("style", "AlertBannerStyle", "Override bg, border, accent, radius, padding"),
+            (
+                "title / message",
+                "Cow<str>",
+                "Header line and wrapped body copy",
+            ),
+            (
+                "tone",
+                "BadgeTone",
+                "Neutral, Accent, Success, Warning, Danger",
+            ),
+            (
+                "style",
+                "AlertBannerStyle",
+                "Override bg, border, accent, radius, padding",
+            ),
         ],
     },
     ComponentDoc {
@@ -419,8 +611,16 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         code_example: "CommandPalette::new(&query, &items, selected, ACT_CLOSE)\n    .build(arena, theme)",
         props: &[
             ("query", "&str", "Live filter query string"),
-            ("items", "&[CommandItem]", "Commands with labels, details & shortcuts"),
-            ("selected_index", "usize", "Highlighted row index for Up/Down/Enter"),
+            (
+                "items",
+                "&[CommandItem]",
+                "Commands with labels, details & shortcuts",
+            ),
+            (
+                "selected_index",
+                "usize",
+                "Highlighted row index for Up/Down/Enter",
+            ),
             ("on_dismiss", "ActionId", "Dispatched on scrim click or Esc"),
         ],
     },
@@ -434,11 +634,27 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::Modal;",
         code_example: "Modal::new(\"Confirm Deploy\", ACT_CLOSE_MODAL)\n    .description(\"Release v0.2.0 to production?\")\n    .child(body_node)\n    .footer_action(cancel_btn)\n    .footer_action(confirm_btn)\n    .build(arena, theme)",
         props: &[
-            ("title / description", "Cow<str>", "Dialog heading and optional muted subtitle"),
+            (
+                "title / description",
+                "Cow<str>",
+                "Dialog heading and optional muted subtitle",
+            ),
             ("child / children", "NodeId", "Arbitrary body content nodes"),
-            ("footer_action", "NodeId", "Right-aligned footer action buttons"),
-            ("on_dismiss", "ActionId", "Dispatched on backdrop scrim or Close button"),
-            ("style", "ModalStyle", "Override bg, border, scrim_bg, width, z_index"),
+            (
+                "footer_action",
+                "NodeId",
+                "Right-aligned footer action buttons",
+            ),
+            (
+                "on_dismiss",
+                "ActionId",
+                "Dispatched on backdrop scrim or Close button",
+            ),
+            (
+                "style",
+                "ModalStyle",
+                "Override bg, border, scrim_bg, width, z_index",
+            ),
         ],
     },
     ComponentDoc {
@@ -454,7 +670,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
             ("title", "&str", "Drawer header title"),
             ("side", "DrawerSide", "Left or Right edge anchor"),
             ("width", "f32", "Logical drawer width (default 380px)"),
-            ("on_close", "ActionId", "Dispatched on scrim click or close button"),
+            (
+                "on_close",
+                "ActionId",
+                "Dispatched on scrim click or close button",
+            ),
         ],
     },
     ComponentDoc {
@@ -467,10 +687,22 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Toast, ToastTone};",
         code_example: "Toast::new(\"Saved\", \"Theme tokens written to monochrome.toml\")\n    .tone(ToastTone::Success)\n    .on_dismiss(ACT_DISMISS_TOAST)\n    .build(arena, theme)",
         props: &[
-            ("title / message", "Cow<str>", "Notification title and body message"),
+            (
+                "title / message",
+                "Cow<str>",
+                "Notification title and body message",
+            ),
             ("tone", "ToastTone", "Info, Success, Warning, Danger"),
-            ("on_dismiss", "Option<ActionId>", "Optional dismiss button action"),
-            ("style", "ToastStyle", "Override bg, border, accent, fg, padding"),
+            (
+                "on_dismiss",
+                "Option<ActionId>",
+                "Optional dismiss button action",
+            ),
+            (
+                "style",
+                "ToastStyle",
+                "Override bg, border, accent, fg, padding",
+            ),
         ],
     },
     ComponentDoc {
@@ -483,11 +715,27 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Tooltip, TooltipPlacement};",
         code_example: "Tooltip::new(\"Press Cmd+K to search\", trigger_node)\n    .visible(is_visible)\n    .placement(TooltipPlacement::Top)\n    .build(arena, theme)",
         props: &[
-            ("content", "impl Into<Cow<str>>", "Hint text rendered inside the bubble"),
+            (
+                "content",
+                "impl Into<Cow<str>>",
+                "Hint text rendered inside the bubble",
+            ),
             ("trigger", "NodeId", "Anchored trigger element"),
-            ("visible", "bool", "Controls whether the floating bubble is mounted"),
-            ("placement", "TooltipPlacement", "Top, Bottom, Left, or Right"),
-            ("style", "TooltipStyle", "Override bg, fg, border, radius, z_index"),
+            (
+                "visible",
+                "bool",
+                "Controls whether the floating bubble is mounted",
+            ),
+            (
+                "placement",
+                "TooltipPlacement",
+                "Top, Bottom, Left, or Right",
+            ),
+            (
+                "style",
+                "TooltipStyle",
+                "Override bg, fg, border, radius, z_index",
+            ),
         ],
     },
     // --- Data & Display ---
@@ -501,11 +749,23 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Avatar, AvatarShape, AvatarStatus};",
         code_example: "Avatar::new(\"Ada Lovelace\")\n    .size(ControlSize::Md)\n    .shape(AvatarShape::Circle)\n    .status(AvatarStatus::Online)\n    .build(arena, theme)",
         props: &[
-            ("name", "impl Into<Cow<str>>", "Source name parsed into 1-2 uppercase initials"),
+            (
+                "name",
+                "impl Into<Cow<str>>",
+                "Source name parsed into 1-2 uppercase initials",
+            ),
             ("size", "ControlSize", "Sm (28px), Md (36px), Lg (48px)"),
             ("shape", "AvatarShape", "Circle or RoundedSquare"),
-            ("status", "Option<AvatarStatus>", "Online, Away, Busy, or Offline indicator dot"),
-            ("style", "AvatarStyle", "Override bg, fg, border, radius, size"),
+            (
+                "status",
+                "Option<AvatarStatus>",
+                "Online, Away, Busy, or Offline indicator dot",
+            ),
+            (
+                "style",
+                "AvatarStyle",
+                "Override bg, fg, border, radius, size",
+            ),
         ],
     },
     ComponentDoc {
@@ -519,8 +779,16 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         code_example: "Badge::new(\"v0.1.0\")\n    .tone(BadgeTone::Accent)\n    .build(arena, theme)",
         props: &[
             ("label", "impl Into<Cow<str>>", "Pill text content"),
-            ("tone", "BadgeTone", "Neutral, Accent, Success, Warning, Danger"),
-            ("style", "BadgeStyle", "Optional bg, fg, radius, padding overrides"),
+            (
+                "tone",
+                "BadgeTone",
+                "Neutral, Accent, Success, Warning, Danger",
+            ),
+            (
+                "style",
+                "BadgeStyle",
+                "Optional bg, fg, radius, padding overrides",
+            ),
         ],
     },
     ComponentDoc {
@@ -533,9 +801,21 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::Card;",
         code_example: "Card::new(\"Surface Card\")\n    .subtitle(\"Monochrome zinc container\")\n    .children([body_node])\n    .build(arena, theme)",
         props: &[
-            ("title / subtitle", "Cow<str>", "Header title and optional muted subtitle"),
-            ("child / children", "NodeId", "Child nodes laid out in a column"),
-            ("style", "CardStyle", "Optional bg, border, radius, padding overrides"),
+            (
+                "title / subtitle",
+                "Cow<str>",
+                "Header title and optional muted subtitle",
+            ),
+            (
+                "child / children",
+                "NodeId",
+                "Child nodes laid out in a column",
+            ),
+            (
+                "style",
+                "CardStyle",
+                "Optional bg, border, radius, padding overrides",
+            ),
         ],
     },
     ComponentDoc {
@@ -548,11 +828,31 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{DataTable, TableColumn, TableRow, ColumnAlign};",
         code_example: "DataTable::new(\n    [\n        TableColumn::new(\"Crate\").width(140.0),\n        TableColumn::new(\"Backend\"),\n        TableColumn::new(\"FPS\").align(ColumnAlign::Right),\n    ],\n    [TableRow::new([\"eayui-core\", \"wgpu\", \"120\"])],\n)\n.build(arena, theme)",
         props: &[
-            ("columns", "IntoIterator<Item = TableColumn>", "Typed header, alignment, and optional width"),
-            ("rows", "IntoIterator<Item = TableRow>", "Cell strings and optional row click action"),
-            ("striped", "bool", "Toggles alternating row fill (default true)"),
-            ("empty_message", "Cow<str>", "Fallback message when rows is empty"),
-            ("style", "DataTableStyle", "Override header_bg, stripe_bg, hover_bg, border"),
+            (
+                "columns",
+                "IntoIterator<Item = TableColumn>",
+                "Typed header, alignment, and optional width",
+            ),
+            (
+                "rows",
+                "IntoIterator<Item = TableRow>",
+                "Cell strings and optional row click action",
+            ),
+            (
+                "striped",
+                "bool",
+                "Toggles alternating row fill (default true)",
+            ),
+            (
+                "empty_message",
+                "Cow<str>",
+                "Fallback message when rows is empty",
+            ),
+            (
+                "style",
+                "DataTableStyle",
+                "Override header_bg, stripe_bg, hover_bg, border",
+            ),
         ],
     },
     ComponentDoc {
@@ -567,7 +867,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         props: &[
             ("width", "f32", "Track width in logical pixels"),
             ("ratio", "f32", "Normalized completion ratio (0.0..=1.0)"),
-            ("style", "ProgressBarStyle", "Optional track, fill, height, radius overrides"),
+            (
+                "style",
+                "ProgressBarStyle",
+                "Optional track, fill, height, radius overrides",
+            ),
         ],
     },
     ComponentDoc {
@@ -580,8 +884,16 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::Skeleton;",
         code_example: "let avatar = Skeleton::circle(40.0).build(arena, theme);\nlet line = Skeleton::line(220.0).build(arena, theme);",
         props: &[
-            ("block / line / circle", "SkeletonShape", "Preset placeholder shape constructors"),
-            ("width / height", "f32", "Placeholder dimensions in logical pixels"),
+            (
+                "block / line / circle",
+                "SkeletonShape",
+                "Preset placeholder shape constructors",
+            ),
+            (
+                "width / height",
+                "f32",
+                "Placeholder dimensions in logical pixels",
+            ),
             ("radius", "f32", "Optional corner radius override"),
             ("style", "SkeletonStyle", "Override bg, border, radius"),
         ],
@@ -596,9 +908,21 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::StatTile;",
         code_example: "StatTile::new(\"Frame Time\", \"0.4 ms\")\n    .tag(\"120 FPS\", BadgeTone::Success)\n    .build(arena, theme)",
         props: &[
-            ("label / value", "Cow<str>", "Muted metric caption and prominent value"),
-            ("tag", "(Cow<str>, BadgeTone)", "Optional status badge beside value"),
-            ("style", "StatTileStyle", "Optional surface, border, and padding overrides"),
+            (
+                "label / value",
+                "Cow<str>",
+                "Muted metric caption and prominent value",
+            ),
+            (
+                "tag",
+                "(Cow<str>, BadgeTone)",
+                "Optional status badge beside value",
+            ),
+            (
+                "style",
+                "StatTileStyle",
+                "Optional surface, border, and padding overrides",
+            ),
         ],
     },
     ComponentDoc {
@@ -611,7 +935,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{TreemapCanvas, TreemapItem, TreemapTone};",
         code_example: "TreemapCanvas::new(&items, 420.0, 180.0)\n    .selected(selected_idx)\n    .build(arena, theme)",
         props: &[
-            ("items", "&[TreemapItem]", "Weighted items with label, weight, and tone"),
+            (
+                "items",
+                "&[TreemapItem]",
+                "Weighted items with label, weight, and tone",
+            ),
             ("width / height", "f32", "Logical canvas dimensions"),
             ("selected", "Option<usize>", "Highlights the selected cell"),
         ],
@@ -626,7 +954,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::VirtualList;",
         code_example: "VirtualList::new(1_000_000, 28.0, 220.0, scroll_id, |a, t, idx| {\n    row_builder(a, t, idx)\n}).build(arena, theme)",
         props: &[
-            ("total_items", "usize", "Total virtual row count (e.g. 1_000_000)"),
+            (
+                "total_items",
+                "usize",
+                "Total virtual row count (e.g. 1_000_000)",
+            ),
             ("row_height", "f32", "Fixed logical height per row"),
             ("viewport_height", "f32", "Scrollable container height"),
             ("scroll_id", "ScrollId", "Arena scroll state key"),
@@ -643,10 +975,22 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::Calendar;",
         code_example: "Calendar::new(2026, 6)\n    .selected_day(Some(13))\n    .on_navigate(ACT_PREV, ACT_NEXT)\n    .on_select_day_base(ACT_DAY_BASE)\n    .build(arena, theme)",
         props: &[
-            ("year / month", "i32 / u32", "Displayed calendar year and 1..=12 month"),
+            (
+                "year / month",
+                "i32 / u32",
+                "Displayed calendar year and 1..=12 month",
+            ),
             ("selected_day", "Option<u32>", "Highlighted selected day"),
-            ("on_navigate", "ActionId, ActionId", "Previous and next month actions"),
-            ("on_select_day_base", "ActionId", "Dispatches base + (day - 1)"),
+            (
+                "on_navigate",
+                "ActionId, ActionId",
+                "Previous and next month actions",
+            ),
+            (
+                "on_select_day_base",
+                "ActionId",
+                "Dispatches base + (day - 1)",
+            ),
         ],
     },
     ComponentDoc {
@@ -659,7 +1003,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Combobox, ComboboxOption};",
         code_example: "Combobox::new(options, selected, &query)\n    .open(is_open)\n    .on_toggle(ACT_TOGGLE)\n    .on_dismiss(ACT_DISMISS)\n    .build(arena, theme)",
         props: &[
-            ("options", "IntoIterator<Item = ComboboxOption>", "Filterable options"),
+            (
+                "options",
+                "IntoIterator<Item = ComboboxOption>",
+                "Filterable options",
+            ),
             ("selected", "Option<usize>", "Selected option index"),
             ("query", "Cow<str>", "Live filter query string"),
             ("open", "bool", "Controls dropdown visibility"),
@@ -676,7 +1024,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         code_example: "DatePicker::new(2026, 6)\n    .selected_day(selected_day)\n    .open(is_open)\n    .on_toggle(ACT_TOGGLE)\n    .build(arena, theme)",
         props: &[
             ("year / month", "i32 / u32", "Calendar month context"),
-            ("selected_day", "Option<u32>", "Selected day formatted on trigger"),
+            (
+                "selected_day",
+                "Option<u32>",
+                "Selected day formatted on trigger",
+            ),
             ("open", "bool", "Shows or hides the Calendar popover"),
         ],
     },
@@ -692,7 +1044,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         props: &[
             ("label", "Cow<str>", "Field label"),
             ("control", "NodeId", "Any form control node"),
-            ("description / error", "Cow<str>", "Helper copy and validation error"),
+            (
+                "description / error",
+                "Cow<str>",
+                "Helper copy and validation error",
+            ),
         ],
     },
     ComponentDoc {
@@ -705,9 +1061,21 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::InputOtp;",
         code_example: "InputOtp::new(\"482910\", 6)\n    .separator_after(Some(3))\n    .size(ControlSize::Md)\n    .build(arena, theme)",
         props: &[
-            ("value / slots", "Cow<str> / usize", "Current digits and slot count"),
-            ("separator_after", "Option<usize>", "Optional `-` divider position"),
-            ("size / state", "ControlSize / ControlState", "Slot size and focus/disabled state"),
+            (
+                "value / slots",
+                "Cow<str> / usize",
+                "Current digits and slot count",
+            ),
+            (
+                "separator_after",
+                "Option<usize>",
+                "Optional `-` divider position",
+            ),
+            (
+                "size / state",
+                "ControlSize / ControlState",
+                "Slot size and focus/disabled state",
+            ),
         ],
     },
     ComponentDoc {
@@ -736,9 +1104,17 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::AlertDialog;",
         code_example: "AlertDialog::new(\n    \"Delete workspace?\",\n    \"This action cannot be undone.\",\n    ACT_CANCEL,\n    ACT_CONFIRM,\n)\n.build(arena, theme)",
         props: &[
-            ("title / description", "Cow<str>", "Confirmation heading and warning text"),
+            (
+                "title / description",
+                "Cow<str>",
+                "Confirmation heading and warning text",
+            ),
             ("destructive", "bool", "Styles confirm button as Danger"),
-            ("on_cancel / on_confirm", "ActionId", "Cancel and confirm actions"),
+            (
+                "on_cancel / on_confirm",
+                "ActionId",
+                "Cancel and confirm actions",
+            ),
         ],
     },
     ComponentDoc {
@@ -752,7 +1128,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         code_example: "ContextMenu::new(surface_node, items)\n    .open(is_open)\n    .on_dismiss(ACT_DISMISS)\n    .build(arena, theme)",
         props: &[
             ("surface", "NodeId", "Target surface node"),
-            ("items", "IntoIterator<Item = MenuItem>", "Contextual actions & shortcuts"),
+            (
+                "items",
+                "IntoIterator<Item = MenuItem>",
+                "Contextual actions & shortcuts",
+            ),
             ("open", "bool", "Controls menu visibility"),
         ],
     },
@@ -767,7 +1147,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         code_example: "DropdownMenu::new(\"Actions\", items)\n    .open(is_open)\n    .on_toggle(ACT_TOGGLE)\n    .on_dismiss(ACT_DISMISS)\n    .build(arena, theme)",
         props: &[
             ("trigger_label", "Cow<str>", "Button trigger text"),
-            ("items", "IntoIterator<Item = MenuItem>", "Menu items with shortcuts"),
+            (
+                "items",
+                "IntoIterator<Item = MenuItem>",
+                "Menu items with shortcuts",
+            ),
             ("open", "bool", "Controls menu visibility"),
         ],
     },
@@ -781,9 +1165,17 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::HoverCard;",
         code_example: "HoverCard::new(trigger_node, preview_card)\n    .visible(is_visible)\n    .build(arena, theme)",
         props: &[
-            ("trigger / content", "NodeId", "Anchor element and floating preview"),
+            (
+                "trigger / content",
+                "NodeId",
+                "Anchor element and floating preview",
+            ),
             ("visible", "bool", "Controls floating card visibility"),
-            ("style", "PopoverStyle", "Override bg, border, width, radius"),
+            (
+                "style",
+                "PopoverStyle",
+                "Override bg, border, width, radius",
+            ),
         ],
     },
     ComponentDoc {
@@ -796,8 +1188,16 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Menubar, MenubarMenu, MenuItem};",
         code_example: "Menubar::new(menus, active_menu)\n    .build(arena, theme)",
         props: &[
-            ("menus", "IntoIterator<Item = MenubarMenu>", "Top-level menu definitions"),
-            ("active_menu", "Option<usize>", "Currently expanded menu index"),
+            (
+                "menus",
+                "IntoIterator<Item = MenubarMenu>",
+                "Top-level menu definitions",
+            ),
+            (
+                "active_menu",
+                "Option<usize>",
+                "Currently expanded menu index",
+            ),
         ],
     },
     ComponentDoc {
@@ -810,9 +1210,17 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{NavigationMenu, NavMenuItem};",
         code_example: "NavigationMenu::new(items, Some(active))\n    .panel(panel_node)\n    .build(arena, theme)",
         props: &[
-            ("items", "IntoIterator<Item = NavMenuItem>", "Top-level navigation links"),
+            (
+                "items",
+                "IntoIterator<Item = NavMenuItem>",
+                "Top-level navigation links",
+            ),
             ("active", "Option<usize>", "Active link index"),
-            ("panel", "Option<NodeId>", "Optional floating dropdown content"),
+            (
+                "panel",
+                "Option<NodeId>",
+                "Optional floating dropdown content",
+            ),
         ],
     },
     ComponentDoc {
@@ -825,7 +1233,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::Popover;",
         code_example: "Popover::new(trigger_node, content_node)\n    .open(is_open)\n    .on_dismiss(ACT_DISMISS)\n    .build(arena, theme)",
         props: &[
-            ("trigger / content", "NodeId", "Trigger element and popover body"),
+            (
+                "trigger / content",
+                "NodeId",
+                "Trigger element and popover body",
+            ),
             ("open", "bool", "Controls popover visibility"),
             ("on_dismiss", "ActionId", "Scrim click dismissal action"),
         ],
@@ -841,7 +1253,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::AspectRatio;",
         code_example: "AspectRatio::new(320.0, 16.0 / 9.0, media_node)\n    .build(arena, theme)",
         props: &[
-            ("width / ratio", "f32", "Logical width and width/height aspect ratio"),
+            (
+                "width / ratio",
+                "f32",
+                "Logical width and width/height aspect ratio",
+            ),
             ("child", "NodeId", "Centered clipped child content"),
         ],
     },
@@ -870,8 +1286,16 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::Pagination;",
         code_example: "Pagination::new(page, 10, ACT_PREV, ACT_NEXT, ACT_PAGE_BASE)\n    .build(arena, theme)",
         props: &[
-            ("current / total", "usize", "1-based active page and total page count"),
-            ("on_prev / on_next", "ActionId", "Step backward / forward actions"),
+            (
+                "current / total",
+                "usize",
+                "1-based active page and total page count",
+            ),
+            (
+                "on_prev / on_next",
+                "ActionId",
+                "Step backward / forward actions",
+            ),
             ("on_page_base", "ActionId", "Dispatches base + (page - 1)"),
         ],
     },
@@ -885,9 +1309,17 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Resizable, ResizableDirection};",
         code_example: "Resizable::new(420.0, 160.0, ratio, left_node, right_node)\n    .on_step_split(ACT_STEP_SPLIT)\n    .build(arena, theme)",
         props: &[
-            ("direction", "ResizableDirection", "Horizontal or Vertical split"),
+            (
+                "direction",
+                "ResizableDirection",
+                "Horizontal or Vertical split",
+            ),
             ("ratio", "f32", "Primary pane ratio (0.15..=0.85, animated)"),
-            ("on_step_split", "ActionId", "Action triggered on handle click"),
+            (
+                "on_step_split",
+                "ActionId",
+                "Action triggered on handle click",
+            ),
         ],
     },
     ComponentDoc {
@@ -902,7 +1334,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         props: &[
             ("scroll_id", "ScrollId", "Persistent arena scroll key"),
             ("height / width", "f32", "Viewport dimensions"),
-            ("children", "IntoIterator<Item = NodeId>", "Scrollable inner nodes"),
+            (
+                "children",
+                "IntoIterator<Item = NodeId>",
+                "Scrollable inner nodes",
+            ),
         ],
     },
     ComponentDoc {
@@ -915,9 +1351,17 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Sidebar, SidebarGroup, SidebarItem};",
         code_example: "Sidebar::new(groups)\n    .width(220.0)\n    .header(brand_node)\n    .build(arena, theme)",
         props: &[
-            ("groups", "IntoIterator<Item = SidebarGroup>", "Titled link groups"),
+            (
+                "groups",
+                "IntoIterator<Item = SidebarGroup>",
+                "Titled link groups",
+            ),
             ("width", "f32", "Logical sidebar width"),
-            ("header / footer", "Option<NodeId>", "Optional top & bottom slots"),
+            (
+                "header / footer",
+                "Option<NodeId>",
+                "Optional top & bottom slots",
+            ),
         ],
     },
     // --- Visuals & Charts ---
@@ -931,7 +1375,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::Carousel;",
         code_example: "Carousel::new(slides, active_slide, ACT_PREV, ACT_NEXT)\n    .size(340.0, 140.0)\n    .build(arena, theme)",
         props: &[
-            ("slides", "IntoIterator<Item = NodeId>", "Ordered slide content nodes"),
+            (
+                "slides",
+                "IntoIterator<Item = NodeId>",
+                "Ordered slide content nodes",
+            ),
             ("active", "usize", "Current slide index"),
             ("on_prev / on_next", "ActionId", "Navigation actions"),
         ],
@@ -946,7 +1394,11 @@ pub const COMPONENTS: [ComponentDoc; 49] = [
         import_path: "use eayui_components::{Chart, ChartKind, ChartPoint};",
         code_example: "Chart::new([\n    ChartPoint::new(\"Jan\", 186.0),\n    ChartPoint::new(\"Feb\", 305.0),\n    ChartPoint::new(\"Mar\", 237.0),\n])\n.title(\"Monthly Active Users\")\n.build(arena, theme)",
         props: &[
-            ("points", "IntoIterator<Item = ChartPoint>", "Labeled numeric data points"),
+            (
+                "points",
+                "IntoIterator<Item = ChartPoint>",
+                "Labeled numeric data points",
+            ),
             ("kind", "ChartKind", "Bar (default) or Sparkline"),
             ("size", "(f32, f32)", "Logical plot width and height"),
         ],

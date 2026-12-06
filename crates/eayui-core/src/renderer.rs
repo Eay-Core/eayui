@@ -196,16 +196,16 @@ fn emit_single_node(
     if effective_bg.is_some()
         || (node.style.border_color.is_some() && node.style.border_width > 0.0)
     {
-    let is_active = node
-        .on_click
-        .is_some_and(|act| arena.active_action == Some(act));
-    let mut fill = effective_bg.map(|c| c.to_array()).unwrap_or([0.0; 4]);
-    if is_active && fill[3] > 0.0 {
-        // Subtle tactile press dim.
-        fill[0] *= 0.92;
-        fill[1] *= 0.92;
-        fill[2] *= 0.92;
-    }
+        let is_active = node
+            .on_click
+            .is_some_and(|act| arena.active_action == Some(act));
+        let mut fill = effective_bg.map(|c| c.to_array()).unwrap_or([0.0; 4]);
+        if is_active && fill[3] > 0.0 {
+            // Subtle tactile press dim.
+            fill[0] *= 0.92;
+            fill[1] *= 0.92;
+            fill[2] *= 0.92;
+        }
         let border = node
             .style
             .border_color

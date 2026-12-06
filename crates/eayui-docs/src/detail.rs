@@ -303,5 +303,4 @@ impl DocsApp {
             .children(children)
             .build(arena)
     }
-
 }

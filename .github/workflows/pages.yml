@@ -32,8 +32,11 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
 
-      - name: Install wasm-bindgen-cli
-        run: cargo install wasm-bindgen-cli --version 0.2.100 --locked
+      - name: Install wasm-bindgen-cli matching Cargo.lock
+        run: |
+          WBG_VER=$(awk '/^name = "wasm-bindgen"/{getline; gsub(/"/, "", $3); print $3; exit}' Cargo.lock)
+          echo "Installing wasm-bindgen-cli v${WBG_VER}"
+          cargo install wasm-bindgen-cli --version "${WBG_VER}" --locked
 
       - name: Build eayui-docs WASM bundle
         run: ./scripts/build-wasm.sh

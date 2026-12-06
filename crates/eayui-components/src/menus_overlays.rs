@@ -254,7 +254,12 @@ impl<'a> AlertDialog<'a> {
             .z_index(MODAL_Z_INDEX + 1)
             .children([
                 text_semibold(arena, self.title, c.text, theme.type_scale.heading),
-                text(arena, self.description, c.text_muted, theme.type_scale.small),
+                text(
+                    arena,
+                    self.description,
+                    c.text_muted,
+                    theme.type_scale.small,
+                ),
                 footer,
             ])
             .build(arena);
@@ -373,7 +378,11 @@ impl<'a> DropdownMenu<'a> {
                 SELECT_Z_INDEX + 1,
             ));
         }
-        div().col().gap(theme.space.xs).children(children).build(arena)
+        div()
+            .col()
+            .gap(theme.space.xs)
+            .children(children)
+            .build(arena)
     }
 }
 
@@ -437,7 +446,11 @@ impl<'a> ContextMenu<'a> {
             self.width,
             SELECT_Z_INDEX + 1,
         ));
-        div().col().gap(theme.space.xs).children(children).build(arena)
+        div()
+            .col()
+            .gap(theme.space.xs)
+            .children(children)
+            .build(arena)
     }
 }
 
@@ -555,7 +568,11 @@ impl Popover {
             .child(self.content)
             .build(arena);
         children.push(panel);
-        div().col().gap(theme.space.xs).children(children).build(arena)
+        div()
+            .col()
+            .gap(theme.space.xs)
+            .children(children)
+            .build(arena)
     }
 }
 
@@ -690,7 +707,11 @@ impl<'a> Menubar<'a> {
 
         if let Some(items) = active_items {
             let panel = build_menu_panel(arena, theme, items, 200.0, SELECT_Z_INDEX + 1);
-            return div().col().gap(theme.space.xs).children([bar, panel]).build(arena);
+            return div()
+                .col()
+                .gap(theme.space.xs)
+                .children([bar, panel])
+                .build(arena);
         }
         bar
     }
@@ -784,7 +805,11 @@ impl<'a> NavigationMenu<'a> {
                 .z_index(POPOVER_Z_INDEX)
                 .child(panel_id)
                 .build(arena);
-            return div().col().gap(theme.space.xs).children([bar, pop]).build(arena);
+            return div()
+                .col()
+                .gap(theme.space.xs)
+                .children([bar, pop])
+                .build(arena);
         }
         bar
     }
@@ -809,7 +834,10 @@ mod tests {
         let t = EayTheme::dark();
         let trig = Button::new("Open").build(&mut arena, &t);
         let body = text(&mut arena, "Content", t.colors.text, t.type_scale.small);
-        assert_eq!(Popover::new(trig, body).open(false).build(&mut arena, &t), trig);
+        assert_eq!(
+            Popover::new(trig, body).open(false).build(&mut arena, &t),
+            trig
+        );
         let open = Popover::new(trig, body).open(true).build(&mut arena, &t);
         assert_eq!(arena.nodes[open].children.len(), 2);
         let panel = arena.nodes[open].children[1];

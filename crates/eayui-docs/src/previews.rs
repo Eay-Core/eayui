@@ -510,7 +510,12 @@ pub fn build_preview(
                 theme.type_scale.body,
             );
             let h_sep = Separator::horizontal().margin(4.0).build(arena, theme);
-            let left = text(arena, "Docs", theme.colors.text_secondary, theme.type_scale.small);
+            let left = text(
+                arena,
+                "Docs",
+                theme.colors.text_secondary,
+                theme.type_scale.small,
+            );
             let v_sep = Separator::vertical().length(16.0).build(arena, theme);
             let mid = text(
                 arena,
@@ -650,11 +655,7 @@ pub fn build_preview(
                     .tone(ToastTone::Danger)
                     .build(arena, theme),
             );
-            div()
-                .col()
-                .gap(theme.space.sm)
-                .children(items)
-                .build(arena)
+            div().col().gap(theme.space.sm).children(items).build(arena)
         }
         ComponentId::Tooltip => {
             let trigger = Button::new(if state.tooltip_visible {
@@ -737,8 +738,12 @@ pub fn build_preview(
                 [
                     TableColumn::new("Crate").width(150.0),
                     TableColumn::new("Role"),
-                    TableColumn::new("Status").width(90.0).align(ColumnAlign::Center),
-                    TableColumn::new("Nodes").width(80.0).align(ColumnAlign::Right),
+                    TableColumn::new("Status")
+                        .width(90.0)
+                        .align(ColumnAlign::Center),
+                    TableColumn::new("Nodes")
+                        .width(80.0)
+                        .align(ColumnAlign::Right),
                 ],
                 [
                     TableRow::new(["eayui-core", "GPU SDF & Taffy layout", "Stable", "69"])
@@ -780,7 +785,11 @@ pub fn build_preview(
             let avatar = Skeleton::circle(40.0).build(arena, theme);
             let l1 = Skeleton::line((bar_w - 64.0).max(120.0)).build(arena, theme);
             let l2 = Skeleton::line((bar_w - 110.0).max(90.0)).build(arena, theme);
-            let lines = div().col().gap(theme.space.xs).children([l1, l2]).build(arena);
+            let lines = div()
+                .col()
+                .gap(theme.space.xs)
+                .children([l1, l2])
+                .build(arena);
             let header = div()
                 .row()
                 .items_center()
@@ -928,9 +937,17 @@ pub fn build_preview(
             .state(state.control_state)
             .build(arena, theme),
         ComponentId::Label => {
-            let l1 = Label::new("Email address").required(true).build(arena, theme);
-            let l2 = Label::new("Read-only token").disabled(true).build(arena, theme);
-            div().col().gap(theme.space.sm).children([l1, l2]).build(arena)
+            let l1 = Label::new("Email address")
+                .required(true)
+                .build(arena, theme);
+            let l2 = Label::new("Read-only token")
+                .disabled(true)
+                .build(arena, theme);
+            div()
+                .col()
+                .gap(theme.space.sm)
+                .children([l1, l2])
+                .build(arena)
         }
         ComponentId::AlertDialog => {
             let btn = Button::new("Delete Workspace")
@@ -1007,7 +1024,12 @@ pub fn build_preview(
                 .col()
                 .gap(theme.space.xs)
                 .children([
-                    text_semibold(arena, "Dimensions", theme.colors.text, theme.type_scale.body),
+                    text_semibold(
+                        arena,
+                        "Dimensions",
+                        theme.colors.text,
+                        theme.type_scale.body,
+                    ),
                     text(
                         arena,
                         "Set the width and height for the GPU layer.",
@@ -1034,7 +1056,12 @@ pub fn build_preview(
                 .col()
                 .gap(2.0)
                 .children([
-                    text_semibold(arena, "@eay-core", theme.colors.text, theme.type_scale.small),
+                    text_semibold(
+                        arena,
+                        "@eay-core",
+                        theme.colors.text,
+                        theme.type_scale.small,
+                    ),
                     text(
                         arena,
                         "Pure Rust GPU UI engine & design system.",
@@ -1074,8 +1101,10 @@ pub fn build_preview(
                 MenubarMenu::new(
                     "View",
                     ACT_PREVIEW_MENUBAR_BASE + 2,
-                    [MenuItem::new("Toggle Sidebar", ACT_PREVIEW_MENUBAR_BASE + 2)
-                        .shortcut("Cmd+B")],
+                    [
+                        MenuItem::new("Toggle Sidebar", ACT_PREVIEW_MENUBAR_BASE + 2)
+                            .shortcut("Cmd+B"),
+                    ],
                 ),
             ],
             state.menubar_active,
@@ -1122,7 +1151,12 @@ pub fn build_preview(
                         .bg(theme.colors.elevated)
                         .border(1.0, theme.colors.border)
                         .rounded(theme.radius.sm)
-                        .child(text(arena, "eayui-core", theme.colors.text, theme.type_scale.small))
+                        .child(text(
+                            arena,
+                            "eayui-core",
+                            theme.colors.text,
+                            theme.type_scale.small,
+                        ))
                         .build(arena),
                     div()
                         .p(theme.space.sm)
@@ -1156,7 +1190,12 @@ pub fn build_preview(
         )
         .build(arena, theme),
         ComponentId::Resizable => {
-            let left = text_semibold(arena, "Sidebar Pane", theme.colors.text, theme.type_scale.small);
+            let left = text_semibold(
+                arena,
+                "Sidebar Pane",
+                theme.colors.text,
+                theme.type_scale.small,
+            );
             let right = text_semibold(
                 arena,
                 "Main Canvas (click divider)",
@@ -1202,10 +1241,14 @@ pub fn build_preview(
         ])
         .build(arena, theme),
         ComponentId::Carousel => {
-            let slides: Vec<NodeId> = ["Slide 1 — 120 FPS SDF", "Slide 2 — 49 Components", "Slide 3 — Native & WASM"]
-                .into_iter()
-                .map(|s| text_bold(arena, s, theme.colors.text, theme.type_scale.label))
-                .collect();
+            let slides: Vec<NodeId> = [
+                "Slide 1 — 120 FPS SDF",
+                "Slide 2 — 49 Components",
+                "Slide 3 — Native & WASM",
+            ]
+            .into_iter()
+            .map(|s| text_bold(arena, s, theme.colors.text, theme.type_scale.label))
+            .collect();
             Carousel::new(
                 slides,
                 state.carousel_slide,

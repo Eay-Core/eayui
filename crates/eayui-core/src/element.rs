@@ -405,7 +405,10 @@ impl UiArena {
             }
         }
         for (&scroll_id, &target) in &self.scroll_offsets {
-            let current = self.visual_scroll_offsets.entry(scroll_id).or_insert(target);
+            let current = self
+                .visual_scroll_offsets
+                .entry(scroll_id)
+                .or_insert(target);
             let diff = target - *current;
             if diff.abs() <= 0.35 {
                 *current = target;
@@ -759,8 +762,20 @@ pub fn text_weighted(
 }
 
 /// Allocates a monospace (`JetBrains Mono`) shaped text leaf node inside `arena`.
-pub fn text_mono(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: f32) -> NodeId {
-    text_with_family(arena, content, color, size, FontWeight::Regular, FontFamily::Mono)
+pub fn text_mono(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+) -> NodeId {
+    text_with_family(
+        arena,
+        content,
+        color,
+        size,
+        FontWeight::Regular,
+        FontFamily::Mono,
+    )
 }
 
 /// Allocates a shaped text leaf node with explicit [`FontWeight`] and [`FontFamily`].
@@ -812,7 +827,12 @@ pub fn text_semibold(
 }
 
 /// Allocates a bold (700) shaped text leaf node inside `arena`.
-pub fn text_bold(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: f32) -> NodeId {
+pub fn text_bold(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+) -> NodeId {
     text_weighted(arena, content, color, size, FontWeight::Bold)
 }
 

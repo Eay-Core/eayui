@@ -1,8 +1,8 @@
 //! Numeric `-` / `+` [`Stepper`] with min/max clamping.
 
-use std::borrow::Cow;
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use std::borrow::Cow;
 
 // ---------------------------------------------------------------------------
 // Stepper
@@ -295,4 +295,3 @@ impl<'a> Stepper<'a> {
         control
     }
 }
-

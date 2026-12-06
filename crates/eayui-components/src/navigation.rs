@@ -191,7 +191,10 @@ pub struct Select<'a> {
 impl<'a> Select<'a> {
     /// Creates a new [`Select`] with `options` and the currently `selected` index.
     #[must_use]
-    pub fn new(options: impl IntoIterator<Item = SelectOption<'a>>, selected: Option<usize>) -> Self {
+    pub fn new(
+        options: impl IntoIterator<Item = SelectOption<'a>>,
+        selected: Option<usize>,
+    ) -> Self {
         Self {
             options: options.into_iter().collect(),
             selected,
@@ -291,7 +294,11 @@ impl<'a> Select<'a> {
         let (display_text, is_placeholder) =
             resolve_select_label(&self.options, self.selected, self.placeholder.as_ref());
 
-        let value_color = if is_placeholder { s.placeholder_fg } else { s.fg };
+        let value_color = if is_placeholder {
+            s.placeholder_fg
+        } else {
+            s.fg
+        };
         let value_node = text(arena, display_text, value_color, s.font_size);
         let spacer = div().grow(1.0).build(arena);
         let chevron = text(
@@ -573,7 +580,12 @@ impl<'a> Breadcrumb<'a> {
             }
         }
 
-        div().row().items_center().gap(s.gap).children(nodes).build(arena)
+        div()
+            .row()
+            .items_center()
+            .gap(s.gap)
+            .children(nodes)
+            .build(arena)
     }
 }
 
@@ -770,7 +782,10 @@ mod tests {
             SelectOption::new("Metal", 1),
             SelectOption::new("Vulkan", 2),
         ];
-        assert_eq!(resolve_select_label(&opts, None, "Choose"), ("Choose", true));
+        assert_eq!(
+            resolve_select_label(&opts, None, "Choose"),
+            ("Choose", true)
+        );
         assert_eq!(
             resolve_select_label(&opts, Some(1), "Choose"),
             ("Vulkan", false)
@@ -812,8 +827,18 @@ mod tests {
     fn accordion_should_only_mount_body_when_expanded() {
         let mut arena = UiArena::default();
         let t = EayTheme::dark();
-        let b1 = text(&mut arena, "Body 1", t.colors.text_muted, t.type_scale.small);
-        let b2 = text(&mut arena, "Body 2", t.colors.text_muted, t.type_scale.small);
+        let b1 = text(
+            &mut arena,
+            "Body 1",
+            t.colors.text_muted,
+            t.type_scale.small,
+        );
+        let b2 = text(
+            &mut arena,
+            "Body 2",
+            t.colors.text_muted,
+            t.type_scale.small,
+        );
         let acc = Accordion::new([
             AccordionItem::new("Open", true, 50).body(b1),
             AccordionItem::new("Closed", false, 51).body(b2),

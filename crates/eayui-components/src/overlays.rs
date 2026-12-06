@@ -600,7 +600,12 @@ mod tests {
     fn modal_should_set_scrim_dismiss_and_z_index() {
         let mut arena = UiArena::default();
         let t = EayTheme::dark();
-        let body = text(&mut arena, "Confirm action?", t.colors.text_muted, t.type_scale.body);
+        let body = text(
+            &mut arena,
+            "Confirm action?",
+            t.colors.text_muted,
+            t.type_scale.body,
+        );
         let modal = Modal::new("Delete Workspace", 88)
             .description("This cannot be undone.")
             .child(body)

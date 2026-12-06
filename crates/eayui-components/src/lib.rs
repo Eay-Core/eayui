@@ -81,24 +81,23 @@ pub use navigation::{
     resolve_breadcrumb_style, resolve_select_label, resolve_select_style,
 };
 pub use numeric_inputs::{
-    ResolvedSliderStyle, ResolvedStepperStyle, ResolvedTextAreaStyle, Slider, SliderStyle,
-    Stepper, StepperStyle, TextArea, TextAreaStyle, clamp_stepper_value,
-    compute_text_area_height, normalize_slider_ratio, resolve_slider_style, resolve_stepper_style,
-    resolve_text_area_style, step_slider_value,
+    ResolvedSliderStyle, ResolvedStepperStyle, ResolvedTextAreaStyle, Slider, SliderStyle, Stepper,
+    StepperStyle, TextArea, TextAreaStyle, clamp_stepper_value, compute_text_area_height,
+    normalize_slider_ratio, resolve_slider_style, resolve_stepper_style, resolve_text_area_style,
+    step_slider_value,
 };
 pub use overlays::{
     MODAL_DEFAULT_WIDTH, MODAL_Z_INDEX, Modal, ModalStyle, ResolvedModalStyle, ResolvedToastStyle,
-    ResolvedTooltipStyle, TOOLTIP_Z_INDEX, Toast, ToastStyle, ToastTone, Tooltip,
-    TooltipPlacement, TooltipStyle, resolve_modal_style, resolve_toast_style,
-    resolve_tooltip_style,
+    ResolvedTooltipStyle, TOOLTIP_Z_INDEX, Toast, ToastStyle, ToastTone, Tooltip, TooltipPlacement,
+    TooltipStyle, resolve_modal_style, resolve_toast_style, resolve_tooltip_style,
 };
 pub use split_drawer::{DRAWER_DEFAULT_WIDTH, DRAWER_Z_INDEX, DrawerSide, SplitDrawer};
-pub use visuals::{
-    Carousel, Chart, ChartKind, ChartPoint, normalize_chart_heights, wrap_slide_index,
-};
 pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_text_input_style};
 pub use treemap_canvas::{TreemapCanvas, TreemapCell, TreemapItem, TreemapTone, layout_treemap};
 pub use virtual_list::{DEFAULT_OVERSCAN, VirtualList, VirtualWindow, compute_virtual_window};
+pub use visuals::{
+    Carousel, Chart, ChartKind, ChartPoint, normalize_chart_heights, wrap_slide_index,
+};
 
 /// Height of the progress bar track and fill.
 const PROGRESS_HEIGHT: f32 = 6.0;

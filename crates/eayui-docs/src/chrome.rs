@@ -2,9 +2,9 @@
 
 use crate::catalog::{COMPONENTS, Category};
 use crate::{
-    ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME,
-    ACT_NAV_THEMES, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE, ACT_SELECT_COMPONENT_BASE, DocsApp,
-    Route, SCROLL_SIDEBAR,
+    ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_COMPONENTS,
+    ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_THEMES, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE,
+    ACT_SELECT_COMPONENT_BASE, DocsApp, Route, SCROLL_SIDEBAR,
 };
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, CommandItem, ControlSize, Separator,
@@ -161,6 +161,24 @@ impl DocsApp {
             .size(ControlSize::Sm)
             .on_click(ACT_NAV_COMPONENTS)
             .build(arena, &self.theme);
+        let nav_blocks = Button::new("Blocks")
+            .variant(if self.route == Route::Blocks {
+                ButtonVariant::Secondary
+            } else {
+                ButtonVariant::Ghost
+            })
+            .size(ControlSize::Sm)
+            .on_click(ACT_NAV_BLOCKS)
+            .build(arena, &self.theme);
+        let nav_charts = Button::new("Charts")
+            .variant(if self.route == Route::Charts {
+                ButtonVariant::Secondary
+            } else {
+                ButtonVariant::Ghost
+            })
+            .size(ControlSize::Sm)
+            .on_click(ACT_NAV_CHARTS)
+            .build(arena, &self.theme);
         let nav_themes = Button::new("Themes")
             .variant(if self.route == Route::Themes {
                 ButtonVariant::Secondary
@@ -175,7 +193,9 @@ impl DocsApp {
             .row()
             .items_center()
             .gap(self.theme.space.sm)
-            .children([brand, badge, nav_docs, nav_comp, nav_themes])
+            .children([
+                brand, badge, nav_docs, nav_comp, nav_blocks, nav_charts, nav_themes,
+            ])
             .build(arena);
 
         let is_compact = arena.viewport_width < 800.0;
@@ -262,25 +282,50 @@ impl DocsApp {
             .row()
             .px(t.space.sm)
             .py(t.space.xs)
-            .child(text_semibold(arena, "Getting Started", c.text, t.type_scale.small))
+            .child(text_semibold(
+                arena,
+                "Getting Started",
+                c.text,
+                t.type_scale.small,
+            ))
             .build(arena);
         nodes.push(gs_heading);
-        nodes.push(sidebar_link(arena, "Overview", self.route == Route::Home, ACT_NAV_HOME));
-        nodes.push(sidebar_link(arena, "Introduction", self.route == Route::Docs, ACT_NAV_DOCS));
+        nodes.push(sidebar_link(
+            arena,
+            "Overview",
+            self.route == Route::Home,
+            ACT_NAV_HOME,
+        ));
+        nodes.push(sidebar_link(
+            arena,
+            "Introduction",
+            self.route == Route::Docs,
+            ACT_NAV_DOCS,
+        ));
         nodes.push(sidebar_link(
             arena,
             "All Components (49)",
             self.route == Route::ComponentsIndex,
             ACT_NAV_COMPONENTS,
         ));
-        nodes.push(sidebar_link(arena, "Theming", self.route == Route::Themes, ACT_NAV_THEMES));
+        nodes.push(sidebar_link(
+            arena,
+            "Theming",
+            self.route == Route::Themes,
+            ACT_NAV_THEMES,
+        ));
 
         for cat in Category::ALL {
             let cat_hdr = div()
                 .row()
                 .px(t.space.sm)
                 .py(t.space.sm)
-                .child(text_semibold(arena, cat.label(), c.text, t.type_scale.small))
+                .child(text_semibold(
+                    arena,
+                    cat.label(),
+                    c.text,
+                    t.type_scale.small,
+                ))
                 .build(arena);
             nodes.push(cat_hdr);
 
@@ -336,7 +381,7 @@ impl DocsApp {
                     links.push(text(arena, label, c.text_muted, t.type_scale.small));
                 }
             }
-            Route::Docs | Route::Home => {
+            Route::Docs | Route::Home | Route::Blocks | Route::Charts => {
                 for label in ["Overview", "Architecture", "Quick Start"] {
                     links.push(text(arena, label, c.text_muted, t.type_scale.small));
                 }
@@ -388,5 +433,4 @@ impl DocsApp {
             .children([toc_col, promo_card])
             .build(arena)
     }
-
 }

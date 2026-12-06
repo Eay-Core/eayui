@@ -1,12 +1,10 @@
 //! `v3.shadcn.com`-inspired Landing Page (`/`) with live interactive bento showcase.
 
-use crate::{
-    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_THEMES, DocsApp, SCROLL_HOME,
-};
 use crate::previews::{
     ACT_PREVIEW_CHECKBOX, ACT_PREVIEW_OPEN_MODAL, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_RADIO_BASE,
     ACT_PREVIEW_STEPPER_DEC, ACT_PREVIEW_STEPPER_INC, ACT_PREVIEW_SWITCH,
 };
+use crate::{ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_THEMES, DocsApp, SCROLL_HOME};
 use eayui_components::{
     Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant, Checkbox, ColumnAlign,
     ControlSize, DataTable, RadioGroup, RadioItem, RadioOrientation, Separator, Switch,
@@ -139,7 +137,12 @@ impl DocsApp {
             vec![
                 text_medium(arena, "Total Revenue", c.text_secondary, t.type_scale.small),
                 text_bold(arena, "$15,231.89", c.text, 24.0),
-                text(arena, "+20.1% from last month", c.text_muted, t.type_scale.caption),
+                text(
+                    arena,
+                    "+20.1% from last month",
+                    c.text_muted,
+                    t.type_scale.caption,
+                ),
                 rev_chart,
             ],
             arena,
@@ -169,7 +172,12 @@ impl DocsApp {
             vec![
                 text_medium(arena, "Subscriptions", c.text_secondary, t.type_scale.small),
                 text_bold(arena, "+2350", c.text, 24.0),
-                text(arena, "+180.1% from last month", c.text_muted, t.type_scale.caption),
+                text(
+                    arena,
+                    "+180.1% from last month",
+                    c.text_muted,
+                    t.type_scale.caption,
+                ),
                 sub_chart,
             ],
             arena,
@@ -267,18 +275,12 @@ impl DocsApp {
             .justify_between()
             .children([dec_btn, goal_center, inc_btn])
             .build(arena);
-        let goal_bars: Vec<NodeId> =
-            [28.0_f32, 22.0, 16.0, 26.0, 20.0, 24.0, 18.0, 30.0, 22.0, 16.0, 24.0, 28.0]
-                .into_iter()
-                .map(|h| {
-                    div()
-                        .grow(1.0)
-                        .h(h)
-                        .bg(c.accent)
-                        .rounded(2.0)
-                        .build(arena)
-                })
-                .collect();
+        let goal_bars: Vec<NodeId> = [
+            28.0_f32, 22.0, 16.0, 26.0, 20.0, 24.0, 18.0, 30.0, 22.0, 16.0, 24.0, 28.0,
+        ]
+        .into_iter()
+        .map(|h| div().grow(1.0).h(h).bg(c.accent).rounded(2.0).build(arena))
+        .collect();
         let goal_chart = div()
             .row()
             .w_full()
@@ -330,7 +332,12 @@ impl DocsApp {
                 .gap(t.space.md)
                 .children([card_calendar, card_goal])
                 .build(arena);
-            div().col().w_full().gap(t.space.md).children([r1, r2]).build(arena)
+            div()
+                .col()
+                .w_full()
+                .gap(t.space.md)
+                .children([r1, r2])
+                .build(arena)
         } else {
             div()
                 .col()
@@ -342,20 +349,29 @@ impl DocsApp {
 
         // --- Bottom Row (3 balanced columns matching v3.shadcn.com) ---
         // Col 1: Team Members + Cookie Settings
-        let member_row = |arena: &mut UiArena, name: &str, email: &str, role: &str, st: AvatarStatus| {
-            let av = Avatar::new(name).size(ControlSize::Sm).status(st).build(arena, t);
-            let nm = text_medium(arena, name, c.text, t.type_scale.small);
-            let em = text(arena, email, c.text_muted, t.type_scale.caption);
-            let info = div().col().grow(1.0).gap(1.0).children([nm, em]).build(arena);
-            let role_btn = Badge::new(role).tone(BadgeTone::Neutral).build(arena, t);
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .gap(t.space.sm)
-                .children([av, info, role_btn])
-                .build(arena)
-        };
+        let member_row =
+            |arena: &mut UiArena, name: &str, email: &str, role: &str, st: AvatarStatus| {
+                let av = Avatar::new(name)
+                    .size(ControlSize::Sm)
+                    .status(st)
+                    .build(arena, t);
+                let nm = text_medium(arena, name, c.text, t.type_scale.small);
+                let em = text(arena, email, c.text_muted, t.type_scale.caption);
+                let info = div()
+                    .col()
+                    .grow(1.0)
+                    .gap(1.0)
+                    .children([nm, em])
+                    .build(arena);
+                let role_btn = Badge::new(role).tone(BadgeTone::Neutral).build(arena, t);
+                div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .gap(t.space.sm)
+                    .children([av, info, role_btn])
+                    .build(arena)
+            };
         let card_team = card_shell(
             vec![
                 text_semibold(arena, "Team Members", c.text, t.type_scale.label),
@@ -365,9 +381,27 @@ impl DocsApp {
                     c.text_muted,
                     t.type_scale.caption,
                 ),
-                member_row(arena, "Sofia Davis", "m@example.com", "Owner v", AvatarStatus::Online),
-                member_row(arena, "Jackson Lee", "p@example.com", "Member v", AvatarStatus::Away),
-                member_row(arena, "Isabella Nguyen", "i@example.com", "Member v", AvatarStatus::Busy),
+                member_row(
+                    arena,
+                    "Sofia Davis",
+                    "m@example.com",
+                    "Owner v",
+                    AvatarStatus::Online,
+                ),
+                member_row(
+                    arena,
+                    "Jackson Lee",
+                    "p@example.com",
+                    "Member v",
+                    AvatarStatus::Away,
+                ),
+                member_row(
+                    arena,
+                    "Isabella Nguyen",
+                    "i@example.com",
+                    "Member v",
+                    AvatarStatus::Busy,
+                ),
             ],
             arena,
         );
@@ -505,7 +539,9 @@ impl DocsApp {
             [
                 TableColumn::new("Crate").width(120.0),
                 TableColumn::new("Role"),
-                TableColumn::new("Tests").width(56.0).align(ColumnAlign::Right),
+                TableColumn::new("Tests")
+                    .width(56.0)
+                    .align(ColumnAlign::Right),
             ],
             [
                 TableRow::new(["eayui-core", "wgpu SDF + Taffy", "69"]),
@@ -525,9 +561,12 @@ impl DocsApp {
         .orientation(RadioOrientation::Horizontal)
         .size(ControlSize::Sm)
         .build(arena, t);
-        let toast = Toast::new("100% Pure Rust GPU", "Zero HTML/CSS — 120 FPS native & WASM.")
-            .tone(ToastTone::Success)
-            .build(arena, t);
+        let toast = Toast::new(
+            "100% Pure Rust GPU",
+            "Zero HTML/CSS — 120 FPS native & WASM.",
+        )
+        .tone(ToastTone::Success)
+        .build(arena, t);
 
         let col_right = card_shell(
             vec![
@@ -594,5 +633,4 @@ impl DocsApp {
             .child(container)
             .build(arena)
     }
-
 }

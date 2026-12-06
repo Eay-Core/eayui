@@ -1,8 +1,8 @@
 //! Searchable autocomplete [`Combobox`].
 
-use std::borrow::Cow;
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
 use crate::{BORDER_W, FOCUS_RING_W, SELECT_Z_INDEX};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use std::borrow::Cow;
 
 // ---------------------------------------------------------------------------
 // Combobox
@@ -186,7 +186,12 @@ impl<'a> Combobox<'a> {
             .rounded(s.radius)
             .children([
                 text(arena, trigger_label, trigger_fg, theme.type_scale.body),
-                text(arena, if self.open { "^" } else { "v" }, c.text_muted, theme.type_scale.caption),
+                text(
+                    arena,
+                    if self.open { "^" } else { "v" },
+                    c.text_muted,
+                    theme.type_scale.caption,
+                ),
             ]);
         if let Some(act) = self.on_toggle {
             trigger = trigger.on_click(act);
@@ -286,7 +291,10 @@ impl<'a> Combobox<'a> {
             children.push(menu);
         }
 
-        div().col().gap(theme.space.xs).children(children).build(arena)
+        div()
+            .col()
+            .gap(theme.space.xs)
+            .children(children)
+            .build(arena)
     }
 }
-

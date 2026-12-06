@@ -14,9 +14,9 @@ pub use combobox::{
     resolve_combobox_style,
 };
 pub use fields::{
-    FormField, FormFieldStyle, InputOtp, InputOtpStyle, Label, LabelStyle,
-    ResolvedFormFieldStyle, ResolvedInputOtpStyle, ResolvedLabelStyle, otp_slot_chars,
-    resolve_form_field_style, resolve_input_otp_style, resolve_label_style,
+    FormField, FormFieldStyle, InputOtp, InputOtpStyle, Label, LabelStyle, ResolvedFormFieldStyle,
+    ResolvedInputOtpStyle, ResolvedLabelStyle, otp_slot_chars, resolve_form_field_style,
+    resolve_input_otp_style, resolve_label_style,
 };
 
 #[cfg(test)]

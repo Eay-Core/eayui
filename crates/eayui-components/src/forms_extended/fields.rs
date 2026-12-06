@@ -1,8 +1,10 @@
 //! Field primitives: [`Label`], [`FormField`], and [`InputOtp`].
 
-use std::borrow::Cow;
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold};
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+};
+use std::borrow::Cow;
 
 // ---------------------------------------------------------------------------
 // Label
@@ -206,12 +208,27 @@ impl<'a> FormField<'a> {
             .build(arena, theme);
         let mut children = vec![lbl, self.control];
         if let Some(desc) = self.description {
-            children.push(text(arena, desc, s.description_fg, theme.type_scale.caption));
+            children.push(text(
+                arena,
+                desc,
+                s.description_fg,
+                theme.type_scale.caption,
+            ));
         }
         if let Some(err) = self.error {
-            children.push(text_medium(arena, err, s.error_fg, theme.type_scale.caption));
+            children.push(text_medium(
+                arena,
+                err,
+                s.error_fg,
+                theme.type_scale.caption,
+            ));
         }
-        div().col().w_full().gap(s.gap).children(children).build(arena)
+        div()
+            .col()
+            .w_full()
+            .gap(s.gap)
+            .children(children)
+            .build(arena)
     }
 }
 
@@ -277,9 +294,11 @@ pub fn resolve_input_otp_style(
         ControlSize::Lg => (48.0, theme.type_scale.heading),
     };
     ResolvedInputOtpStyle {
-        bg: overrides
-            .bg
-            .unwrap_or(if state.disabled { c.surface } else { c.elevated }),
+        bg: overrides.bg.unwrap_or(if state.disabled {
+            c.surface
+        } else {
+            c.elevated
+        }),
         border: overrides.border.unwrap_or(c.border_strong),
         focus_border: overrides.focus_border.unwrap_or(c.focus_ring),
         fg: overrides
@@ -402,4 +421,3 @@ impl<'a> InputOtp<'a> {
         root.build(arena)
     }
 }
-

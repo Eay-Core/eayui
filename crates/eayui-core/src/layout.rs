@@ -44,8 +44,16 @@ pub fn compute_layout(
     for (idx, node) in arena.nodes.iter().enumerate() {
         let size = if idx == root {
             Size {
-                width: node.style.width.map(length).unwrap_or_else(|| length(viewport_width)),
-                height: node.style.height.map(length).unwrap_or_else(|| length(viewport_height)),
+                width: node
+                    .style
+                    .width
+                    .map(length)
+                    .unwrap_or_else(|| length(viewport_width)),
+                height: node
+                    .style
+                    .height
+                    .map(length)
+                    .unwrap_or_else(|| length(viewport_height)),
             }
         } else {
             Size {
@@ -262,7 +270,9 @@ fn apply_bounds(
         if (clamped_target - raw_offset).abs() > f32::EPSILON {
             arena.set_scroll_offset(scroll_id, clamped_target);
         }
-        scroll_offset_y = arena.visual_scroll_offset(scroll_id).clamp(0.0, max_scroll_y);
+        scroll_offset_y = arena
+            .visual_scroll_offset(scroll_id)
+            .clamp(0.0, max_scroll_y);
     }
 
     arena.nodes[node_id].scroll_offset_y = scroll_offset_y;

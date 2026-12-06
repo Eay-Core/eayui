@@ -1,8 +1,8 @@
 //! Continuous and stepped range [`Slider`].
 
-use std::borrow::Cow;
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use std::borrow::Cow;
 
 const SLIDER_DEFAULT_WIDTH: f32 = 240.0;
 
@@ -337,4 +337,3 @@ impl<'a> Slider<'a> {
             .build(arena)
     }
 }
-

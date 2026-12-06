@@ -1,8 +1,10 @@
 //! Month [`Calendar`] grid and [`DatePicker`] popover.
 
-use std::borrow::Cow;
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold};
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+};
+use std::borrow::Cow;
 
 // ---------------------------------------------------------------------------
 // Calendar & DatePicker
@@ -156,11 +158,15 @@ impl Calendar {
         let c = &theme.colors;
         let total_days = days_in_month(self.year, self.month);
 
-        let mut prev_btn = Button::new("<").variant(ButtonVariant::Ghost).size(ControlSize::Sm);
+        let mut prev_btn = Button::new("<")
+            .variant(ButtonVariant::Ghost)
+            .size(ControlSize::Sm);
         if let Some(a) = self.on_prev_month {
             prev_btn = prev_btn.on_click(a);
         }
-        let mut next_btn = Button::new(">").variant(ButtonVariant::Ghost).size(ControlSize::Sm);
+        let mut next_btn = Button::new(">")
+            .variant(ButtonVariant::Ghost)
+            .size(ControlSize::Sm);
         if let Some(a) = self.on_next_month {
             next_btn = next_btn.on_click(a);
         }
@@ -368,7 +374,10 @@ impl<'a> DatePicker<'a> {
             children.push(pop);
         }
 
-        div().col().gap(theme.space.xs).children(children).build(arena)
+        div()
+            .col()
+            .gap(theme.space.xs)
+            .children(children)
+            .build(arena)
     }
 }
-
