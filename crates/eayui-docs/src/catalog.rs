@@ -1,4 +1,4 @@
-//! Metadata and documentation specs for all 49 `eayui-components` builders.
+//! Metadata and documentation specs for all 83 `eayui-components` builders.
 
 /// Category grouping for the left sidebar and `/docs/components` index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,7 +45,7 @@ impl Category {
     }
 }
 
-/// Identifier for one of the 49 documented `eayui-components` builders.
+/// Identifier for one of the 83 documented `eayui-components` builders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ComponentId {
     /// `Accordion` collapsible sections builder.
@@ -192,6 +192,28 @@ pub enum ComponentId {
     Animate,
     /// `AnimateGroup` staggered multi-child GPU entrance container.
     AnimateGroup,
+    /// `Sheet` 4-edge slide-over panel overlay (`Left`, `Right`, `Top`, `Bottom`).
+    Sheet,
+    /// `CodeBlock` monospace code viewer with header, line numbers, and copy action.
+    CodeBlock,
+    /// `TreeView` collapsible hierarchical workspace/file tree explorer.
+    TreeView,
+    /// `Steps` horizontal or vertical multi-step wizard progress indicator.
+    Steps,
+    /// `Timeline` vertical chronological activity and deployment feed.
+    Timeline,
+    /// `Rating` interactive GPU star rating input.
+    Rating,
+    /// `ColorPicker` swatch-based colour picker with live hex readout.
+    ColorPicker,
+    /// `Meter` threshold-aware resource usage gauge (continuous or segmented).
+    Meter,
+    /// `InteractiveTabs` multi-variant tab bar with icons, badges, closable tabs, and integrated panels.
+    InteractiveTabs,
+    /// `ModalDialog` sized, tone-aware modal dialog overlay with scrollable body and split footer.
+    ModalDialog,
+    /// `Typeset` pure Rust typographic rhythm & streaming-safe Markdown prose renderer.
+    Typeset,
 }
 
 /// Static specification for a component documentation page.
@@ -217,8 +239,8 @@ pub struct ComponentDoc {
     pub props: &'static [(&'static str, &'static str, &'static str)],
 }
 
-/// Complete catalog of all 49 `eayui-components` builders.
-pub const COMPONENTS: [ComponentDoc; 72] = [
+/// Complete catalog of all 83 `eayui-components` builders.
+pub const COMPONENTS: [ComponentDoc; 83] = [
     // --- Form Controls ---
     ComponentDoc {
         id: ComponentId::Button,
@@ -356,7 +378,7 @@ pub const COMPONENTS: [ComponentDoc; 72] = [
         summary: "Continuous or stepped range slider with accent fill, pill thumb, and value readout.",
         supports_control_matrix: true,
         import_path: "use eayui_components::{Slider, ControlSize};",
-        code_example: "Slider::new(value, 0.0, 100.0)\n    .step(5.0)\n    .label(\"Render Scale\")\n    .on_click(ACT_SLIDER)\n    .build(arena, theme)",
+        code_example: "Slider::new(value, 0.0, 100.0)\n    .step(5.0)\n    .label(\"Render Scale\")\n    .on_change(ACT_SLIDER)\n    .build(arena, theme)",
         props: &[
             (
                 "value / min / max",
@@ -842,25 +864,60 @@ pub const COMPONENTS: [ComponentDoc; 72] = [
         slug: "card",
         name: "Card",
         category: Category::DataDisplay,
-        summary: "Elevated surface container with title, optional subtitle, hairline border, and theme padding.",
+        summary: "Displays a composable card with header, title, description, action, inset or edge-to-edge content, cover media, footer, size/spacing tokens, and RTL support.",
         supports_control_matrix: false,
-        import_path: "use eayui_components::Card;",
-        code_example: "Card::new(\"Surface Card\")\n    .subtitle(\"Monochrome zinc container\")\n    .children([body_node])\n    .build(arena, theme)",
+        import_path: "use eayui_components::{Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent, CardFooter, CardSize, CardDirection};",
+        code_example: "Card::new(\"Card Title\")\n    .description(\"Card Description\")\n    .action(action_btn)\n    .size(CardSize::Default)\n    .spacing(16.0)\n    .child(body_node)\n    .footer(footer_btn)\n    .build(arena, theme)",
         props: &[
             (
-                "title / subtitle",
-                "Cow<str>",
-                "Header title and optional muted subtitle",
+                "new / root",
+                "Card<'a>",
+                "Create a card with a shorthand header or a headless root for manual CardHeader/CardContent/CardFooter composition",
             ),
             (
-                "child / children",
+                "description / subtitle",
+                "impl Into<Cow<str>>",
+                "Muted CardDescription text displayed beneath CardTitle",
+            ),
+            (
+                "action",
                 "NodeId",
-                "Child nodes laid out in a column",
+                "CardAction slot pinned to the top-right corner of CardHeader (top-left in RTL)",
             ),
             (
-                "style",
-                "CardStyle",
-                "Optional bg, border, radius, padding overrides",
+                "size",
+                "CardSize (Default | Sm)",
+                "Sets default --card-spacing token: 16px (Default) or 12px (Sm)",
+            ),
+            (
+                "spacing",
+                "f32",
+                "Overrides --card-spacing for section gaps, header/content inset, and footer padding",
+            ),
+            (
+                "media",
+                "NodeId",
+                "Flush edge-to-edge top cover image/media banner (automatically sets pt-0)",
+            ),
+            (
+                "edge_to_edge",
+                "NodeId",
+                "Full-bleed content (-mx-(--card-spacing)) flush with borders and footer",
+            ),
+            (
+                "footer / footer_children",
+                "NodeId / IntoIterator",
+                "Bordered muted CardFooter bar with automatic pb-0 on the root card",
+            ),
+            (
+                "direction",
+                "CardDirection (Ltr | Rtl)",
+                "Mirrors header title/action ordering, content alignment, and footer buttons for RTL",
+            ),
+            (
+                "CardHeader / CardTitle / CardDescription / CardAction / CardContent / CardFooter",
+                "Standalone Builders",
+                "Full shadcn/ui sub-part primitives for manual section composition inside Card::root()",
             ),
         ],
     },
@@ -1822,6 +1879,185 @@ pub const COMPONENTS: [ComponentDoc; 72] = [
             ),
         ],
     },
+    ComponentDoc {
+        id: ComponentId::Sheet,
+        slug: "sheet",
+        name: "Sheet",
+        category: Category::Overlays,
+        summary: "Edge-anchored slide-over overlay supporting Left, Right, Top, and Bottom edges with backdrop dismissal.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Sheet, SheetSide};",
+        code_example: "Sheet::new(\"Workspace Settings\", ACT_CLOSE_SHEET)\n    .side(SheetSide::Right)\n    .description(\"Configure renderer and theme preferences.\")\n    .child(body_node)\n    .footer_actions([cancel_btn, save_btn])\n    .build(arena, theme)",
+        props: &[
+            ("side", "SheetSide", "Left, Right (default), Top, or Bottom"),
+            ("extent", "f32", "Width (Left/Right) or height (Top/Bottom)"),
+            ("on_dismiss", "ActionId", "Dispatched on scrim or close button"),
+            ("style", "SheetStyle", "Override bg, border, scrim_bg, extent"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::CodeBlock,
+        slug: "code-block",
+        name: "Code Block",
+        category: Category::DataDisplay,
+        summary: "Monospace code viewer with filename/language header, line numbers, and copy confirmation state.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::CodeBlock;",
+        code_example: "CodeBlock::new(\"fn main() {\\n    eayui_docs::run().unwrap();\\n}\")\n    .filename(\"src/main.rs\")\n    .language(\"rust\")\n    .copied(is_copied)\n    .on_copy(ACT_COPY)\n    .build(arena, theme)",
+        props: &[
+            ("filename / language", "Cow<str>", "Header file label and badge"),
+            ("line_numbers", "bool", "Toggle left gutter line numbers"),
+            ("copied / on_copy", "bool / ActionId", "Copy button state & action"),
+            ("style", "CodeBlockStyle", "Override bg, header_bg, border, radius"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::TreeView,
+        slug: "tree-view",
+        name: "Tree View",
+        category: Category::Navigation,
+        summary: "Collapsible hierarchical file and outline explorer with depth indentation, chevrons, GPU icons, and badges.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{TreeNode, TreeView};",
+        code_example: "TreeView::new([\n    TreeNode::branch(\"crates\", true, ACT_TOGGLE_CRATES, [\n        TreeNode::leaf(\"lib.rs\", ACT_SELECT_LIB).selected(true).badge(\"rs\"),\n    ]),\n])\n.build(arena, theme)",
+        props: &[
+            ("nodes", "IntoIterator<Item = TreeNode>", "Root tree nodes"),
+            ("expanded / selected", "bool", "Per-node expansion and selection"),
+            ("icon / badge", "Option<IconKind> / Cow<str>", "Optional custom icon and tag"),
+            ("style", "TreeViewStyle", "Override bg, border, active_bg, indent"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Steps,
+        slug: "steps",
+        name: "Steps",
+        category: Category::Navigation,
+        summary: "Horizontal or vertical multi-step progress tracker for onboarding wizards and deployment pipelines.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{StepItem, StepStatus, Steps, StepsOrientation};",
+        code_example: "Steps::new([\n    StepItem::new(\"Configure\", StepStatus::Completed).on_click(ACT_STEP_0),\n    StepItem::new(\"Compile\", StepStatus::Current).on_click(ACT_STEP_1),\n    StepItem::new(\"Publish\", StepStatus::Upcoming).on_click(ACT_STEP_2),\n])\n.orientation(StepsOrientation::Horizontal)\n.build(arena, theme)",
+        props: &[
+            ("items", "IntoIterator<Item = StepItem>", "Ordered pipeline stages"),
+            ("status", "StepStatus", "Completed, Current, Upcoming, Error"),
+            ("orientation", "StepsOrientation", "Horizontal or Vertical"),
+            ("style", "StepsStyle", "Override active_bg, active_fg, track_color"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Timeline,
+        slug: "timeline",
+        name: "Timeline",
+        category: Category::DataDisplay,
+        summary: "Vertical chronological activity feed with semantic status dots, spine connector, timestamps, and badges.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Timeline, TimelineItem, TimelineStatus};",
+        code_example: "Timeline::new([\n    TimelineItem::new(\"WASM build succeeded\", \"Just now\")\n        .status(TimelineStatus::Completed)\n        .badge(\"v0.10\"),\n    TimelineItem::new(\"GPU shader cache warmed\", \"2m ago\")\n        .status(TimelineStatus::Active),\n])\n.build(arena, theme)",
+        props: &[
+            ("items", "IntoIterator<Item = TimelineItem>", "Chronological events"),
+            ("status", "TimelineStatus", "Neutral, Completed, Active, Warning, Danger"),
+            ("badge", "Option<Cow<str>>", "Optional status pill beside title"),
+            ("style", "TimelineStyle", "Override line_color, gap"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Rating,
+        slug: "rating",
+        name: "Rating",
+        category: Category::FormControls,
+        summary: "Interactive GPU star rating control with Sm/Md/Lg sizing, numeric readout, and read-only mode.",
+        supports_control_matrix: true,
+        import_path: "use eayui_components::{ControlSize, Rating};",
+        code_example: "Rating::new(rating, 5)\n    .label(\"Engine Rating\")\n    .size(ControlSize::Md)\n    .on_select_base(ACT_RATING_BASE)\n    .build(arena, theme)",
+        props: &[
+            ("value / max", "usize", "Filled star count and maximum stars"),
+            ("size", "ControlSize", "Sm (14px), Md (18px), Lg (24px)"),
+            ("read_only", "bool", "Disables click interaction"),
+            ("on_select_base", "ActionId", "Dispatches base + star_index"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::ColorPicker,
+        slug: "color-picker",
+        name: "Color Picker",
+        category: Category::FormControls,
+        summary: "Curated swatch colour picker with active checkmark ring, live swatch preview, and uppercase #RRGGBB hex readout.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{ColorPicker, ColorSwatch};",
+        code_example: "ColorPicker::new(\n    [\n        ColorSwatch::new(\"Cobalt\", Rgba::hex(0x3B82F6)),\n        ColorSwatch::new(\"Emerald\", Rgba::hex(0x10B981)),\n    ],\n    selected,\n    ACT_COLOR_BASE,\n)\n.label(\"Accent Swatch\")\n.build(arena, theme)",
+        props: &[
+            ("swatches", "IntoIterator<Item = ColorSwatch>", "Selectable named colours"),
+            ("selected", "usize", "Currently active swatch index"),
+            ("on_select_base", "ActionId", "Dispatches base + swatch_index"),
+            ("style", "ColorPickerStyle", "Override bg, border, swatch_size"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Meter,
+        slug: "meter",
+        name: "Meter",
+        category: Category::DataDisplay,
+        summary: "Threshold-aware resource usage gauge (CPU, VRAM, Disk) with continuous or segmented tracks and automatic warning/danger coloring.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Meter, MeterTone};",
+        code_example: "Meter::new(\"GPU VRAM\", 5.8, 8.0)\n    .unit(\"GB\")\n    .segments(10)\n    .tone(MeterTone::Auto)\n    .build(arena, theme)",
+        props: &[
+            ("value / max", "f32", "Current measurement and capacity"),
+            ("unit", "Option<Cow<str>>", "Optional suffix (e.g. GB, %, ms)"),
+            ("segments", "Option<usize>", "Optional discrete cell count (2..=24)"),
+            ("tone", "MeterTone", "Auto, Neutral, Accent, Success, Warning, Danger"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::InteractiveTabs,
+        slug: "interactive-tabs",
+        name: "Interactive Tabs",
+        category: Category::Navigation,
+        summary: "Full-featured tab widget with Underline, Pill, and Enclosed variants, GPU icons, badges, closable tabs, trailing slot, and integrated active panel.",
+        supports_control_matrix: true,
+        import_path: "use eayui_components::{IconKind, InteractiveTabItem, InteractiveTabs, TabVariant};",
+        code_example: "InteractiveTabs::new(\n    [\n        InteractiveTabItem::new(\"Overview\", ACT_TAB_0)\n            .icon(IconKind::Grid)\n            .badge(\"3\")\n            .panel(overview_panel),\n        InteractiveTabItem::new(\"Shaders\", ACT_TAB_1)\n            .icon(IconKind::Sparkles)\n            .on_close(ACT_CLOSE_1)\n            .panel(shaders_panel),\n    ],\n    active_index,\n)\n.variant(TabVariant::Underline)\n.build(arena, theme)",
+        props: &[
+            ("variant", "TabVariant", "Underline (default), Pill, or Enclosed"),
+            ("items", "IntoIterator<Item = InteractiveTabItem>", "Tabs with icon, badge, disabled, on_close, panel"),
+            ("size / full_width", "ControlSize / bool", "Sm, Md, Lg sizing and equal-width distribution"),
+            ("trailing", "Option<NodeId>", "Optional right-aligned slot (e.g. '+' button)"),
+            ("style", "InteractiveTabsStyle", "Override strip_bg, active_bg, indicator_color, panel_bg"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::ModalDialog,
+        slug: "modal-dialog",
+        name: "Modal Dialog",
+        category: Category::Overlays,
+        summary: "Sized, tone-aware modal dialog overlay with Sm/Md/Lg/Xl widths, header icon emblem & badge, scrollable body slot, split footer, and configurable scrim dismissal.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{DialogSize, DialogTone, IconKind, ModalDialog};",
+        code_example: "ModalDialog::new(\"Deploy Release\", ACT_CLOSE_DIALOG)\n    .description(\"Publish Pure Rust WASM bundle to production.\")\n    .size(DialogSize::Md)\n    .tone(DialogTone::Info)\n    .icon(IconKind::Info)\n    .badge(\"v0.11\")\n    .child(body_node)\n    .footer_left(hint_node)\n    .footer_actions([cancel_btn, confirm_btn])\n    .build(arena, theme)",
+        props: &[
+            ("size", "DialogSize", "Sm (380px), Md (480px), Lg (620px), Xl (760px)"),
+            ("tone", "DialogTone", "Neutral, Info, Warning, or Destructive emphasis"),
+            ("icon / badge", "Option<IconKind> / Cow<str>", "Header icon emblem and status badge"),
+            ("dismiss_on_scrim", "bool", "Controls whether clicking backdrop dismisses dialog"),
+            ("scroll_body / footer_left", "ScrollId / NodeId", "Scrollable body height and split footer slot"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Typeset,
+        slug: "typeset",
+        name: "Typeset",
+        category: Category::DataDisplay,
+        summary: "Pure Rust typographic rhythm and streaming-safe Markdown prose renderer driven by size, leading, flow, and theme tokens.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Typeset, TypesetConfig, TypesetPreset};",
+        code_example: "Typeset::markdown(\"# Hello\\n\\nStyled prose with **rhythm**.\")\n    .config(\n        TypesetConfig::docs()\n            .with_size(15.0)\n            .with_leading(1.75)\n            .with_flow(1.25),\n    )\n    .build(arena, theme)",
+        props: &[
+            ("markdown / blocks", "&str / IntoIterator<Item = TypesetBlock>", "Raw Markdown source or structured blocks"),
+            ("preset", "TypesetPreset", "Docs, Chat, Reading, Compact, or Large"),
+            ("size / leading / flow", "f32", "Base font size (px), line-height multiplier, block rhythm (em)"),
+            ("measure", "Option<f32>", "Optional max reading width in logical pixels"),
+            ("not_typeset", "NodeId", "Escape hatch embedding untouched eayui widgets inside prose"),
+        ],
+    },
 ];
 
 /// Looks up a component spec by its [`ComponentId`].
@@ -1850,11 +2086,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_72_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 72);
+    fn catalog_should_cover_all_83_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 83);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 72);
+        assert_eq!(slugs.len(), 83);
     }
 }

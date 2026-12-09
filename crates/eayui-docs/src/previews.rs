@@ -1,4 +1,4 @@
-//! Live interactive preview builders for all 49 `eayui-components` doc pages.
+//! Live interactive preview builders for all 83 `eayui-components` doc pages.
 
 use crate::catalog::ComponentId;
 use eayui_components::{
@@ -6,20 +6,24 @@ use eayui_components::{
     AspectRatio, Attachment, Avatar, AvatarShape, AvatarStatus, Badge, BadgeTone, Breadcrumb,
     BreadcrumbItem, Button, ButtonGroup, ButtonVariant, Calendar, Card, Carousel, Chart,
     ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
-    Checkbox, CheckboxState, ChipItem, Chips, Collapsible, ColumnAlign, Combobox, ComboboxOption,
-    ContextMenu, ControlSize, ControlState, DataTable, DatePicker, Drawer, DropdownMenu, Dropzone,
-    Empty, FormField, HoverCard, IconKind, InputGroup, InputOtp, InputPrompt, Kbd, Label,
-    LayoutGrid, MenuItem, Menubar, MenubarMenu, MultiSelect, MultiSelectOption, NavMenuItem,
-    Navbar, NavigationMenu, Pagination, Popover, ProgressBar, RadioGroup, RadioItem,
-    RadioOrientation, Resizable, ScrollArea, Select, SelectOption, Separator, Sidebar,
-    SidebarGroup, SidebarItem, SidebarSubItem, Skeleton, Slider, Sonner, SonnerItem, SortDirection,
-    Spinner, StatTile, Status, StatusKind, Stepper, Switch, Table, TableColumn, TableRow, Tabs,
-    TextArea, TextInput, Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant,
-    Toolbar, Tooltip, TooltipPlacement, TreemapCanvas, TreemapItem, TreemapTone, UserTile,
-    VirtualList,
+    Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible, ColorPicker, ColorSwatch,
+    ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
+    DatePicker, DialogSize, DialogTone, Drawer, DropdownMenu, Dropzone, Empty, FormField,
+    HoverCard, Icon, IconKind, InputGroup, InputOtp, InputPrompt, InteractiveTabItem,
+    InteractiveTabs, Kbd, Label, LayoutGrid, MenuItem, Menubar, MenubarMenu, Meter, MeterTone,
+    MultiSelect, MultiSelectOption, NavMenuItem, Navbar, NavigationMenu, Pagination, Popover,
+    ProgressBar, RadioGroup, RadioItem, RadioOrientation, Rating, Resizable, ScrollArea, Select,
+    SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem,
+    Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status, StatusKind,
+    StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
+    TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
+    Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
+    TooltipPlacement, TreeNode, TreeView, TreemapCanvas, TreemapItem, TreemapTone, Typeset,
+    TypesetPreset, UserTile, VirtualList,
 };
 use eayui_core::{
-    ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text, text_bold, text_semibold,
+    ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_bold, text_medium,
+    text_semibold,
 };
 
 /// Primary button preview click action.
@@ -57,6 +61,8 @@ pub const ACT_PREVIEW_SELECT_TOGGLE: ActionId = 464;
 pub const ACT_PREVIEW_SELECT_DISMISS: ActionId = 465;
 /// Base action ID for Select options (`ACT_PREVIEW_SELECT_OPT_BASE + index`).
 pub const ACT_PREVIEW_SELECT_OPT_BASE: ActionId = 466;
+/// Surface opacity slider drag action.
+pub const ACT_PREVIEW_SLIDER_OPACITY: ActionId = 470;
 /// Base action ID for Accordion sections (`ACT_PREVIEW_ACCORDION_BASE + index`).
 pub const ACT_PREVIEW_ACCORDION_BASE: ActionId = 472;
 /// Modal preview open action.
@@ -142,6 +148,56 @@ pub const ACT_PREVIEW_CHART_PIE_BASE: ActionId = 624;
 pub const ACT_PREVIEW_ANIMATE_REPLAY: ActionId = 630;
 /// Base action ID for `AnimatePreset` selector (`631..637`).
 pub const ACT_PREVIEW_ANIMATE_PRESET_BASE: ActionId = 631;
+/// Open `Sheet` slide-over overlay action.
+pub const ACT_PREVIEW_OPEN_SHEET: ActionId = 660;
+/// Base action ID for `SheetSide` selector (`661..665`: Right, Left, Top, Bottom).
+pub const ACT_PREVIEW_SHEET_SIDE_BASE: ActionId = 661;
+/// Copy action inside `CodeBlock` preview.
+pub const ACT_PREVIEW_CODE_COPY: ActionId = 665;
+/// Base action ID for `TreeView` folder expand/collapse toggles (`666..670`).
+pub const ACT_PREVIEW_TREE_TOGGLE_BASE: ActionId = 666;
+/// Base action ID for `TreeView` leaf selection (`670..678`).
+pub const ACT_PREVIEW_TREE_SELECT_BASE: ActionId = 670;
+/// Base action ID for `Steps` active step selection (`680..684`).
+pub const ACT_PREVIEW_STEPS_BASE: ActionId = 680;
+/// Orientation toggle (`Horizontal` / `Vertical`) for `Steps` preview.
+pub const ACT_PREVIEW_STEPS_ORIENT: ActionId = 684;
+/// Base action ID for `Rating` star selection (`685..690`).
+pub const ACT_PREVIEW_RATING_BASE: ActionId = 685;
+/// Base action ID for `ColorPicker` swatch selection (`690..696`).
+pub const ACT_PREVIEW_COLOR_BASE: ActionId = 690;
+/// Step `Meter` usage level action.
+pub const ACT_PREVIEW_METER_STEP: ActionId = 696;
+/// Toggle segmented vs continuous `Meter` mode action.
+pub const ACT_PREVIEW_METER_SEGMENTS: ActionId = 697;
+/// Base action ID for toggling `Chips` active state (`700..704`).
+pub const ACT_PREVIEW_CHIP_TOGGLE_BASE: ActionId = 700;
+/// Base action ID for toggling `MultiSelect` options (`704..708`).
+pub const ACT_PREVIEW_MULTISELECT_OPT_BASE: ActionId = 704;
+/// Base action ID for dismissing `Sonner` toasts (`708..710`).
+pub const ACT_PREVIEW_SONNER_DISMISS_BASE: ActionId = 708;
+/// Restore dismissed `Sonner` toasts action.
+pub const ACT_PREVIEW_SONNER_RESET: ActionId = 710;
+/// Base action ID for selecting a tab in `InteractiveTabs` preview (`715..719`).
+pub const ACT_PREVIEW_ITABS_SELECT_BASE: ActionId = 715;
+/// Base action ID for closing a tab in `InteractiveTabs` preview (`720..724`).
+pub const ACT_PREVIEW_ITABS_CLOSE_BASE: ActionId = 720;
+/// Base action ID for switching `TabVariant` (`725..728`: Underline, Pill, Enclosed).
+pub const ACT_PREVIEW_ITABS_VARIANT_BASE: ActionId = 725;
+/// Restore all closable tabs in `InteractiveTabs` preview.
+pub const ACT_PREVIEW_ITABS_RESET: ActionId = 728;
+/// Open `ModalDialog` live overlay preview.
+pub const ACT_PREVIEW_MDIALOG_OPEN: ActionId = 730;
+/// Base action ID for selecting `DialogSize` (`731..735`: Sm, Md, Lg, Xl).
+pub const ACT_PREVIEW_MDIALOG_SIZE_BASE: ActionId = 731;
+/// Base action ID for selecting `DialogTone` (`735..739`: Neutral, Info, Warning, Destructive).
+pub const ACT_PREVIEW_MDIALOG_TONE_BASE: ActionId = 735;
+/// Toggle scrim click dismissal for `ModalDialog` preview.
+pub const ACT_PREVIEW_MDIALOG_SCRIM_TOGGLE: ActionId = 739;
+/// Base action ID for selecting a `TypesetPreset` inside the `Typeset` preview (`+0..+4`).
+pub const ACT_PREVIEW_TYPESET_PRESET_BASE: ActionId = 770;
+/// Action ID for jumping from the `Typeset` preview to the full Typeset Builder page.
+pub const ACT_PREVIEW_TYPESET_OPEN_BUILDER: ActionId = 775;
 
 /// Scroll ID for the `VirtualList` live preview.
 pub const SCROLL_PREVIEW_VIRTUAL: ScrollId = 20;
@@ -176,6 +232,8 @@ pub struct PreviewState {
     pub radio_selected: usize,
     /// Current numeric value for the `Slider` preview.
     pub slider_value: f32,
+    /// Current opacity value (`0.0..=1.0`) for the second `Slider` preview.
+    pub slider_opacity: f32,
     /// Current integer value for the `Stepper` preview.
     pub stepper_value: i64,
     /// Whether the `Select` dropdown menu is open.
@@ -256,6 +314,50 @@ pub struct PreviewState {
     pub animate_replay_gen: u64,
     /// Selected `AnimatePreset` index (`0=Fade`, `1=SlideUp`, `2=SlideDown`, `3=SlideLeft`, `4=SlideRight`, `5=Pop`).
     pub animate_preset_idx: usize,
+    /// Whether the `Sheet` overlay preview is open.
+    pub sheet_open: bool,
+    /// Active `SheetSide` for the `Sheet` preview.
+    pub sheet_side: SheetSide,
+    /// Whether the `CodeBlock` preview copy button shows `"Copied"`.
+    pub code_block_copied: bool,
+    /// Expanded flags for the 2 root folders in `TreeView` preview (`crates`, `docs`).
+    pub tree_expanded: [bool; 2],
+    /// Selected item index inside `TreeView` preview.
+    pub tree_selected: usize,
+    /// Active 0-based step index inside `Steps` preview.
+    pub steps_current: usize,
+    /// Whether `Steps` preview renders vertically.
+    pub steps_vertical: bool,
+    /// Current star value (`1..=5`) for `Rating` preview.
+    pub rating_value: usize,
+    /// Active swatch index (`0..6`) for `ColorPicker` preview.
+    pub color_picker_selected: usize,
+    /// Current fill percentage (`0.0..=100.0`) for `Meter` preview.
+    pub meter_value: f32,
+    /// Whether `Meter` preview uses segmented cells.
+    pub meter_segmented: bool,
+    /// Active flags for the 4 interactive `Chips` preview items.
+    pub chips_active: [bool; 4],
+    /// Selected flags for the 4 interactive `MultiSelect` preview options.
+    pub multiselect_selected: [bool; 4],
+    /// Dismissed flags for the 2 `Sonner` preview notifications.
+    pub sonner_dismissed: [bool; 2],
+    /// Active tab index in `InteractiveTabs` preview.
+    pub itabs_active: usize,
+    /// Selected visual variant for `InteractiveTabs` preview.
+    pub itabs_variant: TabVariant,
+    /// Open/visible flags for the 3 closable tabs in `InteractiveTabs` preview.
+    pub itabs_open: [bool; 3],
+    /// Whether the `ModalDialog` live overlay preview is open.
+    pub mdialog_open: bool,
+    /// Active `DialogSize` for `ModalDialog` preview.
+    pub mdialog_size: DialogSize,
+    /// Active `DialogTone` for `ModalDialog` preview.
+    pub mdialog_tone: DialogTone,
+    /// Whether clicking the scrim dismisses `ModalDialog` preview.
+    pub mdialog_dismiss_scrim: bool,
+    /// Active [`TypesetPreset`] in the `Typeset` component preview.
+    pub typeset_preview_preset: TypesetPreset,
 }
 
 impl Default for PreviewState {
@@ -275,6 +377,7 @@ impl Default for PreviewState {
             checkbox_state: CheckboxState::Checked,
             radio_selected: 0,
             slider_value: 65.0,
+            slider_opacity: 0.75,
             stepper_value: 4,
             select_open: false,
             select_selected: Some(0),
@@ -315,6 +418,28 @@ impl Default for PreviewState {
             chart_pie_selected: Some(0),
             animate_replay_gen: 1,
             animate_preset_idx: 1,
+            sheet_open: false,
+            sheet_side: SheetSide::Right,
+            code_block_copied: false,
+            tree_expanded: [true, true],
+            tree_selected: 1,
+            steps_current: 1,
+            steps_vertical: false,
+            rating_value: 4,
+            color_picker_selected: 1,
+            meter_value: 74.0,
+            meter_segmented: true,
+            chips_active: [true, true, false, false],
+            multiselect_selected: [true, true, false, false],
+            sonner_dismissed: [false, false],
+            itabs_active: 0,
+            itabs_variant: TabVariant::Underline,
+            itabs_open: [true, true, true],
+            mdialog_open: false,
+            mdialog_size: DialogSize::Md,
+            mdialog_tone: DialogTone::Info,
+            mdialog_dismiss_scrim: true,
+            typeset_preview_preset: TypesetPreset::Docs,
         }
     }
 }
@@ -450,16 +575,18 @@ pub fn build_preview(
             let s1 = Slider::new(state.slider_value, 0.0, 100.0)
                 .step(5.0)
                 .width(bar_w)
-                .label("Render Scale (%) — click track to step")
+                .label("Render Scale (%) — drag or click track")
                 .size(state.size)
                 .state(state.control_state)
-                .on_click(ACT_PREVIEW_SLIDER_STEP)
+                .on_change(ACT_PREVIEW_SLIDER_STEP)
                 .build(arena, theme);
-            let s2 = Slider::new(0.75, 0.0, 1.0)
+            let s2 = Slider::new(state.slider_opacity, 0.0, 1.0)
+                .step(0.05)
                 .width(bar_w)
-                .label("Surface Opacity")
+                .label("Surface Opacity — drag or click track")
                 .size(state.size)
                 .state(state.control_state)
+                .on_change(ACT_PREVIEW_SLIDER_OPACITY)
                 .build(arena, theme);
             div()
                 .col()
@@ -801,18 +928,67 @@ pub fn build_preview(
                 .build(arena)
         }
         ComponentId::Card => {
-            let desc = text(
-                arena,
-                "Cards wrap arbitrary Flexbox trees with theme.colors.surface and hairline border.",
-                theme.colors.text_muted,
-                theme.type_scale.body,
-            );
-            let badge = Badge::new("theme.colors.surface")
-                .tone(BadgeTone::Neutral)
+            let sign_up_action = Button::new("Sign Up")
+                .variant(ButtonVariant::Link)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
                 .build(arena, theme);
-            Card::new("Surface Card")
-                .subtitle("Elevated container with semantic tokens")
-                .children([desc, badge])
+            let email_field = div()
+                .col()
+                .w_full()
+                .gap(6.0)
+                .children([
+                    text_medium(arena, "Email", theme.colors.text, theme.type_scale.small),
+                    TextInput::new("m@example.com")
+                        .placeholder("m@example.com")
+                        .on_click(ACT_PREVIEW_INPUT)
+                        .build(arena, theme),
+                ])
+                .build(arena);
+            let pass_row = div()
+                .row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .children([
+                    text_medium(arena, "Password", theme.colors.text, theme.type_scale.small),
+                    text(
+                        arena,
+                        "Forgot your password?",
+                        theme.colors.text_muted,
+                        theme.type_scale.caption,
+                    ),
+                ])
+                .build(arena);
+            let pass_field = div()
+                .col()
+                .w_full()
+                .gap(6.0)
+                .children([
+                    pass_row,
+                    TextInput::new("••••••••••••")
+                        .placeholder("Enter password")
+                        .on_click(ACT_PREVIEW_INPUT)
+                        .build(arena, theme),
+                ])
+                .build(arena);
+            let login_btn = Button::new("Login")
+                .variant(ButtonVariant::Primary)
+                .size(ControlSize::Md)
+                .on_click(ACT_PREVIEW_PRIMARY)
+                .build(arena, theme);
+            let google_btn = Button::new("Login with Google")
+                .variant(ButtonVariant::Outline)
+                .size(ControlSize::Md)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, theme);
+
+            Card::new("Login to your account")
+                .description("Enter your email below to login to your account")
+                .action(sign_up_action)
+                .children([email_field, pass_field])
+                .footer_children([login_btn, google_btn])
+                .width(380.0)
                 .build(arena, theme)
         }
         ComponentId::DataTable => {
@@ -1670,19 +1846,37 @@ pub fn build_preview(
                 .max_width(stage_w)
                 .build(arena, theme)
         }
-        ComponentId::Sonner => Sonner::new([
-            SonnerItem::new("Release v0.8.0 published")
-                .description("70 Pure Rust GPU components deployed to GitHub Pages.")
-                .tone(ToastTone::Success)
-                .action("View", ACT_PREVIEW_PRIMARY)
-                .on_dismiss(ACT_PREVIEW_SECONDARY),
-            SonnerItem::new("Shader atlas updated")
-                .description("Inter + JetBrains Mono glyph cache warmed in 0.4ms.")
-                .tone(ToastTone::Info)
-                .on_dismiss(ACT_PREVIEW_SECONDARY),
-        ])
-        .width(stage_w.min(380.0))
-        .build(arena, theme),
+        ComponentId::Sonner => {
+            let mut items = Vec::new();
+            if !state.sonner_dismissed[0] {
+                items.push(
+                    SonnerItem::new("Release v0.10.0 published")
+                        .description("80 Pure Rust GPU components compiled to WebAssembly.")
+                        .tone(ToastTone::Success)
+                        .action("Inspect", ACT_PREVIEW_PRIMARY)
+                        .on_dismiss(ACT_PREVIEW_SONNER_DISMISS_BASE),
+                );
+            }
+            if !state.sonner_dismissed[1] {
+                items.push(
+                    SonnerItem::new("Shader atlas updated")
+                        .description("Inter + JetBrains Mono glyph cache warmed in 0.4ms.")
+                        .tone(ToastTone::Info)
+                        .on_dismiss(ACT_PREVIEW_SONNER_DISMISS_BASE + 1),
+                );
+            }
+            if items.is_empty() {
+                Button::new("Restore Notifications")
+                    .variant(ButtonVariant::Secondary)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_PREVIEW_SONNER_RESET)
+                    .build(arena, theme)
+            } else {
+                Sonner::new(items)
+                    .width(stage_w.min(380.0))
+                    .build(arena, theme)
+            }
+        }
         ComponentId::Table => {
             let tbl = Table::new(
                 ["Invoice", "Status", "Method", "Amount"],
@@ -1902,17 +2096,22 @@ pub fn build_preview(
                 .build(arena, theme);
             ButtonGroup::new([b1, b2, b3]).build(arena, theme)
         }
-        ComponentId::Chips => Chips::new([
-            ChipItem::new("Rust", true)
-                .on_click(ACT_PREVIEW_PRIMARY)
-                .on_remove(ACT_PREVIEW_SECONDARY),
-            ChipItem::new("wgpu", true)
-                .on_click(ACT_PREVIEW_PRIMARY)
-                .on_remove(ACT_PREVIEW_SECONDARY),
-            ChipItem::new("WASM", false).on_click(ACT_PREVIEW_SECONDARY),
-            ChipItem::new("120 FPS", false).on_click(ACT_PREVIEW_SECONDARY),
-        ])
-        .build(arena, theme),
+        ComponentId::Chips => {
+            let labels = ["Rust", "wgpu", "WASM", "120 FPS"];
+            let items: Vec<ChipItem<'_>> = labels
+                .iter()
+                .enumerate()
+                .map(|(i, lbl)| {
+                    let mut item = ChipItem::new(*lbl, state.chips_active[i])
+                        .on_click(ACT_PREVIEW_CHIP_TOGGLE_BASE + i as u64);
+                    if state.chips_active[i] {
+                        item = item.on_remove(ACT_PREVIEW_CHIP_TOGGLE_BASE + i as u64);
+                    }
+                    item
+                })
+                .collect();
+            Chips::new(items).build(arena, theme)
+        }
         ComponentId::Status => div()
             .row()
             .items_center()
@@ -1924,17 +2123,23 @@ pub fn build_preview(
                 Status::new("Offline", StatusKind::Offline).build(arena, theme),
             ])
             .build(arena),
-        ComponentId::MultiSelect => MultiSelect::new(
-            [
-                MultiSelectOption::new("Metal", true, ACT_PREVIEW_PRIMARY),
-                MultiSelectOption::new("Vulkan", true, ACT_PREVIEW_SECONDARY),
-                MultiSelectOption::new("WebGPU", false, ACT_PREVIEW_SECONDARY),
-            ],
-            state.select_open,
-            ACT_PREVIEW_SELECT_TOGGLE,
-        )
-        .width(bar_w)
-        .build(arena, theme),
+        ComponentId::MultiSelect => {
+            let opts = ["Metal", "Vulkan", "WebGPU", "WebGL2"];
+            let items: Vec<MultiSelectOption<'_>> = opts
+                .iter()
+                .enumerate()
+                .map(|(i, lbl)| {
+                    MultiSelectOption::new(
+                        *lbl,
+                        state.multiselect_selected[i],
+                        ACT_PREVIEW_MULTISELECT_OPT_BASE + i as u64,
+                    )
+                })
+                .collect();
+            MultiSelect::new(items, state.select_open, ACT_PREVIEW_SELECT_TOGGLE)
+                .width(bar_w)
+                .build(arena, theme)
+        }
         ComponentId::Dropzone => {
             let dz = Dropzone::new("Drop WGSL shaders or assets here", ACT_PREVIEW_PRIMARY)
                 .build(arena, theme);
@@ -2070,6 +2275,476 @@ pub fn build_preview(
                 .w(stage_w.max(460.0))
                 .gap(theme.space.md)
                 .children([controls, stage_node])
+                .build(arena)
+        }
+        ComponentId::Sheet => {
+            let sides = [
+                ("Right", SheetSide::Right),
+                ("Left", SheetSide::Left),
+                ("Top", SheetSide::Top),
+                ("Bottom", SheetSide::Bottom),
+            ];
+            let side_btns: Vec<NodeId> = sides
+                .iter()
+                .enumerate()
+                .map(|(i, (lbl, side))| {
+                    Button::new(*lbl)
+                        .variant(if state.sheet_side == *side {
+                            ButtonVariant::Secondary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_PREVIEW_SHEET_SIDE_BASE + i as u64)
+                        .build(arena, theme)
+                })
+                .collect();
+            let open_btn = Button::new("Open Sheet Overlay")
+                .variant(ButtonVariant::Primary)
+                .on_click(ACT_PREVIEW_OPEN_SHEET)
+                .build(arena, theme);
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([
+                    div().row().gap(4.0).children(side_btns).build(arena),
+                    open_btn,
+                ])
+                .build(arena)
+        }
+        ComponentId::CodeBlock => {
+            let sample = "use eayui_components::{Button, ButtonVariant};\n\npub fn deploy_action(arena: &mut UiArena, theme: &EayTheme) -> NodeId {\n    Button::new(\"Compile WASM\")\n        .variant(ButtonVariant::Primary)\n        .on_click(ACT_BUILD)\n        .build(arena, theme)\n}";
+            let cb = CodeBlock::new(sample)
+                .filename("src/actions.rs")
+                .language("rust")
+                .copied(state.code_block_copied)
+                .on_copy(ACT_PREVIEW_CODE_COPY)
+                .build(arena, theme);
+            div().col().w(stage_w).child(cb).build(arena)
+        }
+        ComponentId::TreeView => {
+            let tv = TreeView::new([
+                TreeNode::branch(
+                    "crates",
+                    state.tree_expanded[0],
+                    ACT_PREVIEW_TREE_TOGGLE_BASE,
+                    [
+                        TreeNode::leaf("eayui-core/src/renderer.rs", ACT_PREVIEW_TREE_SELECT_BASE)
+                            .selected(state.tree_selected == 0)
+                            .badge("wgsl"),
+                        TreeNode::leaf(
+                            "eayui-components/src/lib.rs",
+                            ACT_PREVIEW_TREE_SELECT_BASE + 1,
+                        )
+                        .selected(state.tree_selected == 1)
+                        .badge("80"),
+                        TreeNode::leaf("eayui-docs/src/lib.rs", ACT_PREVIEW_TREE_SELECT_BASE + 2)
+                            .selected(state.tree_selected == 2)
+                            .badge("wasm"),
+                    ],
+                ),
+                TreeNode::branch(
+                    "docs",
+                    state.tree_expanded[1],
+                    ACT_PREVIEW_TREE_TOGGLE_BASE + 1,
+                    [
+                        TreeNode::leaf("ARCHITECTURE.md", ACT_PREVIEW_TREE_SELECT_BASE + 3)
+                            .selected(state.tree_selected == 3),
+                        TreeNode::leaf("COMPONENTS.md", ACT_PREVIEW_TREE_SELECT_BASE + 4)
+                            .selected(state.tree_selected == 4),
+                    ],
+                ),
+            ])
+            .build(arena, theme);
+            div().col().w(stage_w).child(tv).build(arena)
+        }
+        ComponentId::Steps => {
+            let labels = [
+                ("Configure", "Tokens & layout"),
+                ("Compile", "wasm32 release"),
+                ("Verify", "80 unit tests"),
+                ("Publish", "Serve WASM"),
+            ];
+            let items: Vec<StepItem<'_>> = labels
+                .iter()
+                .enumerate()
+                .map(|(i, (ttl, desc))| {
+                    let status = if i < state.steps_current {
+                        StepStatus::Completed
+                    } else if i == state.steps_current {
+                        StepStatus::Current
+                    } else {
+                        StepStatus::Upcoming
+                    };
+                    StepItem::new(*ttl, status)
+                        .description(*desc)
+                        .on_click(ACT_PREVIEW_STEPS_BASE + i as u64)
+                })
+                .collect();
+            let toggle = Button::new(if state.steps_vertical {
+                "Orientation: Vertical (switch)"
+            } else {
+                "Orientation: Horizontal (switch)"
+            })
+            .variant(ButtonVariant::Secondary)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_STEPS_ORIENT)
+            .build(arena, theme);
+            let steps = Steps::new(items)
+                .orientation(if state.steps_vertical {
+                    StepsOrientation::Vertical
+                } else {
+                    StepsOrientation::Horizontal
+                })
+                .build(arena, theme);
+            div()
+                .col()
+                .w(stage_w)
+                .gap(theme.space.md)
+                .children([toggle, steps])
+                .build(arena)
+        }
+        ComponentId::Timeline => {
+            let tl = Timeline::new([
+                TimelineItem::new("Published eayui v0.10.0 WASM", "Just now")
+                    .description("80 Pure Rust GPU components bundled with cosmic-text glyph atlas.")
+                    .status(TimelineStatus::Completed)
+                    .badge("Released"),
+                TimelineItem::new("Expanded GPU SDF Icon Set", "12m ago")
+                    .description("Added 15 geometric icons including Star, Folder, Sun, Moon, Command.")
+                    .status(TimelineStatus::Active)
+                    .badge("26 icons"),
+                TimelineItem::new("Strict Clippy & Contrast Audit", "48m ago")
+                    .description("Verified WCAG AA monochrome contrast on Dark and Light presets.")
+                    .status(TimelineStatus::Neutral),
+            ])
+            .build(arena, theme);
+            div().col().w(stage_w).child(tl).build(arena)
+        }
+        ComponentId::Rating => Rating::new(state.rating_value, 5)
+            .label("GPU Engine Craft")
+            .size(state.size)
+            .read_only(state.control_state.disabled)
+            .on_select_base(ACT_PREVIEW_RATING_BASE)
+            .build(arena, theme),
+        ComponentId::ColorPicker => {
+            let swatches = [
+                ColorSwatch::new("Monochrome", theme.colors.text),
+                ColorSwatch::new("Cobalt", Rgba::hex(0x3B82F6)),
+                ColorSwatch::new("Violet", Rgba::hex(0x8B5CF6)),
+                ColorSwatch::new("Emerald", Rgba::hex(0x10B981)),
+                ColorSwatch::new("Rose", Rgba::hex(0xF43F5E)),
+                ColorSwatch::new("Amber", Rgba::hex(0xF59E0B)),
+            ];
+            let picker = ColorPicker::new(
+                swatches,
+                state.color_picker_selected,
+                ACT_PREVIEW_COLOR_BASE,
+            )
+            .label("Accent Token Swatch")
+            .build(arena, theme);
+            div().col().w(bar_w).child(picker).build(arena)
+        }
+        ComponentId::Meter => {
+            let step_btn = Button::new(format!(
+                "Load: {}% (step +18%)",
+                state.meter_value.round() as u32
+            ))
+            .variant(ButtonVariant::Secondary)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_METER_STEP)
+            .build(arena, theme);
+            let seg_btn = Button::new(if state.meter_segmented {
+                "Style: Segmented"
+            } else {
+                "Style: Continuous"
+            })
+            .variant(ButtonVariant::Ghost)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_METER_SEGMENTS)
+            .build(arena, theme);
+            let mut m1 = Meter::new("GPU VRAM Allocation", state.meter_value * 0.08, 8.0)
+                .unit("GB")
+                .width(bar_w)
+                .tone(MeterTone::Auto);
+            if state.meter_segmented {
+                m1 = m1.segments(12);
+            }
+            let m2 = Meter::new("Glyph Atlas Occupancy", 42.0, 100.0)
+                .width(bar_w)
+                .tone(MeterTone::Accent);
+            div()
+                .col()
+                .w(bar_w)
+                .gap(theme.space.md)
+                .children([
+                    div().row().gap(theme.space.xs).children([step_btn, seg_btn]).build(arena),
+                    m1.build(arena, theme),
+                    m2.build(arena, theme),
+                ])
+                .build(arena)
+        }
+        ComponentId::InteractiveTabs => {
+            let variants = [
+                ("Underline", TabVariant::Underline),
+                ("Pill", TabVariant::Pill),
+                ("Enclosed", TabVariant::Enclosed),
+            ];
+            let variant_btns: Vec<NodeId> = variants
+                .iter()
+                .enumerate()
+                .map(|(i, (lbl, var))| {
+                    Button::new(*lbl)
+                        .variant(if state.itabs_variant == *var {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Secondary
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_PREVIEW_ITABS_VARIANT_BASE + i as u64)
+                        .build(arena, theme)
+                })
+                .collect();
+
+            let tab_defs: [(&str, IconKind, &str, &str, &str); 3] = [
+                (
+                    "Overview",
+                    IconKind::Grid,
+                    "82",
+                    "Pure Rust GPU Workspace",
+                    "All 82 eayui components render through wgpu instanced quads, Taffy flexbox, and cosmic-text.",
+                ),
+                (
+                    "Shaders",
+                    IconKind::Sparkles,
+                    "WGSL",
+                    "SDF Pipeline Active",
+                    "Rounded corners, hairline borders, crisp shadows, and 26 SDF vector icons execute in a single pass.",
+                ),
+                (
+                    "Tokens",
+                    IconKind::Settings,
+                    "AA",
+                    "Semantic Theme Roles",
+                    "Monochrome zinc tokens adapt live across Dark, Light, and custom accent presets.",
+                ),
+            ];
+
+            let mut items = Vec::new();
+            for (orig_idx, (label, icon, badge, heading, body_copy)) in
+                tab_defs.iter().enumerate()
+            {
+                if !state.itabs_open[orig_idx] {
+                    continue;
+                }
+                let rendered_idx = items.len();
+                let panel = div()
+                    .col()
+                    .gap(theme.space.xs)
+                    .children([
+                        text_semibold(arena, *heading, theme.colors.text, theme.type_scale.label),
+                        text(
+                            arena,
+                            *body_copy,
+                            theme.colors.text_muted,
+                            theme.type_scale.small,
+                        ),
+                    ])
+                    .build(arena);
+                items.push(
+                    InteractiveTabItem::new(*label, ACT_PREVIEW_ITABS_SELECT_BASE + rendered_idx as u64)
+                        .icon(*icon)
+                        .badge(*badge)
+                        .on_close(ACT_PREVIEW_ITABS_CLOSE_BASE + orig_idx as u64)
+                        .panel(panel),
+                );
+            }
+            items.push(InteractiveTabItem::new("Legacy", 0).disabled(true));
+
+            let restore_btn = div()
+                .row()
+                .items_center()
+                .justify_center()
+                .p(5.0)
+                .rounded(theme.radius.sm)
+                .hover_bg(theme.colors.hover)
+                .on_click(ACT_PREVIEW_ITABS_RESET)
+                .child(
+                    Icon::new(IconKind::Plus)
+                        .size(13.0)
+                        .color(theme.colors.text_muted)
+                        .build(arena, theme),
+                )
+                .build(arena);
+
+            let tabs_widget = InteractiveTabs::new(items, state.itabs_active)
+                .variant(state.itabs_variant)
+                .size(state.size)
+                .trailing(restore_btn)
+                .build(arena, theme);
+
+            let mut col_children = vec![
+                div()
+                    .row()
+                    .gap(theme.space.xs)
+                    .children(variant_btns)
+                    .build(arena),
+                tabs_widget,
+            ];
+            if state.itabs_open.iter().all(|&open| !open) {
+                let empty_btn = Button::new("Restore All Tabs")
+                    .variant(ButtonVariant::Secondary)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_PREVIEW_ITABS_RESET)
+                    .build(arena, theme);
+                col_children.push(empty_btn);
+            }
+
+            div()
+                .col()
+                .w(stage_w)
+                .gap(theme.space.md)
+                .children(col_children)
+                .build(arena)
+        }
+        ComponentId::ModalDialog => {
+            let sizes = [
+                ("Sm", DialogSize::Sm),
+                ("Md", DialogSize::Md),
+                ("Lg", DialogSize::Lg),
+                ("Xl", DialogSize::Xl),
+            ];
+            let size_btns: Vec<NodeId> = sizes
+                .iter()
+                .enumerate()
+                .map(|(i, (lbl, sz))| {
+                    Button::new(*lbl)
+                        .variant(if state.mdialog_size == *sz {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Secondary
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_PREVIEW_MDIALOG_SIZE_BASE + i as u64)
+                        .build(arena, theme)
+                })
+                .collect();
+
+            let tones = [
+                ("Neutral", DialogTone::Neutral),
+                ("Info", DialogTone::Info),
+                ("Warning", DialogTone::Warning),
+                ("Destructive", DialogTone::Destructive),
+            ];
+            let tone_btns: Vec<NodeId> = tones
+                .iter()
+                .enumerate()
+                .map(|(i, (lbl, tn))| {
+                    Button::new(*lbl)
+                        .variant(if state.mdialog_tone == *tn {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Secondary
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_PREVIEW_MDIALOG_TONE_BASE + i as u64)
+                        .build(arena, theme)
+                })
+                .collect();
+
+            let scrim_btn = Button::new(if state.mdialog_dismiss_scrim {
+                "Backdrop Click: Dismiss"
+            } else {
+                "Backdrop Click: Locked"
+            })
+            .variant(ButtonVariant::Ghost)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_MDIALOG_SCRIM_TOGGLE)
+            .build(arena, theme);
+
+            let open_btn = Button::new("Open Modal Dialog")
+                .variant(if state.mdialog_tone == DialogTone::Destructive {
+                    ButtonVariant::Danger
+                } else {
+                    ButtonVariant::Primary
+                })
+                .on_click(ACT_PREVIEW_MDIALOG_OPEN)
+                .build(arena, theme);
+
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([
+                    div().row().gap(4.0).children(size_btns).build(arena),
+                    div().row().gap(4.0).children(tone_btns).build(arena),
+                    scrim_btn,
+                    open_btn,
+                ])
+                .build(arena)
+        }
+        ComponentId::Typeset => {
+            let preset_btns: Vec<NodeId> = TypesetPreset::ALL
+                .iter()
+                .enumerate()
+                .map(|(i, &p)| {
+                    Button::new(p.label())
+                        .variant(if state.typeset_preview_preset == p {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Secondary
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_PREVIEW_TYPESET_PRESET_BASE + i as u64)
+                        .build(arena, theme)
+                })
+                .collect();
+            let open_builder = Button::new("Open Typeset Builder")
+                .variant(ButtonVariant::Ghost)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_TYPESET_OPEN_BUILDER)
+                .build(arena, theme);
+            let top_bar = div()
+                .row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .children([
+                    div().row().gap(4.0).children(preset_btns).build(arena),
+                    open_builder,
+                ])
+                .build(arena);
+
+            let sample = "\
+## Pure Rust Typeset
+
+Three controls — **size**, **leading**, and **flow** — drive headings, lists, blockquotes, and tables natively on the GPU.
+
+- **Theme-native.** Inherits your active Dark, Light, or Cobalt palette.
+- **Append-stable.** Built for streaming Markdown without layout shift.
+
+```rust
+Typeset::markdown(src).preset(TypesetPreset::Docs).build(arena, theme)
+```
+";
+            let prose = Typeset::markdown(sample)
+                .preset(state.typeset_preview_preset)
+                .build(arena, theme);
+            let card = div()
+                .col()
+                .w_full()
+                .p(theme.space.lg)
+                .bg(theme.colors.canvas)
+                .border(1.0, theme.colors.border)
+                .rounded(theme.radius.lg)
+                .child(prose)
+                .build(arena);
+            div()
+                .col()
+                .w(stage_w)
+                .gap(theme.space.md)
+                .children([top_bar, card])
                 .build(arena)
         }
     }

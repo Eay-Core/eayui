@@ -1,14 +1,14 @@
-use crate::element::{ActionId, NodeId, UiArena};
+use crate::element::{ActionId, NodeId, Rect, ScrollId, UiArena};
 use crate::error::{EayError, Result};
 use crate::layout::compute_layout;
-use crate::renderer::{FrameDrawList, GlobalsUniform, RectInstance, collect_instances};
+use crate::renderer::{DrawCmd, FrameDrawList, GlobalsUniform, RectInstance, collect_instances};
 use crate::text::{ATLAS_INITIAL_SIZE, GlyphAtlas, GlyphInstance, TextEngine};
 use crate::theme::EayTheme;
 use bytemuck::bytes_of;
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, TouchPhase, WindowEvent};
 #[cfg(target_arch = "wasm32")]
 use winit::event_loop::EventLoopProxy;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -39,6 +39,11 @@ pub trait EayApp {
     /// Dispatched when a clickable node with an [`ActionId`] is activated.
     fn on_action(&mut self, action_id: ActionId);
 
+    /// Dispatched on pointer press and drag over a node with [`crate::DivBuilder::on_drag`].
+    ///
+    /// `ratio_x` and `ratio_y` are normalized `[0.0, 1.0]` positions within the target node's bounds.
+    fn on_drag(&mut self, _action_id: ActionId, _ratio_x: f32, _ratio_y: f32) {}
+
     /// Dispatched when text characters are typed into the focused window.
     fn on_text_input(&mut self, _text: &str) {}
 
@@ -68,6 +73,9 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             cursor_pos: (0.0, 0.0),
             scale_factor: 1.0,
             modifiers: ModifiersState::default(),
+            drag_target: None,
+            scrollbar_drag: None,
+            touch_scroll: None,
             #[cfg(not(target_arch = "wasm32"))]
             last_frame: std::time::Instant::now(),
             startup_error: None,
@@ -95,8 +103,13 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             cursor_pos: (0.0, 0.0),
             scale_factor: 1.0,
             modifiers: ModifiersState::default(),
+            drag_target: None,
+            scrollbar_drag: None,
+            touch_scroll: None,
             #[cfg(not(target_arch = "wasm32"))]
             last_frame: std::time::Instant::now(),
+            #[cfg(target_arch = "wasm32")]
+            last_frame_ms: None,
             startup_error: None,
         };
         event_loop.spawn_app(runner);
@@ -482,39 +495,60 @@ impl GpuContext {
                     occlusion_query_set: None,
                 });
 
-                if let Some(ref buf) = instance_buffer {
-                    pass.set_pipeline(&self.pipeline);
-                    pass.set_bind_group(0, &self.globals_bind_group, &[]);
-                    pass.set_vertex_buffer(0, buf.slice(..));
-                    for batch in &draw_list.rect_batches {
-                        let [sx, sy, sw, sh] = match batch.clip_rect {
-                            Some(rect) => {
-                                rect.to_physical_scissor(self.scale_factor, fb_width, fb_height)
-                            }
-                            None => [0, 0, fb_width, fb_height],
-                        };
-                        if sw > 0 && sh > 0 {
-                            pass.set_scissor_rect(sx, sy, sw, sh);
-                            pass.draw(0..6, batch.range.clone());
-                        }
-                    }
+                #[derive(PartialEq, Eq)]
+                enum BoundPipeline {
+                    None,
+                    Rects,
+                    Glyphs,
                 }
+                let mut bound = BoundPipeline::None;
 
-                if let Some(ref gbuf) = glyph_buffer {
-                    pass.set_pipeline(&self.text_pipeline);
-                    pass.set_bind_group(0, &self.globals_bind_group, &[]);
-                    pass.set_bind_group(1, &self.atlas_bind_group, &[]);
-                    pass.set_vertex_buffer(0, gbuf.slice(..));
-                    for batch in &draw_list.glyph_batches {
-                        let [sx, sy, sw, sh] = match batch.clip_rect {
-                            Some(rect) => {
-                                rect.to_physical_scissor(self.scale_factor, fb_width, fb_height)
+                for cmd in &draw_list.commands {
+                    match cmd {
+                        DrawCmd::Rects(batch) => {
+                            if let Some(ref buf) = instance_buffer {
+                                let [sx, sy, sw, sh] = match batch.clip_rect {
+                                    Some(rect) => rect.to_physical_scissor(
+                                        self.scale_factor,
+                                        fb_width,
+                                        fb_height,
+                                    ),
+                                    None => [0, 0, fb_width, fb_height],
+                                };
+                                if sw > 0 && sh > 0 {
+                                    if bound != BoundPipeline::Rects {
+                                        pass.set_pipeline(&self.pipeline);
+                                        pass.set_bind_group(0, &self.globals_bind_group, &[]);
+                                        pass.set_vertex_buffer(0, buf.slice(..));
+                                        bound = BoundPipeline::Rects;
+                                    }
+                                    pass.set_scissor_rect(sx, sy, sw, sh);
+                                    pass.draw(0..6, batch.range.clone());
+                                }
                             }
-                            None => [0, 0, fb_width, fb_height],
-                        };
-                        if sw > 0 && sh > 0 {
-                            pass.set_scissor_rect(sx, sy, sw, sh);
-                            pass.draw(0..6, batch.range.clone());
+                        }
+                        DrawCmd::Glyphs(batch) => {
+                            if let Some(ref gbuf) = glyph_buffer {
+                                let [sx, sy, sw, sh] = match batch.clip_rect {
+                                    Some(rect) => rect.to_physical_scissor(
+                                        self.scale_factor,
+                                        fb_width,
+                                        fb_height,
+                                    ),
+                                    None => [0, 0, fb_width, fb_height],
+                                };
+                                if sw > 0 && sh > 0 {
+                                    if bound != BoundPipeline::Glyphs {
+                                        pass.set_pipeline(&self.text_pipeline);
+                                        pass.set_bind_group(0, &self.globals_bind_group, &[]);
+                                        pass.set_bind_group(1, &self.atlas_bind_group, &[]);
+                                        pass.set_vertex_buffer(0, gbuf.slice(..));
+                                        bound = BoundPipeline::Glyphs;
+                                    }
+                                    pass.set_scissor_rect(sx, sy, sw, sh);
+                                    pass.draw(0..6, batch.range.clone());
+                                }
+                            }
                         }
                     }
                 }
@@ -538,8 +572,13 @@ struct EayWindowRunner<A: EayApp> {
     cursor_pos: (f32, f32),
     scale_factor: f32,
     modifiers: ModifiersState,
+    drag_target: Option<(ActionId, Rect)>,
+    scrollbar_drag: Option<(ScrollId, Rect, f32, f32, f32)>, // (scroll_id, track, thumb_h, max_scroll_y, grab_offset_y)
+    touch_scroll: Option<(u64, f32)>,
     #[cfg(not(target_arch = "wasm32"))]
     last_frame: std::time::Instant,
+    #[cfg(target_arch = "wasm32")]
+    last_frame_ms: Option<f64>,
     startup_error: Option<EayError>,
 }
 
@@ -720,12 +759,40 @@ impl<A: EayApp> EayWindowRunner<A> {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor_pos = physical_to_logical(position.x, position.y, self.scale_factor);
-                let hit = self
-                    .arena
-                    .hit_test_node(self.cursor_pos.0, self.cursor_pos.1);
+                let (cx, cy) = self.cursor_pos;
+                if let Some((scroll_id, track, thumb_h, max_scroll_y, grab_offset_y)) =
+                    self.scrollbar_drag
+                {
+                    let travel = (track.height - thumb_h).max(1.0);
+                    let ratio = ((cy - track.y - grab_offset_y) / travel).clamp(0.0, 1.0);
+                    let next_offset = ratio * max_scroll_y;
+                    self.arena.set_scroll_offset(scroll_id, next_offset);
+                    self.arena
+                        .visual_scroll_offsets
+                        .insert(scroll_id, next_offset);
+                    if let Some(win) = &self.window {
+                        win.request_redraw();
+                    }
+                    return;
+                }
+                if let Some((action_id, bounds)) = self.drag_target {
+                    let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
+                    let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
+                    self.app.on_drag(action_id, rx, ry);
+                    if let Some(win) = &self.window {
+                        win.request_redraw();
+                    }
+                    return;
+                }
+                let hit_sb = self.arena.hit_test_scrollbar(cx, cy).map(|(sid, ..)| sid);
+                let hit = self.arena.hit_test_node(cx, cy);
                 let hit_node = hit.map(|(n, _)| n);
                 let hit_action = hit.and_then(|(_, a)| a);
-                if hit_node != self.arena.hovered_node || hit_action != self.arena.hovered_action {
+                if hit_sb != self.arena.hovered_scrollbar
+                    || hit_node != self.arena.hovered_node
+                    || hit_action != self.arena.hovered_action
+                {
+                    self.arena.hovered_scrollbar = hit_sb;
                     self.arena.hovered_node = hit_node;
                     self.arena.hovered_action = hit_action;
                     if let Some(win) = &self.window {
@@ -738,9 +805,43 @@ impl<A: EayApp> EayWindowRunner<A> {
                 button: MouseButton::Left,
                 ..
             } => {
-                let hit = self
-                    .arena
-                    .hit_test_node(self.cursor_pos.0, self.cursor_pos.1);
+                let (cx, cy) = self.cursor_pos;
+                if let Some((scroll_id, track, thumb, max_scroll_y)) =
+                    self.arena.hit_test_scrollbar(cx, cy)
+                {
+                    let grab_offset_y = if cy >= thumb.y && cy <= thumb.y + thumb.height {
+                        cy - thumb.y
+                    } else {
+                        thumb.height * 0.5
+                    };
+                    let travel = (track.height - thumb.height).max(1.0);
+                    let ratio = ((cy - track.y - grab_offset_y) / travel).clamp(0.0, 1.0);
+                    let next_offset = ratio * max_scroll_y;
+                    self.arena.set_scroll_offset(scroll_id, next_offset);
+                    self.arena
+                        .visual_scroll_offsets
+                        .insert(scroll_id, next_offset);
+                    self.arena.active_scrollbar = Some(scroll_id);
+                    self.scrollbar_drag =
+                        Some((scroll_id, track, thumb.height, max_scroll_y, grab_offset_y));
+                    if let Some(win) = &self.window {
+                        win.request_redraw();
+                    }
+                    return;
+                }
+                if let Some((node_id, action_id, bounds)) = self.arena.hit_test_drag(cx, cy) {
+                    self.arena.active_node = Some(node_id);
+                    self.arena.active_action = Some(action_id);
+                    self.drag_target = Some((action_id, bounds));
+                    let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
+                    let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
+                    self.app.on_drag(action_id, rx, ry);
+                    if let Some(win) = &self.window {
+                        win.request_redraw();
+                    }
+                    return;
+                }
+                let hit = self.arena.hit_test_node(cx, cy);
                 self.arena.active_node = hit.map(|(n, _)| n);
                 self.arena.active_action = hit.and_then(|(_, a)| a);
                 if self.arena.active_node.is_some()
@@ -754,6 +855,21 @@ impl<A: EayApp> EayWindowRunner<A> {
                 button: MouseButton::Left,
                 ..
             } => {
+                if self.scrollbar_drag.take().is_some() {
+                    self.arena.active_scrollbar = None;
+                    if let Some(win) = &self.window {
+                        win.request_redraw();
+                    }
+                    return;
+                }
+                if self.drag_target.take().is_some() {
+                    self.arena.active_node = None;
+                    self.arena.active_action = None;
+                    if let Some(win) = &self.window {
+                        win.request_redraw();
+                    }
+                    return;
+                }
                 self.arena.active_node = None;
                 self.arena.active_action = None;
                 if let Some(action) = self.hit_test(self.cursor_pos.0, self.cursor_pos.1) {
@@ -765,15 +881,41 @@ impl<A: EayApp> EayWindowRunner<A> {
             }
             WindowEvent::MouseWheel { delta, .. } => {
                 let delta_y = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y * 36.0,
+                    MouseScrollDelta::LineDelta(_, y) => y * 42.0,
                     MouseScrollDelta::PixelDelta(pos) => pos.y as f32 / self.scale_factor.max(0.1),
                 };
                 if self
                     .arena
-                    .scroll_by(self.cursor_pos.0, self.cursor_pos.1, delta_y)
+                    .scroll_page(self.cursor_pos.0, self.cursor_pos.1, delta_y)
                     && let Some(win) = &self.window
                 {
                     win.request_redraw();
+                }
+            }
+            WindowEvent::Touch(touch) => {
+                let (lx, ly) =
+                    physical_to_logical(touch.location.x, touch.location.y, self.scale_factor);
+                self.cursor_pos = (lx, ly);
+                match touch.phase {
+                    TouchPhase::Started => {
+                        self.touch_scroll = Some((touch.id, ly));
+                    }
+                    TouchPhase::Moved => {
+                        if let Some((tid, last_y)) = self.touch_scroll
+                            && tid == touch.id
+                        {
+                            let dy = ly - last_y;
+                            self.touch_scroll = Some((tid, ly));
+                            if self.arena.scroll_by(lx, ly, dy)
+                                && let Some(win) = &self.window
+                            {
+                                win.request_redraw();
+                            }
+                        }
+                    }
+                    TouchPhase::Ended | TouchPhase::Cancelled => {
+                        self.touch_scroll = None;
+                    }
                 }
             }
             WindowEvent::KeyboardInput {
@@ -788,6 +930,25 @@ impl<A: EayApp> EayWindowRunner<A> {
             } => {
                 match logical_key {
                     Key::Named(named) => {
+                        match named {
+                            NamedKey::PageDown => {
+                                let step = (self.arena.viewport_height * 0.7).max(240.0);
+                                let _ = self.arena.scroll_page(
+                                    self.cursor_pos.0,
+                                    self.cursor_pos.1,
+                                    -step,
+                                );
+                            }
+                            NamedKey::PageUp => {
+                                let step = (self.arena.viewport_height * 0.7).max(240.0);
+                                let _ = self.arena.scroll_page(
+                                    self.cursor_pos.0,
+                                    self.cursor_pos.1,
+                                    step,
+                                );
+                            }
+                            _ => {}
+                        }
                         self.app.on_key_named(named, self.modifiers);
                     }
                     Key::Character(ref ch) => {
@@ -813,13 +974,38 @@ impl<A: EayApp> EayWindowRunner<A> {
                         let now = std::time::Instant::now();
                         let elapsed = now.duration_since(self.last_frame).as_secs_f32();
                         self.last_frame = now;
-                        elapsed.clamp(0.001, 0.05)
+                        if elapsed > 0.1 {
+                            1.0 / 60.0
+                        } else {
+                            elapsed.clamp(0.001, 0.033)
+                        }
                     };
                     #[cfg(target_arch = "wasm32")]
-                    let dt = 1.0_f32 / 60.0;
+                    let dt = {
+                        let now_ms = web_sys::window()
+                            .and_then(|w| w.performance())
+                            .map(|p| p.now());
+                        match (now_ms, self.last_frame_ms) {
+                            (Some(now), Some(prev)) => {
+                                self.last_frame_ms = Some(now);
+                                let elapsed = ((now - prev) / 1000.0) as f32;
+                                if elapsed > 0.1 {
+                                    1.0 / 60.0
+                                } else {
+                                    elapsed.clamp(0.001, 0.033)
+                                }
+                            }
+                            (Some(now), None) => {
+                                self.last_frame_ms = Some(now);
+                                1.0 / 60.0
+                            }
+                            _ => 1.0 / 60.0,
+                        }
+                    };
                     let animating = self.arena.step_animations(dt);
                     self.arena.clear();
                     self.draw_list.clear();
+                    self.text_engine.prepare_frame();
 
                     let (logical_w, logical_h) =
                         logical_viewport_size(size.width, size.height, self.scale_factor);
@@ -857,14 +1043,21 @@ impl<A: EayApp> EayWindowRunner<A> {
                         .animated_values
                         .values()
                         .any(|(cur, tgt)| (*tgt - *cur).abs() > 0.004);
+                    let has_pending_spring = self
+                        .arena
+                        .spring_values
+                        .values()
+                        .any(|(cur, vel, tgt)| (*tgt - *cur).abs() > 0.0015 || vel.abs() > 0.005);
                     let has_pending_scroll = self.arena.scroll_offsets.iter().any(|(id, tgt)| {
                         let cur = self.arena.visual_scroll_offset(*id);
                         (*tgt - cur).abs() > 0.35
                     });
                     if animating
                         || has_pending_anim
+                        || has_pending_spring
                         || has_pending_scroll
                         || self.arena.wants_continuous_frame
+                        || self.text_engine.atlas_overflowed
                     {
                         win.request_redraw();
                     }

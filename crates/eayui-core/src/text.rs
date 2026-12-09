@@ -26,7 +26,7 @@ fn text_attrs(weight: FontWeight, family: FontFamily) -> Attrs<'static> {
 }
 
 /// Initial width and height of the GPU glyph atlas texture in pixels.
-pub const ATLAS_INITIAL_SIZE: u32 = 1024;
+pub const ATLAS_INITIAL_SIZE: u32 = 2048;
 /// Padding in pixels between adjacent glyphs in the atlas to prevent bilinear bleeding.
 const GLYPH_PADDING: u32 = 1;
 
@@ -102,6 +102,16 @@ impl GlyphAtlas {
     /// Number of glyph keys cached in the atlas.
     pub fn entry_count(&self) -> usize {
         self.entries.len()
+    }
+
+    /// Clears all packed glyphs so the atlas can be freshly repacked on the next frame.
+    pub fn clear(&mut self) {
+        self.data.fill(0);
+        self.cursor_x = GLYPH_PADDING;
+        self.cursor_y = GLYPH_PADDING;
+        self.row_height = 0;
+        self.entries.clear();
+        self.dirty = true;
     }
 
     /// Allocates space for a glyph bitmap and copies its alpha coverage into the atlas.
@@ -230,6 +240,8 @@ pub struct TextEngine {
     pub swash_cache: SwashCache,
     /// Shelf-packed R8 alpha atlas.
     pub atlas: GlyphAtlas,
+    /// Set to `true` if a glyph could not fit in the atlas during this frame and needs compaction.
+    pub atlas_overflowed: bool,
     scratch_alpha: Vec<u8>,
     measure_cache: HashMap<MeasureCacheKey, (f32, f32)>,
     shape_cache: HashMap<ShapeCacheKey, Vec<CachedGlyph>>,
@@ -259,9 +271,19 @@ impl TextEngine {
             font_system,
             swash_cache: SwashCache::new(),
             atlas: GlyphAtlas::default(),
+            atlas_overflowed: false,
             scratch_alpha: Vec::new(),
             measure_cache: HashMap::new(),
             shape_cache: HashMap::new(),
+        }
+    }
+
+    /// Compacts the glyph atlas and invalidates shaped glyph UVs if the previous frame overflowed.
+    pub fn prepare_frame(&mut self) {
+        if self.atlas_overflowed {
+            self.atlas.clear();
+            self.shape_cache.clear();
+            self.atlas_overflowed = false;
         }
     }
 
@@ -498,6 +520,7 @@ impl TextEngine {
         buffer.shape_until_scroll(&mut self.font_system, false);
 
         let mut cached_glyphs = Vec::new();
+        let mut run_overflowed = false;
         for run in buffer.layout_runs() {
             let line_y = run.line_y;
             for glyph in run.glyphs.iter() {
@@ -506,7 +529,14 @@ impl TextEngine {
 
                 let entry = match self.atlas.lookup(key) {
                     Some(cached) => cached,
-                    None => self.rasterize_and_insert(key),
+                    None => {
+                        let inserted = self.rasterize_and_insert(key);
+                        if inserted.is_none() && self.atlas.lookup(key).is_none() {
+                            run_overflowed = true;
+                            self.atlas_overflowed = true;
+                        }
+                        inserted
+                    }
                 };
 
                 if let Some(entry) = entry {
@@ -531,10 +561,12 @@ impl TextEngine {
             }
         }
 
-        if self.shape_cache.len() >= MAX_SHAPE_CACHE_ENTRIES {
-            self.shape_cache.clear();
+        if !run_overflowed {
+            if self.shape_cache.len() >= MAX_SHAPE_CACHE_ENTRIES {
+                self.shape_cache.clear();
+            }
+            self.shape_cache.insert(cache_key, cached_glyphs);
         }
-        self.shape_cache.insert(cache_key, cached_glyphs);
     }
 
     fn rasterize_and_insert(&mut self, key: CacheKey) -> Option<GlyphEntry> {

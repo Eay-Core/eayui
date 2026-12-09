@@ -6,7 +6,7 @@ mod text_area;
 
 pub use slider::{
     ResolvedSliderStyle, Slider, SliderStyle, normalize_slider_ratio, resolve_slider_style,
-    step_slider_value,
+    slider_value_from_ratio, step_slider_value,
 };
 pub use stepper::{
     ResolvedStepperStyle, Stepper, StepperStyle, clamp_stepper_value, resolve_stepper_style,

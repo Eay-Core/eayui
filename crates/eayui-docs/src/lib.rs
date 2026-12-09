@@ -17,14 +17,18 @@ mod detail;
 mod examples;
 mod home;
 mod pages;
+mod typeset_page;
 
 use catalog::{COMPONENTS, ComponentId, find_by_id, find_by_slug};
 use eayui_components::{
     AlertDialog, Button, ButtonVariant, CheckboxState, CommandPalette, ControlSize, ControlState,
-    DrawerSide, Modal, SortDirection, SplitDrawer, filter_commands, wrap_slide_index,
+    DialogSize, DialogTone, DrawerSide, IconKind, Kbd, Modal, ModalDialog, Sheet, SheetSide,
+    SortDirection, SplitDrawer, TabVariant, TypesetConfig, TypesetPreset, filter_commands,
+    slider_value_from_ratio, wrap_slide_index,
 };
 use eayui_core::{
-    ActionId, ColorRole, EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, div, run_app, text,
+    ActionId, ColorRole, EayApp, EayTheme, FontFamily, NodeId, Result, ScrollId, UiArena, div,
+    run_app, text,
 };
 use previews::{
     ACT_PREVIEW_ACCORDION_BASE, ACT_PREVIEW_ANIMATE_PRESET_BASE, ACT_PREVIEW_ANIMATE_REPLAY,
@@ -32,21 +36,31 @@ use previews::{
     ACT_PREVIEW_CAROUSEL_NEXT, ACT_PREVIEW_CAROUSEL_PREV, ACT_PREVIEW_CHART_HORIZ_BASE,
     ACT_PREVIEW_CHART_PATTERN_BASE, ACT_PREVIEW_CHART_PIE_BASE, ACT_PREVIEW_CHART_SELECT_BASE,
     ACT_PREVIEW_CHART_SERIES_BASE, ACT_PREVIEW_CHART_TOGGLE, ACT_PREVIEW_CHECKBOX,
-    ACT_PREVIEW_COLLAPSIBLE_TOGGLE, ACT_PREVIEW_COMBO_OPT_BASE, ACT_PREVIEW_COMBO_TOGGLE,
+    ACT_PREVIEW_CHIP_TOGGLE_BASE, ACT_PREVIEW_CODE_COPY, ACT_PREVIEW_COLLAPSIBLE_TOGGLE,
+    ACT_PREVIEW_COLOR_BASE, ACT_PREVIEW_COMBO_OPT_BASE, ACT_PREVIEW_COMBO_TOGGLE,
     ACT_PREVIEW_CONTEXT_TOGGLE, ACT_PREVIEW_DATE_TOGGLE, ACT_PREVIEW_DROPDOWN_TOGGLE,
-    ACT_PREVIEW_HOVERCARD_TOGGLE, ACT_PREVIEW_INPUT, ACT_PREVIEW_MENUBAR_BASE,
-    ACT_PREVIEW_NAVMENU_BASE, ACT_PREVIEW_OPEN_ALERT_DIALOG, ACT_PREVIEW_OPEN_DRAWER,
-    ACT_PREVIEW_OPEN_MODAL, ACT_PREVIEW_OPEN_PALETTE, ACT_PREVIEW_PAGE_BASE, ACT_PREVIEW_PAGE_NEXT,
+    ACT_PREVIEW_HOVERCARD_TOGGLE, ACT_PREVIEW_INPUT, ACT_PREVIEW_ITABS_CLOSE_BASE,
+    ACT_PREVIEW_ITABS_RESET, ACT_PREVIEW_ITABS_SELECT_BASE, ACT_PREVIEW_ITABS_VARIANT_BASE,
+    ACT_PREVIEW_MDIALOG_OPEN, ACT_PREVIEW_MDIALOG_SCRIM_TOGGLE, ACT_PREVIEW_MDIALOG_SIZE_BASE,
+    ACT_PREVIEW_MDIALOG_TONE_BASE, ACT_PREVIEW_MENUBAR_BASE, ACT_PREVIEW_METER_SEGMENTS,
+    ACT_PREVIEW_METER_STEP, ACT_PREVIEW_MULTISELECT_OPT_BASE, ACT_PREVIEW_NAVMENU_BASE,
+    ACT_PREVIEW_OPEN_ALERT_DIALOG, ACT_PREVIEW_OPEN_DRAWER, ACT_PREVIEW_OPEN_MODAL,
+    ACT_PREVIEW_OPEN_PALETTE, ACT_PREVIEW_OPEN_SHEET, ACT_PREVIEW_PAGE_BASE, ACT_PREVIEW_PAGE_NEXT,
     ACT_PREVIEW_PAGE_PREV, ACT_PREVIEW_POPOVER_TOGGLE, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_RADIO_BASE,
-    ACT_PREVIEW_RESIZABLE_STEP, ACT_PREVIEW_SELECT_DISMISS, ACT_PREVIEW_SELECT_OPT_BASE,
-    ACT_PREVIEW_SELECT_TOGGLE, ACT_PREVIEW_SIDEBAR_COLLAPSE, ACT_PREVIEW_SIDEBAR_EXPAND_CHILD,
-    ACT_PREVIEW_SIDEBAR_SUB_BASE, ACT_PREVIEW_SLIDER_STEP, ACT_PREVIEW_STEPPER_DEC,
-    ACT_PREVIEW_STEPPER_INC, ACT_PREVIEW_SWITCH, ACT_PREVIEW_TABLE_COMPACT,
-    ACT_PREVIEW_TABLE_FILTER_BASE, ACT_PREVIEW_TABLE_PAGE_NEXT, ACT_PREVIEW_TABLE_PAGE_PREV,
-    ACT_PREVIEW_TABLE_ROW_BASE, ACT_PREVIEW_TABLE_SORT_BASE, ACT_PREVIEW_TABLE_TOGGLE_ALL,
-    ACT_PREVIEW_TABS_BASE, ACT_PREVIEW_TEXTAREA, ACT_PREVIEW_TOAST_TOGGLE,
-    ACT_PREVIEW_TOOLTIP_TOGGLE, ACT_PREVIEW_TREEMAP_BASE, PreviewState,
+    ACT_PREVIEW_RATING_BASE, ACT_PREVIEW_RESIZABLE_STEP, ACT_PREVIEW_SELECT_DISMISS,
+    ACT_PREVIEW_SELECT_OPT_BASE, ACT_PREVIEW_SELECT_TOGGLE, ACT_PREVIEW_SHEET_SIDE_BASE,
+    ACT_PREVIEW_SIDEBAR_COLLAPSE, ACT_PREVIEW_SIDEBAR_EXPAND_CHILD, ACT_PREVIEW_SIDEBAR_SUB_BASE,
+    ACT_PREVIEW_SLIDER_OPACITY, ACT_PREVIEW_SLIDER_STEP, ACT_PREVIEW_SONNER_DISMISS_BASE,
+    ACT_PREVIEW_SONNER_RESET, ACT_PREVIEW_STEPPER_DEC, ACT_PREVIEW_STEPPER_INC,
+    ACT_PREVIEW_STEPS_BASE, ACT_PREVIEW_STEPS_ORIENT, ACT_PREVIEW_SWITCH,
+    ACT_PREVIEW_TABLE_COMPACT, ACT_PREVIEW_TABLE_FILTER_BASE, ACT_PREVIEW_TABLE_PAGE_NEXT,
+    ACT_PREVIEW_TABLE_PAGE_PREV, ACT_PREVIEW_TABLE_ROW_BASE, ACT_PREVIEW_TABLE_SORT_BASE,
+    ACT_PREVIEW_TABLE_TOGGLE_ALL, ACT_PREVIEW_TABS_BASE, ACT_PREVIEW_TEXTAREA,
+    ACT_PREVIEW_TOAST_TOGGLE, ACT_PREVIEW_TOOLTIP_TOGGLE, ACT_PREVIEW_TREE_SELECT_BASE,
+    ACT_PREVIEW_TREE_TOGGLE_BASE, ACT_PREVIEW_TREEMAP_BASE, ACT_PREVIEW_TYPESET_OPEN_BUILDER,
+    ACT_PREVIEW_TYPESET_PRESET_BASE, PreviewState,
 };
+use std::cell::Cell;
 use winit::keyboard::{ModifiersState, NamedKey};
 
 const SCROLL_SIDEBAR: ScrollId = 1;
@@ -68,6 +82,10 @@ const ACT_DETAIL_TAB_PREVIEW: ActionId = 18;
 const ACT_DETAIL_TAB_CODE: ActionId = 19;
 const ACT_COPY_CODE: ActionId = 20;
 const ACT_CLOSE_ALERT_DIALOG: ActionId = 21;
+const ACT_CLOSE_SHEET: ActionId = 24;
+const ACT_CLOSE_MODAL_DIALOG: ActionId = 25;
+const ACT_NAV_TYPESET: ActionId = 26;
+const ACT_SIDEBAR_SECTION_BASE: ActionId = 40;
 
 const ACT_SELECT_COMPONENT_BASE: ActionId = 100;
 
@@ -84,6 +102,51 @@ const ACT_THEME_MODE_LIGHT: ActionId = 641;
 const ACT_THEME_ACCENT_BASE: ActionId = 642;
 const ACT_THEME_RADIUS_BASE: ActionId = 648;
 const ACT_COPY_THEME_CODE: ActionId = 655;
+
+const ACT_TYPESET_TAB_DOCS: ActionId = 740;
+const ACT_TYPESET_TAB_BUILDER: ActionId = 741;
+const ACT_TYPESET_PRESET_BASE: ActionId = 742;
+const ACT_TYPESET_CONTEXT_BASE: ActionId = 748;
+const ACT_TYPESET_MEASURE_BASE: ActionId = 752;
+const ACT_TYPESET_FONT_TOGGLE: ActionId = 756;
+const ACT_TYPESET_SLIDER_SIZE: ActionId = 757;
+const ACT_TYPESET_SLIDER_LEADING: ActionId = 758;
+const ACT_TYPESET_SLIDER_FLOW: ActionId = 759;
+const ACT_TYPESET_STREAM_NEXT: ActionId = 760;
+const ACT_TYPESET_STREAM_RESET: ActionId = 761;
+const ACT_TYPESET_COPY_CODE: ActionId = 762;
+pub(crate) const ACT_TOC_SECTION_BASE: ActionId = 780;
+
+pub(crate) const ANCHOR_COMP_PREVIEW: u64 = 0xA100_0001;
+pub(crate) const ANCHOR_COMP_INSTALL: u64 = 0xA100_0002;
+pub(crate) const ANCHOR_COMP_USAGE: u64 = 0xA100_0003;
+pub(crate) const ANCHOR_COMP_EXAMPLES: u64 = 0xA100_0004;
+pub(crate) const ANCHOR_COMP_API: u64 = 0xA100_0005;
+
+pub(crate) const ANCHOR_CARD_COMPOSITION: u64 = 0xA110_0001;
+pub(crate) const ANCHOR_CARD_SIZE: u64 = 0xA110_0002;
+pub(crate) const ANCHOR_CARD_SPACING: u64 = 0xA110_0003;
+pub(crate) const ANCHOR_CARD_IMAGE: u64 = 0xA110_0004;
+pub(crate) const ANCHOR_CARD_RTL: u64 = 0xA110_0005;
+
+pub(crate) const ANCHOR_CAT_BASE: u64 = 0xA200_0000;
+
+pub(crate) const ANCHOR_TYPESET_INTRO: u64 = 0xA300_0001;
+pub(crate) const ANCHOR_TYPESET_PRINCIPLES: u64 = 0xA300_0002;
+pub(crate) const ANCHOR_TYPESET_OPT_OUT: u64 = 0xA300_0003;
+pub(crate) const ANCHOR_TYPESET_STREAMING: u64 = 0xA300_0004;
+
+pub(crate) const ANCHOR_TYPESET_BUILDER_CONTROLS: u64 = 0xA310_0001;
+pub(crate) const ANCHOR_TYPESET_BUILDER_PREVIEW: u64 = 0xA310_0002;
+pub(crate) const ANCHOR_TYPESET_BUILDER_CODE: u64 = 0xA310_0003;
+
+pub(crate) const ANCHOR_THEMES_CUSTOMIZE: u64 = 0xA400_0001;
+pub(crate) const ANCHOR_THEMES_PREVIEW: u64 = 0xA400_0002;
+pub(crate) const ANCHOR_THEMES_CODE: u64 = 0xA400_0003;
+pub(crate) const ANCHOR_THEMES_TOKENS: u64 = 0xA400_0004;
+
+pub(crate) const ANCHOR_DOCS_OVERVIEW: u64 = 0xA500_0001;
+pub(crate) const ANCHOR_DOCS_ENGINE: u64 = 0xA500_0002;
 
 const ACT_PALETTE_ITEM_BASE: ActionId = 1000;
 
@@ -102,6 +165,8 @@ pub enum Route {
     Blocks,
     /// `/charts` GPU data visualization gallery.
     Charts,
+    /// `/typeset` pure Rust typographic rhythm documentation & interactive builder.
+    Typeset,
     /// `/themes` monochrome preset & design token reference.
     Themes,
 }
@@ -179,6 +244,14 @@ pub struct DocsApp {
     palette_query: String,
     palette_selected: usize,
     focused_field: Option<FocusedField>,
+    sidebar_sections_open: [bool; 5],
+    typeset_builder_mode: bool,
+    typeset_preset: Option<TypesetPreset>,
+    typeset_config: TypesetConfig,
+    typeset_context: usize,
+    typeset_stream_count: usize,
+    typeset_code_copied: bool,
+    pending_toc_anchor: Cell<Option<(ScrollId, u64)>>,
     preview: PreviewState,
 }
 
@@ -209,7 +282,80 @@ impl DocsApp {
             palette_query: String::new(),
             palette_selected: 0,
             focused_field: None,
+            sidebar_sections_open: [true; 5],
+            typeset_builder_mode: false,
+            typeset_preset: Some(TypesetPreset::Docs),
+            typeset_config: TypesetConfig::docs(),
+            typeset_context: 0,
+            typeset_stream_count: 2,
+            typeset_code_copied: false,
+            pending_toc_anchor: Cell::new(None),
             preview: PreviewState::default(),
+        }
+    }
+
+    pub(crate) fn current_main_scroll_id(&self) -> ScrollId {
+        match self.route {
+            Route::Docs => SCROLL_MAIN,
+            Route::ComponentsIndex => SCROLL_MAIN + 100,
+            Route::Themes => SCROLL_MAIN + 101,
+            Route::Typeset => SCROLL_MAIN + 102,
+            Route::ComponentDetail(id) => SCROLL_MAIN + 200 + id as ScrollId,
+            _ => SCROLL_MAIN,
+        }
+    }
+
+    pub(crate) fn current_toc_entries(&self) -> Vec<(&'static str, u64)> {
+        match self.route {
+            Route::ComponentsIndex => catalog::Category::ALL
+                .into_iter()
+                .enumerate()
+                .map(|(i, cat)| (cat.label(), ANCHOR_CAT_BASE + i as u64))
+                .collect(),
+            Route::ComponentDetail(ComponentId::Card) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Composition", ANCHOR_CARD_COMPOSITION),
+                ("Size", ANCHOR_CARD_SIZE),
+                ("Spacing", ANCHOR_CARD_SPACING),
+                ("Image", ANCHOR_CARD_IMAGE),
+                ("RTL", ANCHOR_CARD_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(_) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Examples & Variants", ANCHOR_COMP_EXAMPLES),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::Typeset => {
+                if self.typeset_builder_mode {
+                    vec![
+                        ("Presets & Rhythm", ANCHOR_TYPESET_BUILDER_CONTROLS),
+                        ("Live Preview", ANCHOR_TYPESET_BUILDER_PREVIEW),
+                        ("Pure Rust Preset", ANCHOR_TYPESET_BUILDER_CODE),
+                    ]
+                } else {
+                    vec![
+                        ("Overview", ANCHOR_TYPESET_INTRO),
+                        ("Principles & Features", ANCHOR_TYPESET_PRINCIPLES),
+                        ("Opting Out", ANCHOR_TYPESET_OPT_OUT),
+                        ("Streaming & Prior Art", ANCHOR_TYPESET_STREAMING),
+                    ]
+                }
+            }
+            Route::Themes => vec![
+                ("Customize Tokens", ANCHOR_THEMES_CUSTOMIZE),
+                ("Live Preview", ANCHOR_THEMES_PREVIEW),
+                ("Generated Code", ANCHOR_THEMES_CODE),
+                ("Semantic Tokens", ANCHOR_THEMES_TOKENS),
+            ],
+            Route::Docs | Route::Home | Route::Blocks | Route::Charts => vec![
+                ("Overview", ANCHOR_DOCS_OVERVIEW),
+                ("Native Rust Engine", ANCHOR_DOCS_ENGINE),
+            ],
         }
     }
 
@@ -304,6 +450,9 @@ impl DocsApp {
         if trimmed == "charts" {
             return Route::Charts;
         }
+        if trimmed == "typeset" || trimmed == "docs/typeset" {
+            return Route::Typeset;
+        }
         if trimmed == "themes" {
             return Route::Themes;
         }
@@ -325,6 +474,7 @@ impl DocsApp {
             Route::ComponentDetail(id) => format!("#/docs/components/{}", find_by_id(id).slug),
             Route::Blocks => "#/blocks".to_string(),
             Route::Charts => "#/charts".to_string(),
+            Route::Typeset => "#/typeset".to_string(),
             Route::Themes => "#/themes".to_string(),
         }
     }
@@ -411,6 +561,44 @@ impl EayApp for DocsApp {
             }
             ACT_CLOSE_ALERT_DIALOG => {
                 self.preview.alert_dialog_open = false;
+            }
+            ACT_PREVIEW_OPEN_SHEET => {
+                self.preview.sheet_open = true;
+            }
+            ACT_CLOSE_SHEET => {
+                self.preview.sheet_open = false;
+            }
+            ACT_PREVIEW_MDIALOG_OPEN => {
+                self.preview.mdialog_open = true;
+            }
+            ACT_CLOSE_MODAL_DIALOG => {
+                self.preview.mdialog_open = false;
+            }
+            ACT_PREVIEW_MDIALOG_SCRIM_TOGGLE => {
+                self.preview.mdialog_dismiss_scrim = !self.preview.mdialog_dismiss_scrim;
+            }
+            ACT_PREVIEW_ITABS_RESET => {
+                self.preview.itabs_open = [true, true, true];
+                self.preview.itabs_active = 0;
+            }
+            ACT_PREVIEW_CODE_COPY => {
+                self.preview.code_block_copied = !self.preview.code_block_copied;
+            }
+            ACT_PREVIEW_STEPS_ORIENT => {
+                self.preview.steps_vertical = !self.preview.steps_vertical;
+            }
+            ACT_PREVIEW_METER_STEP => {
+                self.preview.meter_value = if self.preview.meter_value >= 96.0 {
+                    24.0
+                } else {
+                    (self.preview.meter_value + 18.0).min(100.0)
+                };
+            }
+            ACT_PREVIEW_METER_SEGMENTS => {
+                self.preview.meter_segmented = !self.preview.meter_segmented;
+            }
+            ACT_PREVIEW_SONNER_RESET => {
+                self.preview.sonner_dismissed = [false, false];
             }
             ACT_PREVIEW_CAL_PREV => {
                 self.preview.calendar_month = if self.preview.calendar_month <= 1 {
@@ -686,6 +874,167 @@ impl EayApp for DocsApp {
             id if (ACT_PREVIEW_PAGE_BASE..ACT_PREVIEW_PAGE_BASE + 10).contains(&id) => {
                 self.preview.current_page = (id - ACT_PREVIEW_PAGE_BASE) as usize + 1;
             }
+            id if (ACT_PREVIEW_SHEET_SIDE_BASE..ACT_PREVIEW_SHEET_SIDE_BASE + 4).contains(&id) => {
+                self.preview.sheet_side = match id - ACT_PREVIEW_SHEET_SIDE_BASE {
+                    1 => SheetSide::Left,
+                    2 => SheetSide::Top,
+                    3 => SheetSide::Bottom,
+                    _ => SheetSide::Right,
+                };
+            }
+            id if (ACT_PREVIEW_TREE_TOGGLE_BASE..ACT_PREVIEW_TREE_TOGGLE_BASE + 2)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_TREE_TOGGLE_BASE) as usize;
+                self.preview.tree_expanded[idx] = !self.preview.tree_expanded[idx];
+            }
+            id if (ACT_PREVIEW_TREE_SELECT_BASE..ACT_PREVIEW_TREE_SELECT_BASE + 6)
+                .contains(&id) =>
+            {
+                self.preview.tree_selected = (id - ACT_PREVIEW_TREE_SELECT_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_STEPS_BASE..ACT_PREVIEW_STEPS_BASE + 4).contains(&id) => {
+                self.preview.steps_current = (id - ACT_PREVIEW_STEPS_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_RATING_BASE..ACT_PREVIEW_RATING_BASE + 5).contains(&id) => {
+                self.preview.rating_value = (id - ACT_PREVIEW_RATING_BASE) as usize + 1;
+            }
+            id if (ACT_PREVIEW_COLOR_BASE..ACT_PREVIEW_COLOR_BASE + 6).contains(&id) => {
+                self.preview.color_picker_selected = (id - ACT_PREVIEW_COLOR_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_CHIP_TOGGLE_BASE..ACT_PREVIEW_CHIP_TOGGLE_BASE + 4)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_CHIP_TOGGLE_BASE) as usize;
+                self.preview.chips_active[idx] = !self.preview.chips_active[idx];
+            }
+            id if (ACT_PREVIEW_MULTISELECT_OPT_BASE..ACT_PREVIEW_MULTISELECT_OPT_BASE + 4)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_MULTISELECT_OPT_BASE) as usize;
+                self.preview.multiselect_selected[idx] = !self.preview.multiselect_selected[idx];
+            }
+            id if (ACT_PREVIEW_SONNER_DISMISS_BASE..ACT_PREVIEW_SONNER_DISMISS_BASE + 2)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_SONNER_DISMISS_BASE) as usize;
+                self.preview.sonner_dismissed[idx] = true;
+            }
+            id if (ACT_SIDEBAR_SECTION_BASE..ACT_SIDEBAR_SECTION_BASE + 5).contains(&id) => {
+                let idx = (id - ACT_SIDEBAR_SECTION_BASE) as usize;
+                self.sidebar_sections_open[idx] = !self.sidebar_sections_open[idx];
+            }
+            id if (ACT_PREVIEW_ITABS_SELECT_BASE..ACT_PREVIEW_ITABS_SELECT_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.itabs_active = (id - ACT_PREVIEW_ITABS_SELECT_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_ITABS_CLOSE_BASE..ACT_PREVIEW_ITABS_CLOSE_BASE + 3)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_ITABS_CLOSE_BASE) as usize;
+                self.preview.itabs_open[idx] = false;
+                let open_count = self.preview.itabs_open.iter().filter(|&&v| v).count();
+                if open_count == 0 {
+                    self.preview.itabs_active = 0;
+                } else if self.preview.itabs_active >= open_count {
+                    self.preview.itabs_active = open_count - 1;
+                }
+            }
+            id if (ACT_PREVIEW_ITABS_VARIANT_BASE..ACT_PREVIEW_ITABS_VARIANT_BASE + 3)
+                .contains(&id) =>
+            {
+                self.preview.itabs_variant = match id - ACT_PREVIEW_ITABS_VARIANT_BASE {
+                    1 => TabVariant::Pill,
+                    2 => TabVariant::Enclosed,
+                    _ => TabVariant::Underline,
+                };
+            }
+            id if (ACT_PREVIEW_MDIALOG_SIZE_BASE..ACT_PREVIEW_MDIALOG_SIZE_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.mdialog_size = match id - ACT_PREVIEW_MDIALOG_SIZE_BASE {
+                    0 => DialogSize::Sm,
+                    2 => DialogSize::Lg,
+                    3 => DialogSize::Xl,
+                    _ => DialogSize::Md,
+                };
+            }
+            id if (ACT_PREVIEW_MDIALOG_TONE_BASE..ACT_PREVIEW_MDIALOG_TONE_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.mdialog_tone = match id - ACT_PREVIEW_MDIALOG_TONE_BASE {
+                    0 => DialogTone::Neutral,
+                    2 => DialogTone::Warning,
+                    3 => DialogTone::Destructive,
+                    _ => DialogTone::Info,
+                };
+            }
+            ACT_NAV_TYPESET => self.navigate_to(Route::Typeset),
+            ACT_TYPESET_TAB_DOCS => {
+                self.typeset_builder_mode = false;
+            }
+            ACT_TYPESET_TAB_BUILDER => {
+                self.typeset_builder_mode = true;
+            }
+            ACT_TYPESET_FONT_TOGGLE => {
+                let next = if self.typeset_config.body_family == FontFamily::Mono {
+                    FontFamily::Sans
+                } else {
+                    FontFamily::Mono
+                };
+                self.typeset_config.body_family = next;
+                self.typeset_config.heading_family = next;
+                self.typeset_preset = None;
+                self.typeset_code_copied = false;
+            }
+            ACT_TYPESET_STREAM_NEXT => {
+                self.typeset_stream_count = (self.typeset_stream_count + 1).min(6);
+            }
+            ACT_TYPESET_STREAM_RESET => {
+                self.typeset_stream_count = 1;
+            }
+            ACT_TYPESET_COPY_CODE => {
+                self.typeset_code_copied = true;
+            }
+            ACT_PREVIEW_TYPESET_OPEN_BUILDER => {
+                self.typeset_builder_mode = true;
+                self.navigate_to(Route::Typeset);
+            }
+            id if (ACT_TYPESET_PRESET_BASE..ACT_TYPESET_PRESET_BASE + 5).contains(&id) => {
+                let idx = (id - ACT_TYPESET_PRESET_BASE) as usize;
+                let preset = TypesetPreset::ALL[idx];
+                self.typeset_preset = Some(preset);
+                self.typeset_config = preset.config();
+                self.typeset_code_copied = false;
+            }
+            id if (ACT_TYPESET_CONTEXT_BASE..ACT_TYPESET_CONTEXT_BASE + 3).contains(&id) => {
+                self.typeset_context = (id - ACT_TYPESET_CONTEXT_BASE) as usize;
+            }
+            id if (ACT_TYPESET_MEASURE_BASE..ACT_TYPESET_MEASURE_BASE + 4).contains(&id) => {
+                self.typeset_config.measure = match id - ACT_TYPESET_MEASURE_BASE {
+                    1 => Some(540.0),
+                    2 => Some(680.0),
+                    3 => Some(780.0),
+                    _ => None,
+                };
+                self.typeset_preset = None;
+                self.typeset_code_copied = false;
+            }
+            id if (ACT_PREVIEW_TYPESET_PRESET_BASE..ACT_PREVIEW_TYPESET_PRESET_BASE + 5)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_TYPESET_PRESET_BASE) as usize;
+                self.preview.typeset_preview_preset = TypesetPreset::ALL[idx];
+            }
+            id if (ACT_TOC_SECTION_BASE..ACT_TOC_SECTION_BASE + 16).contains(&id) => {
+                let idx = (id - ACT_TOC_SECTION_BASE) as usize;
+                let entries = self.current_toc_entries();
+                if let Some(&(_, anchor)) = entries.get(idx) {
+                    self.pending_toc_anchor
+                        .set(Some((self.current_main_scroll_id(), anchor)));
+                }
+            }
             id if id >= ACT_PALETTE_ITEM_BASE => {
                 let idx = (id - ACT_PALETTE_ITEM_BASE) as usize;
                 if let Some(doc) = COMPONENTS.get(idx) {
@@ -695,8 +1044,45 @@ impl EayApp for DocsApp {
                 } else if idx == COMPONENTS.len() + 1 {
                     self.preset = self.preset.next();
                     self.theme = self.preset.build_theme();
+                } else if idx == COMPONENTS.len() + 2 {
+                    self.navigate_to(Route::Typeset);
                 }
                 self.palette_open = false;
+            }
+            _ => {}
+        }
+    }
+
+    fn on_drag(&mut self, action_id: ActionId, ratio_x: f32, _ratio_y: f32) {
+        match action_id {
+            ACT_PREVIEW_SLIDER_STEP => {
+                self.preview.slider_value =
+                    slider_value_from_ratio(ratio_x, 0.0, 100.0, Some(5.0));
+            }
+            ACT_PREVIEW_SLIDER_OPACITY => {
+                self.preview.slider_opacity =
+                    slider_value_from_ratio(ratio_x, 0.0, 1.0, Some(0.05));
+            }
+            ACT_TYPESET_SLIDER_SIZE => {
+                self.typeset_config = self
+                    .typeset_config
+                    .with_size(slider_value_from_ratio(ratio_x, 12.0, 22.0, Some(0.5)));
+                self.typeset_preset = None;
+                self.typeset_code_copied = false;
+            }
+            ACT_TYPESET_SLIDER_LEADING => {
+                self.typeset_config = self
+                    .typeset_config
+                    .with_leading(slider_value_from_ratio(ratio_x, 1.3, 2.1, Some(0.05)));
+                self.typeset_preset = None;
+                self.typeset_code_copied = false;
+            }
+            ACT_TYPESET_SLIDER_FLOW => {
+                self.typeset_config = self
+                    .typeset_config
+                    .with_flow(slider_value_from_ratio(ratio_x, 0.75, 2.2, Some(0.05)));
+                self.typeset_preset = None;
+                self.typeset_code_copied = false;
             }
             _ => {}
         }
@@ -726,6 +1112,8 @@ impl EayApp for DocsApp {
                 self.preview.drawer_open = false;
                 self.preview.modal_open = false;
                 self.preview.alert_dialog_open = false;
+                self.preview.sheet_open = false;
+                self.preview.mdialog_open = false;
                 self.preview.select_open = false;
                 self.preview.date_picker_open = false;
                 self.preview.combobox_open = false;
@@ -780,6 +1168,9 @@ impl EayApp for DocsApp {
     }
 
     fn view(&self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
+        if let Some((scroll_id, anchor)) = self.pending_toc_anchor.take() {
+            arena.scroll_to_anchor(scroll_id, anchor);
+        }
         let _blend = arena.animate_value(0x7468_656D_6500_0001, self.theme_transition);
         let navbar = self.render_navbar(arena);
 
@@ -789,32 +1180,47 @@ impl EayApp for DocsApp {
             Route::Charts => self.render_charts_page(arena),
             _ => {
                 let vw = arena.viewport_width;
-                let show_left = vw >= 800.0;
-                let show_right = vw >= 1120.0;
-                let main_pad = if vw < 800.0 {
-                    self.theme.space.md
+                let show_left = vw >= 720.0;
+                let show_right = vw >= 860.0;
+                let main_pad = if vw < 960.0 {
+                    self.theme.space.lg
                 } else {
                     self.theme.space.xl
                 };
 
+                let route_scroll_id = self.current_main_scroll_id();
+                let body_h = (arena.viewport_height - 56.0).max(120.0);
                 let main_content = match self.route {
                     Route::Home | Route::Blocks | Route::Charts => unreachable!(),
                     Route::Docs => self.render_docs_intro(arena),
                     Route::ComponentsIndex => self.render_components_index(arena),
                     Route::ComponentDetail(id) => self.render_component_detail(arena, id),
+                    Route::Typeset => self.render_typeset_page(arena),
                     Route::Themes => self.render_themes_page(arena),
                 };
                 let main_scroll = div()
                     .col()
                     .grow(1.0)
+                    .min_w(0.0)
+                    .h_full()
+                    .min_h(0.0)
+                    .clip()
                     .p(main_pad)
-                    .scroll_y(SCROLL_MAIN)
+                    .scroll_y(route_scroll_id)
                     .child(main_content)
                     .build(arena);
 
-                let mut col_children = Vec::with_capacity(3);
+                let mut col_children = Vec::with_capacity(4);
                 if show_left {
                     col_children.push(self.render_left_sidebar(arena));
+                    let rail_sep = div()
+                        .w(1.0)
+                        .min_w(1.0)
+                        .h_full()
+                        .shrink_0()
+                        .bg(self.theme.colors.border)
+                        .build(arena);
+                    col_children.push(rail_sep);
                 }
                 col_children.push(main_scroll);
                 if show_right {
@@ -824,7 +1230,10 @@ impl EayApp for DocsApp {
                 let columns = div()
                     .row()
                     .w_full()
-                    .max_w(1280.0)
+                    .h_full()
+                    .min_w(0.0)
+                    .min_h(0.0)
+                    .max_w(1440.0)
                     .grow(1.0)
                     .children(col_children)
                     .build(arena);
@@ -832,7 +1241,9 @@ impl EayApp for DocsApp {
                 div()
                     .row()
                     .w_full()
-                    .grow(1.0)
+                    .h(body_h)
+                    .min_h(0.0)
+                    .clip()
                     .justify_center()
                     .child(columns)
                     .build(arena)
@@ -890,6 +1301,107 @@ impl EayApp for DocsApp {
             )
             .build(arena, &self.theme);
             root_children.push(dlg);
+        }
+
+        if self.preview.sheet_open {
+            let body_txt = text(
+                arena,
+                "This Sheet anchors to Left, Right, Top, or Bottom with backdrop scrim dismissal and z-layered ordering.",
+                self.theme.colors.text_muted,
+                self.theme.type_scale.body,
+            );
+            let done_btn = Button::new("Done")
+                .variant(ButtonVariant::Primary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_CLOSE_SHEET)
+                .build(arena, &self.theme);
+            let sheet = Sheet::new("Workspace Sheet", ACT_CLOSE_SHEET)
+                .side(self.preview.sheet_side)
+                .description("Pure Rust GPU slide-over overlay panel.")
+                .child(body_txt)
+                .footer_actions([done_btn])
+                .build(arena, &self.theme);
+            root_children.push(sheet);
+        }
+
+        if self.preview.mdialog_open {
+            let (dlg_title, dlg_desc, dlg_badge, dlg_icon, confirm_label, confirm_var) =
+                match self.preview.mdialog_tone {
+                    DialogTone::Neutral => (
+                        "Workspace Settings",
+                        "Configure pure Rust GPU rendering defaults for your workspace.",
+                        "Config",
+                        IconKind::Settings,
+                        "Save Changes",
+                        ButtonVariant::Primary,
+                    ),
+                    DialogTone::Info => (
+                        "Publish WASM Bundle",
+                        "Deploy all 82 eayui components compiled to wasm32-unknown-unknown.",
+                        "v0.11",
+                        IconKind::Info,
+                        "Publish Now",
+                        ButtonVariant::Primary,
+                    ),
+                    DialogTone::Warning => (
+                        "Rebuild Shader Cache",
+                        "Clearing cached WGSL pipelines will recompile shaders on next frame.",
+                        "Warning",
+                        IconKind::AlertTriangle,
+                        "Rebuild Cache",
+                        ButtonVariant::Primary,
+                    ),
+                    DialogTone::Destructive => (
+                        "Reset Workspace State",
+                        "This permanently clears local token overrides and custom presets.",
+                        "Danger",
+                        IconKind::AlertTriangle,
+                        "Confirm Reset",
+                        ButtonVariant::Danger,
+                    ),
+                };
+            let body_copy = text(
+                arena,
+                "ModalDialog supports Sm/Md/Lg/Xl widths, semantic tones, framed GPU icon emblems, scrollable bodies, split footers, and configurable backdrop dismissal.",
+                self.theme.colors.text_muted,
+                self.theme.type_scale.body,
+            );
+            let esc_hint = div()
+                .row()
+                .items_center()
+                .gap(6.0)
+                .children([
+                    Kbd::new("Esc").build(arena, &self.theme),
+                    text(
+                        arena,
+                        "to close",
+                        self.theme.colors.text_muted,
+                        self.theme.type_scale.caption,
+                    ),
+                ])
+                .build(arena);
+            let cancel_btn = Button::new("Cancel")
+                .variant(ButtonVariant::Secondary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_CLOSE_MODAL_DIALOG)
+                .build(arena, &self.theme);
+            let confirm_btn = Button::new(confirm_label)
+                .variant(confirm_var)
+                .size(ControlSize::Sm)
+                .on_click(ACT_CLOSE_MODAL_DIALOG)
+                .build(arena, &self.theme);
+            let mdlg = ModalDialog::new(dlg_title, ACT_CLOSE_MODAL_DIALOG)
+                .description(dlg_desc)
+                .badge(dlg_badge)
+                .icon(dlg_icon)
+                .size(self.preview.mdialog_size)
+                .tone(self.preview.mdialog_tone)
+                .dismiss_on_scrim(self.preview.mdialog_dismiss_scrim)
+                .child(body_copy)
+                .footer_left(esc_hint)
+                .footer_actions([cancel_btn, confirm_btn])
+                .build(arena, &self.theme);
+            root_children.push(mdlg);
         }
 
         if self.palette_open {
@@ -982,7 +1494,7 @@ mod tests {
     }
 
     #[test]
-    fn docs_app_should_render_home_and_all_49_component_pages_without_panic() {
+    fn docs_app_should_render_home_and_all_82_component_pages_without_panic() {
         let mut app = DocsApp::default();
         let mut arena = UiArena::default();
         let theme = *app.theme();

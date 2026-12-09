@@ -3,11 +3,12 @@
 use crate::catalog::{COMPONENTS, Category};
 use crate::{
     ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_COMPONENTS,
-    ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_THEMES, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE,
-    ACT_SELECT_COMPONENT_BASE, DocsApp, Route, SCROLL_SIDEBAR,
+    ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_THEMES, ACT_NAV_TYPESET, ACT_OPEN_PALETTE,
+    ACT_PALETTE_ITEM_BASE, ACT_SELECT_COMPONENT_BASE, ACT_SIDEBAR_SECTION_BASE,
+    ACT_TOC_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
 };
 use eayui_components::{
-    Badge, BadgeTone, Button, ButtonVariant, CommandItem, ControlSize, Separator,
+    Badge, BadgeTone, Button, ButtonVariant, CommandItem, ControlSize, Icon, IconKind, Separator,
 };
 use eayui_core::{ActionId, NodeId, UiArena, div, text, text_medium, text_mono, text_semibold};
 
@@ -114,8 +115,16 @@ impl DocsApp {
                 "Components Directory",
                 ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64,
             )
-            .detail("Browse all 49 eayui-components")
+            .detail("Browse all 83 eayui-components")
             .shortcut("/docs/components"),
+        );
+        items.push(
+            CommandItem::new(
+                "Typeset Docs & Builder",
+                ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 2,
+            )
+            .detail("Pure Rust typographic rhythm & Markdown builder")
+            .shortcut("/typeset"),
         );
         items.push(
             CommandItem::new(
@@ -179,6 +188,15 @@ impl DocsApp {
             .size(ControlSize::Sm)
             .on_click(ACT_NAV_CHARTS)
             .build(arena, &self.theme);
+        let nav_typeset = Button::new("Typeset")
+            .variant(if self.route == Route::Typeset {
+                ButtonVariant::Secondary
+            } else {
+                ButtonVariant::Ghost
+            })
+            .size(ControlSize::Sm)
+            .on_click(ACT_NAV_TYPESET)
+            .build(arena, &self.theme);
         let nav_themes = Button::new("Themes")
             .variant(if self.route == Route::Themes {
                 ButtonVariant::Secondary
@@ -194,7 +212,14 @@ impl DocsApp {
             .items_center()
             .gap(self.theme.space.sm)
             .children([
-                brand, badge, nav_docs, nav_comp, nav_blocks, nav_charts, nav_themes,
+                brand,
+                badge,
+                nav_docs,
+                nav_comp,
+                nav_blocks,
+                nav_charts,
+                nav_typeset,
+                nav_themes,
             ])
             .build(arena);
 
@@ -229,7 +254,7 @@ impl DocsApp {
         let inner = div()
             .row()
             .w_full()
-            .max_w(1280.0)
+            .max_w(1440.0)
             .items_center()
             .justify_between()
             .px(nav_px)
@@ -278,73 +303,114 @@ impl DocsApp {
 
         let mut nodes = Vec::new();
 
-        let gs_heading = div()
-            .row()
-            .px(t.space.sm)
-            .py(t.space.xs)
-            .child(text_semibold(
-                arena,
-                "Getting Started",
-                c.text,
-                t.type_scale.small,
-            ))
-            .build(arena);
-        nodes.push(gs_heading);
-        nodes.push(sidebar_link(
-            arena,
-            "Overview",
-            self.route == Route::Home,
-            ACT_NAV_HOME,
-        ));
-        nodes.push(sidebar_link(
-            arena,
-            "Introduction",
-            self.route == Route::Docs,
-            ACT_NAV_DOCS,
-        ));
-        nodes.push(sidebar_link(
-            arena,
-            "All Components (49)",
-            self.route == Route::ComponentsIndex,
-            ACT_NAV_COMPONENTS,
-        ));
-        nodes.push(sidebar_link(
-            arena,
-            "Theming",
-            self.route == Route::Themes,
-            ACT_NAV_THEMES,
-        ));
-
-        for cat in Category::ALL {
-            let cat_hdr = div()
+        let section_header = |arena: &mut UiArena, label: &str, open: bool, action: ActionId| {
+            let title = text_semibold(arena, label, c.text, t.type_scale.small);
+            let chev = Icon::new(if open {
+                IconKind::ChevronDown
+            } else {
+                IconKind::ChevronRight
+            })
+            .size(11.0)
+            .color(c.text_muted)
+            .build(arena, t);
+            div()
                 .row()
+                .w_full()
+                .items_center()
+                .justify_between()
                 .px(t.space.sm)
-                .py(t.space.sm)
-                .child(text_semibold(
-                    arena,
-                    cat.label(),
-                    c.text,
-                    t.type_scale.small,
-                ))
-                .build(arena);
-            nodes.push(cat_hdr);
+                .py(6.0)
+                .rounded(t.radius.sm)
+                .hover_bg(c.elevated)
+                .on_click(action)
+                .children([title, chev])
+                .build(arena)
+        };
 
-            for (idx, doc) in COMPONENTS.iter().enumerate() {
-                if doc.category == cat {
-                    let is_active = self.route == Route::ComponentDetail(doc.id);
-                    nodes.push(sidebar_link(
-                        arena,
-                        doc.name,
-                        is_active,
-                        ACT_SELECT_COMPONENT_BASE + idx as u64,
-                    ));
-                }
+        let gs_open = self.sidebar_sections_open[0];
+        nodes.push(section_header(
+            arena,
+            "Getting Started",
+            gs_open,
+            ACT_SIDEBAR_SECTION_BASE,
+        ));
+        if let Some(gs_box) = arena.collapsible_box(0xD0C5_5EC0_0000_0000, gs_open, |arena| {
+            let items = [
+                sidebar_link(arena, "Overview", self.route == Route::Home, ACT_NAV_HOME),
+                sidebar_link(
+                    arena,
+                    "Introduction",
+                    self.route == Route::Docs,
+                    ACT_NAV_DOCS,
+                ),
+                sidebar_link(
+                    arena,
+                    "All Components (83)",
+                    self.route == Route::ComponentsIndex,
+                    ACT_NAV_COMPONENTS,
+                ),
+                sidebar_link(
+                    arena,
+                    "Typeset",
+                    self.route == Route::Typeset,
+                    ACT_NAV_TYPESET,
+                ),
+                sidebar_link(
+                    arena,
+                    "Theming",
+                    self.route == Route::Themes,
+                    ACT_NAV_THEMES,
+                ),
+            ];
+            div().col().w_full().gap(2.0).children(items).build(arena)
+        }) {
+            nodes.push(gs_box);
+        }
+
+        for (cat_idx, cat) in Category::ALL.into_iter().enumerate() {
+            let sec_idx = cat_idx + 1;
+            let is_open = self.sidebar_sections_open[sec_idx];
+            nodes.push(section_header(
+                arena,
+                cat.label(),
+                is_open,
+                ACT_SIDEBAR_SECTION_BASE + sec_idx as u64,
+            ));
+
+            if let Some(cat_box) =
+                arena.collapsible_box(0xD0C5_5EC0_0000_0000 + sec_idx as u64, is_open, |arena| {
+                    let mut cat_items = Vec::new();
+                    for (idx, doc) in COMPONENTS.iter().enumerate() {
+                        if doc.category == cat {
+                            let is_active = self.route == Route::ComponentDetail(doc.id);
+                            cat_items.push(sidebar_link(
+                                arena,
+                                doc.name,
+                                is_active,
+                                ACT_SELECT_COMPONENT_BASE + idx as u64,
+                            ));
+                        }
+                    }
+                    div()
+                        .col()
+                        .w_full()
+                        .gap(2.0)
+                        .children(cat_items)
+                        .build(arena)
+                })
+            {
+                nodes.push(cat_box);
             }
         }
 
         div()
             .col()
-            .w(220.0)
+            .w(232.0)
+            .min_w(232.0)
+            .max_w(232.0)
+            .shrink_0()
+            .h_full()
+            .min_h(0.0)
             .px(t.space.sm)
             .py(t.space.lg)
             .gap(2.0)
@@ -358,49 +424,47 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
 
-        let hdr = text_semibold(arena, "On This Page", c.text, t.type_scale.small);
+        let hdr = text_semibold(arena, "On This Page", c.text, t.type_scale.caption);
 
-        let mut links = vec![hdr];
-        match self.route {
-            Route::ComponentsIndex => {
-                for cat in Category::ALL {
-                    let item = div()
-                        .row()
-                        .w_full()
-                        .py(3.0)
-                        .hover_bg(c.elevated)
-                        .rounded(t.radius.sm)
-                        .on_click(u64::from(cat.action_id()))
-                        .child(text(arena, cat.label(), c.text_muted, t.type_scale.small))
-                        .build(arena);
-                    links.push(item);
-                }
-            }
-            Route::ComponentDetail(_) => {
-                for label in [
-                    "Preview",
-                    "Installation",
-                    "Usage",
-                    "Examples & Variants",
-                    "API Reference",
-                ] {
-                    links.push(text(arena, label, c.text_muted, t.type_scale.small));
-                }
-            }
-            Route::Docs | Route::Home | Route::Blocks | Route::Charts => {
-                for label in ["Overview", "Architecture", "Quick Start"] {
-                    links.push(text(arena, label, c.text_muted, t.type_scale.small));
-                }
-            }
-            Route::Themes => {
-                for label in ["Presets", "Color Roles", "Scale Tokens"] {
-                    links.push(text(arena, label, c.text_muted, t.type_scale.small));
-                }
-            }
+        let entries = self.current_toc_entries();
+        let keys: Vec<u64> = entries.iter().map(|&(_, k)| k).collect();
+        let active_idx = arena.active_anchor(self.current_main_scroll_id(), &keys);
+
+        let mut links = Vec::with_capacity(entries.len() + 1);
+        links.push(div().row().w_full().py(4.0).px(6.0).child(hdr).build(arena));
+
+        for (idx, &(label, _)) in entries.iter().enumerate() {
+            let is_active = idx == active_idx;
+            let rail = div()
+                .w(2.0)
+                .min_w(2.0)
+                .h(16.0)
+                .shrink_0()
+                .rounded(1.0)
+                .bg(if is_active { c.text } else { c.border })
+                .build(arena);
+            let txt = if is_active {
+                text_medium(arena, label, c.text, t.type_scale.caption)
+            } else {
+                text(arena, label, c.text_muted, t.type_scale.caption)
+            };
+            let item = div()
+                .row()
+                .w_full()
+                .items_center()
+                .gap(t.space.sm)
+                .px(6.0)
+                .py(5.0)
+                .rounded(t.radius.sm)
+                .hover_bg(c.elevated)
+                .on_click(ACT_TOC_SECTION_BASE + idx as u64)
+                .children([rail, txt])
+                .build(arena);
+            links.push(item);
         }
 
-        // Promo card matching v3.shadcn.com right rail
-        let promo_title = text_semibold(arena, "Pure Rust GPU UI", c.text, t.type_scale.body);
+        // Promo card matching ui.shadcn.com right rail
+        let promo_title = text_semibold(arena, "Pure Rust GPU UI", c.text, t.type_scale.small);
         let promo_desc = text(
             arena,
             "Zero WebView. 120 FPS instanced SDF rendering across macOS, Windows, Linux & WASM.",
@@ -408,7 +472,7 @@ impl DocsApp {
             t.type_scale.caption,
         );
         let promo_cta = Button::new("Explore Themes")
-            .variant(ButtonVariant::Primary)
+            .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
             .on_click(ACT_NAV_THEMES)
             .build(arena, t);
@@ -426,13 +490,19 @@ impl DocsApp {
         let toc_col = div()
             .col()
             .w_full()
-            .gap(t.space.xs)
+            .gap(2.0)
             .children(links)
             .build(arena);
 
         div()
             .col()
-            .w(210.0)
+            .w(208.0)
+            .min_w(208.0)
+            .max_w(208.0)
+            .shrink_0()
+            .h_full()
+            .min_h(0.0)
+            .clip()
             .px(t.space.md)
             .py(t.space.lg)
             .gap(t.space.lg)

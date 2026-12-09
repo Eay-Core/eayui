@@ -6,7 +6,8 @@ use crate::{
     ACT_CYCLE_THEME, ACT_DETAIL_TAB_CODE, ACT_DETAIL_TAB_PREVIEW, ACT_MATRIX_SIZE_LG,
     ACT_MATRIX_SIZE_MD, ACT_MATRIX_SIZE_SM, ACT_MATRIX_STATE_DEFAULT, ACT_MATRIX_STATE_DISABLED,
     ACT_MATRIX_STATE_FOCUSED, ACT_MATRIX_STATE_INVALID, ACT_NAV_COMPONENTS, ACT_NAV_DOCS,
-    ACT_SELECT_COMPONENT_BASE, DetailTab, DocsApp,
+    ACT_SELECT_COMPONENT_BASE, ANCHOR_COMP_API, ANCHOR_COMP_EXAMPLES, ANCHOR_COMP_INSTALL,
+    ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DetailTab, DocsApp,
 };
 use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, DataTable,
@@ -83,6 +84,7 @@ impl DocsApp {
         let tabs_bar = div()
             .col()
             .w_full()
+            .anchor(ANCHOR_COMP_PREVIEW)
             .children([
                 div()
                     .row()
@@ -233,7 +235,12 @@ impl DocsApp {
         }
 
         // Installation section matching v3.shadcn.com
-        let install_hdr = text_semibold(arena, "Installation", c.text, t.type_scale.heading);
+        let install_hdr = div()
+            .row()
+            .w_full()
+            .anchor(ANCHOR_COMP_INSTALL)
+            .child(text_semibold(arena, "Installation", c.text, t.type_scale.heading))
+            .build(arena);
         let install_sep = Separator::horizontal().build(arena, t);
         let install_box = self.render_code_block(
             arena,
@@ -243,15 +250,30 @@ impl DocsApp {
         );
         children.extend([install_hdr, install_sep, install_box]);
 
-        let usage_hdr = text_semibold(arena, "Usage", c.text, t.type_scale.heading);
+        let usage_hdr = div()
+            .row()
+            .w_full()
+            .anchor(ANCHOR_COMP_USAGE)
+            .child(text_semibold(arena, "Usage", c.text, t.type_scale.heading))
+            .build(arena);
         let usage_sep = Separator::horizontal().build(arena, t);
         let import_box = self.render_code_block(arena, "Rust Import", doc.import_path, false);
         children.extend([usage_hdr, usage_sep, import_box]);
 
-        let examples_section = self.render_component_examples(arena, id);
+        let examples_section = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_COMP_EXAMPLES)
+            .child(self.render_component_examples(arena, id))
+            .build(arena);
         children.push(examples_section);
 
-        let props_hdr = text_semibold(arena, "API Reference", c.text, t.type_scale.heading);
+        let props_hdr = div()
+            .row()
+            .w_full()
+            .anchor(ANCHOR_COMP_API)
+            .child(text_semibold(arena, "API Reference", c.text, t.type_scale.heading))
+            .build(arena);
         let props_sep = Separator::horizontal().build(arena, t);
         let prop_rows: Vec<TableRow<'_>> = doc
             .props

@@ -747,16 +747,21 @@ impl<'a> Accordion<'a> {
                 .build(arena);
 
             let mut section_children = vec![header];
-            if item.expanded
-                && let Some(body_id) = item.body
+            if let Some(body_id) = item.body
+                && let Some(body_wrap) = arena.collapsible_box(
+                    0xACC0_0000_0000_0000 ^ item.on_toggle,
+                    item.expanded,
+                    |arena| {
+                        div()
+                            .col()
+                            .w_full()
+                            .px(theme.space.xs)
+                            .py(theme.space.sm)
+                            .child(body_id)
+                            .build(arena)
+                    },
+                )
             {
-                let body_wrap = div()
-                    .col()
-                    .w_full()
-                    .px(theme.space.xs)
-                    .py(theme.space.sm)
-                    .child(body_id)
-                    .build(arena);
                 section_children.push(body_wrap);
             }
 

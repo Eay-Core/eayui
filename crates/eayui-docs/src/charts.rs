@@ -293,12 +293,14 @@ impl DocsApp {
             ])
             .build(arena);
 
+        let body_h = (arena.viewport_height - 56.0).max(120.0);
         div()
             .col()
             .w_full()
-            .grow(1.0)
+            .h(body_h)
+            .min_h(0.0)
             .items_center()
-            .scroll_y(SCROLL_MAIN)
+            .scroll_y(SCROLL_MAIN + 103)
             .child(container)
             .build(arena)
     }

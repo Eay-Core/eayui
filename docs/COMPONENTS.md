@@ -1,4 +1,4 @@
-# `eayui` — Component Catalog (49 Components + GPU `Icon`)
+# `eayui` — Component Catalog (82 Components + 26 GPU `Icon` Glyphs)
 
 All components in `eayui-components` follow the **Pure Rust GPU builder + `*Style` override** pattern:
 construct with `Component::new(...)`, configure variants/sizes/states/theme overrides, and emit into the UI arena via `.build(arena, theme) -> NodeId`.
@@ -8,7 +8,7 @@ construct with `Component::new(...)`, configure variants/sizes/states/theme over
 | :--- | :--- | :--- |
 | `Button` | `ButtonStyle` | Interactive button (`Primary`, `Secondary`, `Ghost`, `Danger`), `ControlSize` (`Sm`, `Md`, `Lg`), tactile press feedback, `ControlState`. |
 | `Badge` | `BadgeStyle` | Compact status pill (`Neutral`, `Accent`, `Success`, `Warning`, `Danger`). |
-| `Icon` | — | Pure GPU geometric SDF vector icons (`Search`, `Check`, `ChevronRight`, `ChevronDown`, `X`, `Plus`, `Minus`, `Sun`, `Moon`, `Copy`, `Command`, `Sparkles`, `Menu`, `ArrowRight`). |
+| `Icon` | — | Pure GPU geometric SDF vector icons (`ChevronDown`, `ChevronUp`, `ChevronRight`, `ChevronLeft`, `ArrowRight`, `ArrowLeft`, `Check`, `Close`, `Plus`, `Minus`, `Search`, `Copy`, `Menu`, `Grid`, `Sun`, `Moon`, `Command`, `Sparkles`, `Folder`, `File`, `Star`, `Eye`, `EyeOff`, `Settings`, `Info`, `AlertTriangle`). |
 | `Label` | `LabelStyle` | Semantic form field label with required indicator and muted hint support. |
 | `Separator` | `SeparatorStyle` | Horizontal or vertical hairline divider. |
 | `Skeleton` | `SkeletonStyle` | Live continuous-frame animated shimmer placeholder (`w_full`, custom radius/size). |
@@ -36,6 +36,7 @@ construct with `Component::new(...)`, configure variants/sizes/states/theme over
 | :--- | :--- | :--- |
 | `AlertBanner` | `AlertBannerStyle` | Contextual callout banner (`Neutral`, `Accent`, `Success`, `Warning`, `Danger`). |
 | `Dialog` | `DialogStyle` | Centered modal dialog with backdrop scrim, soft SDF drop-shadow, and action footer. |
+| `ModalDialog` | `ModalDialogStyle` | Sized (`Sm`/`Md`/`Lg`/`Xl`), tone-aware modal dialog with header icon emblem, badge, scrollable body, split footer, and configurable scrim dismissal. |
 | `AlertDialog` | `AlertDialogStyle` | Confirmation modal dialog for destructive or critical actions. |
 | `Sheet` | `SheetStyle` | Edge-anchored slide-over panel (`Left`, `Right`, `Top`, `Bottom`). |
 | `SplitDrawer` | — | Slide-over overlay inspection drawer with backdrop scrim and z-layer hit-testing. |
@@ -51,6 +52,7 @@ construct with `Component::new(...)`, configure variants/sizes/states/theme over
 | Component | Style Override | Description |
 | :--- | :--- | :--- |
 | `Tabs` | `TabsStyle` | Horizontal segmented tab strip with `ControlSize` and active indicator. |
+| `InteractiveTabs` | `InteractiveTabsStyle` | Full-featured tab bar (`Underline`, `Pill`, `Enclosed`) with GPU icons, badges, closable tabs, disabled state, trailing slot, and integrated active panel. |
 | `Breadcrumb` | `BreadcrumbStyle` | Hierarchical trail navigation with separators and current-page emphasis. |
 | `Pagination` | `PaginationStyle` | Multi-page navigation bar with previous/next and active page buttons. |
 | `DropdownMenu` | `DropdownMenuStyle` | Click-triggered action menu with keyboard shortcut hints. |
@@ -79,3 +81,14 @@ construct with `Component::new(...)`, configure variants/sizes/states/theme over
 | `VirtualList` | — | Viewport-windowed scrollable list supporting 1,000,000+ rows in constant arena nodes. |
 | `Chart` | `ChartStyle` | Pure GPU data visualization supporting `ChartKind::Bar`, `ChartKind::Line`, and `ChartKind::Sparkline`. |
 | `TreemapCanvas` | — | GPU-instanced slice-and-dice treemap visualizer with hover and click selection. |
+
+## Workspace, Developer & Productivity
+| Component | Style Override | Description |
+| :--- | :--- | :--- |
+| `CodeBlock` | `CodeBlockStyle` | Monospace code viewer with filename/language header, line numbers, and copy confirmation state. |
+| `TreeView` | `TreeViewStyle` | Collapsible hierarchical workspace/file tree explorer with depth indentation, chevrons, icons, and badges. |
+| `Steps` | `StepsStyle` | Horizontal or vertical multi-step wizard/pipeline progress tracker with clickable stage navigation. |
+| `Timeline` | `TimelineStyle` | Vertical chronological activity and deployment feed with semantic dots, spine connector, and badges. |
+| `Rating` | `RatingStyle` | Interactive GPU star rating control (`1..=max`) with `ControlSize` and read-only support. |
+| `ColorPicker` | `ColorPickerStyle` | Curated colour swatch grid with active focus ring, preview tile, and uppercase `#RRGGBB` readout. |
+| `Meter` | `MeterStyle` | Threshold-aware resource usage gauge (continuous or segmented) with automatic warning/danger coloring. |

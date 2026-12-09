@@ -131,6 +131,37 @@ impl<'a> Badge<'a> {
 // Card
 // ---------------------------------------------------------------------------
 
+/// Size preset for [`Card`] controlling its default `--card-spacing` inset and section gap.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CardSize {
+    /// Standard spacing (`16.0` px, equivalent to `--spacing(4)`).
+    #[default]
+    Default,
+    /// Compact spacing (`12.0` px, equivalent to `--spacing(3)`).
+    Sm,
+}
+
+impl CardSize {
+    /// Returns the default logical spacing in pixels (`--card-spacing`) for this size tier.
+    #[must_use]
+    pub const fn default_spacing(self) -> f32 {
+        match self {
+            Self::Default => 16.0,
+            Self::Sm => 12.0,
+        }
+    }
+}
+
+/// Reading/layout direction for [`Card`] header actions and footer alignment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CardDirection {
+    /// Left-to-right layout (title left, action right).
+    #[default]
+    Ltr,
+    /// Right-to-left layout (action left, title right, end-aligned content).
+    Rtl,
+}
+
 /// Per-instance style overrides for [`Card`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct CardStyle {
@@ -142,10 +173,12 @@ pub struct CardStyle {
     pub border_width: Option<f32>,
     /// Override corner radius in logical pixels.
     pub radius: Option<f32>,
-    /// Override inner padding in logical pixels.
+    /// Override `--card-spacing` inset padding in logical pixels.
     pub padding: Option<f32>,
     /// Override vertical gap between children in logical pixels.
     pub gap: Option<f32>,
+    /// Override footer bar background colour.
+    pub footer_bg: Option<Rgba>,
 }
 
 /// Resolved visual properties for [`Card`].
@@ -159,10 +192,12 @@ pub struct ResolvedCardStyle {
     pub border_width: f32,
     /// Corner radius in logical pixels.
     pub radius: f32,
-    /// Inner padding in logical pixels.
+    /// Inset spacing (`--card-spacing`) in logical pixels.
     pub padding: f32,
-    /// Vertical gap between children in logical pixels.
+    /// Vertical gap between sections in logical pixels.
     pub gap: f32,
+    /// Footer bar background colour.
+    pub footer_bg: Rgba,
 }
 
 /// Resolves a [`Card`]'s visual properties from `theme` and `overrides`.
@@ -172,38 +207,243 @@ pub fn resolve_card_style(theme: &EayTheme, overrides: CardStyle) -> ResolvedCar
         bg: overrides.bg.unwrap_or(theme.colors.surface),
         border: overrides.border.unwrap_or(theme.colors.border),
         border_width: overrides.border_width.unwrap_or(BORDER_W),
-        radius: overrides.radius.unwrap_or(theme.radius.md),
-        padding: overrides.padding.unwrap_or(theme.space.lg),
-        gap: overrides.gap.unwrap_or(theme.space.md),
+        radius: overrides.radius.unwrap_or(theme.radius.lg),
+        padding: overrides.padding.unwrap_or(CardSize::Default.default_spacing()),
+        gap: overrides.gap.unwrap_or(CardSize::Default.default_spacing()),
+        footer_bg: overrides.footer_bg.unwrap_or(theme.colors.elevated),
     }
 }
 
-/// A bordered surface with a title, optional subtitle, and arbitrary children.
+/// Composable title primitive (`CardTitle`) for a [`CardHeader`].
 #[derive(Debug, Clone)]
-pub struct Card<'a> {
-    title: Cow<'a, str>,
-    subtitle: Option<Cow<'a, str>>,
-    children: Vec<NodeId>,
-    style: CardStyle,
+pub struct CardTitle<'a> {
+    text: Cow<'a, str>,
 }
 
-impl<'a> Card<'a> {
-    /// Creates a new [`Card`] with a title.
+impl<'a> CardTitle<'a> {
+    /// Creates a new [`CardTitle`].
     #[must_use]
-    pub fn new(title: impl Into<Cow<'a, str>>) -> Self {
+    pub fn new(text: impl Into<Cow<'a, str>>) -> Self {
+        Self { text: text.into() }
+    }
+
+    /// Emits the card title into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        text_semibold(arena, self.text, theme.colors.text, theme.type_scale.label)
+    }
+}
+
+/// Composable muted description primitive (`CardDescription`) for a [`CardHeader`].
+#[derive(Debug, Clone)]
+pub struct CardDescription<'a> {
+    text: Cow<'a, str>,
+}
+
+impl<'a> CardDescription<'a> {
+    /// Creates a new [`CardDescription`].
+    #[must_use]
+    pub fn new(text: impl Into<Cow<'a, str>>) -> Self {
+        Self { text: text.into() }
+    }
+
+    /// Emits the muted card description into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        text(arena, self.text, theme.colors.text_muted, theme.type_scale.small)
+    }
+}
+
+/// Composable top-right (or top-left in RTL) header action slot (`CardAction`).
+#[derive(Debug, Clone, Copy)]
+pub struct CardAction {
+    child: NodeId,
+}
+
+impl CardAction {
+    /// Wraps `child` as a [`CardAction`] slot.
+    #[must_use]
+    pub const fn new(child: NodeId) -> Self {
+        Self { child }
+    }
+
+    /// Emits the card action wrapper into `arena`.
+    pub fn build(self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
+        div()
+            .row()
+            .shrink_0()
+            .items_center()
+            .child(self.child)
+            .build(arena)
+    }
+}
+
+/// Composable header section (`CardHeader`) pairing title, optional description, and optional action.
+#[derive(Debug, Clone)]
+pub struct CardHeader<'a> {
+    title: Option<Cow<'a, str>>,
+    description: Option<Cow<'a, str>>,
+    action: Option<NodeId>,
+    children: Vec<NodeId>,
+    spacing: f32,
+    border_bottom: bool,
+    direction: CardDirection,
+}
+
+impl<'a> Default for CardHeader<'a> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<'a> CardHeader<'a> {
+    /// Creates an empty [`CardHeader`] ready for composition.
+    #[must_use]
+    pub fn new() -> Self {
         Self {
-            title: title.into(),
-            subtitle: None,
+            title: None,
+            description: None,
+            action: None,
             children: Vec::new(),
-            style: CardStyle::default(),
+            spacing: CardSize::Default.default_spacing(),
+            border_bottom: false,
+            direction: CardDirection::Ltr,
         }
     }
 
-    /// Sets an optional muted subtitle below the title.
+    /// Sets the [`CardTitle`] text.
     #[must_use]
-    pub fn subtitle(mut self, subtitle: impl Into<Cow<'a, str>>) -> Self {
-        self.subtitle = Some(subtitle.into());
+    pub fn title(mut self, title: impl Into<Cow<'a, str>>) -> Self {
+        self.title = Some(title.into());
         self
+    }
+
+    /// Sets the [`CardDescription`] text.
+    #[must_use]
+    pub fn description(mut self, description: impl Into<Cow<'a, str>>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// Sets the [`CardAction`] node placed opposite the title.
+    #[must_use]
+    pub fn action(mut self, action: NodeId) -> Self {
+        self.action = Some(action);
+        self
+    }
+
+    /// Appends a custom child node inside the header text column.
+    #[must_use]
+    pub fn child(mut self, child: NodeId) -> Self {
+        self.children.push(child);
+        self
+    }
+
+    /// Sets the horizontal inset spacing (`--card-spacing`) in logical pixels.
+    #[must_use]
+    pub fn spacing(mut self, spacing: f32) -> Self {
+        self.spacing = spacing.max(0.0);
+        self
+    }
+
+    /// Adds a bottom hairline divider below the header (`[.border-b]:pb-(--card-spacing)`).
+    #[must_use]
+    pub fn border_bottom(mut self, enabled: bool) -> Self {
+        self.border_bottom = enabled;
+        self
+    }
+
+    /// Sets reading direction (`Ltr` or `Rtl`).
+    #[must_use]
+    pub fn direction(mut self, direction: CardDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    /// Emits the header section into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let mut text_nodes = Vec::new();
+        if let Some(title) = self.title {
+            text_nodes.push(CardTitle::new(title).build(arena, theme));
+        }
+        if let Some(desc) = self.description {
+            text_nodes.push(CardDescription::new(desc).build(arena, theme));
+        }
+        text_nodes.extend(self.children);
+
+        let mut text_col = div().col().grow(1.0).min_w(0.0).gap(4.0).children(text_nodes);
+        if self.direction == CardDirection::Rtl {
+            text_col = text_col.items_end();
+        }
+        let text_col_id = text_col.build(arena);
+
+        let row = if let Some(act) = self.action {
+            let act_wrap = CardAction::new(act).build(arena, theme);
+            let pair = match self.direction {
+                CardDirection::Ltr => [text_col_id, act_wrap],
+                CardDirection::Rtl => [act_wrap, text_col_id],
+            };
+            div()
+                .row()
+                .w_full()
+                .items_start()
+                .justify_between()
+                .gap(theme.space.sm)
+                .px(self.spacing)
+                .children(pair)
+                .build(arena)
+        } else {
+            div()
+                .row()
+                .w_full()
+                .px(self.spacing)
+                .child(text_col_id)
+                .build(arena)
+        };
+
+        if self.border_bottom {
+            let spacer = div().w_full().h(self.spacing).build(arena);
+            let line = div()
+                .w_full()
+                .h(BORDER_W)
+                .bg(theme.colors.border)
+                .build(arena);
+            div()
+                .col()
+                .w_full()
+                .children([row, spacer, line])
+                .build(arena)
+        } else {
+            row
+        }
+    }
+}
+
+/// Composable content body (`CardContent`) inset by `--card-spacing`, with optional edge-to-edge bleed.
+#[derive(Debug, Clone)]
+pub struct CardContent {
+    children: Vec<NodeId>,
+    spacing: f32,
+    gap: f32,
+    edge_to_edge: bool,
+    direction: CardDirection,
+}
+
+impl Default for CardContent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl CardContent {
+    /// Creates an empty [`CardContent`] body.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+            spacing: CardSize::Default.default_spacing(),
+            gap: 12.0,
+            edge_to_edge: false,
+            direction: CardDirection::Ltr,
+        }
     }
 
     /// Appends a single child node.
@@ -220,6 +460,325 @@ impl<'a> Card<'a> {
         self
     }
 
+    /// Sets the horizontal inset spacing (`--card-spacing`) in logical pixels.
+    #[must_use]
+    pub fn spacing(mut self, spacing: f32) -> Self {
+        self.spacing = spacing.max(0.0);
+        self
+    }
+
+    /// Sets the vertical gap between children in logical pixels.
+    #[must_use]
+    pub fn gap(mut self, gap: f32) -> Self {
+        self.gap = gap.max(0.0);
+        self
+    }
+
+    /// Removes horizontal inset padding so content bleeds edge-to-edge (`-mx-(--card-spacing)`).
+    #[must_use]
+    pub fn edge_to_edge(mut self, enabled: bool) -> Self {
+        self.edge_to_edge = enabled;
+        self
+    }
+
+    /// Sets reading direction (`Ltr` or `Rtl`).
+    #[must_use]
+    pub fn direction(mut self, direction: CardDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    /// Emits the card content container into `arena`.
+    pub fn build(self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
+        let mut col = div()
+            .col()
+            .w_full()
+            .gap(self.gap)
+            .px(if self.edge_to_edge { 0.0 } else { self.spacing })
+            .children(self.children);
+        if self.direction == CardDirection::Rtl {
+            col = col.items_end();
+        }
+        col.build(arena)
+    }
+}
+
+/// Composable bottom footer bar (`CardFooter`) with top hairline border and subtle muted surface.
+#[derive(Debug, Clone)]
+pub struct CardFooter {
+    children: Vec<NodeId>,
+    spacing: f32,
+    gap: f32,
+    direction: CardDirection,
+    bg: Option<Rgba>,
+}
+
+impl Default for CardFooter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl CardFooter {
+    /// Creates an empty [`CardFooter`] bar.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+            spacing: CardSize::Default.default_spacing(),
+            gap: 8.0,
+            direction: CardDirection::Ltr,
+            bg: None,
+        }
+    }
+
+    /// Appends a single child node into the footer row.
+    #[must_use]
+    pub fn child(mut self, child: NodeId) -> Self {
+        self.children.push(child);
+        self
+    }
+
+    /// Appends multiple child nodes into the footer row.
+    #[must_use]
+    pub fn children(mut self, children: impl IntoIterator<Item = NodeId>) -> Self {
+        self.children.extend(children);
+        self
+    }
+
+    /// Sets the uniform footer padding (`--card-spacing`) in logical pixels.
+    #[must_use]
+    pub fn spacing(mut self, spacing: f32) -> Self {
+        self.spacing = spacing.max(0.0);
+        self
+    }
+
+    /// Sets the horizontal gap between footer items.
+    #[must_use]
+    pub fn gap(mut self, gap: f32) -> Self {
+        self.gap = gap.max(0.0);
+        self
+    }
+
+    /// Sets reading direction (`Ltr` or `Rtl`).
+    #[must_use]
+    pub fn direction(mut self, direction: CardDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    /// Overrides the footer background colour.
+    #[must_use]
+    pub fn bg(mut self, color: Rgba) -> Self {
+        self.bg = Some(color);
+        self
+    }
+
+    /// Emits the bordered footer bar into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let mut items = self.children;
+        if self.direction == CardDirection::Rtl {
+            items.reverse();
+        }
+        let line = div()
+            .w_full()
+            .h(BORDER_W)
+            .bg(theme.colors.border)
+            .build(arena);
+        let mut row = div()
+            .row()
+            .w_full()
+            .items_center()
+            .gap(self.gap)
+            .p(self.spacing)
+            .bg(self.bg.unwrap_or(theme.colors.elevated))
+            .children(items);
+        if self.direction == CardDirection::Rtl {
+            row = row.justify_end();
+        }
+        let row_id = row.build(arena);
+        div().col().w_full().children([line, row_id]).build(arena)
+    }
+}
+
+/// A composable bordered surface container (`Card`) with `--card-spacing`, size presets,
+/// optional cover media, header (`title`/`description`/`action`), inset or edge-to-edge
+/// content, bordered footer, and RTL support.
+#[derive(Debug, Clone)]
+pub struct Card<'a> {
+    title: Option<Cow<'a, str>>,
+    subtitle: Option<Cow<'a, str>>,
+    action: Option<NodeId>,
+    header_border: bool,
+    media: Option<NodeId>,
+    children: Vec<NodeId>,
+    edge_to_edge_nodes: Vec<NodeId>,
+    footer_children: Vec<NodeId>,
+    raw_sections: Vec<NodeId>,
+    size: CardSize,
+    spacing: Option<f32>,
+    direction: CardDirection,
+    width: Option<f32>,
+    style: CardStyle,
+}
+
+impl<'a> Card<'a> {
+    /// Creates a new [`Card`] with a header title (shorthand for `CardHeader`).
+    #[must_use]
+    pub fn new(title: impl Into<Cow<'a, str>>) -> Self {
+        Self {
+            title: Some(title.into()),
+            subtitle: None,
+            action: None,
+            header_border: false,
+            media: None,
+            children: Vec::new(),
+            edge_to_edge_nodes: Vec::new(),
+            footer_children: Vec::new(),
+            raw_sections: Vec::new(),
+            size: CardSize::Default,
+            spacing: None,
+            direction: CardDirection::Ltr,
+            width: None,
+            style: CardStyle::default(),
+        }
+    }
+
+    /// Creates a headless [`Card`] root for manual composition with [`CardHeader`],
+    /// [`CardContent`], and [`CardFooter`].
+    #[must_use]
+    pub fn root() -> Self {
+        Self {
+            title: None,
+            subtitle: None,
+            action: None,
+            header_border: false,
+            media: None,
+            children: Vec::new(),
+            edge_to_edge_nodes: Vec::new(),
+            footer_children: Vec::new(),
+            raw_sections: Vec::new(),
+            size: CardSize::Default,
+            spacing: None,
+            direction: CardDirection::Ltr,
+            width: None,
+            style: CardStyle::default(),
+        }
+    }
+
+    /// Sets an optional muted subtitle (`CardDescription`) below the title.
+    #[must_use]
+    pub fn subtitle(mut self, subtitle: impl Into<Cow<'a, str>>) -> Self {
+        self.subtitle = Some(subtitle.into());
+        self
+    }
+
+    /// Alias for [`Card::subtitle`] matching shadcn/ui `CardDescription`.
+    #[must_use]
+    pub fn description(self, description: impl Into<Cow<'a, str>>) -> Self {
+        self.subtitle(description)
+    }
+
+    /// Places an action node (`CardAction`, e.g. a button or badge) in the header corner.
+    #[must_use]
+    pub fn action(mut self, action: NodeId) -> Self {
+        self.action = Some(action);
+        self
+    }
+
+    /// Adds a bottom hairline divider below the card header.
+    #[must_use]
+    pub fn header_border(mut self, enabled: bool) -> Self {
+        self.header_border = enabled;
+        self
+    }
+
+    /// Renders an edge-to-edge top cover image/media node flush against the top corners (`pt-0`).
+    #[must_use]
+    pub fn media(mut self, media: NodeId) -> Self {
+        self.media = Some(media);
+        self
+    }
+
+    /// Appends a single child node into the inset [`CardContent`] body.
+    #[must_use]
+    pub fn child(mut self, child: NodeId) -> Self {
+        self.children.push(child);
+        self
+    }
+
+    /// Appends multiple child nodes into the inset [`CardContent`] body.
+    #[must_use]
+    pub fn children(mut self, children: impl IntoIterator<Item = NodeId>) -> Self {
+        self.children.extend(children);
+        self
+    }
+
+    /// Appends an edge-to-edge full-bleed content node (`-mx-(--card-spacing)`).
+    /// When followed immediately by a footer, removes the gap above the footer (`-mb-(--card-spacing)`).
+    #[must_use]
+    pub fn edge_to_edge(mut self, node: NodeId) -> Self {
+        self.edge_to_edge_nodes.push(node);
+        self
+    }
+
+    /// Appends a single footer node into the bordered muted [`CardFooter`] bar.
+    #[must_use]
+    pub fn footer(mut self, node: NodeId) -> Self {
+        self.footer_children.push(node);
+        self
+    }
+
+    /// Appends multiple footer nodes into the bordered muted [`CardFooter`] bar.
+    #[must_use]
+    pub fn footer_children(mut self, nodes: impl IntoIterator<Item = NodeId>) -> Self {
+        self.footer_children.extend(nodes);
+        self
+    }
+
+    /// Appends pre-built standalone sections (e.g. [`CardHeader`], [`CardContent`], [`CardFooter`])
+    /// directly inside a [`Card::root`] container.
+    #[must_use]
+    pub fn section(mut self, section: NodeId) -> Self {
+        self.raw_sections.push(section);
+        self
+    }
+
+    /// Appends multiple pre-built standalone sections inside a [`Card::root`] container.
+    #[must_use]
+    pub fn sections(mut self, sections: impl IntoIterator<Item = NodeId>) -> Self {
+        self.raw_sections.extend(sections);
+        self
+    }
+
+    /// Sets the card size tier (`CardSize::Default` = `16px`, `CardSize::Sm` = `12px`).
+    #[must_use]
+    pub fn size(mut self, size: CardSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// Overrides the shared `--card-spacing` token (section gap, content inset, footer padding).
+    #[must_use]
+    pub fn spacing(mut self, spacing: f32) -> Self {
+        self.spacing = Some(spacing.max(0.0));
+        self
+    }
+
+    /// Sets the reading/layout direction (`CardDirection::Ltr` or `CardDirection::Rtl`).
+    #[must_use]
+    pub fn direction(mut self, direction: CardDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    /// Sets an explicit fixed width in logical pixels.
+    #[must_use]
+    pub fn width(mut self, width: f32) -> Self {
+        self.width = Some(width.max(40.0));
+        self
+    }
+
     /// Applies per-instance style overrides.
     #[must_use]
     pub fn style(mut self, style: CardStyle) -> Self {
@@ -227,36 +786,121 @@ impl<'a> Card<'a> {
         self
     }
 
+    /// Returns the resolved `--card-spacing` value for this card instance.
+    #[must_use]
+    pub fn resolved_spacing(&self) -> f32 {
+        self.spacing
+            .or(self.style.padding)
+            .unwrap_or_else(|| self.size.default_spacing())
+    }
+
     /// Emits the card into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let card_spacing = self.resolved_spacing();
         let s = resolve_card_style(theme, self.style);
-        let c = &theme.colors;
-        let mut header_children = vec![text_semibold(
-            arena,
-            self.title,
-            c.text,
-            theme.type_scale.label,
-        )];
-        if let Some(sub) = self.subtitle {
-            header_children.push(text(arena, sub, c.text_muted, theme.type_scale.small));
+        let section_gap = self.style.gap.unwrap_or(card_spacing);
+
+        let has_media = self.media.is_some();
+        let has_footer = !self.footer_children.is_empty();
+        let has_edge_to_edge = !self.edge_to_edge_nodes.is_empty();
+
+        let mut parts: Vec<NodeId> = Vec::new();
+
+        // Top inset (`pt-(--card-spacing)`, omitted when cover media is first child -> `pt-0`)
+        if !has_media && card_spacing > 0.0 {
+            parts.push(div().w_full().h(card_spacing).build(arena));
         }
 
-        let header = div()
-            .col()
-            .gap(theme.space.xs)
-            .children(header_children)
-            .build(arena);
+        if let Some(media) = self.media {
+            parts.push(div().col().w_full().clip().child(media).build(arena));
+        }
 
-        div()
+        // Optional built-in header (`CardHeader`)
+        let has_header = self.title.is_some() || self.subtitle.is_some() || self.action.is_some();
+        if has_header {
+            if has_media && section_gap > 0.0 {
+                parts.push(div().w_full().h(section_gap).build(arena));
+            }
+            let mut hdr = CardHeader::new()
+                .spacing(card_spacing)
+                .border_bottom(self.header_border)
+                .direction(self.direction);
+            if let Some(title) = self.title {
+                hdr = hdr.title(title);
+            }
+            if let Some(desc) = self.subtitle {
+                hdr = hdr.description(desc);
+            }
+            if let Some(act) = self.action {
+                hdr = hdr.action(act);
+            }
+            parts.push(hdr.build(arena, theme));
+        }
+
+        // Inset body (`CardContent`)
+        if !self.children.is_empty() {
+            if (has_header || has_media) && section_gap > 0.0 {
+                parts.push(div().w_full().h(section_gap).build(arena));
+            }
+            let body = CardContent::new()
+                .spacing(card_spacing)
+                .gap(theme.space.sm)
+                .direction(self.direction)
+                .children(self.children)
+                .build(arena, theme);
+            parts.push(body);
+        }
+
+        // Edge-to-edge full-bleed content (`-mx-(--card-spacing)`)
+        if has_edge_to_edge {
+            if (has_header || has_media || !parts.is_empty()) && section_gap > 0.0 {
+                parts.push(div().w_full().h(section_gap).build(arena));
+            }
+            let bleed = CardContent::new()
+                .spacing(card_spacing)
+                .gap(theme.space.xs)
+                .edge_to_edge(true)
+                .direction(self.direction)
+                .children(self.edge_to_edge_nodes)
+                .build(arena, theme);
+            parts.push(bleed);
+        }
+
+        // Raw composed sections (when using Card::root().sections([...]))
+        for (i, sec) in self.raw_sections.into_iter().enumerate() {
+            if (i > 0 || has_header || has_media) && section_gap > 0.0 {
+                parts.push(div().w_full().h(section_gap).build(arena));
+            }
+            parts.push(sec);
+        }
+
+        // Footer bar (`CardFooter`) — omits bottom card padding (`pb-0`) and omits gap after edge-to-edge
+        if has_footer {
+            if !has_edge_to_edge && section_gap > 0.0 {
+                parts.push(div().w_full().h(section_gap).build(arena));
+            }
+            let footer = CardFooter::new()
+                .spacing(card_spacing)
+                .direction(self.direction)
+                .bg(s.footer_bg)
+                .children(self.footer_children)
+                .build(arena, theme);
+            parts.push(footer);
+        } else if card_spacing > 0.0 {
+            parts.push(div().w_full().h(card_spacing).build(arena));
+        }
+
+        let mut root = div()
             .col()
-            .gap(s.gap)
-            .p(s.padding)
             .bg(s.bg)
             .border(s.border_width, s.border)
             .rounded(s.radius)
-            .child(header)
-            .children(self.children)
-            .build(arena)
+            .clip()
+            .children(parts);
+        if let Some(w) = self.width {
+            root = root.w(w);
+        }
+        root.build(arena)
     }
 }
 

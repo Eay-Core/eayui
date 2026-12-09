@@ -42,6 +42,21 @@ pub fn step_slider_value(value: f32, min: f32, max: f32, step: Option<f32>) -> f
     clamped
 }
 
+/// Converts a normalized `[0.0, 1.0]` pointer ratio into a stepped value within `[min, max]`.
+#[must_use]
+pub fn slider_value_from_ratio(ratio: f32, min: f32, max: f32, step: Option<f32>) -> f32 {
+    if !min.is_finite() || !max.is_finite() || max <= min {
+        return min;
+    }
+    let clamped_ratio = if ratio.is_finite() {
+        ratio.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let raw = min + clamped_ratio * (max - min);
+    step_slider_value(raw, min, max, step)
+}
+
 /// Per-instance style overrides for [`Slider`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct SliderStyle {
@@ -150,6 +165,7 @@ pub struct Slider<'a> {
     size: ControlSize,
     state: ControlState,
     on_click: Option<ActionId>,
+    on_change: Option<ActionId>,
     style: SliderStyle,
 }
 
@@ -168,6 +184,7 @@ impl<'a> Slider<'a> {
             size: ControlSize::Md,
             state: ControlState::default(),
             on_click: None,
+            on_change: None,
             style: SliderStyle::default(),
         }
     }
@@ -235,6 +252,13 @@ impl<'a> Slider<'a> {
         self
     }
 
+    /// Attaches a drag/seek action ID dispatched via `EayApp::on_drag(action, ratio_x, ratio_y)`.
+    #[must_use]
+    pub fn on_change(mut self, action: ActionId) -> Self {
+        self.on_change = Some(action);
+        self
+    }
+
     /// Applies per-instance style overrides.
     #[must_use]
     pub fn style(mut self, style: SliderStyle) -> Self {
@@ -247,16 +271,29 @@ impl<'a> Slider<'a> {
         let s = resolve_slider_style(theme, self.size, self.state, self.style);
         let snapped = step_slider_value(self.value, self.min, self.max, self.step);
         let raw_ratio = normalize_slider_ratio(snapped, self.min, self.max);
-        let ratio = if let Some(act) = self.on_click {
-            arena.animate_value(0x511D_0000_0000_0000 | act, raw_ratio)
+        let interactive_act = self.on_change.or(self.on_click);
+        let is_dragging =
+            interactive_act.is_some() && arena.active_action == interactive_act && !self.state.disabled;
+        let is_hovered =
+            interactive_act.is_some() && arena.hovered_action == interactive_act && !self.state.disabled;
+        let ratio = if let Some(act) = interactive_act {
+            let anim_key = 0x511D_0000_0000_0000 | act;
+            if is_dragging {
+                arena.animated_values.insert(anim_key, (raw_ratio, raw_ratio));
+                raw_ratio
+            } else {
+                arena.animate_value(anim_key, raw_ratio)
+            }
         } else {
             raw_ratio
         };
 
+        let rail_h = s.thumb_height.max(22.0);
         let usable_w = (self.width - s.thumb_width).max(0.0);
         let thumb_left = usable_w * ratio;
         let fill_w = (thumb_left + s.thumb_width * 0.5).clamp(s.track_height, self.width);
-        let track_top = ((s.thumb_height - s.track_height) * 0.5).max(0.0);
+        let track_top = ((rail_h - s.track_height) * 0.5).max(0.0);
+        let thumb_top = ((rail_h - s.thumb_height) * 0.5).max(0.0);
 
         let fill = div()
             .w(fill_w)
@@ -277,26 +314,39 @@ impl<'a> Slider<'a> {
             .child(fill)
             .build(arena);
 
+        let thumb_border_w = if is_dragging || is_hovered {
+            FOCUS_RING_W
+        } else {
+            s.thumb_border_width
+        };
+        let thumb_border = if is_dragging {
+            theme.colors.focus_ring
+        } else {
+            s.thumb_border
+        };
+
         let thumb = div()
             .absolute()
-            .inset(Some(0.0), None, None, Some(thumb_left))
+            .inset(Some(thumb_top), None, None, Some(thumb_left))
             .w(s.thumb_width)
             .h(s.thumb_height)
             .bg(s.thumb_bg)
-            .border(s.thumb_border_width, s.thumb_border)
+            .border(thumb_border_w, thumb_border)
             .rounded(theme.radius.full)
             .build(arena);
 
         let mut slider_rail = div()
             .row()
             .w(self.width)
-            .h(s.thumb_height)
+            .h(rail_h)
             .children([track, thumb]);
 
-        if !self.state.disabled
-            && let Some(action) = self.on_click
-        {
-            slider_rail = slider_rail.on_click(action);
+        if !self.state.disabled {
+            if let Some(action) = self.on_change {
+                slider_rail = slider_rail.on_drag(action);
+            } else if let Some(action) = self.on_click {
+                slider_rail = slider_rail.on_click(action);
+            }
         }
 
         let rail_node = slider_rail.build(arena);

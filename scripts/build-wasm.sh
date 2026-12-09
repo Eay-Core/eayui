@@ -3,6 +3,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${ROOT_DIR}/landing/pkg"
+TARGET_DIR="${CARGO_TARGET_DIR:-/tmp/eayui-target}"
+export CARGO_TARGET_DIR="${TARGET_DIR}"
 
 if ! command -v wasm-bindgen >/dev/null 2>&1; then
   echo "error: wasm-bindgen CLI not found. Install with: cargo install wasm-bindgen-cli" >&2
@@ -19,6 +21,6 @@ wasm-bindgen \
   --no-typescript \
   --out-dir "${OUT_DIR}" \
   --out-name eayui_docs \
-  "${ROOT_DIR}/target/wasm32-unknown-unknown/release/eayui_docs.wasm"
+  "${TARGET_DIR}/wasm32-unknown-unknown/release/eayui_docs.wasm"
 
-echo "==> Done! Serve landing/ over HTTP (e.g. python3 -m http.server -d landing 4173)."
+echo "==> Done! Serve landing/ over HTTP (e.g. node server.mjs)."

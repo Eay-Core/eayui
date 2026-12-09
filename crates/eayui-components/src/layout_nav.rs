@@ -123,10 +123,13 @@ impl<'a> Collapsible<'a> {
             .build(arena);
 
         let mut children = vec![hdr];
-        if self.open
-            && let Some(body_id) = self.body
+        if let Some(body_id) = self.body
+            && let Some(animated_body) =
+                arena.collapsible_box(0xC011_0000_0000_0000 ^ self.on_toggle, self.open, |_| {
+                    body_id
+                })
         {
-            children.push(body_id);
+            children.push(animated_body);
         }
         div()
             .col()

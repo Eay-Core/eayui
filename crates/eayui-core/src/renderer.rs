@@ -13,7 +13,7 @@ pub struct DrawBatch<T> {
 }
 
 /// Index range into an instance buffer paired with its logical scissor rectangle.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ScissorRange {
     /// Optional logical scissor rectangle.
     pub clip_rect: Option<Rect>,
@@ -21,7 +21,16 @@ pub struct ScissorRange {
     pub range: Range<u32>,
 }
 
-/// Per-frame GPU instance buffers and scissor-batched draw ranges.
+/// Ordered GPU draw command interleaving SDF rectangles and glyph quads across z-layers.
+#[derive(Clone, Debug, PartialEq)]
+pub enum DrawCmd {
+    /// Draw a contiguous range of SDF rectangles from [`FrameDrawList::rects`].
+    Rects(ScissorRange),
+    /// Draw a contiguous range of glyph quads from [`FrameDrawList::glyphs`].
+    Glyphs(ScissorRange),
+}
+
+/// Per-frame GPU instance buffers and z-ordered scissor-batched draw commands.
 #[derive(Default)]
 pub struct FrameDrawList {
     /// Instanced SDF rectangles.
@@ -32,6 +41,10 @@ pub struct FrameDrawList {
     pub glyphs: Vec<GlyphInstance>,
     /// Scissor ranges partitioning `glyphs`.
     pub glyph_batches: Vec<ScissorRange>,
+    /// Z-ordered sequence of rect and glyph draw commands for GPU replay.
+    pub commands: Vec<DrawCmd>,
+    layer_rect_start: usize,
+    layer_glyph_start: usize,
 }
 
 impl FrameDrawList {
@@ -41,27 +54,55 @@ impl FrameDrawList {
         self.rect_batches.clear();
         self.glyphs.clear();
         self.glyph_batches.clear();
+        self.commands.clear();
+        self.layer_rect_start = 0;
+        self.layer_glyph_start = 0;
     }
 
     fn push_rect(&mut self, clip_rect: Option<Rect>, instance: RectInstance) {
         let idx = self.rects.len() as u32;
         self.rects.push(instance);
-        Self::extend_batch(&mut self.rect_batches, clip_rect, idx, idx + 1);
+        Self::extend_batch(
+            &mut self.rect_batches,
+            self.layer_rect_start,
+            clip_rect,
+            idx,
+            idx + 1,
+        );
     }
 
     fn push_glyph_range(&mut self, clip_rect: Option<Rect>, start: u32, end: u32) {
         if start < end {
-            Self::extend_batch(&mut self.glyph_batches, clip_rect, start, end);
+            Self::extend_batch(
+                &mut self.glyph_batches,
+                self.layer_glyph_start,
+                clip_rect,
+                start,
+                end,
+            );
         }
+    }
+
+    fn flush_layer(&mut self) {
+        for batch in &self.rect_batches[self.layer_rect_start..] {
+            self.commands.push(DrawCmd::Rects(batch.clone()));
+        }
+        for batch in &self.glyph_batches[self.layer_glyph_start..] {
+            self.commands.push(DrawCmd::Glyphs(batch.clone()));
+        }
+        self.layer_rect_start = self.rect_batches.len();
+        self.layer_glyph_start = self.glyph_batches.len();
     }
 
     fn extend_batch(
         batches: &mut Vec<ScissorRange>,
+        layer_start: usize,
         clip_rect: Option<Rect>,
         start: u32,
         end: u32,
     ) {
-        if let Some(last) = batches.last_mut()
+        if batches.len() > layer_start
+            && let Some(last) = batches.last_mut()
             && last.clip_rect == clip_rect
             && last.range.end == start
         {
@@ -125,11 +166,85 @@ pub fn collect_instances(
     }
     if arena.paint_order.is_empty() {
         emit_subtree(arena, root, scale_factor, text_engine, draw_list);
+        draw_list.flush_layer();
     } else {
+        let mut pending_scrollbars: Vec<NodeId> = Vec::new();
+        let mut current_z: Option<i32> = None;
         for &node_id in &arena.paint_order {
+            let z = arena.nodes[node_id].effective_z;
+            if current_z.is_some_and(|prev_z| z != prev_z) {
+                draw_list.flush_layer();
+                if !pending_scrollbars.is_empty() {
+                    for sb_node in pending_scrollbars.drain(..) {
+                        emit_scrollbar(arena, sb_node, draw_list);
+                    }
+                    draw_list.flush_layer();
+                }
+            }
+            current_z = Some(z);
             emit_single_node(arena, node_id, scale_factor, text_engine, draw_list);
+            if arena.nodes[node_id].style.scroll_id.is_some()
+                && arena.nodes[node_id].max_scroll_y > 0.5
+            {
+                pending_scrollbars.push(node_id);
+            }
+        }
+        draw_list.flush_layer();
+        if !pending_scrollbars.is_empty() {
+            for sb_node in pending_scrollbars {
+                emit_scrollbar(arena, sb_node, draw_list);
+            }
+            draw_list.flush_layer();
         }
     }
+}
+
+fn emit_scrollbar(arena: &UiArena, node_id: NodeId, draw_list: &mut FrameDrawList) {
+    let node = &arena.nodes[node_id];
+    let Some(scroll_id) = node.style.scroll_id else {
+        return;
+    };
+    let Some((track, thumb)) =
+        UiArena::scrollbar_rects(node.computed_bounds, node.scroll_offset_y, node.max_scroll_y)
+    else {
+        return;
+    };
+    let opacity = node.effective_opacity;
+    if opacity <= 0.001 {
+        return;
+    }
+    let is_active = arena.active_scrollbar == Some(scroll_id);
+    let is_hovered = arena.hovered_scrollbar == Some(scroll_id);
+    let track_alpha = if is_active || is_hovered { 0.16 } else { 0.08 } * opacity;
+    let thumb_alpha = if is_active {
+        0.78
+    } else if is_hovered {
+        0.58
+    } else {
+        0.36
+    } * opacity;
+    let clip = Some(match node.clip_rect {
+        Some(prev) => prev.intersect(&node.computed_bounds),
+        None => node.computed_bounds,
+    });
+    draw_list.push_rect(
+        clip,
+        RectInstance {
+            rect: [track.x, track.y, track.width, track.height],
+            fill_color: [0.52, 0.52, 0.56, track_alpha],
+            border_color: [0.0; 4],
+            params: [track.width * 0.5, 0.0, 0.0, 0.0],
+        },
+    );
+    draw_list.push_rect(
+        clip,
+        RectInstance {
+            rect: [thumb.x, thumb.y, thumb.width, thumb.height],
+            fill_color: [0.55, 0.55, 0.60, thumb_alpha],
+            border_color: [0.0; 4],
+            params: [thumb.width * 0.5, 0.0, 0.0, 0.0],
+        },
+    );
 }
 
 fn emit_subtree(
@@ -283,5 +398,54 @@ mod tests {
         let globals = GlobalsUniform::new(1920, 1080, 0.0);
         assert_eq!(globals.viewport_size, [1920.0, 1080.0]);
         assert!((globals.scale_factor - 0.1).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn collect_instances_should_interleave_overlay_rects_after_base_glyphs() {
+        use crate::element::{div, text};
+        use crate::layout::compute_layout;
+        use crate::theme::Rgba;
+
+        let mut arena = UiArena::default();
+        let mut engine = TextEngine::new();
+        let mut draw_list = FrameDrawList::default();
+
+        let base_lbl = text(&mut arena, "Background Page Title", Rgba::rgb8(240, 240, 240), 16.0);
+        let base_card = div()
+            .w(300.0)
+            .h(120.0)
+            .bg(Rgba::rgb8(20, 20, 22))
+            .child(base_lbl)
+            .build(&mut arena);
+
+        let modal_lbl = text(&mut arena, "Modal Heading", Rgba::rgb8(255, 255, 255), 16.0);
+        let modal_card = div()
+            .absolute()
+            .inset(Some(10.0), None, None, Some(10.0))
+            .w(240.0)
+            .h(100.0)
+            .bg(Rgba::rgb8(30, 30, 34))
+            .z_index(260)
+            .child(modal_lbl)
+            .build(&mut arena);
+
+        let root = div()
+            .w(400.0)
+            .h(300.0)
+            .children([base_card, modal_card])
+            .build(&mut arena);
+
+        compute_layout(&mut arena, root, 400.0, 300.0, &mut engine).expect("layout succeeds");
+        collect_instances(&arena, root, 1.0, &mut engine, &mut draw_list);
+
+        let kinds: Vec<&str> = draw_list
+            .commands
+            .iter()
+            .map(|c| match c {
+                DrawCmd::Rects(_) => "rects",
+                DrawCmd::Glyphs(_) => "glyphs",
+            })
+            .collect();
+        assert_eq!(kinds, vec!["rects", "glyphs", "rects", "glyphs"]);
     }
 }

@@ -20,7 +20,7 @@ impl DocsApp {
         // --- Hero (left-aligned inside centered max-w container, matching v3.shadcn.com) ---
         let announce = text_medium(
             arena,
-            "Pure Rust GPU UI  •  49 Components  ->",
+            "Pure Rust GPU UI  •  82 Components  ->",
             c.text_secondary,
             t.type_scale.small,
         );
@@ -67,7 +67,7 @@ impl DocsApp {
                     .size(ControlSize::Sm)
                     .on_click(ACT_NAV_HOME)
                     .build(arena, t),
-                Button::new("Components (49)")
+                Button::new("Components (82)")
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
                     .on_click(ACT_NAV_COMPONENTS)
@@ -624,10 +624,12 @@ impl DocsApp {
             .children([hero, ex_tabs, top_section, bottom_section])
             .build(arena);
 
+        let body_h = (arena.viewport_height - 56.0).max(120.0);
         div()
             .col()
             .w_full()
-            .grow(1.0)
+            .h(body_h)
+            .min_h(0.0)
             .items_center()
             .scroll_y(SCROLL_HOME)
             .child(container)

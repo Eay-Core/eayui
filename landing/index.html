@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>eayui — Native Rust GPU UI Component Docs</title>
+  <title>eayui — Component Documentation &amp; Showcase</title>
+  <meta name="description" content="Interactive component library, live theme customizer, UI blocks, and data visualizations for the eayui monochrome design system." />
+  <meta property="og:title" content="eayui — Component Documentation &amp; Showcase" />
+  <meta property="og:description" content="Interactive component library, live theme customizer, UI blocks, and data visualizations for the eayui monochrome design system." />
   <style>
     html, body {
       margin: 0;
@@ -20,6 +23,8 @@
       width: 100vw;
       height: 100vh;
       outline: none;
+      touch-action: none;
+      overscroll-behavior: none;
     }
     #boot-overlay {
       position: fixed;
@@ -57,13 +62,13 @@
   <canvas id="eayui-canvas" tabindex="0"></canvas>
 
   <script type="module">
-    import init from "./pkg/eayui_docs.js?v=0.9.0";
+    import init from "./pkg/eayui_docs.js?v=0.16.0";
 
     const overlay = document.getElementById("boot-overlay");
     const errBox = document.getElementById("boot-error");
 
     try {
-      await init("./pkg/eayui_docs_bg.wasm?v=0.9.0");
+      await init({ module_or_path: "./pkg/eayui_docs_bg.wasm?v=0.16.0" });
       overlay.classList.add("hidden");
       document.getElementById("eayui-canvas").focus();
     } catch (err) {

@@ -4,7 +4,8 @@ use crate::catalog::{COMPONENTS, Category, ComponentDoc};
 use crate::{
     ACT_COPY_THEME_CODE, ACT_NAV_COMPONENTS, ACT_NAV_HOME, ACT_SELECT_COMPONENT_BASE,
     ACT_THEME_ACCENT_BASE, ACT_THEME_MODE_DARK, ACT_THEME_MODE_LIGHT, ACT_THEME_RADIUS_BASE,
-    DocsApp, ThemePreset,
+    ANCHOR_CAT_BASE, ANCHOR_DOCS_ENGINE, ANCHOR_DOCS_OVERVIEW, ANCHOR_THEMES_CODE,
+    ANCHOR_THEMES_CUSTOMIZE, ANCHOR_THEMES_PREVIEW, ANCHOR_THEMES_TOKENS, DocsApp, ThemePreset,
 };
 use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Card, Chart,
@@ -50,7 +51,7 @@ impl DocsApp {
 
         let mut sections = vec![crumb, title_row, subtitle, top_sep];
 
-        for cat in Category::ALL {
+        for (cat_idx, cat) in Category::ALL.into_iter().enumerate() {
             let cat_items: Vec<(usize, &ComponentDoc)> = COMPONENTS
                 .iter()
                 .enumerate()
@@ -68,6 +69,8 @@ impl DocsApp {
                 .build(arena, &self.theme);
             let cat_row = div()
                 .row()
+                .w_full()
+                .anchor(ANCHOR_CAT_BASE + cat_idx as u64)
                 .items_center()
                 .gap(self.theme.space.sm)
                 .children([cat_title, cat_count])
@@ -133,12 +136,17 @@ impl DocsApp {
     }
 
     pub(crate) fn render_docs_intro(&self, arena: &mut UiArena) -> NodeId {
-        let title = text(
-            arena,
-            "eayui Documentation",
-            self.theme.colors.text,
-            self.theme.type_scale.title,
-        );
+        let title = div()
+            .row()
+            .w_full()
+            .anchor(ANCHOR_DOCS_OVERVIEW)
+            .child(text(
+                arena,
+                "eayui Documentation",
+                self.theme.colors.text,
+                self.theme.type_scale.title,
+            ))
+            .build(arena);
         let lead = text(
             arena,
             "Immediate-mode, GPU-instanced Rust UI engine powered by wgpu, taffy Flexbox, and cosmic-text.",
@@ -155,9 +163,16 @@ impl DocsApp {
             .variant(ButtonVariant::Primary)
             .on_click(ACT_NAV_COMPONENTS)
             .build(arena, &self.theme);
-        let card = Card::new("Zero HTML/CSS — 100% Native Rust")
-            .children([card_body, cta])
-            .build(arena, &self.theme);
+        let card = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_DOCS_ENGINE)
+            .child(
+                Card::new("Zero HTML/CSS — 100% Native Rust")
+                    .children([card_body, cta])
+                    .build(arena, &self.theme),
+            )
+            .build(arena);
 
         div()
             .col()
@@ -174,7 +189,7 @@ impl DocsApp {
         let title = text_bold(arena, "Theme Customizer", c.text, t.type_scale.title);
         let lead = text(
             arena,
-            "Customize base mode, accent color, and corner radius live across all 49 components — then copy the Rust theme builder code.",
+            "Customize base mode, accent color, and corner radius live across all 83 components — then copy the Rust theme builder code.",
             c.text_muted,
             t.type_scale.body,
         );
@@ -394,10 +409,30 @@ impl DocsApp {
             .children([
                 title,
                 lead,
-                customizer_card,
-                preview_card,
-                code_card,
-                tokens_card,
+                div()
+                    .col()
+                    .w_full()
+                    .anchor(ANCHOR_THEMES_CUSTOMIZE)
+                    .child(customizer_card)
+                    .build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .anchor(ANCHOR_THEMES_PREVIEW)
+                    .child(preview_card)
+                    .build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .anchor(ANCHOR_THEMES_CODE)
+                    .child(code_card)
+                    .build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .anchor(ANCHOR_THEMES_TOKENS)
+                    .child(tokens_card)
+                    .build(arena),
             ])
             .build(arena)
     }

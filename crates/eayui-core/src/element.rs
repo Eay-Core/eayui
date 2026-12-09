@@ -82,16 +82,28 @@ pub struct BoxStyle {
     pub height: Option<f32>,
     /// Optional maximum width in logical pixels.
     pub max_width: Option<f32>,
+    /// Optional minimum width in logical pixels.
+    pub min_width: Option<f32>,
+    /// Optional maximum height in logical pixels.
+    pub max_height: Option<f32>,
     /// Optional minimum height in logical pixels.
     pub min_height: Option<f32>,
+    /// Optional persistent key for recording this container's natural content height.
+    pub measure_key: Option<u64>,
+    /// Optional anchor key recorded relative to its nearest scroll container for TOC scroll-spy.
+    pub anchor_key: Option<u64>,
     /// When `true`, stretches width to `100%` of parent (`percent(1.0)`).
     pub width_full: bool,
+    /// When `true`, stretches height to `100%` of parent (`percent(1.0)`).
+    pub height_full: bool,
     /// Optional cross-axis alignment (`align-items`).
     pub align_items: Option<Align>,
     /// Optional main-axis distribution (`justify-content`).
     pub justify_content: Option<Justify>,
     /// Flex-grow factor when inside a parent container.
     pub flex_grow: f32,
+    /// Optional explicit flex-shrink factor (`Some(0.0)` prevents shrinking fixed rails/sidebars).
+    pub flex_shrink: Option<f32>,
     /// Optional background fill colour.
     pub bg: Option<Rgba>,
     /// Optional background fill colour applied while hovered.
@@ -136,11 +148,17 @@ impl Default for BoxStyle {
             width: None,
             height: None,
             max_width: None,
+            min_width: None,
+            max_height: None,
             min_height: None,
+            measure_key: None,
+            anchor_key: None,
             width_full: false,
+            height_full: false,
             align_items: None,
             justify_content: None,
             flex_grow: 0.0,
+            flex_shrink: None,
             bg: None,
             hover_bg: None,
             border_color: None,
@@ -214,8 +232,10 @@ pub struct UiNode {
     pub style: BoxStyle,
     /// Child node indices.
     pub children: Vec<NodeId>,
-    /// Optional click action dispatched on pointer press.
+    /// Optional click action dispatched on pointer release.
     pub on_click: Option<ActionId>,
+    /// Optional drag action dispatched on pointer press and move with normalized `(x, y)` ratios.
+    pub on_drag: Option<ActionId>,
     /// Computed logical bounds populated by [`crate::layout::compute_layout`].
     pub computed_bounds: Rect,
     /// Intersected logical scissor bounds inherited from clipping ancestors.
@@ -310,6 +330,12 @@ pub struct UiArena {
     pub node_hover_progress: HashMap<NodeId, f32>,
     /// Smoothly interpolated scalar values keyed by an application/component ID.
     pub animated_values: HashMap<u64, (f32, f32)>,
+    /// Critically-damped spring state `(current, velocity, target)` keyed by an ID.
+    pub spring_values: HashMap<u64, (f32, f32, f32)>,
+    /// Measured natural content heights (logical px) keyed by `measure_key`.
+    pub measured_heights: HashMap<u64, f32>,
+    /// Measured unscrolled Y offsets (logical px) inside the nearest scroll container, keyed by `anchor_key`.
+    pub anchor_positions: HashMap<u64, f32>,
     /// Start timestamps (in `elapsed_secs`) for timed entrance/stagger animations.
     pub stagger_starts: HashMap<u64, f32>,
     /// Elapsed animation clock in seconds (used for shimmer / pulse effects).
@@ -324,6 +350,10 @@ pub struct UiArena {
     pub scroll_offsets: HashMap<ScrollId, f32>,
     /// Smoothly damped visual scroll offsets keyed by [`ScrollId`].
     pub visual_scroll_offsets: HashMap<ScrollId, f32>,
+    /// Currently hovered vertical scrollbar [`ScrollId`], if any.
+    pub hovered_scrollbar: Option<ScrollId>,
+    /// Currently dragged vertical scrollbar [`ScrollId`], if any.
+    pub active_scrollbar: Option<ScrollId>,
 }
 
 impl Default for UiArena {
@@ -338,6 +368,9 @@ impl Default for UiArena {
             hover_progress: HashMap::new(),
             node_hover_progress: HashMap::new(),
             animated_values: HashMap::new(),
+            spring_values: HashMap::new(),
+            measured_heights: HashMap::new(),
+            anchor_positions: HashMap::new(),
             stagger_starts: HashMap::new(),
             elapsed_secs: 0.0,
             wants_continuous_frame: false,
@@ -345,6 +378,8 @@ impl Default for UiArena {
             viewport_height: 800.0,
             scroll_offsets: HashMap::new(),
             visual_scroll_offsets: HashMap::new(),
+            hovered_scrollbar: None,
+            active_scrollbar: None,
         }
     }
 }
@@ -410,6 +445,68 @@ impl UiArena {
         let entry = self.animated_values.entry(key).or_insert((initial, target));
         entry.1 = target;
         entry.0
+    }
+
+    /// Registers or updates a critically-damped spring scalar value keyed by `key`.
+    ///
+    /// Returns the current spring position; on the first call for `key` it
+    /// initializes immediately to `target` with zero velocity to avoid a startup jump.
+    pub fn animate_spring(&mut self, key: u64, target: f32) -> f32 {
+        let entry = self
+            .spring_values
+            .entry(key)
+            .or_insert((target, 0.0, target));
+        entry.2 = target;
+        entry.0
+    }
+
+    /// Wraps `build_content` inside a smoothly spring-animated collapsible container.
+    ///
+    /// Returns `None` when fully collapsed (`!open` and settled near `0.0`) so no
+    /// hidden nodes are allocated. While expanding or collapsing, animates
+    /// container height (measured automatically by layout), opacity, and a gentle
+    /// vertical reveal slide.
+    pub fn collapsible_box(
+        &mut self,
+        key: u64,
+        open: bool,
+        build_content: impl FnOnce(&mut UiArena) -> NodeId,
+    ) -> Option<NodeId> {
+        let progress = self.animate_spring(key, if open { 1.0 } else { 0.0 });
+        if !open && progress <= 0.005 {
+            return None;
+        }
+        let content = build_content(self);
+        if open && progress >= 0.995 {
+            return Some(
+                div()
+                    .col()
+                    .w_full()
+                    .measure_height(key)
+                    .child(content)
+                    .build(self),
+            );
+        }
+        let measured = self.measured_heights.get(&key).copied();
+        let max_h = measured.map(|h| (h * progress).max(0.0)).unwrap_or(0.0);
+        let alpha = if measured.is_some() {
+            progress.clamp(0.0, 1.0).powf(0.75)
+        } else {
+            0.0
+        };
+        let slide_y = (1.0 - progress.clamp(0.0, 1.0)) * -6.0;
+        Some(
+            div()
+                .col()
+                .w_full()
+                .clip()
+                .max_h(max_h)
+                .measure_height(key)
+                .opacity(alpha)
+                .translate(0.0, slide_y)
+                .child(content)
+                .build(self),
+        )
     }
 
     /// Registers or updates a timed cubic-ease-out entrance animation keyed by `key`.
@@ -489,6 +586,27 @@ impl UiArena {
                 animating = true;
             }
         }
+        let spring_substeps = if dt > 0.012 { 2 } else { 1 };
+        let sub_dt = dt / spring_substeps as f32;
+        for (current, velocity, target) in self.spring_values.values_mut() {
+            if (*target - *current).abs() <= 0.0015 && velocity.abs() <= 0.005 {
+                *current = *target;
+                *velocity = 0.0;
+                continue;
+            }
+            for _ in 0..spring_substeps {
+                let (next_val, next_vel) =
+                    step_spring(*current, *velocity, *target, 210.0, 29.0, sub_dt);
+                *current = next_val;
+                *velocity = next_vel;
+            }
+            if (*target - *current).abs() <= 0.0015 && velocity.abs() <= 0.005 {
+                *current = *target;
+                *velocity = 0.0;
+            } else {
+                animating = true;
+            }
+        }
         for (&scroll_id, &target) in &self.scroll_offsets {
             let current = self
                 .visual_scroll_offsets
@@ -523,7 +641,106 @@ impl UiArena {
         self.scroll_offsets.insert(scroll_id, offset.max(0.0));
     }
 
-    /// Applies a vertical scroll `delta_y` to the topmost scrollable container under `(x, y)`.
+    /// Smoothly scrolls `scroll_id` so the section tagged with `anchor_key` sits near the top.
+    pub fn scroll_to_anchor(&mut self, scroll_id: ScrollId, anchor_key: u64) -> bool {
+        if let Some(&y) = self.anchor_positions.get(&anchor_key) {
+            self.set_scroll_offset(scroll_id, (y - 20.0).max(0.0));
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Returns the index in `anchor_keys` of the currently active section based on `scroll_id`.
+    #[must_use]
+    pub fn active_anchor(&self, scroll_id: ScrollId, anchor_keys: &[u64]) -> usize {
+        if anchor_keys.is_empty() {
+            return 0;
+        }
+        let scroll_y = self.visual_scroll_offset(scroll_id);
+        let threshold = scroll_y + 72.0;
+        let mut active = 0;
+        for (idx, key) in anchor_keys.iter().enumerate() {
+            if let Some(&y) = self.anchor_positions.get(key)
+                && y <= threshold
+            {
+                active = idx;
+            }
+        }
+        active
+    }
+
+    /// Computes the `(track, thumb)` logical rectangles for a vertical scrollbar inside `bounds`.
+    ///
+    /// Returns `None` when the container does not overflow vertically (`max_scroll_y <= 0.5`).
+    #[must_use]
+    pub fn scrollbar_rects(
+        bounds: Rect,
+        scroll_offset_y: f32,
+        max_scroll_y: f32,
+    ) -> Option<(Rect, Rect)> {
+        if max_scroll_y <= 0.5 || bounds.height < 20.0 || bounds.width < 16.0 {
+            return None;
+        }
+        let pad_y = 4.0_f32;
+        let track_w = 5.0_f32;
+        let track_h = (bounds.height - pad_y * 2.0).max(12.0);
+        let track = Rect {
+            x: bounds.x + bounds.width - track_w - 3.0,
+            y: bounds.y + pad_y,
+            width: track_w,
+            height: track_h,
+        };
+        let total_content = bounds.height + max_scroll_y;
+        let thumb_h = ((bounds.height / total_content) * track_h).clamp(28.0, track_h);
+        let travel = (track_h - thumb_h).max(0.0);
+        let ratio = (scroll_offset_y / max_scroll_y).clamp(0.0, 1.0);
+        let thumb = Rect {
+            x: track.x,
+            y: track.y + ratio * travel,
+            width: track_w,
+            height: thumb_h,
+        };
+        Some((track, thumb))
+    }
+
+    /// Hit-tests visible vertical scrollbars under logical coordinates `(x, y)`.
+    ///
+    /// Returns `(scroll_id, track_rect, thumb_rect, max_scroll_y)` for the topmost match.
+    pub fn hit_test_scrollbar(&self, x: f32, y: f32) -> Option<(ScrollId, Rect, Rect, f32)> {
+        let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
+            Box::new((0..self.nodes.len()).rev())
+        } else {
+            Box::new(self.paint_order.iter().copied().rev())
+        };
+        for id in iter {
+            let Some(node) = self.nodes.get(id) else {
+                continue;
+            };
+            let Some(scroll_id) = node.style.scroll_id else {
+                continue;
+            };
+            if let Some((track, thumb)) =
+                Self::scrollbar_rects(node.computed_bounds, node.scroll_offset_y, node.max_scroll_y)
+            {
+                let hit_rect = Rect {
+                    x: track.x - 6.0,
+                    y: track.y,
+                    width: track.width + 9.0,
+                    height: track.height,
+                };
+                if hit_rect.contains(x, y)
+                    && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+                {
+                    return Some((scroll_id, track, thumb, node.max_scroll_y));
+                }
+            }
+        }
+        None
+    }
+
+    /// Applies a vertical scroll `delta_y` to the topmost scrollable container under `(x, y)`
+    /// that can still scroll in that direction (chaining to outer scrollers when at bounds).
     pub fn scroll_by(&mut self, x: f32, y: f32, delta_y: f32) -> bool {
         let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
             Box::new((0..self.nodes.len()).rev())
@@ -537,18 +754,65 @@ impl UiArena {
             if let Some(scroll_id) = node.style.scroll_id {
                 let in_bounds = node.computed_bounds.contains(x, y)
                     && node.clip_rect.is_none_or(|clip| clip.contains(x, y));
-                if in_bounds {
+                if in_bounds && node.max_scroll_y > 0.5 {
                     let current = self.scroll_offset(scroll_id);
                     let next = (current - delta_y).clamp(0.0, node.max_scroll_y);
                     if (next - current).abs() > f32::EPSILON {
                         self.scroll_offsets.insert(scroll_id, next);
                         return true;
                     }
-                    return false;
                 }
             }
         }
         false
+    }
+
+    /// Scrolls the container under `(x, y)` or falls back to the largest scrollable container.
+    pub fn scroll_page(&mut self, x: f32, y: f32, delta_y: f32) -> bool {
+        if self.scroll_by(x, y, delta_y) {
+            return true;
+        }
+        let mut best: Option<(ScrollId, f32, f32)> = None;
+        for node in &self.nodes {
+            if let Some(sid) = node.style.scroll_id
+                && node.max_scroll_y > 0.5
+            {
+                let area = node.computed_bounds.width * node.computed_bounds.height;
+                if best.is_none_or(|(_, _, prev_area)| area > prev_area) {
+                    best = Some((sid, node.max_scroll_y, area));
+                }
+            }
+        }
+        if let Some((scroll_id, max_scroll_y, _)) = best {
+            let current = self.scroll_offset(scroll_id);
+            let next = (current - delta_y).clamp(0.0, max_scroll_y);
+            if (next - current).abs() > f32::EPSILON {
+                self.scroll_offsets.insert(scroll_id, next);
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Returns the topmost draggable `(NodeId, ActionId, Rect)` under logical coordinates `(x, y)`.
+    pub fn hit_test_drag(&self, x: f32, y: f32) -> Option<(NodeId, ActionId, Rect)> {
+        let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
+            Box::new((0..self.nodes.len()).rev())
+        } else {
+            Box::new(self.paint_order.iter().copied().rev())
+        };
+        for id in iter {
+            let Some(node) = self.nodes.get(id) else {
+                continue;
+            };
+            if let Some(action) = node.on_drag
+                && node.computed_bounds.contains(x, y)
+                && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            {
+                return Some((id, action, node.computed_bounds));
+            }
+        }
+        None
     }
 
     /// Returns the topmost interactive `(NodeId, Option<ActionId>)` under logical coordinates `(x, y)`.
@@ -562,12 +826,13 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
-            let is_interactive = node.on_click.is_some() || node.style.hover_bg.is_some();
+            let is_interactive =
+                node.on_click.is_some() || node.on_drag.is_some() || node.style.hover_bg.is_some();
             if is_interactive
                 && node.computed_bounds.contains(x, y)
                 && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
             {
-                return Some((id, node.on_click));
+                return Some((id, node.on_click.or(node.on_drag)));
             }
         }
         None
@@ -600,6 +865,7 @@ pub struct DivBuilder {
     style: BoxStyle,
     children: Vec<NodeId>,
     on_click: Option<ActionId>,
+    on_drag: Option<ActionId>,
 }
 
 /// Starts building a new Flexbox container [`DivBuilder`].
@@ -608,6 +874,7 @@ pub fn div() -> DivBuilder {
         style: BoxStyle::default(),
         children: Vec::new(),
         on_click: None,
+        on_drag: None,
     }
 }
 
@@ -667,15 +934,45 @@ impl DivBuilder {
         self
     }
 
+    /// Sets a minimum width in logical pixels.
+    pub fn min_w(mut self, min_width: f32) -> Self {
+        self.style.min_width = Some(min_width);
+        self
+    }
+
+    /// Sets a maximum height in logical pixels.
+    pub fn max_h(mut self, max_height: f32) -> Self {
+        self.style.max_height = Some(max_height);
+        self
+    }
+
     /// Sets a minimum height in logical pixels.
     pub fn min_h(mut self, min_height: f32) -> Self {
         self.style.min_height = Some(min_height);
         self
     }
 
+    /// Records this container's natural content height in `UiArena::measured_heights` under `key`.
+    pub fn measure_height(mut self, key: u64) -> Self {
+        self.style.measure_key = Some(key);
+        self
+    }
+
+    /// Tags this container with an anchor key recorded in `UiArena::anchor_positions`.
+    pub fn anchor(mut self, key: u64) -> Self {
+        self.style.anchor_key = Some(key);
+        self
+    }
+
     /// Stretches width to `100%` of the parent container.
     pub fn w_full(mut self) -> Self {
         self.style.width_full = true;
+        self
+    }
+
+    /// Stretches height to `100%` of the parent container.
+    pub fn h_full(mut self) -> Self {
+        self.style.height_full = true;
         self
     }
 
@@ -730,6 +1027,18 @@ impl DivBuilder {
     /// Sets the Flexbox `flex-grow` factor.
     pub fn grow(mut self, factor: f32) -> Self {
         self.style.flex_grow = factor;
+        self
+    }
+
+    /// Sets an explicit Flexbox `flex-shrink` factor.
+    pub fn shrink(mut self, factor: f32) -> Self {
+        self.style.flex_shrink = Some(factor.max(0.0));
+        self
+    }
+
+    /// Prevents this flex item from shrinking below its width/height (`flex-shrink: 0`).
+    pub fn shrink_0(mut self) -> Self {
+        self.style.flex_shrink = Some(0.0);
         self
     }
 
@@ -824,6 +1133,12 @@ impl DivBuilder {
         self
     }
 
+    /// Attaches an [`ActionId`] dispatched on pointer press and drag with normalized `(x, y)` ratios.
+    pub fn on_drag(mut self, action_id: ActionId) -> Self {
+        self.on_drag = Some(action_id);
+        self
+    }
+
     /// Appends a single child [`NodeId`].
     pub fn child(mut self, child_id: NodeId) -> Self {
         self.children.push(child_id);
@@ -856,6 +1171,7 @@ impl DivBuilder {
             style: self.style,
             children: self.children,
             on_click: self.on_click,
+            on_drag: self.on_drag,
             computed_bounds: Rect::default(),
             clip_rect: None,
             effective_z: 0,
@@ -919,6 +1235,7 @@ pub fn text_with_family(
         style: BoxStyle::default(),
         children: Vec::new(),
         on_click: None,
+        on_drag: None,
         computed_bounds: Rect::default(),
         clip_rect: None,
         effective_z: 0,

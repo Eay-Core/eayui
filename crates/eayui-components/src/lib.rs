@@ -31,8 +31,11 @@ pub mod sidebar;
 pub mod split_drawer;
 pub mod text_input;
 pub mod treemap_canvas;
+pub mod typeset;
 pub mod virtual_list;
 pub mod visuals;
+pub mod widgets;
+pub mod workspace_primitives;
 
 pub use action_primitives::{
     ButtonGroup, ChipItem, Chips, Dropzone, MultiSelect, MultiSelectOption, Status, StatusKind,
@@ -63,8 +66,9 @@ pub use data_display::{
     resolve_skeleton_style, sort_table_rows,
 };
 pub use display::{
-    AlertBanner, AlertBannerStyle, Badge, BadgeStyle, Card, CardStyle, ProgressBar,
-    ProgressBarStyle, ResolvedAlertBannerStyle, ResolvedBadgeStyle, ResolvedCardStyle,
+    AlertBanner, AlertBannerStyle, Badge, BadgeStyle, Card, CardAction, CardContent,
+    CardDescription, CardDirection, CardFooter, CardHeader, CardSize, CardStyle, CardTitle,
+    ProgressBar, ProgressBarStyle, ResolvedAlertBannerStyle, ResolvedBadgeStyle, ResolvedCardStyle,
     ResolvedProgressBarStyle, ResolvedStatTileStyle, StatTile, StatTileStyle,
     resolve_alert_banner_style, resolve_badge_style, resolve_card_style,
     resolve_progress_bar_style, resolve_stat_tile_style,
@@ -106,7 +110,7 @@ pub use numeric_inputs::{
     ResolvedSliderStyle, ResolvedStepperStyle, ResolvedTextAreaStyle, Slider, SliderStyle, Stepper,
     StepperStyle, TextArea, TextAreaStyle, clamp_stepper_value, compute_text_area_height,
     normalize_slider_ratio, resolve_slider_style, resolve_stepper_style, resolve_text_area_style,
-    step_slider_value,
+    slider_value_from_ratio, step_slider_value,
 };
 pub use overlays::{
     MODAL_DEFAULT_WIDTH, MODAL_Z_INDEX, Modal, ModalStyle, ResolvedModalStyle, ResolvedToastStyle,
@@ -118,11 +122,32 @@ pub use shadcn_extras::{Empty, InputGroup, Kbd, Spinner, ToggleGroup, ToggleGrou
 pub use split_drawer::{DRAWER_DEFAULT_WIDTH, DRAWER_Z_INDEX, DrawerSide, SplitDrawer};
 pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_text_input_style};
 pub use treemap_canvas::{TreemapCanvas, TreemapCell, TreemapItem, TreemapTone, layout_treemap};
+pub use typeset::{
+    ResolvedTypesetStyle, Typeset, TypesetBlock, TypesetConfig, TypesetPreset, TypesetStyle,
+    clean_inline_markdown, parse_markdown, resolve_typeset_style,
+};
 pub use virtual_list::{DEFAULT_OVERSCAN, VirtualList, VirtualWindow, compute_virtual_window};
 pub use visuals::{
     Carousel, Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChartStyle,
     ResolvedChartStyle, compute_y_ticks, format_chart_value, interpolate_wave_samples,
     normalize_chart_heights, resolve_chart_style, wrap_slide_index,
+};
+pub use widgets::{
+    DialogSize, DialogTone, InteractiveTabItem, InteractiveTabs, InteractiveTabsStyle,
+    MODAL_DIALOG_Z_INDEX, ModalDialog, ModalDialogStyle, ResolvedInteractiveTabsStyle,
+    ResolvedModalDialogStyle, TabVariant, clamp_active_tab, resolve_interactive_tabs_style,
+    resolve_modal_dialog_style,
+};
+pub use workspace_primitives::{
+    CodeBlock, CodeBlockStyle, ColorPicker, ColorPickerStyle, ColorSwatch, Meter, MeterStyle,
+    MeterTone, Rating, RatingStyle, ResolvedCodeBlockStyle, ResolvedColorPickerStyle,
+    ResolvedMeterStyle, ResolvedRatingStyle, ResolvedSheetStyle, ResolvedStepsStyle,
+    ResolvedTimelineStyle, ResolvedTreeViewStyle, SHEET_DEFAULT_HEIGHT, SHEET_DEFAULT_WIDTH,
+    SHEET_Z_INDEX, Sheet, SheetSide, SheetStyle, StepItem, StepStatus, Steps, StepsOrientation,
+    StepsStyle, Timeline, TimelineItem, TimelineStatus, TimelineStyle, TreeNode, TreeView,
+    TreeViewStyle, format_rgba_hex, resolve_code_block_style, resolve_color_picker_style,
+    resolve_meter_style, resolve_meter_tone, resolve_rating_style, resolve_sheet_style,
+    resolve_steps_style, resolve_timeline_style, resolve_tree_view_style,
 };
 
 /// Height of the progress bar track and fill.

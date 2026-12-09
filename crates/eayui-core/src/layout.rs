@@ -27,12 +27,12 @@ pub fn compute_layout(
         return Err(EayError::InvalidRootNode(root));
     }
 
-    let mut is_scroll_child = vec![false; arena.nodes.len()];
+    let mut is_non_shrinking_child = vec![false; arena.nodes.len()];
     for node in &arena.nodes {
-        if node.style.scroll_id.is_some() {
+        if node.style.scroll_id.is_some() || node.style.measure_key.is_some() {
             for &child in &node.children {
-                if child < is_scroll_child.len() {
-                    is_scroll_child[child] = true;
+                if child < is_non_shrinking_child.len() {
+                    is_non_shrinking_child[child] = true;
                 }
             }
         }
@@ -64,16 +64,36 @@ pub fn compute_layout(
                 } else {
                     auto()
                 },
-                height: node.style.height.map(length).unwrap_or(auto()),
+                height: if let Some(h) = node.style.height {
+                    length(h)
+                } else if node.style.height_full {
+                    percent(1.0_f32)
+                } else {
+                    auto()
+                },
             }
         };
         let max_size = Size {
             width: node.style.max_width.map(length).unwrap_or(auto()),
-            height: auto(),
+            height: node.style.max_height.map(length).unwrap_or(auto()),
         };
         let min_size = Size {
-            width: auto(),
-            height: node.style.min_height.map(length).unwrap_or(auto()),
+            width: if let Some(mw) = node.style.min_width {
+                length(mw)
+            } else if node.style.flex_grow > 0.0
+                && (node.style.clip || node.style.scroll_id.is_some())
+            {
+                length(0.0_f32)
+            } else {
+                auto()
+            },
+            height: if let Some(mh) = node.style.min_height {
+                length(mh)
+            } else if node.style.clip || node.style.scroll_id.is_some() {
+                length(0.0_f32)
+            } else {
+                auto()
+            },
         };
         let align_items = node.style.align_items.map(|a| match a {
             Align::Start => AlignItems::FlexStart,
@@ -87,6 +107,15 @@ pub fn compute_layout(
             Justify::End => JustifyContent::FlexEnd,
             Justify::SpaceBetween => JustifyContent::SpaceBetween,
         });
+        let flex_basis = if node.style.scroll_id.is_some()
+            && node.style.flex_grow > 0.0
+            && node.style.height.is_none()
+            && !node.style.height_full
+        {
+            length(0.0_f32)
+        } else {
+            auto()
+        };
         let style = Style {
             position: if node.style.position_absolute {
                 Position::Absolute
@@ -119,11 +148,20 @@ pub fn compute_layout(
             min_size,
             max_size,
             flex_grow: node.style.flex_grow,
-            flex_shrink: if is_scroll_child[idx] { 0.0 } else { 1.0 },
+            flex_shrink: node
+                .style
+                .flex_shrink
+                .unwrap_or(if is_non_shrinking_child[idx] { 0.0 } else { 1.0 }),
+            flex_basis,
             overflow: if node.style.scroll_id.is_some() {
                 taffy::Point {
-                    x: Overflow::Visible,
+                    x: Overflow::Hidden,
                     y: Overflow::Scroll,
+                }
+            } else if node.style.clip {
+                taffy::Point {
+                    x: Overflow::Hidden,
+                    y: Overflow::Hidden,
                 }
             } else {
                 taffy::Point::default()
@@ -198,6 +236,7 @@ pub fn compute_layout(
             active_clip: None,
             inherited_z: 0,
             inherited_opacity: 1.0,
+            scroll_origin_y: None,
         },
     )?;
     rebuild_paint_order(arena, root);
@@ -211,6 +250,7 @@ struct ApplyCtx {
     active_clip: Option<Rect>,
     inherited_z: i32,
     inherited_opacity: f32,
+    scroll_origin_y: Option<f32>,
 }
 
 fn apply_bounds(
@@ -257,10 +297,8 @@ fn apply_bounds(
     let mut max_scroll_y = 0.0_f32;
 
     if let Some(scroll_id) = arena.nodes[node_id].style.scroll_id {
-        let content_height = (layout.content_size.height - layout.size.height).max(0.0);
+        let content_overflow = (layout.content_size.height - layout.size.height).max(0.0);
         let padding_bottom = arena.nodes[node_id].style.padding_y;
-        max_scroll_y = (content_height + padding_bottom).max(0.0);
-        // Compute actual children extent if taffy content_size didn't expand
         let mut max_child_bottom = 0.0_f32;
         for &child_id in &children {
             let child_layout = taffy.layout(taffy_nodes[child_id])?;
@@ -268,7 +306,7 @@ fn apply_bounds(
                 max_child_bottom.max(child_layout.location.y + child_layout.size.height);
         }
         let children_overflow = (max_child_bottom + padding_bottom - layout.size.height).max(0.0);
-        max_scroll_y = max_scroll_y.max(children_overflow);
+        max_scroll_y = content_overflow.max(children_overflow);
 
         let raw_offset = arena.scroll_offset(scroll_id);
         let clamped_target = raw_offset.clamp(0.0, max_scroll_y);
@@ -280,16 +318,44 @@ fn apply_bounds(
             .clamp(0.0, max_scroll_y);
     }
 
+    if let Some(measure_key) = arena.nodes[node_id].style.measure_key {
+        let padding_bottom = arena.nodes[node_id].style.padding_y;
+        let mut max_child_bottom = 0.0_f32;
+        for &child_id in &children {
+            let child_layout = taffy.layout(taffy_nodes[child_id])?;
+            max_child_bottom =
+                max_child_bottom.max(child_layout.location.y + child_layout.size.height);
+        }
+        let natural_h = (max_child_bottom + padding_bottom)
+            .max(layout.content_size.height)
+            .max(1.0);
+        arena.measured_heights.insert(measure_key, natural_h);
+    }
+
+    if let Some(anchor_key) = arena.nodes[node_id].style.anchor_key {
+        let rel_y = match ctx.scroll_origin_y {
+            Some(origin_y) => (abs_y - origin_y).max(0.0),
+            None => abs_y.max(0.0),
+        };
+        arena.anchor_positions.insert(anchor_key, rel_y);
+    }
+
     arena.nodes[node_id].scroll_offset_y = scroll_offset_y;
     arena.nodes[node_id].max_scroll_y = max_scroll_y;
 
     let child_origin_y = abs_y - scroll_offset_y;
+    let next_scroll_origin = if arena.nodes[node_id].style.scroll_id.is_some() {
+        Some(child_origin_y)
+    } else {
+        ctx.scroll_origin_y
+    };
     let child_ctx = ApplyCtx {
         parent_x: abs_x,
         parent_y: child_origin_y,
         active_clip: child_clip,
         inherited_z: effective_z,
         inherited_opacity: effective_opacity,
+        scroll_origin_y: next_scroll_origin,
     };
     for child_id in children {
         apply_bounds(arena, taffy, taffy_nodes, child_id, child_ctx)?;

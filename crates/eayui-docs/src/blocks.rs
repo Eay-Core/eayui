@@ -36,7 +36,7 @@ impl DocsApp {
             c.text_muted,
             t.type_scale.body,
         );
-        let hdr_btn = Button::new("Browse all 70 Components ->")
+        let hdr_btn = Button::new("Browse all 82 Components ->")
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
             .on_click(ACT_NAV_COMPONENTS)
@@ -370,7 +370,7 @@ impl DocsApp {
         );
         let c3 = kanban_card(
             arena,
-            "49 shadcn/ui components",
+            "82 Pure Rust GPU components",
             "Shipped",
             BadgeTone::Success,
             "Linus Torvalds",
@@ -437,12 +437,14 @@ impl DocsApp {
             ])
             .build(arena);
 
+        let body_h = (arena.viewport_height - 56.0).max(120.0);
         div()
             .col()
             .w_full()
-            .grow(1.0)
+            .h(body_h)
+            .min_h(0.0)
             .items_center()
-            .scroll_y(SCROLL_MAIN)
+            .scroll_y(SCROLL_MAIN + 102)
             .child(container)
             .build(arena)
     }
@@ -880,18 +882,18 @@ impl DocsApp {
                 text_bold(arena, "eayui", c.text, t.type_scale.label),
                 text(
                     arena,
-                    "70 Pure Rust GPU components for Native Desktop & WebAssembly.",
+                    "82 Pure Rust GPU components for Native Desktop & WebAssembly.",
                     c.text_muted,
                     t.type_scale.caption,
                 ),
-                Status::new("v0.8.0 Stable", StatusKind::Online).build(arena, t),
+                Status::new("v0.11.0 Stable", StatusKind::Online).build(arena, t),
             ])
             .build(arena);
         let col_docs = col_list(
             "Documentation",
             &[
                 "Getting Started",
-                "Components (70)",
+                "Components (82)",
                 "Blocks",
                 "Charts",
                 "Themes",

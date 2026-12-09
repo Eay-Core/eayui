@@ -237,16 +237,20 @@ impl<'a> Sidebar<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let s = resolve_sidebar_style(theme, self.style);
-        let target_w = if self.collapsed {
-            SIDEBAR_COLLAPSED_WIDTH
-        } else {
-            self.width
-        };
-        let anim_w = match self.anim_id {
-            Some(id) => arena.animate_value(0x51DB_0000_0000_0000 ^ id, target_w),
-            None => target_w,
-        };
-        let show_labels = !self.collapsed && anim_w > 110.0;
+        let fallback_id = self
+            .groups
+            .first()
+            .and_then(|g| g.items.first())
+            .map(|i| i.on_click);
+        let anim_key = self.anim_id.or(fallback_id).map(|id| 0x51DB_0000_0000_0000 ^ id);
+        let expand_t = match anim_key {
+            Some(key) => arena.animate_spring(key, if self.collapsed { 0.0 } else { 1.0 }),
+            None => if self.collapsed { 0.0 } else { 1.0 },
+        }
+        .clamp(0.0, 1.0);
+        let anim_w = SIDEBAR_COLLAPSED_WIDTH + (self.width - SIDEBAR_COLLAPSED_WIDTH) * expand_t;
+        let label_alpha = ((expand_t - 0.22) / 0.68).clamp(0.0, 1.0);
+        let show_labels = label_alpha > 0.02;
 
         let mut nav_nodes = Vec::new();
         for g in self.groups {
@@ -257,6 +261,7 @@ impl<'a> Sidebar<'a> {
                         .w_full()
                         .px(theme.space.sm)
                         .py(4.0)
+                        .opacity(label_alpha)
                         .child(text_medium(
                             arena,
                             g.title,
@@ -304,7 +309,8 @@ impl<'a> Sidebar<'a> {
                     } else {
                         text(arena, item.label, fg, theme.type_scale.small)
                     };
-                    row_left.push(lbl);
+                    let lbl_wrap = div().row().opacity(label_alpha).child(lbl).build(arena);
+                    row_left.push(lbl_wrap);
                 }
 
                 let left_group = div()
@@ -326,6 +332,7 @@ impl<'a> Sidebar<'a> {
                             .bg(c.elevated)
                             .border(BORDER_W, c.border)
                             .rounded(theme.radius.full)
+                            .opacity(label_alpha)
                             .child(text_medium(arena, badge_txt, c.text_muted, 10.0))
                             .build(arena);
                         row_parts.push(b);
@@ -335,12 +342,17 @@ impl<'a> Sidebar<'a> {
                         } else {
                             IconKind::ChevronRight
                         };
-                        row_parts.push(
-                            Icon::new(chev)
-                                .size(12.0)
-                                .color(c.text_muted)
-                                .build(arena, theme),
-                        );
+                        let chev_wrap = div()
+                            .row()
+                            .opacity(label_alpha)
+                            .child(
+                                Icon::new(chev)
+                                    .size(12.0)
+                                    .color(c.text_muted)
+                                    .build(arena, theme),
+                            )
+                            .build(arena);
+                        row_parts.push(chev_wrap);
                     }
                 }
 
@@ -362,53 +374,61 @@ impl<'a> Sidebar<'a> {
                 };
                 nav_nodes.push(item_row.build(arena));
 
-                // Nested sub-items with vertical guide rail when expanded
-                if show_labels && has_children && item.expanded {
-                    let sub_nodes: Vec<NodeId> = item
-                        .children
-                        .into_iter()
-                        .map(|sub| {
-                            let sub_fg = if sub.active { c.text } else { c.text_secondary };
-                            let sub_bg = if sub.active {
-                                s.active_bg
-                            } else {
-                                Rgba::rgba8(0, 0, 0, 0)
-                            };
-                            let sub_lbl = if sub.active {
-                                text_semibold(arena, sub.label, sub_fg, theme.type_scale.small)
-                            } else {
-                                text(arena, sub.label, sub_fg, theme.type_scale.small)
-                            };
-                            div()
-                                .row()
-                                .w_full()
-                                .items_center()
-                                .px(theme.space.sm)
-                                .py(5.0)
-                                .bg(sub_bg)
-                                .hover_bg(c.hover)
-                                .rounded(theme.radius.sm)
-                                .on_click(sub.on_click)
-                                .child(sub_lbl)
-                                .build(arena)
-                        })
-                        .collect();
+                // Smoothly collapsible nested sub-items with vertical guide rail
+                if has_children {
+                    let sub_key = 0x51D5_0000_0000_0000
+                        ^ item.on_click
+                        ^ self.anim_id.unwrap_or(0).rotate_left(17);
+                    let sub_open = !self.collapsed && show_labels && item.expanded;
+                    let sub_items = item.children;
+                    if let Some(tree) = arena.collapsible_box(sub_key, sub_open, |arena| {
+                        let sub_nodes: Vec<NodeId> = sub_items
+                            .into_iter()
+                            .map(|sub| {
+                                let sub_fg = if sub.active { c.text } else { c.text_secondary };
+                                let sub_bg = if sub.active {
+                                    s.active_bg
+                                } else {
+                                    Rgba::rgba8(0, 0, 0, 0)
+                                };
+                                let sub_lbl = if sub.active {
+                                    text_semibold(arena, sub.label, sub_fg, theme.type_scale.small)
+                                } else {
+                                    text(arena, sub.label, sub_fg, theme.type_scale.small)
+                                };
+                                div()
+                                    .row()
+                                    .w_full()
+                                    .items_center()
+                                    .px(theme.space.sm)
+                                    .py(5.0)
+                                    .bg(sub_bg)
+                                    .hover_bg(c.hover)
+                                    .rounded(theme.radius.sm)
+                                    .on_click(sub.on_click)
+                                    .child(sub_lbl)
+                                    .build(arena)
+                            })
+                            .collect();
 
-                    let indent = div().w(12.0).build(arena);
-                    let guide = div().w(1.0).bg(c.border).build(arena);
-                    let sub_col = div()
-                        .col()
-                        .grow(1.0)
-                        .gap(2.0)
-                        .children(sub_nodes)
-                        .build(arena);
-                    let tree = div()
-                        .row()
-                        .w_full()
-                        .gap(theme.space.sm)
-                        .children([indent, guide, sub_col])
-                        .build(arena);
-                    nav_nodes.push(tree);
+                        let indent = div().w(12.0).build(arena);
+                        let guide = div().w(1.0).bg(c.border).build(arena);
+                        let sub_col = div()
+                            .col()
+                            .grow(1.0)
+                            .gap(2.0)
+                            .children(sub_nodes)
+                            .build(arena);
+                        div()
+                            .row()
+                            .w_full()
+                            .gap(theme.space.sm)
+                            .opacity(label_alpha)
+                            .children([indent, guide, sub_col])
+                            .build(arena)
+                    }) {
+                        nav_nodes.push(tree);
+                    }
                 }
             }
         }
