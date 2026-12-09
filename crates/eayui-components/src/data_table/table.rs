@@ -1,17 +1,21 @@
 use std::borrow::Cow;
 
-use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
-};
+use eayui_core::{ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text};
 
-use crate::{BORDER_W, Button, ButtonVariant, ControlSize};
+use crate::BORDER_W;
+use super::helpers::{
+    build_action_header_cell, build_action_row_cell, build_body_cell, build_checkbox_cell,
+    build_header_cell, build_pagination_footer, build_reorder_header_cell, build_reorder_row_cell,
+};
 use super::model::{
-    ColumnAlign, DataTableStyle, PaginationConfig, SELECT_COL_W, SelectionConfig, SortDirection,
-    TableColumn, TableRow, paginate_slice, resolve_data_table_style, sort_table_rows,
+    ColDragConfig, DataTableStyle, PaginationConfig, REORDER_COL_W, RowDragConfig,
+    SelectionConfig, SortDirection, StickyScrollConfig, TableColumn, TableDirection, TableRow,
+    paginate_slice, resolve_data_table_style, sort_table_rows,
 };
 
-/// Structured table with sortable columns, live filtering, row selection checkboxes,
-/// striped/hoverable rows, empty state, and built-in pagination footer.
+/// Structured table with sortable/hideable columns, drag-and-drop row & column reordering,
+/// live filtering, row selection (with indeterminate header checkbox), row actions,
+/// sticky headers & fixed-height scrolling, RTL layout mirroring, and pagination.
 #[derive(Debug, Clone)]
 pub struct DataTable<'a> {
     columns: Vec<TableColumn<'a>>,
@@ -23,7 +27,12 @@ pub struct DataTable<'a> {
     filter_query: Option<Cow<'a, str>>,
     selection: Option<SelectionConfig>,
     pagination: Option<PaginationConfig>,
+    sticky_scroll: Option<StickyScrollConfig>,
+    row_drag: Option<RowDragConfig>,
+    col_drag: Option<ColDragConfig>,
+    direction: TableDirection,
     toolbar: Option<NodeId>,
+    footer_extra: Option<NodeId>,
     style: DataTableStyle,
 }
 
@@ -44,7 +53,12 @@ impl<'a> DataTable<'a> {
             filter_query: None,
             selection: None,
             pagination: None,
+            sticky_scroll: None,
+            row_drag: None,
+            col_drag: None,
+            direction: TableDirection::Ltr,
             toolbar: None,
+            footer_extra: None,
             style: DataTableStyle::default(),
         }
     }
@@ -77,7 +91,7 @@ impl<'a> DataTable<'a> {
         self
     }
 
-    /// Filters rows case-insensitively across all cells using `query`.
+    /// Filters rows case-insensitively across all visible cells using `query`.
     #[must_use]
     pub fn filter_query(mut self, query: impl Into<Cow<'a, str>>) -> Self {
         self.filter_query = Some(query.into());
@@ -89,7 +103,48 @@ impl<'a> DataTable<'a> {
     pub fn selectable(mut self, all_selected: bool, on_toggle_all: ActionId) -> Self {
         self.selection = Some(SelectionConfig {
             all_selected,
+            indeterminate: false,
             on_toggle_all,
+        });
+        self
+    }
+
+    /// Enables checkbox selection with explicit `indeterminate` header state.
+    #[must_use]
+    pub fn selectable_indeterminate(
+        mut self,
+        all_selected: bool,
+        indeterminate: bool,
+        on_toggle_all: ActionId,
+    ) -> Self {
+        self.selection = Some(SelectionConfig {
+            all_selected,
+            indeterminate: indeterminate && !all_selected,
+            on_toggle_all,
+        });
+        self
+    }
+
+    /// Enables vertical drag-and-drop row reordering on a leading 6-dot GPU grip rail.
+    ///
+    /// Drag events emit `action_id` with normalized `ratio_y` spanning the visible data rows.
+    #[must_use]
+    pub fn row_drag(mut self, action_id: ActionId, active_visual_row: Option<usize>) -> Self {
+        self.row_drag = Some(RowDragConfig {
+            action_id,
+            active_visual_row,
+        });
+        self
+    }
+
+    /// Enables horizontal drag-and-drop column reordering directly on the column header strip.
+    ///
+    /// Drag events emit `action_id` with normalized `ratio_x` spanning the visible data columns.
+    #[must_use]
+    pub fn col_drag(mut self, action_id: ActionId, active_visual_col: Option<usize>) -> Self {
+        self.col_drag = Some(ColDragConfig {
+            action_id,
+            active_visual_col,
         });
         self
     }
@@ -103,19 +158,66 @@ impl<'a> DataTable<'a> {
         on_prev: ActionId,
         on_next: ActionId,
     ) -> Self {
+        let existing_sizes = self.pagination.and_then(|p| p.page_sizes);
         self.pagination = Some(PaginationConfig {
             page,
             page_size,
             on_prev,
             on_next,
+            page_sizes: existing_sizes,
         });
         self
     }
 
-    /// Attaches a custom toolbar node (e.g. search input and action buttons) above the table.
+    /// Adds interactive rows-per-page chips (`base_action + idx`) to the pagination footer.
+    #[must_use]
+    pub fn page_sizes(mut self, sizes: &'static [usize], base_action: ActionId) -> Self {
+        if let Some(ref mut pg) = self.pagination {
+            pg.page_sizes = Some((sizes, base_action));
+        }
+        self
+    }
+
+    /// Pins the header row at the top while scrolling data rows inside a fixed `body_height`.
+    #[must_use]
+    pub fn sticky_header(mut self, body_height: f32, scroll_id: ScrollId) -> Self {
+        self.sticky_scroll = Some(StickyScrollConfig {
+            max_height: body_height.max(80.0),
+            scroll_id,
+            sticky_header: true,
+        });
+        self
+    }
+
+    /// Scrolls the entire table (header + rows) inside a fixed viewport `height`.
+    #[must_use]
+    pub fn fixed_height(mut self, height: f32, scroll_id: ScrollId) -> Self {
+        self.sticky_scroll = Some(StickyScrollConfig {
+            max_height: height.max(96.0),
+            scroll_id,
+            sticky_header: false,
+        });
+        self
+    }
+
+    /// Sets horizontal reading direction (`TableDirection::Ltr` or `TableDirection::Rtl`).
+    #[must_use]
+    pub fn direction(mut self, direction: TableDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    /// Attaches a custom toolbar node (e.g. filter chips, columns dropdown) above the table.
     #[must_use]
     pub fn toolbar(mut self, node: NodeId) -> Self {
         self.toolbar = Some(node);
+        self
+    }
+
+    /// Attaches an optional extra bar beneath the table (e.g. active row action inspector).
+    #[must_use]
+    pub fn footer_extra(mut self, node: NodeId) -> Self {
+        self.footer_extra = Some(node);
         self
     }
 
@@ -133,6 +235,19 @@ impl<'a> DataTable<'a> {
             s.cell_pad_y = (s.cell_pad_y * 0.65).max(4.0);
         }
         let c = &theme.colors;
+        let is_rtl = self.direction == TableDirection::Rtl;
+
+        // Visible column indices in rendering order (mirrored when RTL).
+        let mut visible_col_indices: Vec<usize> = self
+            .columns
+            .iter()
+            .enumerate()
+            .filter(|(_, col)| col.visible)
+            .map(|(idx, _)| idx)
+            .collect();
+        if is_rtl {
+            visible_col_indices.reverse();
+        }
 
         // 1. Filter rows
         let mut rows = self.rows;
@@ -169,137 +284,106 @@ impl<'a> DataTable<'a> {
             .take(page_end.saturating_sub(page_start))
             .collect();
 
-        // Helper for compact checkbox glyph inside the selection column.
-        let build_checkbox_cell =
-            |arena: &mut UiArena, checked: bool, on_click: Option<ActionId>| -> NodeId {
-                let box_node = if checked {
-                    let mark = text_semibold(arena, "✓", c.on_accent, 10.0);
-                    div()
-                        .row()
-                        .w(15.0)
-                        .h(15.0)
-                        .items_center()
-                        .justify_center()
-                        .bg(c.accent)
-                        .border(BORDER_W, c.accent)
-                        .rounded(theme.radius.sm)
-                        .child(mark)
-                        .build(arena)
-                } else {
-                    div()
-                        .w(15.0)
-                        .h(15.0)
-                        .bg(c.canvas)
-                        .border(BORDER_W, c.border_strong)
-                        .rounded(theme.radius.sm)
-                        .build(arena)
-                };
-                let mut cell = div()
-                    .row()
-                    .w(SELECT_COL_W)
-                    .py(s.cell_pad_y)
-                    .items_center()
-                    .justify_center()
-                    .child(box_node);
-                if let Some(act) = on_click {
-                    cell = cell.on_click(act);
-                }
-                cell.build(arena)
-            };
-
-        let build_cell = |arena: &mut UiArena,
-                          content: &str,
-                          color: Rgba,
-                          font_size: f32,
-                          col: &TableColumn<'_>|
-         -> NodeId {
-            let txt = text(arena, content, color, font_size);
-            let mut cell = div().row().items_center().px(s.cell_pad_x).py(s.cell_pad_y);
-            if let Some(w) = col.width {
-                cell = cell.w(w);
-            } else {
-                cell = cell.grow(1.0);
-            }
-            match col.align {
-                ColumnAlign::Left => cell.child(txt).build(arena),
-                ColumnAlign::Center => cell.justify_center().child(txt).build(arena),
-                ColumnAlign::Right => cell.justify_end().child(txt).build(arena),
-            }
-        };
+        let has_row_reorder = self.row_drag.is_some();
+        let has_row_actions = visible_rows.iter().any(|r| r.on_action.is_some());
+        let active_drag_row = self.row_drag.and_then(|d| d.active_visual_row);
+        let active_drag_col = self.col_drag.and_then(|d| d.active_visual_col);
 
         // 4. Header row
-        let mut header_cells: Vec<NodeId> = Vec::with_capacity(self.columns.len() + 1);
-        if let Some(sel) = self.selection {
-            header_cells.push(build_checkbox_cell(
+        let mut header_cells: Vec<NodeId> = Vec::with_capacity(visible_col_indices.len() + 3);
+        let push_leading_header = |cells: &mut Vec<NodeId>, arena: &mut UiArena| {
+            if has_row_reorder {
+                cells.push(build_reorder_header_cell(arena, theme, s));
+            }
+            if let Some(sel) = self.selection {
+                cells.push(build_checkbox_cell(
+                    arena,
+                    theme,
+                    s,
+                    sel.all_selected,
+                    sel.indeterminate,
+                    Some(sel.on_toggle_all),
+                ));
+            }
+        };
+        if !is_rtl {
+            push_leading_header(&mut header_cells, arena);
+        } else if has_row_actions {
+            header_cells.push(build_action_header_cell(arena, theme, s));
+        }
+
+        let mut data_header_cells: Vec<NodeId> = Vec::with_capacity(visible_col_indices.len());
+        for (visual_col, &col_idx) in visible_col_indices.iter().enumerate() {
+            let col = &self.columns[col_idx];
+            let active_dir = self.sort.and_then(|(idx, d)| (idx == col_idx).then_some(d));
+            let is_dragging = active_drag_col == Some(visual_col);
+            data_header_cells.push(build_header_cell(
                 arena,
-                sel.all_selected,
-                Some(sel.on_toggle_all),
+                theme,
+                s,
+                col,
+                active_dir,
+                is_rtl,
+                self.col_drag.is_some(),
+                is_dragging,
             ));
         }
-        for (col_idx, col) in self.columns.iter().enumerate() {
-            let active_dir = self.sort.and_then(|(idx, d)| (idx == col_idx).then_some(d));
-            let label_str = match (active_dir, col.on_sort.is_some()) {
-                (Some(SortDirection::Asc), _) => format!("{} ↑", col.header),
-                (Some(SortDirection::Desc), _) => format!("{} ↓", col.header),
-                (None, true) => format!("{} ↕", col.header),
-                (None, false) => col.header.to_string(),
-            };
-            let fg = if active_dir.is_some() {
-                c.text
-            } else {
-                s.header_fg
-            };
-            let txt = if active_dir.is_some() {
-                text_semibold(arena, label_str, fg, theme.type_scale.caption)
-            } else {
-                text_medium(arena, label_str, fg, theme.type_scale.caption)
-            };
-            let mut cell = div().row().items_center().px(s.cell_pad_x).py(s.cell_pad_y);
-            if let Some(w) = col.width {
-                cell = cell.w(w);
-            } else {
-                cell = cell.grow(1.0);
-            }
-            cell = match col.align {
-                ColumnAlign::Left => cell,
-                ColumnAlign::Center => cell.justify_center(),
-                ColumnAlign::Right => cell.justify_end(),
-            };
-            if let Some(sort_act) = col.on_sort {
-                cell = cell.hover_bg(s.hover_bg).on_click(sort_act);
-            }
-            header_cells.push(cell.child(txt).build(arena));
+        if let Some(cd) = self.col_drag {
+            let drag_header_strip = div()
+                .row()
+                .grow(1.0)
+                .basis_0()
+                .min_w(0.0)
+                .items_center()
+                .on_drag(cd.action_id)
+                .children(data_header_cells)
+                .build(arena);
+            header_cells.push(drag_header_strip);
+        } else {
+            header_cells.extend(data_header_cells);
+        }
+
+        if is_rtl {
+            push_leading_header(&mut header_cells, arena);
+        } else if has_row_actions {
+            header_cells.push(build_action_header_cell(arena, theme, s));
         }
 
         let header_row = div()
             .row()
             .w_full()
+            .shrink_0()
+            .items_center()
             .bg(s.header_bg)
             .border(BORDER_W, s.border)
             .children(header_cells)
             .build(arena);
 
-        let mut table_children = vec![header_row];
-
         // 5. Data rows or empty state
-        if visible_rows.is_empty() {
+        let mut body_rows: Vec<NodeId> = Vec::with_capacity(visible_rows.len().max(1));
+        let has_rows = !visible_rows.is_empty();
+        if !has_rows {
             let empty_txt = text(
                 arena,
                 self.empty_message,
                 c.text_muted,
                 theme.type_scale.small,
             );
-            let empty_box = div()
-                .row()
-                .w_full()
-                .justify_center()
-                .p(theme.space.lg)
-                .child(empty_txt)
-                .build(arena);
-            table_children.push(empty_box);
+            body_rows.push(
+                div()
+                    .row()
+                    .w_full()
+                    .justify_center()
+                    .p(theme.space.lg)
+                    .child(empty_txt)
+                    .build(arena),
+            );
         } else {
             for (row_idx, row) in visible_rows.into_iter().enumerate() {
-                let row_bg = if row.selected {
+                let is_dragging_row = active_drag_row == Some(row_idx);
+                let row_bg = if is_dragging_row {
+                    c.accent.with_alpha(0.16)
+                } else if row.selected {
                     c.accent.with_alpha(0.08)
                 } else if self.striped && row_idx % 2 == 1 {
                     s.stripe_bg
@@ -307,37 +391,117 @@ impl<'a> DataTable<'a> {
                     s.bg
                 };
 
-                let mut row_cells: Vec<NodeId> = Vec::with_capacity(self.columns.len() + 1);
-                if self.selection.is_some() {
-                    row_cells.push(build_checkbox_cell(arena, row.selected, None));
+                let mut row_cells: Vec<NodeId> = Vec::with_capacity(visible_col_indices.len() + 3);
+                let push_leading_row = |cells: &mut Vec<NodeId>, arena: &mut UiArena| {
+                    if has_row_reorder {
+                        cells.push(build_reorder_row_cell(arena, theme, s, is_dragging_row));
+                    }
+                    if self.selection.is_some() {
+                        cells.push(build_checkbox_cell(
+                            arena,
+                            theme,
+                            s,
+                            row.selected,
+                            false,
+                            None,
+                        ));
+                    }
+                };
+                if !is_rtl {
+                    push_leading_row(&mut row_cells, arena);
+                } else if has_row_actions {
+                    row_cells.push(build_action_row_cell(arena, theme, s, row.on_action));
                 }
-                for (col_idx, col) in self.columns.iter().enumerate() {
+
+                for &col_idx in &visible_col_indices {
+                    let col = &self.columns[col_idx];
                     let cell_str = row.cells.get(col_idx).map(Cow::as_ref).unwrap_or("");
-                    row_cells.push(build_cell(
+                    row_cells.push(build_body_cell(
                         arena,
+                        theme,
+                        s,
                         cell_str,
                         s.fg,
                         theme.type_scale.small,
                         col,
+                        is_rtl,
                     ));
                 }
 
+                if is_rtl {
+                    push_leading_row(&mut row_cells, arena);
+                } else if has_row_actions {
+                    row_cells.push(build_action_row_cell(arena, theme, s, row.on_action));
+                }
+
+                let row_border = if is_dragging_row { c.accent } else { s.border };
                 let mut row_builder = div()
                     .row()
                     .w_full()
-                    .items_center()
+                    .shrink_0()
+                    .items_start()
                     .bg(row_bg)
                     .hover_bg(s.hover_bg)
-                    .border(BORDER_W, s.border)
+                    .border(BORDER_W, row_border)
                     .children(row_cells);
 
                 if let Some(action) = row.on_click {
                     row_builder = row_builder.on_click(action);
                 }
-
-                table_children.push(row_builder.build(arena));
+                body_rows.push(row_builder.build(arena));
             }
         }
+
+        // Wrap body rows with a transparent vertical drag rail overlay when row_drag is enabled.
+        let body_section = if let (Some(rd), true) = (self.row_drag, has_rows) {
+            let rows_col = div().col().w_full().children(body_rows).build(arena);
+            let (right_in, left_in) = if is_rtl {
+                (Some(0.0), None)
+            } else {
+                (None, Some(0.0))
+            };
+            let drag_rail = div()
+                .absolute()
+                .inset(Some(0.0), right_in, Some(0.0), left_in)
+                .w(REORDER_COL_W)
+                .z_index(4)
+                .on_drag(rd.action_id)
+                .build(arena);
+            div()
+                .col()
+                .w_full()
+                .children([rows_col, drag_rail])
+                .build(arena)
+        } else {
+            div().col().w_full().children(body_rows).build(arena)
+        };
+
+        // 6. Assemble table frame (sticky header + scrollable body vs full fixed scroll vs standard)
+        let table_children = match self.sticky_scroll {
+            Some(cfg) if cfg.sticky_header => {
+                let scroll_body = div()
+                    .col()
+                    .w_full()
+                    .h(cfg.max_height)
+                    .min_h(0.0)
+                    .scroll_y(cfg.scroll_id)
+                    .child(body_section)
+                    .build(arena);
+                vec![header_row, scroll_body]
+            }
+            Some(cfg) => {
+                let scroll_all = div()
+                    .col()
+                    .w_full()
+                    .h(cfg.max_height)
+                    .min_h(0.0)
+                    .scroll_y(cfg.scroll_id)
+                    .children([header_row, body_section])
+                    .build(arena);
+                vec![scroll_all]
+            }
+            None => vec![header_row, body_section],
+        };
 
         let table_box = div()
             .col()
@@ -349,65 +513,31 @@ impl<'a> DataTable<'a> {
             .children(table_children)
             .build(arena);
 
-        // 6. Optional outer wrapper when toolbar or pagination footer is present
-        if self.toolbar.is_none() && self.pagination.is_none() {
+        if self.toolbar.is_none() && self.pagination.is_none() && self.footer_extra.is_none() {
             return table_box;
         }
 
-        let mut outer_children = Vec::with_capacity(3);
+        let mut outer_children = Vec::with_capacity(4);
         if let Some(tb) = self.toolbar {
             outer_children.push(tb);
         }
         outer_children.push(table_box);
-
+        if let Some(extra) = self.footer_extra {
+            outer_children.push(extra);
+        }
         if let Some(pg) = self.pagination {
-            let summary = if self.selection.is_some() {
-                format!("{selected_count} of {filtered_total} row(s) selected.")
-            } else if filtered_total == 0 {
-                "0 rows".to_string()
-            } else {
-                format!(
-                    "Showing {}–{} of {filtered_total} row(s)",
-                    page_start + 1,
-                    page_end
-                )
-            };
-            let left_info = text(arena, summary, c.text_muted, theme.type_scale.caption);
-
-            let page_lbl = text_medium(
+            outer_children.push(build_pagination_footer(
                 arena,
-                format!("Page {clamped_page} of {total_pages}"),
-                c.text_secondary,
-                theme.type_scale.caption,
-            );
-            let prev_btn = Button::new("Previous")
-                .variant(ButtonVariant::Secondary)
-                .size(ControlSize::Sm)
-                .disabled(clamped_page <= 1)
-                .on_click(pg.on_prev)
-                .build(arena, theme);
-            let next_btn = Button::new("Next")
-                .variant(ButtonVariant::Secondary)
-                .size(ControlSize::Sm)
-                .disabled(clamped_page >= total_pages)
-                .on_click(pg.on_next)
-                .build(arena, theme);
-            let right_controls = div()
-                .row()
-                .items_center()
-                .gap(theme.space.sm)
-                .children([page_lbl, prev_btn, next_btn])
-                .build(arena);
-
-            let footer = div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap(theme.space.sm)
-                .children([left_info, right_controls])
-                .build(arena);
-            outer_children.push(footer);
+                theme,
+                pg,
+                self.selection.is_some(),
+                selected_count,
+                filtered_total,
+                page_start,
+                page_end,
+                clamped_page,
+                total_pages,
+            ));
         }
 
         div()
@@ -418,4 +548,3 @@ impl<'a> DataTable<'a> {
             .build(arena)
     }
 }
-

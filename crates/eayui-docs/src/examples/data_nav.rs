@@ -1,9 +1,8 @@
 use crate::previews::{ACT_PREVIEW_SECONDARY, ACT_PREVIEW_TABS_BASE};
 use crate::DocsApp;
 use eayui_components::{
-    AvatarStatus, Chart, ChartFillPattern, ChartKind, ChartPoint, DataTable, IconKind, Sidebar,
-    SidebarGroup, SidebarItem, SidebarSubItem, TableColumn, TableRow, ToggleGroup, ToggleGroupItem,
-    UserTile,
+    AvatarStatus, Chart, ChartFillPattern, ChartKind, ChartPoint, IconKind, Sidebar, SidebarGroup,
+    SidebarItem, SidebarSubItem, ToggleGroup, ToggleGroupItem, UserTile,
 };
 use eayui_core::{NodeId, UiArena, div};
 
@@ -88,28 +87,6 @@ impl DocsApp {
                 wave,
             ),
         ]
-    }
-
-    pub(super) fn examples_data_table(&self, arena: &mut UiArena) -> Vec<NodeId> {
-        let t = &self.theme;
-        let empty_tbl = DataTable::new(
-            [
-                TableColumn::new("Invoice").width(110.0),
-                TableColumn::new("Status"),
-                TableColumn::new("Amount"),
-            ],
-            Vec::<TableRow<'_>>::new(),
-        )
-        .empty_message("No matching invoices found.")
-        .build(arena, t);
-
-        let tbl_wrap = div().w_full().child(empty_tbl).build(arena);
-        vec![self.example_frame(
-            arena,
-            "Empty State Variant",
-            "Graceful centered empty message when filters return zero rows.",
-            tbl_wrap,
-        )]
     }
 
     pub(super) fn examples_sidebar(&self, arena: &mut UiArena) -> Vec<NodeId> {

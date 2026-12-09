@@ -8,7 +8,7 @@ mod toggle;
 #[cfg(test)]
 mod tests;
 
-pub use drawer::Drawer;
+pub use drawer::{Drawer, DrawerSwipeDirection};
 pub use sonner::{Sonner, SonnerItem};
 pub use table::Table;
 pub use toggle::{Toggle, ToggleStyle, ToggleVariant};

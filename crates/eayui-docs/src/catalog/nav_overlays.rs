@@ -171,20 +171,30 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         slug: "modal",
         name: "Modal",
         category: Category::Overlays,
-        summary: "Centered dialog overlay with backdrop scrim, title, body slot, footer actions, and Esc dismissal.",
+        summary: "Spring-animated centered dialog overlay with backdrop scrim, title, optional close icon, body slot, footer actions, and Esc dismissal.",
         supports_control_matrix: false,
         import_path: "use eayui_components::Modal;",
-        code_example: "Modal::new(\"Confirm Deploy\", ACT_CLOSE_MODAL)\n    .description(\"Release v0.2.0 to production?\")\n    .child(body_node)\n    .footer_action(cancel_btn)\n    .footer_action(confirm_btn)\n    .build(arena, theme)",
+        code_example: "Modal::new(\"Confirm Deploy\", ACT_CLOSE_MODAL)\n    .description(\"Release v0.2.0 to production?\")\n    .show_close_button(true)\n    .child(body_node)\n    .footer_actions([cancel_btn, confirm_btn])\n    .build_animated(arena, theme, is_open, ANIM_MODAL)",
         props: &[
+            (
+                "build_animated",
+                "(arena, theme, open, anim_id)",
+                "Smooth GPU spring enter & exit animation (returns Option<NodeId>)",
+            ),
             (
                 "title / description",
                 "Cow<str>",
                 "Dialog heading and optional muted subtitle",
             ),
+            (
+                "show_close_button",
+                "bool",
+                "Shows or hides the GPU X close icon in the header (default true)",
+            ),
             ("child / children", "NodeId", "Arbitrary body content nodes"),
             (
-                "footer_action",
-                "NodeId",
+                "footer_action / footer_actions",
+                "NodeId / IntoIterator",
                 "Right-aligned footer action buttons",
             ),
             (

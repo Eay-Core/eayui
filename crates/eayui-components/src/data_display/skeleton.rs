@@ -2,7 +2,6 @@ use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div};
 
 use crate::BORDER_W;
 
-
 /// Preset shape for a [`Skeleton`] loading placeholder.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SkeletonShape {
@@ -56,16 +55,26 @@ pub fn resolve_skeleton_style(
     }
 }
 
-/// Loading placeholder block, line, or circle using `theme.colors.elevated`.
+/// Loading placeholder block, line, pill, or circle with smooth GPU shimmer pulse.
 #[derive(Debug, Clone, Copy)]
 pub struct Skeleton {
     shape: SkeletonShape,
     width: f32,
     height: f32,
+    full_width: bool,
+    pill: bool,
+    animate: bool,
+    phase_offset: f32,
     style: SkeletonStyle,
 }
 
 impl Skeleton {
+    /// Creates a rectangular [`Skeleton`] with explicit `width` and `height`.
+    #[must_use]
+    pub fn new(width: f32, height: f32) -> Self {
+        Self::block(width, height)
+    }
+
     /// Creates a rectangular block [`Skeleton`] with explicit `width` and `height`.
     #[must_use]
     pub fn block(width: f32, height: f32) -> Self {
@@ -73,6 +82,10 @@ impl Skeleton {
             shape: SkeletonShape::Block,
             width: width.max(4.0),
             height: height.max(4.0),
+            full_width: false,
+            pill: false,
+            animate: true,
+            phase_offset: 0.0,
             style: SkeletonStyle::default(),
         }
     }
@@ -84,6 +97,10 @@ impl Skeleton {
             shape: SkeletonShape::Line,
             width: width.max(8.0),
             height: 12.0,
+            full_width: false,
+            pill: false,
+            animate: true,
+            phase_offset: 0.0,
             style: SkeletonStyle::default(),
         }
     }
@@ -96,8 +113,26 @@ impl Skeleton {
             shape: SkeletonShape::Circle,
             width: d,
             height: d,
+            full_width: false,
+            pill: false,
+            animate: true,
+            phase_offset: 0.0,
             style: SkeletonStyle::default(),
         }
+    }
+
+    /// Stretches the skeleton to `100%` of its parent container width.
+    #[must_use]
+    pub fn full_width(mut self) -> Self {
+        self.full_width = true;
+        self
+    }
+
+    /// Rounds the skeleton corners into a full pill (`radius = theme.radius.full`).
+    #[must_use]
+    pub fn pill(mut self) -> Self {
+        self.pill = true;
+        self
     }
 
     /// Overrides the placeholder height in logical pixels.
@@ -114,6 +149,20 @@ impl Skeleton {
         self
     }
 
+    /// Enables or disables live shimmer pulse modulation (default `true`).
+    #[must_use]
+    pub fn animate(mut self, animate: bool) -> Self {
+        self.animate = animate;
+        self
+    }
+
+    /// Offsets the shimmer sine phase in radians for staggered wave layouts.
+    #[must_use]
+    pub fn phase_offset(mut self, radians: f32) -> Self {
+        self.phase_offset = radians;
+        self
+    }
+
     /// Applies per-instance style overrides.
     #[must_use]
     pub fn style(mut self, style: SkeletonStyle) -> Self {
@@ -124,25 +173,33 @@ impl Skeleton {
     /// Emits the skeleton node into `arena` with subtle live shimmer modulation.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_skeleton_style(theme, self.shape, self.style);
-        arena.wants_continuous_frame = true;
-        // Smooth sine shimmer between `bg` and `theme.colors.hover` (inspired by eay-workspace Shimmer).
-        let pulse = ((arena.elapsed_secs * 2.6).sin() * 0.5 + 0.5) * 0.55;
-        let hi = theme.colors.hover;
-        let shimmer_bg = Rgba {
-            r: s.bg.r + (hi.r - s.bg.r) * pulse,
-            g: s.bg.g + (hi.g - s.bg.g) * pulse,
-            b: s.bg.b + (hi.b - s.bg.b) * pulse,
-            a: s.bg.a,
+        let fill_bg = if self.animate {
+            arena.wants_continuous_frame = true;
+            let pulse = ((arena.elapsed_secs * 2.6 + self.phase_offset).sin() * 0.5 + 0.5) * 0.55;
+            let hi = theme.colors.hover;
+            Rgba {
+                r: s.bg.r + (hi.r - s.bg.r) * pulse,
+                g: s.bg.g + (hi.g - s.bg.g) * pulse,
+                b: s.bg.b + (hi.b - s.bg.b) * pulse,
+                a: s.bg.a,
+            }
+        } else {
+            s.bg
         };
-        let mut node = div()
-            .w(self.width)
-            .h(self.height)
-            .bg(shimmer_bg)
-            .rounded(s.radius);
+        let radius = if self.pill {
+            theme.radius.full
+        } else {
+            s.radius
+        };
+        let mut node = div().h(self.height).bg(fill_bg).rounded(radius);
+        if self.full_width {
+            node = node.w_full();
+        } else {
+            node = node.w(self.width).shrink_0();
+        }
         if let Some(border) = s.border {
             node = node.border(BORDER_W, border);
         }
         node.build(arena)
     }
 }
-

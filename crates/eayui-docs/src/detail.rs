@@ -280,10 +280,21 @@ impl DocsApp {
             .iter()
             .map(|&(name, ty, desc)| TableRow::new([name, ty, desc]))
             .collect();
+        let vw = arena.viewport_width;
+        let (prop_col_w, type_col_w) = if vw >= 1120.0 {
+            (176.0, 204.0)
+        } else if vw >= 760.0 {
+            (152.0, 172.0)
+        } else {
+            (132.0, 148.0)
+        };
         let props_table = DataTable::new(
             [
-                TableColumn::new("Prop / Method").width(150.0),
-                TableColumn::new("Type").width(170.0),
+                TableColumn::new("Prop / Method").width(prop_col_w).mono(true),
+                TableColumn::new("Type")
+                    .width(type_col_w)
+                    .mono(true)
+                    .muted(true),
                 TableColumn::new("Description"),
             ],
             prop_rows,

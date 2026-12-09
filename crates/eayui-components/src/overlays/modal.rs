@@ -1,15 +1,15 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
 
-use crate::{BORDER_W, Button, ButtonVariant, ControlSize};
+use crate::{BORDER_W, Icon, IconKind};
 
 /// Default z-index for [`Modal`] dialog overlays (above `SplitDrawer` and `CommandPalette`).
 pub const MODAL_Z_INDEX: i32 = 250;
 /// Default [`Modal`] dialog width in logical pixels.
 pub const MODAL_DEFAULT_WIDTH: f32 = 460.0;
 /// Top offset for the centered [`Modal`] dialog in logical pixels.
-const MODAL_TOP_OFFSET: f32 = 120.0;
+const MODAL_TOP_OFFSET: f32 = 112.0;
 /// Backdrop scrim opacity behind a [`Modal`].
 const MODAL_BACKDROP_ALPHA: f32 = 0.58;
 
@@ -68,13 +68,14 @@ pub fn resolve_modal_style(theme: &EayTheme, overrides: ModalStyle) -> ResolvedM
     }
 }
 
-/// Centered dialog overlay with backdrop scrim, title, body slot, footer actions, and dismissal.
+/// Centered dialog overlay with backdrop scrim, title, body slot, footer actions, and spring motion.
 #[derive(Debug, Clone)]
 pub struct Modal<'a> {
     title: Cow<'a, str>,
     description: Option<Cow<'a, str>>,
     body: Vec<NodeId>,
     footer: Vec<NodeId>,
+    show_close_button: bool,
     on_dismiss: ActionId,
     style: ModalStyle,
 }
@@ -88,6 +89,7 @@ impl<'a> Modal<'a> {
             description: None,
             body: Vec::new(),
             footer: Vec::new(),
+            show_close_button: true,
             on_dismiss,
             style: ModalStyle::default(),
         }
@@ -97,6 +99,13 @@ impl<'a> Modal<'a> {
     #[must_use]
     pub fn description(mut self, description: impl Into<Cow<'a, str>>) -> Self {
         self.description = Some(description.into());
+        self
+    }
+
+    /// Toggles the top-right close (`×`) button in the modal header (default `true`).
+    #[must_use]
+    pub fn show_close_button(mut self, show: bool) -> Self {
+        self.show_close_button = show;
         self
     }
 
@@ -142,20 +151,57 @@ impl<'a> Modal<'a> {
         self
     }
 
-    /// Emits the modal overlay tree into `arena`.
+    /// Emits the modal overlay tree into `arena` at full open progress (`1.0`).
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.build_with_progress(arena, theme, 1.0)
+    }
+
+    /// Emits a spring-animated modal overlay that smoothly enters AND exits (`None` once settled closed).
+    pub fn build_animated(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        open: bool,
+        anim_id: u64,
+    ) -> Option<NodeId> {
+        let target = if open { 1.0 } else { 0.0 };
+        let progress = arena.animate_spring(anim_id, target);
+        if !open && progress <= 0.01 {
+            return None;
+        }
+        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.05)))
+    }
+
+    fn build_with_progress(self, arena: &mut UiArena, theme: &EayTheme, progress: f32) -> NodeId {
         let s = resolve_modal_style(theme, self.style);
         let c = &theme.colors;
+        let t = progress.clamp(0.0, 1.0);
+        let top_offset = MODAL_TOP_OFFSET + (1.0 - progress) * 28.0;
 
-        let title_node = text(arena, self.title, c.text, theme.type_scale.heading);
-        let close_btn = Button::new("Close")
-            .variant(ButtonVariant::Ghost)
-            .size(ControlSize::Sm)
-            .on_click(self.on_dismiss)
-            .build(arena, theme);
+        let title_node = text_semibold(arena, self.title, c.text, theme.type_scale.heading);
+        let mut header_row_items = vec![title_node, div().grow(1.0).build(arena)];
+        if self.show_close_button {
+            let close_btn = div()
+                .row()
+                .items_center()
+                .justify_center()
+                .p(6.0)
+                .rounded(theme.radius.sm)
+                .hover_bg(c.hover)
+                .on_click(self.on_dismiss)
+                .child(
+                    Icon::new(IconKind::Close)
+                        .size(13.0)
+                        .color(c.text_muted)
+                        .build(arena, theme),
+                )
+                .build(arena);
+            header_row_items.push(close_btn);
+        }
         let header_top = div()
             .row()
-            .children([title_node, div().grow(1.0).build(arena), close_btn])
+            .items_center()
+            .children(header_row_items)
             .build(arena);
 
         let mut header_items = vec![header_top];
@@ -193,8 +239,8 @@ impl<'a> Modal<'a> {
             .gap(theme.space.md)
             .p(s.padding)
             .w(s.width)
-            .bg(s.bg)
-            .border(BORDER_W, s.border)
+            .bg(s.bg.with_alpha(s.bg.a * t))
+            .border(BORDER_W, s.border.with_alpha(s.border.a * t))
             .rounded(s.radius)
             .shadow_lg()
             .z_index(s.z_index + 1)
@@ -204,7 +250,7 @@ impl<'a> Modal<'a> {
         let centered = div()
             .row()
             .absolute()
-            .inset(Some(MODAL_TOP_OFFSET), Some(0.0), None, Some(0.0))
+            .inset(Some(top_offset), Some(0.0), None, Some(0.0))
             .px(theme.space.xl)
             .z_index(s.z_index + 1)
             .child(div().grow(1.0).build(arena))
@@ -215,7 +261,7 @@ impl<'a> Modal<'a> {
         let scrim = div()
             .absolute()
             .inset_all(0.0)
-            .bg(s.scrim_bg)
+            .bg(s.scrim_bg.with_alpha(s.scrim_bg.a * t))
             .z_index(s.z_index)
             .on_click(self.on_dismiss)
             .build(arena);
@@ -228,4 +274,3 @@ impl<'a> Modal<'a> {
             .build(arena)
     }
 }
-

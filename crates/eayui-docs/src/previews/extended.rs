@@ -28,7 +28,10 @@ use eayui_core::{
 };
 
 use super::actions::*;
+use super::calendar_state::*;
+use super::date_picker_actions::*;
 use super::state::PreviewState;
+use crate::examples::aspect_ratio::build_aspect_media_card;
 
 pub(super) fn build_extended_preview(
     arena: &mut UiArena,
@@ -41,19 +44,46 @@ pub(super) fn build_extended_preview(
     let bar_w = stage_w.min(360.0);
     let _ = (component, stage_w, bar_w);
     let node = match id {
-        ComponentId::Calendar => Calendar::new(2026, state.calendar_month)
+        ComponentId::Calendar => Calendar::new(state.calendar_year, state.calendar_month)
             .selected_day(state.calendar_day)
+            .today(Some(13))
             .on_navigate(ACT_PREVIEW_CAL_PREV, ACT_PREVIEW_CAL_NEXT)
             .on_select_day_base(ACT_PREVIEW_CAL_DAY_BASE)
             .build(arena, theme),
-        ComponentId::DatePicker => DatePicker::new(2026, state.calendar_month)
-            .selected_day(state.calendar_day)
-            .open(state.date_picker_open)
-            .on_toggle(ACT_PREVIEW_DATE_TOGGLE)
-            .on_dismiss(ACT_PREVIEW_DATE_TOGGLE)
-            .on_navigate(ACT_PREVIEW_CAL_PREV, ACT_PREVIEW_CAL_NEXT)
-            .on_select_day_base(ACT_PREVIEW_CAL_DAY_BASE)
-            .build(arena, theme),
+        ComponentId::DatePicker => {
+            let picker = DatePicker::new(state.calendar_year, state.calendar_month)
+                .selected_day(state.calendar_day)
+                .today(Some(13))
+                .placeholder("Pick a date")
+                .trigger_width(256.0)
+                .open(state.date_picker_open)
+                .presets([
+                    eayui_components::DatePreset::new("Today", ACT_PREVIEW_DP_PRESET_BASE),
+                    eayui_components::DatePreset::new("Tomorrow", ACT_PREVIEW_DP_PRESET_BASE + 1),
+                    eayui_components::DatePreset::new("In 3 days", ACT_PREVIEW_DP_PRESET_BASE + 2),
+                    eayui_components::DatePreset::new("In a week", ACT_PREVIEW_DP_PRESET_BASE + 3),
+                ])
+                .on_toggle(ACT_PREVIEW_DATE_TOGGLE)
+                .on_dismiss(ACT_PREVIEW_DATE_TOGGLE)
+                .on_navigate(ACT_PREVIEW_CAL_PREV, ACT_PREVIEW_CAL_NEXT)
+                .on_select_day_base(ACT_PREVIEW_CAL_DAY_BASE)
+                .build(arena, theme);
+            let clear_btn = Button::new("Clear")
+                .variant(ButtonVariant::Ghost)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_DP_CLEAR)
+                .build(arena, theme);
+            let mut row_kids = vec![picker];
+            if state.calendar_day.is_some() {
+                row_kids.push(clear_btn);
+            }
+            div()
+                .row()
+                .items_start()
+                .gap(theme.space.sm)
+                .children(row_kids)
+                .build(arena)
+        }
         ComponentId::Combobox => Combobox::new(
             [
                 ComboboxOption::new("eayui-core (wgpu)", ACT_PREVIEW_COMBO_OPT_BASE),
@@ -281,13 +311,35 @@ pub(super) fn build_extended_preview(
             .build(arena, theme)
         }
         ComponentId::AspectRatio => {
-            let inner = text_semibold(
-                arena,
-                "16 : 9 GPU Surface",
-                theme.colors.text_secondary,
-                theme.type_scale.body,
-            );
-            AspectRatio::new(bar_w, 16.0 / 9.0, inner).build(arena, theme)
+            let presets = [
+                ("16:9", 16.0_f32 / 9.0, bar_w.min(360.0), "Widescreen 16 / 9"),
+                ("1:1", 1.0, 220.0, "Square 1 / 1"),
+                ("9:16", 9.0 / 16.0, 148.0, "Portrait 9 / 16"),
+                ("4:3", 4.0 / 3.0, 300.0, "Classic 4 / 3"),
+            ];
+            let (tag, ratio, card_w, caption) = presets[state.ar_ratio_idx % presets.len()];
+            let btns: Vec<NodeId> = presets
+                .iter()
+                .enumerate()
+                .map(|(idx, (lbl, _, _, _))| {
+                    Button::new(*lbl)
+                        .variant(if idx == state.ar_ratio_idx {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_AR_RATIO_BASE + idx as u64)
+                        .build(arena, theme)
+                })
+                .collect();
+            let media = build_aspect_media_card(arena, theme, card_w, ratio, tag, caption, false);
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([div().row().gap(6.0).children(btns).build(arena), media])
+                .build(arena)
         }
         ComponentId::Collapsible => {
             let body = div()

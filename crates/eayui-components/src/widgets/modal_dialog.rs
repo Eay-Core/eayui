@@ -9,10 +9,19 @@ use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 /// Default z-index for [`ModalDialog`] overlays.
 pub const MODAL_DIALOG_Z_INDEX: i32 = 260;
 /// Top offset for the centered [`ModalDialog`] card in logical pixels.
-const MODAL_DIALOG_TOP_OFFSET: f32 = 96.0;
+const MODAL_DIALOG_TOP_OFFSET: f32 = 88.0;
 /// Backdrop scrim opacity behind a [`ModalDialog`].
 const MODAL_DIALOG_SCRIM_ALPHA: f32 = 0.60;
 
+/// Layout reading direction for [`ModalDialog`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DialogDirection {
+    /// Standard left-to-right header and footer alignment.
+    #[default]
+    Ltr,
+    /// Mirrored right-to-left header, close button, and footer flow.
+    Rtl,
+}
 
 /// Width preset for [`ModalDialog`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -125,8 +134,8 @@ pub fn resolve_modal_dialog_style(
 }
 
 /// Full-featured [`ModalDialog`] overlay with size tiers (`Sm`/`Md`/`Lg`/`Xl`),
-/// semantic tones (`Neutral`/`Info`/`Warning`/`Destructive`), optional header icon
-/// and badge, scrollable body slot, split footer bar, and configurable scrim dismissal.
+/// semantic tones (`Neutral`/`Info`/`Warning`/`Destructive`), optional close button
+/// or custom close control, RTL mirroring, scrollable body, sticky footer, and GPU spring motion.
 #[derive(Debug, Clone)]
 pub struct ModalDialog<'a> {
     title: Cow<'a, str>,
@@ -135,6 +144,9 @@ pub struct ModalDialog<'a> {
     icon: Option<IconKind>,
     size: DialogSize,
     tone: DialogTone,
+    direction: DialogDirection,
+    show_close_button: bool,
+    custom_close: Option<NodeId>,
     dismiss_on_scrim: bool,
     scroll_id: Option<ScrollId>,
     max_body_height: Option<f32>,
@@ -156,6 +168,9 @@ impl<'a> ModalDialog<'a> {
             icon: None,
             size: DialogSize::Md,
             tone: DialogTone::Neutral,
+            direction: DialogDirection::Ltr,
+            show_close_button: true,
+            custom_close: None,
             dismiss_on_scrim: true,
             scroll_id: None,
             max_body_height: None,
@@ -202,6 +217,27 @@ impl<'a> ModalDialog<'a> {
         self
     }
 
+    /// Sets layout reading direction (`Ltr` or `Rtl`).
+    #[must_use]
+    pub fn direction(mut self, direction: DialogDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    /// Shows or hides the header close button (default `true`).
+    #[must_use]
+    pub fn show_close_button(mut self, show: bool) -> Self {
+        self.show_close_button = show;
+        self
+    }
+
+    /// Replaces the default header close icon button with a custom node.
+    #[must_use]
+    pub fn custom_close(mut self, node: NodeId) -> Self {
+        self.custom_close = Some(node);
+        self
+    }
+
     /// Controls whether clicking outside the dialog scrim triggers `on_dismiss` (default `true`).
     #[must_use]
     pub fn dismiss_on_scrim(mut self, dismiss: bool) -> Self {
@@ -209,7 +245,7 @@ impl<'a> ModalDialog<'a> {
         self
     }
 
-    /// Enables smooth vertical scrolling inside the body slot with optional max height.
+    /// Enables smooth vertical scrolling inside the body slot with fixed max height.
     #[must_use]
     pub fn scroll_body(mut self, scroll_id: ScrollId, max_height: f32) -> Self {
         self.scroll_id = Some(scroll_id);
@@ -231,14 +267,14 @@ impl<'a> ModalDialog<'a> {
         self
     }
 
-    /// Places a leading helper node on the left side of the footer (e.g. a `Kbd` hint).
+    /// Places a leading helper node on the leading side of the footer (e.g. a `Kbd` hint).
     #[must_use]
     pub fn footer_left(mut self, node: NodeId) -> Self {
         self.footer_left = Some(node);
         self
     }
 
-    /// Appends right-aligned action buttons to the dialog footer.
+    /// Appends action buttons to the dialog footer.
     #[must_use]
     pub fn footer_actions(mut self, actions: impl IntoIterator<Item = NodeId>) -> Self {
         self.footer_actions.extend(actions);
@@ -252,10 +288,34 @@ impl<'a> ModalDialog<'a> {
         self
     }
 
-    /// Emits the scrim and centered modal dialog into `arena`.
+    /// Emits the scrim and centered modal dialog into `arena` at full open progress (`1.0`).
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.build_with_progress(arena, theme, 1.0)
+    }
+
+    /// Emits a spring-animated modal dialog that smoothly enters AND exits (`None` once settled closed).
+    pub fn build_animated(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        open: bool,
+        anim_id: u64,
+    ) -> Option<NodeId> {
+        let target = if open { 1.0 } else { 0.0 };
+        let progress = arena.animate_spring(anim_id, target);
+        if !open && progress <= 0.01 {
+            return None;
+        }
+        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.05)))
+    }
+
+    fn build_with_progress(self, arena: &mut UiArena, theme: &EayTheme, progress: f32) -> NodeId {
         let s = resolve_modal_dialog_style(theme, self.size, self.tone, self.style);
         let c = &theme.colors;
+        let is_rtl = self.direction == DialogDirection::Rtl;
+        let t = progress.clamp(0.0, 1.0);
+        let top_offset = MODAL_DIALOG_TOP_OFFSET + (1.0 - progress) * 28.0;
+
         let badge_tone = match self.tone {
             DialogTone::Neutral => BadgeTone::Neutral,
             DialogTone::Info => BadgeTone::Accent,
@@ -263,39 +323,39 @@ impl<'a> ModalDialog<'a> {
             DialogTone::Destructive => BadgeTone::Danger,
         };
 
-        let mut title_row_parts = vec![text_semibold(
-            arena,
-            self.title,
-            c.text,
-            theme.type_scale.heading,
-        )];
+        let title_node = text_semibold(arena, self.title, c.text, theme.type_scale.heading);
+        let mut title_row_parts = vec![title_node];
         if let Some(b) = self.badge {
-            title_row_parts.push(Badge::new(b).tone(badge_tone).build(arena, theme));
+            let badge_node = Badge::new(b).tone(badge_tone).build(arena, theme);
+            if is_rtl {
+                title_row_parts.insert(0, badge_node);
+            } else {
+                title_row_parts.push(badge_node);
+            }
         }
-        let title_row = div()
-            .row()
-            .items_center()
-            .gap(theme.space.xs)
-            .children(title_row_parts)
-            .build(arena);
+        let mut title_row_b = div().row().items_center().gap(theme.space.xs);
+        if is_rtl {
+            title_row_b = title_row_b.justify_end();
+        }
+        let title_row = title_row_b.children(title_row_parts).build(arena);
 
         let mut title_col_parts = vec![title_row];
         if let Some(desc) = self.description {
             title_col_parts.push(text(arena, desc, c.text_muted, theme.type_scale.small));
         }
-        let title_col = div()
-            .col()
-            .grow(1.0)
-            .gap(3.0)
-            .children(title_col_parts)
-            .build(arena);
+        let mut title_col_b = div().col().grow(1.0).basis_0().min_w(0.0).gap(3.0);
+        if is_rtl {
+            title_col_b = title_col_b.items_end();
+        }
+        let title_col = title_col_b.children(title_col_parts).build(arena);
 
-        let mut header_left = Vec::new();
+        let mut header_main = Vec::new();
         if let Some(ic) = self.icon {
             let emblem = div()
                 .row()
                 .w(34.0)
                 .h(34.0)
+                .shrink_0()
                 .items_center()
                 .justify_center()
                 .bg(s.tone_accent.with_alpha(0.14))
@@ -308,42 +368,62 @@ impl<'a> ModalDialog<'a> {
                         .build(arena, theme),
                 )
                 .build(arena);
-            header_left.push(emblem);
+            header_main.push(emblem);
         }
-        header_left.push(title_col);
-
-        let close_btn = div()
+        header_main.push(title_col);
+        if is_rtl {
+            header_main.reverse();
+        }
+        let header_main_node = div()
             .row()
+            .grow(1.0)
+            .basis_0()
+            .min_w(0.0)
             .items_center()
-            .justify_center()
-            .p(6.0)
-            .rounded(theme.radius.sm)
-            .hover_bg(c.hover)
-            .on_click(self.on_dismiss)
-            .child(
-                Icon::new(IconKind::Close)
-                    .size(13.0)
-                    .color(c.text_muted)
-                    .build(arena, theme),
-            )
+            .gap(theme.space.sm)
+            .children(header_main)
             .build(arena);
 
+        let close_node = if let Some(custom) = self.custom_close {
+            Some(custom)
+        } else if self.show_close_button {
+            Some(
+                div()
+                    .row()
+                    .shrink_0()
+                    .items_center()
+                    .justify_center()
+                    .p(6.0)
+                    .rounded(theme.radius.sm)
+                    .hover_bg(c.hover)
+                    .on_click(self.on_dismiss)
+                    .child(
+                        Icon::new(IconKind::Close)
+                            .size(13.0)
+                            .color(c.text_muted)
+                            .build(arena, theme),
+                    )
+                    .build(arena),
+            )
+        } else {
+            None
+        };
+
+        let mut header_items = vec![header_main_node];
+        if let Some(cl) = close_node {
+            if is_rtl {
+                header_items.insert(0, cl);
+            } else {
+                header_items.push(cl);
+            }
+        }
         let header = div()
             .row()
             .w_full()
             .items_center()
             .justify_between()
             .gap(theme.space.sm)
-            .children([
-                div()
-                    .row()
-                    .grow(1.0)
-                    .items_center()
-                    .gap(theme.space.sm)
-                    .children(header_left)
-                    .build(arena),
-                close_btn,
-            ])
+            .children(header_items)
             .build(arena);
 
         let mut dialog_children = vec![header];
@@ -354,11 +434,14 @@ impl<'a> ModalDialog<'a> {
                 .w_full()
                 .gap(theme.space.sm)
                 .children(self.body);
+            if is_rtl {
+                body_col = body_col.items_end();
+            }
             if let Some(sid) = self.scroll_id {
                 body_col = body_col.scroll_y(sid);
             }
             if let Some(max_h) = self.max_body_height {
-                body_col = body_col.h(max_h);
+                body_col = body_col.h(max_h).min_h(0.0);
             }
             dialog_children.push(body_col.build(arena));
         }
@@ -368,19 +451,28 @@ impl<'a> ModalDialog<'a> {
             let left_slot = self
                 .footer_left
                 .unwrap_or_else(|| div().grow(1.0).build(arena));
+            let mut actions = self.footer_actions;
+            if is_rtl {
+                actions.reverse();
+            }
             let right_slot = div()
                 .row()
                 .items_center()
                 .gap(theme.space.sm)
-                .children(self.footer_actions)
+                .children(actions)
                 .build(arena);
+            let footer_children = if is_rtl {
+                [right_slot, left_slot]
+            } else {
+                [left_slot, right_slot]
+            };
             let footer = div()
                 .row()
                 .w_full()
                 .items_center()
                 .justify_between()
                 .gap(theme.space.sm)
-                .children([left_slot, right_slot])
+                .children(footer_children)
                 .build(arena);
             dialog_children.push(footer);
         }
@@ -390,8 +482,8 @@ impl<'a> ModalDialog<'a> {
             .gap(theme.space.md)
             .p(s.padding)
             .w(s.width)
-            .bg(s.bg)
-            .border(BORDER_W, s.border)
+            .bg(s.bg.with_alpha(s.bg.a * t))
+            .border(BORDER_W, s.border.with_alpha(s.border.a * t))
             .rounded(s.radius)
             .shadow_lg()
             .z_index(s.z_index + 1)
@@ -401,7 +493,7 @@ impl<'a> ModalDialog<'a> {
         let centered = div()
             .row()
             .absolute()
-            .inset(Some(MODAL_DIALOG_TOP_OFFSET), Some(0.0), None, Some(0.0))
+            .inset(Some(top_offset), Some(0.0), None, Some(0.0))
             .px(theme.space.xl)
             .z_index(s.z_index + 1)
             .child(div().grow(1.0).build(arena))
@@ -412,7 +504,7 @@ impl<'a> ModalDialog<'a> {
         let mut scrim = div()
             .absolute()
             .inset_all(0.0)
-            .bg(s.scrim_bg)
+            .bg(s.scrim_bg.with_alpha(s.scrim_bg.a * t))
             .z_index(s.z_index);
         if self.dismiss_on_scrim {
             scrim = scrim.on_click(self.on_dismiss);
@@ -426,4 +518,3 @@ impl<'a> ModalDialog<'a> {
             .build(arena)
     }
 }
-

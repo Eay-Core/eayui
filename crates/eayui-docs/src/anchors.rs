@@ -94,6 +94,59 @@ pub(crate) const ANCHOR_TOOLTIP_KEYBOARD: u64 = 0xA140_0003;
 pub(crate) const ANCHOR_TOOLTIP_DISABLED: u64 = 0xA140_0004;
 pub(crate) const ANCHOR_TOOLTIP_RTL: u64 = 0xA140_0005;
 
+pub(crate) const ANCHOR_SKELETON_AVATAR: u64 = 0xA150_0001;
+pub(crate) const ANCHOR_SKELETON_CARD: u64 = 0xA150_0002;
+pub(crate) const ANCHOR_SKELETON_TEXT: u64 = 0xA150_0003;
+pub(crate) const ANCHOR_SKELETON_FORM: u64 = 0xA150_0004;
+pub(crate) const ANCHOR_SKELETON_TABLE: u64 = 0xA150_0005;
+pub(crate) const ANCHOR_SKELETON_RTL: u64 = 0xA150_0006;
+
+pub(crate) const ANCHOR_DT_STICKY: u64 = 0xA160_0001;
+pub(crate) const ANCHOR_DT_REORDER: u64 = 0xA160_0002;
+pub(crate) const ANCHOR_DT_VISIBILITY: u64 = 0xA160_0003;
+pub(crate) const ANCHOR_DT_FORMATTING: u64 = 0xA160_0004;
+pub(crate) const ANCHOR_DT_RTL: u64 = 0xA160_0005;
+
+pub(crate) const ANCHOR_DIALOG_COMPOSITION: u64 = 0xA170_0001;
+pub(crate) const ANCHOR_DIALOG_CUSTOM_CLOSE: u64 = 0xA170_0002;
+pub(crate) const ANCHOR_DIALOG_NO_CLOSE: u64 = 0xA170_0003;
+pub(crate) const ANCHOR_DIALOG_STICKY_FOOTER: u64 = 0xA170_0004;
+pub(crate) const ANCHOR_DIALOG_SCROLLABLE: u64 = 0xA170_0005;
+pub(crate) const ANCHOR_DIALOG_RTL: u64 = 0xA170_0006;
+
+pub(crate) const ANCHOR_DRAWER_COMPOSITION: u64 = 0xA180_0001;
+pub(crate) const ANCHOR_DRAWER_POSITION: u64 = 0xA180_0002;
+pub(crate) const ANCHOR_DRAWER_HANDLE: u64 = 0xA180_0003;
+pub(crate) const ANCHOR_DRAWER_NESTED: u64 = 0xA180_0004;
+pub(crate) const ANCHOR_DRAWER_NON_MODAL: u64 = 0xA180_0005;
+pub(crate) const ANCHOR_DRAWER_SNAP: u64 = 0xA180_0006;
+pub(crate) const ANCHOR_DRAWER_RESPONSIVE: u64 = 0xA180_0007;
+
+pub(crate) const ANCHOR_DATE_PICKER_COMPOSITION: u64 = 0xA190_0001;
+pub(crate) const ANCHOR_DATE_PICKER_BASIC: u64 = 0xA190_0002;
+pub(crate) const ANCHOR_DATE_PICKER_RANGE: u64 = 0xA190_0003;
+pub(crate) const ANCHOR_DATE_PICKER_DOB: u64 = 0xA190_0004;
+pub(crate) const ANCHOR_DATE_PICKER_INPUT: u64 = 0xA190_0005;
+pub(crate) const ANCHOR_DATE_PICKER_TIME: u64 = 0xA190_0006;
+pub(crate) const ANCHOR_DATE_PICKER_NATURAL: u64 = 0xA190_0007;
+pub(crate) const ANCHOR_DATE_PICKER_RTL: u64 = 0xA190_0008;
+
+pub(crate) const ANCHOR_AR_SQUARE: u64 = 0xA1A0_0001;
+pub(crate) const ANCHOR_AR_PORTRAIT: u64 = 0xA1A0_0002;
+pub(crate) const ANCHOR_AR_RTL: u64 = 0xA1A0_0003;
+
+pub(crate) const ANCHOR_CAL_PERSIAN: u64 = 0xA1B0_0001;
+pub(crate) const ANCHOR_CAL_TIMEZONE: u64 = 0xA1B0_0002;
+pub(crate) const ANCHOR_CAL_BASIC: u64 = 0xA1B0_0003;
+pub(crate) const ANCHOR_CAL_RANGE: u64 = 0xA1B0_0004;
+pub(crate) const ANCHOR_CAL_CAPTION: u64 = 0xA1B0_0005;
+pub(crate) const ANCHOR_CAL_PRESETS: u64 = 0xA1B0_0006;
+pub(crate) const ANCHOR_CAL_TIME: u64 = 0xA1B0_0007;
+pub(crate) const ANCHOR_CAL_BOOKED: u64 = 0xA1B0_0008;
+pub(crate) const ANCHOR_CAL_CUSTOM_DAYS: u64 = 0xA1B0_0009;
+pub(crate) const ANCHOR_CAL_WEEK_NUMBERS: u64 = 0xA1B0_000A;
+pub(crate) const ANCHOR_CAL_RTL: u64 = 0xA1B0_000B;
+
 pub(crate) const ANCHOR_CAT_BASE: u64 = 0xA200_0000;
 
 pub(crate) const ANCHOR_TYPESET_INTRO: u64 = 0xA300_0001;
@@ -174,6 +227,94 @@ impl DocsApp {
                 ("With Keyboard Shortcut", ANCHOR_TOOLTIP_KEYBOARD),
                 ("Disabled Button", ANCHOR_TOOLTIP_DISABLED),
                 ("RTL", ANCHOR_TOOLTIP_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Skeleton) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Avatar", ANCHOR_SKELETON_AVATAR),
+                ("Card", ANCHOR_SKELETON_CARD),
+                ("Text", ANCHOR_SKELETON_TEXT),
+                ("Form", ANCHOR_SKELETON_FORM),
+                ("Table", ANCHOR_SKELETON_TABLE),
+                ("RTL", ANCHOR_SKELETON_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::DataTable) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Sticky Header & Scroll", ANCHOR_DT_STICKY),
+                ("Drag & Drop Reordering", ANCHOR_DT_REORDER),
+                ("Visibility & Row Actions", ANCHOR_DT_VISIBILITY),
+                ("Formatting & Empty State", ANCHOR_DT_FORMATTING),
+                ("RTL Support", ANCHOR_DT_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Modal | ComponentId::ModalDialog) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Composition", ANCHOR_DIALOG_COMPOSITION),
+                ("Custom Close Button", ANCHOR_DIALOG_CUSTOM_CLOSE),
+                ("No Close Button", ANCHOR_DIALOG_NO_CLOSE),
+                ("Sticky Footer", ANCHOR_DIALOG_STICKY_FOOTER),
+                ("Scrollable Content", ANCHOR_DIALOG_SCROLLABLE),
+                ("RTL", ANCHOR_DIALOG_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Drawer) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Composition", ANCHOR_DRAWER_COMPOSITION),
+                ("Position", ANCHOR_DRAWER_POSITION),
+                ("Swipe Handle", ANCHOR_DRAWER_HANDLE),
+                ("Nested", ANCHOR_DRAWER_NESTED),
+                ("Non Modal", ANCHOR_DRAWER_NON_MODAL),
+                ("Snap Points", ANCHOR_DRAWER_SNAP),
+                ("Responsive", ANCHOR_DRAWER_RESPONSIVE),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::DatePicker) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Composition", ANCHOR_DATE_PICKER_COMPOSITION),
+                ("Basic", ANCHOR_DATE_PICKER_BASIC),
+                ("Range Picker", ANCHOR_DATE_PICKER_RANGE),
+                ("Date of Birth", ANCHOR_DATE_PICKER_DOB),
+                ("Input", ANCHOR_DATE_PICKER_INPUT),
+                ("Time Picker", ANCHOR_DATE_PICKER_TIME),
+                ("Natural Language", ANCHOR_DATE_PICKER_NATURAL),
+                ("RTL", ANCHOR_DATE_PICKER_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::AspectRatio) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Square", ANCHOR_AR_SQUARE),
+                ("Portrait", ANCHOR_AR_PORTRAIT),
+                ("RTL", ANCHOR_AR_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Calendar) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Persian / Jalali", ANCHOR_CAL_PERSIAN),
+                ("TimeZone", ANCHOR_CAL_TIMEZONE),
+                ("Basic", ANCHOR_CAL_BASIC),
+                ("Range Calendar", ANCHOR_CAL_RANGE),
+                ("Month & Year", ANCHOR_CAL_CAPTION),
+                ("Presets", ANCHOR_CAL_PRESETS),
+                ("Date & Time", ANCHOR_CAL_TIME),
+                ("Booked Dates", ANCHOR_CAL_BOOKED),
+                ("Custom Cell Size", ANCHOR_CAL_CUSTOM_DAYS),
+                ("Week Numbers", ANCHOR_CAL_WEEK_NUMBERS),
+                ("RTL", ANCHOR_CAL_RTL),
                 ("API Reference", ANCHOR_COMP_API),
             ],
             Route::ComponentDetail(_) => vec![

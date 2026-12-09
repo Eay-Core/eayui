@@ -11,6 +11,12 @@ use eayui_core::{ActionId, FontFamily};
 
 impl DocsApp {
     pub(crate) fn handle_action_ranges(&mut self, action_id: ActionId) -> bool {
+        if self.handle_dialog_drawer_actions(action_id)
+            || self.handle_date_picker_actions(action_id)
+            || self.handle_calendar_ar_actions(action_id)
+        {
+            return true;
+        }
         let comp_count = COMPONENTS.len() as ActionId;
         match action_id {
             ACT_MATRIX_SIZE_SM => self.preview.size = ControlSize::Sm,
@@ -68,9 +74,10 @@ impl DocsApp {
             }
             id if (ACT_PREVIEW_TABLE_SORT_BASE..ACT_PREVIEW_TABLE_SORT_BASE + 4).contains(&id) => {
                 let col = (id - ACT_PREVIEW_TABLE_SORT_BASE) as usize;
-                if self.preview.table_sort_col == col {
+                if self.preview.table_sort_enabled && self.preview.table_sort_col == col {
                     self.preview.table_sort_dir = self.preview.table_sort_dir.toggle();
                 } else {
+                    self.preview.table_sort_enabled = true;
                     self.preview.table_sort_col = col;
                     self.preview.table_sort_dir = SortDirection::Asc;
                 }
@@ -80,6 +87,142 @@ impl DocsApp {
             {
                 self.preview.table_filter_idx = (id - ACT_PREVIEW_TABLE_FILTER_BASE) as usize;
                 self.preview.table_page = 1;
+            }
+            id if (ACT_PREVIEW_TABLE_COL_VIS_BASE..ACT_PREVIEW_TABLE_COL_VIS_BASE + 4)
+                .contains(&id) =>
+            {
+                let col = (id - ACT_PREVIEW_TABLE_COL_VIS_BASE) as usize;
+                let visible_count = self
+                    .preview
+                    .table_col_visible
+                    .iter()
+                    .filter(|&&v| v)
+                    .count();
+                if !self.preview.table_col_visible[col] || visible_count > 1 {
+                    self.preview.table_col_visible[col] = !self.preview.table_col_visible[col];
+                }
+            }
+            id if (ACT_PREVIEW_TABLE_COL_LEFT_BASE..ACT_PREVIEW_TABLE_COL_LEFT_BASE + 4)
+                .contains(&id) =>
+            {
+                let col = (id - ACT_PREVIEW_TABLE_COL_LEFT_BASE) as usize;
+                if let Some(pos) = self.preview.table_col_order.iter().position(|&c| c == col) {
+                    if let Some(prev) = (0..pos)
+                        .rev()
+                        .find(|&i| self.preview.table_col_visible[self.preview.table_col_order[i]])
+                    {
+                        self.preview.table_col_order.swap(pos, prev);
+                    }
+                }
+            }
+            id if (ACT_PREVIEW_TABLE_COL_RIGHT_BASE..ACT_PREVIEW_TABLE_COL_RIGHT_BASE + 4)
+                .contains(&id) =>
+            {
+                let col = (id - ACT_PREVIEW_TABLE_COL_RIGHT_BASE) as usize;
+                if let Some(pos) = self.preview.table_col_order.iter().position(|&c| c == col) {
+                    if let Some(next) = ((pos + 1)..4)
+                        .find(|&i| self.preview.table_col_visible[self.preview.table_col_order[i]])
+                    {
+                        self.preview.table_col_order.swap(pos, next);
+                    }
+                }
+            }
+            id if (ACT_PREVIEW_TABLE_ROW_UP_BASE..ACT_PREVIEW_TABLE_ROW_UP_BASE + 8)
+                .contains(&id) =>
+            {
+                let row_id = (id - ACT_PREVIEW_TABLE_ROW_UP_BASE) as usize;
+                self.preview.table_sort_enabled = false;
+                if let Some(pos) = self.preview.table_row_order.iter().position(|&r| r == row_id) {
+                    if pos > 0 {
+                        self.preview.table_row_order.swap(pos, pos - 1);
+                    }
+                }
+            }
+            id if (ACT_PREVIEW_TABLE_ROW_DOWN_BASE..ACT_PREVIEW_TABLE_ROW_DOWN_BASE + 8)
+                .contains(&id) =>
+            {
+                let row_id = (id - ACT_PREVIEW_TABLE_ROW_DOWN_BASE) as usize;
+                self.preview.table_sort_enabled = false;
+                if let Some(pos) = self.preview.table_row_order.iter().position(|&r| r == row_id) {
+                    if pos + 1 < self.preview.table_row_order.len() {
+                        self.preview.table_row_order.swap(pos, pos + 1);
+                    }
+                }
+            }
+            id if (ACT_PREVIEW_TABLE_ROW_ACTION_BASE..ACT_PREVIEW_TABLE_ROW_ACTION_BASE + 8)
+                .contains(&id) =>
+            {
+                let row_id = (id - ACT_PREVIEW_TABLE_ROW_ACTION_BASE) as usize;
+                self.preview.table_last_action_msg.clear();
+                self.preview.table_active_action_row =
+                    if self.preview.table_active_action_row == Some(row_id) {
+                        None
+                    } else {
+                        Some(row_id)
+                    };
+            }
+            ACT_PREVIEW_TABLE_ROW_ACTION_COPY => {
+                if let Some(row_id) = self.preview.table_active_action_row {
+                    let ids = [
+                        "m5gr84i9", "3u1reuv4", "derv1ws0", "5kma53ae", "bhqecj4p", "9x4p2k7m",
+                        "7w2c9v1n", "4q8z6b3t",
+                    ];
+                    let pid = ids.get(row_id).copied().unwrap_or("m5gr84i9");
+                    self.preview.table_last_action_msg =
+                        format!("Copied payment ID \"{pid}\" to clipboard.");
+                }
+            }
+            ACT_PREVIEW_TABLE_ROW_ACTION_VIEW => {
+                if let Some(row_id) = self.preview.table_active_action_row {
+                    let emails = [
+                        "ken99@example.com",
+                        "abe45@example.com",
+                        "monserrat44@example.com",
+                        "silas22@example.com",
+                        "carmella@example.com",
+                        "devon88@example.com",
+                        "nina.r@example.com",
+                        "tariq@example.com",
+                    ];
+                    let em = emails.get(row_id).copied().unwrap_or("ken99@example.com");
+                    self.preview.table_last_action_msg =
+                        format!("Viewing customer billing history for {em}.");
+                }
+            }
+            ACT_PREVIEW_TABLE_ROW_ACTION_CLOSE => {
+                self.preview.table_active_action_row = None;
+                self.preview.table_last_action_msg.clear();
+            }
+            ACT_PREVIEW_TABLE_STICKY_MODE => {
+                self.preview.table_sticky_mode = (self.preview.table_sticky_mode + 1) % 3;
+                self.preview.table_page = 1;
+            }
+            id if (ACT_PREVIEW_TABLE_PAGE_SIZE_BASE..ACT_PREVIEW_TABLE_PAGE_SIZE_BASE + 3)
+                .contains(&id) =>
+            {
+                let sizes = [4usize, 6, 8];
+                self.preview.table_page_size = sizes[(id - ACT_PREVIEW_TABLE_PAGE_SIZE_BASE) as usize];
+                self.preview.table_page = 1;
+            }
+            ACT_PREVIEW_TABLE_RESET => {
+                self.preview.table_sort_enabled = false;
+                self.preview.table_sort_col = 0;
+                self.preview.table_sort_dir = SortDirection::Asc;
+                self.preview.table_filter_idx = 0;
+                self.preview.table_page = 1;
+                self.preview.table_page_size = 4;
+                self.preview.table_compact = false;
+                self.preview.table_col_order = [0, 1, 2, 3];
+                self.preview.table_col_visible = [true, true, true, true];
+                self.preview.table_row_order = [0, 1, 2, 3, 4, 5, 6, 7];
+                self.preview.table_sticky_mode = 0;
+                self.preview.table_active_action_row = None;
+                self.preview.table_last_action_msg.clear();
+                self.preview.table_cols_menu_open = false;
+                self.preview.table_drag_row = None;
+                self.preview.table_drag_row_visual = None;
+                self.preview.table_drag_col = None;
+                self.preview.table_drag_col_visual = None;
             }
             id if (ACT_PREVIEW_CHART_SELECT_BASE..ACT_PREVIEW_CHART_SELECT_BASE + 8)
                 .contains(&id) =>

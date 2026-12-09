@@ -107,7 +107,9 @@ pub fn compute_layout(
             Justify::End => JustifyContent::FlexEnd,
             Justify::SpaceBetween => JustifyContent::SpaceBetween,
         });
-        let flex_basis = if node.style.scroll_id.is_some()
+        let flex_basis = if let Some(b) = node.style.flex_basis {
+            length(b)
+        } else if node.style.scroll_id.is_some()
             && node.style.flex_grow > 0.0
             && node.style.height.is_none()
             && !node.style.height_full

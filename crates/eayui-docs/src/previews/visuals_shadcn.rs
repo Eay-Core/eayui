@@ -9,7 +9,8 @@ use eayui_components::{
     ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
     Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible, ColorPicker, ColorSwatch,
     ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
-    DatePicker, DialogSize, DialogTone, Drawer, DropdownMenu, Dropzone, Empty, FormField,
+    DatePicker, DialogSize, DialogTone, Drawer, DrawerSwipeDirection, DropdownMenu, Dropzone, Empty,
+    FormField,
     HoverCard, Icon, IconKind, InputGroup, InputOtp, InputPrompt, InteractiveTabItem,
     InteractiveTabs, Kbd, Label, LayoutGrid, MenuItem, Menubar, MenubarMenu, Meter, MeterTone,
     MultiSelect, MultiSelectOption, NavMenuItem, Navbar, NavigationMenu, Pagination, Popover,
@@ -281,28 +282,63 @@ pub(super) fn build_visuals_shadcn_preview(
         ])
         .build(arena, theme),
         ComponentId::Drawer => {
-            let body_txt = text(
-                arena,
-                "Daily GPU frame target: 120 FPS (8.3 ms budget).",
-                theme.colors.text_secondary,
-                theme.type_scale.small,
-            );
-            let submit = Button::new("Save Goal")
+            let open_btn = Button::new("Open Drawer")
                 .variant(ButtonVariant::Primary)
-                .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(ACT_PREVIEW_SHADCN_DRAWER_OPEN)
                 .build(arena, theme);
-            let cancel = Button::new("Cancel")
+            let nested_btn = Button::new("Nested Drawer")
                 .variant(ButtonVariant::Outline)
-                .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(ACT_PREVIEW_SHADCN_DRAWER_OPEN_NESTED_DEMO)
                 .build(arena, theme);
-            Drawer::new("Move Goal", ACT_PREVIEW_SECONDARY)
-                .description("Set your daily performance target.")
-                .child(body_txt)
-                .footer_actions([cancel, submit])
-                .max_width(stage_w)
-                .build(arena, theme)
+            let snap_btn = Button::new("Snap Points")
+                .variant(ButtonVariant::Secondary)
+                .on_click(ACT_PREVIEW_SHADCN_DRAWER_SNAP_TOGGLE)
+                .build(arena, theme);
+            let primary_row = div()
+                .row()
+                .items_center()
+                .gap(theme.space.xs)
+                .children([open_btn, nested_btn, snap_btn])
+                .build(arena);
+
+            let dir_items = [
+                ("Bottom", DrawerSwipeDirection::Down, 0u64),
+                ("Top", DrawerSwipeDirection::Up, 1u64),
+                ("Right", DrawerSwipeDirection::Right, 2u64),
+                ("Left", DrawerSwipeDirection::Left, 3u64),
+            ];
+            let dir_row = div()
+                .row()
+                .items_center()
+                .gap(4.0)
+                .children(dir_items.into_iter().map(|(lbl, dir, off)| {
+                    Button::new(lbl)
+                        .variant(if state.shadcn_drawer_dir == dir {
+                            ButtonVariant::Secondary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_PREVIEW_SHADCN_DRAWER_DIR_BASE + off)
+                        .build(arena, theme)
+                }))
+                .build(arena);
+
+            let hint = text(
+                arena,
+                format!(
+                    "Current Move Goal: {} cal/day — slides smoothly from any edge with GPU spring physics.",
+                    state.shadcn_drawer_goal
+                ),
+                theme.colors.text_muted,
+                theme.type_scale.caption,
+            );
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([primary_row, dir_row, hint])
+                .build(arena)
         }
         ComponentId::Sonner => {
             let mut items = Vec::new();

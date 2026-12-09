@@ -2,6 +2,9 @@
 
 mod actions;
 mod avatar_display;
+mod calendar_state;
+mod data_table_preview;
+mod date_picker_actions;
 mod extended;
 mod form_nav;
 mod state;
@@ -10,6 +13,8 @@ mod workspace_a;
 mod workspace_b;
 
 pub use actions::*;
+pub use calendar_state::*;
+pub use date_picker_actions::*;
 pub use state::PreviewState;
 
 use crate::catalog::ComponentId;

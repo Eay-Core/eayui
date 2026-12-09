@@ -186,6 +186,18 @@ impl DivBuilder {
         self
     }
 
+    /// Sets an explicit Flexbox `flex-basis` in logical pixels.
+    pub fn basis(mut self, basis: f32) -> Self {
+        self.style.flex_basis = Some(basis.max(0.0));
+        self
+    }
+
+    /// Sets `flex-basis: 0px` so sibling flex-grow items divide space strictly by grow weight.
+    pub fn basis_0(mut self) -> Self {
+        self.style.flex_basis = Some(0.0);
+        self
+    }
+
     /// Sets the background fill colour.
     pub fn bg(mut self, color: Rgba) -> Self {
         self.style.bg = Some(color);

@@ -1,56 +1,33 @@
-//! Month [`Calendar`] grid and [`DatePicker`] popover.
+//! Month [`Calendar`] grid with weekday alignment, range selection, dropdown captions,
+//! booked/disabled days, custom cell sizes, week numbers, Persian/Jalali system, and RTL support.
 
-use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
+use crate::forms_extended::date_math::{
+    days_in_month, month_name, month_short, persian_days_in_month, persian_month_name,
+    week_of_year, weekday_of_day,
+};
+use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
 };
-use std::borrow::Cow;
 
-// ---------------------------------------------------------------------------
-// Calendar & DatePicker
-// ---------------------------------------------------------------------------
-
-/// Returns the display name for `month` (`1..=12`).
-#[must_use]
-pub const fn month_name(month: u32) -> &'static str {
-    match month {
-        1 => "January",
-        2 => "February",
-        3 => "March",
-        4 => "April",
-        5 => "May",
-        6 => "June",
-        7 => "July",
-        8 => "August",
-        9 => "September",
-        10 => "October",
-        11 => "November",
-        12 => "December",
-        _ => "Month",
-    }
+/// Layout text direction for [`Calendar`] and [`crate::DatePicker`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CalendarDirection {
+    /// Standard left-to-right calendar layout.
+    #[default]
+    Ltr,
+    /// Right-to-left mirrored header, weekdays, and day cells.
+    Rtl,
 }
 
-/// Returns the number of days in `(year, month)`.
-#[must_use]
-pub const fn days_in_month(year: i32, month: u32) -> u32 {
-    match month {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 => {
-            if (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0) {
-                29
-            } else {
-                28
-            }
-        }
-        _ => 30,
-    }
-}
-
-/// Formats `(year, month, day)` as a human-readable date string (e.g. `"June 13, 2026"`).
-#[must_use]
-pub fn format_date(year: i32, month: u32, day: u32) -> String {
-    format!("{} {}, {}", month_name(month), day, year)
+/// Calendar system rendered by [`Calendar`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CalendarSystem {
+    /// Standard Gregorian calendar (`January..December`, `Su..Sa`).
+    #[default]
+    Gregorian,
+    /// Persian / Jalali solar calendar (`Farvardin..Esfand`, Saturday-first week).
+    Persian,
 }
 
 /// Per-instance style overrides for [`Calendar`].
@@ -96,14 +73,27 @@ pub fn resolve_calendar_style(theme: &EayTheme, overrides: CalendarStyle) -> Res
     }
 }
 
-/// Interactive month calendar grid with previous/next month buttons and clickable day cells.
-#[derive(Debug, Clone, Copy)]
+/// Interactive month calendar grid with previous/next navigation, range highlighting,
+/// dropdown year/month captions, booked/disabled dates, week numbers, custom cell sizes,
+/// Persian/Jalali mode, and RTL direction support.
+#[derive(Debug, Clone)]
 pub struct Calendar {
     year: i32,
     month: u32,
+    system: CalendarSystem,
     selected_day: Option<u32>,
+    selected_range: Option<(u32, u32)>,
+    today: Option<u32>,
+    booked_days: Vec<u32>,
+    cell_subtitles: Vec<(u32, String)>,
+    cell_size: f32,
+    show_week_numbers: bool,
+    time_zone: Option<String>,
+    direction: CalendarDirection,
     on_prev_month: Option<ActionId>,
     on_next_month: Option<ActionId>,
+    on_prev_year: Option<ActionId>,
+    on_next_year: Option<ActionId>,
     on_select_day_base: Option<ActionId>,
     style: CalendarStyle,
 }
@@ -115,12 +105,30 @@ impl Calendar {
         Self {
             year,
             month: month.clamp(1, 12),
+            system: CalendarSystem::Gregorian,
             selected_day: None,
+            selected_range: None,
+            today: None,
+            booked_days: Vec::new(),
+            cell_subtitles: Vec::new(),
+            cell_size: 32.0,
+            show_week_numbers: false,
+            time_zone: None,
+            direction: CalendarDirection::Ltr,
             on_prev_month: None,
             on_next_month: None,
+            on_prev_year: None,
+            on_next_year: None,
             on_select_day_base: None,
             style: CalendarStyle::default(),
         }
+    }
+
+    /// Selects Gregorian or Persian / Jalali calendar system.
+    #[must_use]
+    pub fn calendar_system(mut self, system: CalendarSystem) -> Self {
+        self.system = system;
+        self
     }
 
     /// Highlights `day` (`1..=31`) as selected.
@@ -130,11 +138,81 @@ impl Calendar {
         self
     }
 
-    /// Attaches navigation actions for `<` and `>`.
+    /// Highlights an inclusive `(start, end)` day range in the displayed month.
+    #[must_use]
+    pub fn selected_range(mut self, range: Option<(u32, u32)>) -> Self {
+        self.selected_range = range.map(|(a, b)| if a <= b { (a, b) } else { (b, a) });
+        self
+    }
+
+    /// Subtly outlines `day` as today's date.
+    #[must_use]
+    pub fn today(mut self, day: Option<u32>) -> Self {
+        self.today = day;
+        self
+    }
+
+    /// Marks the given day numbers as booked/disabled (strikethrough + non-clickable).
+    #[must_use]
+    pub fn booked_days(mut self, days: impl IntoIterator<Item = u32>) -> Self {
+        self.booked_days = days.into_iter().collect();
+        self
+    }
+
+    /// Attaches optional small subtitle strings beneath specific days (e.g. nightly rates `"$99"`).
+    #[must_use]
+    pub fn cell_subtitles(
+        mut self,
+        subtitles: impl IntoIterator<Item = (u32, impl Into<String>)>,
+    ) -> Self {
+        self.cell_subtitles = subtitles
+            .into_iter()
+            .map(|(d, s)| (d, s.into()))
+            .collect();
+        self
+    }
+
+    /// Sets custom cell square width in logical pixels (defaults to `32.0`).
+    #[must_use]
+    pub fn cell_size(mut self, size: f32) -> Self {
+        self.cell_size = size.clamp(28.0, 56.0);
+        self
+    }
+
+    /// Shows a week-number column (`Wk`) on the leading edge of every row.
+    #[must_use]
+    pub fn show_week_numbers(mut self, show: bool) -> Self {
+        self.show_week_numbers = show;
+        self
+    }
+
+    /// Displays a subtle timezone indicator beneath the calendar grid.
+    #[must_use]
+    pub fn time_zone(mut self, tz: impl Into<String>) -> Self {
+        self.time_zone = Some(tz.into());
+        self
+    }
+
+    /// Sets `Ltr` or `Rtl` layout direction.
+    #[must_use]
+    pub fn direction(mut self, direction: CalendarDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    /// Attaches navigation actions for previous and next month buttons.
     #[must_use]
     pub fn on_navigate(mut self, prev: ActionId, next: ActionId) -> Self {
         self.on_prev_month = Some(prev);
         self.on_next_month = Some(next);
+        self
+    }
+
+    /// Enables interactive Month & Year dropdown-style caption controls.
+    #[must_use]
+    pub fn caption_dropdowns(mut self, prev_year: ActionId, next_year: ActionId) -> Self {
+        self.on_prev_year = Some(prev_year);
+        self.on_next_year = Some(next_year);
         self
     }
 
@@ -152,89 +230,343 @@ impl Calendar {
         self
     }
 
+    fn build_nav_btn(
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        icon: IconKind,
+        action: Option<ActionId>,
+    ) -> NodeId {
+        let c = &theme.colors;
+        let glyph = Icon::new(icon)
+            .size(13.0)
+            .color(c.text_secondary)
+            .build(arena, theme);
+        let mut btn = div()
+            .row()
+            .w(26.0)
+            .h(26.0)
+            .items_center()
+            .justify_center()
+            .rounded(theme.radius.sm)
+            .border(BORDER_W, c.border)
+            .bg(c.surface)
+            .hover_bg(c.hover)
+            .child(glyph);
+        if let Some(act) = action {
+            btn = btn.on_click(act);
+        }
+        btn.build(arena)
+    }
+
+    fn build_caption(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let c = &theme.colors;
+        let m_label = match self.system {
+            CalendarSystem::Gregorian => month_name(self.month),
+            CalendarSystem::Persian => persian_month_name(self.month),
+        };
+        if let (Some(py), Some(ny)) = (self.on_prev_year, self.on_next_year) {
+            let short_m = match self.system {
+                CalendarSystem::Gregorian => month_short(self.month),
+                CalendarSystem::Persian => &m_label[..m_label.len().min(4)],
+            };
+            let mut month_pill = div()
+                .row()
+                .items_center()
+                .gap(4.0)
+                .px(8.0)
+                .h(26.0)
+                .bg(c.elevated)
+                .hover_bg(c.hover)
+                .border(BORDER_W, c.border)
+                .rounded(theme.radius.sm)
+                .children([
+                    text_medium(arena, short_m, c.text, theme.type_scale.caption),
+                    Icon::new(IconKind::ChevronDown)
+                        .size(10.0)
+                        .color(c.text_muted)
+                        .build(arena, theme),
+                ]);
+            if let Some(next_m) = self.on_next_month {
+                month_pill = month_pill.on_click(next_m);
+            }
+            let year_prev = div()
+                .row()
+                .w(20.0)
+                .h(26.0)
+                .items_center()
+                .justify_center()
+                .hover_bg(c.hover)
+                .rounded(theme.radius.sm)
+                .on_click(py)
+                .child(
+                    Icon::new(IconKind::ChevronLeft)
+                        .size(10.0)
+                        .color(c.text_muted)
+                        .build(arena, theme),
+                )
+                .build(arena);
+            let year_next = div()
+                .row()
+                .w(20.0)
+                .h(26.0)
+                .items_center()
+                .justify_center()
+                .hover_bg(c.hover)
+                .rounded(theme.radius.sm)
+                .on_click(ny)
+                .child(
+                    Icon::new(IconKind::ChevronRight)
+                        .size(10.0)
+                        .color(c.text_muted)
+                        .build(arena, theme),
+                )
+                .build(arena);
+            let year_pill = div()
+                .row()
+                .items_center()
+                .gap(2.0)
+                .px(2.0)
+                .h(26.0)
+                .bg(c.elevated)
+                .border(BORDER_W, c.border)
+                .rounded(theme.radius.sm)
+                .children([
+                    year_prev,
+                    text_medium(arena, self.year.to_string(), c.text, theme.type_scale.caption),
+                    year_next,
+                ])
+                .build(arena);
+            return div()
+                .row()
+                .items_center()
+                .gap(6.0)
+                .children([month_pill.build(arena), year_pill])
+                .build(arena);
+        }
+
+        text_semibold(
+            arena,
+            format!("{m_label} {}", self.year),
+            c.text,
+            theme.type_scale.small,
+        )
+    }
+
+    fn build_day_cell(
+        &self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        s: &ResolvedCalendarStyle,
+        day: u32,
+        cell_w: f32,
+        cell_h: f32,
+    ) -> NodeId {
+        let c = &theme.colors;
+        let is_booked = self.booked_days.contains(&day);
+        let is_range_edge = self
+            .selected_range
+            .is_some_and(|(a, b)| day == a || day == b);
+        let is_in_range = self
+            .selected_range
+            .is_some_and(|(a, b)| day > a && day < b);
+        let is_sel = !is_booked && (self.selected_day == Some(day) || is_range_edge);
+        let is_today = self.today == Some(day);
+        let subtitle = self
+            .cell_subtitles
+            .iter()
+            .find(|(d, _)| *d == day)
+            .map(|(_, sub)| sub.as_str());
+
+        let fg = if is_booked {
+            c.text_muted.with_alpha(0.5)
+        } else if is_sel {
+            s.selected_fg
+        } else {
+            c.text
+        };
+
+        let day_lbl = text_medium(arena, day.to_string(), fg, theme.type_scale.caption);
+        let mut cell_kids = vec![day_lbl];
+        if is_booked {
+            cell_kids.push(
+                div()
+                    .absolute()
+                    .inset(Some(cell_h * 0.5), None, None, Some(cell_w * 0.22))
+                    .w(cell_w * 0.56)
+                    .h(1.2)
+                    .bg(c.text_muted.with_alpha(0.65))
+                    .build(arena),
+            );
+        } else if let Some(sub) = subtitle {
+            let sub_fg = if is_sel {
+                s.selected_fg.with_alpha(0.85)
+            } else {
+                c.text_muted
+            };
+            cell_kids.push(text(arena, sub, sub_fg, 9.5));
+        }
+
+        let mut cell = div()
+            .col()
+            .w(cell_w)
+            .h(cell_h)
+            .items_center()
+            .justify_center()
+            .rounded(theme.radius.sm)
+            .children(cell_kids);
+
+        if !is_booked {
+            cell = cell.hover_bg(if is_sel { s.selected_bg } else { c.hover });
+        }
+        if is_sel {
+            cell = cell.bg(s.selected_bg);
+        } else if is_in_range && !is_booked {
+            cell = cell.bg(s.selected_bg.with_alpha(0.16));
+        } else if is_today {
+            cell = cell.border(BORDER_W, c.border_strong);
+        }
+        if !is_booked && let Some(base) = self.on_select_day_base {
+            cell = cell.on_click(base + u64::from(day - 1));
+        }
+        cell.build(arena)
+    }
+
     /// Emits the calendar grid into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_calendar_style(theme, self.style);
         let c = &theme.colors;
-        let total_days = days_in_month(self.year, self.month);
+        let is_rtl = self.direction == CalendarDirection::Rtl;
+        let cell_w = self.cell_size;
+        let has_subs = !self.cell_subtitles.is_empty();
+        let cell_h = if has_subs {
+            self.cell_size.max(40.0)
+        } else {
+            (self.cell_size - 4.0).max(28.0)
+        };
 
-        let mut prev_btn = Button::new("<")
-            .variant(ButtonVariant::Ghost)
-            .size(ControlSize::Sm);
-        if let Some(a) = self.on_prev_month {
-            prev_btn = prev_btn.on_click(a);
+        let (total_days, start_wd, mut dows) = match self.system {
+            CalendarSystem::Gregorian => (
+                days_in_month(self.year, self.month),
+                weekday_of_day(self.year, self.month, 1),
+                ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
+            ),
+            CalendarSystem::Persian => (
+                persian_days_in_month(self.year, self.month),
+                ((self.year + self.month as i32 * 2) as usize) % 7,
+                ["Sh", "Ye", "Do", "Se", "Ch", "Pa", "Jo"],
+            ),
+        };
+        if is_rtl {
+            dows.reverse();
         }
-        let mut next_btn = Button::new(">")
-            .variant(ButtonVariant::Ghost)
-            .size(ControlSize::Sm);
-        if let Some(a) = self.on_next_month {
-            next_btn = next_btn.on_click(a);
-        }
+
+        let left_btn = Self::build_nav_btn(
+            arena,
+            theme,
+            IconKind::ChevronLeft,
+            if is_rtl {
+                self.on_next_month
+            } else {
+                self.on_prev_month
+            },
+        );
+        let right_btn = Self::build_nav_btn(
+            arena,
+            theme,
+            IconKind::ChevronRight,
+            if is_rtl {
+                self.on_prev_month
+            } else {
+                self.on_next_month
+            },
+        );
+        let caption = self.build_caption(arena, theme);
         let hdr = div()
             .row()
             .w_full()
             .items_center()
             .justify_between()
-            .children([
-                prev_btn.build(arena, theme),
-                text_semibold(
-                    arena,
-                    format!("{} {}", month_name(self.month), self.year),
-                    c.text,
-                    theme.type_scale.small,
-                ),
-                next_btn.build(arena, theme),
-            ])
+            .gap(theme.space.xs)
+            .children([left_btn, caption, right_btn])
             .build(arena);
 
-        let dow_cells: Vec<NodeId> = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+        let mut dow_cells: Vec<NodeId> = dows
             .into_iter()
             .map(|d| {
                 div()
                     .row()
-                    .w(32.0)
+                    .w(cell_w)
+                    .h(22.0)
+                    .items_center()
                     .justify_center()
                     .child(text(arena, d, c.text_muted, theme.type_scale.caption))
                     .build(arena)
             })
             .collect();
+        if self.show_week_numbers {
+            let wk_hdr = div()
+                .row()
+                .w(26.0)
+                .h(22.0)
+                .items_center()
+                .justify_center()
+                .child(text(arena, "Wk", c.text_muted, 10.5))
+                .build(arena);
+            if is_rtl {
+                dow_cells.push(wk_hdr);
+            } else {
+                dow_cells.insert(0, wk_hdr);
+            }
+        }
         let dow_row = div().row().gap(2.0).children(dow_cells).build(arena);
 
-        let mut rows = vec![hdr, dow_row];
-        let mut day = 1u32;
-        while day <= total_days {
-            let mut week = Vec::with_capacity(7);
-            for _ in 0..7 {
-                if day <= total_days {
-                    let is_sel = self.selected_day == Some(day);
-                    let fg = if is_sel { s.selected_fg } else { c.text };
-                    let mut cell = div()
-                        .row()
-                        .w(32.0)
-                        .h(28.0)
-                        .items_center()
-                        .justify_center()
-                        .rounded(theme.radius.sm)
-                        .hover_bg(if is_sel { s.selected_bg } else { c.hover })
-                        .child(text_medium(
-                            arena,
-                            day.to_string(),
-                            fg,
-                            theme.type_scale.caption,
-                        ));
-                    if is_sel {
-                        cell = cell.bg(s.selected_bg);
-                    }
-                    if let Some(base) = self.on_select_day_base {
-                        cell = cell.on_click(base + u64::from(day - 1));
-                    }
-                    week.push(cell.build(arena));
-                    day += 1;
+        let total_slots = start_wd + total_days as usize;
+        let num_weeks = total_slots.div_ceil(7);
+        let mut rows = Vec::with_capacity(num_weeks + 3);
+        rows.push(hdr);
+        rows.push(dow_row);
+
+        for week_idx in 0..num_weeks {
+            let mut week = Vec::with_capacity(8);
+            let sample_day = (week_idx * 7).saturating_sub(start_wd).max(1) as u32;
+            let wk_num = week_of_year(self.year, self.month, sample_day.min(total_days));
+            let wk_cell = div()
+                .row()
+                .w(26.0)
+                .h(cell_h)
+                .items_center()
+                .justify_center()
+                .child(text(arena, format!("{wk_num:02}"), c.text_muted, 10.5))
+                .build(arena);
+            if self.show_week_numbers && !is_rtl {
+                week.push(wk_cell);
+            }
+            for col in 0..7 {
+                let logical_col = if is_rtl { 6 - col } else { col };
+                let slot = week_idx * 7 + logical_col;
+                if slot >= start_wd && slot < start_wd + total_days as usize {
+                    let day = (slot - start_wd + 1) as u32;
+                    week.push(self.build_day_cell(arena, theme, &s, day, cell_w, cell_h));
                 } else {
-                    week.push(div().w(32.0).h(28.0).build(arena));
+                    week.push(div().w(cell_w).h(cell_h).build(arena));
                 }
             }
+            if self.show_week_numbers && is_rtl {
+                week.push(wk_cell);
+            }
             rows.push(div().row().gap(2.0).children(week).build(arena));
+        }
+
+        if let Some(tz) = &self.time_zone {
+            rows.push(
+                div()
+                    .row()
+                    .w_full()
+                    .justify_center()
+                    .py(2.0)
+                    .child(text(arena, format!("Timezone: {tz}"), c.text_muted, 10.5))
+                    .build(arena),
+            );
         }
 
         div()
@@ -245,139 +577,6 @@ impl Calendar {
             .border(BORDER_W, s.border)
             .rounded(s.radius)
             .children(rows)
-            .build(arena)
-    }
-}
-
-/// Date picker trigger button paired with a z-layered [`Calendar`] popover.
-#[derive(Debug, Clone)]
-pub struct DatePicker<'a> {
-    year: i32,
-    month: u32,
-    selected_day: Option<u32>,
-    placeholder: Cow<'a, str>,
-    open: bool,
-    on_toggle: Option<ActionId>,
-    on_dismiss: Option<ActionId>,
-    on_prev_month: Option<ActionId>,
-    on_next_month: Option<ActionId>,
-    on_select_day_base: Option<ActionId>,
-}
-
-impl<'a> DatePicker<'a> {
-    /// Creates a new [`DatePicker`] anchored on `(year, month)`.
-    #[must_use]
-    pub fn new(year: i32, month: u32) -> Self {
-        Self {
-            year,
-            month: month.clamp(1, 12),
-            selected_day: None,
-            placeholder: Cow::Borrowed("Pick a date"),
-            open: false,
-            on_toggle: None,
-            on_dismiss: None,
-            on_prev_month: None,
-            on_next_month: None,
-            on_select_day_base: None,
-        }
-    }
-
-    /// Sets the selected day (`1..=31`).
-    #[must_use]
-    pub fn selected_day(mut self, day: Option<u32>) -> Self {
-        self.selected_day = day;
-        self
-    }
-
-    /// Sets placeholder text when no day is selected.
-    #[must_use]
-    pub fn placeholder(mut self, placeholder: impl Into<Cow<'a, str>>) -> Self {
-        self.placeholder = placeholder.into();
-        self
-    }
-
-    /// Controls whether the calendar popover is open.
-    #[must_use]
-    pub fn open(mut self, open: bool) -> Self {
-        self.open = open;
-        self
-    }
-
-    /// Attaches trigger toggle action.
-    #[must_use]
-    pub fn on_toggle(mut self, action: ActionId) -> Self {
-        self.on_toggle = Some(action);
-        self
-    }
-
-    /// Attaches scrim dismissal action.
-    #[must_use]
-    pub fn on_dismiss(mut self, action: ActionId) -> Self {
-        self.on_dismiss = Some(action);
-        self
-    }
-
-    /// Attaches month navigation actions.
-    #[must_use]
-    pub fn on_navigate(mut self, prev: ActionId, next: ActionId) -> Self {
-        self.on_prev_month = Some(prev);
-        self.on_next_month = Some(next);
-        self
-    }
-
-    /// Attaches base action ID for clicking day cells.
-    #[must_use]
-    pub fn on_select_day_base(mut self, base: ActionId) -> Self {
-        self.on_select_day_base = Some(base);
-        self
-    }
-
-    /// Emits the date picker trigger and optional calendar popover into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let label = self
-            .selected_day
-            .map(|d| format_date(self.year, self.month, d))
-            .unwrap_or_else(|| self.placeholder.into_owned());
-
-        let mut btn = Button::new(label)
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Md);
-        if let Some(act) = self.on_toggle {
-            btn = btn.on_click(act);
-        }
-        let trigger = btn.build(arena, theme);
-
-        let mut children = vec![trigger];
-        if self.open {
-            if let Some(dismiss) = self.on_dismiss {
-                children.push(
-                    div()
-                        .absolute()
-                        .inset_all(0.0)
-                        .z_index(SELECT_Z_INDEX)
-                        .on_click(dismiss)
-                        .build(arena),
-                );
-            }
-            let mut cal = Calendar::new(self.year, self.month).selected_day(self.selected_day);
-            if let (Some(p), Some(n)) = (self.on_prev_month, self.on_next_month) {
-                cal = cal.on_navigate(p, n);
-            }
-            if let Some(base) = self.on_select_day_base {
-                cal = cal.on_select_day_base(base);
-            }
-            let pop = div()
-                .col()
-                .z_index(SELECT_Z_INDEX + 1)
-                .child(cal.build(arena, theme))
-                .build(arena);
-            children.push(pop);
-        }
-
-        div()
-            .col()
-            .gap(theme.space.xs)
-            .children(children)
             .build(arena)
     }
 }

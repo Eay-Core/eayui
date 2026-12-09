@@ -14,14 +14,18 @@ mod actions;
 mod actions_ranges;
 mod anchors;
 mod blocks;
+mod calendar_handlers;
 mod charts;
 mod chrome;
+mod date_picker_handlers;
 mod detail;
+mod drag_handlers;
 mod examples;
 mod home;
 mod pages;
 mod typeset_page;
 mod view_host;
+mod view_overlays;
 
 pub(crate) use anchors::*;
 
@@ -63,9 +67,12 @@ enum DetailTab {
 
 /// Which text input inside previews currently owns keyboard focus.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FocusedField {
+pub(crate) enum FocusedField {
     TextInput,
     TextArea,
+    DateInput,
+    DateTimeInput,
+    DateNaturalInput,
 }
 
 /// Theme preset options cycled by the top-right theme switcher.
@@ -321,6 +328,10 @@ impl DocsApp {
         self.preview.select_open = false;
         self.preview.avatar_popup_open = false;
         self.preview.avatar_dropdown_open = false;
+        self.preview.table_cols_menu_open = false;
+        self.preview.dialog_demo_open = false;
+        self.preview.shadcn_drawer_open = false;
+        self.preview.shadcn_drawer_nested_open = false;
         self.sync_browser_hash();
     }
 }
@@ -340,6 +351,10 @@ impl EayApp for DocsApp {
 
     fn on_drag(&mut self, action_id: ActionId, ratio_x: f32, ratio_y: f32) {
         self.handle_drag(action_id, ratio_x, ratio_y);
+    }
+
+    fn on_drag_end(&mut self, action_id: ActionId) {
+        self.handle_drag_end(action_id);
     }
 
     fn on_text_input(&mut self, text_str: &str) {

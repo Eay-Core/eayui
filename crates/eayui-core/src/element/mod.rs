@@ -103,6 +103,8 @@ pub struct BoxStyle {
     pub flex_grow: f32,
     /// Optional explicit flex-shrink factor (`Some(0.0)` prevents shrinking fixed rails/sidebars).
     pub flex_shrink: Option<f32>,
+    /// Optional explicit `flex-basis` in logical pixels (`Some(0.0)` for equal-basis flex columns).
+    pub flex_basis: Option<f32>,
     /// Optional background fill colour.
     pub bg: Option<Rgba>,
     /// Optional background fill colour applied while hovered.
@@ -158,6 +160,7 @@ impl Default for BoxStyle {
             justify_content: None,
             flex_grow: 0.0,
             flex_shrink: None,
+            flex_basis: None,
             bg: None,
             hover_bg: None,
             border_color: None,

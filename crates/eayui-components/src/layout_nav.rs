@@ -32,6 +32,8 @@ pub struct AspectRatio {
     ratio: f32,
     child: NodeId,
     radius: Option<f32>,
+    bg: Option<Rgba>,
+    show_border: bool,
 }
 
 impl AspectRatio {
@@ -43,6 +45,8 @@ impl AspectRatio {
             ratio,
             child,
             radius: None,
+            bg: None,
+            show_border: true,
         }
     }
 
@@ -53,21 +57,37 @@ impl AspectRatio {
         self
     }
 
+    /// Overrides the background surface colour.
+    #[must_use]
+    pub fn bg(mut self, bg: Rgba) -> Self {
+        self.bg = Some(bg);
+        self
+    }
+
+    /// Toggles the 1px outer border (defaults to `true`).
+    #[must_use]
+    pub fn bordered(mut self, bordered: bool) -> Self {
+        self.show_border = bordered;
+        self
+    }
+
     /// Emits the aspect-ratio container into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let h = compute_aspect_height(self.width, self.ratio);
-        div()
+        let mut frame = div()
             .col()
             .w(self.width)
             .h(h)
             .items_center()
             .justify_center()
-            .bg(theme.colors.elevated)
-            .border(BORDER_W, theme.colors.border)
+            .bg(self.bg.unwrap_or(theme.colors.elevated))
             .rounded(self.radius.unwrap_or(theme.radius.md))
             .clip()
-            .child(self.child)
-            .build(arena)
+            .child(self.child);
+        if self.show_border {
+            frame = frame.border(BORDER_W, theme.colors.border);
+        }
+        frame.build(arena)
     }
 }
 

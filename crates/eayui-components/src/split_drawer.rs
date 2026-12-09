@@ -80,9 +80,31 @@ impl<'a> SplitDrawer<'a> {
         self
     }
 
-    /// Build the overlay node (backdrop scrim + anchored drawer panel).
+    /// Build the overlay node (backdrop scrim + anchored drawer panel) at full open progress.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.build_with_progress(arena, theme, 1.0)
+    }
+
+    /// Build a spring-animated split drawer overlay that smoothly slides in and out.
+    pub fn build_animated(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        open: bool,
+        anim_id: u64,
+    ) -> Option<NodeId> {
+        let target = if open { 1.0 } else { 0.0 };
+        let progress = arena.animate_spring(anim_id, target);
+        if !open && progress <= 0.01 {
+            return None;
+        }
+        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.05)))
+    }
+
+    fn build_with_progress(self, arena: &mut UiArena, theme: &EayTheme, progress: f32) -> NodeId {
         let c = &theme.colors;
+        let t = progress.clamp(0.0, 1.0);
+        let travel = (self.width + 24.0) * (1.0 - progress).max(0.0);
 
         let title_node = text(arena, self.title, c.text, theme.type_scale.title);
         let mut title_col_items = vec![title_node];
@@ -131,8 +153,8 @@ impl<'a> SplitDrawer<'a> {
             .z_index(DRAWER_Z_INDEX + 1);
 
         panel_builder = match self.side {
-            DrawerSide::Right => panel_builder.inset(Some(0.0), Some(0.0), Some(0.0), None),
-            DrawerSide::Left => panel_builder.inset(Some(0.0), None, Some(0.0), Some(0.0)),
+            DrawerSide::Right => panel_builder.inset(Some(0.0), Some(-travel), Some(0.0), None),
+            DrawerSide::Left => panel_builder.inset(Some(0.0), None, Some(0.0), Some(-travel)),
         };
 
         let panel = panel_builder.children([header, body]).build(arena);
@@ -141,7 +163,7 @@ impl<'a> SplitDrawer<'a> {
         let scrim = div()
             .absolute()
             .inset_all(0.0)
-            .bg(c.canvas.with_alpha(BACKDROP_ALPHA))
+            .bg(c.canvas.with_alpha(BACKDROP_ALPHA * t))
             .z_index(DRAWER_Z_INDEX)
             .on_click(self.on_close)
             .build(arena);

@@ -50,8 +50,11 @@ impl<'a> Table<'a> {
             .iter()
             .map(|h| {
                 div()
-                    .row()
+                    .col()
+                    .items_start()
                     .grow(1.0)
+                    .basis_0()
+                    .min_w(0.0)
                     .px(theme.space.md)
                     .py(theme.space.sm)
                     .child(text_medium(
@@ -66,6 +69,7 @@ impl<'a> Table<'a> {
         let hdr_row = div()
             .row()
             .w_full()
+            .items_center()
             .bg(c.elevated)
             .border(BORDER_W, c.border)
             .children(hdr_cells)
@@ -77,8 +81,11 @@ impl<'a> Table<'a> {
                 .map(|i| {
                     let s = r.get(i).map(Cow::as_ref).unwrap_or("");
                     div()
-                        .row()
+                        .col()
+                        .items_start()
                         .grow(1.0)
+                        .basis_0()
+                        .min_w(0.0)
                         .px(theme.space.md)
                         .py(theme.space.sm)
                         .child(text(arena, s, c.text, theme.type_scale.small))
@@ -89,6 +96,7 @@ impl<'a> Table<'a> {
                 div()
                     .row()
                     .w_full()
+                    .items_start()
                     .bg(c.surface)
                     .hover_bg(c.hover)
                     .border(BORDER_W, c.border)

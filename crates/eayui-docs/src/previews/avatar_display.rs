@@ -349,104 +349,7 @@ pub(super) fn build_avatar_display_preview(
                 .build(arena, theme)
         }
         ComponentId::DataTable => {
-            let filter_labels = ["All", "Paid", "Pending", "Failed"];
-            let filter_query = if state.table_filter_idx == 0 {
-                ""
-            } else {
-                filter_labels[state.table_filter_idx]
-            };
-
-            let filter_btns: Vec<NodeId> = filter_labels
-                .iter()
-                .enumerate()
-                .map(|(idx, lbl)| {
-                    Button::new(*lbl)
-                        .variant(if state.table_filter_idx == idx {
-                            ButtonVariant::Primary
-                        } else {
-                            ButtonVariant::Ghost
-                        })
-                        .size(ControlSize::Sm)
-                        .on_click(ACT_PREVIEW_TABLE_FILTER_BASE + idx as u64)
-                        .build(arena, theme)
-                })
-                .collect();
-            let filter_row = div()
-                .row()
-                .items_center()
-                .gap(4.0)
-                .children(filter_btns)
-                .build(arena);
-            let compact_btn = Button::new(if state.table_compact {
-                "Compact: On"
-            } else {
-                "Compact: Off"
-            })
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_TABLE_COMPACT)
-            .build(arena, theme);
-            let toolbar = div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap(theme.space.sm)
-                .children([filter_row, compact_btn])
-                .build(arena);
-
-            let dataset = [
-                ("INV-001", "Paid", "Credit Card", "$250.00"),
-                ("INV-002", "Pending", "PayPal", "$150.00"),
-                ("INV-003", "Failed", "Bank Transfer", "$350.00"),
-                ("INV-004", "Paid", "Credit Card", "$450.00"),
-                ("INV-005", "Paid", "Wire", "$550.00"),
-                ("INV-006", "Pending", "PayPal", "$200.00"),
-                ("INV-007", "Paid", "Credit Card", "$1,250.00"),
-                ("INV-008", "Failed", "Wire", "$95.00"),
-            ];
-            let all_selected = state.table_selected.iter().all(|&s| s);
-            let rows: Vec<TableRow<'_>> = dataset
-                .iter()
-                .enumerate()
-                .map(|(i, &(inv, st, method, amt))| {
-                    TableRow::new([inv, st, method, amt])
-                        .selected(state.table_selected[i])
-                        .on_click(ACT_PREVIEW_TABLE_ROW_BASE + i as u64)
-                })
-                .collect();
-
-            let table = DataTable::new(
-                [
-                    TableColumn::new("Invoice")
-                        .width(96.0)
-                        .sortable(ACT_PREVIEW_TABLE_SORT_BASE),
-                    TableColumn::new("Status")
-                        .width(86.0)
-                        .align(ColumnAlign::Center)
-                        .sortable(ACT_PREVIEW_TABLE_SORT_BASE + 1),
-                    TableColumn::new("Method").sortable(ACT_PREVIEW_TABLE_SORT_BASE + 2),
-                    TableColumn::new("Amount")
-                        .width(96.0)
-                        .align(ColumnAlign::Right)
-                        .sortable(ACT_PREVIEW_TABLE_SORT_BASE + 3),
-                ],
-                rows,
-            )
-            .sort(state.table_sort_col, state.table_sort_dir)
-            .filter_query(filter_query)
-            .selectable(all_selected, ACT_PREVIEW_TABLE_TOGGLE_ALL)
-            .compact(state.table_compact)
-            .pagination(
-                state.table_page,
-                4,
-                ACT_PREVIEW_TABLE_PAGE_PREV,
-                ACT_PREVIEW_TABLE_PAGE_NEXT,
-            )
-            .toolbar(toolbar)
-            .build(arena, theme);
-
-            div().col().w(stage_w.max(460.0)).child(table).build(arena)
+            super::data_table_preview::build_data_table_preview(arena, theme, state, stage_w)
         }
         ComponentId::ProgressBar => {
             let p1 = ProgressBar::new(bar_w, 0.25).build(arena, theme);
@@ -459,25 +362,25 @@ pub(super) fn build_avatar_display_preview(
                 .build(arena)
         }
         ComponentId::Skeleton => {
-            let avatar = Skeleton::circle(40.0).build(arena, theme);
-            let l1 = Skeleton::line((bar_w - 64.0).max(120.0)).build(arena, theme);
-            let l2 = Skeleton::line((bar_w - 110.0).max(90.0)).build(arena, theme);
+            let avatar = Skeleton::circle(48.0).build(arena, theme);
+            let l1 = Skeleton::line(250.0)
+                .height(16.0)
+                .phase_offset(0.25)
+                .build(arena, theme);
+            let l2 = Skeleton::line(200.0)
+                .height(16.0)
+                .phase_offset(0.55)
+                .build(arena, theme);
             let lines = div()
                 .col()
                 .gap(theme.space.xs)
                 .children([l1, l2])
                 .build(arena);
-            let header = div()
+            div()
                 .row()
                 .items_center()
                 .gap(theme.space.md)
                 .children([avatar, lines])
-                .build(arena);
-            let block = Skeleton::block(bar_w, 72.0).build(arena, theme);
-            div()
-                .col()
-                .gap(theme.space.md)
-                .children([header, block])
                 .build(arena)
         }
         ComponentId::StatTile => {

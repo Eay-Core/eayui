@@ -100,25 +100,27 @@ impl DocsApp {
 
         let mut root_children = vec![navbar, body];
 
-        if self.preview.drawer_open {
+        {
             let info = text(
                 arena,
-                "This SplitDrawer is rendered natively by eayui-components using z-layered overlay ordering and scissor clipping.",
+                "This SplitDrawer is rendered natively by eayui-components using z-layered overlay ordering and GPU spring physics.",
                 self.theme.colors.text_muted,
                 self.theme.type_scale.body,
             );
-            let drawer = SplitDrawer::new("Component Inspector", ACT_CLOSE_DRAWER)
+            if let Some(drawer) = SplitDrawer::new("Component Inspector", ACT_CLOSE_DRAWER)
                 .side(DrawerSide::Right)
                 .width(340.0)
                 .child(info)
-                .build(arena, &self.theme);
-            root_children.push(drawer);
+                .build_animated(arena, &self.theme, self.preview.drawer_open, 0x5350_4C49_5401)
+            {
+                root_children.push(drawer);
+            }
         }
 
-        if self.preview.modal_open {
+        {
             let body_txt = text(
                 arena,
-                "This Modal uses MODAL_Z_INDEX (250) with a backdrop scrim, Esc dismissal, and footer actions.",
+                "This Modal uses MODAL_Z_INDEX (250) with a smooth GPU spring open/close transition, backdrop scrim, Esc dismissal, and footer actions.",
                 self.theme.colors.text_muted,
                 self.theme.type_scale.body,
             );
@@ -132,12 +134,14 @@ impl DocsApp {
                 .size(ControlSize::Sm)
                 .on_click(ACT_CLOSE_MODAL)
                 .build(arena, &self.theme);
-            let modal = Modal::new("Confirm Release", ACT_CLOSE_MODAL)
-                .description("Publish eayui v0.1.0 with all 28 GPU-rendered components.")
+            if let Some(modal) = Modal::new("Confirm Release", ACT_CLOSE_MODAL)
+                .description("Publish eayui v0.1.0 with all GPU-rendered components.")
                 .child(body_txt)
                 .footer_actions([cancel, confirm])
-                .build(arena, &self.theme);
-            root_children.push(modal);
+                .build_animated(arena, &self.theme, self.preview.modal_open, 0x4D4F_4441_4C01)
+            {
+                root_children.push(modal);
+            }
         }
 
         if self.preview.alert_dialog_open {
@@ -172,7 +176,7 @@ impl DocsApp {
             root_children.push(sheet);
         }
 
-        if self.preview.mdialog_open {
+        {
             let (dlg_title, dlg_desc, dlg_badge, dlg_icon, confirm_label, confirm_var) =
                 match self.preview.mdialog_tone {
                     DialogTone::Neutral => (
@@ -185,8 +189,8 @@ impl DocsApp {
                     ),
                     DialogTone::Info => (
                         "Publish WASM Bundle",
-                        "Deploy all 82 eayui components compiled to wasm32-unknown-unknown.",
-                        "v0.11",
+                        "Deploy all eayui components compiled to wasm32-unknown-unknown.",
+                        "v0.22",
                         IconKind::Info,
                         "Publish Now",
                         ButtonVariant::Primary,
@@ -210,7 +214,7 @@ impl DocsApp {
                 };
             let body_copy = text(
                 arena,
-                "ModalDialog supports Sm/Md/Lg/Xl widths, semantic tones, framed GPU icon emblems, scrollable bodies, split footers, and configurable backdrop dismissal.",
+                "ModalDialog supports Sm/Md/Lg/Xl widths, semantic tones, framed GPU icon emblems, scrollable bodies, split footers, RTL mirroring, and spring open/close transitions.",
                 self.theme.colors.text_muted,
                 self.theme.type_scale.body,
             );
@@ -238,7 +242,7 @@ impl DocsApp {
                 .size(ControlSize::Sm)
                 .on_click(ACT_CLOSE_MODAL_DIALOG)
                 .build(arena, &self.theme);
-            let mdlg = ModalDialog::new(dlg_title, ACT_CLOSE_MODAL_DIALOG)
+            if let Some(mdlg) = ModalDialog::new(dlg_title, ACT_CLOSE_MODAL_DIALOG)
                 .description(dlg_desc)
                 .badge(dlg_badge)
                 .icon(dlg_icon)
@@ -248,9 +252,13 @@ impl DocsApp {
                 .child(body_copy)
                 .footer_left(esc_hint)
                 .footer_actions([cancel_btn, confirm_btn])
-                .build(arena, &self.theme);
-            root_children.push(mdlg);
+                .build_animated(arena, &self.theme, self.preview.mdialog_open, 0x4D44_4C47_0001)
+            {
+                root_children.push(mdlg);
+            }
         }
+
+        self.render_animated_overlays(arena, &mut root_children);
 
         if self.palette_open {
             let items = self.palette_items();

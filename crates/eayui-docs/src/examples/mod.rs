@@ -1,12 +1,20 @@
 //! Scroll-down "Examples & Variants" sections for `/docs/components/<slug>`,
 //! mirroring `v3.shadcn.com` per-component variant showcases in 100% Pure Rust GPU.
 
+pub(crate) mod aspect_ratio;
 mod avatar;
 mod avatar_extra;
 mod basic;
+mod calendar;
+mod calendar_extra;
 mod card;
 mod carousel;
 mod data_nav;
+mod data_table;
+mod date_picker;
+mod dialog;
+mod drawer;
+mod skeleton;
 mod tooltip;
 
 use crate::catalog::ComponentId;
@@ -27,13 +35,19 @@ impl DocsApp {
             ComponentId::Button => self.examples_button(arena),
             ComponentId::Badge => self.examples_badge(arena),
             ComponentId::AlertBanner => self.examples_alert(arena),
+            ComponentId::AspectRatio => self.examples_aspect_ratio(arena),
             ComponentId::Avatar => self.examples_avatar(arena),
+            ComponentId::Calendar => self.examples_calendar(arena),
             ComponentId::TextInput | ComponentId::TextArea => self.examples_inputs(arena),
             ComponentId::Card => self.examples_card(arena),
             ComponentId::Carousel => self.examples_carousel(arena),
             ComponentId::Tabs => self.examples_tabs(arena),
             ComponentId::Chart => self.examples_chart(arena),
             ComponentId::DataTable => self.examples_data_table(arena),
+            ComponentId::DatePicker => self.examples_date_picker(arena),
+            ComponentId::Modal | ComponentId::ModalDialog => self.examples_dialog(arena),
+            ComponentId::Drawer => self.examples_drawer(arena),
+            ComponentId::Skeleton => self.examples_skeleton(arena),
             ComponentId::Sidebar => self.examples_sidebar(arena),
             ComponentId::Tooltip => self.examples_tooltip(arena),
             _ => self.examples_generic(arena),

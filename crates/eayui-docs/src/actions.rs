@@ -110,18 +110,20 @@ impl DocsApp {
                 self.preview.sonner_dismissed = [false, false];
             }
             ACT_PREVIEW_CAL_PREV => {
-                self.preview.calendar_month = if self.preview.calendar_month <= 1 {
-                    12
+                if self.preview.calendar_month <= 1 {
+                    self.preview.calendar_month = 12;
+                    self.preview.calendar_year -= 1;
                 } else {
-                    self.preview.calendar_month - 1
-                };
+                    self.preview.calendar_month -= 1;
+                }
             }
             ACT_PREVIEW_CAL_NEXT => {
-                self.preview.calendar_month = if self.preview.calendar_month >= 12 {
-                    1
+                if self.preview.calendar_month >= 12 {
+                    self.preview.calendar_month = 1;
+                    self.preview.calendar_year += 1;
                 } else {
-                    self.preview.calendar_month + 1
-                };
+                    self.preview.calendar_month += 1;
+                }
             }
             ACT_PREVIEW_DATE_TOGGLE => {
                 self.preview.date_picker_open = !self.preview.date_picker_open;
@@ -337,7 +339,9 @@ impl DocsApp {
                 self.preview.table_page = self.preview.table_page.saturating_sub(1).max(1);
             }
             ACT_PREVIEW_TABLE_PAGE_NEXT => {
-                self.preview.table_page = (self.preview.table_page + 1).min(2);
+                let page_sz = self.preview.table_page_size.max(1);
+                let max_pages = (8 + page_sz - 1) / page_sz;
+                self.preview.table_page = (self.preview.table_page + 1).min(max_pages.max(1));
             }
             ACT_PREVIEW_TABLE_COMPACT => {
                 self.preview.table_compact = !self.preview.table_compact;
@@ -400,7 +404,10 @@ impl DocsApp {
         }
     }
 
-    pub(crate) fn handle_drag(&mut self, action_id: ActionId, ratio_x: f32, _ratio_y: f32) {
+    pub(crate) fn handle_drag(&mut self, action_id: ActionId, ratio_x: f32, ratio_y: f32) {
+        if self.handle_table_drag(action_id, ratio_x, ratio_y) {
+            return;
+        }
         match action_id {
             ACT_PREVIEW_SLIDER_STEP => {
                 self.preview.slider_value =
@@ -447,6 +454,18 @@ impl DocsApp {
             match field {
                 FocusedField::TextInput => self.preview.input_value.push_str(text_str),
                 FocusedField::TextArea => self.preview.textarea_value.push_str(text_str),
+                FocusedField::DateInput => {
+                    self.preview.dp_input_text.push_str(text_str);
+                    self.sync_date_picker_text_field(field);
+                }
+                FocusedField::DateTimeInput => {
+                    self.preview.dp_time_text.push_str(text_str);
+                    self.sync_date_picker_text_field(field);
+                }
+                FocusedField::DateNaturalInput => {
+                    self.preview.dp_nat_text.push_str(text_str);
+                    self.sync_date_picker_text_field(field);
+                }
             }
         }
     }
@@ -466,13 +485,17 @@ impl DocsApp {
                 self.preview.sheet_open = false;
                 self.preview.mdialog_open = false;
                 self.preview.select_open = false;
-                self.preview.date_picker_open = false;
+                self.close_all_date_pickers();
                 self.preview.combobox_open = false;
                 self.preview.dropdown_open = false;
                 self.preview.context_open = false;
                 self.preview.popover_open = false;
                 self.preview.avatar_popup_open = false;
                 self.preview.avatar_dropdown_open = false;
+                self.preview.table_cols_menu_open = false;
+                self.preview.dialog_demo_open = false;
+                self.preview.shadcn_drawer_nested_open = false;
+                self.preview.shadcn_drawer_open = false;
                 self.focused_field = None;
                 self.preview.control_state.focused = false;
             }
@@ -487,6 +510,18 @@ impl DocsApp {
                         }
                         FocusedField::TextArea => {
                             self.preview.textarea_value.pop();
+                        }
+                        FocusedField::DateInput => {
+                            self.preview.dp_input_text.pop();
+                            self.sync_date_picker_text_field(field);
+                        }
+                        FocusedField::DateTimeInput => {
+                            self.preview.dp_time_text.pop();
+                            self.sync_date_picker_text_field(field);
+                        }
+                        FocusedField::DateNaturalInput => {
+                            self.preview.dp_nat_text.pop();
+                            self.sync_date_picker_text_field(field);
                         }
                     }
                 }

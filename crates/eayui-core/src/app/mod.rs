@@ -49,6 +49,9 @@ pub trait EayApp {
     /// `ratio_x` and `ratio_y` are normalized `[0.0, 1.0]` positions within the target node's bounds.
     fn on_drag(&mut self, _action_id: ActionId, _ratio_x: f32, _ratio_y: f32) {}
 
+    /// Dispatched when the pointer button is released after dragging a node with [`crate::DivBuilder::on_drag`].
+    fn on_drag_end(&mut self, _action_id: ActionId) {}
+
     /// Dispatched when text characters are typed into the focused window.
     fn on_text_input(&mut self, _text: &str) {}
 

@@ -62,6 +62,10 @@ pub enum IconKind {
     Info,
     /// Warning exclamation triangle glyph.
     AlertTriangle,
+    /// Calendar grid glyph.
+    Calendar,
+    /// Clock / time dial glyph.
+    Clock,
 }
 
 /// Builder for a crisp GPU-rendered [`Icon`].

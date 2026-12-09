@@ -19,6 +19,6 @@ pub use skeleton::{
 };
 pub use crate::data_table::{
     ColumnAlign, DataTable, DataTableStyle, ResolvedDataTableStyle, SortDirection, TableColumn,
-    TableRow, compare_cell_values, paginate_slice, resolve_column_widths, resolve_data_table_style,
-    sort_table_rows,
+    TableDirection, TableRow, compare_cell_values, paginate_slice, resolve_column_widths,
+    resolve_data_table_style, sort_table_rows,
 };

@@ -6,7 +6,7 @@ mod tabs;
 mod tests;
 
 pub use modal_dialog::{
-    DialogSize, DialogTone, MODAL_DIALOG_Z_INDEX, ModalDialog, ModalDialogStyle,
+    DialogDirection, DialogSize, DialogTone, MODAL_DIALOG_Z_INDEX, ModalDialog, ModalDialogStyle,
     ResolvedModalDialogStyle, resolve_modal_dialog_style,
 };
 pub use tabs::{

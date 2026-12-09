@@ -261,6 +261,70 @@ pub const ACT_PREVIEW_TOOLTIP_SIDE_BASE: ActionId = 882;
 pub const ACT_PREVIEW_TOOLTIP_ARROW_TOGGLE: ActionId = 886;
 /// Toggle keeping the main `Tooltip` preview pinned open vs hover-only.
 pub const ACT_PREVIEW_TOOLTIP_PIN_TOGGLE: ActionId = 887;
+/// Base action ID for toggling `DataTable` column visibility (`890..894`).
+pub const ACT_PREVIEW_TABLE_COL_VIS_BASE: ActionId = 890;
+/// Base action ID for moving a `DataTable` column left (`894..898`, keyed by base col ID).
+pub const ACT_PREVIEW_TABLE_COL_LEFT_BASE: ActionId = 894;
+/// Base action ID for moving a `DataTable` column right (`898..902`, keyed by base col ID).
+pub const ACT_PREVIEW_TABLE_COL_RIGHT_BASE: ActionId = 898;
+/// Base action ID for moving a `DataTable` row up (`902..910`, keyed by row ID).
+pub const ACT_PREVIEW_TABLE_ROW_UP_BASE: ActionId = 902;
+/// Base action ID for moving a `DataTable` row down (`910..918`, keyed by row ID).
+pub const ACT_PREVIEW_TABLE_ROW_DOWN_BASE: ActionId = 910;
+/// Base action ID for opening the `•••` row action inspector (`918..926`, keyed by row ID).
+pub const ACT_PREVIEW_TABLE_ROW_ACTION_BASE: ActionId = 918;
+/// Copy Payment ID action inside the `DataTable` row action inspector bar.
+pub const ACT_PREVIEW_TABLE_ROW_ACTION_COPY: ActionId = 926;
+/// View Customer action inside the `DataTable` row action inspector bar.
+pub const ACT_PREVIEW_TABLE_ROW_ACTION_VIEW: ActionId = 927;
+/// Close the `DataTable` row action inspector bar.
+pub const ACT_PREVIEW_TABLE_ROW_ACTION_CLOSE: ActionId = 928;
+/// Cycle `DataTable` viewport mode (`Paged` -> `Sticky Header` -> `Fixed Scroll`).
+pub const ACT_PREVIEW_TABLE_STICKY_MODE: ActionId = 929;
+/// Base action ID for `DataTable` rows-per-page chips (`930..933`: 4, 6, 8).
+pub const ACT_PREVIEW_TABLE_PAGE_SIZE_BASE: ActionId = 930;
+/// Reset `DataTable` sort, filters, column visibility, column order, and row order.
+pub const ACT_PREVIEW_TABLE_RESET: ActionId = 933;
+/// Toggle the `DataTable` Columns visibility checklist dropdown popover.
+pub const ACT_PREVIEW_TABLE_COLS_MENU: ActionId = 934;
+/// Vertical drag-and-drop row reordering action for the main `DataTable` preview.
+pub const ACT_PREVIEW_TABLE_ROW_DRAG: ActionId = 935;
+/// Horizontal drag-and-drop column reordering action for the main `DataTable` preview.
+pub const ACT_PREVIEW_TABLE_COL_DRAG: ActionId = 936;
+/// Vertical drag-and-drop row reordering action for the `DataTable` Reordering example.
+pub const ACT_PREVIEW_TABLE_EX_ROW_DRAG: ActionId = 937;
+/// Horizontal drag-and-drop column reordering action for the `DataTable` Reordering example.
+pub const ACT_PREVIEW_TABLE_EX_COL_DRAG: ActionId = 938;
+/// Base action ID for opening shadcn `Dialog` live demo presets (`940..946`).
+pub const ACT_PREVIEW_DIALOG_PRESET_BASE: ActionId = 940;
+/// Close action ID for the animated shadcn `Dialog` demo overlay.
+pub const ACT_PREVIEW_DIALOG_CLOSE: ActionId = 946;
+/// Open the animated Base UI `Drawer` demo overlay.
+pub const ACT_PREVIEW_SHADCN_DRAWER_OPEN: ActionId = 950;
+/// Close the animated Base UI `Drawer` demo overlay.
+pub const ACT_PREVIEW_SHADCN_DRAWER_CLOSE: ActionId = 951;
+/// Base action ID for opening `Drawer` from a specific edge (`952..956`: Down, Up, Right, Left).
+pub const ACT_PREVIEW_SHADCN_DRAWER_DIR_BASE: ActionId = 952;
+/// Toggle swipe handle pill visibility on the Base UI `Drawer` demo.
+pub const ACT_PREVIEW_SHADCN_DRAWER_HANDLE: ActionId = 956;
+/// Toggle modal vs non-modal mode on the Base UI `Drawer` demo.
+pub const ACT_PREVIEW_SHADCN_DRAWER_MODAL: ActionId = 957;
+/// Toggle pointer-dismissal locking on the Base UI `Drawer` demo.
+pub const ACT_PREVIEW_SHADCN_DRAWER_LOCK: ActionId = 958;
+/// Open the nested child `Drawer` stacked above the parent drawer.
+pub const ACT_PREVIEW_SHADCN_DRAWER_NESTED_OPEN: ActionId = 959;
+/// Close the nested child `Drawer`.
+pub const ACT_PREVIEW_SHADCN_DRAWER_NESTED_CLOSE: ActionId = 960;
+/// Toggle snap points (`35%`, `62%`, `88%`) on the Base UI `Drawer` demo.
+pub const ACT_PREVIEW_SHADCN_DRAWER_SNAP_TOGGLE: ActionId = 961;
+/// Base action ID for selecting a `Drawer` snap point (`962..965`).
+pub const ACT_PREVIEW_SHADCN_DRAWER_SNAP_BASE: ActionId = 962;
+/// Decrement the daily Move Goal inside the `Drawer` demo.
+pub const ACT_PREVIEW_SHADCN_DRAWER_GOAL_DEC: ActionId = 965;
+/// Increment the daily Move Goal inside the `Drawer` demo.
+pub const ACT_PREVIEW_SHADCN_DRAWER_GOAL_INC: ActionId = 966;
+/// Open the `Drawer` configured with a live nested child trigger.
+pub const ACT_PREVIEW_SHADCN_DRAWER_OPEN_NESTED_DEMO: ActionId = 967;
 
 /// Static user profile displayed across Avatar previews and the smooth detail popup.
 #[derive(Debug, Clone, Copy)]
@@ -377,4 +441,14 @@ pub const fn avatar_badge_label(mode: usize) -> &'static str {
 pub const SCROLL_PREVIEW_VIRTUAL: ScrollId = 20;
 /// Scroll ID for the `ScrollArea` live preview.
 pub const SCROLL_PREVIEW_AREA: ScrollId = 21;
+/// Scroll ID for the main `DataTable` sticky/fixed-height preview viewport.
+pub const SCROLL_PREVIEW_TABLE_MAIN: ScrollId = 22;
+/// Scroll ID for the `DataTable` Sticky Header example section.
+pub const SCROLL_PREVIEW_TABLE_STICKY: ScrollId = 23;
+/// Scroll ID for the `DataTable` Fixed Height example section.
+pub const SCROLL_PREVIEW_TABLE_FIXED: ScrollId = 24;
+/// Scroll ID for the scrollable `Dialog` live demo body.
+pub const SCROLL_PREVIEW_DIALOG_BODY: ScrollId = 25;
+/// Scroll ID for the scrollable `Drawer` live demo body.
+pub const SCROLL_PREVIEW_DRAWER_BODY: ScrollId = 26;
 

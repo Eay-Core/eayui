@@ -1,11 +1,24 @@
 use std::borrow::Cow;
 use std::cmp::Ordering;
 
-use eayui_core::{ActionId, EayTheme, Rgba};
+use eayui_core::{ActionId, EayTheme, Rgba, ScrollId};
 
 /// Width of the leading checkbox column when row selection is enabled.
-pub(super) const SELECT_COL_W: f32 = 38.0;
+pub(super) const SELECT_COL_W: f32 = 36.0;
+/// Width of the leading drag-and-drop grip rail when row dragging is enabled.
+pub(super) const REORDER_COL_W: f32 = 28.0;
+/// Width of the trailing row-actions column when row actions are enabled.
+pub(super) const ACTION_COL_W: f32 = 42.0;
 
+/// Layout reading direction for [`DataTable`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TableDirection {
+    /// Standard left-to-right column flow.
+    #[default]
+    Ltr,
+    /// Mirrored right-to-left column flow (reverses column order, chrome rails, and Left/Right alignment).
+    Rtl,
+}
 
 /// Horizontal alignment of a [`DataTable`] column.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -17,6 +30,21 @@ pub enum ColumnAlign {
     Center,
     /// Align text to the right edge (e.g. numeric columns).
     Right,
+}
+
+impl ColumnAlign {
+    /// Mirrors `Left <-> Right` when `is_rtl` is `true`.
+    #[must_use]
+    pub const fn resolve_dir(self, is_rtl: bool) -> Self {
+        if !is_rtl {
+            return self;
+        }
+        match self {
+            Self::Left => Self::Right,
+            Self::Center => Self::Center,
+            Self::Right => Self::Left,
+        }
+    }
 }
 
 /// Active sort direction on a [`DataTable`] column.
@@ -51,6 +79,16 @@ pub struct TableColumn<'a> {
     pub width: Option<f32>,
     /// Optional action dispatched when the column header is clicked to sort.
     pub on_sort: Option<ActionId>,
+    /// Renders body cells in monospace typography (ideal for prop names, types, and IDs).
+    pub mono: bool,
+    /// Renders body cells in secondary/muted foreground colour.
+    pub muted: bool,
+    /// Whether this column is currently visible (default `true`).
+    pub visible: bool,
+    /// Optional action to move this column one position toward the start (`‹`).
+    pub on_move_left: Option<ActionId>,
+    /// Optional action to move this column one position toward the end (`›`).
+    pub on_move_right: Option<ActionId>,
 }
 
 impl<'a> TableColumn<'a> {
@@ -62,6 +100,11 @@ impl<'a> TableColumn<'a> {
             align: ColumnAlign::Left,
             width: None,
             on_sort: None,
+            mono: false,
+            muted: false,
+            visible: true,
+            on_move_left: None,
+            on_move_right: None,
         }
     }
 
@@ -85,6 +128,39 @@ impl<'a> TableColumn<'a> {
         self.on_sort = Some(on_sort);
         self
     }
+
+    /// Toggles monospace typography for body cells in this column.
+    #[must_use]
+    pub fn mono(mut self, mono: bool) -> Self {
+        self.mono = mono;
+        self
+    }
+
+    /// Toggles secondary/muted text colour for body cells in this column.
+    #[must_use]
+    pub fn muted(mut self, muted: bool) -> Self {
+        self.muted = muted;
+        self
+    }
+
+    /// Controls column visibility (`false` hides the column header and all its cells).
+    #[must_use]
+    pub fn visible(mut self, visible: bool) -> Self {
+        self.visible = visible;
+        self
+    }
+
+    /// Attaches inline column-reorder controls (`‹` / `›`) inside this column's header.
+    #[must_use]
+    pub fn reorderable(
+        mut self,
+        on_move_left: Option<ActionId>,
+        on_move_right: Option<ActionId>,
+    ) -> Self {
+        self.on_move_left = on_move_left;
+        self.on_move_right = on_move_right;
+        self
+    }
 }
 
 /// A single data row inside a [`DataTable`].
@@ -96,6 +172,12 @@ pub struct TableRow<'a> {
     pub on_click: Option<ActionId>,
     /// Whether this row is currently selected.
     pub selected: bool,
+    /// Optional action to move this row one slot up (`↑`).
+    pub on_move_up: Option<ActionId>,
+    /// Optional action to move this row one slot down (`↓`).
+    pub on_move_down: Option<ActionId>,
+    /// Optional trailing row-action trigger (`•••`).
+    pub on_action: Option<ActionId>,
 }
 
 impl<'a> TableRow<'a> {
@@ -110,6 +192,9 @@ impl<'a> TableRow<'a> {
             cells: cells.into_iter().map(Into::into).collect(),
             on_click: None,
             selected: false,
+            on_move_up: None,
+            on_move_down: None,
+            on_action: None,
         }
     }
 
@@ -126,6 +211,25 @@ impl<'a> TableRow<'a> {
         self.selected = selected;
         self
     }
+
+    /// Attaches inline up/down row-reordering handle controls (`↑` / `↓`).
+    #[must_use]
+    pub fn reorderable(
+        mut self,
+        on_move_up: Option<ActionId>,
+        on_move_down: Option<ActionId>,
+    ) -> Self {
+        self.on_move_up = on_move_up;
+        self.on_move_down = on_move_down;
+        self
+    }
+
+    /// Attaches a trailing row-action trigger (`•••`) to this row.
+    #[must_use]
+    pub fn row_action(mut self, action: ActionId) -> Self {
+        self.on_action = Some(action);
+        self
+    }
 }
 
 /// Computes resolved pixel widths for `columns` inside `total_width`.
@@ -137,6 +241,9 @@ pub fn resolve_column_widths(columns: &[TableColumn<'_>], total_width: f32) -> V
     let mut fixed_sum = 0.0_f32;
     let mut flex_count = 0usize;
     for col in columns {
+        if !col.visible {
+            continue;
+        }
         if let Some(w) = col.width {
             fixed_sum += w;
         } else {
@@ -150,6 +257,7 @@ pub fn resolve_column_widths(columns: &[TableColumn<'_>], total_width: f32) -> V
     };
     columns
         .iter()
+        .filter(|col| col.visible)
         .map(|col| col.width.unwrap_or(flex_w))
         .collect()
 }
@@ -288,12 +396,35 @@ pub(super) struct PaginationConfig {
     pub(super) page_size: usize,
     pub(super) on_prev: ActionId,
     pub(super) on_next: ActionId,
+    pub(super) page_sizes: Option<(&'static [usize], ActionId)>,
 }
 
 /// Selection configuration attached to a [`DataTable`].
 #[derive(Debug, Clone, Copy)]
 pub(super) struct SelectionConfig {
     pub(super) all_selected: bool,
+    pub(super) indeterminate: bool,
     pub(super) on_toggle_all: ActionId,
 }
 
+/// Fixed-height scrollable viewport & sticky-header configuration for [`DataTable`].
+#[derive(Debug, Clone, Copy)]
+pub(super) struct StickyScrollConfig {
+    pub(super) max_height: f32,
+    pub(super) scroll_id: ScrollId,
+    pub(super) sticky_header: bool,
+}
+
+/// Vertical drag-and-drop row reordering configuration for [`DataTable`].
+#[derive(Debug, Clone, Copy)]
+pub(super) struct RowDragConfig {
+    pub(super) action_id: ActionId,
+    pub(super) active_visual_row: Option<usize>,
+}
+
+/// Horizontal drag-and-drop column reordering configuration for [`DataTable`].
+#[derive(Debug, Clone, Copy)]
+pub(super) struct ColDragConfig {
+    pub(super) action_id: ActionId,
+    pub(super) active_visual_col: Option<usize>,
+}

@@ -318,9 +318,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                     }
                     return;
                 }
-                if self.drag_target.take().is_some() {
+                if let Some((action_id, _)) = self.drag_target.take() {
                     self.arena.active_node = None;
                     self.arena.active_action = None;
+                    self.app.on_drag_end(action_id);
                     if let Some(win) = &self.window {
                         win.request_redraw();
                     }

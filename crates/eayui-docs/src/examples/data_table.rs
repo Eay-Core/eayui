@@ -1,0 +1,298 @@
+use crate::anchors::{
+    ANCHOR_DT_FORMATTING, ANCHOR_DT_REORDER, ANCHOR_DT_RTL, ANCHOR_DT_STICKY, ANCHOR_DT_VISIBILITY,
+};
+use crate::previews::{
+    ACT_PREVIEW_TABLE_EX_COL_DRAG, ACT_PREVIEW_TABLE_EX_ROW_DRAG,
+    ACT_PREVIEW_TABLE_ROW_ACTION_BASE, SCROLL_PREVIEW_TABLE_FIXED, SCROLL_PREVIEW_TABLE_STICKY,
+};
+use crate::DocsApp;
+use eayui_components::{
+    ColumnAlign, DataTable, SortDirection, TableColumn, TableDirection, TableRow,
+};
+use eayui_core::{NodeId, UiArena, div, text};
+
+impl DocsApp {
+    pub(super) fn examples_data_table(&self, arena: &mut UiArena) -> Vec<NodeId> {
+        let t = &self.theme;
+        let c = &t.colors;
+
+        // 1. Sticky Header & Fixed-Height Scroll
+        let scroll_rows = [
+            ("INV-101", "Success", "ken99@example.com", "$316.00"),
+            ("INV-102", "Success", "abe45@example.com", "$242.00"),
+            ("INV-103", "Pending", "monserrat44@example.com", "$837.00"),
+            ("INV-104", "Success", "silas22@example.com", "$874.00"),
+            ("INV-105", "Failed", "carmella@example.com", "$721.00"),
+            ("INV-106", "Success", "devon88@example.com", "$490.00"),
+            ("INV-107", "Pending", "nina.r@example.com", "$185.00"),
+            ("INV-108", "Success", "tariq@example.com", "$640.00"),
+        ];
+
+        let sticky_table = DataTable::new(
+            [
+                TableColumn::new("Invoice").width(90.0),
+                TableColumn::new("Status")
+                    .width(84.0)
+                    .align(ColumnAlign::Center),
+                TableColumn::new("Customer"),
+                TableColumn::new("Amount")
+                    .width(92.0)
+                    .align(ColumnAlign::Right),
+            ],
+            scroll_rows.iter().map(|&(a, b, d, e)| TableRow::new([a, b, d, e])),
+        )
+        .compact(true)
+        .sticky_header(148.0, SCROLL_PREVIEW_TABLE_STICKY)
+        .build(arena, t);
+
+        let fixed_table = DataTable::new(
+            [
+                TableColumn::new("Invoice").width(90.0),
+                TableColumn::new("Status")
+                    .width(84.0)
+                    .align(ColumnAlign::Center),
+                TableColumn::new("Customer"),
+                TableColumn::new("Amount")
+                    .width(92.0)
+                    .align(ColumnAlign::Right),
+            ],
+            scroll_rows.iter().map(|&(a, b, d, e)| TableRow::new([a, b, d, e])),
+        )
+        .compact(true)
+        .fixed_height(148.0, SCROLL_PREVIEW_TABLE_FIXED)
+        .build(arena, t);
+
+        let sticky_stack = div()
+            .col()
+            .w_full()
+            .gap(t.space.md)
+            .children([
+                div()
+                    .col()
+                    .w_full()
+                    .gap(4.0)
+                    .children([
+                        text(
+                            arena,
+                            "Sticky Header — scroll with mouse wheel; header stays pinned at top",
+                            c.text_muted,
+                            t.type_scale.caption,
+                        ),
+                        sticky_table,
+                    ])
+                    .build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .gap(4.0)
+                    .children([
+                        text(
+                            arena,
+                            "Fixed Height — header and rows scroll together inside a bounded 148px viewport",
+                            c.text_muted,
+                            t.type_scale.caption,
+                        ),
+                        fixed_table,
+                    ])
+                    .build(arena),
+            ])
+            .build(arena);
+
+        let sec_sticky = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_DT_STICKY)
+            .child(self.example_frame(
+                arena,
+                "Sticky Header & Fixed-Height Scroll",
+                "Use .sticky_header(height, scroll_id) to pin column headers during vertical scroll, or .fixed_height(height, scroll_id) to scroll the entire grid.",
+                sticky_stack,
+            ))
+            .build(arena);
+
+        // 2. Drag & Drop Row & Column Reordering (zero arrows, live GPU drag highlight)
+        let reorder_meta = [
+            ("ID", Some(88.0), ColumnAlign::Left),
+            ("Status", Some(84.0), ColumnAlign::Center),
+            ("Email", None, ColumnAlign::Left),
+            ("Amount", Some(88.0), ColumnAlign::Right),
+        ];
+        let reorder_data = [
+            ("m5gr84i9", "Success", "ken99@example.com", "$316.00"),
+            ("3u1reuv4", "Success", "abe45@example.com", "$242.00"),
+            ("derv1ws0", "Pending", "monserrat44@example.com", "$837.00"),
+            ("5kma53ae", "Success", "silas22@example.com", "$874.00"),
+            ("bhqecj4p", "Failed", "carmella@example.com", "$721.00"),
+            ("9x4p2k7m", "Success", "devon88@example.com", "$490.00"),
+        ];
+        let reorder_cols = self.preview.table_col_order.iter().map(|&cid| {
+            let (title, w, align) = reorder_meta[cid];
+            let mut col = TableColumn::new(title).align(align);
+            if let Some(px) = w {
+                col = col.width(px);
+            }
+            col
+        });
+        let reorder_rows = self.preview.table_row_order[..6].iter().map(|&rid| {
+            let (a, b, d, e) = reorder_data[rid % reorder_data.len()];
+            let base = [a, b, d, e];
+            TableRow::new([
+                base[self.preview.table_col_order[0]],
+                base[self.preview.table_col_order[1]],
+                base[self.preview.table_col_order[2]],
+                base[self.preview.table_col_order[3]],
+            ])
+        });
+
+        let reorder_table = DataTable::new(reorder_cols, reorder_rows)
+            .row_drag(
+                ACT_PREVIEW_TABLE_EX_ROW_DRAG,
+                self.preview.table_drag_row_visual,
+            )
+            .col_drag(
+                ACT_PREVIEW_TABLE_EX_COL_DRAG,
+                self.preview.table_drag_col_visual,
+            )
+            .compact(true)
+            .build(arena, t);
+        let reorder_wrap = div().w_full().child(reorder_table).build(arena);
+        let sec_reorder = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_DT_REORDER)
+            .child(self.example_frame(
+                arena,
+                "Drag & Drop Reordering",
+                "Press and drag vertically on the leading 6-dot GPU grip rail to reorder rows, or drag any column header horizontally to reorder columns — no arrow buttons needed.",
+                reorder_wrap,
+            ))
+            .build(arena);
+
+        // 3. Column Visibility & Row Actions
+        let vis_table = DataTable::new(
+            [
+                TableColumn::new("Payment ID").width(104.0),
+                TableColumn::new("Gateway").width(96.0).visible(false),
+                TableColumn::new("Email"),
+                TableColumn::new("Amount")
+                    .width(96.0)
+                    .align(ColumnAlign::Right),
+            ],
+            [
+                TableRow::new(["m5gr84i9", "Stripe", "ken99@example.com", "$316.00"])
+                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE),
+                TableRow::new(["3u1reuv4", "Stripe", "abe45@example.com", "$242.00"])
+                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE + 1),
+                TableRow::new(["derv1ws0", "Adyen", "monserrat44@example.com", "$837.00"])
+                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE + 2),
+            ],
+        )
+        .compact(true)
+        .build(arena, t);
+        let vis_wrap = div().w_full().child(vis_table).build(arena);
+        let sec_vis = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_DT_VISIBILITY)
+            .child(self.example_frame(
+                arena,
+                "Column Visibility & Row Actions",
+                "Columns with .visible(false) (like Gateway above) are omitted without reshaping row arrays, and .row_action(...) adds a crisp GPU 3-dot trigger.",
+                vis_wrap,
+            ))
+            .build(arena);
+
+        // 4. Cell Formatting, Sorting & Empty State
+        let sorted_tbl = DataTable::new(
+            [
+                TableColumn::new("Status").width(92.0),
+                TableColumn::new("Email"),
+                TableColumn::new("Amount (USD)")
+                    .width(120.0)
+                    .align(ColumnAlign::Right),
+            ],
+            [
+                TableRow::new(["Success", "silas22@example.com", "$874.00"]),
+                TableRow::new(["Pending", "monserrat44@example.com", "$837.00"]),
+                TableRow::new(["Failed", "carmella@example.com", "$721.00"]),
+            ],
+        )
+        .sort(2, SortDirection::Desc)
+        .compact(true)
+        .build(arena, t);
+
+        let empty_tbl = DataTable::new(
+            [
+                TableColumn::new("Invoice").width(110.0),
+                TableColumn::new("Status"),
+                TableColumn::new("Amount")
+                    .width(96.0)
+                    .align(ColumnAlign::Right),
+            ],
+            Vec::<TableRow<'_>>::new(),
+        )
+        .empty_message("No results.")
+        .build(arena, t);
+
+        let fmt_stack = div()
+            .col()
+            .w_full()
+            .gap(t.space.md)
+            .children([sorted_tbl, empty_tbl])
+            .build(arena);
+
+        let sec_fmt = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_DT_FORMATTING)
+            .child(self.example_frame(
+                arena,
+                "Cell Formatting, Numeric Sorting & Empty State",
+                "Right-aligned currency columns automatically sort numerically (handling $ and commas) and gracefully render an empty state when filtered to zero rows.",
+                fmt_stack,
+            ))
+            .build(arena);
+
+        // 5. RTL Support (clean Latin labels — zero missing glyph boxes)
+        let rtl_tbl = DataTable::new(
+            [
+                TableColumn::new("Invoice").width(96.0),
+                TableColumn::new("Status")
+                    .width(88.0)
+                    .align(ColumnAlign::Center),
+                TableColumn::new("Email"),
+                TableColumn::new("Amount")
+                    .width(96.0)
+                    .align(ColumnAlign::Right),
+            ],
+            [
+                TableRow::new(["INV-001", "Paid", "ken99@example.com", "$316.00"])
+                    .selected(true)
+                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE),
+                TableRow::new(["INV-002", "Pending", "abe45@example.com", "$242.00"])
+                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE + 1),
+                TableRow::new(["INV-003", "Paid", "silas22@example.com", "$874.00"])
+                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE + 2),
+            ],
+        )
+        .selectable_indeterminate(false, true, 0)
+        .direction(TableDirection::Rtl)
+        .compact(true)
+        .build(arena, t);
+
+        let rtl_wrap = div().w_full().child(rtl_tbl).build(arena);
+        let sec_rtl = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_DT_RTL)
+            .child(self.example_frame(
+                arena,
+                "RTL Support",
+                "Setting .direction(TableDirection::Rtl) mirrors column order, moves selection checkboxes to the right edge, flips action triggers to the left, and inverts alignment.",
+                rtl_wrap,
+            ))
+            .build(arena);
+
+        vec![sec_sticky, sec_reorder, sec_vis, sec_fmt, sec_rtl]
+    }
+}

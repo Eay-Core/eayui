@@ -378,20 +378,31 @@ pub(super) fn build_form_nav_preview(
                 .build(arena)
         }
         ComponentId::Modal => {
-            let btn = Button::new("Open Modal Dialog")
+            let edit_btn = Button::new("Edit Profile")
+                .variant(ButtonVariant::Outline)
+                .on_click(ACT_PREVIEW_DIALOG_PRESET_BASE)
+                .build(arena, theme);
+            let modal_btn = Button::new("Open Release Modal")
                 .variant(ButtonVariant::Primary)
                 .on_click(ACT_PREVIEW_OPEN_MODAL)
                 .build(arena, theme);
+            let row = div()
+                .row()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([edit_btn, modal_btn])
+                .build(arena);
             let note = text(
                 arena,
-                "Opens a centered z-layered Modal with scrim & Esc dismissal.",
+                "Smooth GPU spring open & close animations with scrim dismissal, Esc support, and shadcn/Base UI variants below.",
                 theme.colors.text_muted,
-                theme.type_scale.small,
+                theme.type_scale.caption,
             );
             div()
-                .row()
-                .gap(theme.space.md)
-                .children([btn, note])
+                .col()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([row, note])
                 .build(arena)
         }
         ComponentId::SplitDrawer => {

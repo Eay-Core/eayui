@@ -382,6 +382,61 @@ pub(super) fn build_ui_glyph(
                         .build(arena),
                 );
             }
+            IconKind::Calendar => {
+                // Top binding hooks
+                for x in [0.28_f32, 0.64] {
+                    parts.push(bar(arena, s * x, s * 0.08, stroke, s * 0.18, stroke * 0.5));
+                }
+                // Outer calendar frame
+                parts.push(
+                    div()
+                        .absolute()
+                        .inset(Some(s * 0.18), None, None, Some(s * 0.12))
+                        .w(s * 0.76)
+                        .h(s * 0.70)
+                        .border(stroke, fg)
+                        .rounded(2.5)
+                        .build(arena),
+                );
+                // Header divider rule
+                parts.push(bar(arena, s * 0.14, s * 0.38, s * 0.72, stroke * 0.9, 0.0));
+                // Date dots (2x3)
+                for ry in [0.54_f32, 0.70] {
+                    for rx in [0.30_f32, 0.50, 0.70] {
+                        parts.push(dot(arena, s * rx, s * ry, stroke * 1.05));
+                    }
+                }
+            }
+            IconKind::Clock => {
+                // Outer circular clock dial
+                parts.push(
+                    div()
+                        .absolute()
+                        .inset(Some(s * 0.10), None, None, Some(s * 0.10))
+                        .w(s * 0.80)
+                        .h(s * 0.80)
+                        .border(stroke, fg)
+                        .rounded(theme.radius.full)
+                        .build(arena),
+                );
+                // Hour/minute hands meeting at center
+                parts.push(bar(
+                    arena,
+                    half - stroke * 0.5,
+                    s * 0.26,
+                    stroke,
+                    s * 0.28,
+                    stroke * 0.5,
+                ));
+                parts.push(bar(
+                    arena,
+                    half - stroke * 0.35,
+                    half - stroke * 0.5,
+                    s * 0.24,
+                    stroke,
+                    stroke * 0.5,
+                ));
+            }
             _ => {}
     }
     parts

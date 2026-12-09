@@ -1,6 +1,7 @@
+use super::calendar_state::CalendarDemoState;
 use eayui_components::{
     AvatarShape, AvatarSize, CheckboxState, ControlSize, ControlState, DialogSize, DialogTone,
-    SheetSide, SortDirection, TabVariant, TooltipPlacement, TypesetPreset,
+    DrawerSwipeDirection, SheetSide, SortDirection, TabVariant, TooltipPlacement, TypesetPreset,
 };
 
 /// Interactive state shared by component live previews.
@@ -55,22 +56,146 @@ pub struct PreviewState {
     pub tooltip_pinned: bool,
     /// Selected flags for the 8 rows in the interactive `DataTable` preview.
     pub table_selected: [bool; 8],
-    /// Active sort column index for the `DataTable` preview.
+    /// Whether automatic column sorting is active (`false` when manually reordering rows).
+    pub table_sort_enabled: bool,
+    /// Active sort logical column ID (`0..4`) for the `DataTable` preview.
     pub table_sort_col: usize,
     /// Active sort direction for the `DataTable` preview.
     pub table_sort_dir: SortDirection,
-    /// Active status filter index (`0=All`, `1=Paid`, `2=Pending`, `3=Failed`).
+    /// Active status filter index (`0=All`, `1=Success`, `2=Pending`, `3=Failed`).
     pub table_filter_idx: usize,
     /// Active 1-based page for the `DataTable` preview.
     pub table_page: usize,
+    /// Active page size (`4`, `6`, or `8`) for the `DataTable` preview.
+    pub table_page_size: usize,
     /// Compact density toggle for the `DataTable` preview.
     pub table_compact: bool,
+    /// Visual ordering of the 4 logical columns in the `DataTable` preview.
+    pub table_col_order: [usize; 4],
+    /// Visibility flags for the 4 logical columns in the `DataTable` preview.
+    pub table_col_visible: [bool; 4],
+    /// Visual ordering of the 8 dataset rows in the `DataTable` preview.
+    pub table_row_order: [usize; 8],
+    /// Viewport scroll mode (`0 = Paged`, `1 = Sticky Header`, `2 = Fixed Scroll`).
+    pub table_sticky_mode: usize,
+    /// Currently inspected row ID when the user clicks `•••` on a row.
+    pub table_active_action_row: Option<usize>,
+    /// Status message shown after triggering a row action inside the inspector bar.
+    pub table_last_action_msg: String,
+    /// Whether the `DataTable` Columns visibility checklist dropdown is open.
+    pub table_cols_menu_open: bool,
+    /// Logical row ID currently being dragged vertically in `DataTable`.
+    pub table_drag_row: Option<usize>,
+    /// Visual row index highlighted during vertical row drag in `DataTable`.
+    pub table_drag_row_visual: Option<usize>,
+    /// Logical column ID currently being dragged horizontally in `DataTable`.
+    pub table_drag_col: Option<usize>,
+    /// Visual column index highlighted during horizontal column drag in `DataTable`.
+    pub table_drag_col_visual: Option<usize>,
+    /// Initial normalized pointer X when a column header drag began (for click-to-sort detection).
+    pub table_drag_col_start_rx: f32,
+    /// Whether the pointer moved far enough during a header drag to reorder rather than sort.
+    pub table_drag_col_moved: bool,
+    /// Whether the animated shadcn `Dialog` showcase overlay is open.
+    pub dialog_demo_open: bool,
+    /// Active shadcn `Dialog` demo preset (`0=Profile`, `1=Custom Close`, `2=No Close`, `3=Sticky Footer`, `4=Scrollable`, `5=RTL`).
+    pub dialog_demo_preset: usize,
+    /// Whether the animated Base UI `Drawer` showcase overlay is open.
+    pub shadcn_drawer_open: bool,
+    /// Active swipe/anchor edge for the Base UI `Drawer` showcase.
+    pub shadcn_drawer_dir: DrawerSwipeDirection,
+    /// Whether the swipe handle pill is shown on the Base UI `Drawer` showcase.
+    pub shadcn_drawer_handle: bool,
+    /// Whether the Base UI `Drawer` showcase renders a modal scrim.
+    pub shadcn_drawer_modal: bool,
+    /// Whether clicking outside the scrim is locked on the Base UI `Drawer` showcase.
+    pub shadcn_drawer_lock_dismiss: bool,
+    /// Whether the stacked nested child `Drawer` is open above the parent drawer.
+    pub shadcn_drawer_nested_open: bool,
+    /// Whether height snap points (`35%`, `62%`, `88%`) are active on the Base UI `Drawer`.
+    pub shadcn_drawer_snap_enabled: bool,
+    /// Active snap point index (`0..3`) on the Base UI `Drawer`.
+    pub shadcn_drawer_snap_idx: usize,
+    /// Interactive daily calorie Move Goal inside the Base UI `Drawer` demo.
+    pub shadcn_drawer_goal: i32,
+    /// Displayed year for `Calendar` / `DatePicker`.
+    pub calendar_year: i32,
     /// Displayed month (`1..=12`) for `Calendar` / `DatePicker`.
     pub calendar_month: u32,
     /// Selected day (`1..=31`) for `Calendar` / `DatePicker`.
     pub calendar_day: Option<u32>,
     /// Whether `DatePicker` popover is open.
     pub date_picker_open: bool,
+    /// Basic Date Picker example popover open flag.
+    pub dp_basic_open: bool,
+    /// Basic Date Picker example `(year, month, selected_day)`.
+    pub dp_basic_year: i32,
+    /// Basic Date Picker example displayed month (`1..=12`).
+    pub dp_basic_month: u32,
+    /// Basic Date Picker example selected day.
+    pub dp_basic_day: Option<u32>,
+    /// Range Picker example popover open flag.
+    pub dp_range_open: bool,
+    /// Range Picker example displayed year.
+    pub dp_range_year: i32,
+    /// Range Picker example displayed month (`1..=12`).
+    pub dp_range_month: u32,
+    /// Range Picker example `(start_day, end_day)` inclusive range.
+    pub dp_range: Option<(u32, u32)>,
+    /// Whether the next click in Range Picker starts a fresh range vs completes the end date.
+    pub dp_range_selecting_end: bool,
+    /// Date of Birth example popover open flag.
+    pub dp_dob_open: bool,
+    /// Date of Birth example displayed year.
+    pub dp_dob_year: i32,
+    /// Date of Birth example displayed month (`1..=12`).
+    pub dp_dob_month: u32,
+    /// Date of Birth example selected day.
+    pub dp_dob_day: Option<u32>,
+    /// Input Date Picker example popover open flag.
+    pub dp_input_open: bool,
+    /// Input Date Picker example displayed year.
+    pub dp_input_year: i32,
+    /// Input Date Picker example displayed month (`1..=12`).
+    pub dp_input_month: u32,
+    /// Input Date Picker example selected day.
+    pub dp_input_day: Option<u32>,
+    /// Live text string inside the Input Date Picker field.
+    pub dp_input_text: String,
+    /// Time Picker example calendar popover open flag.
+    pub dp_time_open: bool,
+    /// Time Picker example displayed year.
+    pub dp_time_year: i32,
+    /// Time Picker example displayed month (`1..=12`).
+    pub dp_time_month: u32,
+    /// Time Picker example selected day.
+    pub dp_time_day: Option<u32>,
+    /// Time Picker example minutes from midnight (`0..1440`, e.g. `630 = 10:30`).
+    pub dp_time_minutes: u32,
+    /// Live editable time string (`HH:MM:SS`) in the Time Picker example.
+    pub dp_time_text: String,
+    /// Natural Language Picker example calendar popover open flag.
+    pub dp_nat_open: bool,
+    /// Natural Language Picker example displayed year.
+    pub dp_nat_year: i32,
+    /// Natural Language Picker example displayed month (`1..=12`).
+    pub dp_nat_month: u32,
+    /// Natural Language Picker example selected day.
+    pub dp_nat_day: Option<u32>,
+    /// Live natural-language query string (e.g. `"In 2 days"`).
+    pub dp_nat_text: String,
+    /// RTL Date Picker example popover open flag.
+    pub dp_rtl_open: bool,
+    /// RTL Date Picker example displayed year.
+    pub dp_rtl_year: i32,
+    /// RTL Date Picker example displayed month (`1..=12`).
+    pub dp_rtl_month: u32,
+    /// RTL Date Picker example selected day.
+    pub dp_rtl_day: Option<u32>,
+    /// Active ratio preset index for the `AspectRatio` live preview (`0=16:9, 1=1:1, 2=9:16, 3=4:3`).
+    pub ar_ratio_idx: usize,
+    /// Interactive state for all 11 `Calendar` showcase examples.
+    pub cal_demo: CalendarDemoState,
     /// Whether `Combobox` menu is open.
     pub combobox_open: bool,
     /// Selected index for `Combobox`.
@@ -234,14 +359,76 @@ impl Default for PreviewState {
             tooltip_arrow: true,
             tooltip_pinned: false,
             table_selected: [true, false, true, false, false, false, false, false],
+            table_sort_enabled: false,
             table_sort_col: 0,
             table_sort_dir: SortDirection::Asc,
             table_filter_idx: 0,
             table_page: 1,
+            table_page_size: 4,
             table_compact: false,
+            table_col_order: [0, 1, 2, 3],
+            table_col_visible: [true, true, true, true],
+            table_row_order: [0, 1, 2, 3, 4, 5, 6, 7],
+            table_sticky_mode: 0,
+            table_active_action_row: None,
+            table_last_action_msg: String::new(),
+            table_cols_menu_open: false,
+            table_drag_row: None,
+            table_drag_row_visual: None,
+            table_drag_col: None,
+            table_drag_col_visual: None,
+            table_drag_col_start_rx: 0.0,
+            table_drag_col_moved: false,
+            dialog_demo_open: false,
+            dialog_demo_preset: 0,
+            shadcn_drawer_open: false,
+            shadcn_drawer_dir: DrawerSwipeDirection::Down,
+            shadcn_drawer_handle: true,
+            shadcn_drawer_modal: true,
+            shadcn_drawer_lock_dismiss: false,
+            shadcn_drawer_nested_open: false,
+            shadcn_drawer_snap_enabled: false,
+            shadcn_drawer_snap_idx: 1,
+            shadcn_drawer_goal: 350,
+            calendar_year: 2026,
             calendar_month: 6,
             calendar_day: Some(13),
             date_picker_open: false,
+            dp_basic_open: false,
+            dp_basic_year: 2026,
+            dp_basic_month: 6,
+            dp_basic_day: None,
+            dp_range_open: false,
+            dp_range_year: 2026,
+            dp_range_month: 6,
+            dp_range: Some((10, 18)),
+            dp_range_selecting_end: false,
+            dp_dob_open: false,
+            dp_dob_year: 1998,
+            dp_dob_month: 5,
+            dp_dob_day: Some(15),
+            dp_input_open: false,
+            dp_input_year: 2026,
+            dp_input_month: 6,
+            dp_input_day: Some(13),
+            dp_input_text: "June 13, 2026".to_string(),
+            dp_time_open: false,
+            dp_time_year: 2026,
+            dp_time_month: 6,
+            dp_time_day: Some(13),
+            dp_time_minutes: 10 * 60 + 30,
+            dp_time_text: "10:30:00".to_string(),
+            dp_nat_open: false,
+            dp_nat_year: 2026,
+            dp_nat_month: 6,
+            dp_nat_day: Some(15),
+            dp_nat_text: "In 2 days".to_string(),
+            dp_rtl_open: false,
+            dp_rtl_year: 2026,
+            dp_rtl_month: 6,
+            dp_rtl_day: Some(13),
+            ar_ratio_idx: 0,
+            cal_demo: CalendarDemoState::default(),
             combobox_open: false,
             combobox_selected: Some(0),
             alert_dialog_open: false,
