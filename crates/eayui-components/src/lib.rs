@@ -59,11 +59,12 @@ pub use controls::{
     resolve_switch_style, resolve_tabs_style,
 };
 pub use data_display::{
-    Avatar, AvatarShape, AvatarStatus, AvatarStyle, ColumnAlign, DataTable, DataTableStyle,
-    ResolvedAvatarStyle, ResolvedDataTableStyle, ResolvedSkeletonStyle, Skeleton, SkeletonShape,
-    SkeletonStyle, SortDirection, TableColumn, TableRow, avatar_initials, compare_cell_values,
-    paginate_slice, resolve_avatar_style, resolve_column_widths, resolve_data_table_style,
-    resolve_skeleton_style, sort_table_rows,
+    AVATAR_POPUP_Z_INDEX, Avatar, AvatarBadge, AvatarDetailPopup, AvatarDirection, AvatarFallback,
+    AvatarGroup, AvatarGroupCount, AvatarImage, AvatarShape, AvatarSize, AvatarStatus, AvatarStyle,
+    ColumnAlign, DataTable, DataTableStyle, ResolvedAvatarStyle, ResolvedDataTableStyle,
+    ResolvedSkeletonStyle, Skeleton, SkeletonShape, SkeletonStyle, SortDirection, TableColumn,
+    TableRow, avatar_initials, compare_cell_values, paginate_slice, resolve_avatar_style,
+    resolve_column_widths, resolve_data_table_style, resolve_skeleton_style, sort_table_rows,
 };
 pub use display::{
     AlertBanner, AlertBannerStyle, Badge, BadgeStyle, Card, CardAction, CardContent,
@@ -114,8 +115,9 @@ pub use numeric_inputs::{
 };
 pub use overlays::{
     MODAL_DEFAULT_WIDTH, MODAL_Z_INDEX, Modal, ModalStyle, ResolvedModalStyle, ResolvedToastStyle,
-    ResolvedTooltipStyle, TOOLTIP_Z_INDEX, Toast, ToastStyle, ToastTone, Tooltip, TooltipPlacement,
-    TooltipStyle, resolve_modal_style, resolve_toast_style, resolve_tooltip_style,
+    ResolvedTooltipStyle, TOOLTIP_Z_INDEX, Toast, ToastStyle, ToastTone, Tooltip, TooltipContent,
+    TooltipDirection, TooltipPlacement, TooltipProvider, TooltipStyle, TooltipTrigger,
+    resolve_modal_style, resolve_toast_style, resolve_tooltip_style,
 };
 pub use shadcn_complete::{Drawer, Sonner, SonnerItem, Table, Toggle, ToggleStyle, ToggleVariant};
 pub use shadcn_extras::{Empty, InputGroup, Kbd, Spinner, ToggleGroup, ToggleGroupItem};
@@ -128,9 +130,11 @@ pub use typeset::{
 };
 pub use virtual_list::{DEFAULT_OVERSCAN, VirtualList, VirtualWindow, compute_virtual_window};
 pub use visuals::{
-    Carousel, Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChartStyle,
-    ResolvedChartStyle, compute_y_ticks, format_chart_value, interpolate_wave_samples,
-    normalize_chart_heights, resolve_chart_style, wrap_slide_index,
+    Carousel, CarouselAlign, CarouselApi, CarouselDirection, CarouselItem, CarouselNavButton,
+    CarouselOptions, CarouselOrientation, Chart, ChartFillPattern, ChartKind, ChartPoint,
+    ChartSeries, ChartStyle, ResolvedChartStyle, compute_y_ticks, format_chart_value,
+    interpolate_wave_samples, normalize_chart_heights, resolve_chart_style, step_slide_index,
+    wrap_slide_index,
 };
 pub use widgets::{
     DialogSize, DialogTone, InteractiveTabItem, InteractiveTabs, InteractiveTabsStyle,

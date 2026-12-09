@@ -21,10 +21,11 @@ mod typeset_page;
 
 use catalog::{COMPONENTS, ComponentId, find_by_id, find_by_slug};
 use eayui_components::{
-    AlertDialog, Button, ButtonVariant, CheckboxState, CommandPalette, ControlSize, ControlState,
-    DialogSize, DialogTone, DrawerSide, IconKind, Kbd, Modal, ModalDialog, Sheet, SheetSide,
-    SortDirection, SplitDrawer, TabVariant, TypesetConfig, TypesetPreset, filter_commands,
-    slider_value_from_ratio, wrap_slide_index,
+    AlertDialog, Avatar, AvatarDetailPopup, AvatarFallback, AvatarImage, AvatarShape, AvatarSize,
+    Button, ButtonVariant, CheckboxState, CommandPalette, ControlSize, ControlState, DialogSize,
+    DialogTone, DrawerSide, IconKind, Kbd, Modal, ModalDialog, Sheet, SheetSide, SortDirection,
+    SplitDrawer, TabVariant, TooltipPlacement, TypesetConfig, TypesetPreset, filter_commands,
+    slider_value_from_ratio, step_slide_index, wrap_slide_index,
 };
 use eayui_core::{
     ActionId, ColorRole, EayApp, EayTheme, FontFamily, NodeId, Result, ScrollId, UiArena, div,
@@ -32,8 +33,20 @@ use eayui_core::{
 };
 use previews::{
     ACT_PREVIEW_ACCORDION_BASE, ACT_PREVIEW_ANIMATE_PRESET_BASE, ACT_PREVIEW_ANIMATE_REPLAY,
+    ACT_PREVIEW_AVATAR_BADGE_CYCLE, ACT_PREVIEW_AVATAR_CLOSE_POPUP,
+    ACT_PREVIEW_AVATAR_DISABLED_TOGGLE, ACT_PREVIEW_AVATAR_DROPDOWN_ITEM_BASE,
+    ACT_PREVIEW_AVATAR_DROPDOWN_TOGGLE, ACT_PREVIEW_AVATAR_IMAGE_TOGGLE,
+    ACT_PREVIEW_AVATAR_OPEN_BASE, ACT_PREVIEW_AVATAR_POPUP_TOGGLE, ACT_PREVIEW_AVATAR_RING_TOGGLE,
+    ACT_PREVIEW_AVATAR_SHAPE_TOGGLE, ACT_PREVIEW_AVATAR_SIZE_BASE, ACT_PREVIEW_AVATAR_TINT_CYCLE,
     ACT_PREVIEW_CAL_DAY_BASE, ACT_PREVIEW_CAL_NEXT, ACT_PREVIEW_CAL_PREV,
-    ACT_PREVIEW_CAROUSEL_NEXT, ACT_PREVIEW_CAROUSEL_PREV, ACT_PREVIEW_CHART_HORIZ_BASE,
+    ACT_PREVIEW_CAROUSEL_API_DOT_BASE, ACT_PREVIEW_CAROUSEL_API_NEXT,
+    ACT_PREVIEW_CAROUSEL_API_PREV, ACT_PREVIEW_CAROUSEL_AUTO_NEXT, ACT_PREVIEW_CAROUSEL_AUTO_PREV,
+    ACT_PREVIEW_CAROUSEL_AUTO_TOGGLE, ACT_PREVIEW_CAROUSEL_DOT_BASE,
+    ACT_PREVIEW_CAROUSEL_LOOP_TOGGLE, ACT_PREVIEW_CAROUSEL_NEXT, ACT_PREVIEW_CAROUSEL_PREV,
+    ACT_PREVIEW_CAROUSEL_RTL_NEXT, ACT_PREVIEW_CAROUSEL_RTL_PREV, ACT_PREVIEW_CAROUSEL_SCRUB,
+    ACT_PREVIEW_CAROUSEL_SIZE_NEXT, ACT_PREVIEW_CAROUSEL_SIZE_PREV,
+    ACT_PREVIEW_CAROUSEL_SPACE_NEXT, ACT_PREVIEW_CAROUSEL_SPACE_PREV,
+    ACT_PREVIEW_CAROUSEL_VERT_NEXT, ACT_PREVIEW_CAROUSEL_VERT_PREV, ACT_PREVIEW_CHART_HORIZ_BASE,
     ACT_PREVIEW_CHART_PATTERN_BASE, ACT_PREVIEW_CHART_PIE_BASE, ACT_PREVIEW_CHART_SELECT_BASE,
     ACT_PREVIEW_CHART_SERIES_BASE, ACT_PREVIEW_CHART_TOGGLE, ACT_PREVIEW_CHECKBOX,
     ACT_PREVIEW_CHIP_TOGGLE_BASE, ACT_PREVIEW_CODE_COPY, ACT_PREVIEW_COLLAPSIBLE_TOGGLE,
@@ -56,9 +69,11 @@ use previews::{
     ACT_PREVIEW_TABLE_COMPACT, ACT_PREVIEW_TABLE_FILTER_BASE, ACT_PREVIEW_TABLE_PAGE_NEXT,
     ACT_PREVIEW_TABLE_PAGE_PREV, ACT_PREVIEW_TABLE_ROW_BASE, ACT_PREVIEW_TABLE_SORT_BASE,
     ACT_PREVIEW_TABLE_TOGGLE_ALL, ACT_PREVIEW_TABS_BASE, ACT_PREVIEW_TEXTAREA,
-    ACT_PREVIEW_TOAST_TOGGLE, ACT_PREVIEW_TOOLTIP_TOGGLE, ACT_PREVIEW_TREE_SELECT_BASE,
+    ACT_PREVIEW_TOAST_TOGGLE, ACT_PREVIEW_TOOLTIP_ARROW_TOGGLE, ACT_PREVIEW_TOOLTIP_PIN_TOGGLE,
+    ACT_PREVIEW_TOOLTIP_SIDE_BASE, ACT_PREVIEW_TOOLTIP_TOGGLE, ACT_PREVIEW_TREE_SELECT_BASE,
     ACT_PREVIEW_TREE_TOGGLE_BASE, ACT_PREVIEW_TREEMAP_BASE, ACT_PREVIEW_TYPESET_OPEN_BUILDER,
-    ACT_PREVIEW_TYPESET_PRESET_BASE, PreviewState,
+    ACT_PREVIEW_TYPESET_PRESET_BASE, AVATAR_PROFILES, PreviewState, avatar_badge_label,
+    avatar_custom_badge, avatar_custom_tint, avatar_tint_label,
 };
 use std::cell::Cell;
 use winit::keyboard::{ModifiersState, NamedKey};
@@ -128,6 +143,32 @@ pub(crate) const ANCHOR_CARD_SIZE: u64 = 0xA110_0002;
 pub(crate) const ANCHOR_CARD_SPACING: u64 = 0xA110_0003;
 pub(crate) const ANCHOR_CARD_IMAGE: u64 = 0xA110_0004;
 pub(crate) const ANCHOR_CARD_RTL: u64 = 0xA110_0005;
+
+pub(crate) const ANCHOR_CAROUSEL_COMPOSITION: u64 = 0xA120_0001;
+pub(crate) const ANCHOR_CAROUSEL_SIZES: u64 = 0xA120_0002;
+pub(crate) const ANCHOR_CAROUSEL_SPACING: u64 = 0xA120_0003;
+pub(crate) const ANCHOR_CAROUSEL_ORIENTATION: u64 = 0xA120_0004;
+pub(crate) const ANCHOR_CAROUSEL_API: u64 = 0xA120_0005;
+pub(crate) const ANCHOR_CAROUSEL_PLUGINS: u64 = 0xA120_0006;
+pub(crate) const ANCHOR_CAROUSEL_RTL: u64 = 0xA120_0007;
+
+pub(crate) const ANCHOR_AVATAR_COMPOSITION: u64 = 0xA130_0001;
+pub(crate) const ANCHOR_AVATAR_BASIC: u64 = 0xA130_0002;
+pub(crate) const ANCHOR_AVATAR_BADGE: u64 = 0xA130_0003;
+pub(crate) const ANCHOR_AVATAR_BADGE_ICON: u64 = 0xA130_0004;
+pub(crate) const ANCHOR_AVATAR_GROUP: u64 = 0xA130_0005;
+pub(crate) const ANCHOR_AVATAR_GROUP_COUNT: u64 = 0xA130_0006;
+pub(crate) const ANCHOR_AVATAR_GROUP_ICON: u64 = 0xA130_0007;
+pub(crate) const ANCHOR_AVATAR_SIZES: u64 = 0xA130_0008;
+pub(crate) const ANCHOR_AVATAR_DROPDOWN: u64 = 0xA130_0009;
+pub(crate) const ANCHOR_AVATAR_RTL: u64 = 0xA130_000A;
+pub(crate) const ANCHOR_AVATAR_POPUP: u64 = 0xA130_000B;
+
+pub(crate) const ANCHOR_TOOLTIP_COMPOSITION: u64 = 0xA140_0001;
+pub(crate) const ANCHOR_TOOLTIP_SIDE: u64 = 0xA140_0002;
+pub(crate) const ANCHOR_TOOLTIP_KEYBOARD: u64 = 0xA140_0003;
+pub(crate) const ANCHOR_TOOLTIP_DISABLED: u64 = 0xA140_0004;
+pub(crate) const ANCHOR_TOOLTIP_RTL: u64 = 0xA140_0005;
 
 pub(crate) const ANCHOR_CAT_BASE: u64 = 0xA200_0000;
 
@@ -323,6 +364,47 @@ impl DocsApp {
                 ("RTL", ANCHOR_CARD_RTL),
                 ("API Reference", ANCHOR_COMP_API),
             ],
+            Route::ComponentDetail(ComponentId::Carousel) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Composition", ANCHOR_CAROUSEL_COMPOSITION),
+                ("Sizes", ANCHOR_CAROUSEL_SIZES),
+                ("Spacing", ANCHOR_CAROUSEL_SPACING),
+                ("Orientation", ANCHOR_CAROUSEL_ORIENTATION),
+                ("API", ANCHOR_CAROUSEL_API),
+                ("Plugins", ANCHOR_CAROUSEL_PLUGINS),
+                ("RTL", ANCHOR_CAROUSEL_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Avatar) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Composition", ANCHOR_AVATAR_COMPOSITION),
+                ("Basic", ANCHOR_AVATAR_BASIC),
+                ("Badge", ANCHOR_AVATAR_BADGE),
+                ("Badge with Icon", ANCHOR_AVATAR_BADGE_ICON),
+                ("Avatar Group", ANCHOR_AVATAR_GROUP),
+                ("Group Count", ANCHOR_AVATAR_GROUP_COUNT),
+                ("Group with Icon", ANCHOR_AVATAR_GROUP_ICON),
+                ("Sizes", ANCHOR_AVATAR_SIZES),
+                ("Dropdown", ANCHOR_AVATAR_DROPDOWN),
+                ("RTL", ANCHOR_AVATAR_RTL),
+                ("Detail Popup", ANCHOR_AVATAR_POPUP),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Tooltip) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Composition", ANCHOR_TOOLTIP_COMPOSITION),
+                ("Side", ANCHOR_TOOLTIP_SIDE),
+                ("With Keyboard Shortcut", ANCHOR_TOOLTIP_KEYBOARD),
+                ("Disabled Button", ANCHOR_TOOLTIP_DISABLED),
+                ("RTL", ANCHOR_TOOLTIP_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
             Route::ComponentDetail(_) => vec![
                 ("Preview", ANCHOR_COMP_PREVIEW),
                 ("Installation", ANCHOR_COMP_INSTALL),
@@ -492,6 +574,8 @@ impl DocsApp {
         self.code_copied = false;
         self.focused_field = None;
         self.preview.select_open = false;
+        self.preview.avatar_popup_open = false;
+        self.preview.avatar_dropdown_open = false;
         self.sync_browser_hash();
     }
 }
@@ -649,10 +733,157 @@ impl EayApp for DocsApp {
                 };
             }
             ACT_PREVIEW_CAROUSEL_PREV => {
-                self.preview.carousel_slide = wrap_slide_index(self.preview.carousel_slide, -1, 3);
+                self.preview.carousel_slide =
+                    step_slide_index(self.preview.carousel_slide, -1, 5, self.preview.carousel_loop);
             }
             ACT_PREVIEW_CAROUSEL_NEXT => {
-                self.preview.carousel_slide = wrap_slide_index(self.preview.carousel_slide, 1, 3);
+                self.preview.carousel_slide =
+                    step_slide_index(self.preview.carousel_slide, 1, 5, self.preview.carousel_loop);
+            }
+            ACT_PREVIEW_CAROUSEL_LOOP_TOGGLE => {
+                self.preview.carousel_loop = !self.preview.carousel_loop;
+            }
+            id if (ACT_PREVIEW_CAROUSEL_DOT_BASE..ACT_PREVIEW_CAROUSEL_DOT_BASE + 5).contains(&id) =>
+            {
+                self.preview.carousel_slide = (id - ACT_PREVIEW_CAROUSEL_DOT_BASE) as usize;
+            }
+            ACT_PREVIEW_CAROUSEL_SIZE_PREV => {
+                self.preview.carousel_size_slide =
+                    step_slide_index(self.preview.carousel_size_slide, -1, 3, false);
+            }
+            ACT_PREVIEW_CAROUSEL_SIZE_NEXT => {
+                self.preview.carousel_size_slide =
+                    step_slide_index(self.preview.carousel_size_slide, 1, 3, false);
+            }
+            ACT_PREVIEW_CAROUSEL_SPACE_PREV => {
+                self.preview.carousel_space_slide =
+                    step_slide_index(self.preview.carousel_space_slide, -1, 4, true);
+            }
+            ACT_PREVIEW_CAROUSEL_SPACE_NEXT => {
+                self.preview.carousel_space_slide =
+                    step_slide_index(self.preview.carousel_space_slide, 1, 4, true);
+            }
+            ACT_PREVIEW_CAROUSEL_VERT_PREV => {
+                self.preview.carousel_vert_slide =
+                    step_slide_index(self.preview.carousel_vert_slide, -1, 4, false);
+            }
+            ACT_PREVIEW_CAROUSEL_VERT_NEXT => {
+                self.preview.carousel_vert_slide =
+                    step_slide_index(self.preview.carousel_vert_slide, 1, 4, false);
+            }
+            ACT_PREVIEW_CAROUSEL_API_PREV => {
+                self.preview.carousel_api_slide =
+                    step_slide_index(self.preview.carousel_api_slide, -1, 5, false);
+            }
+            ACT_PREVIEW_CAROUSEL_API_NEXT => {
+                self.preview.carousel_api_slide =
+                    step_slide_index(self.preview.carousel_api_slide, 1, 5, false);
+            }
+            id if (ACT_PREVIEW_CAROUSEL_API_DOT_BASE..ACT_PREVIEW_CAROUSEL_API_DOT_BASE + 5)
+                .contains(&id) =>
+            {
+                self.preview.carousel_api_slide = (id - ACT_PREVIEW_CAROUSEL_API_DOT_BASE) as usize;
+            }
+            ACT_PREVIEW_CAROUSEL_AUTO_PREV => {
+                self.preview.carousel_auto_slide =
+                    wrap_slide_index(self.preview.carousel_auto_slide, -1, 5);
+            }
+            ACT_PREVIEW_CAROUSEL_AUTO_NEXT => {
+                self.preview.carousel_auto_slide =
+                    wrap_slide_index(self.preview.carousel_auto_slide, 1, 5);
+            }
+            ACT_PREVIEW_CAROUSEL_AUTO_TOGGLE => {
+                self.preview.carousel_auto_paused = !self.preview.carousel_auto_paused;
+            }
+            ACT_PREVIEW_CAROUSEL_RTL_PREV => {
+                self.preview.carousel_rtl_slide =
+                    step_slide_index(self.preview.carousel_rtl_slide, -1, 5, true);
+            }
+            ACT_PREVIEW_CAROUSEL_RTL_NEXT => {
+                self.preview.carousel_rtl_slide =
+                    step_slide_index(self.preview.carousel_rtl_slide, 1, 5, true);
+            }
+            id if (ACT_PREVIEW_AVATAR_OPEN_BASE..ACT_PREVIEW_AVATAR_OPEN_BASE + 4)
+                .contains(&id) =>
+            {
+                if self.preview.avatar_popup_enabled && !self.preview.avatar_disabled {
+                    self.preview.avatar_popup_user = (id - ACT_PREVIEW_AVATAR_OPEN_BASE) as usize;
+                    self.preview.avatar_popup_open = true;
+                }
+            }
+            ACT_PREVIEW_AVATAR_CLOSE_POPUP => {
+                self.preview.avatar_popup_open = false;
+            }
+            ACT_PREVIEW_AVATAR_POPUP_TOGGLE => {
+                self.preview.avatar_popup_enabled = !self.preview.avatar_popup_enabled;
+                if !self.preview.avatar_popup_enabled {
+                    self.preview.avatar_popup_open = false;
+                }
+            }
+            ACT_PREVIEW_AVATAR_DISABLED_TOGGLE => {
+                self.preview.avatar_disabled = !self.preview.avatar_disabled;
+                if self.preview.avatar_disabled {
+                    self.preview.avatar_popup_open = false;
+                }
+            }
+            ACT_PREVIEW_AVATAR_IMAGE_TOGGLE => {
+                self.preview.avatar_show_image = !self.preview.avatar_show_image;
+            }
+            ACT_PREVIEW_AVATAR_SHAPE_TOGGLE => {
+                self.preview.avatar_shape = match self.preview.avatar_shape {
+                    AvatarShape::Circle => AvatarShape::RoundedSquare,
+                    AvatarShape::RoundedSquare => AvatarShape::Circle,
+                };
+            }
+            id if (ACT_PREVIEW_AVATAR_SIZE_BASE..ACT_PREVIEW_AVATAR_SIZE_BASE + 3)
+                .contains(&id) =>
+            {
+                self.preview.avatar_size = match id - ACT_PREVIEW_AVATAR_SIZE_BASE {
+                    0 => AvatarSize::Sm,
+                    2 => AvatarSize::Lg,
+                    _ => AvatarSize::Default,
+                };
+            }
+            ACT_PREVIEW_AVATAR_BADGE_CYCLE => {
+                self.preview.avatar_badge_mode = (self.preview.avatar_badge_mode + 1) % 4;
+            }
+            ACT_PREVIEW_AVATAR_RING_TOGGLE => {
+                self.preview.avatar_ring_enabled = !self.preview.avatar_ring_enabled;
+            }
+            ACT_PREVIEW_AVATAR_TINT_CYCLE => {
+                self.preview.avatar_tint_idx = (self.preview.avatar_tint_idx + 1) % 5;
+            }
+            ACT_PREVIEW_AVATAR_DROPDOWN_TOGGLE => {
+                self.preview.avatar_dropdown_open = !self.preview.avatar_dropdown_open;
+            }
+            id if (ACT_PREVIEW_AVATAR_DROPDOWN_ITEM_BASE
+                ..ACT_PREVIEW_AVATAR_DROPDOWN_ITEM_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.avatar_dropdown_selected =
+                    match id - ACT_PREVIEW_AVATAR_DROPDOWN_ITEM_BASE {
+                        0 => "Profile",
+                        1 => "Billing",
+                        2 => "Settings",
+                        _ => "Log out",
+                    };
+                self.preview.avatar_dropdown_open = false;
+            }
+            id if (ACT_PREVIEW_TOOLTIP_SIDE_BASE..ACT_PREVIEW_TOOLTIP_SIDE_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.tooltip_side = match id - ACT_PREVIEW_TOOLTIP_SIDE_BASE {
+                    1 => TooltipPlacement::Right,
+                    2 => TooltipPlacement::Bottom,
+                    3 => TooltipPlacement::Left,
+                    _ => TooltipPlacement::Top,
+                };
+            }
+            ACT_PREVIEW_TOOLTIP_ARROW_TOGGLE => {
+                self.preview.tooltip_arrow = !self.preview.tooltip_arrow;
+            }
+            ACT_PREVIEW_TOOLTIP_PIN_TOGGLE => {
+                self.preview.tooltip_pinned = !self.preview.tooltip_pinned;
             }
             ACT_PREVIEW_CHART_TOGGLE => {
                 self.preview.chart_kind_idx = (self.preview.chart_kind_idx + 1) % 8;
@@ -1084,6 +1315,10 @@ impl EayApp for DocsApp {
                 self.typeset_preset = None;
                 self.typeset_code_copied = false;
             }
+            ACT_PREVIEW_CAROUSEL_SCRUB => {
+                let idx = (ratio_x.clamp(0.0, 1.0) * 4.0).round() as usize;
+                self.preview.carousel_slide = idx.min(4);
+            }
             _ => {}
         }
     }
@@ -1120,6 +1355,8 @@ impl EayApp for DocsApp {
                 self.preview.dropdown_open = false;
                 self.preview.context_open = false;
                 self.preview.popover_open = false;
+                self.preview.avatar_popup_open = false;
+                self.preview.avatar_dropdown_open = false;
                 self.focused_field = None;
                 self.preview.control_state.focused = false;
             }
@@ -1414,6 +1651,105 @@ impl EayApp for DocsApp {
             )
             .build(arena, &self.theme);
             root_children.push(palette);
+        }
+
+        // Smooth spring-animated AvatarDetailPopup (always evaluated so open & close animate).
+        {
+            let prof = AVATAR_PROFILES[self.preview.avatar_popup_user % AVATAR_PROFILES.len()];
+            let tint = avatar_custom_tint(self.preview.avatar_tint_idx);
+            let mut preview_img = AvatarImage::new(prof.src, prof.handle)
+                .loaded(self.preview.avatar_show_image);
+            if let Some(col) = tint {
+                preview_img = preview_img.tint(col);
+            }
+            let mut large_av = Avatar::new(prof.name)
+                .custom_size(64.0)
+                .shape(self.preview.avatar_shape)
+                .image(preview_img)
+                .fallback(AvatarFallback::new(prof.initials))
+                .ring(self.preview.avatar_ring_enabled);
+            if let Some(col) = tint {
+                large_av = large_av.ring_color(col);
+                if !self.preview.avatar_show_image {
+                    large_av = large_av.bg(col.with_alpha(0.24));
+                }
+            }
+            if let Some(badge) = avatar_custom_badge(self.preview.avatar_badge_mode) {
+                large_av = large_av.badge(badge.size(18.0));
+            }
+            let large_av_node = large_av.build(arena, &self.theme);
+
+            let mode_btn = Button::new(if self.preview.avatar_show_image {
+                "Fallback"
+            } else {
+                "Image"
+            })
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_AVATAR_IMAGE_TOGGLE)
+            .build(arena, &self.theme);
+            let shape_btn = Button::new(match self.preview.avatar_shape {
+                AvatarShape::Circle => "Rounded",
+                AvatarShape::RoundedSquare => "Circle",
+            })
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_AVATAR_SHAPE_TOGGLE)
+            .build(arena, &self.theme);
+            let done_btn = Button::new("Close")
+                .variant(ButtonVariant::Primary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_AVATAR_CLOSE_POPUP)
+                .build(arena, &self.theme);
+
+            let size_label = match self.preview.avatar_size {
+                AvatarSize::Sm => "Sm (24px)",
+                AvatarSize::Default => "Default (32px)",
+                AvatarSize::Lg => "Lg (40px)",
+            };
+            let shape_label = match self.preview.avatar_shape {
+                AvatarShape::Circle => "Circle",
+                AvatarShape::RoundedSquare => "RoundedSquare",
+            };
+            let mode_label = if self.preview.avatar_show_image {
+                "AvatarImage (GPU)"
+            } else {
+                "AvatarFallback"
+            };
+            let ring_label = if self.preview.avatar_ring_enabled {
+                format!("On ({})", avatar_tint_label(self.preview.avatar_tint_idx))
+            } else {
+                format!("Off ({})", avatar_tint_label(self.preview.avatar_tint_idx))
+            };
+
+            if let Some(popup_node) = AvatarDetailPopup::new(
+                self.preview.avatar_popup_open,
+                prof.name,
+                prof.handle,
+                large_av_node,
+                ACT_PREVIEW_AVATAR_CLOSE_POPUP,
+            )
+            .role(prof.role)
+            .bio(prof.bio)
+            .status(prof.status_text, prof.status_tone)
+            .property("Size", size_label)
+            .property("Shape", shape_label)
+            .property("Render Mode", mode_label)
+            .property("Badge", avatar_badge_label(self.preview.avatar_badge_mode))
+            .property("Ring / Tint", ring_label)
+            .property(
+                "Click Popup",
+                if self.preview.avatar_popup_enabled {
+                    "Enabled"
+                } else {
+                    "Disabled"
+                },
+            )
+            .footer_actions([mode_btn, shape_btn, done_btn])
+            .build(arena, &self.theme)
+            {
+                root_children.push(popup_node);
+            }
         }
 
         div()

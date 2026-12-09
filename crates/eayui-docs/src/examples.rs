@@ -2,19 +2,50 @@
 //! mirroring `v3.shadcn.com` per-component variant showcases in 100% Pure Rust GPU.
 
 use crate::catalog::ComponentId;
-use crate::previews::{ACT_PREVIEW_PRIMARY, ACT_PREVIEW_SECONDARY, ACT_PREVIEW_TABS_BASE};
+use crate::previews::{
+    ACT_PREVIEW_AVATAR_BADGE_CYCLE, ACT_PREVIEW_AVATAR_DISABLED_TOGGLE,
+    ACT_PREVIEW_AVATAR_DROPDOWN_ITEM_BASE, ACT_PREVIEW_AVATAR_DROPDOWN_TOGGLE,
+    ACT_PREVIEW_AVATAR_IMAGE_TOGGLE, ACT_PREVIEW_AVATAR_OPEN_BASE,
+    ACT_PREVIEW_AVATAR_POPUP_TOGGLE, ACT_PREVIEW_AVATAR_RING_TOGGLE,
+    ACT_PREVIEW_AVATAR_SHAPE_TOGGLE, ACT_PREVIEW_AVATAR_TINT_CYCLE,
+    ACT_PREVIEW_CAROUSEL_API_DOT_BASE, ACT_PREVIEW_CAROUSEL_API_NEXT,
+    ACT_PREVIEW_CAROUSEL_API_PREV, ACT_PREVIEW_CAROUSEL_AUTO_NEXT, ACT_PREVIEW_CAROUSEL_AUTO_PREV,
+    ACT_PREVIEW_CAROUSEL_AUTO_TOGGLE, ACT_PREVIEW_CAROUSEL_RTL_NEXT, ACT_PREVIEW_CAROUSEL_RTL_PREV,
+    ACT_PREVIEW_CAROUSEL_SIZE_NEXT, ACT_PREVIEW_CAROUSEL_SIZE_PREV,
+    ACT_PREVIEW_CAROUSEL_SPACE_NEXT, ACT_PREVIEW_CAROUSEL_SPACE_PREV,
+    ACT_PREVIEW_CAROUSEL_VERT_NEXT, ACT_PREVIEW_CAROUSEL_VERT_PREV, ACT_PREVIEW_PRIMARY,
+    ACT_PREVIEW_SECONDARY, ACT_PREVIEW_TABS_BASE, ACT_PREVIEW_TOOLTIP_HOVER_BOTTOM,
+    ACT_PREVIEW_TOOLTIP_HOVER_DISABLED, ACT_PREVIEW_TOOLTIP_HOVER_KBD_1,
+    ACT_PREVIEW_TOOLTIP_HOVER_KBD_2, ACT_PREVIEW_TOOLTIP_HOVER_KBD_3,
+    ACT_PREVIEW_TOOLTIP_HOVER_LEFT, ACT_PREVIEW_TOOLTIP_HOVER_RIGHT,
+    ACT_PREVIEW_TOOLTIP_HOVER_RTL_1, ACT_PREVIEW_TOOLTIP_HOVER_RTL_2,
+    ACT_PREVIEW_TOOLTIP_HOVER_RTL_3, ACT_PREVIEW_TOOLTIP_HOVER_TOP, AVATAR_PROFILES,
+    avatar_badge_label, avatar_custom_badge, avatar_custom_tint, avatar_tint_label,
+};
 use crate::{
+    ANCHOR_AVATAR_BADGE, ANCHOR_AVATAR_BADGE_ICON, ANCHOR_AVATAR_BASIC, ANCHOR_AVATAR_COMPOSITION,
+    ANCHOR_AVATAR_DROPDOWN, ANCHOR_AVATAR_GROUP, ANCHOR_AVATAR_GROUP_COUNT,
+    ANCHOR_AVATAR_GROUP_ICON, ANCHOR_AVATAR_POPUP, ANCHOR_AVATAR_RTL, ANCHOR_AVATAR_SIZES,
     ANCHOR_CARD_COMPOSITION, ANCHOR_CARD_IMAGE, ANCHOR_CARD_RTL, ANCHOR_CARD_SIZE,
-    ANCHOR_CARD_SPACING, DocsApp,
+    ANCHOR_CARD_SPACING, ANCHOR_CAROUSEL_API, ANCHOR_CAROUSEL_COMPOSITION,
+    ANCHOR_CAROUSEL_ORIENTATION, ANCHOR_CAROUSEL_PLUGINS, ANCHOR_CAROUSEL_RTL,
+    ANCHOR_CAROUSEL_SIZES, ANCHOR_CAROUSEL_SPACING, ANCHOR_TOOLTIP_COMPOSITION,
+    ANCHOR_TOOLTIP_DISABLED, ANCHOR_TOOLTIP_KEYBOARD, ANCHOR_TOOLTIP_RTL, ANCHOR_TOOLTIP_SIDE,
+    DocsApp,
 };
 use eayui_components::{
-    AlertBanner, Avatar, AvatarShape, AvatarStatus, Badge, BadgeTone, Button, ButtonStyle,
-    ButtonVariant, Card, CardDirection, CardSize, Chart, ChartFillPattern, ChartKind, ChartPoint,
-    ControlSize, DataTable, Empty, FormField, IconKind, InputGroup, Kbd, ProgressBar, Separator,
-    Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, Spinner, Switch, TableColumn, TableRow,
-    TextInput, ToggleGroup, ToggleGroupItem, UserTile,
+    AlertBanner, Avatar, AvatarBadge, AvatarDirection, AvatarFallback, AvatarGroup,
+    AvatarGroupCount, AvatarImage, AvatarShape, AvatarSize, AvatarStatus, Badge, BadgeTone, Button,
+    ButtonStyle, ButtonVariant, Card, CardDirection, CardSize, Carousel, CarouselApi,
+    CarouselDirection, CarouselItem, CarouselOrientation, Chart, ChartFillPattern, ChartKind,
+    ChartPoint, ControlSize, DataTable, Empty, FormField, IconKind, InputGroup, Kbd, ProgressBar,
+    Separator, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, Spinner, Switch, TableColumn,
+    TableRow, TextInput, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipDirection,
+    TooltipPlacement, TooltipProvider, TooltipTrigger, UserTile,
 };
-use eayui_core::{NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold};
+use eayui_core::{
+    ActionId, NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_mono, text_semibold,
+};
 
 impl DocsApp {
     /// Builds the scrollable "Examples & Variants" showcase section for `id`.
@@ -32,10 +63,12 @@ impl DocsApp {
             ComponentId::Avatar => self.examples_avatar(arena),
             ComponentId::TextInput | ComponentId::TextArea => self.examples_inputs(arena),
             ComponentId::Card => self.examples_card(arena),
+            ComponentId::Carousel => self.examples_carousel(arena),
             ComponentId::Tabs => self.examples_tabs(arena),
             ComponentId::Chart => self.examples_chart(arena),
             ComponentId::DataTable => self.examples_data_table(arena),
             ComponentId::Sidebar => self.examples_sidebar(arena),
+            ComponentId::Tooltip => self.examples_tooltip(arena),
             _ => self.examples_generic(arena),
         };
 
@@ -311,31 +344,679 @@ impl DocsApp {
 
     fn examples_avatar(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let sizes = div()
+        let c = &t.colors;
+        let popup_on = self.preview.avatar_popup_enabled;
+        let is_disabled = self.preview.avatar_disabled;
+
+        // 1. Composition diagrams (Avatar & AvatarGroup)
+        let avatar_tree = [
+            "Avatar",
+            "├── AvatarImage (GPU portrait)",
+            "├── AvatarFallback (initials)",
+            "└── AvatarBadge (dot or IconKind)",
+        ]
+        .into_iter()
+        .map(|l| text_mono(arena, l, c.text, t.type_scale.small))
+        .collect::<Vec<_>>();
+        let group_tree = [
+            "AvatarGroup",
+            "├── Avatar (Image + Fallback + Badge)",
+            "├── Avatar (Image + Fallback + Badge)",
+            "└── AvatarGroupCount (+3 or IconKind)",
+        ]
+        .into_iter()
+        .map(|l| text_mono(arena, l, c.text, t.type_scale.small))
+        .collect::<Vec<_>>();
+        let comp_box = div()
             .row()
-            .items_center()
+            .w_full()
             .gap(t.space.md)
             .children([
-                Avatar::new("Ada Lovelace")
-                    .size(ControlSize::Sm)
-                    .status(AvatarStatus::Online)
+                div()
+                    .col()
+                    .grow(1.0)
+                    .gap(4.0)
+                    .p(t.space.md)
+                    .bg(c.surface)
+                    .border(1.0, c.border)
+                    .rounded(t.radius.md)
+                    .children(avatar_tree)
+                    .build(arena),
+                div()
+                    .col()
+                    .grow(1.0)
+                    .gap(4.0)
+                    .p(t.space.md)
+                    .bg(c.surface)
+                    .border(1.0, c.border)
+                    .rounded(t.radius.md)
+                    .children(group_tree)
+                    .build(arena),
+            ])
+            .build(arena);
+        let sec_comp = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_AVATAR_COMPOSITION)
+            .child(self.example_frame(
+                arena,
+                "Composition",
+                "Use Avatar with AvatarImage, AvatarFallback, and AvatarBadge, or stack them in AvatarGroup with AvatarGroupCount.",
+                comp_box,
+            ))
+            .build(arena);
+
+        // 2. Basic (Image + Fallback side-by-side)
+        let p0 = AVATAR_PROFILES[0];
+        let basic_img = Avatar::new(p0.name)
+            .avatar_size(AvatarSize::Default)
+            .image(AvatarImage::new(p0.src, p0.handle).loaded(true))
+            .fallback(AvatarFallback::new(p0.initials))
+            .popup_enabled(popup_on)
+            .disabled(is_disabled)
+            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
+            .build(arena, t);
+        let basic_fb = Avatar::new(p0.name)
+            .avatar_size(AvatarSize::Default)
+            .image(AvatarImage::new(p0.src, p0.handle).loaded(false))
+            .fallback(AvatarFallback::new(p0.initials))
+            .popup_enabled(popup_on)
+            .disabled(is_disabled)
+            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
+            .build(arena, t);
+        let basic_row = div()
+            .row()
+            .items_center()
+            .gap(t.space.xl)
+            .children([
+                div()
+                    .col()
+                    .items_center()
+                    .gap(6.0)
+                    .children([
+                        basic_img,
+                        text(arena, "Image", c.text_muted, t.type_scale.caption),
+                    ])
+                    .build(arena),
+                div()
+                    .col()
+                    .items_center()
+                    .gap(6.0)
+                    .children([
+                        basic_fb,
+                        text(arena, "Fallback", c.text_muted, t.type_scale.caption),
+                    ])
+                    .build(arena),
+            ])
+            .build(arena);
+        let sec_basic = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_AVATAR_BASIC)
+            .child(self.example_frame(
+                arena,
+                "Basic",
+                "A basic avatar component with an image and automatic initials fallback (click to view details).",
+                basic_row,
+            ))
+            .build(arena);
+
+        // 3. Badge (custom colored AvatarBadge)
+        let badge_row = div()
+            .row()
+            .items_center()
+            .gap(t.space.lg)
+            .children([
+                Avatar::new(AVATAR_PROFILES[0].name)
+                    .avatar_size(AvatarSize::Lg)
+                    .image(AvatarImage::new(AVATAR_PROFILES[0].src, "@shadcn"))
+                    .fallback(AvatarFallback::new("CN"))
+                    .badge(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255)))
+                    .popup_enabled(popup_on)
+                    .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
                     .build(arena, t),
-                Avatar::new("Grace Hopper")
-                    .size(ControlSize::Md)
-                    .status(AvatarStatus::Away)
+                Avatar::new(AVATAR_PROFILES[1].name)
+                    .avatar_size(AvatarSize::Lg)
+                    .image(AvatarImage::new(AVATAR_PROFILES[1].src, "@maxleiter"))
+                    .fallback(AvatarFallback::new("LR"))
+                    .badge(AvatarBadge::new().bg(Rgba::rgba8(245, 158, 11, 255)))
+                    .popup_enabled(popup_on)
+                    .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 1)
                     .build(arena, t),
-                Avatar::new("Linus Torvalds")
-                    .size(ControlSize::Lg)
-                    .shape(AvatarShape::RoundedSquare)
-                    .status(AvatarStatus::Busy)
-                    .build(arena, t),
-                Avatar::new("Rustacean")
-                    .size(ControlSize::Md)
-                    .status(AvatarStatus::Offline)
+                Avatar::new(AVATAR_PROFILES[2].name)
+                    .avatar_size(AvatarSize::Lg)
+                    .image(AvatarImage::new(AVATAR_PROFILES[2].src, "@evilrabbit"))
+                    .fallback(AvatarFallback::new("ER"))
+                    .badge(AvatarBadge::new().bg(Rgba::rgba8(239, 68, 68, 255)))
+                    .popup_enabled(popup_on)
+                    .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 2)
                     .build(arena, t),
             ])
             .build(arena);
+        let sec_badge = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_AVATAR_BADGE)
+            .child(self.example_frame(
+                arena,
+                "Badge",
+                "Use AvatarBadge positioned at the bottom-right with custom colors such as green-600, amber, or danger.",
+                badge_row,
+            ))
+            .build(arena);
 
+        // 4. Badge with Icon
+        let badge_icon_row = div()
+            .row()
+            .items_center()
+            .gap(t.space.lg)
+            .children([
+                Avatar::new(AVATAR_PROFILES[0].name)
+                    .avatar_size(AvatarSize::Lg)
+                    .image(AvatarImage::new(AVATAR_PROFILES[0].src, "@shadcn"))
+                    .fallback(AvatarFallback::new("CN"))
+                    .badge(AvatarBadge::with_icon(IconKind::Plus))
+                    .popup_enabled(popup_on)
+                    .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
+                    .build(arena, t),
+                Avatar::new(AVATAR_PROFILES[3].name)
+                    .avatar_size(AvatarSize::Lg)
+                    .image(AvatarImage::new(AVATAR_PROFILES[3].src, "@adalovelace"))
+                    .fallback(AvatarFallback::new("AL"))
+                    .badge(
+                        AvatarBadge::with_icon(IconKind::Check)
+                            .bg(Rgba::rgba8(22, 163, 74, 255))
+                            .fg(Rgba::rgba8(255, 255, 255, 255)),
+                    )
+                    .popup_enabled(popup_on)
+                    .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 3)
+                    .build(arena, t),
+                Avatar::new(AVATAR_PROFILES[2].name)
+                    .avatar_size(AvatarSize::Lg)
+                    .image(AvatarImage::new(AVATAR_PROFILES[2].src, "@evilrabbit"))
+                    .fallback(AvatarFallback::new("ER"))
+                    .badge(
+                        AvatarBadge::with_icon(IconKind::Sparkles)
+                            .bg(Rgba::rgba8(139, 92, 246, 255))
+                            .fg(Rgba::rgba8(255, 255, 255, 255)),
+                    )
+                    .popup_enabled(popup_on)
+                    .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 2)
+                    .build(arena, t),
+            ])
+            .build(arena);
+        let sec_badge_icon = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_AVATAR_BADGE_ICON)
+            .child(self.example_frame(
+                arena,
+                "Badge with Icon",
+                "Embed crisp GPU vector icons (Plus, Check, Sparkles) inside AvatarBadge.",
+                badge_icon_row,
+            ))
+            .build(arena);
+
+        // Helper for overlapping 3-member group
+        let build_group_members = |arena: &mut UiArena, dir: AvatarDirection| -> Vec<NodeId> {
+            [0usize, 1, 2]
+                .into_iter()
+                .map(|i| {
+                    let p = AVATAR_PROFILES[i];
+                    Avatar::new(p.name)
+                        .avatar_size(AvatarSize::Default)
+                        .image(AvatarImage::new(p.src, p.handle))
+                        .fallback(AvatarFallback::new(p.initials))
+                        .ring(true)
+                        .direction(dir)
+                        .popup_enabled(popup_on)
+                        .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + i as ActionId)
+                        .build(arena, t)
+                })
+                .collect()
+        };
+
+        // 5. Avatar Group
+        let grp_basic = AvatarGroup::new(build_group_members(arena, AvatarDirection::Ltr))
+            .item_size(AvatarSize::Default.px())
+            .overlap(8.0)
+            .build(arena);
+        let sec_group = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_AVATAR_GROUP)
+            .child(self.example_frame(
+                arena,
+                "Avatar Group",
+                "Stack overlapping avatars cleanly with AvatarGroup; click any member to inspect their detail popup.",
+                grp_basic,
+            ))
+            .build(arena);
+
+        // 6. Avatar Group Count
+        let cnt_text = AvatarGroupCount::new("+3")
+            .size(AvatarSize::Default)
+            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 3)
+            .build(arena, t);
+        let grp_count = AvatarGroup::new(build_group_members(arena, AvatarDirection::Ltr))
+            .item_size(AvatarSize::Default.px())
+            .overlap(8.0)
+            .count(cnt_text)
+            .build(arena);
+        let sec_group_count = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_AVATAR_GROUP_COUNT)
+            .child(self.example_frame(
+                arena,
+                "Avatar Group Count",
+                "Append AvatarGroupCount(\"+3\") to indicate additional hidden members in the group.",
+                grp_count,
+            ))
+            .build(arena);
+
+        // 7. Avatar Group with Icon
+        let cnt_icon = AvatarGroupCount::icon(IconKind::Plus)
+            .size(AvatarSize::Default)
+            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 3)
+            .build(arena, t);
+        let grp_icon = AvatarGroup::new(build_group_members(arena, AvatarDirection::Ltr))
+            .item_size(AvatarSize::Default.px())
+            .overlap(8.0)
+            .count(cnt_icon)
+            .build(arena);
+        let sec_group_icon = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_AVATAR_GROUP_ICON)
+            .child(self.example_frame(
+                arena,
+                "Avatar Group with Icon",
+                "Use AvatarGroupCount::icon(IconKind::Plus) for an interactive invite/add action at the end of a group.",
+                grp_icon,
+            ))
+            .build(arena);
+
+        // 8. Sizes (Sm = 24px, Default = 32px, Lg = 40px)
+        let sizes_row = div()
+            .row()
+            .items_center()
+            .gap(t.space.xl)
+            .children([
+                div()
+                    .col()
+                    .items_center()
+                    .gap(6.0)
+                    .children([
+                        Avatar::new(p0.name)
+                            .avatar_size(AvatarSize::Sm)
+                            .image(AvatarImage::new(p0.src, "@shadcn"))
+                            .fallback(AvatarFallback::new("CN"))
+                            .popup_enabled(popup_on)
+                            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
+                            .build(arena, t),
+                        text_mono(arena, "sm (24px)", c.text_muted, t.type_scale.caption),
+                    ])
+                    .build(arena),
+                div()
+                    .col()
+                    .items_center()
+                    .gap(6.0)
+                    .children([
+                        Avatar::new(p0.name)
+                            .avatar_size(AvatarSize::Default)
+                            .image(AvatarImage::new(p0.src, "@shadcn"))
+                            .fallback(AvatarFallback::new("CN"))
+                            .popup_enabled(popup_on)
+                            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
+                            .build(arena, t),
+                        text_mono(arena, "default (32px)", c.text_muted, t.type_scale.caption),
+                    ])
+                    .build(arena),
+                div()
+                    .col()
+                    .items_center()
+                    .gap(6.0)
+                    .children([
+                        Avatar::new(p0.name)
+                            .avatar_size(AvatarSize::Lg)
+                            .image(AvatarImage::new(p0.src, "@shadcn"))
+                            .fallback(AvatarFallback::new("CN"))
+                            .popup_enabled(popup_on)
+                            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
+                            .build(arena, t),
+                        text_mono(arena, "lg (40px)", c.text_muted, t.type_scale.caption),
+                    ])
+                    .build(arena),
+            ])
+            .build(arena);
+        let sec_sizes = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_AVATAR_SIZES)
+            .child(self.example_frame(
+                arena,
+                "Sizes",
+                "Use .avatar_size(AvatarSize::Sm | Default | Lg) to match shadcn/ui's 24px, 32px, and 40px tiers.",
+                sizes_row,
+            ))
+            .build(arena);
+
+        // 9. Dropdown (Avatar trigger opening a smooth spring-animated floating menu)
+        let dd_trigger = Avatar::new(p0.name)
+            .avatar_size(AvatarSize::Lg)
+            .image(AvatarImage::new(p0.src, "@shadcn"))
+            .fallback(AvatarFallback::new("CN"))
+            .badge(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255)))
+            .on_click(ACT_PREVIEW_AVATAR_DROPDOWN_TOGGLE)
+            .build(arena, t);
+
+        let dd_t = arena
+            .animate_spring(
+                0xA7A7_DD01,
+                if self.preview.avatar_dropdown_open {
+                    1.0
+                } else {
+                    0.0
+                },
+            )
+            .clamp(0.0, 1.0);
+
+        let mut dd_children = vec![dd_trigger];
+        if self.preview.avatar_dropdown_open || dd_t > 0.02 {
+            let menu_rows = [
+                ("Profile", "Shift+P", false, 0u64),
+                ("Billing", "Cmd+B", false, 1u64),
+                ("Settings", "Cmd+,", false, 2u64),
+                ("Log out", "Shift+Q", true, 3u64),
+            ];
+            let mut item_nodes = Vec::new();
+            for (idx, (lbl, shortcut, destructive, offset)) in menu_rows.into_iter().enumerate() {
+                if idx == 3 {
+                    item_nodes.push(Separator::horizontal().build(arena, t));
+                }
+                let fg = if destructive { c.danger } else { c.text };
+                let row = div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .justify_between()
+                    .px(10.0)
+                    .py(6.0)
+                    .rounded(t.radius.sm)
+                    .hover_bg(c.hover)
+                    .on_click(ACT_PREVIEW_AVATAR_DROPDOWN_ITEM_BASE + offset)
+                    .children([
+                        text_medium(arena, lbl, fg, t.type_scale.small),
+                        text_mono(arena, shortcut, c.text_muted, 10.0),
+                    ])
+                    .build(arena);
+                item_nodes.push(row);
+            }
+            let menu_card = div()
+                .col()
+                .w(210.0)
+                .gap(2.0)
+                .p(4.0)
+                .bg(c.surface)
+                .border(1.0, c.border_strong)
+                .rounded(t.radius.md)
+                .shadow_md()
+                .opacity(dd_t)
+                .translate(0.0, (1.0 - dd_t) * -8.0)
+                .children(item_nodes)
+                .build(arena);
+            dd_children.push(menu_card);
+        }
+
+        dd_children.push(
+            div()
+                .row()
+                .items_center()
+                .gap(6.0)
+                .children([
+                    text(arena, "Selected action:", c.text_muted, t.type_scale.caption),
+                    Badge::new(self.preview.avatar_dropdown_selected)
+                        .tone(BadgeTone::Accent)
+                        .build(arena, t),
+                ])
+                .build(arena),
+        );
+
+        let dd_stack = div()
+            .col()
+            .items_center()
+            .gap(t.space.sm)
+            .children(dd_children)
+            .build(arena);
+        let sec_dropdown = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_AVATAR_DROPDOWN)
+            .child(self.example_frame(
+                arena,
+                "Dropdown",
+                "Use Avatar directly as an interactive trigger for DropdownMenu (click the avatar to open).",
+                dd_stack,
+            ))
+            .build(arena);
+
+        // 10. RTL (Mirrored badge corner + RTL AvatarGroup stacking)
+        let rtl_single = Avatar::new(p0.name)
+            .avatar_size(AvatarSize::Lg)
+            .image(AvatarImage::new(p0.src, "@shadcn"))
+            .fallback(AvatarFallback::new("CN"))
+            .badge(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255)))
+            .direction(AvatarDirection::Rtl)
+            .popup_enabled(popup_on)
+            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
+            .build(arena, t);
+        let rtl_icon = Avatar::new(AVATAR_PROFILES[3].name)
+            .avatar_size(AvatarSize::Lg)
+            .image(AvatarImage::new(AVATAR_PROFILES[3].src, "@adalovelace"))
+            .fallback(AvatarFallback::new("AL"))
+            .badge(AvatarBadge::with_icon(IconKind::Plus))
+            .direction(AvatarDirection::Rtl)
+            .popup_enabled(popup_on)
+            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 3)
+            .build(arena, t);
+        let rtl_cnt = AvatarGroupCount::new("+3")
+            .size(AvatarSize::Default)
+            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 3)
+            .build(arena, t);
+        let rtl_group = AvatarGroup::new(build_group_members(arena, AvatarDirection::Rtl))
+            .item_size(AvatarSize::Default.px())
+            .overlap(8.0)
+            .direction(AvatarDirection::Rtl)
+            .count(rtl_cnt)
+            .build(arena);
+        let rtl_row = div()
+            .row()
+            .items_center()
+            .gap(t.space.xl)
+            .children([rtl_single, rtl_icon, rtl_group])
+            .build(arena);
+        let sec_rtl = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_AVATAR_RTL)
+            .child(self.example_frame(
+                arena,
+                "RTL (Right-to-Left)",
+                "Set .direction(AvatarDirection::Rtl) to place AvatarBadge on the bottom-left and mirror AvatarGroup stacking.",
+                rtl_row,
+            ))
+            .build(arena);
+
+        // 11. Detail Popup & Custom Properties Playground
+        let tint = avatar_custom_tint(self.preview.avatar_tint_idx);
+        let team_cards = AVATAR_PROFILES
+            .into_iter()
+            .enumerate()
+            .map(|(i, prof)| {
+                let mut img = AvatarImage::new(prof.src, prof.handle)
+                    .loaded(self.preview.avatar_show_image);
+                if let Some(col) = tint {
+                    img = img.tint(col);
+                }
+                let mut av = Avatar::new(prof.name)
+                    .avatar_size(AvatarSize::Lg)
+                    .shape(self.preview.avatar_shape)
+                    .image(img)
+                    .fallback(AvatarFallback::new(prof.initials))
+                    .ring(self.preview.avatar_ring_enabled)
+                    .disabled(is_disabled)
+                    .popup_enabled(popup_on)
+                    .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + i as ActionId);
+                if let Some(col) = tint {
+                    av = av.ring_color(col);
+                    if !self.preview.avatar_show_image {
+                        av = av.bg(col.with_alpha(0.22));
+                    }
+                }
+                if let Some(badge) = avatar_custom_badge(self.preview.avatar_badge_mode) {
+                    av = av.badge(badge);
+                }
+                div()
+                    .col()
+                    .items_center()
+                    .gap(6.0)
+                    .px(12.0)
+                    .py(10.0)
+                    .bg(c.surface)
+                    .border(1.0, c.border)
+                    .rounded(t.radius.md)
+                    .children([
+                        av.build(arena, t),
+                        text_medium(arena, prof.name, c.text, t.type_scale.caption),
+                        text_mono(arena, prof.handle, c.text_muted, 10.0),
+                    ])
+                    .build(arena)
+            })
+            .collect::<Vec<_>>();
+
+        let popup_controls_row1 = div()
+            .row()
+            .items_center()
+            .justify_center()
+            .gap(t.space.xs)
+            .children([
+                Button::new(if popup_on {
+                    "Click Popup: On"
+                } else {
+                    "Click Popup: Off"
+                })
+                .variant(if popup_on {
+                    ButtonVariant::Primary
+                } else {
+                    ButtonVariant::Outline
+                })
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_AVATAR_POPUP_TOGGLE)
+                .build(arena, t),
+                Button::new(if is_disabled {
+                    "Enable Avatars"
+                } else {
+                    "Disable Avatars"
+                })
+                .variant(if is_disabled {
+                    ButtonVariant::Danger
+                } else {
+                    ButtonVariant::Outline
+                })
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_AVATAR_DISABLED_TOGGLE)
+                .build(arena, t),
+                Button::new(if self.preview.avatar_show_image {
+                    "Image -> Fallback"
+                } else {
+                    "Fallback -> Image"
+                })
+                .variant(ButtonVariant::Outline)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_AVATAR_IMAGE_TOGGLE)
+                .build(arena, t),
+            ])
+            .build(arena);
+
+        let popup_controls_row2 = div()
+            .row()
+            .items_center()
+            .justify_center()
+            .gap(t.space.xs)
+            .children([
+                Button::new(match self.preview.avatar_shape {
+                    AvatarShape::Circle => "Shape: Circle",
+                    AvatarShape::RoundedSquare => "Shape: Rounded",
+                })
+                .variant(ButtonVariant::Outline)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_AVATAR_SHAPE_TOGGLE)
+                .build(arena, t),
+                Button::new(format!(
+                    "Badge: {}",
+                    avatar_badge_label(self.preview.avatar_badge_mode)
+                ))
+                .variant(ButtonVariant::Outline)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_AVATAR_BADGE_CYCLE)
+                .build(arena, t),
+                Button::new(if self.preview.avatar_ring_enabled {
+                    "Ring: On"
+                } else {
+                    "Ring: Off"
+                })
+                .variant(ButtonVariant::Outline)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_AVATAR_RING_TOGGLE)
+                .build(arena, t),
+                Button::new(format!(
+                    "Tint: {}",
+                    avatar_tint_label(self.preview.avatar_tint_idx)
+                ))
+                .variant(ButtonVariant::Outline)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_AVATAR_TINT_CYCLE)
+                .build(arena, t),
+            ])
+            .build(arena);
+
+        let popup_controls = div()
+            .col()
+            .items_center()
+            .gap(t.space.xs)
+            .children([popup_controls_row1, popup_controls_row2])
+            .build(arena);
+
+        let popup_stage = div()
+            .col()
+            .items_center()
+            .gap(t.space.md)
+            .children([
+                div()
+                    .row()
+                    .items_center()
+                    .justify_center()
+                    .gap(t.space.md)
+                    .children(team_cards)
+                    .build(arena),
+                popup_controls,
+            ])
+            .build(arena);
+
+        let sec_popup = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_AVATAR_POPUP)
+            .child(self.example_frame(
+                arena,
+                "Smooth Detail Popup & Custom Properties",
+                "Click any team avatar to launch the GPU spring-animated AvatarDetailPopup. Toggle popup enable/disable, avatar disable, shape, image/fallback, ring, badge, and custom tint live.",
+                popup_stage,
+            ))
+            .build(arena);
+
+        // UserTile bonus composition
         let tile = div()
             .w(240.0)
             .child(
@@ -343,24 +1024,30 @@ impl DocsApp {
                     .subtitle("m@example.com")
                     .status(AvatarStatus::Online)
                     .bordered(true)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
                     .build(arena, t),
             )
             .build(arena);
+        let sec_tile = self.example_frame(
+            arena,
+            "UserTile Composition",
+            "Sidebar/header profile tile pairing Avatar, display name, and email (click to open detail popup).",
+            tile,
+        );
 
         vec![
-            self.example_frame(
-                arena,
-                "Sizes, Shapes & Presence Dots",
-                "Sm/Md/Lg, Circle vs RoundedSquare, Online/Away/Busy/Offline.",
-                sizes,
-            ),
-            self.example_frame(
-                arena,
-                "UserTile Composition",
-                "Sidebar/header profile tile pairing Avatar, display name, and email.",
-                tile,
-            ),
+            sec_comp,
+            sec_basic,
+            sec_badge,
+            sec_badge_icon,
+            sec_group,
+            sec_group_count,
+            sec_group_icon,
+            sec_sizes,
+            sec_dropdown,
+            sec_rtl,
+            sec_popup,
+            sec_tile,
         ]
     }
 
@@ -738,6 +1425,304 @@ impl DocsApp {
         ]
     }
 
+    fn examples_carousel(&self, arena: &mut UiArena) -> Vec<NodeId> {
+        let t = &self.theme;
+        let c = &t.colors;
+
+        // Helper for numbered square-like carousel cards matching shadcn's 1..=5 cards.
+        let make_num_slides = |arena: &mut UiArena, count: usize, subtitle: &str| -> Vec<NodeId> {
+            (1..=count)
+                .map(|n| {
+                    let body = div()
+                        .col()
+                        .items_center()
+                        .justify_center()
+                        .gap(4.0)
+                        .children([
+                            text_bold(arena, &n.to_string(), c.text, 26.0),
+                            text(arena, subtitle, c.text_muted, t.type_scale.caption),
+                        ])
+                        .build(arena);
+                    CarouselItem::new(body).build(arena, t)
+                })
+                .collect()
+        };
+
+        // 1. Composition anatomy diagram
+        let comp_lines = [
+            "Carousel",
+            "├── CarouselContent (spring-animated clipped track)",
+            "│   ├── CarouselItem",
+            "│   └── CarouselItem",
+            "├── CarouselPrevious (ArrowLeft / ChevronUp)",
+            "└── CarouselNext (ArrowRight / ChevronDown)",
+        ];
+        let comp_nodes: Vec<NodeId> = comp_lines
+            .into_iter()
+            .map(|line| text_mono(arena, line, c.text, t.type_scale.small))
+            .collect();
+        let comp_box = div()
+            .col()
+            .w_full()
+            .gap(4.0)
+            .p(t.space.md)
+            .bg(c.surface)
+            .border(1.0, c.border)
+            .rounded(t.radius.md)
+            .children(comp_nodes)
+            .build(arena);
+        let sec_composition = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_CAROUSEL_COMPOSITION)
+            .child(self.example_frame(
+                arena,
+                "Composition",
+                "Compose Carousel with CarouselItem slides, CarouselPrevious/CarouselNext buttons, and CarouselOptions.",
+                comp_box,
+            ))
+            .build(arena);
+
+        // 2. Sizes (basis-1/3)
+        let size_slides = make_num_slides(arena, 5, "basis-1/3");
+        let size_carousel = Carousel::new(
+            size_slides,
+            self.preview.carousel_size_slide,
+            ACT_PREVIEW_CAROUSEL_SIZE_PREV,
+            ACT_PREVIEW_CAROUSEL_SIZE_NEXT,
+        )
+        .id(0xCA05_0010)
+        .size(440.0, 148.0)
+        .basis(1.0 / 3.0)
+        .spacing(12.0)
+        .loop_slides(false)
+        .build(arena, t);
+        let sec_sizes = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_CAROUSEL_SIZES)
+            .child(self.example_frame(
+                arena,
+                "Sizes (basis-1/3)",
+                "Use .basis(1.0 / 3.0) to show 3 items side-by-side in the viewport with smooth spring steps.",
+                size_carousel,
+            ))
+            .build(arena);
+
+        // 3. Spacing (pl-4 / -ml-4 -> 16px)
+        let space_slides = make_num_slides(arena, 5, "gap 16px");
+        let space_carousel = Carousel::new(
+            space_slides,
+            self.preview.carousel_space_slide,
+            ACT_PREVIEW_CAROUSEL_SPACE_PREV,
+            ACT_PREVIEW_CAROUSEL_SPACE_NEXT,
+        )
+        .id(0xCA05_0020)
+        .size(440.0, 148.0)
+        .basis(0.5)
+        .spacing(16.0)
+        .loop_slides(false)
+        .build(arena, t);
+        let sec_spacing = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_CAROUSEL_SPACING)
+            .child(self.example_frame(
+                arena,
+                "Spacing (16px)",
+                "Set .spacing(16.0) alongside .basis(0.5) to control the gutter between adjacent items.",
+                space_carousel,
+            ))
+            .build(arena);
+
+        // 4. Orientation (Vertical)
+        let vert_slides = make_num_slides(arena, 5, "vertical");
+        let vert_carousel = Carousel::new(
+            vert_slides,
+            self.preview.carousel_vert_slide,
+            ACT_PREVIEW_CAROUSEL_VERT_PREV,
+            ACT_PREVIEW_CAROUSEL_VERT_NEXT,
+        )
+        .id(0xCA05_0030)
+        .size(340.0, 200.0)
+        .basis(0.5)
+        .spacing(10.0)
+        .orientation(CarouselOrientation::Vertical)
+        .loop_slides(false)
+        .build(arena, t);
+        let sec_orientation = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_CAROUSEL_ORIENTATION)
+            .child(self.example_frame(
+                arena,
+                "Orientation (Vertical)",
+                "Pass .orientation(CarouselOrientation::Vertical) to slide along the Y axis with ChevronUp/ChevronDown buttons.",
+                vert_carousel,
+            ))
+            .build(arena);
+
+        // 5. API & Events (CarouselApi live state readout)
+        let mut api = CarouselApi::new(5).with_loop(false);
+        api.scroll_to(self.preview.carousel_api_slide);
+        let api_slides = make_num_slides(arena, 5, "CarouselApi");
+        let api_carousel = Carousel::new(
+            api_slides,
+            api.selected_snap(),
+            ACT_PREVIEW_CAROUSEL_API_PREV,
+            ACT_PREVIEW_CAROUSEL_API_NEXT,
+        )
+        .id(0xCA05_0040)
+        .size(360.0, 152.0)
+        .loop_slides(false)
+        .show_counter(true)
+        .on_select_dot(ACT_PREVIEW_CAROUSEL_API_DOT_BASE)
+        .build(arena, t);
+
+        let api_status = div()
+            .row()
+            .items_center()
+            .gap(t.space.sm)
+            .children([
+                Badge::new(format!("snap: {}", api.selected_snap()))
+                    .tone(BadgeTone::Accent)
+                    .build(arena, t),
+                Badge::new(format!("count: {}", api.snap_count()))
+                    .tone(BadgeTone::Neutral)
+                    .build(arena, t),
+                Badge::new(format!("canPrev: {}", api.can_scroll_prev()))
+                    .tone(BadgeTone::Neutral)
+                    .build(arena, t),
+                Badge::new(format!("canNext: {}", api.can_scroll_next()))
+                    .tone(BadgeTone::Neutral)
+                    .build(arena, t),
+            ])
+            .build(arena);
+
+        let api_stack = div()
+            .col()
+            .items_center()
+            .gap(t.space.sm)
+            .children([api_carousel, api_status])
+            .build(arena);
+        let sec_api = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_CAROUSEL_API)
+            .child(self.example_frame(
+                arena,
+                "API & Events (CarouselApi)",
+                "Track selected_snap(), snap_count(), can_scroll_prev(), and can_scroll_next() with clickable dots.",
+                api_stack,
+            ))
+            .build(arena);
+
+        // 6. Plugins (Autoplay)
+        let auto_slides = [
+            ("GPU Spring", "Critically damped 120 FPS glide"),
+            ("Zero React", "Pure Rust wgpu + taffy layout"),
+            ("Autoplay", "Timed advance with live progress bar"),
+            ("Looping", "Seamless wrap-around slide index"),
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(idx, (title, sub))| {
+            let body = div()
+                .col()
+                .items_center()
+                .justify_center()
+                .gap(4.0)
+                .children([
+                    Badge::new(format!("0{}", idx + 1))
+                        .tone(BadgeTone::Accent)
+                        .build(arena, t),
+                    text_semibold(arena, title, c.text, t.type_scale.body),
+                    text(arena, sub, c.text_muted, t.type_scale.caption),
+                ])
+                .build(arena);
+            CarouselItem::new(body).elevated(true).build(arena, t)
+        })
+        .collect::<Vec<_>>();
+
+        let auto_carousel = Carousel::new(
+            auto_slides,
+            self.preview.carousel_auto_slide,
+            ACT_PREVIEW_CAROUSEL_AUTO_PREV,
+            ACT_PREVIEW_CAROUSEL_AUTO_NEXT,
+        )
+        .id(0xCA05_0050)
+        .size(360.0, 156.0)
+        .loop_slides(true)
+        .autoplay(2.6, self.preview.carousel_auto_paused)
+        .build(arena, t);
+
+        let auto_ctrl = Button::new(if self.preview.carousel_auto_paused {
+            "Resume Autoplay"
+        } else {
+            "Pause Autoplay"
+        })
+        .variant(ButtonVariant::Outline)
+        .size(ControlSize::Sm)
+        .on_click(ACT_PREVIEW_CAROUSEL_AUTO_TOGGLE)
+        .build(arena, t);
+
+        let auto_stack = div()
+            .col()
+            .items_center()
+            .gap(t.space.sm)
+            .children([auto_carousel, auto_ctrl])
+            .build(arena);
+        let sec_plugins = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_CAROUSEL_PLUGINS)
+            .child(self.example_frame(
+                arena,
+                "Plugins (Autoplay)",
+                "Enable .autoplay(delay_secs, paused) for smooth timed progression with a GPU progress bar.",
+                auto_stack,
+            ))
+            .build(arena);
+
+        // 7. RTL (Right-to-Left)
+        let rtl_slides = make_num_slides(arena, 5, "dir=\"rtl\"");
+        let rtl_carousel = Carousel::new(
+            rtl_slides,
+            self.preview.carousel_rtl_slide,
+            ACT_PREVIEW_CAROUSEL_RTL_PREV,
+            ACT_PREVIEW_CAROUSEL_RTL_NEXT,
+        )
+        .id(0xCA05_0060)
+        .size(380.0, 148.0)
+        .basis(0.5)
+        .spacing(12.0)
+        .direction(CarouselDirection::Rtl)
+        .loop_slides(false)
+        .show_counter(true)
+        .build(arena, t);
+        let sec_rtl = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_CAROUSEL_RTL)
+            .child(self.example_frame(
+                arena,
+                "RTL (Right-to-Left)",
+                "Set .direction(CarouselDirection::Rtl) to reverse slide progression and mirror navigation arrows.",
+                rtl_carousel,
+            ))
+            .build(arena);
+
+        vec![
+            sec_composition,
+            sec_sizes,
+            sec_spacing,
+            sec_orientation,
+            sec_api,
+            sec_plugins,
+            sec_rtl,
+        ]
+    }
+
     fn examples_tabs(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
         let tg = ToggleGroup::new([
@@ -887,6 +1872,285 @@ impl DocsApp {
             "Side-by-side comparison of collapsed icon mode and expanded nested children.",
             pair,
         )]
+    }
+
+    fn examples_tooltip(&self, arena: &mut UiArena) -> Vec<NodeId> {
+        let t = &self.theme;
+        let c = &t.colors;
+        let provider = TooltipProvider::new()
+            .delay_duration(120)
+            .side_offset(8.0)
+            .arrow(true);
+
+        // 1. Composition hierarchy
+        let comp_tree = [
+            ("TooltipProvider", "Shared root configuration for delay, side_offset, arrow, and direction"),
+            ("  └─ Tooltip", "Zero-layout-shift spring container wired to pointer hover"),
+            ("       ├─ TooltipTrigger", "Hover-sensor wrapper around any enabled or disabled node"),
+            ("       └─ TooltipContent", "Floating bubble with text, optional shortcut chip, side, and caret"),
+        ];
+        let mut comp_rows = Vec::with_capacity(comp_tree.len());
+        for (part, desc) in comp_tree {
+            let row = div()
+                .row()
+                .items_center()
+                .justify_between()
+                .gap(t.space.md)
+                .px(t.space.sm)
+                .py(6.0)
+                .bg(c.canvas)
+                .border(1.0, c.border)
+                .rounded(t.radius.sm)
+                .child(text_mono(arena, part, c.text, t.type_scale.small))
+                .child(text(arena, desc, c.text_muted, t.type_scale.caption))
+                .build(arena);
+            comp_rows.push(row);
+        }
+        let comp_body = div()
+            .col()
+            .w_full()
+            .gap(t.space.xs)
+            .children(comp_rows)
+            .build(arena);
+        let sec_composition = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_TOOLTIP_COMPOSITION)
+            .child(self.example_frame(
+                arena,
+                "Composition",
+                "Use TooltipProvider, Tooltip, TooltipTrigger, and TooltipContent to build accessible hover hints.",
+                comp_body,
+            ))
+            .build(arena);
+
+        // 2. Side (Top, Right, Bottom, Left)
+        let side_items = [
+            ("Top", TooltipPlacement::Top, ACT_PREVIEW_TOOLTIP_HOVER_TOP),
+            (
+                "Right",
+                TooltipPlacement::Right,
+                ACT_PREVIEW_TOOLTIP_HOVER_RIGHT,
+            ),
+            (
+                "Bottom",
+                TooltipPlacement::Bottom,
+                ACT_PREVIEW_TOOLTIP_HOVER_BOTTOM,
+            ),
+            (
+                "Left",
+                TooltipPlacement::Left,
+                ACT_PREVIEW_TOOLTIP_HOVER_LEFT,
+            ),
+        ];
+        let mut side_nodes = Vec::with_capacity(side_items.len());
+        for (label, side, act) in side_items {
+            let btn = Button::new(label)
+                .variant(ButtonVariant::Outline)
+                .on_click(act)
+                .build(arena, t);
+            let tip = Tooltip::from_content(
+                TooltipContent::new("Add to library").side(side),
+                btn,
+            )
+            .provider(provider)
+            .hover_action(act)
+            .build(arena, t);
+            side_nodes.push(tip);
+        }
+        let side_row = div()
+            .row()
+            .items_center()
+            .justify_center()
+            .gap(t.space.lg)
+            .py(34.0)
+            .children(side_nodes)
+            .build(arena);
+        let sec_side = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_TOOLTIP_SIDE)
+            .child(self.example_frame(
+                arena,
+                "Side",
+                "Hover each button to preview smooth spring glides from Top, Right, Bottom, and Left.",
+                side_row,
+            ))
+            .build(arena);
+
+        // 3. With Keyboard Shortcut
+        let kbd_save = {
+            let btn = Button::new("Save Changes")
+                .variant(ButtonVariant::Outline)
+                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_KBD_1)
+                .build(arena, t);
+            Tooltip::from_content(
+                TooltipContent::new("Save document")
+                    .shortcut("Ctrl+S")
+                    .side(TooltipPlacement::Top),
+                btn,
+            )
+            .provider(provider)
+            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_KBD_1)
+            .build(arena, t)
+        };
+        let kbd_search = {
+            let btn = Button::new("Search")
+                .variant(ButtonVariant::Outline)
+                .leading_icon(IconKind::Search)
+                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_KBD_2)
+                .build(arena, t);
+            Tooltip::from_content(
+                TooltipContent::new("Command Palette")
+                    .shortcut("Cmd+K")
+                    .side(TooltipPlacement::Top),
+                btn,
+            )
+            .provider(provider)
+            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_KBD_2)
+            .build(arena, t)
+        };
+        let kbd_copy = {
+            let btn = Button::new("Copy")
+                .variant(ButtonVariant::Outline)
+                .leading_icon(IconKind::Copy)
+                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_KBD_3)
+                .build(arena, t);
+            Tooltip::from_content(
+                TooltipContent::new("Copy snippet")
+                    .shortcut("Cmd+C")
+                    .side(TooltipPlacement::Top),
+                btn,
+            )
+            .provider(provider)
+            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_KBD_3)
+            .build(arena, t)
+        };
+        let kbd_row = div()
+            .row()
+            .items_center()
+            .justify_center()
+            .gap(t.space.md)
+            .py(28.0)
+            .children([kbd_save, kbd_search, kbd_copy])
+            .build(arena);
+        let sec_kbd = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_TOOLTIP_KEYBOARD)
+            .child(self.example_frame(
+                arena,
+                "With Keyboard Shortcut",
+                "Pair TooltipContent::shortcut(...) to display high-contrast keycap badges inside the tooltip.",
+                kbd_row,
+            ))
+            .build(arena);
+
+        // 4. Disabled Button wrapped inside TooltipTrigger span
+        let disabled_btn = Button::new("Disabled")
+            .variant(ButtonVariant::Outline)
+            .disabled(true)
+            .build(arena, t);
+        let disabled_trigger = TooltipTrigger::new(disabled_btn)
+            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_DISABLED)
+            .wrap_disabled(true);
+        let disabled_tip = Tooltip::from_trigger(
+            TooltipContent::new("This feature is currently unavailable")
+                .side(TooltipPlacement::Top),
+            disabled_trigger,
+        )
+        .provider(provider)
+        .build(arena, t);
+        let disabled_stage = div()
+            .col()
+            .items_center()
+            .justify_center()
+            .gap(t.space.sm)
+            .py(28.0)
+            .child(disabled_tip)
+            .child(text(
+                arena,
+                "Hover the disabled button — TooltipTrigger wraps it in a hover-sensor span.",
+                c.text_muted,
+                t.type_scale.caption,
+            ))
+            .build(arena);
+        let sec_disabled = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_TOOLTIP_DISABLED)
+            .child(self.example_frame(
+                arena,
+                "Disabled Button",
+                "Wrap disabled buttons in TooltipTrigger so hover detection still fires cleanly.",
+                disabled_stage,
+            ))
+            .build(arena);
+
+        // 5. RTL (mirrored Left/Right sides & keycap ordering)
+        let rtl_provider = provider.direction(TooltipDirection::Rtl);
+        let rtl_start = {
+            let btn = Button::new("Start (Side::Left -> Right)")
+                .variant(ButtonVariant::Outline)
+                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_RTL_1)
+                .build(arena, t);
+            Tooltip::from_content(
+                TooltipContent::new("Mirrored to visual right").side(TooltipPlacement::Left),
+                btn,
+            )
+            .provider(rtl_provider)
+            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_RTL_1)
+            .build(arena, t)
+        };
+        let rtl_end = {
+            let btn = Button::new("End (Side::Right -> Left)")
+                .variant(ButtonVariant::Outline)
+                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_RTL_2)
+                .build(arena, t);
+            Tooltip::from_content(
+                TooltipContent::new("Mirrored to visual left").side(TooltipPlacement::Right),
+                btn,
+            )
+            .provider(rtl_provider)
+            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_RTL_2)
+            .build(arena, t)
+        };
+        let rtl_kbd = {
+            let btn = Button::new("RTL Shortcut")
+                .variant(ButtonVariant::Outline)
+                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_RTL_3)
+                .build(arena, t);
+            Tooltip::from_content(
+                TooltipContent::new("Add to library")
+                    .shortcut("Ctrl+L")
+                    .side(TooltipPlacement::Top),
+                btn,
+            )
+            .provider(rtl_provider)
+            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_RTL_3)
+            .build(arena, t)
+        };
+        let rtl_row = div()
+            .row()
+            .items_center()
+            .justify_center()
+            .gap(t.space.md)
+            .py(30.0)
+            .children([rtl_start, rtl_kbd, rtl_end])
+            .build(arena);
+        let sec_rtl = div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_TOOLTIP_RTL)
+            .child(self.example_frame(
+                arena,
+                "RTL",
+                "Setting TooltipDirection::Rtl automatically mirrors Left/Right placements and reverses shortcut badge ordering.",
+                rtl_row,
+            ))
+            .build(arena);
+
+        vec![sec_composition, sec_side, sec_kbd, sec_disabled, sec_rtl]
     }
 
     fn examples_generic(&self, arena: &mut UiArena) -> Vec<NodeId> {

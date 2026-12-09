@@ -3,8 +3,10 @@
 use crate::catalog::ComponentId;
 use eayui_components::{
     Accordion, AccordionItem, AlertBanner, Animate, AnimateGroup, AnimatePreset, AppShell,
-    AspectRatio, Attachment, Avatar, AvatarShape, AvatarStatus, Badge, BadgeTone, Breadcrumb,
-    BreadcrumbItem, Button, ButtonGroup, ButtonVariant, Calendar, Card, Carousel, Chart,
+    AspectRatio, Attachment, Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount,
+    AvatarImage, AvatarShape, AvatarSize, AvatarStatus, Badge, BadgeTone, Breadcrumb,
+    BreadcrumbItem, Button, ButtonGroup, ButtonVariant, Calendar, Card, Carousel, CarouselItem,
+    Chart,
     ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
     Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible, ColorPicker, ColorSwatch,
     ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
@@ -18,8 +20,8 @@ use eayui_components::{
     StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
     TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
     Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
-    TooltipPlacement, TreeNode, TreeView, TreemapCanvas, TreemapItem, TreemapTone, Typeset,
-    TypesetPreset, UserTile, VirtualList,
+    TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView,
+    TreemapCanvas, TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_bold, text_medium,
@@ -114,6 +116,40 @@ pub const ACT_PREVIEW_RESIZABLE_STEP: ActionId = 572;
 pub const ACT_PREVIEW_CAROUSEL_PREV: ActionId = 573;
 /// Carousel next slide action.
 pub const ACT_PREVIEW_CAROUSEL_NEXT: ActionId = 574;
+/// Base action ID for main Carousel dot selection (`ACT_PREVIEW_CAROUSEL_DOT_BASE + idx`).
+pub const ACT_PREVIEW_CAROUSEL_DOT_BASE: ActionId = 800;
+/// Main Carousel drag/swipe scrub action.
+pub const ACT_PREVIEW_CAROUSEL_SCRUB: ActionId = 810;
+/// Main Carousel loop toggle action.
+pub const ACT_PREVIEW_CAROUSEL_LOOP_TOGGLE: ActionId = 811;
+/// Carousel Sizes (basis-1/3) previous action.
+pub const ACT_PREVIEW_CAROUSEL_SIZE_PREV: ActionId = 812;
+/// Carousel Sizes (basis-1/3) next action.
+pub const ACT_PREVIEW_CAROUSEL_SIZE_NEXT: ActionId = 813;
+/// Carousel Spacing previous action.
+pub const ACT_PREVIEW_CAROUSEL_SPACE_PREV: ActionId = 814;
+/// Carousel Spacing next action.
+pub const ACT_PREVIEW_CAROUSEL_SPACE_NEXT: ActionId = 815;
+/// Carousel Vertical orientation previous action.
+pub const ACT_PREVIEW_CAROUSEL_VERT_PREV: ActionId = 816;
+/// Carousel Vertical orientation next action.
+pub const ACT_PREVIEW_CAROUSEL_VERT_NEXT: ActionId = 817;
+/// Carousel API demo previous action.
+pub const ACT_PREVIEW_CAROUSEL_API_PREV: ActionId = 818;
+/// Carousel API demo next action.
+pub const ACT_PREVIEW_CAROUSEL_API_NEXT: ActionId = 819;
+/// Base action ID for Carousel API demo dots (`ACT_PREVIEW_CAROUSEL_API_DOT_BASE + idx`).
+pub const ACT_PREVIEW_CAROUSEL_API_DOT_BASE: ActionId = 820;
+/// Carousel Autoplay plugin previous action.
+pub const ACT_PREVIEW_CAROUSEL_AUTO_PREV: ActionId = 826;
+/// Carousel Autoplay plugin next action.
+pub const ACT_PREVIEW_CAROUSEL_AUTO_NEXT: ActionId = 827;
+/// Carousel Autoplay plugin pause/resume toggle action.
+pub const ACT_PREVIEW_CAROUSEL_AUTO_TOGGLE: ActionId = 828;
+/// Carousel RTL demo previous action.
+pub const ACT_PREVIEW_CAROUSEL_RTL_PREV: ActionId = 829;
+/// Carousel RTL demo next action.
+pub const ACT_PREVIEW_CAROUSEL_RTL_NEXT: ActionId = 830;
 /// Chart kind cycle action (`Bar -> GroupedBar -> Area -> Sparkline -> HorizontalBar`).
 pub const ACT_PREVIEW_CHART_TOGGLE: ActionId = 575;
 /// Base action ID for DataTable column header sorting (`ACT_PREVIEW_TABLE_SORT_BASE + col`).
@@ -198,6 +234,171 @@ pub const ACT_PREVIEW_MDIALOG_SCRIM_TOGGLE: ActionId = 739;
 pub const ACT_PREVIEW_TYPESET_PRESET_BASE: ActionId = 770;
 /// Action ID for jumping from the `Typeset` preview to the full Typeset Builder page.
 pub const ACT_PREVIEW_TYPESET_OPEN_BUILDER: ActionId = 775;
+/// Base action ID for clicking an avatar to open its smooth detail popup (`840..844`).
+pub const ACT_PREVIEW_AVATAR_OPEN_BASE: ActionId = 840;
+/// Dismiss action ID for closing the `AvatarDetailPopup` overlay.
+pub const ACT_PREVIEW_AVATAR_CLOSE_POPUP: ActionId = 845;
+/// Toggle enabling/disabling the click-to-view `AvatarDetailPopup`.
+pub const ACT_PREVIEW_AVATAR_POPUP_TOGGLE: ActionId = 846;
+/// Toggle disabled/enabled state on the interactive `Avatar`.
+pub const ACT_PREVIEW_AVATAR_DISABLED_TOGGLE: ActionId = 847;
+/// Toggle `AvatarImage` loaded state vs `AvatarFallback` initials.
+pub const ACT_PREVIEW_AVATAR_IMAGE_TOGGLE: ActionId = 848;
+/// Toggle `AvatarShape::Circle` vs `AvatarShape::RoundedSquare`.
+pub const ACT_PREVIEW_AVATAR_SHAPE_TOGGLE: ActionId = 849;
+/// Base action ID for selecting `AvatarSize` (`850..853`: Sm, Default, Lg).
+pub const ACT_PREVIEW_AVATAR_SIZE_BASE: ActionId = 850;
+/// Cycle `AvatarBadge` mode (`None`, `Green Online`, `Amber Away`, `Plus Icon`).
+pub const ACT_PREVIEW_AVATAR_BADGE_CYCLE: ActionId = 854;
+/// Toggle outer accent ring on the interactive `Avatar`.
+pub const ACT_PREVIEW_AVATAR_RING_TOGGLE: ActionId = 855;
+/// Cycle custom accent tint colour for `AvatarImage` / `AvatarFallback`.
+pub const ACT_PREVIEW_AVATAR_TINT_CYCLE: ActionId = 856;
+/// Toggle the `Avatar` Dropdown demo menu.
+pub const ACT_PREVIEW_AVATAR_DROPDOWN_TOGGLE: ActionId = 857;
+/// Base action ID for selecting an item inside the `Avatar` Dropdown demo (`858..862`).
+pub const ACT_PREVIEW_AVATAR_DROPDOWN_ITEM_BASE: ActionId = 858;
+/// Hover action ID for the primary interactive `Tooltip` demo trigger.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_DEMO: ActionId = 870;
+/// Hover action ID for the `Tooltip` Side: Top example.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_TOP: ActionId = 871;
+/// Hover action ID for the `Tooltip` Side: Right example.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_RIGHT: ActionId = 872;
+/// Hover action ID for the `Tooltip` Side: Bottom example.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_BOTTOM: ActionId = 873;
+/// Hover action ID for the `Tooltip` Side: Left example.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_LEFT: ActionId = 874;
+/// Hover action ID for the `Tooltip` Keyboard Shortcut: Save example.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_KBD_1: ActionId = 875;
+/// Hover action ID for the `Tooltip` Keyboard Shortcut: Search example.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_KBD_2: ActionId = 876;
+/// Hover action ID for the `Tooltip` Keyboard Shortcut: Copy example.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_KBD_3: ActionId = 877;
+/// Hover action ID for the `Tooltip` Disabled Button example.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_DISABLED: ActionId = 878;
+/// Hover action ID for the `Tooltip` RTL: Start/Right example.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_RTL_1: ActionId = 879;
+/// Hover action ID for the `Tooltip` RTL: End/Left example.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_RTL_2: ActionId = 880;
+/// Hover action ID for the `Tooltip` RTL: Shortcut example.
+pub const ACT_PREVIEW_TOOLTIP_HOVER_RTL_3: ActionId = 881;
+/// Base action ID for selecting the main `Tooltip` preview side (`882..886`: Top, Right, Bottom, Left).
+pub const ACT_PREVIEW_TOOLTIP_SIDE_BASE: ActionId = 882;
+/// Toggle showing the directional caret arrow in the main `Tooltip` preview.
+pub const ACT_PREVIEW_TOOLTIP_ARROW_TOGGLE: ActionId = 886;
+/// Toggle keeping the main `Tooltip` preview pinned open vs hover-only.
+pub const ACT_PREVIEW_TOOLTIP_PIN_TOGGLE: ActionId = 887;
+
+/// Static user profile displayed across Avatar previews and the smooth detail popup.
+#[derive(Debug, Clone, Copy)]
+pub struct AvatarProfile {
+    /// Display name.
+    pub name: &'static str,
+    /// Two-letter explicit fallback initials.
+    pub initials: &'static str,
+    /// Social/workspace handle.
+    pub handle: &'static str,
+    /// Role badge text.
+    pub role: &'static str,
+    /// Short bio line.
+    pub bio: &'static str,
+    /// Status text shown inside the detail popup.
+    pub status_text: &'static str,
+    /// Semantic badge tone for status.
+    pub status_tone: BadgeTone,
+    /// Seed string for procedural GPU portrait tint.
+    pub src: &'static str,
+}
+
+/// Built-in sample user profiles for interactive Avatar demos and detail popups.
+pub const AVATAR_PROFILES: [AvatarProfile; 4] = [
+    AvatarProfile {
+        name: "shadcn",
+        initials: "CN",
+        handle: "@shadcn",
+        role: "Design Systems",
+        bio: "Building accessible, composable UI primitives and monochrome design tokens.",
+        status_text: "Online",
+        status_tone: BadgeTone::Success,
+        src: "github/shadcn.png",
+    },
+    AvatarProfile {
+        name: "Max Leiter",
+        initials: "LR",
+        handle: "@maxleiter",
+        role: "Core Maintainer",
+        bio: "Working on high-throughput graphics pipelines, layout primitives, and tooling.",
+        status_text: "Away",
+        status_tone: BadgeTone::Warning,
+        src: "github/maxleiter.png",
+    },
+    AvatarProfile {
+        name: "Evil Rabbit",
+        initials: "ER",
+        handle: "@evilrabbit",
+        role: "Visual Director",
+        bio: "Crafting geometric identity systems, icons, and crisp spatial interfaces.",
+        status_text: "In Review",
+        status_tone: BadgeTone::Accent,
+        src: "github/evilrabbit.png",
+    },
+    AvatarProfile {
+        name: "Ada Lovelace",
+        initials: "AL",
+        handle: "@adalovelace",
+        role: "GPU Architect",
+        bio: "Designing pure-Rust WebGPU/WebGL2 render loops and 120 FPS spring physics.",
+        status_text: "Online",
+        status_tone: BadgeTone::Success,
+        src: "github/adalovelace.png",
+    },
+];
+
+/// Returns the optional custom accent colour for `avatar_tint_idx` (`0 = Auto`).
+#[must_use]
+pub fn avatar_custom_tint(idx: usize) -> Option<Rgba> {
+    match idx % 5 {
+        1 => Some(Rgba::rgba8(16, 185, 129, 255)),  // Emerald
+        2 => Some(Rgba::rgba8(59, 130, 246, 255)),  // Sky
+        3 => Some(Rgba::rgba8(139, 92, 246, 255)),  // Violet
+        4 => Some(Rgba::rgba8(244, 63, 94, 255)),   // Rose
+        _ => None,
+    }
+}
+
+/// Returns the human-readable name for `avatar_tint_idx`.
+#[must_use]
+pub const fn avatar_tint_label(idx: usize) -> &'static str {
+    match idx % 5 {
+        1 => "Emerald",
+        2 => "Sky",
+        3 => "Violet",
+        4 => "Rose",
+        _ => "Auto",
+    }
+}
+
+/// Returns the configured [`AvatarBadge`] for `avatar_badge_mode` (`0=None`, `1=Green`, `2=Amber`, `3=Plus`).
+#[must_use]
+pub fn avatar_custom_badge(mode: usize) -> Option<AvatarBadge> {
+    match mode % 4 {
+        1 => Some(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255))),
+        2 => Some(AvatarBadge::new().bg(Rgba::rgba8(245, 158, 11, 255))),
+        3 => Some(AvatarBadge::with_icon(IconKind::Plus)),
+        _ => None,
+    }
+}
+
+/// Returns the human-readable label for `avatar_badge_mode`.
+#[must_use]
+pub const fn avatar_badge_label(mode: usize) -> &'static str {
+    match mode % 4 {
+        1 => "Green Dot",
+        2 => "Amber Dot",
+        3 => "Plus Icon",
+        _ => "None",
+    }
+}
 
 /// Scroll ID for the `VirtualList` live preview.
 pub const SCROLL_PREVIEW_VIRTUAL: ScrollId = 20;
@@ -248,6 +449,12 @@ pub struct PreviewState {
     pub toast_visible: bool,
     /// Whether the `Tooltip` preview bubble is visible.
     pub tooltip_visible: bool,
+    /// Active placement side for the interactive `Tooltip` preview.
+    pub tooltip_side: TooltipPlacement,
+    /// Whether the directional caret arrow is rendered on the `Tooltip` preview.
+    pub tooltip_arrow: bool,
+    /// Whether the main `Tooltip` preview stays pinned open (otherwise hover-only).
+    pub tooltip_pinned: bool,
     /// Selected flags for the 8 rows in the interactive `DataTable` preview.
     pub table_selected: [bool; 8],
     /// Active sort column index for the `DataTable` preview.
@@ -290,8 +497,24 @@ pub struct PreviewState {
     pub current_page: usize,
     /// Current split ratio for `Resizable`.
     pub resizable_ratio: f32,
-    /// Active slide index for `Carousel`.
+    /// Active slide index for main `Carousel` preview.
     pub carousel_slide: usize,
+    /// Whether main `Carousel` loops seamlessly at the ends.
+    pub carousel_loop: bool,
+    /// Active snap index for `Carousel` Sizes (`basis-1/3`) demo.
+    pub carousel_size_slide: usize,
+    /// Active snap index for `Carousel` Spacing demo.
+    pub carousel_space_slide: usize,
+    /// Active snap index for `Carousel` Vertical Orientation demo.
+    pub carousel_vert_slide: usize,
+    /// Active snap index for `Carousel` API & Events demo.
+    pub carousel_api_slide: usize,
+    /// Active base slide index for `Carousel` Autoplay plugin demo.
+    pub carousel_auto_slide: usize,
+    /// Whether the `Carousel` Autoplay plugin demo is paused.
+    pub carousel_auto_paused: bool,
+    /// Active snap index for `Carousel` RTL demo.
+    pub carousel_rtl_slide: usize,
     /// Active chart mode index (`0=Bar`, `1=GroupedBar`, `2=Area`, `3=Sparkline`, `4=HorizontalBar`).
     pub chart_kind_idx: usize,
     /// Selected category index for interactive `Chart` readout.
@@ -358,6 +581,30 @@ pub struct PreviewState {
     pub mdialog_dismiss_scrim: bool,
     /// Active [`TypesetPreset`] in the `Typeset` component preview.
     pub typeset_preview_preset: TypesetPreset,
+    /// Whether the smooth spring-animated `AvatarDetailPopup` is open.
+    pub avatar_popup_open: bool,
+    /// Active user profile index (`0..4`) inspected in `AvatarDetailPopup`.
+    pub avatar_popup_user: usize,
+    /// Enables/disables clicking avatars to open `AvatarDetailPopup`.
+    pub avatar_popup_enabled: bool,
+    /// Enables/disables interaction on the customizable `Avatar` preview.
+    pub avatar_disabled: bool,
+    /// Toggles `AvatarImage` (`true`) vs `AvatarFallback` initials (`false`).
+    pub avatar_show_image: bool,
+    /// Active shadcn/ui [`AvatarSize`] (`Sm`, `Default`, `Lg`).
+    pub avatar_size: AvatarSize,
+    /// Active [`AvatarShape`] (`Circle` or `RoundedSquare`).
+    pub avatar_shape: AvatarShape,
+    /// Active custom badge preset (`0=None`, `1=Green`, `2=Amber`, `3=Plus Icon`).
+    pub avatar_badge_mode: usize,
+    /// Whether the custom outer highlight ring is enabled.
+    pub avatar_ring_enabled: bool,
+    /// Custom tint index (`0=Auto`, `1=Emerald`, `2=Sky`, `3=Violet`, `4=Rose`).
+    pub avatar_tint_idx: usize,
+    /// Whether the `Avatar` Dropdown demo menu is open.
+    pub avatar_dropdown_open: bool,
+    /// Last selected action from the `Avatar` Dropdown demo menu.
+    pub avatar_dropdown_selected: &'static str,
 }
 
 impl Default for PreviewState {
@@ -385,6 +632,9 @@ impl Default for PreviewState {
             modal_open: false,
             toast_visible: true,
             tooltip_visible: true,
+            tooltip_side: TooltipPlacement::Top,
+            tooltip_arrow: true,
+            tooltip_pinned: false,
             table_selected: [true, false, true, false, false, false, false, false],
             table_sort_col: 0,
             table_sort_dir: SortDirection::Asc,
@@ -407,6 +657,14 @@ impl Default for PreviewState {
             current_page: 2,
             resizable_ratio: 0.45,
             carousel_slide: 0,
+            carousel_loop: true,
+            carousel_size_slide: 0,
+            carousel_space_slide: 0,
+            carousel_vert_slide: 0,
+            carousel_api_slide: 0,
+            carousel_auto_slide: 0,
+            carousel_auto_paused: false,
+            carousel_rtl_slide: 0,
             chart_kind_idx: 0,
             chart_selected: Some(5),
             chart_series_hidden: [false, false],
@@ -440,6 +698,18 @@ impl Default for PreviewState {
             mdialog_tone: DialogTone::Info,
             mdialog_dismiss_scrim: true,
             typeset_preview_preset: TypesetPreset::Docs,
+            avatar_popup_open: false,
+            avatar_popup_user: 0,
+            avatar_popup_enabled: true,
+            avatar_disabled: false,
+            avatar_show_image: true,
+            avatar_size: AvatarSize::Default,
+            avatar_shape: AvatarShape::Circle,
+            avatar_badge_mode: 1,
+            avatar_ring_enabled: false,
+            avatar_tint_idx: 0,
+            avatar_dropdown_open: false,
+            avatar_dropdown_selected: "None",
         }
     }
 }
@@ -867,42 +1137,325 @@ pub fn build_preview(
             div().col().gap(theme.space.sm).children(items).build(arena)
         }
         ComponentId::Tooltip => {
-            let trigger = Button::new(if state.tooltip_visible {
-                "Hide Tooltip"
+            let provider = TooltipProvider::new()
+                .delay_duration(120)
+                .side_offset(8.0)
+                .arrow(state.tooltip_arrow);
+
+            let trigger = Button::new("Hover")
+                .variant(ButtonVariant::Outline)
+                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_DEMO)
+                .build(arena, theme);
+
+            let tip = Tooltip::from_content(
+                TooltipContent::new("Add to library")
+                    .side(state.tooltip_side)
+                    .arrow(state.tooltip_arrow),
+                trigger,
+            )
+            .provider(provider)
+            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_DEMO)
+            .visible(state.tooltip_pinned)
+            .build(arena, theme);
+
+            let stage = div()
+                .row()
+                .items_center()
+                .justify_center()
+                .py(36.0)
+                .px(48.0)
+                .child(tip)
+                .build(arena);
+
+            let sides = [
+                ("Top", TooltipPlacement::Top, 0 as ActionId),
+                ("Right", TooltipPlacement::Right, 1 as ActionId),
+                ("Bottom", TooltipPlacement::Bottom, 2 as ActionId),
+                ("Left", TooltipPlacement::Left, 3 as ActionId),
+            ];
+            let mut side_btns = Vec::with_capacity(4);
+            for (lbl, placement, offset) in sides {
+                let active = state.tooltip_side == placement;
+                side_btns.push(
+                    Button::new(lbl)
+                        .variant(if active {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_PREVIEW_TOOLTIP_SIDE_BASE + offset)
+                        .build(arena, theme),
+                );
+            }
+
+            let arrow_btn = Button::new(if state.tooltip_arrow {
+                "Arrow: On"
             } else {
-                "Show Tooltip"
+                "Arrow: Off"
             })
             .variant(ButtonVariant::Secondary)
-            .on_click(ACT_PREVIEW_TOOLTIP_TOGGLE)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_TOOLTIP_ARROW_TOGGLE)
             .build(arena, theme);
-            let tip = Tooltip::new("Shortcut: Cmd+K to open search", trigger)
-                .visible(state.tooltip_visible)
-                .placement(TooltipPlacement::Top)
-                .build(arena, theme);
-            div().row().child(tip).build(arena)
+
+            let pin_btn = Button::new(if state.tooltip_pinned {
+                "Pinned: On"
+            } else {
+                "Hover Only"
+            })
+            .variant(if state.tooltip_pinned {
+                ButtonVariant::Primary
+            } else {
+                ButtonVariant::Secondary
+            })
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_TOOLTIP_PIN_TOGGLE)
+            .build(arena, theme);
+
+            let controls = div()
+                .row()
+                .items_center()
+                .justify_center()
+                .gap(theme.space.xs)
+                .children(side_btns)
+                .child(arrow_btn)
+                .child(pin_btn)
+                .build(arena);
+
+            let hint = text(
+                arena,
+                "Hover over the button to see the GPU spring-animated tooltip glide smoothly with zero layout shift.",
+                theme.colors.text_muted,
+                theme.type_scale.caption,
+            );
+
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.md)
+                .children([stage, controls, hint])
+                .build(arena)
         }
         ComponentId::Avatar => {
-            let a1 = Avatar::new("Ada Lovelace")
-                .size(ControlSize::Sm)
-                .status(AvatarStatus::Online)
-                .build(arena, theme);
-            let a2 = Avatar::new("Grace Hopper")
-                .size(ControlSize::Md)
-                .status(AvatarStatus::Away)
-                .build(arena, theme);
-            let a3 = Avatar::new("Linus Torvalds")
-                .size(ControlSize::Lg)
-                .status(AvatarStatus::Busy)
-                .build(arena, theme);
-            let a4 = Avatar::new("Eay Core")
-                .size(ControlSize::Md)
+            let tint = avatar_custom_tint(state.avatar_tint_idx);
+            let p0 = AVATAR_PROFILES[0];
+            let p1 = AVATAR_PROFILES[1];
+            let p2 = AVATAR_PROFILES[2];
+
+            // 1. Primary customizable avatar (reflects all live custom properties).
+            let mut img0 = AvatarImage::new(p0.src, p0.handle).loaded(state.avatar_show_image);
+            if let Some(col) = tint {
+                img0 = img0.tint(col);
+            }
+            let mut av_main = Avatar::new(p0.name)
+                .avatar_size(state.avatar_size)
+                .shape(state.avatar_shape)
+                .image(img0)
+                .fallback(AvatarFallback::new(p0.initials))
+                .ring(state.avatar_ring_enabled)
+                .disabled(state.avatar_disabled)
+                .popup_enabled(state.avatar_popup_enabled)
+                .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE);
+            if let Some(col) = tint {
+                av_main = av_main.ring_color(col);
+                if !state.avatar_show_image {
+                    av_main = av_main.bg(col.with_alpha(0.22));
+                }
+            }
+            if let Some(badge) = avatar_custom_badge(state.avatar_badge_mode) {
+                av_main = av_main.badge(badge);
+            }
+            let main_node = av_main.build(arena, theme);
+
+            // 2. Rounded avatar with emerald online badge (matching shadcn avatar-demo).
+            let av_rounded = Avatar::new(p2.name)
+                .avatar_size(state.avatar_size)
                 .shape(AvatarShape::RoundedSquare)
-                .status(AvatarStatus::Offline)
+                .image(AvatarImage::new(p2.src, p2.handle).loaded(state.avatar_show_image))
+                .fallback(AvatarFallback::new(p2.initials))
+                .badge(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255)))
+                .disabled(state.avatar_disabled)
+                .popup_enabled(state.avatar_popup_enabled)
+                .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 2)
                 .build(arena, theme);
-            div()
+
+            // 3. Overlapping AvatarGroup with AvatarGroupCount("+3") (matching shadcn avatar-demo).
+            let grp_items = [0usize, 1, 2]
+                .into_iter()
+                .map(|i| {
+                    let prof = AVATAR_PROFILES[i];
+                    Avatar::new(prof.name)
+                        .avatar_size(state.avatar_size)
+                        .image(AvatarImage::new(prof.src, prof.handle).loaded(state.avatar_show_image))
+                        .fallback(AvatarFallback::new(prof.initials))
+                        .ring(true)
+                        .disabled(state.avatar_disabled)
+                        .popup_enabled(state.avatar_popup_enabled)
+                        .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + i as ActionId)
+                        .build(arena, theme)
+                })
+                .collect::<Vec<_>>();
+            let grp_count = AvatarGroupCount::new("+3")
+                .size(state.avatar_size)
+                .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 3)
+                .build(arena, theme);
+            let grp = AvatarGroup::new(grp_items)
+                .item_size(state.avatar_size.px())
+                .overlap((state.avatar_size.px() * 0.25).round())
+                .count(grp_count)
+                .build(arena);
+
+            let stage_row = div()
                 .row()
+                .items_center()
+                .justify_center()
+                .gap(theme.space.xl)
+                .children([main_node, av_rounded, grp])
+                .build(arena);
+
+            let hint = text(
+                arena,
+                if state.avatar_disabled {
+                    "Avatar is disabled — click interaction locked."
+                } else if state.avatar_popup_enabled {
+                    "Click any avatar above to open the smooth spring Detail Popup."
+                } else {
+                    "Click popup is disabled — toggle Popup: On below to inspect details."
+                },
+                theme.colors.text_muted,
+                theme.type_scale.caption,
+            );
+
+            // Interactive custom-property toolbar (Row 1: Enable/Disable + Size).
+            let popup_btn = Button::new(if state.avatar_popup_enabled {
+                "Popup: Enabled"
+            } else {
+                "Popup: Disabled"
+            })
+            .variant(if state.avatar_popup_enabled {
+                ButtonVariant::Primary
+            } else {
+                ButtonVariant::Outline
+            })
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_AVATAR_POPUP_TOGGLE)
+            .build(arena, theme);
+
+            let disabled_btn = Button::new(if state.avatar_disabled {
+                "State: Disabled"
+            } else {
+                "State: Enabled"
+            })
+            .variant(if state.avatar_disabled {
+                ButtonVariant::Danger
+            } else {
+                ButtonVariant::Outline
+            })
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_AVATAR_DISABLED_TOGGLE)
+            .build(arena, theme);
+
+            let size_btns = [
+                ("Sm", AvatarSize::Sm, 0u64),
+                ("Default", AvatarSize::Default, 1u64),
+                ("Lg", AvatarSize::Lg, 2u64),
+            ]
+            .into_iter()
+            .map(|(lbl, sz, idx)| {
+                Button::new(lbl)
+                    .variant(if state.avatar_size == sz {
+                        ButtonVariant::Secondary
+                    } else {
+                        ButtonVariant::Ghost
+                    })
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_PREVIEW_AVATAR_SIZE_BASE + idx)
+                    .build(arena, theme)
+            })
+            .collect::<Vec<_>>();
+            let size_group = div()
+                .row()
+                .items_center()
+                .gap(2.0)
+                .p(2.0)
+                .bg(theme.colors.surface)
+                .border(1.0, theme.colors.border)
+                .rounded(theme.radius.sm)
+                .children(size_btns)
+                .build(arena);
+
+            let ctrl_row_1 = div()
+                .row()
+                .items_center()
+                .justify_center()
+                .gap(theme.space.xs)
+                .children([popup_btn, disabled_btn, size_group])
+                .build(arena);
+
+            // Row 2: Custom properties (Image/Fallback, Shape, Badge, Ring, Tint).
+            let img_btn = Button::new(if state.avatar_show_image {
+                "Mode: Image"
+            } else {
+                "Mode: Fallback"
+            })
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_AVATAR_IMAGE_TOGGLE)
+            .build(arena, theme);
+
+            let shape_btn = Button::new(match state.avatar_shape {
+                AvatarShape::Circle => "Shape: Circle",
+                AvatarShape::RoundedSquare => "Shape: Rounded",
+            })
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_AVATAR_SHAPE_TOGGLE)
+            .build(arena, theme);
+
+            let badge_btn = Button::new(format!(
+                "Badge: {}",
+                avatar_badge_label(state.avatar_badge_mode)
+            ))
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_AVATAR_BADGE_CYCLE)
+            .build(arena, theme);
+
+            let ring_btn = Button::new(if state.avatar_ring_enabled {
+                "Ring: On"
+            } else {
+                "Ring: Off"
+            })
+            .variant(if state.avatar_ring_enabled {
+                ButtonVariant::Secondary
+            } else {
+                ButtonVariant::Outline
+            })
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_AVATAR_RING_TOGGLE)
+            .build(arena, theme);
+
+            let tint_btn = Button::new(format!("Tint: {}", avatar_tint_label(state.avatar_tint_idx)))
+                .variant(ButtonVariant::Outline)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_AVATAR_TINT_CYCLE)
+                .build(arena, theme);
+
+            let ctrl_row_2 = div()
+                .row()
+                .items_center()
+                .justify_center()
+                .gap(theme.space.xs)
+                .children([img_btn, shape_btn, badge_btn, ring_btn, tint_btn])
+                .build(arena);
+
+            let _ = p1;
+            div()
+                .col()
+                .items_center()
                 .gap(theme.space.md)
-                .children([a1, a2, a3, a4])
+                .children([stage_row, hint, ctrl_row_1, ctrl_row_2])
                 .build(arena)
         }
         ComponentId::Badge => {
@@ -1623,21 +2176,59 @@ pub fn build_preview(
         }
         ComponentId::Carousel => {
             let slides: Vec<NodeId> = [
-                "Slide 1 — 120 FPS SDF",
-                "Slide 2 — 49 Components",
-                "Slide 3 — Native & WASM",
+                ("1", "120 FPS Spring Track", "Critically-damped GPU glide"),
+                ("2", "Drag & Swipe Scrubbing", "Drag across the stage or click dots"),
+                ("3", "Multi-Item Basis", "1/2, 1/3, and custom spacing"),
+                ("4", "Vertical & RTL Axes", "Mirrored controls & vertical motion"),
+                ("5", "Autoplay & CarouselApi", "Zero WebView, 100% pure Rust"),
             ]
             .into_iter()
-            .map(|s| text_bold(arena, s, theme.colors.text, theme.type_scale.label))
+            .map(|(num, title, sub)| {
+                let inner = div()
+                    .col()
+                    .items_center()
+                    .justify_center()
+                    .gap(6.0)
+                    .children([
+                        text_bold(arena, num, theme.colors.text, 34.0),
+                        text_semibold(arena, title, theme.colors.text, theme.type_scale.small),
+                        text(arena, sub, theme.colors.text_muted, theme.type_scale.caption),
+                    ])
+                    .build(arena);
+                CarouselItem::new(inner).build(arena, theme)
+            })
             .collect();
-            Carousel::new(
+
+            let carousel = Carousel::new(
                 slides,
                 state.carousel_slide,
                 ACT_PREVIEW_CAROUSEL_PREV,
                 ACT_PREVIEW_CAROUSEL_NEXT,
             )
-            .size(bar_w.min(300.0), 130.0)
-            .build(arena, theme)
+            .id(0xCA05_0001)
+            .size(bar_w.min(340.0), 188.0)
+            .loop_slides(state.carousel_loop)
+            .on_select_dot(ACT_PREVIEW_CAROUSEL_DOT_BASE)
+            .on_scrub(ACT_PREVIEW_CAROUSEL_SCRUB)
+            .show_counter(true)
+            .build(arena, theme);
+
+            let loop_btn = Button::new(if state.carousel_loop {
+                "Loop: On"
+            } else {
+                "Loop: Off"
+            })
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_CAROUSEL_LOOP_TOGGLE)
+            .build(arena, theme);
+
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([carousel, loop_btn])
+                .build(arena)
         }
         ComponentId::Chart => {
             let mode_names = [
