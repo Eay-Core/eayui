@@ -1,0 +1,329 @@
+#![allow(unused_imports)]
+use crate::anchors::*;
+use crate::catalog::COMPONENTS;
+use crate::previews::*;
+use crate::{DocsApp, Route};
+use eayui_components::{
+    ControlSize, ControlState, DialogSize, DialogTone, SheetSide, SortDirection, TabVariant,
+    TypesetConfig, TypesetPreset, filter_commands,
+};
+use eayui_core::{ActionId, FontFamily};
+
+impl DocsApp {
+    pub(crate) fn handle_action_ranges(&mut self, action_id: ActionId) -> bool {
+        let comp_count = COMPONENTS.len() as ActionId;
+        match action_id {
+            ACT_MATRIX_SIZE_SM => self.preview.size = ControlSize::Sm,
+            ACT_MATRIX_SIZE_MD => self.preview.size = ControlSize::Md,
+            ACT_MATRIX_SIZE_LG => self.preview.size = ControlSize::Lg,
+            ACT_MATRIX_STATE_DEFAULT => {
+                self.preview.control_state = ControlState::default();
+                self.preview.input_invalid = false;
+                self.focused_field = None;
+            }
+            ACT_MATRIX_STATE_FOCUSED => {
+                self.preview.control_state = ControlState {
+                    focused: true,
+                    disabled: false,
+                };
+            }
+            ACT_MATRIX_STATE_DISABLED => {
+                self.preview.control_state = ControlState {
+                    focused: false,
+                    disabled: true,
+                };
+                self.focused_field = None;
+            }
+            ACT_MATRIX_STATE_INVALID => {
+                self.preview.input_invalid = !self.preview.input_invalid;
+            }
+            id if (ACT_SELECT_COMPONENT_BASE..ACT_SELECT_COMPONENT_BASE + comp_count)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_SELECT_COMPONENT_BASE) as usize;
+                if let Some(doc) = COMPONENTS.get(idx) {
+                    self.navigate_to(Route::ComponentDetail(doc.id));
+                }
+            }
+            id if (ACT_PREVIEW_TABS_BASE..ACT_PREVIEW_TABS_BASE + 4).contains(&id) => {
+                self.preview.active_tab = (id - ACT_PREVIEW_TABS_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_TREEMAP_BASE..ACT_PREVIEW_TREEMAP_BASE + 4).contains(&id) => {
+                self.preview.treemap_selected = Some((id - ACT_PREVIEW_TREEMAP_BASE) as usize);
+            }
+            id if (ACT_PREVIEW_RADIO_BASE..ACT_PREVIEW_RADIO_BASE + 3).contains(&id) => {
+                self.preview.radio_selected = (id - ACT_PREVIEW_RADIO_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_SELECT_OPT_BASE..ACT_PREVIEW_SELECT_OPT_BASE + 3).contains(&id) => {
+                self.preview.select_selected = Some((id - ACT_PREVIEW_SELECT_OPT_BASE) as usize);
+                self.preview.select_open = false;
+            }
+            id if (ACT_PREVIEW_ACCORDION_BASE..ACT_PREVIEW_ACCORDION_BASE + 3).contains(&id) => {
+                let idx = (id - ACT_PREVIEW_ACCORDION_BASE) as usize;
+                self.preview.accordion_open[idx] = !self.preview.accordion_open[idx];
+            }
+            id if (ACT_PREVIEW_TABLE_ROW_BASE..ACT_PREVIEW_TABLE_ROW_BASE + 8).contains(&id) => {
+                let idx = (id - ACT_PREVIEW_TABLE_ROW_BASE) as usize;
+                self.preview.table_selected[idx] = !self.preview.table_selected[idx];
+            }
+            id if (ACT_PREVIEW_TABLE_SORT_BASE..ACT_PREVIEW_TABLE_SORT_BASE + 4).contains(&id) => {
+                let col = (id - ACT_PREVIEW_TABLE_SORT_BASE) as usize;
+                if self.preview.table_sort_col == col {
+                    self.preview.table_sort_dir = self.preview.table_sort_dir.toggle();
+                } else {
+                    self.preview.table_sort_col = col;
+                    self.preview.table_sort_dir = SortDirection::Asc;
+                }
+            }
+            id if (ACT_PREVIEW_TABLE_FILTER_BASE..ACT_PREVIEW_TABLE_FILTER_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.table_filter_idx = (id - ACT_PREVIEW_TABLE_FILTER_BASE) as usize;
+                self.preview.table_page = 1;
+            }
+            id if (ACT_PREVIEW_CHART_SELECT_BASE..ACT_PREVIEW_CHART_SELECT_BASE + 8)
+                .contains(&id) =>
+            {
+                self.preview.chart_selected = Some((id - ACT_PREVIEW_CHART_SELECT_BASE) as usize);
+            }
+            id if (ACT_PREVIEW_CHART_SERIES_BASE..ACT_PREVIEW_CHART_SERIES_BASE + 2)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_CHART_SERIES_BASE) as usize;
+                self.preview.chart_series_hidden[idx] = !self.preview.chart_series_hidden[idx];
+            }
+            id if (ACT_PREVIEW_CHART_HORIZ_BASE..ACT_PREVIEW_CHART_HORIZ_BASE + 6)
+                .contains(&id) =>
+            {
+                self.preview.chart_horiz_selected =
+                    Some((id - ACT_PREVIEW_CHART_HORIZ_BASE) as usize);
+            }
+            id if (ACT_PREVIEW_SIDEBAR_SUB_BASE..ACT_PREVIEW_SIDEBAR_SUB_BASE + 3)
+                .contains(&id) =>
+            {
+                self.preview.sidebar_active_sub = (id - ACT_PREVIEW_SIDEBAR_SUB_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_CHART_PATTERN_BASE..ACT_PREVIEW_CHART_PATTERN_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.chart_pattern_idx = (id - ACT_PREVIEW_CHART_PATTERN_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_CHART_PIE_BASE..ACT_PREVIEW_CHART_PIE_BASE + 6).contains(&id) => {
+                self.preview.chart_pie_selected = Some((id - ACT_PREVIEW_CHART_PIE_BASE) as usize);
+            }
+            id if (ACT_THEME_ACCENT_BASE..ACT_THEME_ACCENT_BASE + 6).contains(&id) => {
+                self.accent_idx = (id - ACT_THEME_ACCENT_BASE) as usize;
+                self.rebuild_theme();
+            }
+            id if (ACT_THEME_RADIUS_BASE..ACT_THEME_RADIUS_BASE + 5).contains(&id) => {
+                self.radius_idx = (id - ACT_THEME_RADIUS_BASE) as usize;
+                self.rebuild_theme();
+            }
+            id if (ACT_PREVIEW_ANIMATE_PRESET_BASE..ACT_PREVIEW_ANIMATE_PRESET_BASE + 6)
+                .contains(&id) =>
+            {
+                self.preview.animate_preset_idx = (id - ACT_PREVIEW_ANIMATE_PRESET_BASE) as usize;
+                self.preview.animate_replay_gen = self.preview.animate_replay_gen.wrapping_add(1);
+            }
+            id if (ACT_PREVIEW_CAL_DAY_BASE..ACT_PREVIEW_CAL_DAY_BASE + 31).contains(&id) => {
+                self.preview.calendar_day = Some((id - ACT_PREVIEW_CAL_DAY_BASE) as u32 + 1);
+                self.preview.date_picker_open = false;
+            }
+            id if (ACT_PREVIEW_COMBO_OPT_BASE..ACT_PREVIEW_COMBO_OPT_BASE + 4).contains(&id) => {
+                self.preview.combobox_selected = Some((id - ACT_PREVIEW_COMBO_OPT_BASE) as usize);
+                self.preview.combobox_open = false;
+            }
+            id if (ACT_PREVIEW_MENUBAR_BASE..ACT_PREVIEW_MENUBAR_BASE + 3).contains(&id) => {
+                let idx = (id - ACT_PREVIEW_MENUBAR_BASE) as usize;
+                self.preview.menubar_active = if self.preview.menubar_active == Some(idx) {
+                    None
+                } else {
+                    Some(idx)
+                };
+            }
+            id if (ACT_PREVIEW_NAVMENU_BASE..ACT_PREVIEW_NAVMENU_BASE + 3).contains(&id) => {
+                self.preview.nav_menu_active = (id - ACT_PREVIEW_NAVMENU_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_PAGE_BASE..ACT_PREVIEW_PAGE_BASE + 10).contains(&id) => {
+                self.preview.current_page = (id - ACT_PREVIEW_PAGE_BASE) as usize + 1;
+            }
+            id if (ACT_PREVIEW_SHEET_SIDE_BASE..ACT_PREVIEW_SHEET_SIDE_BASE + 4).contains(&id) => {
+                self.preview.sheet_side = match id - ACT_PREVIEW_SHEET_SIDE_BASE {
+                    1 => SheetSide::Left,
+                    2 => SheetSide::Top,
+                    3 => SheetSide::Bottom,
+                    _ => SheetSide::Right,
+                };
+            }
+            id if (ACT_PREVIEW_TREE_TOGGLE_BASE..ACT_PREVIEW_TREE_TOGGLE_BASE + 2)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_TREE_TOGGLE_BASE) as usize;
+                self.preview.tree_expanded[idx] = !self.preview.tree_expanded[idx];
+            }
+            id if (ACT_PREVIEW_TREE_SELECT_BASE..ACT_PREVIEW_TREE_SELECT_BASE + 6)
+                .contains(&id) =>
+            {
+                self.preview.tree_selected = (id - ACT_PREVIEW_TREE_SELECT_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_STEPS_BASE..ACT_PREVIEW_STEPS_BASE + 4).contains(&id) => {
+                self.preview.steps_current = (id - ACT_PREVIEW_STEPS_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_RATING_BASE..ACT_PREVIEW_RATING_BASE + 5).contains(&id) => {
+                self.preview.rating_value = (id - ACT_PREVIEW_RATING_BASE) as usize + 1;
+            }
+            id if (ACT_PREVIEW_COLOR_BASE..ACT_PREVIEW_COLOR_BASE + 6).contains(&id) => {
+                self.preview.color_picker_selected = (id - ACT_PREVIEW_COLOR_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_CHIP_TOGGLE_BASE..ACT_PREVIEW_CHIP_TOGGLE_BASE + 4)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_CHIP_TOGGLE_BASE) as usize;
+                self.preview.chips_active[idx] = !self.preview.chips_active[idx];
+            }
+            id if (ACT_PREVIEW_MULTISELECT_OPT_BASE..ACT_PREVIEW_MULTISELECT_OPT_BASE + 4)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_MULTISELECT_OPT_BASE) as usize;
+                self.preview.multiselect_selected[idx] = !self.preview.multiselect_selected[idx];
+            }
+            id if (ACT_PREVIEW_SONNER_DISMISS_BASE..ACT_PREVIEW_SONNER_DISMISS_BASE + 2)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_SONNER_DISMISS_BASE) as usize;
+                self.preview.sonner_dismissed[idx] = true;
+            }
+            id if (ACT_SIDEBAR_SECTION_BASE..ACT_SIDEBAR_SECTION_BASE + 5).contains(&id) => {
+                let idx = (id - ACT_SIDEBAR_SECTION_BASE) as usize;
+                self.sidebar_sections_open[idx] = !self.sidebar_sections_open[idx];
+            }
+            id if (ACT_PREVIEW_ITABS_SELECT_BASE..ACT_PREVIEW_ITABS_SELECT_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.itabs_active = (id - ACT_PREVIEW_ITABS_SELECT_BASE) as usize;
+            }
+            id if (ACT_PREVIEW_ITABS_CLOSE_BASE..ACT_PREVIEW_ITABS_CLOSE_BASE + 3)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_ITABS_CLOSE_BASE) as usize;
+                self.preview.itabs_open[idx] = false;
+                let open_count = self.preview.itabs_open.iter().filter(|&&v| v).count();
+                if open_count == 0 {
+                    self.preview.itabs_active = 0;
+                } else if self.preview.itabs_active >= open_count {
+                    self.preview.itabs_active = open_count - 1;
+                }
+            }
+            id if (ACT_PREVIEW_ITABS_VARIANT_BASE..ACT_PREVIEW_ITABS_VARIANT_BASE + 3)
+                .contains(&id) =>
+            {
+                self.preview.itabs_variant = match id - ACT_PREVIEW_ITABS_VARIANT_BASE {
+                    1 => TabVariant::Pill,
+                    2 => TabVariant::Enclosed,
+                    _ => TabVariant::Underline,
+                };
+            }
+            id if (ACT_PREVIEW_MDIALOG_SIZE_BASE..ACT_PREVIEW_MDIALOG_SIZE_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.mdialog_size = match id - ACT_PREVIEW_MDIALOG_SIZE_BASE {
+                    0 => DialogSize::Sm,
+                    2 => DialogSize::Lg,
+                    3 => DialogSize::Xl,
+                    _ => DialogSize::Md,
+                };
+            }
+            id if (ACT_PREVIEW_MDIALOG_TONE_BASE..ACT_PREVIEW_MDIALOG_TONE_BASE + 4)
+                .contains(&id) =>
+            {
+                self.preview.mdialog_tone = match id - ACT_PREVIEW_MDIALOG_TONE_BASE {
+                    0 => DialogTone::Neutral,
+                    2 => DialogTone::Warning,
+                    3 => DialogTone::Destructive,
+                    _ => DialogTone::Info,
+                };
+            }
+            ACT_NAV_TYPESET => self.navigate_to(Route::Typeset),
+            ACT_TYPESET_TAB_DOCS => {
+                self.typeset_builder_mode = false;
+            }
+            ACT_TYPESET_TAB_BUILDER => {
+                self.typeset_builder_mode = true;
+            }
+            ACT_TYPESET_FONT_TOGGLE => {
+                let next = if self.typeset_config.body_family == FontFamily::Mono {
+                    FontFamily::Sans
+                } else {
+                    FontFamily::Mono
+                };
+                self.typeset_config.body_family = next;
+                self.typeset_config.heading_family = next;
+                self.typeset_preset = None;
+                self.typeset_code_copied = false;
+            }
+            ACT_TYPESET_STREAM_NEXT => {
+                self.typeset_stream_count = (self.typeset_stream_count + 1).min(6);
+            }
+            ACT_TYPESET_STREAM_RESET => {
+                self.typeset_stream_count = 1;
+            }
+            ACT_TYPESET_COPY_CODE => {
+                self.typeset_code_copied = true;
+            }
+            ACT_PREVIEW_TYPESET_OPEN_BUILDER => {
+                self.typeset_builder_mode = true;
+                self.navigate_to(Route::Typeset);
+            }
+            id if (ACT_TYPESET_PRESET_BASE..ACT_TYPESET_PRESET_BASE + 5).contains(&id) => {
+                let idx = (id - ACT_TYPESET_PRESET_BASE) as usize;
+                let preset = TypesetPreset::ALL[idx];
+                self.typeset_preset = Some(preset);
+                self.typeset_config = preset.config();
+                self.typeset_code_copied = false;
+            }
+            id if (ACT_TYPESET_CONTEXT_BASE..ACT_TYPESET_CONTEXT_BASE + 3).contains(&id) => {
+                self.typeset_context = (id - ACT_TYPESET_CONTEXT_BASE) as usize;
+            }
+            id if (ACT_TYPESET_MEASURE_BASE..ACT_TYPESET_MEASURE_BASE + 4).contains(&id) => {
+                self.typeset_config.measure = match id - ACT_TYPESET_MEASURE_BASE {
+                    1 => Some(540.0),
+                    2 => Some(680.0),
+                    3 => Some(780.0),
+                    _ => None,
+                };
+                self.typeset_preset = None;
+                self.typeset_code_copied = false;
+            }
+            id if (ACT_PREVIEW_TYPESET_PRESET_BASE..ACT_PREVIEW_TYPESET_PRESET_BASE + 5)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_TYPESET_PRESET_BASE) as usize;
+                self.preview.typeset_preview_preset = TypesetPreset::ALL[idx];
+            }
+            id if (ACT_TOC_SECTION_BASE..ACT_TOC_SECTION_BASE + 16).contains(&id) => {
+                let idx = (id - ACT_TOC_SECTION_BASE) as usize;
+                let entries = self.current_toc_entries();
+                if let Some(&(_, anchor)) = entries.get(idx) {
+                    self.pending_toc_anchor
+                        .set(Some((self.current_main_scroll_id(), anchor)));
+                }
+            }
+            id if id >= ACT_PALETTE_ITEM_BASE => {
+                let idx = (id - ACT_PALETTE_ITEM_BASE) as usize;
+                if let Some(doc) = COMPONENTS.get(idx) {
+                    self.navigate_to(Route::ComponentDetail(doc.id));
+                } else if idx == COMPONENTS.len() {
+                    self.navigate_to(Route::ComponentsIndex);
+                } else if idx == COMPONENTS.len() + 1 {
+                    self.preset = self.preset.next();
+                    self.theme = self.preset.build_theme();
+                } else if idx == COMPONENTS.len() + 2 {
+                    self.navigate_to(Route::Typeset);
+                }
+                self.palette_open = false;
+            }
+            _ => return false,
+        }
+        true
+    }
+}

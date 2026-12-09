@@ -1,0 +1,374 @@
+#![allow(unused_imports)]
+use crate::anchors::*;
+use crate::catalog::COMPONENTS;
+use crate::previews::{
+    ACT_PREVIEW_AVATAR_CLOSE_POPUP, ACT_PREVIEW_AVATAR_IMAGE_TOGGLE,
+    ACT_PREVIEW_AVATAR_SHAPE_TOGGLE, AVATAR_PROFILES, avatar_badge_label, avatar_custom_badge,
+    avatar_custom_tint, avatar_tint_label,
+};
+use crate::{DocsApp, Route};
+use eayui_components::{
+    AlertDialog, Avatar, AvatarDetailPopup, AvatarFallback, AvatarImage, AvatarShape, AvatarSize,
+    Button, ButtonVariant, CommandPalette, ControlSize, DialogTone, DrawerSide, IconKind, Kbd, Modal, ModalDialog, Sheet,
+    SplitDrawer, filter_commands,
+};
+use eayui_core::{NodeId, UiArena, div, text};
+
+impl DocsApp {
+    pub(crate) fn render_root_view(&self, arena: &mut UiArena) -> NodeId {
+        if let Some((scroll_id, anchor)) = self.pending_toc_anchor.take() {
+            arena.scroll_to_anchor(scroll_id, anchor);
+        }
+        let _blend = arena.animate_value(0x7468_656D_6500_0001, self.theme_transition);
+        let navbar = self.render_navbar(arena);
+
+        let body = match self.route {
+            Route::Home => self.render_home_landing(arena),
+            Route::Blocks => self.render_blocks_page(arena),
+            Route::Charts => self.render_charts_page(arena),
+            _ => {
+                let vw = arena.viewport_width;
+                let show_left = vw >= 720.0;
+                let show_right = vw >= 860.0;
+                let main_pad = if vw < 960.0 {
+                    self.theme.space.lg
+                } else {
+                    self.theme.space.xl
+                };
+
+                let route_scroll_id = self.current_main_scroll_id();
+                let body_h = (arena.viewport_height - 56.0).max(120.0);
+                let main_content = match self.route {
+                    Route::Home | Route::Blocks | Route::Charts => unreachable!(),
+                    Route::Docs => self.render_docs_intro(arena),
+                    Route::ComponentsIndex => self.render_components_index(arena),
+                    Route::ComponentDetail(id) => self.render_component_detail(arena, id),
+                    Route::Typeset => self.render_typeset_page(arena),
+                    Route::Themes => self.render_themes_page(arena),
+                };
+                let main_scroll = div()
+                    .col()
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .h_full()
+                    .min_h(0.0)
+                    .clip()
+                    .p(main_pad)
+                    .scroll_y(route_scroll_id)
+                    .child(main_content)
+                    .build(arena);
+
+                let mut col_children = Vec::with_capacity(4);
+                if show_left {
+                    col_children.push(self.render_left_sidebar(arena));
+                    let rail_sep = div()
+                        .w(1.0)
+                        .min_w(1.0)
+                        .h_full()
+                        .shrink_0()
+                        .bg(self.theme.colors.border)
+                        .build(arena);
+                    col_children.push(rail_sep);
+                }
+                col_children.push(main_scroll);
+                if show_right {
+                    col_children.push(self.render_right_sidebar(arena));
+                }
+
+                let columns = div()
+                    .row()
+                    .w_full()
+                    .h_full()
+                    .min_w(0.0)
+                    .min_h(0.0)
+                    .max_w(1440.0)
+                    .grow(1.0)
+                    .children(col_children)
+                    .build(arena);
+
+                div()
+                    .row()
+                    .w_full()
+                    .h(body_h)
+                    .min_h(0.0)
+                    .clip()
+                    .justify_center()
+                    .child(columns)
+                    .build(arena)
+            }
+        };
+
+        let mut root_children = vec![navbar, body];
+
+        if self.preview.drawer_open {
+            let info = text(
+                arena,
+                "This SplitDrawer is rendered natively by eayui-components using z-layered overlay ordering and scissor clipping.",
+                self.theme.colors.text_muted,
+                self.theme.type_scale.body,
+            );
+            let drawer = SplitDrawer::new("Component Inspector", ACT_CLOSE_DRAWER)
+                .side(DrawerSide::Right)
+                .width(340.0)
+                .child(info)
+                .build(arena, &self.theme);
+            root_children.push(drawer);
+        }
+
+        if self.preview.modal_open {
+            let body_txt = text(
+                arena,
+                "This Modal uses MODAL_Z_INDEX (250) with a backdrop scrim, Esc dismissal, and footer actions.",
+                self.theme.colors.text_muted,
+                self.theme.type_scale.body,
+            );
+            let cancel = Button::new("Cancel")
+                .variant(ButtonVariant::Secondary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_CLOSE_MODAL)
+                .build(arena, &self.theme);
+            let confirm = Button::new("Confirm")
+                .variant(ButtonVariant::Primary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_CLOSE_MODAL)
+                .build(arena, &self.theme);
+            let modal = Modal::new("Confirm Release", ACT_CLOSE_MODAL)
+                .description("Publish eayui v0.1.0 with all 28 GPU-rendered components.")
+                .child(body_txt)
+                .footer_actions([cancel, confirm])
+                .build(arena, &self.theme);
+            root_children.push(modal);
+        }
+
+        if self.preview.alert_dialog_open {
+            let dlg = AlertDialog::new(
+                "Are you absolutely sure?",
+                "This action cannot be undone. This will permanently delete your workspace data.",
+                ACT_CLOSE_ALERT_DIALOG,
+                ACT_CLOSE_ALERT_DIALOG,
+            )
+            .build(arena, &self.theme);
+            root_children.push(dlg);
+        }
+
+        if self.preview.sheet_open {
+            let body_txt = text(
+                arena,
+                "This Sheet anchors to Left, Right, Top, or Bottom with backdrop scrim dismissal and z-layered ordering.",
+                self.theme.colors.text_muted,
+                self.theme.type_scale.body,
+            );
+            let done_btn = Button::new("Done")
+                .variant(ButtonVariant::Primary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_CLOSE_SHEET)
+                .build(arena, &self.theme);
+            let sheet = Sheet::new("Workspace Sheet", ACT_CLOSE_SHEET)
+                .side(self.preview.sheet_side)
+                .description("Pure Rust GPU slide-over overlay panel.")
+                .child(body_txt)
+                .footer_actions([done_btn])
+                .build(arena, &self.theme);
+            root_children.push(sheet);
+        }
+
+        if self.preview.mdialog_open {
+            let (dlg_title, dlg_desc, dlg_badge, dlg_icon, confirm_label, confirm_var) =
+                match self.preview.mdialog_tone {
+                    DialogTone::Neutral => (
+                        "Workspace Settings",
+                        "Configure pure Rust GPU rendering defaults for your workspace.",
+                        "Config",
+                        IconKind::Settings,
+                        "Save Changes",
+                        ButtonVariant::Primary,
+                    ),
+                    DialogTone::Info => (
+                        "Publish WASM Bundle",
+                        "Deploy all 82 eayui components compiled to wasm32-unknown-unknown.",
+                        "v0.11",
+                        IconKind::Info,
+                        "Publish Now",
+                        ButtonVariant::Primary,
+                    ),
+                    DialogTone::Warning => (
+                        "Rebuild Shader Cache",
+                        "Clearing cached WGSL pipelines will recompile shaders on next frame.",
+                        "Warning",
+                        IconKind::AlertTriangle,
+                        "Rebuild Cache",
+                        ButtonVariant::Primary,
+                    ),
+                    DialogTone::Destructive => (
+                        "Reset Workspace State",
+                        "This permanently clears local token overrides and custom presets.",
+                        "Danger",
+                        IconKind::AlertTriangle,
+                        "Confirm Reset",
+                        ButtonVariant::Danger,
+                    ),
+                };
+            let body_copy = text(
+                arena,
+                "ModalDialog supports Sm/Md/Lg/Xl widths, semantic tones, framed GPU icon emblems, scrollable bodies, split footers, and configurable backdrop dismissal.",
+                self.theme.colors.text_muted,
+                self.theme.type_scale.body,
+            );
+            let esc_hint = div()
+                .row()
+                .items_center()
+                .gap(6.0)
+                .children([
+                    Kbd::new("Esc").build(arena, &self.theme),
+                    text(
+                        arena,
+                        "to close",
+                        self.theme.colors.text_muted,
+                        self.theme.type_scale.caption,
+                    ),
+                ])
+                .build(arena);
+            let cancel_btn = Button::new("Cancel")
+                .variant(ButtonVariant::Secondary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_CLOSE_MODAL_DIALOG)
+                .build(arena, &self.theme);
+            let confirm_btn = Button::new(confirm_label)
+                .variant(confirm_var)
+                .size(ControlSize::Sm)
+                .on_click(ACT_CLOSE_MODAL_DIALOG)
+                .build(arena, &self.theme);
+            let mdlg = ModalDialog::new(dlg_title, ACT_CLOSE_MODAL_DIALOG)
+                .description(dlg_desc)
+                .badge(dlg_badge)
+                .icon(dlg_icon)
+                .size(self.preview.mdialog_size)
+                .tone(self.preview.mdialog_tone)
+                .dismiss_on_scrim(self.preview.mdialog_dismiss_scrim)
+                .child(body_copy)
+                .footer_left(esc_hint)
+                .footer_actions([cancel_btn, confirm_btn])
+                .build(arena, &self.theme);
+            root_children.push(mdlg);
+        }
+
+        if self.palette_open {
+            let items = self.palette_items();
+            let palette = CommandPalette::new(
+                &self.palette_query,
+                &items,
+                self.palette_selected,
+                ACT_CLOSE_PALETTE,
+            )
+            .build(arena, &self.theme);
+            root_children.push(palette);
+        }
+
+        // Smooth spring-animated AvatarDetailPopup (always evaluated so open & close animate).
+        {
+            let prof = AVATAR_PROFILES[self.preview.avatar_popup_user % AVATAR_PROFILES.len()];
+            let tint = avatar_custom_tint(self.preview.avatar_tint_idx);
+            let mut preview_img = AvatarImage::new(prof.src, prof.handle)
+                .loaded(self.preview.avatar_show_image);
+            if let Some(col) = tint {
+                preview_img = preview_img.tint(col);
+            }
+            let mut large_av = Avatar::new(prof.name)
+                .custom_size(64.0)
+                .shape(self.preview.avatar_shape)
+                .image(preview_img)
+                .fallback(AvatarFallback::new(prof.initials))
+                .ring(self.preview.avatar_ring_enabled);
+            if let Some(col) = tint {
+                large_av = large_av.ring_color(col);
+                if !self.preview.avatar_show_image {
+                    large_av = large_av.bg(col.with_alpha(0.24));
+                }
+            }
+            if let Some(badge) = avatar_custom_badge(self.preview.avatar_badge_mode) {
+                large_av = large_av.badge(badge.size(18.0));
+            }
+            let large_av_node = large_av.build(arena, &self.theme);
+
+            let mode_btn = Button::new(if self.preview.avatar_show_image {
+                "Fallback"
+            } else {
+                "Image"
+            })
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_AVATAR_IMAGE_TOGGLE)
+            .build(arena, &self.theme);
+            let shape_btn = Button::new(match self.preview.avatar_shape {
+                AvatarShape::Circle => "Rounded",
+                AvatarShape::RoundedSquare => "Circle",
+            })
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_AVATAR_SHAPE_TOGGLE)
+            .build(arena, &self.theme);
+            let done_btn = Button::new("Close")
+                .variant(ButtonVariant::Primary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_PREVIEW_AVATAR_CLOSE_POPUP)
+                .build(arena, &self.theme);
+
+            let size_label = match self.preview.avatar_size {
+                AvatarSize::Sm => "Sm (24px)",
+                AvatarSize::Default => "Default (32px)",
+                AvatarSize::Lg => "Lg (40px)",
+            };
+            let shape_label = match self.preview.avatar_shape {
+                AvatarShape::Circle => "Circle",
+                AvatarShape::RoundedSquare => "RoundedSquare",
+            };
+            let mode_label = if self.preview.avatar_show_image {
+                "AvatarImage (GPU)"
+            } else {
+                "AvatarFallback"
+            };
+            let ring_label = if self.preview.avatar_ring_enabled {
+                format!("On ({})", avatar_tint_label(self.preview.avatar_tint_idx))
+            } else {
+                format!("Off ({})", avatar_tint_label(self.preview.avatar_tint_idx))
+            };
+
+            if let Some(popup_node) = AvatarDetailPopup::new(
+                self.preview.avatar_popup_open,
+                prof.name,
+                prof.handle,
+                large_av_node,
+                ACT_PREVIEW_AVATAR_CLOSE_POPUP,
+            )
+            .role(prof.role)
+            .bio(prof.bio)
+            .status(prof.status_text, prof.status_tone)
+            .property("Size", size_label)
+            .property("Shape", shape_label)
+            .property("Render Mode", mode_label)
+            .property("Badge", avatar_badge_label(self.preview.avatar_badge_mode))
+            .property("Ring / Tint", ring_label)
+            .property(
+                "Click Popup",
+                if self.preview.avatar_popup_enabled {
+                    "Enabled"
+                } else {
+                    "Disabled"
+                },
+            )
+            .footer_actions([mode_btn, shape_btn, done_btn])
+            .build(arena, &self.theme)
+            {
+                root_children.push(popup_node);
+            }
+        }
+
+        div()
+            .col()
+            .w_full()
+            .grow(1.0)
+            .bg(self.theme.colors.canvas)
+            .children(root_children)
+            .build(arena)
+    }
+}

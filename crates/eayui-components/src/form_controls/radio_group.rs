@@ -1,0 +1,317 @@
+use std::borrow::Cow;
+
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+
+use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
+
+/// Radio outer ring dimensions per [`ControlSize`].
+const RADIO_SIZE_SM: f32 = 14.0;
+const RADIO_SIZE_MD: f32 = 18.0;
+const RADIO_SIZE_LG: f32 = 22.0;
+
+
+/// Layout orientation for [`RadioGroup`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RadioOrientation {
+    /// Stack radio options vertically.
+    #[default]
+    Vertical,
+    /// Lay out radio options horizontally in a row.
+    Horizontal,
+}
+
+/// A single selectable item inside a [`RadioGroup`].
+#[derive(Debug, Clone)]
+pub struct RadioItem<'a> {
+    /// Display label for this option.
+    pub label: Cow<'a, str>,
+    /// Optional supporting description rendered below the label.
+    pub description: Option<Cow<'a, str>>,
+    /// Action dispatched when this option is clicked.
+    pub on_select: ActionId,
+    /// Whether this individual option is disabled.
+    pub disabled: bool,
+}
+
+impl<'a> RadioItem<'a> {
+    /// Creates a new enabled [`RadioItem`].
+    #[must_use]
+    pub fn new(label: impl Into<Cow<'a, str>>, on_select: ActionId) -> Self {
+        Self {
+            label: label.into(),
+            description: None,
+            on_select,
+            disabled: false,
+        }
+    }
+
+    /// Attaches a muted secondary description line.
+    #[must_use]
+    pub fn description(mut self, description: impl Into<Cow<'a, str>>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// Marks this individual radio item as disabled.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+}
+
+/// Per-instance style overrides for [`RadioGroup`].
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct RadioGroupStyle {
+    /// Override radio ring background colour.
+    pub ring_bg: Option<Rgba>,
+    /// Override active radio ring border colour.
+    pub active_border: Option<Rgba>,
+    /// Override inactive radio ring border colour.
+    pub inactive_border: Option<Rgba>,
+    /// Override active inner dot colour.
+    pub dot_bg: Option<Rgba>,
+    /// Override item label colour.
+    pub fg: Option<Rgba>,
+    /// Override outer ring diameter in logical pixels.
+    pub ring_size: Option<f32>,
+    /// Override label font size in logical pixels.
+    pub font_size: Option<f32>,
+    /// Override spacing between items in logical pixels.
+    pub gap: Option<f32>,
+}
+
+/// Fully resolved visual properties for [`RadioGroup`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ResolvedRadioGroupStyle {
+    /// Radio ring background colour.
+    pub ring_bg: Rgba,
+    /// Active radio ring border colour.
+    pub active_border: Rgba,
+    /// Inactive radio ring border colour.
+    pub inactive_border: Rgba,
+    /// Border thickness for active/focused ring.
+    pub border_width: f32,
+    /// Active inner dot colour.
+    pub dot_bg: Rgba,
+    /// Item label text colour.
+    pub fg: Rgba,
+    /// Outer ring diameter in logical pixels.
+    pub ring_size: f32,
+    /// Label font size in logical pixels.
+    pub font_size: f32,
+    /// Spacing between items in logical pixels.
+    pub gap: f32,
+}
+
+/// Pure style-resolution function for [`RadioGroup`].
+#[must_use]
+pub fn resolve_radio_group_style(
+    theme: &EayTheme,
+    size: ControlSize,
+    state: ControlState,
+    overrides: RadioGroupStyle,
+) -> ResolvedRadioGroupStyle {
+    let c = &theme.colors;
+    let (default_ring, default_font) = match size {
+        ControlSize::Sm => (RADIO_SIZE_SM, theme.type_scale.small),
+        ControlSize::Md => (RADIO_SIZE_MD, theme.type_scale.body),
+        ControlSize::Lg => (RADIO_SIZE_LG, theme.type_scale.label),
+    };
+
+    let (default_ring_bg, default_active_border, default_inactive_border, default_dot, default_fg) =
+        if state.disabled {
+            (c.surface, c.border, c.border, c.text_muted, c.text_muted)
+        } else {
+            (c.elevated, c.accent, c.border_strong, c.accent, c.text)
+        };
+
+    let border_width = if state.focused && !state.disabled {
+        FOCUS_RING_W
+    } else {
+        BORDER_W
+    };
+
+    let active_border = if state.focused && !state.disabled {
+        overrides.active_border.unwrap_or(c.focus_ring)
+    } else {
+        overrides.active_border.unwrap_or(default_active_border)
+    };
+
+    ResolvedRadioGroupStyle {
+        ring_bg: overrides.ring_bg.unwrap_or(default_ring_bg),
+        active_border,
+        inactive_border: overrides.inactive_border.unwrap_or(default_inactive_border),
+        border_width,
+        dot_bg: overrides.dot_bg.unwrap_or(default_dot),
+        fg: overrides.fg.unwrap_or(default_fg),
+        ring_size: overrides.ring_size.unwrap_or(default_ring),
+        font_size: overrides.font_size.unwrap_or(default_font),
+        gap: overrides.gap.unwrap_or(theme.space.sm),
+    }
+}
+
+/// Single-select group of radio items arranged vertically or horizontally.
+#[derive(Debug, Clone)]
+pub struct RadioGroup<'a> {
+    items: Vec<RadioItem<'a>>,
+    selected: Option<usize>,
+    orientation: RadioOrientation,
+    size: ControlSize,
+    state: ControlState,
+    style: RadioGroupStyle,
+}
+
+impl<'a> RadioGroup<'a> {
+    /// Creates a new [`RadioGroup`] from `items` with the currently `selected` index.
+    #[must_use]
+    pub fn new(items: impl IntoIterator<Item = RadioItem<'a>>, selected: Option<usize>) -> Self {
+        Self {
+            items: items.into_iter().collect(),
+            selected,
+            orientation: RadioOrientation::Vertical,
+            size: ControlSize::Md,
+            state: ControlState::default(),
+            style: RadioGroupStyle::default(),
+        }
+    }
+
+    /// Sets vertical or horizontal layout orientation.
+    #[must_use]
+    pub fn orientation(mut self, orientation: RadioOrientation) -> Self {
+        self.orientation = orientation;
+        self
+    }
+
+    /// Sets the control size tier (`Sm`, `Md`, `Lg`).
+    #[must_use]
+    pub fn size(mut self, size: ControlSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// Sets the interactive [`ControlState`] (`focused`, `disabled`).
+    #[must_use]
+    pub fn state(mut self, state: ControlState) -> Self {
+        self.state = state;
+        self
+    }
+
+    /// Marks the radio group as keyboard-focused.
+    #[must_use]
+    pub fn focused(mut self, focused: bool) -> Self {
+        self.state.focused = focused;
+        self
+    }
+
+    /// Marks the entire radio group as disabled.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.state.disabled = disabled;
+        self
+    }
+
+    /// Applies per-instance style overrides.
+    #[must_use]
+    pub fn style(mut self, style: RadioGroupStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Emits the radio group node tree into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let s = resolve_radio_group_style(theme, self.size, self.state, self.style);
+        let mut item_nodes = Vec::with_capacity(self.items.len());
+
+        for (idx, item) in self.items.into_iter().enumerate() {
+            let is_selected = self.selected == Some(idx);
+            let item_disabled = self.state.disabled || item.disabled;
+
+            let ring_border = if item_disabled {
+                theme.colors.border
+            } else if is_selected {
+                s.active_border
+            } else {
+                s.inactive_border
+            };
+
+            let ring_border_w = if is_selected {
+                s.border_width.max(BORDER_W)
+            } else {
+                BORDER_W
+            };
+
+            let mut ring_builder = div()
+                .row()
+                .w(s.ring_size)
+                .h(s.ring_size)
+                .bg(if item_disabled {
+                    theme.colors.surface
+                } else {
+                    s.ring_bg
+                })
+                .border(ring_border_w, ring_border)
+                .rounded(theme.radius.full);
+
+            if is_selected {
+                let inset = (s.ring_size * 0.25).max(3.0);
+                let dot_size = (s.ring_size - inset * 2.0).max(4.0);
+                let dot = div()
+                    .w(dot_size)
+                    .h(dot_size)
+                    .bg(if item_disabled {
+                        theme.colors.text_muted
+                    } else {
+                        s.dot_bg
+                    })
+                    .rounded(theme.radius.full)
+                    .build(arena);
+                ring_builder = ring_builder.p(inset).child(dot);
+            }
+
+            let ring = ring_builder.build(arena);
+
+            let label_color = if item_disabled {
+                theme.colors.text_muted
+            } else {
+                s.fg
+            };
+            let lbl = text(arena, item.label, label_color, s.font_size);
+
+            let text_col = if let Some(desc) = item.description {
+                let d = text(
+                    arena,
+                    desc,
+                    theme.colors.text_muted,
+                    theme.type_scale.caption,
+                );
+                div().col().gap(2.0).children([lbl, d]).build(arena)
+            } else {
+                lbl
+            };
+
+            let mut row = div()
+                .row()
+                .items_center()
+                .gap(theme.space.sm)
+                .py(theme.space.xs)
+                .px(theme.space.xs)
+                .rounded(theme.radius.sm)
+                .children([ring, text_col]);
+
+            if !item_disabled {
+                row = row.hover_bg(theme.colors.hover).on_click(item.on_select);
+            }
+
+            item_nodes.push(row.build(arena));
+        }
+
+        let group = match self.orientation {
+            RadioOrientation::Vertical => div().col(),
+            RadioOrientation::Horizontal => div().row(),
+        };
+
+        group.gap(s.gap).children(item_nodes).build(arena)
+    }
+}
+

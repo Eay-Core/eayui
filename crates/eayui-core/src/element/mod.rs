@@ -1,0 +1,319 @@
+use crate::theme::Rgba;
+
+/// Advances a critically/under-damped spring `(value, velocity)` toward `target` over `dt` seconds.
+#[must_use]
+pub fn step_spring(
+    value: f32,
+    velocity: f32,
+    target: f32,
+    stiffness: f32,
+    damping: f32,
+    dt: f32,
+) -> (f32, f32) {
+    let dt = dt.clamp(0.001, 0.05);
+    let force = (target - value) * stiffness;
+    let accel = force - velocity * damping;
+    let next_vel = velocity + accel * dt;
+    let next_val = value + next_vel * dt;
+    if (target - next_val).abs() < 0.002 && next_vel.abs() < 0.005 {
+        (target, 0.0)
+    } else {
+        (next_val, next_vel)
+    }
+}
+
+/// Index of a node inside [`UiArena::nodes`].
+pub type NodeId = usize;
+/// Application-defined action identifier dispatched on pointer click.
+pub type ActionId = u64;
+/// Stable identifier for persisting scroll offsets across frames.
+pub type ScrollId = u64;
+
+/// Flexbox main-axis layout direction for a container node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FlexDir {
+    /// Lay out children horizontally from left to right.
+    Row,
+    /// Lay out children vertically from top to bottom.
+    Column,
+}
+
+/// Cross-axis alignment (`align-items`) for children inside a container.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Align {
+    /// Align children to the start of the cross axis.
+    Start,
+    /// Center children along the cross axis.
+    Center,
+    /// Align children to the end of the cross axis.
+    End,
+    /// Stretch children to fill the cross axis.
+    Stretch,
+}
+
+/// Main-axis distribution (`justify-content`) for children inside a container.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Justify {
+    /// Pack children toward the start of the main axis.
+    Start,
+    /// Center children along the main axis.
+    Center,
+    /// Pack children toward the end of the main axis.
+    End,
+    /// Distribute remaining space evenly between children.
+    SpaceBetween,
+}
+
+/// Visual and Flexbox layout properties for a [`UiNode`].
+#[derive(Debug, Clone)]
+pub struct BoxStyle {
+    /// Main-axis flex direction.
+    pub direction: FlexDir,
+    /// Spacing between adjacent children in logical pixels.
+    pub gap: f32,
+    /// Left and right inner padding in logical pixels.
+    pub padding_x: f32,
+    /// Top and bottom inner padding in logical pixels.
+    pub padding_y: f32,
+    /// Optional fixed width in logical pixels.
+    pub width: Option<f32>,
+    /// Optional fixed height in logical pixels.
+    pub height: Option<f32>,
+    /// Optional maximum width in logical pixels.
+    pub max_width: Option<f32>,
+    /// Optional minimum width in logical pixels.
+    pub min_width: Option<f32>,
+    /// Optional maximum height in logical pixels.
+    pub max_height: Option<f32>,
+    /// Optional minimum height in logical pixels.
+    pub min_height: Option<f32>,
+    /// Optional persistent key for recording this container's natural content height.
+    pub measure_key: Option<u64>,
+    /// Optional anchor key recorded relative to its nearest scroll container for TOC scroll-spy.
+    pub anchor_key: Option<u64>,
+    /// When `true`, stretches width to `100%` of parent (`percent(1.0)`).
+    pub width_full: bool,
+    /// When `true`, stretches height to `100%` of parent (`percent(1.0)`).
+    pub height_full: bool,
+    /// Optional cross-axis alignment (`align-items`).
+    pub align_items: Option<Align>,
+    /// Optional main-axis distribution (`justify-content`).
+    pub justify_content: Option<Justify>,
+    /// Flex-grow factor when inside a parent container.
+    pub flex_grow: f32,
+    /// Optional explicit flex-shrink factor (`Some(0.0)` prevents shrinking fixed rails/sidebars).
+    pub flex_shrink: Option<f32>,
+    /// Optional background fill colour.
+    pub bg: Option<Rgba>,
+    /// Optional background fill colour applied while hovered.
+    pub hover_bg: Option<Rgba>,
+    /// Optional border stroke colour.
+    pub border_color: Option<Rgba>,
+    /// Border stroke thickness in logical pixels.
+    pub border_width: f32,
+    /// Corner radius in logical pixels.
+    pub radius: f32,
+    /// Optional soft drop-shadow blur radius in logical pixels.
+    pub shadow_blur: f32,
+    /// Vertical offset of the soft drop-shadow in logical pixels.
+    pub shadow_offset_y: f32,
+    /// Optional soft drop-shadow colour.
+    pub shadow_color: Option<Rgba>,
+    /// Whether descendants are scissored to this container's bounds.
+    pub clip: bool,
+    /// Optional vertical scroll identifier for retaining scroll position.
+    pub scroll_id: Option<ScrollId>,
+    /// Stacking order relative to siblings/overlays.
+    pub z_index: i32,
+    /// Whether this node is positioned absolutely within its parent.
+    pub position_absolute: bool,
+    /// Edge offsets `[top, right, bottom, left]` for absolute positioning.
+    pub inset: [Option<f32>; 4], // [top, right, bottom, left]
+    /// Multiplicative opacity (`0.0..=1.0`, inherited by descendants).
+    pub opacity: f32,
+    /// Horizontal visual translation offset in logical pixels (inherited by descendants).
+    pub translate_x: f32,
+    /// Vertical visual translation offset in logical pixels (inherited by descendants).
+    pub translate_y: f32,
+}
+
+impl Default for BoxStyle {
+    fn default() -> Self {
+        Self {
+            direction: FlexDir::Column,
+            gap: 0.0,
+            padding_x: 0.0,
+            padding_y: 0.0,
+            width: None,
+            height: None,
+            max_width: None,
+            min_width: None,
+            max_height: None,
+            min_height: None,
+            measure_key: None,
+            anchor_key: None,
+            width_full: false,
+            height_full: false,
+            align_items: None,
+            justify_content: None,
+            flex_grow: 0.0,
+            flex_shrink: None,
+            bg: None,
+            hover_bg: None,
+            border_color: None,
+            border_width: 0.0,
+            radius: 0.0,
+            shadow_blur: 0.0,
+            shadow_offset_y: 0.0,
+            shadow_color: None,
+            clip: false,
+            scroll_id: None,
+            z_index: 0,
+            position_absolute: false,
+            inset: [None; 4],
+            opacity: 1.0,
+            translate_x: 0.0,
+            translate_y: 0.0,
+        }
+    }
+}
+
+/// Font family tier for shaped text nodes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum FontFamily {
+    /// Proportional UI sans-serif (`Inter`).
+    #[default]
+    Sans,
+    /// Fixed-width code monospace (`JetBrains Mono`).
+    Mono,
+}
+
+/// Font weight tier for shaped text nodes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum FontWeight {
+    /// Regular weight (400).
+    #[default]
+    Regular,
+    /// Medium weight (500).
+    Medium,
+    /// Semi-bold weight (600).
+    SemiBold,
+    /// Bold weight (700).
+    Bold,
+}
+
+/// Discriminates container nodes from text leaf nodes.
+#[derive(Debug, Clone)]
+pub enum NodeKind {
+    /// Flexbox container box.
+    Container,
+    /// Shaped text leaf node.
+    Text {
+        /// UTF-8 text string.
+        content: String,
+        /// Text foreground colour.
+        color: Rgba,
+        /// Font size in logical pixels.
+        font_size: f32,
+        /// Font weight tier (`Regular`, `Medium`, `SemiBold`, `Bold`).
+        weight: FontWeight,
+        /// Font family (`Sans` or `Mono`).
+        family: FontFamily,
+    },
+}
+
+/// Arena-allocated UI node storing style, children, and computed layout bounds.
+#[derive(Debug, Clone)]
+pub struct UiNode {
+    /// Container or text payload.
+    pub kind: NodeKind,
+    /// Layout and paint properties.
+    pub style: BoxStyle,
+    /// Child node indices.
+    pub children: Vec<NodeId>,
+    /// Optional click action dispatched on pointer release.
+    pub on_click: Option<ActionId>,
+    /// Optional drag action dispatched on pointer press and move with normalized `(x, y)` ratios.
+    pub on_drag: Option<ActionId>,
+    /// Computed logical bounds populated by [`crate::layout::compute_layout`].
+    pub computed_bounds: Rect,
+    /// Intersected logical scissor bounds inherited from clipping ancestors.
+    pub clip_rect: Option<Rect>,
+    /// Effective stacking layer inherited/accumulated during layout.
+    pub effective_z: i32,
+    /// Effective opacity (`0.0..=1.0`) inherited/accumulated during layout.
+    pub effective_opacity: f32,
+    /// Current vertical scroll offset in logical pixels.
+    pub scroll_offset_y: f32,
+    /// Maximum vertical scroll extent in logical pixels.
+    pub max_scroll_y: f32,
+}
+
+/// Axis-aligned rectangle in logical pixels.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Rect {
+    /// Left edge X coordinate.
+    pub x: f32,
+    /// Top edge Y coordinate.
+    pub y: f32,
+    /// Rectangle width.
+    pub width: f32,
+    /// Rectangle height.
+    pub height: f32,
+}
+
+impl Rect {
+    /// Returns `true` if `(px, py)` lies inside or on the boundary of `self`.
+    pub fn contains(&self, px: f32, py: f32) -> bool {
+        px >= self.x && px <= self.x + self.width && py >= self.y && py <= self.y + self.height
+    }
+
+    /// Returns the overlapping region between `self` and `other`.
+    pub fn intersect(&self, other: &Rect) -> Rect {
+        let x1 = self.x.max(other.x);
+        let y1 = self.y.max(other.y);
+        let x2 = (self.x + self.width).min(other.x + other.width);
+        let y2 = (self.y + self.height).min(other.y + other.height);
+        Rect {
+            x: x1,
+            y: y1,
+            width: (x2 - x1).max(0.0),
+            height: (y2 - y1).max(0.0),
+        }
+    }
+
+    /// Converts this logical rect into a clamped physical `[x, y, width, height]` scissor rect.
+    pub fn to_physical_scissor(
+        &self,
+        scale_factor: f32,
+        fb_width: u32,
+        fb_height: u32,
+    ) -> [u32; 4] {
+        let scale = scale_factor.max(0.1);
+        let x0 = (self.x * scale).floor().max(0.0) as u32;
+        let y0 = (self.y * scale).floor().max(0.0) as u32;
+        let x1 = ((self.x + self.width) * scale).ceil().max(0.0) as u32;
+        let y1 = ((self.y + self.height) * scale).ceil().max(0.0) as u32;
+
+        let clamped_x0 = x0.min(fb_width);
+        let clamped_y0 = y0.min(fb_height);
+        let clamped_x1 = x1.min(fb_width).max(clamped_x0);
+        let clamped_y1 = y1.min(fb_height).max(clamped_y0);
+
+        [
+            clamped_x0,
+            clamped_y0,
+            clamped_x1 - clamped_x0,
+            clamped_y1 - clamped_y0,
+        ]
+    }
+}
+
+
+mod arena;
+mod builder;
+#[cfg(test)]
+mod tests;
+
+pub use arena::UiArena;
+pub use builder::{DivBuilder, div, text, text_bold, text_medium, text_mono, text_semibold, text_weighted, text_with_family};

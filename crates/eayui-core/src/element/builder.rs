@@ -1,0 +1,421 @@
+use super::{
+    ActionId, Align, BoxStyle, FlexDir, FontFamily, FontWeight, Justify, NodeId, NodeKind,
+    Rect, ScrollId, UiArena, UiNode,
+};
+use crate::theme::Rgba;
+
+/// Fluent builder for constructing a Flexbox [`UiNode`] container.
+pub struct DivBuilder {
+    style: BoxStyle,
+    children: Vec<NodeId>,
+    on_click: Option<ActionId>,
+    on_drag: Option<ActionId>,
+}
+
+/// Starts building a new Flexbox container [`DivBuilder`].
+pub fn div() -> DivBuilder {
+    DivBuilder {
+        style: BoxStyle::default(),
+        children: Vec::new(),
+        on_click: None,
+        on_drag: None,
+    }
+}
+
+impl DivBuilder {
+    /// Sets the flex direction to horizontal [`FlexDir::Row`].
+    pub fn row(mut self) -> Self {
+        self.style.direction = FlexDir::Row;
+        self
+    }
+
+    /// Sets the flex direction to vertical [`FlexDir::Column`].
+    pub fn col(mut self) -> Self {
+        self.style.direction = FlexDir::Column;
+        self
+    }
+
+    /// Sets the gap between adjacent children in logical pixels.
+    pub fn gap(mut self, gap: f32) -> Self {
+        self.style.gap = gap;
+        self
+    }
+
+    /// Sets uniform horizontal and vertical inner padding in logical pixels.
+    pub fn p(mut self, padding: f32) -> Self {
+        self.style.padding_x = padding;
+        self.style.padding_y = padding;
+        self
+    }
+
+    /// Sets horizontal inner padding in logical pixels.
+    pub fn px(mut self, padding_x: f32) -> Self {
+        self.style.padding_x = padding_x;
+        self
+    }
+
+    /// Sets vertical inner padding in logical pixels.
+    pub fn py(mut self, padding_y: f32) -> Self {
+        self.style.padding_y = padding_y;
+        self
+    }
+
+    /// Sets a fixed width in logical pixels.
+    pub fn w(mut self, width: f32) -> Self {
+        self.style.width = Some(width);
+        self
+    }
+
+    /// Sets a fixed height in logical pixels.
+    pub fn h(mut self, height: f32) -> Self {
+        self.style.height = Some(height);
+        self
+    }
+
+    /// Sets a maximum width in logical pixels.
+    pub fn max_w(mut self, max_width: f32) -> Self {
+        self.style.max_width = Some(max_width);
+        self
+    }
+
+    /// Sets a minimum width in logical pixels.
+    pub fn min_w(mut self, min_width: f32) -> Self {
+        self.style.min_width = Some(min_width);
+        self
+    }
+
+    /// Sets a maximum height in logical pixels.
+    pub fn max_h(mut self, max_height: f32) -> Self {
+        self.style.max_height = Some(max_height);
+        self
+    }
+
+    /// Sets a minimum height in logical pixels.
+    pub fn min_h(mut self, min_height: f32) -> Self {
+        self.style.min_height = Some(min_height);
+        self
+    }
+
+    /// Records this container's natural content height in `UiArena::measured_heights` under `key`.
+    pub fn measure_height(mut self, key: u64) -> Self {
+        self.style.measure_key = Some(key);
+        self
+    }
+
+    /// Tags this container with an anchor key recorded in `UiArena::anchor_positions`.
+    pub fn anchor(mut self, key: u64) -> Self {
+        self.style.anchor_key = Some(key);
+        self
+    }
+
+    /// Stretches width to `100%` of the parent container.
+    pub fn w_full(mut self) -> Self {
+        self.style.width_full = true;
+        self
+    }
+
+    /// Stretches height to `100%` of the parent container.
+    pub fn h_full(mut self) -> Self {
+        self.style.height_full = true;
+        self
+    }
+
+    /// Centers children along the cross axis (`align-items: center`).
+    pub fn items_center(mut self) -> Self {
+        self.style.align_items = Some(Align::Center);
+        self
+    }
+
+    /// Aligns children to the start of the cross axis (`align-items: flex-start`).
+    pub fn items_start(mut self) -> Self {
+        self.style.align_items = Some(Align::Start);
+        self
+    }
+
+    /// Aligns children to the end of the cross axis (`align-items: flex-end`).
+    pub fn items_end(mut self) -> Self {
+        self.style.align_items = Some(Align::End);
+        self
+    }
+
+    /// Stretches children along the cross axis (`align-items: stretch`).
+    pub fn items_stretch(mut self) -> Self {
+        self.style.align_items = Some(Align::Stretch);
+        self
+    }
+
+    /// Centers children along the main axis (`justify-content: center`).
+    pub fn justify_center(mut self) -> Self {
+        self.style.justify_content = Some(Justify::Center);
+        self
+    }
+
+    /// Packs children at the start of the main axis (`justify-content: flex-start`).
+    pub fn justify_start(mut self) -> Self {
+        self.style.justify_content = Some(Justify::Start);
+        self
+    }
+
+    /// Packs children at the end of the main axis (`justify-content: flex-end`).
+    pub fn justify_end(mut self) -> Self {
+        self.style.justify_content = Some(Justify::End);
+        self
+    }
+
+    /// Distributes space evenly between children (`justify-content: space-between`).
+    pub fn justify_between(mut self) -> Self {
+        self.style.justify_content = Some(Justify::SpaceBetween);
+        self
+    }
+
+    /// Sets the Flexbox `flex-grow` factor.
+    pub fn grow(mut self, factor: f32) -> Self {
+        self.style.flex_grow = factor;
+        self
+    }
+
+    /// Sets an explicit Flexbox `flex-shrink` factor.
+    pub fn shrink(mut self, factor: f32) -> Self {
+        self.style.flex_shrink = Some(factor.max(0.0));
+        self
+    }
+
+    /// Prevents this flex item from shrinking below its width/height (`flex-shrink: 0`).
+    pub fn shrink_0(mut self) -> Self {
+        self.style.flex_shrink = Some(0.0);
+        self
+    }
+
+    /// Sets the background fill colour.
+    pub fn bg(mut self, color: Rgba) -> Self {
+        self.style.bg = Some(color);
+        self
+    }
+
+    /// Sets the background fill colour used when hovered.
+    pub fn hover_bg(mut self, color: Rgba) -> Self {
+        self.style.hover_bg = Some(color);
+        self
+    }
+
+    /// Sets the border stroke width and colour.
+    pub fn border(mut self, width: f32, color: Rgba) -> Self {
+        self.style.border_width = width;
+        self.style.border_color = Some(color);
+        self
+    }
+
+    /// Sets the corner radius in logical pixels.
+    pub fn rounded(mut self, radius: f32) -> Self {
+        self.style.radius = radius;
+        self
+    }
+
+    /// Adds a soft SDF drop-shadow behind this container.
+    pub fn shadow(mut self, blur: f32, offset_y: f32, color: Rgba) -> Self {
+        self.style.shadow_blur = blur.max(0.0);
+        self.style.shadow_offset_y = offset_y;
+        self.style.shadow_color = Some(color);
+        self
+    }
+
+    /// Adds a medium elevation shadow suited for popovers, menus, and tooltips.
+    pub fn shadow_md(self) -> Self {
+        self.shadow(16.0, 6.0, Rgba::rgba8(0, 0, 0, 115))
+    }
+
+    /// Adds a deep elevation shadow suited for modals, dialogs, and command palettes.
+    pub fn shadow_lg(self) -> Self {
+        self.shadow(28.0, 12.0, Rgba::rgba8(0, 0, 0, 155))
+    }
+
+    /// Clips descendant rendering and hit-testing to this container's bounds.
+    pub fn clip(mut self) -> Self {
+        self.style.clip = true;
+        self
+    }
+
+    /// Enables vertical scrolling with persistent state keyed by `scroll_id`.
+    pub fn scroll_y(mut self, scroll_id: ScrollId) -> Self {
+        self.style.clip = true;
+        self.style.scroll_id = Some(scroll_id);
+        self
+    }
+
+    /// Sets the relative stacking `z_index` for this container and its descendants.
+    pub fn z_index(mut self, z: i32) -> Self {
+        self.style.z_index = z;
+        self
+    }
+
+    /// Positions this container absolutely within its parent.
+    pub fn absolute(mut self) -> Self {
+        self.style.position_absolute = true;
+        self
+    }
+
+    /// Sets optional `[top, right, bottom, left]` inset offsets for absolute positioning.
+    pub fn inset(
+        mut self,
+        top: Option<f32>,
+        right: Option<f32>,
+        bottom: Option<f32>,
+        left: Option<f32>,
+    ) -> Self {
+        self.style.inset = [top, right, bottom, left];
+        self
+    }
+
+    /// Sets all four inset offsets to `value`.
+    pub fn inset_all(self, value: f32) -> Self {
+        self.inset(Some(value), Some(value), Some(value), Some(value))
+    }
+
+    /// Attaches an [`ActionId`] dispatched when this container is clicked.
+    pub fn on_click(mut self, action_id: ActionId) -> Self {
+        self.on_click = Some(action_id);
+        self
+    }
+
+    /// Attaches an [`ActionId`] dispatched on pointer press and drag with normalized `(x, y)` ratios.
+    pub fn on_drag(mut self, action_id: ActionId) -> Self {
+        self.on_drag = Some(action_id);
+        self
+    }
+
+    /// Appends a single child [`NodeId`].
+    pub fn child(mut self, child_id: NodeId) -> Self {
+        self.children.push(child_id);
+        self
+    }
+
+    /// Appends multiple child [`NodeId`]s.
+    pub fn children(mut self, child_ids: impl IntoIterator<Item = NodeId>) -> Self {
+        self.children.extend(child_ids);
+        self
+    }
+
+    /// Sets multiplicative opacity (`0.0..=1.0`), inherited by descendants.
+    pub fn opacity(mut self, opacity: f32) -> Self {
+        self.style.opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+
+    /// Sets visual `(x, y)` translation offset in logical pixels, inherited by descendants.
+    pub fn translate(mut self, x: f32, y: f32) -> Self {
+        self.style.translate_x = x;
+        self.style.translate_y = y;
+        self
+    }
+
+    /// Allocates the configured container node inside `arena` and returns its [`NodeId`].
+    pub fn build(self, arena: &mut UiArena) -> NodeId {
+        arena.alloc(UiNode {
+            kind: NodeKind::Container,
+            style: self.style,
+            children: self.children,
+            on_click: self.on_click,
+            on_drag: self.on_drag,
+            computed_bounds: Rect::default(),
+            clip_rect: None,
+            effective_z: 0,
+            effective_opacity: 1.0,
+            scroll_offset_y: 0.0,
+            max_scroll_y: 0.0,
+        })
+    }
+}
+
+/// Allocates a shaped text leaf node inside `arena` using [`FontWeight::Regular`].
+pub fn text(arena: &mut UiArena, content: impl Into<String>, color: Rgba, size: f32) -> NodeId {
+    text_weighted(arena, content, color, size, FontWeight::Regular)
+}
+
+/// Allocates a shaped text leaf node with an explicit [`FontWeight`].
+pub fn text_weighted(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+    weight: FontWeight,
+) -> NodeId {
+    text_with_family(arena, content, color, size, weight, FontFamily::Sans)
+}
+
+/// Allocates a monospace (`JetBrains Mono`) shaped text leaf node inside `arena`.
+pub fn text_mono(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+) -> NodeId {
+    text_with_family(
+        arena,
+        content,
+        color,
+        size,
+        FontWeight::Regular,
+        FontFamily::Mono,
+    )
+}
+
+/// Allocates a shaped text leaf node with explicit [`FontWeight`] and [`FontFamily`].
+pub fn text_with_family(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+    weight: FontWeight,
+    family: FontFamily,
+) -> NodeId {
+    arena.alloc(UiNode {
+        kind: NodeKind::Text {
+            content: content.into(),
+            color,
+            font_size: size,
+            weight,
+            family,
+        },
+        style: BoxStyle::default(),
+        children: Vec::new(),
+        on_click: None,
+        on_drag: None,
+        computed_bounds: Rect::default(),
+        clip_rect: None,
+        effective_z: 0,
+        effective_opacity: 1.0,
+        scroll_offset_y: 0.0,
+        max_scroll_y: 0.0,
+    })
+}
+
+/// Allocates a medium-weight (500) shaped text leaf node inside `arena`.
+pub fn text_medium(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+) -> NodeId {
+    text_weighted(arena, content, color, size, FontWeight::Medium)
+}
+
+/// Allocates a semi-bold (600) shaped text leaf node inside `arena`.
+pub fn text_semibold(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+) -> NodeId {
+    text_weighted(arena, content, color, size, FontWeight::SemiBold)
+}
+
+/// Allocates a bold (700) shaped text leaf node inside `arena`.
+pub fn text_bold(
+    arena: &mut UiArena,
+    content: impl Into<String>,
+    color: Rgba,
+    size: f32,
+) -> NodeId {
+    text_weighted(arena, content, color, size, FontWeight::Bold)
+}
+

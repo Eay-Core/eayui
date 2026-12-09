@@ -1,0 +1,312 @@
+use super::{Category, ComponentDoc, ComponentId};
+
+pub(super) const DOCS: &[ComponentDoc] = &[
+    // --- Navigation & Layout ---
+    ComponentDoc {
+        id: ComponentId::Accordion,
+        slug: "accordion",
+        name: "Accordion",
+        category: Category::Navigation,
+        summary: "Collapsible sections with header trigger, chevron indicator, and expanded body slot.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Accordion, AccordionItem};",
+        code_example: "Accordion::new([\n    AccordionItem::new(\"GPU Pipeline\", open_0, ACT_ACC_0).body(body_0),\n    AccordionItem::new(\"Theming\", open_1, ACT_ACC_1).body(body_1),\n])\n.build(arena, theme)",
+        props: &[
+            (
+                "items",
+                "IntoIterator<Item = AccordionItem>",
+                "Collapsible sections with header & body slot",
+            ),
+            (
+                "expanded",
+                "bool",
+                "Controls body visibility and chevron glyph",
+            ),
+            (
+                "on_toggle",
+                "ActionId",
+                "Action dispatched when section header is clicked",
+            ),
+            (
+                "style",
+                "AccordionStyle",
+                "Override bg, border, header_fg, padding, gap",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Breadcrumb,
+        slug: "breadcrumb",
+        name: "Breadcrumb",
+        category: Category::Navigation,
+        summary: "Horizontal navigation trail with clickable ancestor segments and customizable separator.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Breadcrumb, BreadcrumbItem};",
+        code_example: "Breadcrumb::new([\n    BreadcrumbItem::link(\"Docs\", ACT_DOCS),\n    BreadcrumbItem::link(\"Components\", ACT_COMPONENTS),\n    BreadcrumbItem::current(\"Button\"),\n])\n.separator(\"/\")\n.build(arena, theme)",
+        props: &[
+            (
+                "items",
+                "IntoIterator<Item = BreadcrumbItem>",
+                "Ordered link or current page segments",
+            ),
+            (
+                "separator",
+                "impl Into<Cow<str>>",
+                "Separator glyph between segments (default \"/\")",
+            ),
+            (
+                "style",
+                "BreadcrumbStyle",
+                "Override link_fg, current_fg, separator_fg, gap",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Separator,
+        slug: "separator",
+        name: "Separator",
+        category: Category::Navigation,
+        summary: "Horizontal or vertical hairline divider using theme.colors.border with configurable thickness.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Separator;",
+        code_example: "Separator::horizontal()\n    .thickness(1.0)\n    .margin(8.0)\n    .build(arena, theme)",
+        props: &[
+            (
+                "horizontal / vertical",
+                "SeparatorOrientation",
+                "Divider orientation constructor",
+            ),
+            (
+                "thickness",
+                "f32",
+                "Line thickness in logical px (default 1.0)",
+            ),
+            ("margin", "f32", "Cross-axis outer margin in logical px"),
+            ("length", "Option<f32>", "Optional explicit width or height"),
+            (
+                "style",
+                "SeparatorStyle",
+                "Override color, thickness, margin, length",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Tabs,
+        slug: "tabs",
+        name: "Tabs",
+        category: Category::Navigation,
+        summary: "Segmented tab bar with active pill highlight and per-tab action IDs.",
+        supports_control_matrix: true,
+        import_path: "use eayui_components::Tabs;",
+        code_example: "Tabs::new(\n    [(\"Preview\", ACT_TAB_0), (\"Code\", ACT_TAB_1)],\n    active_index,\n)\n.size(ControlSize::Md)\n.build(arena, theme)",
+        props: &[
+            (
+                "items",
+                "IntoIterator<Item = (S, ActionId)>",
+                "Ordered (label, action) pairs",
+            ),
+            ("active_index", "usize", "Index of the currently active tab"),
+            ("size", "ControlSize", "Sm, Md, Lg padding & typography"),
+            (
+                "style",
+                "TabsStyle",
+                "Override strip_bg, active_bg, active_fg, pad",
+            ),
+        ],
+    },
+    // --- Overlays & Feedback ---
+    ComponentDoc {
+        id: ComponentId::AlertBanner,
+        slug: "alert-banner",
+        name: "AlertBanner",
+        category: Category::Overlays,
+        summary: "Full-width status banner with tinted wash, border, and wrapped message text.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{AlertBanner, BadgeTone};",
+        code_example: "AlertBanner::new(\"Build Healthy\", \"All workspace checks passed.\")\n    .tone(BadgeTone::Success)\n    .build(arena, theme)",
+        props: &[
+            (
+                "title / message",
+                "Cow<str>",
+                "Header line and wrapped body copy",
+            ),
+            (
+                "tone",
+                "BadgeTone",
+                "Neutral, Accent, Success, Warning, Danger",
+            ),
+            (
+                "style",
+                "AlertBannerStyle",
+                "Override bg, border, accent, radius, padding",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::CommandPalette,
+        slug: "command-palette",
+        name: "CommandPalette",
+        category: Category::Overlays,
+        summary: "Keyboard-first Cmd+K modal overlay with live case-insensitive command filtering.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{CommandPalette, CommandItem};",
+        code_example: "CommandPalette::new(&query, &items, selected, ACT_CLOSE)\n    .build(arena, theme)",
+        props: &[
+            ("query", "&str", "Live filter query string"),
+            (
+                "items",
+                "&[CommandItem]",
+                "Commands with labels, details & shortcuts",
+            ),
+            (
+                "selected_index",
+                "usize",
+                "Highlighted row index for Up/Down/Enter",
+            ),
+            ("on_dismiss", "ActionId", "Dispatched on scrim click or Esc"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Modal,
+        slug: "modal",
+        name: "Modal",
+        category: Category::Overlays,
+        summary: "Centered dialog overlay with backdrop scrim, title, body slot, footer actions, and Esc dismissal.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Modal;",
+        code_example: "Modal::new(\"Confirm Deploy\", ACT_CLOSE_MODAL)\n    .description(\"Release v0.2.0 to production?\")\n    .child(body_node)\n    .footer_action(cancel_btn)\n    .footer_action(confirm_btn)\n    .build(arena, theme)",
+        props: &[
+            (
+                "title / description",
+                "Cow<str>",
+                "Dialog heading and optional muted subtitle",
+            ),
+            ("child / children", "NodeId", "Arbitrary body content nodes"),
+            (
+                "footer_action",
+                "NodeId",
+                "Right-aligned footer action buttons",
+            ),
+            (
+                "on_dismiss",
+                "ActionId",
+                "Dispatched on backdrop scrim or Close button",
+            ),
+            (
+                "style",
+                "ModalStyle",
+                "Override bg, border, scrim_bg, width, z_index",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::SplitDrawer,
+        slug: "split-drawer",
+        name: "SplitDrawer",
+        category: Category::Overlays,
+        summary: "Z-layered slide-over inspector panel with dismissal scrim and close action.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{SplitDrawer, DrawerSide};",
+        code_example: "SplitDrawer::new(\"Inspector\", ACT_CLOSE_DRAWER)\n    .side(DrawerSide::Right)\n    .width(340.0)\n    .child(content_node)\n    .build(arena, theme)",
+        props: &[
+            ("title", "&str", "Drawer header title"),
+            ("side", "DrawerSide", "Left or Right edge anchor"),
+            ("width", "f32", "Logical drawer width (default 380px)"),
+            (
+                "on_close",
+                "ActionId",
+                "Dispatched on scrim click or close button",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Toast,
+        slug: "toast",
+        name: "Toast",
+        category: Category::Overlays,
+        summary: "Semantic status notification (Info, Success, Warning, Danger) with optional dismiss action.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Toast, ToastTone};",
+        code_example: "Toast::new(\"Saved\", \"Theme tokens written to monochrome.toml\")\n    .tone(ToastTone::Success)\n    .on_dismiss(ACT_DISMISS_TOAST)\n    .build(arena, theme)",
+        props: &[
+            (
+                "title / message",
+                "Cow<str>",
+                "Notification title and body message",
+            ),
+            ("tone", "ToastTone", "Info, Success, Warning, Danger"),
+            (
+                "on_dismiss",
+                "Option<ActionId>",
+                "Optional dismiss button action",
+            ),
+            (
+                "style",
+                "ToastStyle",
+                "Override bg, border, accent, fg, padding",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Tooltip,
+        slug: "tooltip",
+        name: "Tooltip",
+        category: Category::Overlays,
+        summary: "A GPU spring-animated popup that displays information related to an element when hovered or focused, with zero layout shift, 4-side placement, keyboard shortcuts, disabled trigger wrapping, and RTL mirroring.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Tooltip, TooltipContent, TooltipDirection, TooltipPlacement, TooltipProvider, TooltipTrigger};",
+        code_example: "let provider = TooltipProvider::new().side_offset(8.0).arrow(true);\nlet trigger = Button::new(\"Hover\")\n    .variant(ButtonVariant::Outline)\n    .on_click(ACT_HOVER_ADD)\n    .build(arena, theme);\n\nTooltip::from_content(\n    TooltipContent::new(\"Add to library\")\n        .shortcut(\"Cmd+L\")\n        .side(TooltipPlacement::Top),\n    trigger,\n)\n.provider(provider)\n.hover_action(ACT_HOVER_ADD)\n.build(arena, theme)",
+        props: &[
+            (
+                "content / from_content",
+                "TooltipContent / Cow<str>",
+                "Hint label, optional shortcut keycap, side, and directional overrides",
+            ),
+            (
+                "trigger / from_trigger",
+                "NodeId / TooltipTrigger",
+                "Trigger node wrapped in a hover-sensor span (works on disabled buttons)",
+            ),
+            (
+                "provider",
+                "TooltipProvider",
+                "Shared defaults for delay_duration, side_offset, arrow, and direction",
+            ),
+            (
+                "hover_action",
+                "ActionId",
+                "Drives smooth spring open/close via UiArena::is_hovered(act)",
+            ),
+            (
+                "side / placement",
+                "TooltipPlacement",
+                "Top, Right, Bottom, or Left (mirrors automatically in RTL)",
+            ),
+            (
+                "shortcut",
+                "impl Into<Cow<str>>",
+                "Displays a high-contrast keycap badge beside the tooltip label",
+            ),
+            (
+                "arrow",
+                "bool",
+                "Toggles the directional pointer caret between trigger and bubble",
+            ),
+            (
+                "direction",
+                "TooltipDirection",
+                "Ltr or Rtl (mirrors Left/Right placement and shortcut ordering)",
+            ),
+            (
+                "visible / disabled",
+                "bool",
+                "Force-pin open for previews or suppress opening when disabled",
+            ),
+            (
+                "style",
+                "TooltipStyle",
+                "Override bg, fg, border, radius, pad_x, pad_y, font_size, z_index",
+            ),
+        ],
+    },
+];

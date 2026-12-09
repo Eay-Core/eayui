@@ -1,0 +1,190 @@
+use std::borrow::Cow;
+
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
+
+use crate::{BORDER_W, Icon, IconKind};
+
+
+/// Returns the chevron glyph for an [`AccordionItem`] (`"v"` expanded, `">"` collapsed).
+#[must_use]
+pub const fn accordion_chevron(expanded: bool) -> &'static str {
+    if expanded { "v" } else { ">" }
+}
+
+/// A single collapsible section in an [`Accordion`].
+#[derive(Debug, Clone)]
+pub struct AccordionItem<'a> {
+    /// Section header title.
+    pub title: Cow<'a, str>,
+    /// Whether this section is currently expanded.
+    pub expanded: bool,
+    /// Action dispatched when the header trigger is clicked.
+    pub on_toggle: ActionId,
+    /// Body content node displayed when `expanded == true`.
+    pub body: Option<NodeId>,
+}
+
+impl<'a> AccordionItem<'a> {
+    /// Creates a new [`AccordionItem`].
+    #[must_use]
+    pub fn new(title: impl Into<Cow<'a, str>>, expanded: bool, on_toggle: ActionId) -> Self {
+        Self {
+            title: title.into(),
+            expanded,
+            on_toggle,
+            body: None,
+        }
+    }
+
+    /// Attaches the body [`NodeId`] displayed when expanded.
+    #[must_use]
+    pub fn body(mut self, body: NodeId) -> Self {
+        self.body = Some(body);
+        self
+    }
+}
+
+/// Per-instance style overrides for [`Accordion`].
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct AccordionStyle {
+    /// Override section background fill colour.
+    pub bg: Option<Rgba>,
+    /// Override header hover background colour.
+    pub header_hover_bg: Option<Rgba>,
+    /// Override border colour.
+    pub border: Option<Rgba>,
+    /// Override header title text colour.
+    pub header_fg: Option<Rgba>,
+    /// Override chevron indicator colour.
+    pub chevron_fg: Option<Rgba>,
+    /// Override corner radius in logical pixels.
+    pub radius: Option<f32>,
+    /// Override inner padding in logical pixels.
+    pub padding: Option<f32>,
+    /// Override gap between sections in logical pixels.
+    pub gap: Option<f32>,
+}
+
+/// Fully resolved visual properties for [`Accordion`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ResolvedAccordionStyle {
+    /// Section surface background colour.
+    pub bg: Rgba,
+    /// Header hover background colour.
+    pub header_hover_bg: Rgba,
+    /// Section border colour.
+    pub border: Rgba,
+    /// Header title colour.
+    pub header_fg: Rgba,
+    /// Chevron glyph colour.
+    pub chevron_fg: Rgba,
+    /// Corner radius in logical pixels.
+    pub radius: f32,
+    /// Inner padding in logical pixels.
+    pub padding: f32,
+    /// Gap between sections in logical pixels.
+    pub gap: f32,
+}
+
+/// Pure style-resolution function for [`Accordion`].
+#[must_use]
+pub fn resolve_accordion_style(
+    theme: &EayTheme,
+    overrides: AccordionStyle,
+) -> ResolvedAccordionStyle {
+    let c = &theme.colors;
+    ResolvedAccordionStyle {
+        bg: overrides.bg.unwrap_or(c.surface),
+        header_hover_bg: overrides.header_hover_bg.unwrap_or(c.hover),
+        border: overrides.border.unwrap_or(c.border),
+        header_fg: overrides.header_fg.unwrap_or(c.text),
+        chevron_fg: overrides.chevron_fg.unwrap_or(c.text_muted),
+        radius: overrides.radius.unwrap_or(theme.radius.md),
+        padding: overrides.padding.unwrap_or(theme.space.md),
+        gap: overrides.gap.unwrap_or(theme.space.sm),
+    }
+}
+
+/// Collapsible accordion container composed of [`AccordionItem`] sections.
+#[derive(Debug, Clone)]
+pub struct Accordion<'a> {
+    items: Vec<AccordionItem<'a>>,
+    style: AccordionStyle,
+}
+
+impl<'a> Accordion<'a> {
+    /// Creates a new [`Accordion`] from `items`.
+    #[must_use]
+    pub fn new(items: impl IntoIterator<Item = AccordionItem<'a>>) -> Self {
+        Self {
+            items: items.into_iter().collect(),
+            style: AccordionStyle::default(),
+        }
+    }
+
+    /// Applies per-instance style overrides.
+    #[must_use]
+    pub fn style(mut self, style: AccordionStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Emits the accordion node tree into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let s = resolve_accordion_style(theme, self.style);
+        let mut sections = Vec::with_capacity(self.items.len() * 2);
+
+        for item in self.items {
+            let title_node = text_medium(arena, item.title, s.header_fg, theme.type_scale.body);
+            let spacer = div().grow(1.0).build(arena);
+            let chev = Icon::new(if item.expanded {
+                IconKind::ChevronDown
+            } else {
+                IconKind::ChevronRight
+            })
+            .size(12.0)
+            .color(s.chevron_fg)
+            .build(arena, theme);
+
+            let header = div()
+                .row()
+                .w_full()
+                .items_center()
+                .px(theme.space.xs)
+                .py(s.padding)
+                .hover_bg(s.header_hover_bg)
+                .rounded(theme.radius.sm)
+                .on_click(item.on_toggle)
+                .children([title_node, spacer, chev])
+                .build(arena);
+
+            let mut section_children = vec![header];
+            if let Some(body_id) = item.body
+                && let Some(body_wrap) = arena.collapsible_box(
+                    0xACC0_0000_0000_0000 ^ item.on_toggle,
+                    item.expanded,
+                    |arena| {
+                        div()
+                            .col()
+                            .w_full()
+                            .px(theme.space.xs)
+                            .py(theme.space.sm)
+                            .child(body_id)
+                            .build(arena)
+                    },
+                )
+            {
+                section_children.push(body_wrap);
+            }
+
+            let divider = div().w_full().h(BORDER_W).bg(s.border).build(arena);
+            section_children.push(divider);
+
+            let section = div().col().w_full().children(section_children).build(arena);
+            sections.push(section);
+        }
+
+        div().col().w_full().children(sections).build(arena)
+    }
+}
+

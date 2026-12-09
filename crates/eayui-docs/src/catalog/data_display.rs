@@ -1,0 +1,293 @@
+use super::{Category, ComponentDoc, ComponentId};
+
+pub(super) const DOCS: &[ComponentDoc] = &[
+    // --- Data & Display ---
+    ComponentDoc {
+        id: ComponentId::Avatar,
+        slug: "avatar",
+        name: "Avatar",
+        category: Category::DataDisplay,
+        summary: "An image element with a fallback for representing the user, complete with AvatarBadge, AvatarGroup, AvatarGroupCount, RTL, custom properties, and smooth click-to-view Detail Popup.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Avatar, AvatarBadge, AvatarDetailPopup, AvatarDirection, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage, AvatarShape, AvatarSize};",
+        code_example: "Avatar::new(\"shadcn\")\n    .avatar_size(AvatarSize::Default)\n    .image(AvatarImage::new(\"github/shadcn.png\", \"@shadcn\"))\n    .fallback(AvatarFallback::new(\"CN\"))\n    .badge(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255)))\n    .popup_enabled(true)\n    .on_click(ACT_OPEN_AVATAR_POPUP)\n    .build(arena, theme)",
+        props: &[
+            (
+                "avatar_size",
+                "AvatarSize",
+                "Sm (24px), Default (32px), or Lg (40px)",
+            ),
+            (
+                "image",
+                "AvatarImage",
+                "GPU portrait layer with src, alt, loaded flag, and custom tint",
+            ),
+            (
+                "fallback",
+                "AvatarFallback",
+                "Fallback initials/label with optional custom bg/fg colors",
+            ),
+            (
+                "badge",
+                "AvatarBadge",
+                "Corner badge with custom color, size, cutout ring, and optional IconKind",
+            ),
+            (
+                "shape / ring",
+                "AvatarShape / bool",
+                "Circle or RoundedSquare with optional custom outer highlight ring",
+            ),
+            (
+                "direction",
+                "AvatarDirection",
+                "Ltr (badge bottom-right) or Rtl (badge bottom-left + mirrored group)",
+            ),
+            (
+                "popup_enabled / disabled",
+                "bool / bool",
+                "Enable or disable smooth click-to-view AvatarDetailPopup or lock interaction",
+            ),
+            (
+                "AvatarGroup / AvatarGroupCount",
+                "Builders",
+                "Overlapping avatar stack with +N count or IconKind overflow circle",
+            ),
+            (
+                "AvatarDetailPopup",
+                "Overlay",
+                "Spring-animated floating detail modal showing enlarged preview, bio, and custom props",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Badge,
+        slug: "badge",
+        name: "Badge",
+        category: Category::DataDisplay,
+        summary: "Compact status pill with Neutral, Accent, Success, Warning, and Danger tones.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Badge, BadgeTone};",
+        code_example: "Badge::new(\"v0.1.0\")\n    .tone(BadgeTone::Accent)\n    .build(arena, theme)",
+        props: &[
+            ("label", "impl Into<Cow<str>>", "Pill text content"),
+            (
+                "tone",
+                "BadgeTone",
+                "Neutral, Accent, Success, Warning, Danger",
+            ),
+            (
+                "style",
+                "BadgeStyle",
+                "Optional bg, fg, radius, padding overrides",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Card,
+        slug: "card",
+        name: "Card",
+        category: Category::DataDisplay,
+        summary: "Displays a composable card with header, title, description, action, inset or edge-to-edge content, cover media, footer, size/spacing tokens, and RTL support.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent, CardFooter, CardSize, CardDirection};",
+        code_example: "Card::new(\"Card Title\")\n    .description(\"Card Description\")\n    .action(action_btn)\n    .size(CardSize::Default)\n    .spacing(16.0)\n    .child(body_node)\n    .footer(footer_btn)\n    .build(arena, theme)",
+        props: &[
+            (
+                "new / root",
+                "Card<'a>",
+                "Create a card with a shorthand header or a headless root for manual CardHeader/CardContent/CardFooter composition",
+            ),
+            (
+                "description / subtitle",
+                "impl Into<Cow<str>>",
+                "Muted CardDescription text displayed beneath CardTitle",
+            ),
+            (
+                "action",
+                "NodeId",
+                "CardAction slot pinned to the top-right corner of CardHeader (top-left in RTL)",
+            ),
+            (
+                "size",
+                "CardSize (Default | Sm)",
+                "Sets default --card-spacing token: 16px (Default) or 12px (Sm)",
+            ),
+            (
+                "spacing",
+                "f32",
+                "Overrides --card-spacing for section gaps, header/content inset, and footer padding",
+            ),
+            (
+                "media",
+                "NodeId",
+                "Flush edge-to-edge top cover image/media banner (automatically sets pt-0)",
+            ),
+            (
+                "edge_to_edge",
+                "NodeId",
+                "Full-bleed content (-mx-(--card-spacing)) flush with borders and footer",
+            ),
+            (
+                "footer / footer_children",
+                "NodeId / IntoIterator",
+                "Bordered muted CardFooter bar with automatic pb-0 on the root card",
+            ),
+            (
+                "direction",
+                "CardDirection (Ltr | Rtl)",
+                "Mirrors header title/action ordering, content alignment, and footer buttons for RTL",
+            ),
+            (
+                "CardHeader / CardTitle / CardDescription / CardAction / CardContent / CardFooter",
+                "Standalone Builders",
+                "Full shadcn/ui sub-part primitives for manual section composition inside Card::root()",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::DataTable,
+        slug: "data-table",
+        name: "DataTable",
+        category: Category::DataDisplay,
+        summary: "Structured table with typed column definitions (align, width), striped rows, and empty state.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{DataTable, TableColumn, TableRow, ColumnAlign};",
+        code_example: "DataTable::new(\n    [\n        TableColumn::new(\"Crate\").width(140.0),\n        TableColumn::new(\"Backend\"),\n        TableColumn::new(\"FPS\").align(ColumnAlign::Right),\n    ],\n    [TableRow::new([\"eayui-core\", \"wgpu\", \"120\"])],\n)\n.build(arena, theme)",
+        props: &[
+            (
+                "columns",
+                "IntoIterator<Item = TableColumn>",
+                "Typed header, alignment, and optional width",
+            ),
+            (
+                "rows",
+                "IntoIterator<Item = TableRow>",
+                "Cell strings and optional row click action",
+            ),
+            (
+                "striped",
+                "bool",
+                "Toggles alternating row fill (default true)",
+            ),
+            (
+                "empty_message",
+                "Cow<str>",
+                "Fallback message when rows is empty",
+            ),
+            (
+                "style",
+                "DataTableStyle",
+                "Override header_bg, stripe_bg, hover_bg, border",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::ProgressBar,
+        slug: "progress-bar",
+        name: "ProgressBar",
+        category: Category::DataDisplay,
+        summary: "Linear progress indicator clamped to 0.0..=1.0 with minimum visible fill.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::ProgressBar;",
+        code_example: "ProgressBar::new(320.0, 0.68)\n    .build(arena, theme)",
+        props: &[
+            ("width", "f32", "Track width in logical pixels"),
+            ("ratio", "f32", "Normalized completion ratio (0.0..=1.0)"),
+            (
+                "style",
+                "ProgressBarStyle",
+                "Optional track, fill, height, radius overrides",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::Skeleton,
+        slug: "skeleton",
+        name: "Skeleton",
+        category: Category::DataDisplay,
+        summary: "Loading placeholder block, line, or circle with theme.colors.elevated fill.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::Skeleton;",
+        code_example: "let avatar = Skeleton::circle(40.0).build(arena, theme);\nlet line = Skeleton::line(220.0).build(arena, theme);",
+        props: &[
+            (
+                "block / line / circle",
+                "SkeletonShape",
+                "Preset placeholder shape constructors",
+            ),
+            (
+                "width / height",
+                "f32",
+                "Placeholder dimensions in logical pixels",
+            ),
+            ("radius", "f32", "Optional corner radius override"),
+            ("style", "SkeletonStyle", "Override bg, border, radius"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::StatTile,
+        slug: "stat-tile",
+        name: "StatTile",
+        category: Category::DataDisplay,
+        summary: "KPI metric tile pairing a muted label with a large value and optional status badge.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::StatTile;",
+        code_example: "StatTile::new(\"Frame Time\", \"0.4 ms\")\n    .tag(\"120 FPS\", BadgeTone::Success)\n    .build(arena, theme)",
+        props: &[
+            (
+                "label / value",
+                "Cow<str>",
+                "Muted metric caption and prominent value",
+            ),
+            (
+                "tag",
+                "(Cow<str>, BadgeTone)",
+                "Optional status badge beside value",
+            ),
+            (
+                "style",
+                "StatTileStyle",
+                "Optional surface, border, and padding overrides",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::TreemapCanvas,
+        slug: "treemap-canvas",
+        name: "TreemapCanvas",
+        category: Category::DataDisplay,
+        summary: "Instanced slice-and-dice treemap visualizer with hover inspection and click selection.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{TreemapCanvas, TreemapItem, TreemapTone};",
+        code_example: "TreemapCanvas::new(&items, 420.0, 180.0)\n    .selected(selected_idx)\n    .build(arena, theme)",
+        props: &[
+            (
+                "items",
+                "&[TreemapItem]",
+                "Weighted items with label, weight, and tone",
+            ),
+            ("width / height", "f32", "Logical canvas dimensions"),
+            ("selected", "Option<usize>", "Highlights the selected cell"),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::VirtualList,
+        slug: "virtual-list",
+        name: "VirtualList",
+        category: Category::DataDisplay,
+        summary: "Viewport-windowed list rendering 1,000,000+ rows at 120 FPS with constant arena nodes.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::VirtualList;",
+        code_example: "VirtualList::new(1_000_000, 28.0, 220.0, scroll_id, |a, t, idx| {\n    row_builder(a, t, idx)\n}).build(arena, theme)",
+        props: &[
+            (
+                "total_items",
+                "usize",
+                "Total virtual row count (e.g. 1_000_000)",
+            ),
+            ("row_height", "f32", "Fixed logical height per row"),
+            ("viewport_height", "f32", "Scrollable container height"),
+            ("scroll_id", "ScrollId", "Arena scroll state key"),
+        ],
+    },
+];

@@ -1,0 +1,232 @@
+use std::borrow::Cow;
+
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_bold};
+
+use crate::{BORDER_W, BadgeTone, TINT_BADGE};
+
+
+/// Per-instance style overrides for [`Badge`].
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct BadgeStyle {
+    /// Override background fill colour.
+    pub bg: Option<Rgba>,
+    /// Override label foreground colour.
+    pub fg: Option<Rgba>,
+    /// Override corner radius in logical pixels.
+    pub radius: Option<f32>,
+    /// Override horizontal padding in logical pixels.
+    pub pad_x: Option<f32>,
+    /// Override vertical padding in logical pixels.
+    pub pad_y: Option<f32>,
+    /// Override label font size in logical pixels.
+    pub font_size: Option<f32>,
+}
+
+/// Resolved visual properties for [`Badge`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ResolvedBadgeStyle {
+    /// Background fill colour.
+    pub bg: Rgba,
+    /// Label foreground colour.
+    pub fg: Rgba,
+    /// Corner radius in logical pixels.
+    pub radius: f32,
+    /// Horizontal padding in logical pixels.
+    pub pad_x: f32,
+    /// Vertical padding in logical pixels.
+    pub pad_y: f32,
+    /// Label font size in logical pixels.
+    pub font_size: f32,
+}
+
+/// Resolves a [`Badge`]'s visual properties from `theme`, `tone`, and `overrides`.
+#[must_use]
+pub fn resolve_badge_style(
+    theme: &EayTheme,
+    tone: BadgeTone,
+    overrides: BadgeStyle,
+) -> ResolvedBadgeStyle {
+    let c = &theme.colors;
+    let (default_bg, default_fg) = match tone {
+        BadgeTone::Neutral => (c.elevated, c.text_secondary),
+        BadgeTone::Accent => (c.accent_subtle, c.accent),
+        BadgeTone::Success => (c.success.with_alpha(TINT_BADGE), c.success),
+        BadgeTone::Warning => (c.warning.with_alpha(TINT_BADGE), c.warning),
+        BadgeTone::Danger => (c.danger.with_alpha(TINT_BADGE), c.danger),
+    };
+
+    ResolvedBadgeStyle {
+        bg: overrides.bg.unwrap_or(default_bg),
+        fg: overrides.fg.unwrap_or(default_fg),
+        radius: overrides.radius.unwrap_or(theme.radius.sm),
+        pad_x: overrides.pad_x.unwrap_or(theme.space.sm),
+        pad_y: overrides.pad_y.unwrap_or(theme.space.xs),
+        font_size: overrides.font_size.unwrap_or(theme.type_scale.caption),
+    }
+}
+
+/// A small non-interactive status label.
+#[derive(Debug, Clone)]
+pub struct Badge<'a> {
+    label: Cow<'a, str>,
+    tone: BadgeTone,
+    style: BadgeStyle,
+}
+
+impl<'a> Badge<'a> {
+    /// Creates a new neutral [`Badge`].
+    #[must_use]
+    pub fn new(label: impl Into<Cow<'a, str>>) -> Self {
+        Self {
+            label: label.into(),
+            tone: BadgeTone::Neutral,
+            style: BadgeStyle::default(),
+        }
+    }
+
+    /// Sets the semantic tone.
+    #[must_use]
+    pub fn tone(mut self, tone: BadgeTone) -> Self {
+        self.tone = tone;
+        self
+    }
+
+    /// Applies per-instance style overrides.
+    #[must_use]
+    pub fn style(mut self, style: BadgeStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Emits the badge into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let s = resolve_badge_style(theme, self.tone, self.style);
+        let txt = text(arena, self.label, s.fg, s.font_size);
+        div()
+            .row()
+            .items_center()
+            .justify_center()
+            .px(s.pad_x)
+            .py(s.pad_y)
+            .bg(s.bg)
+            .rounded(s.radius)
+            .child(txt)
+            .build(arena)
+    }
+}
+
+
+
+/// Per-instance style overrides for [`StatTile`].
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct StatTileStyle {
+    /// Override surface background colour.
+    pub bg: Option<Rgba>,
+    /// Override border colour.
+    pub border: Option<Rgba>,
+    /// Override border thickness in logical pixels.
+    pub border_width: Option<f32>,
+    /// Override corner radius in logical pixels.
+    pub radius: Option<f32>,
+    /// Override inner padding in logical pixels.
+    pub padding: Option<f32>,
+}
+
+/// Resolved visual properties for [`StatTile`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ResolvedStatTileStyle {
+    /// Surface background colour.
+    pub bg: Rgba,
+    /// Border colour.
+    pub border: Rgba,
+    /// Border thickness in logical pixels.
+    pub border_width: f32,
+    /// Corner radius in logical pixels.
+    pub radius: f32,
+    /// Inner padding in logical pixels.
+    pub padding: f32,
+}
+
+/// Resolves a [`StatTile`]'s visual properties from `theme` and `overrides`.
+#[must_use]
+pub fn resolve_stat_tile_style(
+    theme: &EayTheme,
+    overrides: StatTileStyle,
+) -> ResolvedStatTileStyle {
+    ResolvedStatTileStyle {
+        bg: overrides.bg.unwrap_or(theme.colors.surface),
+        border: overrides.border.unwrap_or(theme.colors.border),
+        border_width: overrides.border_width.unwrap_or(BORDER_W),
+        radius: overrides.radius.unwrap_or(theme.radius.md),
+        padding: overrides.padding.unwrap_or(theme.space.lg),
+    }
+}
+
+/// A labelled metric tile, optionally followed by a [`Badge`].
+#[derive(Debug, Clone)]
+pub struct StatTile<'a> {
+    label: Cow<'a, str>,
+    value: Cow<'a, str>,
+    tag: Option<(Cow<'a, str>, BadgeTone)>,
+    style: StatTileStyle,
+}
+
+impl<'a> StatTile<'a> {
+    /// Creates a new [`StatTile`] with a label and primary value.
+    #[must_use]
+    pub fn new(label: impl Into<Cow<'a, str>>, value: impl Into<Cow<'a, str>>) -> Self {
+        Self {
+            label: label.into(),
+            value: value.into(),
+            tag: None,
+            style: StatTileStyle::default(),
+        }
+    }
+
+    /// Attaches a status badge beside the metric value.
+    #[must_use]
+    pub fn tag(mut self, label: impl Into<Cow<'a, str>>, tone: BadgeTone) -> Self {
+        self.tag = Some((label.into(), tone));
+        self
+    }
+
+    /// Applies per-instance style overrides.
+    #[must_use]
+    pub fn style(mut self, style: StatTileStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Emits the stat tile into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let s = resolve_stat_tile_style(theme, self.style);
+        let c = &theme.colors;
+        let lbl = text(arena, self.label, c.text_muted, theme.type_scale.caption);
+        let val = text_bold(arena, self.value, c.text, theme.type_scale.title);
+
+        let mut row_items = vec![val];
+        if let Some((tag_text, tone)) = self.tag {
+            row_items.push(Badge::new(tag_text).tone(tone).build(arena, theme));
+        }
+
+        let value_row = div()
+            .row()
+            .items_center()
+            .gap(theme.space.sm)
+            .children(row_items)
+            .build(arena);
+
+        div()
+            .col()
+            .gap(theme.space.sm)
+            .p(s.padding)
+            .grow(1.0)
+            .bg(s.bg)
+            .border(s.border_width, s.border)
+            .rounded(s.radius)
+            .child(lbl)
+            .child(value_row)
+            .build(arena)
+    }
+}
+
