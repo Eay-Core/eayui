@@ -68,8 +68,9 @@ impl DocsApp {
             ),
         ];
 
-        // shortcut: per-card `let`s (spring price) don't fit inside `children: [..]`, so
-        // each card is its own `ui!` in a plain iterator.
+        // shortcut: `LayoutGrid::responsive` is not a `::new` constructor, so `ui!` can't take
+        // the cards as a widget list; each card is its own `ui!`. Inline once `ui!` supports
+        // named constructors.
         let cards: Vec<NodeId> = tiers
             .iter()
             .enumerate()
