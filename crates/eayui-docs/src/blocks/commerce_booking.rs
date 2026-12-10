@@ -3,9 +3,9 @@ use super::state::*;
 use crate::DocsApp;
 use eayui_components::{
     Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant, Calendar, ControlSize, Icon,
-    IconKind, LayoutGrid, Separator, Switch, Toast, ToastTone, month_name,
+    IconKind, LayoutGrid, Separator, Switch, Toast, ToastTone, month_name, ui,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_mono, text_semibold};
+use eayui_core::{NodeId, UiArena};
 
 const TIME_SLOTS: [&str; 5] = ["09:00 AM", "10:30 AM", "01:00 PM", "02:30 PM", "04:00 PM"];
 
@@ -25,56 +25,6 @@ impl DocsApp {
         let c = &t.colors;
         let b = &self.blocks;
         let preview_w = self.block_preview_width(arena, 6, max_w);
-
-        let billing_switch = Switch::new(
-            if b.pricing_annual {
-                "Annual Billing (Save 20%)"
-            } else {
-                "Monthly Billing"
-            },
-            b.pricing_annual,
-        )
-        .size(ControlSize::Sm)
-        .on_click(ACT_BLOCKS_PRICING_BILLING)
-        .build(arena, t);
-
-        let hdr = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(10.0)
-            .children([
-                div()
-                    .col()
-                    .gap(2.0)
-                    .children([
-                        text_semibold(
-                            arena,
-                            "Simple, Predictable Pricing",
-                            c.text,
-                            t.type_scale.heading,
-                        ),
-                        text(
-                            arena,
-                            "Toggle annual billing to watch prices interpolate smoothly via spring physics.",
-                            c.text_muted,
-                            t.type_scale.caption,
-                        ),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        billing_switch,
-                        Badge::new("-20%").tone(BadgeTone::Success).build(arena, t),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
 
         let tiers: [PricingTier; 3] = [
             (
@@ -118,6 +68,8 @@ impl DocsApp {
             ),
         ];
 
+        // shortcut: per-card `let`s (spring price) don't fit inside `children: [..]`, so
+        // each card is its own `ui!` in a plain iterator.
         let cards: Vec<NodeId> = tiers
             .iter()
             .enumerate()
@@ -132,121 +84,78 @@ impl DocsApp {
                 } else {
                     format!("${:.0}", anim_price.round())
                 };
-
-                let mut top_row_items =
-                    vec![text_semibold(arena, name, c.text, t.type_scale.label)];
-                if popular {
-                    top_row_items.push(
-                        Badge::new("Most Popular")
-                            .tone(BadgeTone::Accent)
-                            .build(arena, t),
-                    );
-                } else if is_sel {
-                    top_row_items.push(
-                        Badge::new("Active")
-                            .tone(BadgeTone::Success)
-                            .build(arena, t),
-                    );
-                }
-                let top_row = div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .children(top_row_items)
-                    .build(arena);
-
-                let price_row = div()
-                    .row()
-                    .items_end()
-                    .gap(4.0)
-                    .children([
-                        text_bold(arena, price_str, c.text, 28.0),
-                        text(
-                            arena,
-                            if b.pricing_annual {
-                                "/ seat / mo (billed yearly)"
-                            } else {
-                                "/ seat / mo"
-                            },
-                            c.text_muted,
-                            11.0,
+                ui!(arena, t =>
+                    Column(
+                        w_full,
+                        justify_between,
+                        gap: 12.0,
+                        p: 18.0,
+                        bg: if is_sel { c.elevated } else { c.surface },
+                        border: (
+                            if is_sel || popular { 1.5 } else { 1.0 },
+                            if is_sel { c.accent } else if popular { c.border_strong } else { c.border },
                         ),
-                    ])
-                    .build(arena);
-
-                let feat_nodes: Vec<NodeId> = feats
-                    .iter()
-                    .map(|&f| {
-                        div()
-                            .row()
-                            .items_center()
-                            .gap(6.0)
-                            .children([
-                                Icon::new(IconKind::Check)
-                                    .size(12.0)
-                                    .color(c.accent)
-                                    .build(arena, t),
-                                text(arena, f, c.text_secondary, 11.5),
-                            ])
-                            .build(arena)
-                    })
-                    .collect();
-
-                let cta = Button::new(if is_sel {
-                    "Selected Plan"
-                } else {
-                    "Choose Plan"
-                })
-                .variant(if is_sel || popular {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Outline
-                })
-                .size(ControlSize::Sm)
-                .full_width(true)
-                .on_click(ACT_BLOCKS_PRICING_TIER_BASE + i as u64)
-                .build(arena, t);
-
-                div()
-                    .col()
-                    .w_full()
-                    .justify_between()
-                    .gap(12.0)
-                    .p(18.0)
-                    .bg(if is_sel { c.elevated } else { c.surface })
-                    .border(
-                        if is_sel || popular { 1.5 } else { 1.0 },
-                        if is_sel {
-                            c.accent
-                        } else if popular {
-                            c.border_strong
-                        } else {
-                            c.border
-                        },
+                        rounded: t.radius.lg,
+                        children: [
+                            Column(
+                                gap: 8.0,
+                                children: [
+                                    Row(
+                                        w_full,
+                                        items_center,
+                                        justify_between,
+                                        children: [
+                                            Text(name, size: t.type_scale.label, weight: SemiBold),
+                                            if popular {
+                                                Badge("Most Popular", tone: BadgeTone::Accent)
+                                            } else if is_sel {
+                                                Badge("Active", tone: BadgeTone::Success)
+                                            }
+                                        ],
+                                    ),
+                                    Row(
+                                        items_end,
+                                        gap: 4.0,
+                                        children: [
+                                            Text(price_str, size: 28.0, weight: Bold),
+                                            Text(
+                                                if b.pricing_annual { "/ seat / mo (billed yearly)" } else { "/ seat / mo" },
+                                                color: c.text_muted,
+                                                size: 11.0,
+                                            ),
+                                        ],
+                                    ),
+                                    Text(desc, color: c.text_muted, size: 11.5),
+                                    Separator::horizontal(),
+                                    Column(
+                                        gap: 6.0,
+                                        children: [
+                                            for &f in feats {
+                                                Row(
+                                                    items_center,
+                                                    gap: 6.0,
+                                                    children: [
+                                                        Icon(IconKind::Check, size: 12.0, color: c.accent),
+                                                        Text(f, color: c.text_secondary, size: 11.5),
+                                                    ],
+                                                )
+                                            }
+                                        ],
+                                    ),
+                                ],
+                            ),
+                            Button(
+                                if is_sel { "Selected Plan" } else { "Choose Plan" },
+                                variant: if is_sel || popular { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                size: ControlSize::Sm,
+                                full_width: true,
+                                on_click: ACT_BLOCKS_PRICING_TIER_BASE + i as u64,
+                            ),
+                        ],
                     )
-                    .rounded(t.radius.lg)
-                    .children([
-                        div()
-                            .col()
-                            .gap(8.0)
-                            .children([
-                                top_row,
-                                price_row,
-                                text(arena, desc, c.text_muted, 11.5),
-                                Separator::horizontal().build(arena, t),
-                                div().col().gap(6.0).children(feat_nodes).build(arena),
-                            ])
-                            .build(arena),
-                        cta,
-                    ])
-                    .build(arena)
+                )
             })
             .collect();
-
-        let grid = LayoutGrid::responsive((preview_w - 32.0).max(240.0), 220.0, 3, cards)
-            .gap(t.space.md)
-            .build(arena, t);
 
         let sel_name = tiers[b.pricing_selected_tier % 3].0;
         let sel_price = if b.pricing_annual {
@@ -254,52 +163,77 @@ impl DocsApp {
         } else {
             tiers[b.pricing_selected_tier % 3].1
         };
-        let summary = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(8.0)
-            .px(14.0)
-            .py(10.0)
-            .bg(c.elevated.with_alpha(0.6))
-            .border(1.0, c.border)
-            .rounded(t.radius.md)
-            .children([
-                text_medium(
-                    arena,
-                    format!("Selected: {sel_name} Plan"),
-                    c.text,
-                    t.type_scale.small,
-                ),
-                text_mono(
-                    arena,
-                    format!(
-                        "${:.0}/mo • {}",
-                        sel_price,
-                        if b.pricing_annual {
-                            "Annual cycle"
-                        } else {
-                            "Monthly cycle"
-                        }
+        let preview = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 16.0,
+                p: 18.0,
+                bg: c.surface,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        wrap,
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 10.0,
+                        children: [
+                            Column(
+                                gap: 2.0,
+                                children: [
+                                    Text("Simple, Predictable Pricing", size: t.type_scale.heading, weight: SemiBold),
+                                    Text(
+                                        "Toggle annual billing to watch prices interpolate smoothly via spring physics.",
+                                        color: c.text_muted,
+                                        size: t.type_scale.caption,
+                                    ),
+                                ],
+                            ),
+                            Row(
+                                items_center,
+                                gap: 8.0,
+                                children: [
+                                    Switch(
+                                        if b.pricing_annual { "Annual Billing (Save 20%)" } else { "Monthly Billing" },
+                                        b.pricing_annual,
+                                        size: ControlSize::Sm,
+                                        on_click: ACT_BLOCKS_PRICING_BILLING,
+                                    ),
+                                    Badge("-20%", tone: BadgeTone::Success),
+                                ],
+                            ),
+                        ],
                     ),
-                    c.text_muted,
-                    11.5,
-                ),
-            ])
-            .build(arena);
-
-        let preview = div()
-            .col()
-            .w_full()
-            .gap(16.0)
-            .p(18.0)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([hdr, grid, summary])
-            .build(arena);
+                    LayoutGrid::responsive((preview_w - 32.0).max(240.0), 220.0, 3, cards).gap(t.space.md),
+                    Row(
+                        wrap,
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 8.0,
+                        px: 14.0,
+                        py: 10.0,
+                        bg: c.elevated.with_alpha(0.6),
+                        border: (1.0, c.border),
+                        rounded: t.radius.md,
+                        children: [
+                            Text(format!("Selected: {sel_name} Plan"), size: t.type_scale.small, weight: Medium),
+                            Text(
+                                format!(
+                                    "${:.0}/mo • {}",
+                                    sel_price,
+                                    if b.pricing_annual { "Annual cycle" } else { "Monthly cycle" }
+                                ),
+                                color: c.text_muted,
+                                size: 11.5,
+                                family: Mono,
+                            ),
+                        ],
+                    ),
+                ],
+            )
+        );
 
         self.block_frame(
             arena,
@@ -330,32 +264,6 @@ impl DocsApp {
         let preview_w = self.block_preview_width(arena, 7, max_w);
         let wide = preview_w >= 680.0;
 
-        let cal = Calendar::new(b.booking_year, b.booking_month)
-            .selected_day(Some(b.booking_day))
-            .today(Some(10))
-            .booked_days([5, 6, 12, 19, 25])
-            .time_zone("UTC+7 (Asia/Jakarta)")
-            .on_navigate(ACT_BLOCKS_BOOK_PREV_MONTH, ACT_BLOCKS_BOOK_NEXT_MONTH)
-            .on_select_day_base(ACT_BLOCKS_BOOK_DAY_BASE)
-            .build(arena, t);
-
-        let slot_btns: Vec<NodeId> = TIME_SLOTS
-            .iter()
-            .enumerate()
-            .map(|(i, &slot)| {
-                Button::new(slot)
-                    .leading_icon(IconKind::Clock)
-                    .variant(if b.booking_slot == i {
-                        ButtonVariant::Primary
-                    } else {
-                        ButtonVariant::Outline
-                    })
-                    .size(ControlSize::Sm)
-                    .on_click(ACT_BLOCKS_BOOK_SLOT_BASE + i as u64)
-                    .build(arena, t)
-            })
-            .collect();
-
         let date_label = format!(
             "{} {}, {} at {}",
             month_name(b.booking_month),
@@ -364,119 +272,113 @@ impl DocsApp {
             TIME_SLOTS[b.booking_slot % TIME_SLOTS.len()]
         );
 
-        let host_row = div()
-            .row()
-            .items_center()
-            .gap(10.0)
-            .children([
-                Avatar::new("Grace Hopper")
-                    .size(ControlSize::Md)
-                    .status(AvatarStatus::Online)
-                    .build(arena, t),
-                div()
-                    .col()
-                    .gap(2.0)
-                    .children([
-                        text_semibold(
-                            arena,
-                            "Architecture Design Review",
-                            c.text,
-                            t.type_scale.small,
-                        ),
-                        text(
-                            arena,
-                            "30 min • with Grace Hopper (GPU Systems)",
-                            c.text_muted,
-                            t.type_scale.caption,
-                        ),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
+        let cal = ui!(arena, t =>
+            Calendar(
+                b.booking_year,
+                b.booking_month,
+                selected_day: Some(b.booking_day),
+                today: Some(10),
+                booked_days: [5, 6, 12, 19, 25],
+                time_zone: "UTC+7 (Asia/Jakarta)",
+                on_navigate: (ACT_BLOCKS_BOOK_PREV_MONTH, ACT_BLOCKS_BOOK_NEXT_MONTH),
+                on_select_day_base: ACT_BLOCKS_BOOK_DAY_BASE,
+            )
+        );
+        let right_col = ui!(arena, t =>
+            Column(
+                grow: 1.0,
+                gap: 12.0,
+                children: [
+                    Row(
+                        items_center,
+                        gap: 10.0,
+                        children: [
+                            Avatar("Grace Hopper", size: ControlSize::Md, status: AvatarStatus::Online),
+                            Column(
+                                gap: 2.0,
+                                children: [
+                                    Text("Architecture Design Review", size: t.type_scale.small, weight: SemiBold),
+                                    Text(
+                                        "30 min • with Grace Hopper (GPU Systems)",
+                                        color: c.text_muted,
+                                        size: t.type_scale.caption,
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    Separator::horizontal(),
+                    Text("Select a Time Slot", color: c.text_secondary, size: t.type_scale.small, weight: Medium),
+                    Row(
+                        wrap,
+                        gap: 8.0,
+                        children: [
+                            for (i, slot) in TIME_SLOTS.into_iter().enumerate() {
+                                Button(
+                                    slot,
+                                    leading_icon: IconKind::Clock,
+                                    variant: if b.booking_slot == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                    size: ControlSize::Sm,
+                                    on_click: ACT_BLOCKS_BOOK_SLOT_BASE + i as u64,
+                                )
+                            }
+                        ],
+                    ),
+                    Row(
+                        wrap,
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 8.0,
+                        px: 12.0,
+                        py: 8.0,
+                        bg: c.elevated,
+                        border: (1.0, c.border),
+                        rounded: t.radius.md,
+                        children: [
+                            Text("Selected Slot", color: c.text_muted, size: 11.5),
+                            Text(date_label.clone(), size: 11.5, family: Mono),
+                        ],
+                    ),
+                    Button(
+                        if b.booking_confirmed { "Booking Confirmed (Click to Reschedule)" } else { "Confirm Meeting Slot" },
+                        leading_icon: if b.booking_confirmed { IconKind::Check } else { IconKind::Calendar },
+                        variant: ButtonVariant::Primary,
+                        full_width: true,
+                        on_click: ACT_BLOCKS_BOOK_CONFIRM,
+                    ),
+                    if b.booking_confirmed {
+                        Toast("Calendar Invite Sent", format!("Reserved {date_label}."), tone: ToastTone::Success)
+                    }
+                ],
+            )
+        );
 
-        let mut right_items = vec![
-            host_row,
-            Separator::horizontal().build(arena, t),
-            text_medium(
-                arena,
-                "Select a Time Slot",
-                c.text_secondary,
-                t.type_scale.small,
-            ),
-            div().row().wrap().gap(8.0).children(slot_btns).build(arena),
-            div()
-                .row()
-                .wrap()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap(8.0)
-                .px(12.0)
-                .py(8.0)
-                .bg(c.elevated)
-                .border(1.0, c.border)
-                .rounded(t.radius.md)
-                .children([
-                    text(arena, "Selected Slot", c.text_muted, 11.5),
-                    text_mono(arena, date_label.clone(), c.text, 11.5),
-                ])
-                .build(arena),
-            Button::new(if b.booking_confirmed {
-                "Booking Confirmed (Click to Reschedule)"
+        let preview = ui!(arena, t =>
+            if wide {
+                Row(
+                    w_full,
+                    items_start,
+                    gap: 20.0,
+                    p: 18.0,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    rounded: t.radius.lg,
+                    children: [cal, right_col],
+                )
             } else {
-                "Confirm Meeting Slot"
-            })
-            .leading_icon(if b.booking_confirmed {
-                IconKind::Check
-            } else {
-                IconKind::Calendar
-            })
-            .variant(ButtonVariant::Primary)
-            .full_width(true)
-            .on_click(ACT_BLOCKS_BOOK_CONFIRM)
-            .build(arena, t),
-        ];
-
-        if b.booking_confirmed {
-            right_items.push(
-                Toast::new("Calendar Invite Sent", format!("Reserved {date_label}."))
-                    .tone(ToastTone::Success)
-                    .build(arena, t),
-            );
-        }
-
-        let right_col = div()
-            .col()
-            .grow(1.0)
-            .gap(12.0)
-            .children(right_items)
-            .build(arena);
-
-        let preview = if wide {
-            div()
-                .row()
-                .w_full()
-                .items_start()
-                .gap(20.0)
-                .p(18.0)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.lg)
-                .children([cal, right_col])
-                .build(arena)
-        } else {
-            div()
-                .col()
-                .w_full()
-                .items_center()
-                .gap(16.0)
-                .p(16.0)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.lg)
-                .children([cal, right_col])
-                .build(arena)
-        };
+                Column(
+                    w_full,
+                    items_center,
+                    gap: 16.0,
+                    p: 16.0,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    rounded: t.radius.lg,
+                    children: [cal, right_col],
+                )
+            }
+        );
 
         self.block_frame(
             arena,
