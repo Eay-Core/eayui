@@ -77,37 +77,8 @@ impl DocsApp {
 
         let collapsed = b.side07_collapsed;
 
-        // shortcut: `header:` / `footer:` / `left:` / `right:` props take NodeIds, so their
-        // widgets are built first; inline them once named props accept widgets.
-        let ws_header = ui!(arena, t =>
-            UserTile(
-                "EAY Corp",
-                subtitle: "Enterprise",
-                compact: collapsed,
-                bordered: true,
-                on_click: ACT_BLOCKS_S07_COLLAPSE,
-            )
-        );
-        let user_footer = ui!(arena, t =>
-            UserTile(
-                "shadcn",
-                subtitle: "m@example.com",
-                status: AvatarStatus::Online,
-                compact: collapsed,
-                on_click: ACT_BLOCKS_S07_ITEM_BASE + 2,
-            )
-        );
-        let crumb = ui!(arena, t =>
-            Breadcrumb([
-                BreadcrumbItem::link(group_name, ACT_BLOCKS_S07_TOGGLE_PLAYGROUND),
-                BreadcrumbItem::current(item_name),
-            ])
-        );
-        let mode_badge = ui!(arena, t =>
-            Badge(if collapsed { "Icon Rail" } else { "Expanded" }, tone: BadgeTone::Neutral)
-        );
-
         let inner_w = (preview_w - if collapsed { 96.0 } else { 268.0 }).max(220.0);
+        // `LayoutGrid::responsive` is a plain call, so its cards are mounted up front.
         let make_card = |arena: &mut UiArena, k: &str, v: &str, sub: &str, prog: f32| {
             ui!(arena, t =>
                 Column(
@@ -173,14 +144,29 @@ impl DocsApp {
                     id: 502,
                     width: 226.0,
                     collapsed: collapsed,
-                    header: ws_header,
-                    footer: user_footer,
+                    header: UserTile(
+                        "EAY Corp",
+                        subtitle: "Enterprise",
+                        compact: collapsed,
+                        bordered: true,
+                        on_click: ACT_BLOCKS_S07_COLLAPSE,
+                    ),
+                    footer: UserTile(
+                        "shadcn",
+                        subtitle: "m@example.com",
+                        status: AvatarStatus::Online,
+                        compact: collapsed,
+                        on_click: ACT_BLOCKS_S07_ITEM_BASE + 2,
+                    ),
                 ),
                 Navbar(
                     height: 48.0,
                     on_toggle_sidebar: ACT_BLOCKS_S07_COLLAPSE,
-                    left: [crumb],
-                    right: [mode_badge],
+                    left: [Breadcrumb([
+                        BreadcrumbItem::link(group_name, ACT_BLOCKS_S07_TOGGLE_PLAYGROUND),
+                        BreadcrumbItem::current(item_name),
+                    ])],
+                    right: [Badge(if collapsed { "Icon Rail" } else { "Expanded" }, tone: BadgeTone::Neutral)],
                 ),
                 Column(
                     w_full,
