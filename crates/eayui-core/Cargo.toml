@@ -1,7 +1,14 @@
 [package]
 name = "eayui-core"
+description = "Pure Rust GPU-accelerated UI engine (wgpu 5-mode WGSL SDF, taffy Flexbox, cosmic-text) for native desktop and WebAssembly."
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [features]
 theme-file = ["dep:serde", "dep:toml"]

@@ -1,0 +1,90 @@
+# Changelog
+
+All notable changes to `eayui` are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Release automation workflow (`.github/workflows/release.yml`), `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, and `CLAUDE.md`.
+- Flutter-style Macro DSL implementation plan (`docs/MACRO_DSL_PLAN.md`).
+- Workspace package metadata in `Cargo.toml` (`repository`, `homepage`, `keywords`, `categories`).
+
+## [0.10.0] - 2026-12-10
+
+### Added
+- Reached **83 Pure Rust GPU components** and **28 geometric GPU `Icon` glyphs** (added `Calendar` and `Clock`).
+- Expanded `Button` (`ButtonGroup`, `button_link`, `button_variants`, RTL) and modularized button styles.
+- Enhanced `DataTable` (drag-and-drop row/column reordering, sticky headers, column visibility, natural sorting, RTL), `Calendar`/`DatePicker` (Gregorian & Persian calendars, natural-language date parsing, presets, time picker), `Skeleton` shapes, `Avatar`, `Tooltip`, `Carousel`, `Drawer`, `ModalDialog`, and `Resizable`.
+- Modularized crate layout with Rust file-length guardrail (`<= 600` LOC per `.rs` file via `npm run lint`).
+- Updated architecture, GPU pipeline, design system, component catalog, roadmap docs, and `README.md`.
+
+### Fixed
+- Resolved native target `GpuContext::scale_factor` visibility and unused import warnings in `eayui-core`.
+- Fixed missing closing brace in `eayui-showcase`, test imports across modularized crates, `clippy -D warnings` lints, and `rustdoc -D warnings` broken intra-doc links.
+
+## [0.9.0] - 2026-12-06
+
+### Added
+- Hierarchical GPU opacity and translate inheritance in `eayui-core`.
+- `Animate` and `AnimateGroup` motion components (72 components total).
+
+### Fixed
+- Rust clippy CI compatibility fixes.
+
+## [0.8.0] - 2026-12-06
+
+### Added
+- Reached 70 Pure Rust GPU components: `Toggle`, `Drawer`, `Sonner`, `Table`, AI Chat Suite (`ChatBubble`, `ChatMessage`, `ChatMarker`, `InputPrompt`, `Attachment`), action primitives (`Chips`, `Dropzone`, `MultiSelect`, `Status`, `Toolbar`), and `chat-01` / `footer-01` blocks.
+
+## [0.7.0] - 2026-12-06
+
+### Added
+- Expanded `Button` variants, icon slots, and loading states.
+- Added `Spinner`, `Empty`, `ToggleGroup`, `InputGroup`, `Kbd`, and scrollable documentation examples.
+
+## [0.6.0] - 2026-12-06
+
+### Added
+- `TextEngine` shaping cache in `eayui-core`.
+- 5-mode WGSL SDF shader powering `Chart` patterns, `Pie`, `Donut`, `Area`/wave fills, `Radar`, `Radial`, and spawn animations.
+- Live Theme Customizer in `eayui-docs`.
+
+## [0.5.0] - 2026-12-06
+
+### Added
+- `AppShell`, `Navbar`, `UserTile`, `LayoutGrid`, collapsible nested `Sidebar`, and upgraded `DataTable` & `Chart`.
+
+## [0.4.0] - 2026-12-06
+
+### Added
+- `Blocks` and `Charts` pages in `eayui-docs` and GitHub Pages WASM deployment workflow.
+
+## [0.3.0] - 2026-12-06
+
+### Added
+- Soft SDF drop-shadows, real frame-`dt` spring physics, geometric GPU `Icon`, line charts, clipboard copy, and modularized components.
+
+## [0.2.0] - 2026-12-06
+
+### Added
+- Achieved initial shadcn/ui parity with 49 Pure Rust GPU components.
+
+## [0.1.0] - 2026-12-06
+
+### Added
+- Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
+
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Eay-Core/eayui/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/Eay-Core/eayui/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/Eay-Core/eayui/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/Eay-Core/eayui/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/Eay-Core/eayui/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/Eay-Core/eayui/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/Eay-Core/eayui/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/Eay-Core/eayui/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/Eay-Core/eayui/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Eay-Core/eayui/releases/tag/v0.1.0
