@@ -25,9 +25,9 @@ impl PointerTracker {
     /// Returns `true` if logical point `(x, y)` lies inside any tracked region.
     #[must_use]
     pub fn contains_any(&self, x: f32, y: f32) -> bool {
-        self.tracked_rects.values().any(|(bounds, clip)| {
-            bounds.contains(x, y) && clip.is_none_or(|c| c.contains(x, y))
-        })
+        self.tracked_rects
+            .values()
+            .any(|(bounds, clip)| bounds.contains(x, y) && clip.is_none_or(|c| c.contains(x, y)))
     }
 }
 

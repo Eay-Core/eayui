@@ -59,10 +59,18 @@ impl DocsApp {
             .items_center()
             .gap(6.0)
             .children([
-                Badge::new("Primary").tone(BadgeTone::Accent).build(arena, t),
-                Badge::new("Success").tone(BadgeTone::Success).build(arena, t),
-                Badge::new("Warning").tone(BadgeTone::Warning).build(arena, t),
-                Badge::new("Destructive").tone(BadgeTone::Danger).build(arena, t),
+                Badge::new("Primary")
+                    .tone(BadgeTone::Accent)
+                    .build(arena, t),
+                Badge::new("Success")
+                    .tone(BadgeTone::Success)
+                    .build(arena, t),
+                Badge::new("Warning")
+                    .tone(BadgeTone::Warning)
+                    .build(arena, t),
+                Badge::new("Destructive")
+                    .tone(BadgeTone::Danger)
+                    .build(arena, t),
             ])
             .build(arena);
 
@@ -134,14 +142,25 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.lg)
             .children([
-                text_semibold(arena, "Controls, Focus Ring & Surfaces", c.text, t.type_scale.label),
+                text_semibold(
+                    arena,
+                    "Controls, Focus Ring & Surfaces",
+                    c.text,
+                    t.type_scale.label,
+                ),
                 btn_row,
                 badge_row,
                 toggle_row,
                 focused_input,
                 prog,
                 text_medium(arena, "Surface Elevation Hierarchy", c.text_secondary, 11.5),
-                div().row().wrap().w_full().gap(6.0).children(layer_tiles).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(6.0)
+                    .children(layer_tiles)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -167,7 +186,12 @@ impl DocsApp {
                     .border(1.0, c.border)
                     .rounded(t.radius.sm)
                     .children([
-                        div().w(8.0).h(8.0).bg(col).rounded(t.radius.full).build(arena),
+                        div()
+                            .w(8.0)
+                            .h(8.0)
+                            .bg(col)
+                            .rounded(t.radius.full)
+                            .build(arena),
                         lbl,
                     ])
                     .build(arena)
@@ -216,7 +240,11 @@ impl DocsApp {
             .map(|(i, &(lbl, ic))| {
                 let active = ts.preview_sidebar_idx == i;
                 let bg = if active { c.accent } else { c.surface };
-                let fg = if active { c.on_accent } else { c.text_secondary };
+                let fg = if active {
+                    c.on_accent
+                } else {
+                    c.text_secondary
+                };
                 div()
                     .row()
                     .w_full()
@@ -269,9 +297,19 @@ impl DocsApp {
                         div().row().gap(2.0).children(chart_tabs).build(arena),
                     ])
                     .build(arena),
-                div().row().wrap().gap(5.0).children(chart_swatches).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .gap(5.0)
+                    .children(chart_swatches)
+                    .build(arena),
                 live_chart,
-                text_medium(arena, "Sidebar Token Preview (Click items)", c.text_secondary, 11.5),
+                text_medium(
+                    arena,
+                    "Sidebar Token Preview (Click items)",
+                    c.text_secondary,
+                    11.5,
+                ),
                 mini_sidebar,
             ])
             .build(arena);

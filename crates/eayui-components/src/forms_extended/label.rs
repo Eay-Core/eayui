@@ -2,9 +2,7 @@
 //! ([`Field`], [`FieldLabel`], [`FieldDescription`], [`FieldError`]).
 
 use crate::{Icon, IconKind};
-use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap,
-};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap};
 use std::borrow::Cow;
 
 // ---------------------------------------------------------------------------
@@ -237,11 +235,7 @@ impl<'a> Label<'a> {
             parts.reverse();
         }
 
-        let mut row = div()
-            .row()
-            .items_center()
-            .gap(s.gap)
-            .children(parts);
+        let mut row = div().row().items_center().gap(s.gap).children(parts);
 
         if self.no_wrap {
             row = row.shrink_0();

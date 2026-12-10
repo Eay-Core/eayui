@@ -75,7 +75,11 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "CheckboxState",
                 "Unchecked, Checked, or Indeterminate (or Checkbox::from_bool)",
             ),
-            ("label", "impl Into<Cow<str>>", "Optional label beside the checkbox"),
+            (
+                "label",
+                "impl Into<Cow<str>>",
+                "Optional label beside the checkbox",
+            ),
             (
                 "description / error",
                 "impl Into<Cow<str>>",
@@ -250,13 +254,37 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{ControlSize, Switch, SwitchDirection};",
         code_example: "Switch::new(\"Airplane Mode\", enabled)\n    .description(\"Disable wireless connections while in flight.\")\n    .size(ControlSize::Md)\n    .card(true)\n    .on_click(ACT_TOGGLE)\n    .build(arena, theme)",
         props: &[
-            ("label / description", "Cow<str>", "Primary label (`\"\"` for standalone) and optional helper copy"),
+            (
+                "label / description",
+                "Cow<str>",
+                "Primary label (`\"\"` for standalone) and optional helper copy",
+            ),
             ("enabled", "bool", "Current checked boolean state"),
-            ("size", "ControlSize", "Scales pill track & thumb (`Sm` 28x16, `Md` 36x20, `Lg` 44x24)"),
-            ("card / full_width", "bool", "Renders clickable Choice Card container / full-width Field row"),
-            ("disabled / invalid", "bool", "Mutes & locks clicks (`disabled`) or applies danger ring (`invalid`)"),
-            ("direction", "SwitchDirection", "Ltr or Rtl (mirrors layout and right-to-left knob travel)"),
-            ("on_click", "ActionId", "Action dispatched on click (ignored when disabled)"),
+            (
+                "size",
+                "ControlSize",
+                "Scales pill track & thumb (`Sm` 28x16, `Md` 36x20, `Lg` 44x24)",
+            ),
+            (
+                "card / full_width",
+                "bool",
+                "Renders clickable Choice Card container / full-width Field row",
+            ),
+            (
+                "disabled / invalid",
+                "bool",
+                "Mutes & locks clicks (`disabled`) or applies danger ring (`invalid`)",
+            ),
+            (
+                "direction",
+                "SwitchDirection",
+                "Ltr or Rtl (mirrors layout and right-to-left knob travel)",
+            ),
+            (
+                "on_click",
+                "ActionId",
+                "Action dispatched on click (ignored when disabled)",
+            ),
         ],
     },
     ComponentDoc {

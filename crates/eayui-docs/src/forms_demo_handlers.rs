@@ -99,7 +99,9 @@ impl DocsApp {
                 let idx = (id - ACT_CB_RTL_BASE) as usize;
                 fd.cb_rtl[idx] = !fd.cb_rtl[idx];
             }
-            id if (ACT_COMBO_AUTOHI_PRESET_BASE..ACT_COMBO_AUTOHI_PRESET_BASE + 4).contains(&id) => {
+            id if (ACT_COMBO_AUTOHI_PRESET_BASE..ACT_COMBO_AUTOHI_PRESET_BASE + 4)
+                .contains(&id) =>
+            {
                 let presets = ["", "N", "Kit", "Ast"];
                 let q = presets[(id - ACT_COMBO_AUTOHI_PRESET_BASE) as usize];
                 let slot = COMBO_SLOT_AUTOHI as usize;

@@ -92,7 +92,11 @@ pub(crate) fn build_context_menu_hero_preview(
             ContextMenuEntry::separator(),
             ContextMenuEntry::label_inset("People"),
             ContextMenuEntry::radio("Pedro Duarte", d.demo_person == 0, ACT_CTX_DEMO_RADIO_BASE),
-            ContextMenuEntry::radio("Colm Tuite", d.demo_person == 1, ACT_CTX_DEMO_RADIO_BASE + 1),
+            ContextMenuEntry::radio(
+                "Colm Tuite",
+                d.demo_person == 1,
+                ACT_CTX_DEMO_RADIO_BASE + 1,
+            ),
         ],
     )
     .open(d.open[CTX_SLOT_DEMO])
@@ -101,7 +105,12 @@ pub(crate) fn build_context_menu_hero_preview(
     .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_DEMO as u64)
     .build(arena, theme);
 
-    let readout = text(arena, d.last_action.as_str(), c.text_muted, theme.type_scale.caption);
+    let readout = text(
+        arena,
+        d.last_action.as_str(),
+        c.text_muted,
+        theme.type_scale.caption,
+    );
     div()
         .col()
         .items_center()
@@ -161,7 +170,12 @@ impl DocsApp {
             .bg(c.surface)
             .border(1.0, c.border)
             .rounded(t.radius.md)
-            .child(text_mono(arena, tree, c.text_secondary, t.type_scale.caption))
+            .child(text_mono(
+                arena,
+                tree,
+                c.text_secondary,
+                t.type_scale.caption,
+            ))
             .build(arena);
         let card = self.example_frame(
             arena,
@@ -238,7 +252,8 @@ impl DocsApp {
                     d.sub_open[CTX_SLOT_SUBMENU],
                     ACT_CTX_SUB_TOGGLE_BASE + CTX_SLOT_SUBMENU as u64,
                     [
-                        ContextMenuEntry::item("Save Page...", ACT_CTX_ITEM_BASE + 3).shortcut("⌘S"),
+                        ContextMenuEntry::item("Save Page...", ACT_CTX_ITEM_BASE + 3)
+                            .shortcut("⌘S"),
                         ContextMenuEntry::item("Create Shortcut...", ACT_CTX_ITEM_BASE + 4),
                         ContextMenuEntry::item("Name Window...", ACT_CTX_ITEM_BASE + 5),
                         ContextMenuEntry::separator(),

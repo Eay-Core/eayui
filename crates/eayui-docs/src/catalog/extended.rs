@@ -84,13 +84,41 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Option<usize> / IntoIterator<Item = usize>",
                 "Single selection or multi-select ComboboxChips indices",
             ),
-            ("query / placeholder / empty_message", "Cow<str>", "Live filter text, placeholder, and empty-state copy"),
-            ("show_clear / on_clear", "bool / ActionId", "Smoothly fading inline clear button"),
-            ("auto_highlight / highlighted", "bool / Option<usize>", "Auto-highlight first match and keyboard arrow focus"),
-            ("popup / trigger_label", "bool / Cow<str>", "Button trigger with search input embedded inside popup"),
-            ("leading_icon / leading_addon", "IconKind / Cow<str>", "InputGroup icon or badge addon inside input"),
-            ("invalid / error / disabled", "bool / Cow<str>", "Validation border/error message and non-interactive state"),
-            ("direction", "ComboboxDirection", "Ltr (default) or Rtl mirrored layout"),
+            (
+                "query / placeholder / empty_message",
+                "Cow<str>",
+                "Live filter text, placeholder, and empty-state copy",
+            ),
+            (
+                "show_clear / on_clear",
+                "bool / ActionId",
+                "Smoothly fading inline clear button",
+            ),
+            (
+                "auto_highlight / highlighted",
+                "bool / Option<usize>",
+                "Auto-highlight first match and keyboard arrow focus",
+            ),
+            (
+                "popup / trigger_label",
+                "bool / Cow<str>",
+                "Button trigger with search input embedded inside popup",
+            ),
+            (
+                "leading_icon / leading_addon",
+                "IconKind / Cow<str>",
+                "InputGroup icon or badge addon inside input",
+            ),
+            (
+                "invalid / error / disabled",
+                "bool / Cow<str>",
+                "Validation border/error message and non-interactive state",
+            ),
+            (
+                "direction",
+                "ComboboxDirection",
+                "Ltr (default) or Rtl mirrored layout",
+            ),
         ],
     },
     ComponentDoc {
@@ -255,7 +283,11 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{ContextMenu, ContextMenuDirection, ContextMenuEntry, ContextMenuSide};",
         code_example: "let surface = div().on_context_menu(ACT_OPEN).on_click(ACT_OPEN).build(arena);\nContextMenu::rich(surface, [\n    ContextMenuEntry::item(\"Profile\", ACT_PROFILE).shortcut(\"⌘P\"),\n    ContextMenuEntry::item(\"Billing\", ACT_BILLING),\n    ContextMenuEntry::separator(),\n    ContextMenuEntry::checkbox(\"Show Bookmarks\", bookmarks, ACT_BOOKMARKS),\n    ContextMenuEntry::sub(\"More Tools\", sub_open, ACT_SUB, [\n        ContextMenuEntry::item(\"Save Page...\", ACT_SAVE),\n    ]),\n    ContextMenuEntry::destructive(\"Delete\", ACT_DELETE),\n])\n.open(is_open)\n.side(ContextMenuSide::InlineEnd)\n.on_dismiss(ACT_DISMISS)\n.build(arena, theme)",
         props: &[
-            ("surface", "NodeId", "Right-clickable trigger surface (`on_context_menu`)"),
+            (
+                "surface",
+                "NodeId",
+                "Right-clickable trigger surface (`on_context_menu`)",
+            ),
             (
                 "entries",
                 "IntoIterator<Item = ContextMenuEntry>",
@@ -272,7 +304,11 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "ContextMenuDirection",
                 "Ltr or Rtl (mirrors indicators, chevrons, shortcuts, and logical sides)",
             ),
-            ("anim_id", "u64", "Stable key for 120 FPS spring menu & indicator motion"),
+            (
+                "anim_id",
+                "u64",
+                "Stable key for 120 FPS spring menu & indicator motion",
+            ),
         ],
     },
     ComponentDoc {

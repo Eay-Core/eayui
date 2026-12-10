@@ -100,8 +100,8 @@ pub use forms_extended::{
     ResolvedInputOtpStyle, ResolvedLabelStyle, add_days, days_in_month, filter_combobox_options,
     format_date, format_date_short, format_iso_date, month_name, month_short, otp_slot_chars,
     parse_natural_date, persian_days_in_month, persian_month_name, resolve_calendar_style,
-    resolve_combobox_style, resolve_form_field_style, resolve_input_otp_style,
-    resolve_label_style, resolve_label_style_ex, week_of_year, weekday_of_day,
+    resolve_combobox_style, resolve_form_field_style, resolve_input_otp_style, resolve_label_style,
+    resolve_label_style_ex, week_of_year, weekday_of_day,
 };
 pub use icons::{Icon, IconKind};
 pub use layout_nav::{

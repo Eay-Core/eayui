@@ -2,9 +2,7 @@
 
 use super::state::*;
 use crate::DocsApp;
-use eayui_components::{
-    Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind, Separator,
-};
+use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind, Separator};
 use eayui_core::{
     BaseColor, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap, text_semibold,
 };
@@ -253,7 +251,12 @@ impl DocsApp {
             .py(8.0)
             .bg(c.elevated)
             .children([
-                div().row().wrap().gap(4.0).children(export_tabs).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .gap(4.0)
+                    .children(export_tabs)
+                    .build(arena),
                 copy_btn,
             ])
             .build(arena);
@@ -281,7 +284,13 @@ impl DocsApp {
             .children([
                 code_bar,
                 Separator::horizontal().build(arena, t),
-                div().col().w_full().gap(3.0).p(12.0).children(snippet_lines).build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .gap(3.0)
+                    .p(12.0)
+                    .children(snippet_lines)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -304,21 +313,39 @@ impl DocsApp {
                     c.text_secondary,
                     t.type_scale.caption,
                 ),
-                div().row().wrap().w_full().gap(6.0).children(base_btns).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(6.0)
+                    .children(base_btns)
+                    .build(arena),
                 text_medium(
                     arena,
                     "Primary / Accent Token",
                     c.text_secondary,
                     t.type_scale.caption,
                 ),
-                div().row().wrap().w_full().gap(6.0).children(accent_btns).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(6.0)
+                    .children(accent_btns)
+                    .build(arena),
                 text_medium(
                     arena,
                     "Base Radius (--radius)",
                     c.text_secondary,
                     t.type_scale.caption,
                 ),
-                div().row().wrap().w_full().gap(6.0).children(radius_btns).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(6.0)
+                    .children(radius_btns)
+                    .build(arena),
                 code_box,
             ])
             .build(arena)

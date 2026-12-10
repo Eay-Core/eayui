@@ -72,7 +72,10 @@ impl DocsApp {
             .col()
             .items_center()
             .gap(t.space.sm)
-            .children([menu, text(arena, status, c.text_muted, t.type_scale.caption)])
+            .children([
+                menu,
+                text(arena, status, c.text_muted, t.type_scale.caption),
+            ])
             .build(arena);
         let card = self.example_frame(
             arena,
@@ -122,7 +125,10 @@ impl DocsApp {
             .col()
             .items_center()
             .gap(t.space.sm)
-            .children([menu, text(arena, current, c.text_muted, t.type_scale.caption)])
+            .children([
+                menu,
+                text(arena, current, c.text_muted, t.type_scale.caption),
+            ])
             .build(arena);
         let card = self.example_frame(
             arena,
@@ -288,7 +294,12 @@ impl DocsApp {
             .items_center()
             .justify_center()
             .gap(t.space.xs)
-            .child(text_medium(arena, "Side:", c.text_muted, t.type_scale.caption))
+            .child(text_medium(
+                arena,
+                "Side:",
+                c.text_muted,
+                t.type_scale.caption,
+            ))
             .children(side_btns)
             .build(arena);
         let ctrl_row_2 = div()

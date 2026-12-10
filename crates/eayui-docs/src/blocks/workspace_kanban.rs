@@ -71,12 +71,8 @@ impl DocsApp {
         let side = Sidebar::new([SidebarGroup::new(
             "Recent Threads",
             [
-                SidebarItem::new(
-                    THREAD_META[0].0,
-                    active_t == 0,
-                    ACT_BLOCKS_CHAT_THREAD_BASE,
-                )
-                .icon(IconKind::Grid),
+                SidebarItem::new(THREAD_META[0].0, active_t == 0, ACT_BLOCKS_CHAT_THREAD_BASE)
+                    .icon(IconKind::Grid),
                 SidebarItem::new(
                     THREAD_META[1].0,
                     active_t == 1,
@@ -205,7 +201,12 @@ impl DocsApp {
                 .gap(t.space.sm)
                 .children([
                     nav,
-                    div().row().wrap().gap(6.0).children(thread_bar).build(arena),
+                    div()
+                        .row()
+                        .wrap()
+                        .gap(6.0)
+                        .children(thread_bar)
+                        .build(arena),
                     content,
                 ])
                 .build(arena)
@@ -304,7 +305,9 @@ impl DocsApp {
                         .build(arena);
 
                     let prog_key = 0x4B41_4E42_0000_0000 ^ (task_i as u64);
-                    let anim_prog = arena.animate_spring(prog_key, task.progress).clamp(0.0, 1.0);
+                    let anim_prog = arena
+                        .animate_spring(prog_key, task.progress)
+                        .clamp(0.0, 1.0);
                     let pb = ProgressBar::new(160.0, anim_prog).build(arena, t);
 
                     let mut move_btns = Vec::new();

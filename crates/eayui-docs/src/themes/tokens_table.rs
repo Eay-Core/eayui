@@ -8,6 +8,15 @@ use eayui_components::{
 use eayui_core::theme::contrast::contrast_ratio;
 use eayui_core::{NodeId, Rgba, UiArena, div, text, text_mono, text_no_wrap, text_semibold};
 
+/// `(name, rust_field, swatch + optional pair, controls, used_by)`.
+type TokenRow<'a> = (
+    &'a str,
+    &'a str,
+    Option<(Rgba, Option<Rgba>)>,
+    &'a str,
+    &'a str,
+);
+
 impl DocsApp {
     /// Renders the **Token Convention** section explaining semantic surface/foreground
     /// pairs with live computed WCAG 2.x contrast ratio cards.
@@ -48,9 +57,24 @@ impl DocsApp {
 
         let pairs: [(&str, &str, Rgba, Rgba); 4] = [
             ("background / foreground", "canvas / text", c.canvas, c.text),
-            ("card / card-foreground", "surface / text", c.surface, c.text),
-            ("primary / primary-fg", "accent / on_accent", c.accent, c.on_accent),
-            ("muted / muted-fg", "elevated / text_muted", c.elevated, c.text_muted),
+            (
+                "card / card-foreground",
+                "surface / text",
+                c.surface,
+                c.text,
+            ),
+            (
+                "primary / primary-fg",
+                "accent / on_accent",
+                c.accent,
+                c.on_accent,
+            ),
+            (
+                "muted / muted-fg",
+                "elevated / text_muted",
+                c.elevated,
+                c.text_muted,
+            ),
         ];
 
         let pair_cards: Vec<NodeId> = pairs
@@ -116,7 +140,13 @@ impl DocsApp {
                 heading,
                 desc,
                 callout,
-                div().row().wrap().w_full().gap(10.0).children(pair_cards).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(10.0)
+                    .children(pair_cards)
+                    .build(arena),
             ])
             .build(arena)
     }
@@ -140,7 +170,7 @@ impl DocsApp {
             t.type_scale.body,
         );
 
-        let token_rows: [(&str, &str, Option<(Rgba, Option<Rgba>)>, &str, &str); 18] = [
+        let token_rows: [TokenRow; 18] = [
             (
                 "background / foreground",
                 "colors.canvas / colors.text",
@@ -279,9 +309,31 @@ impl DocsApp {
             .py(8.0)
             .bg(c.elevated)
             .children([
-                div().w(220.0).shrink_0().child(text_semibold(arena, "Token & Rust Field", c.text_secondary, 11.5)).build(arena),
-                div().grow(1.0).min_w(140.0).child(text_semibold(arena, "What It Controls", c.text_secondary, 11.5)).build(arena),
-                div().grow(1.0).min_w(130.0).child(text_semibold(arena, "Used By", c.text_secondary, 11.5)).build(arena),
+                div()
+                    .w(220.0)
+                    .shrink_0()
+                    .child(text_semibold(
+                        arena,
+                        "Token & Rust Field",
+                        c.text_secondary,
+                        11.5,
+                    ))
+                    .build(arena),
+                div()
+                    .grow(1.0)
+                    .min_w(140.0)
+                    .child(text_semibold(
+                        arena,
+                        "What It Controls",
+                        c.text_secondary,
+                        11.5,
+                    ))
+                    .build(arena),
+                div()
+                    .grow(1.0)
+                    .min_w(130.0)
+                    .child(text_semibold(arena, "Used By", c.text_secondary, 11.5))
+                    .build(arena),
             ])
             .build(arena);
         rows.push(hdr);
@@ -311,17 +363,37 @@ impl DocsApp {
                 }
                 let hex_raw = text_mono(arena, c1.to_hex_string(), c.text_muted, 10.0);
                 dots.push(text_no_wrap(arena, hex_raw));
-                div().row().items_center().gap(4.0).children(dots).build(arena)
+                div()
+                    .row()
+                    .items_center()
+                    .gap(4.0)
+                    .children(dots)
+                    .build(arena)
             } else if name.starts_with("chart-") {
                 let dots: Vec<NodeId> = charts
                     .iter()
-                    .map(|&col| div().w(12.0).h(12.0).bg(col).rounded(t.radius.sm).build(arena))
+                    .map(|&col| {
+                        div()
+                            .w(12.0)
+                            .h(12.0)
+                            .bg(col)
+                            .rounded(t.radius.sm)
+                            .build(arena)
+                    })
                     .collect();
-                div().row().items_center().gap(4.0).children(dots).build(arena)
+                div()
+                    .row()
+                    .items_center()
+                    .gap(4.0)
+                    .children(dots)
+                    .build(arena)
             } else {
                 let rad_raw = text_mono(
                     arena,
-                    format!("{:.1} / {:.1} / {:.1}px", t.radius.sm, t.radius.md, t.radius.lg),
+                    format!(
+                        "{:.1} / {:.1} / {:.1}px",
+                        t.radius.sm, t.radius.md, t.radius.lg
+                    ),
                     c.text_muted,
                     10.5,
                 );
@@ -351,8 +423,16 @@ impl DocsApp {
                 .hover_bg(c.hover)
                 .children([
                     col_token,
-                    div().grow(1.0).min_w(140.0).child(text(arena, controls, c.text_secondary, 11.5)).build(arena),
-                    div().grow(1.0).min_w(130.0).child(text(arena, used_by, c.text_muted, 11.5)).build(arena),
+                    div()
+                        .grow(1.0)
+                        .min_w(140.0)
+                        .child(text(arena, controls, c.text_secondary, 11.5))
+                        .build(arena),
+                    div()
+                        .grow(1.0)
+                        .min_w(130.0)
+                        .child(text(arena, used_by, c.text_muted, 11.5))
+                        .build(arena),
                 ])
                 .build(arena);
             rows.push(row);

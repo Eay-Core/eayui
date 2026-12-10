@@ -561,8 +561,7 @@ impl<'a> Chart<'a> {
             _ if is_multi => self.build_multi_series_plot(arena, theme, &s, suffix, spawn_t),
             _ => self.build_single_series_plot(arena, theme, &s, fill, suffix, spawn_t),
         };
-        let plot_node =
-            self.attach_hover_tooltip(arena, theme, fill, suffix, spawn_t, plot_node);
+        let plot_node = self.attach_hover_tooltip(arena, theme, fill, suffix, spawn_t, plot_node);
         wrapper_children.push(plot_node);
 
         if self.legend_bottom

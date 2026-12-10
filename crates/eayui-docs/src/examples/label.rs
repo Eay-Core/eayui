@@ -116,7 +116,8 @@ impl DocsApp {
         let card_w = (arena.viewport_width - 140.0).clamp(260.0, 440.0);
 
         // 1. Base-Nova Callout recommending Field / FormField
-        let field_doc_act = ACT_SELECT_COMPONENT_BASE + catalog::index_of(ComponentId::FormField) as u64;
+        let field_doc_act =
+            ACT_SELECT_COMPONENT_BASE + catalog::index_of(ComponentId::FormField) as u64;
         let callout = AlertBanner::new(
             "Use Field for complete form controls",
             "For form fields, use Field (or FormField) which combines FieldLabel, FieldDescription, and FieldError with automatic invalid tinting and RTL alignment.",
@@ -152,7 +153,8 @@ impl DocsApp {
                 .required(true)
                 .html_for(ACT_LABEL_FOCUS_BASE + LABEL_FIELD_EMAIL as u64)
                 .build(arena, t),
-            FieldDescription::new("Required indicator renders a semantic danger `*`.").build(arena, t),
+            FieldDescription::new("Required indicator renders a semantic danger `*`.")
+                .build(arena, t),
         ])
         .build(arena, t);
         let st_opt = Field::new([
@@ -202,7 +204,8 @@ impl DocsApp {
 
         // 4. RTL (`label-rtl`)
         let rtl_email_act = ACT_LABEL_FOCUS_BASE + LABEL_FIELD_RTL_EMAIL as u64;
-        let rtl_email_focused = self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_RTL_EMAIL));
+        let rtl_email_focused =
+            self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_RTL_EMAIL));
         let rtl_cb = Checkbox::from_bool(fd.label_rtl_terms)
             .direction(CheckboxDirection::Rtl)
             .on_click(ACT_LABEL_RTL_TERMS)
@@ -325,7 +328,9 @@ impl DocsApp {
             FieldDescription::new("Enter your 16-digit card number").build(arena, t),
         ];
         if num_err {
-            num_slots.push(FieldError::new("Card number must contain at least 12 digits.").build(arena, t));
+            num_slots.push(
+                FieldError::new("Card number must contain at least 12 digits.").build(arena, t),
+            );
         }
         let f_num = Field::new(num_slots).build(arena, t);
 

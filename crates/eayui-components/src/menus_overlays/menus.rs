@@ -2,9 +2,9 @@ use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
 
-#[cfg(doc)]
-use crate::Menubar;
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
+#[cfg(doc)]
+use crate::{ContextMenu, Menubar};
 
 /// A single actionable item in [`DropdownMenu`], [`ContextMenu`], or [`Menubar`].
 #[derive(Debug, Clone)]

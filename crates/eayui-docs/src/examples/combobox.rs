@@ -239,7 +239,11 @@ impl DocsApp {
         let cust_inst = &fd.combos[COMBO_SLOT_CUSTOM as usize];
         let cust_base = combo_act_opt_base(COMBO_SLOT_CUSTOM);
         let currencies = [
-            ("United States Dollar", "United States • North America", "USD"),
+            (
+                "United States Dollar",
+                "United States • North America",
+                "USD",
+            ),
             ("Euro", "European Union • Europe", "EUR"),
             ("Japanese Yen", "Japan • East Asia", "JPY"),
             ("British Pound", "United Kingdom • Europe", "GBP"),

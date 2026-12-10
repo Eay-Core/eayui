@@ -150,12 +150,22 @@ pub fn resolve_checkbox_style_ex(
         (c.surface, None, c.text_muted, c.text_muted)
     } else if active {
         if invalid {
-            (c.danger, Some(c.danger.with_alpha(0.88)), c.on_accent, c.danger)
+            (
+                c.danger,
+                Some(c.danger.with_alpha(0.88)),
+                c.on_accent,
+                c.danger,
+            )
         } else {
             (c.accent, Some(c.accent_hover), c.on_accent, c.text)
         }
     } else if invalid {
-        (c.elevated, Some(c.danger.with_alpha(0.10)), c.on_accent, c.danger)
+        (
+            c.elevated,
+            Some(c.danger.with_alpha(0.10)),
+            c.on_accent,
+            c.danger,
+        )
     } else {
         (c.elevated, Some(c.hover), c.on_accent, c.text)
     };
@@ -163,7 +173,11 @@ pub fn resolve_checkbox_style_ex(
     let (default_border, default_border_w) = if invalid && !state.disabled {
         (
             c.danger,
-            if state.focused { FOCUS_RING_W } else { BORDER_W },
+            if state.focused {
+                FOCUS_RING_W
+            } else {
+                BORDER_W
+            },
         )
     } else if state.focused && !state.disabled {
         (c.focus_ring, FOCUS_RING_W)

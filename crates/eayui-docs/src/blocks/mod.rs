@@ -6,7 +6,9 @@ mod auth_settings;
 mod chrome;
 mod commerce_booking;
 mod dashboard;
+mod footer;
 mod handlers;
+mod settings;
 mod sidebar_block;
 mod state;
 mod workspace_kanban;
@@ -18,9 +20,7 @@ use crate::{ACT_NAV_CHARTS, ACT_NAV_COMPONENTS, DocsApp, SCROLL_MAIN};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind, Separator, Switch,
 };
-use eayui_core::{
-    NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap,
-};
+use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap};
 use state::ACT_BLOCKS_CAT_BASE;
 
 const BLOCK_CATEGORIES: [(&str, &str); 6] = [
@@ -160,11 +160,12 @@ impl DocsApp {
         let mut block_nodes: Vec<NodeId> = Vec::new();
         let mut order = 0usize;
 
-        let mut push_block = |arena: &mut UiArena, builder: fn(&Self, &mut UiArena, f32, usize) -> NodeId| {
-            let node = builder(self, arena, max_preview_w, order);
-            block_nodes.push(node);
-            order += 1;
-        };
+        let mut push_block =
+            |arena: &mut UiArena, builder: fn(&Self, &mut UiArena, f32, usize) -> NodeId| {
+                let node = builder(self, arena, max_preview_w, order);
+                block_nodes.push(node);
+                order += 1;
+            };
 
         match active_cat {
             1 => {

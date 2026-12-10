@@ -24,7 +24,9 @@ impl DocsApp {
         }
         .max(300.0);
         let key = 0x424C_4B57_0000_0000 ^ (index as u64);
-        arena.animate_spring(key, target).clamp(300.0, max_w.max(300.0))
+        arena
+            .animate_spring(key, target)
+            .clamp(300.0, max_w.max(300.0))
     }
 
     /// Wraps `preview_node` inside a proper shadcn-style Block Frame with:
@@ -55,7 +57,9 @@ impl DocsApp {
         let reveal_y = (1.0 - reveal) * 14.0;
 
         // Top-left metadata
-        let slug_badge = Badge::new(meta.slug).tone(BadgeTone::Accent).build(arena, t);
+        let slug_badge = Badge::new(meta.slug)
+            .tone(BadgeTone::Accent)
+            .build(arena, t);
         let title_row = div()
             .row()
             .wrap()
@@ -112,7 +116,12 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.md)
             .children([
-                make_seg(arena, "Preview", !is_code, ACT_BLOCKS_CODE_BASE + idx as u64),
+                make_seg(
+                    arena,
+                    "Preview",
+                    !is_code,
+                    ACT_BLOCKS_CODE_BASE + idx as u64,
+                ),
                 make_seg(arena, "Code", is_code, ACT_BLOCKS_CODE_BASE + idx as u64),
             ])
             .build(arena);
@@ -212,7 +221,11 @@ impl DocsApp {
                     vp_labels[vp_mode as usize],
                     preview_w.round() as i32
                 );
-                stage_children.push(Badge::new(width_lbl).tone(BadgeTone::Neutral).build(arena, t));
+                stage_children.push(
+                    Badge::new(width_lbl)
+                        .tone(BadgeTone::Neutral)
+                        .build(arena, t),
+                );
             }
             stage_children.push(inner);
 

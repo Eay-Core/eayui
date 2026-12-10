@@ -72,9 +72,7 @@ impl DocsApp {
 
         // 1. Description (`switch-description`)
         let sw_desc = Switch::new("Share across devices", fd.sw_desc)
-            .description(
-                "Focus is shared across devices, and turns off when you leave the app.",
-            )
+            .description("Focus is shared across devices, and turns off when you leave the app.")
             .full_width(true)
             .on_click(ACT_SW_DESC)
             .build(arena, t);
@@ -94,7 +92,9 @@ impl DocsApp {
             .on_click(ACT_SW_CARD_BASE)
             .build(arena, t);
         let card_2 = Switch::new("Enable notifications", fd.sw_cards[1])
-            .description("Receive real-time alerts for workspace builds, mentions, and deployments.")
+            .description(
+                "Receive real-time alerts for workspace builds, mentions, and deployments.",
+            )
             .card(true)
             .on_click(ACT_SW_CARD_BASE + 1)
             .build(arena, t);
