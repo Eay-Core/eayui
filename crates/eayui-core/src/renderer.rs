@@ -204,9 +204,11 @@ fn emit_scrollbar(arena: &UiArena, node_id: NodeId, draw_list: &mut FrameDrawLis
     let Some(scroll_id) = node.style.scroll_id else {
         return;
     };
-    let Some((track, thumb)) =
-        UiArena::scrollbar_rects(node.computed_bounds, node.scroll_offset_y, node.max_scroll_y)
-    else {
+    let Some((track, thumb)) = UiArena::scrollbar_rects(
+        node.computed_bounds,
+        node.scroll_offset_y,
+        node.max_scroll_y,
+    ) else {
         return;
     };
     let opacity = node.effective_opacity;
@@ -459,21 +461,31 @@ mod tests {
         let mut engine = TextEngine::new();
         let mut draw_list = FrameDrawList::default();
 
-        let base_lbl = text(&mut arena, "Background Page Title", Rgba::rgb8(240, 240, 240), 16.0);
+        let base_lbl = text(
+            &mut arena,
+            "Background Page Title",
+            Rgba::rgba8(240, 240, 240, 255),
+            16.0,
+        );
         let base_card = div()
             .w(300.0)
             .h(120.0)
-            .bg(Rgba::rgb8(20, 20, 22))
+            .bg(Rgba::rgba8(20, 20, 22, 255))
             .child(base_lbl)
             .build(&mut arena);
 
-        let modal_lbl = text(&mut arena, "Modal Heading", Rgba::rgb8(255, 255, 255), 16.0);
+        let modal_lbl = text(
+            &mut arena,
+            "Modal Heading",
+            Rgba::rgba8(255, 255, 255, 255),
+            16.0,
+        );
         let modal_card = div()
             .absolute()
             .inset(Some(10.0), None, None, Some(10.0))
             .w(240.0)
             .h(100.0)
-            .bg(Rgba::rgb8(30, 30, 34))
+            .bg(Rgba::rgba8(30, 30, 34, 255))
             .z_index(260)
             .child(modal_lbl)
             .build(&mut arena);

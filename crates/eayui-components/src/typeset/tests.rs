@@ -1,5 +1,5 @@
-use eayui_core::{EayTheme, UiArena};
 use super::*;
+use eayui_core::{EayTheme, UiArena, div};
 
 #[test]
 fn parse_markdown_should_parse_headings_lists_code_quotes_and_tables() {
@@ -33,8 +33,12 @@ let cfg = TypesetConfig::docs();
     assert!(matches!(blocks[3], TypesetBlock::Heading { level: 2, .. }));
     assert!(matches!(blocks[4], TypesetBlock::UnorderedList(ref v) if v.len() == 2));
     assert!(matches!(blocks[5], TypesetBlock::Blockquote(_)));
-    assert!(matches!(blocks[6], TypesetBlock::CodeBlock { ref lang, .. } if lang.as_deref() == Some("rust")));
-    assert!(matches!(blocks[7], TypesetBlock::Table { ref headers, ref rows } if headers.len() == 2 && rows.len() == 2));
+    assert!(
+        matches!(blocks[6], TypesetBlock::CodeBlock { ref lang, .. } if lang.as_deref() == Some("rust"))
+    );
+    assert!(
+        matches!(blocks[7], TypesetBlock::Table { ref headers, ref rows } if headers.len() == 2 && rows.len() == 2)
+    );
 }
 
 #[test]
@@ -44,7 +48,10 @@ fn typeset_config_should_derive_heading_scale_and_rhythm_from_three_controls() {
     assert!(docs.heading_size(1) > docs.heading_size(2));
     assert!(docs.heading_size(2) > docs.heading_size(3));
     assert!(large.block_gap() > docs.block_gap());
-    assert!(docs.rust_preset_code("typeset_docs").contains("TypesetConfig::docs()"));
+    assert!(
+        docs.rust_preset_code("typeset_docs")
+            .contains("TypesetConfig::docs()")
+    );
 }
 
 #[test]

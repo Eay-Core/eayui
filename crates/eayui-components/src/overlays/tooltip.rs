@@ -2,11 +2,11 @@ use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
 
-use crate::BORDER_W;
 use super::tooltip_types::{
     TooltipContent, TooltipDirection, TooltipPlacement, TooltipProvider, TooltipStyle,
     TooltipTrigger, resolve_tooltip_style,
 };
+use crate::BORDER_W;
 
 /// Z-layered, zero-layout-shift GPU spring-animated floating tooltip anchored to a trigger.
 #[derive(Debug, Clone)]
@@ -185,7 +185,7 @@ impl<'a> Tooltip<'a> {
         // Compute smooth spring progress when hover-driven or explicitly keyed.
         let progress = if let Some(key) = self
             .id
-            .or_else(|| hover_act.map(|a| (a as u64) ^ 0x544F_4F4C_5449_5000))
+            .or_else(|| hover_act.map(|a| a ^ 0x544F_4F4C_5449_5000))
         {
             let target = if is_open { 1.0 } else { 0.0 };
             arena.animate_spring(key, target)
@@ -319,7 +319,11 @@ impl<'a> Tooltip<'a> {
                 col.build(arena)
             }
             TooltipPlacement::Bottom => {
-                let mut col = div().col().items_center().justify_start().z_index(s.z_index);
+                let mut col = div()
+                    .col()
+                    .items_center()
+                    .justify_start()
+                    .z_index(s.z_index);
                 if show_arrow {
                     col = col.child(caret_node(arena, true));
                 }
@@ -338,7 +342,11 @@ impl<'a> Tooltip<'a> {
                 row.build(arena)
             }
             TooltipPlacement::Right => {
-                let mut row = div().row().items_center().justify_start().z_index(s.z_index);
+                let mut row = div()
+                    .row()
+                    .items_center()
+                    .justify_start()
+                    .z_index(s.z_index);
                 if show_arrow {
                     row = row.child(caret_node(arena, false));
                 }
@@ -401,4 +409,3 @@ impl<'a> Tooltip<'a> {
         wrap_trigger(arena, Some(anchor))
     }
 }
-

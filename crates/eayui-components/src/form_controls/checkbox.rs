@@ -5,12 +5,11 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
 
 /// Checkbox box dimensions per [`ControlSize`].
-const CHECKBOX_SIZE_SM: f32 = 14.0;
+pub(super) const CHECKBOX_SIZE_SM: f32 = 14.0;
 const CHECKBOX_SIZE_MD: f32 = 18.0;
 const CHECKBOX_SIZE_LG: f32 = 22.0;
 /// Indeterminate horizontal bar height in logical pixels.
 const INDETERMINATE_BAR_H: f32 = 2.0;
-
 
 /// Tri-state value of a [`Checkbox`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -275,4 +274,3 @@ impl<'a> Checkbox<'a> {
         root.build(arena)
     }
 }
-

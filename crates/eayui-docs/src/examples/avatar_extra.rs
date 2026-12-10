@@ -1,10 +1,10 @@
 use crate::previews::{
     ACT_PREVIEW_AVATAR_BADGE_CYCLE, ACT_PREVIEW_AVATAR_DISABLED_TOGGLE,
     ACT_PREVIEW_AVATAR_DROPDOWN_ITEM_BASE, ACT_PREVIEW_AVATAR_DROPDOWN_TOGGLE,
-    ACT_PREVIEW_AVATAR_IMAGE_TOGGLE, ACT_PREVIEW_AVATAR_OPEN_BASE,
-    ACT_PREVIEW_AVATAR_POPUP_TOGGLE, ACT_PREVIEW_AVATAR_RING_TOGGLE,
-    ACT_PREVIEW_AVATAR_SHAPE_TOGGLE, ACT_PREVIEW_AVATAR_TINT_CYCLE, AVATAR_PROFILES,
-    avatar_badge_label, avatar_custom_badge, avatar_custom_tint, avatar_tint_label,
+    ACT_PREVIEW_AVATAR_IMAGE_TOGGLE, ACT_PREVIEW_AVATAR_OPEN_BASE, ACT_PREVIEW_AVATAR_POPUP_TOGGLE,
+    ACT_PREVIEW_AVATAR_RING_TOGGLE, ACT_PREVIEW_AVATAR_SHAPE_TOGGLE, ACT_PREVIEW_AVATAR_TINT_CYCLE,
+    AVATAR_PROFILES, avatar_badge_label, avatar_custom_badge, avatar_custom_tint,
+    avatar_tint_label,
 };
 use crate::{ANCHOR_AVATAR_DROPDOWN, ANCHOR_AVATAR_POPUP, ANCHOR_AVATAR_RTL, DocsApp};
 use eayui_components::{
@@ -115,7 +115,12 @@ impl DocsApp {
                 .items_center()
                 .gap(6.0)
                 .children([
-                    text(arena, "Selected action:", c.text_muted, t.type_scale.caption),
+                    text(
+                        arena,
+                        "Selected action:",
+                        c.text_muted,
+                        t.type_scale.caption,
+                    ),
                     Badge::new(self.preview.avatar_dropdown_selected)
                         .tone(BadgeTone::Accent)
                         .build(arena, t),
@@ -194,8 +199,8 @@ impl DocsApp {
             .into_iter()
             .enumerate()
             .map(|(i, prof)| {
-                let mut img = AvatarImage::new(prof.src, prof.handle)
-                    .loaded(self.preview.avatar_show_image);
+                let mut img =
+                    AvatarImage::new(prof.src, prof.handle).loaded(self.preview.avatar_show_image);
                 if let Some(col) = tint {
                     img = img.tint(col);
                 }

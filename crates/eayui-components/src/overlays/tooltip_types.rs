@@ -1,10 +1,13 @@
 use std::borrow::Cow;
 
+#[cfg(doc)]
+use super::Tooltip;
+#[cfg(doc)]
+use eayui_core::UiArena;
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba};
 
 /// Default z-index for [`super::Tooltip`] floating hints (above modals).
 pub const TOOLTIP_Z_INDEX: i32 = 300;
-
 
 /// Text and placement direction for [`Tooltip`] and [`TooltipProvider`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -283,4 +286,3 @@ pub fn resolve_tooltip_style(theme: &EayTheme, overrides: TooltipStyle) -> Resol
         z_index: overrides.z_index.unwrap_or(TOOLTIP_Z_INDEX),
     }
 }
-

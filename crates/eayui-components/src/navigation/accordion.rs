@@ -4,7 +4,6 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
 
 use crate::{BORDER_W, Icon, IconKind};
 
-
 /// Returns the chevron glyph for an [`AccordionItem`] (`"v"` expanded, `">"` collapsed).
 #[must_use]
 pub const fn accordion_chevron(expanded: bool) -> &'static str {
@@ -187,4 +186,3 @@ impl<'a> Accordion<'a> {
         div().col().w_full().children(sections).build(arena)
     }
 }
-

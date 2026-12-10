@@ -5,9 +5,7 @@ mod area_bar;
 mod line_pie;
 mod radar_radial_tooltips;
 
-use crate::previews::{
-    ACT_CHARTS_CODE_TOGGLE_BASE, ACT_CHARTS_OPEN_DOCS, ACT_CHARTS_TAB_BASE,
-};
+use crate::previews::{ACT_CHARTS_CODE_TOGGLE_BASE, ACT_CHARTS_OPEN_DOCS, ACT_CHARTS_TAB_BASE};
 use crate::{DocsApp, SCROLL_MAIN};
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, gpu_trending_up_icon,
@@ -40,9 +38,9 @@ impl DocsApp {
             1
         };
         let col_gap = t.space.md;
-        let card_inner_w =
-            ((content_w - col_gap * (cols.saturating_sub(1)) as f32) / cols as f32 - 36.0)
-                .clamp(220.0, 380.0);
+        let card_inner_w = ((content_w - col_gap * (cols.saturating_sub(1)) as f32) / cols as f32
+            - 36.0)
+            .clamp(220.0, 380.0);
         let hero_inner_w = (content_w - 40.0).clamp(260.0, 1180.0);
 
         let hero = div()
@@ -199,11 +197,15 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let code_btn = Button::new(if is_code_open { "Hide Code" } else { "View Code" })
-            .variant(ButtonVariant::Outline)
-            .size(ControlSize::Sm)
-            .on_click(ACT_CHARTS_CODE_TOGGLE_BASE + card_id as u64)
-            .build(arena, t);
+        let code_btn = Button::new(if is_code_open {
+            "Hide Code"
+        } else {
+            "View Code"
+        })
+        .variant(ButtonVariant::Outline)
+        .size(ControlSize::Sm)
+        .on_click(ACT_CHARTS_CODE_TOGGLE_BASE + card_id as u64)
+        .build(arena, t);
 
         let top_strip = div()
             .row()
@@ -298,7 +300,12 @@ impl DocsApp {
     }
 
     /// Lays out `cards` into a balanced multi-column grid with `cols` columns per row.
-    pub(super) fn chart_grid(&self, arena: &mut UiArena, cards: Vec<NodeId>, cols: usize) -> NodeId {
+    pub(super) fn chart_grid(
+        &self,
+        arena: &mut UiArena,
+        cards: Vec<NodeId>,
+        cols: usize,
+    ) -> NodeId {
         let gap = self.theme.space.md;
         let c = cols.max(1);
         let mut rows: Vec<NodeId> = Vec::new();
@@ -317,11 +324,6 @@ impl DocsApp {
                     .build(arena),
             );
         }
-        div()
-            .col()
-            .w_full()
-            .gap(gap)
-            .children(rows)
-            .build(arena)
+        div().col().w_full().gap(gap).children(rows).build(arena)
     }
 }

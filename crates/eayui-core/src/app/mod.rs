@@ -4,10 +4,13 @@ mod runner;
 mod tests;
 
 use crate::element::{ActionId, NodeId, UiArena};
+#[cfg(doc)]
+use crate::error::EayError;
 use crate::error::Result;
 use crate::renderer::FrameDrawList;
 use crate::text::TextEngine;
 use crate::theme::EayTheme;
+#[cfg(target_arch = "wasm32")]
 use gpu::GpuContext;
 use runner::EayWindowRunner;
 #[cfg(target_arch = "wasm32")]
@@ -124,4 +127,3 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
         Ok(())
     }
 }
-

@@ -1,4 +1,3 @@
-use eayui_core::{EayTheme, UiArena, div};
 use super::*;
 
 #[test]
@@ -30,7 +29,13 @@ fn carousel_api_should_clamp_or_loop_cleanly() {
 #[test]
 fn snap_count_should_account_for_multi_item_basis() {
     assert_eq!(Carousel::snap_count_for(5, 1.0, CarouselAlign::Start), 5);
-    assert_eq!(Carousel::snap_count_for(5, 1.0 / 3.0, CarouselAlign::Start), 3);
+    assert_eq!(
+        Carousel::snap_count_for(5, 1.0 / 3.0, CarouselAlign::Start),
+        3
+    );
     assert_eq!(Carousel::snap_count_for(5, 0.5, CarouselAlign::Start), 4);
-    assert_eq!(Carousel::snap_count_for(5, 1.0 / 3.0, CarouselAlign::Center), 5);
+    assert_eq!(
+        Carousel::snap_count_for(5, 1.0 / 3.0, CarouselAlign::Center),
+        5
+    );
 }

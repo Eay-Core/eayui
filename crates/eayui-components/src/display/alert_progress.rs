@@ -6,7 +6,6 @@ use crate::{
     BORDER_W, BadgeTone, PROGRESS_HEIGHT, PROGRESS_MIN_FILL, TINT_BANNER, TINT_BANNER_BORDER,
 };
 
-
 /// Per-instance style overrides for [`AlertBanner`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct AlertBannerStyle {
@@ -222,4 +221,3 @@ impl ProgressBar {
             .build(arena)
     }
 }
-

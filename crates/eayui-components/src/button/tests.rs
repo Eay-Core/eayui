@@ -1,4 +1,5 @@
 use super::*;
+use eayui_core::Rgba;
 
 #[test]
 fn primary_variant_should_use_accent_and_on_accent() {

@@ -305,7 +305,11 @@ impl DocsApp {
                 self.home.qr_state = (self.home.qr_state + 1) % 3;
             }
             ACT_HOME_QR_REFRESH => {
-                self.home.qr_seed = self.home.qr_seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                self.home.qr_seed = self
+                    .home
+                    .qr_seed
+                    .wrapping_mul(1664525)
+                    .wrapping_add(1013904223);
                 self.home.qr_state = 0;
             }
             ACT_HOME_CHAT_RESET => {

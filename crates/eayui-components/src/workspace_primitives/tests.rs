@@ -1,5 +1,5 @@
-use eayui_core::{EayTheme, Rgba, UiArena, text};
 use super::*;
+use eayui_core::{EayTheme, Rgba, UiArena, text};
 
 #[test]
 fn sheet_should_support_all_four_sides_and_scrim_dismissal() {
@@ -19,7 +19,10 @@ fn sheet_should_support_all_four_sides_and_scrim_dismissal() {
             .build(&mut arena, &t);
         assert!(arena.nodes[node].style.position_absolute);
         assert_eq!(arena.nodes[node].style.z_index, SHEET_Z_INDEX);
-        assert_eq!(arena.nodes[arena.nodes[node].children[0]].on_click, Some(42));
+        assert_eq!(
+            arena.nodes[arena.nodes[node].children[0]].on_click,
+            Some(42)
+        );
     }
 }
 

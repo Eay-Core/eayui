@@ -1,6 +1,7 @@
+use crate::DocsApp;
 use crate::anchors::{
-    ANCHOR_DRAWER_COMPOSITION, ANCHOR_DRAWER_HANDLE, ANCHOR_DRAWER_NESTED,
-    ANCHOR_DRAWER_NON_MODAL, ANCHOR_DRAWER_POSITION, ANCHOR_DRAWER_RESPONSIVE, ANCHOR_DRAWER_SNAP,
+    ANCHOR_DRAWER_COMPOSITION, ANCHOR_DRAWER_HANDLE, ANCHOR_DRAWER_NESTED, ANCHOR_DRAWER_NON_MODAL,
+    ANCHOR_DRAWER_POSITION, ANCHOR_DRAWER_RESPONSIVE, ANCHOR_DRAWER_SNAP,
 };
 use crate::previews::{
     ACT_PREVIEW_DIALOG_PRESET_BASE, ACT_PREVIEW_SHADCN_DRAWER_DIR_BASE,
@@ -8,7 +9,6 @@ use crate::previews::{
     ACT_PREVIEW_SHADCN_DRAWER_MODAL, ACT_PREVIEW_SHADCN_DRAWER_OPEN,
     ACT_PREVIEW_SHADCN_DRAWER_OPEN_NESTED_DEMO, ACT_PREVIEW_SHADCN_DRAWER_SNAP_TOGGLE,
 };
-use crate::DocsApp;
 use eayui_components::{Button, ButtonVariant, ControlSize, DrawerSwipeDirection};
 use eayui_core::{NodeId, UiArena, div, text, text_mono};
 
@@ -28,13 +28,48 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.md)
             .children([
-                text_mono(arena, "Drawer::new(title, on_dismiss)", c.text, t.type_scale.caption),
-                text_mono(arena, "  .swipe_direction(DrawerSwipeDirection::Down | Up | Right | Left)", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  .show_swipe_handle(bool)", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  .modal(bool) / .disable_pointer_dismissal(bool)", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  .nested_open(bool)  // parent smoothly recedes", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  .snap_points(&[0.35, 0.62, 0.88], active_idx, base_act)", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  .build_animated(arena, theme, open, anim_id)", c.accent, t.type_scale.caption),
+                text_mono(
+                    arena,
+                    "Drawer::new(title, on_dismiss)",
+                    c.text,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .swipe_direction(DrawerSwipeDirection::Down | Up | Right | Left)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .show_swipe_handle(bool)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .modal(bool) / .disable_pointer_dismissal(bool)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .nested_open(bool)  // parent smoothly recedes",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .snap_points(&[0.35, 0.62, 0.88], active_idx, base_act)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .build_animated(arena, theme, open, anim_id)",
+                    c.accent,
+                    t.type_scale.caption,
+                ),
             ])
             .build(arena);
         let sec_comp = div()

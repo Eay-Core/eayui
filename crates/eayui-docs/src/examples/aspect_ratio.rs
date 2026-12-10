@@ -123,11 +123,21 @@ pub(crate) fn build_aspect_media_card(
     let cap_items = if is_rtl {
         [
             text_mono(arena, dims, Rgba::rgba8(161, 161, 170, 255), 10.5),
-            text_medium(arena, caption, Rgba::rgba8(244, 244, 245, 255), theme.type_scale.caption),
+            text_medium(
+                arena,
+                caption,
+                Rgba::rgba8(244, 244, 245, 255),
+                theme.type_scale.caption,
+            ),
         ]
     } else {
         [
-            text_medium(arena, caption, Rgba::rgba8(244, 244, 245, 255), theme.type_scale.caption),
+            text_medium(
+                arena,
+                caption,
+                Rgba::rgba8(244, 244, 245, 255),
+                theme.type_scale.caption,
+            ),
             text_mono(arena, dims, Rgba::rgba8(161, 161, 170, 255), 10.5),
         ]
     };
@@ -158,15 +168,7 @@ impl DocsApp {
         let c = &t.colors;
 
         // 1. Square (1 / 1)
-        let sq_card = build_aspect_media_card(
-            arena,
-            t,
-            240.0,
-            1.0,
-            "1 / 1",
-            "Square Cover",
-            false,
-        );
+        let sq_card = build_aspect_media_card(arena, t, 240.0, 1.0, "1 / 1", "Square Cover", false);
         let sec_square = div()
             .col()
             .w_full()

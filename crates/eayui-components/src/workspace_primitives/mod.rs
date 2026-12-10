@@ -7,10 +7,10 @@ mod meter;
 mod rating;
 mod sheet;
 mod steps;
-mod timeline;
-mod tree_view;
 #[cfg(test)]
 mod tests;
+mod timeline;
+mod tree_view;
 
 pub use code_block::{CodeBlock, CodeBlockStyle, ResolvedCodeBlockStyle, resolve_code_block_style};
 pub use color_picker::{

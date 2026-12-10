@@ -25,7 +25,12 @@ impl DocsApp {
         body: NodeId,
     ) -> NodeId {
         let frame = self.example_frame(arena, title, desc, body);
-        div().col().w_full().anchor(anchor).child(frame).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(anchor)
+            .child(frame)
+            .build(arena)
     }
 
     pub(super) fn examples_button(&self, arena: &mut UiArena) -> Vec<NodeId> {

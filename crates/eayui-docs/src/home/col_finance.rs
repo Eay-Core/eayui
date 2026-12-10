@@ -18,10 +18,30 @@ const CONTRIB_6M_VALS: [&str; 5] = ["$420", "$680", "$510", "$615", "$390"];
 const CONTRIB_1Y_VALS: [&str; 5] = ["$1,420", "$1,120", "$1,890", "$1,340", "$1,680"];
 
 const DIVIDEND_HOLDINGS: [(&str, &str, &str, [f32; 5]); 4] = [
-    ("Vanguard", "450 Shares", "$312.40", [14.0, 20.0, 24.0, 18.0, 28.0]),
-    ("S&P 500 VOO", "112 Shares", "$248.10", [12.0, 16.0, 22.0, 26.0, 22.0]),
-    ("Apple AAPL", "85 Shares", "$118.80", [10.0, 14.0, 16.0, 20.0, 24.0]),
-    ("Realty Income", "320 Shares", "$194.50", [16.0, 18.0, 18.0, 22.0, 26.0]),
+    (
+        "Vanguard",
+        "450 Shares",
+        "$312.40",
+        [14.0, 20.0, 24.0, 18.0, 28.0],
+    ),
+    (
+        "S&P 500 VOO",
+        "112 Shares",
+        "$248.10",
+        [12.0, 16.0, 22.0, 26.0, 22.0],
+    ),
+    (
+        "Apple AAPL",
+        "85 Shares",
+        "$118.80",
+        [10.0, 14.0, 16.0, 20.0, 24.0],
+    ),
+    (
+        "Realty Income",
+        "320 Shares",
+        "$194.50",
+        [16.0, 18.0, 18.0, 22.0, 26.0],
+    ),
 ];
 
 impl DocsApp {
@@ -191,7 +211,11 @@ impl DocsApp {
                         text(arena, "Average monthly", c.text_muted, t.type_scale.caption),
                         text_mono(
                             arena,
-                            if self.home.contrib_yearly { "$1,490" } else { "$523" },
+                            if self.home.contrib_yearly {
+                                "$1,490"
+                            } else {
+                                "$523"
+                            },
                             c.text,
                             t.type_scale.caption,
                         ),
@@ -202,7 +226,12 @@ impl DocsApp {
                     .w_full()
                     .justify_between()
                     .children([
-                        text(arena, "Auto-deposit status", c.text_muted, t.type_scale.caption),
+                        text(
+                            arena,
+                            "Auto-deposit status",
+                            c.text_muted,
+                            t.type_scale.caption,
+                        ),
                         text_medium(arena, "Active", c.success, t.type_scale.caption),
                     ])
                     .build(arena);
@@ -223,10 +252,19 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
 
-        let target_bal = if self.home.balance_claimed { 0.0 } else { 1211.29 };
+        let target_bal = if self.home.balance_claimed {
+            0.0
+        } else {
+            1211.29
+        };
         let anim_bal = arena.animate_spring(0x484F_4241_0001, target_bal).max(0.0);
 
-        let kicker = text_medium(arena, "Claimable Balance", c.text_secondary, t.type_scale.small);
+        let kicker = text_medium(
+            arena,
+            "Claimable Balance",
+            c.text_secondary,
+            t.type_scale.small,
+        );
         let big_num = text_bold(arena, format!("${:.2}", anim_bal), c.text, 24.0);
         let status_txt = text_medium(
             arena,
@@ -324,10 +362,7 @@ impl DocsApp {
                 .map(|(bi, &h)| {
                     let target = h + if selected { 4.0 } else { 0.0 };
                     let ah = arena
-                        .animate_spring(
-                            0x484F_4449_0000 ^ ((idx as u64) << 4) ^ bi as u64,
-                            target,
-                        )
+                        .animate_spring(0x484F_4449_0000 ^ ((idx as u64) << 4) ^ bi as u64, target)
                         .max(4.0);
                     let col = if selected {
                         c.accent
@@ -354,7 +389,11 @@ impl DocsApp {
                     text_mono(
                         arena,
                         if selected { payout } else { shares },
-                        if selected { c.text_secondary } else { c.text_muted },
+                        if selected {
+                            c.text_secondary
+                        } else {
+                            c.text_muted
+                        },
                         t.type_scale.caption,
                     ),
                 ])

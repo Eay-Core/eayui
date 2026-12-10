@@ -15,13 +15,31 @@ use eayui_core::{
 };
 
 const ANALYTICS_SERIES: [(&str, &str, &str, [f32; 7]); 3] = [
-    ("7D", "94.6K Visitors", "+6.4%", [0.58, 0.44, 0.50, 0.34, 0.42, 0.24, 0.18]),
-    ("30D", "418.2K Visitors", "+10.2%", [0.46, 0.32, 0.48, 0.62, 0.44, 0.58, 0.36]),
-    ("90D", "1.24M Visitors", "+24.8%", [0.70, 0.62, 0.52, 0.46, 0.38, 0.26, 0.16]),
+    (
+        "7D",
+        "94.6K Visitors",
+        "+6.4%",
+        [0.58, 0.44, 0.50, 0.34, 0.42, 0.24, 0.18],
+    ),
+    (
+        "30D",
+        "418.2K Visitors",
+        "+10.2%",
+        [0.46, 0.32, 0.48, 0.62, 0.44, 0.58, 0.36],
+    ),
+    (
+        "90D",
+        "1.24M Visitors",
+        "+24.8%",
+        [0.70, 0.62, 0.52, 0.46, 0.38, 0.26, 0.16],
+    ),
 ];
 
 const NOTIF_ITEMS: [(&str, &str); 4] = [
-    ("Transaction alerts", "Deposits, withdrawals, and transfers."),
+    (
+        "Transaction alerts",
+        "Deposits, withdrawals, and transfers.",
+    ),
     ("Security alerts", "Login attempts and account changes."),
     ("Goal milestones", "Updates at 25%, 50%, 75%, and 100%."),
     ("Market updates", "Daily portfolio summary and alerts."),
@@ -352,7 +370,12 @@ impl DocsApp {
                 text_mono(arena, sel_hr, c.text_muted, t.type_scale.caption),
             ])
             .build(arena);
-        let sub = text(arena, "Whole Home · Click any hour", c.text_muted, t.type_scale.caption);
+        let sub = text(
+            arena,
+            "Whole Home · Click any hour",
+            c.text_muted,
+            t.type_scale.caption,
+        );
 
         let mut bar_cols = Vec::with_capacity(POWER_HOURS.len());
         for (idx, &(hr, base_h, _, _)) in POWER_HOURS.iter().enumerate() {
@@ -368,12 +391,7 @@ impl DocsApp {
             } else {
                 c.border_strong.lerp(c.text_secondary, hover * 0.7)
             };
-            let bar = div()
-                .w_full()
-                .h(anim_h)
-                .bg(col)
-                .rounded(3.0)
-                .build(arena);
+            let bar = div().w_full().h(anim_h).bg(col).rounded(3.0).build(arena);
             let lbl = text_mono(
                 arena,
                 hr,

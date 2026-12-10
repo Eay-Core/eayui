@@ -330,7 +330,12 @@ impl<'a> ButtonGroupText<'a> {
         if let Some(node) = self.custom_node {
             children.push(node);
         } else if let Some(lbl) = self.label {
-            children.push(text_medium(arena, lbl.as_ref(), c.text_secondary, font_size));
+            children.push(text_medium(
+                arena,
+                lbl.as_ref(),
+                c.text_secondary,
+                font_size,
+            ));
         }
 
         div()

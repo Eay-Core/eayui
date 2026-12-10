@@ -1,3 +1,4 @@
+use crate::DocsApp;
 use crate::anchors::{
     ANCHOR_DT_FORMATTING, ANCHOR_DT_REORDER, ANCHOR_DT_RTL, ANCHOR_DT_STICKY, ANCHOR_DT_VISIBILITY,
 };
@@ -5,7 +6,6 @@ use crate::previews::{
     ACT_PREVIEW_TABLE_EX_COL_DRAG, ACT_PREVIEW_TABLE_EX_ROW_DRAG,
     ACT_PREVIEW_TABLE_ROW_ACTION_BASE, SCROLL_PREVIEW_TABLE_FIXED, SCROLL_PREVIEW_TABLE_STICKY,
 };
-use crate::DocsApp;
 use eayui_components::{
     ColumnAlign, DataTable, SortDirection, TableColumn, TableDirection, TableRow,
 };
@@ -39,7 +39,9 @@ impl DocsApp {
                     .width(92.0)
                     .align(ColumnAlign::Right),
             ],
-            scroll_rows.iter().map(|&(a, b, d, e)| TableRow::new([a, b, d, e])),
+            scroll_rows
+                .iter()
+                .map(|&(a, b, d, e)| TableRow::new([a, b, d, e])),
         )
         .compact(true)
         .sticky_header(148.0, SCROLL_PREVIEW_TABLE_STICKY)
@@ -56,7 +58,9 @@ impl DocsApp {
                     .width(92.0)
                     .align(ColumnAlign::Right),
             ],
-            scroll_rows.iter().map(|&(a, b, d, e)| TableRow::new([a, b, d, e])),
+            scroll_rows
+                .iter()
+                .map(|&(a, b, d, e)| TableRow::new([a, b, d, e])),
         )
         .compact(true)
         .fixed_height(148.0, SCROLL_PREVIEW_TABLE_FIXED)

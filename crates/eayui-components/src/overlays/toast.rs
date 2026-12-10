@@ -4,7 +4,6 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, TINT_BANNER, TINT_BANNER_BORDER};
 
-
 /// Semantic severity tone for [`Toast`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ToastTone {
@@ -181,4 +180,3 @@ impl<'a> Toast<'a> {
         root.build(arena)
     }
 }
-

@@ -74,7 +74,9 @@ impl DocsApp {
                     .on_click(ACT_PREVIEW_DIALOG_CLOSE)
                     .build(arena, &self.theme);
                 ModalDialog::new("No Close Button", ACT_PREVIEW_DIALOG_CLOSE)
-                    .description("This dialog does not show a close button in the top-right corner.")
+                    .description(
+                        "This dialog does not show a close button in the top-right corner.",
+                    )
                     .size(DialogSize::Sm)
                     .show_close_button(false)
                     .child(note)
@@ -128,7 +130,9 @@ impl DocsApp {
                     })
                     .collect::<Vec<_>>();
                 ModalDialog::new("Scrollable Content", ACT_PREVIEW_DIALOG_CLOSE)
-                    .description("Long-form dialog content inside a clipped vertical scroll viewport.")
+                    .description(
+                        "Long-form dialog content inside a clipped vertical scroll viewport.",
+                    )
                     .size(DialogSize::Md)
                     .scroll_body(SCROLL_PREVIEW_DIALOG_BODY, 240.0)
                     .children(paragraphs)
@@ -136,7 +140,8 @@ impl DocsApp {
             }
             5 => {
                 // RTL Direction (mirrored layout with clean Latin labels, zero missing glyphs)
-                let field_a = self.dialog_field_row(arena, "Display Name (RTL)", "Pedro Duarte", true);
+                let field_a =
+                    self.dialog_field_row(arena, "Display Name (RTL)", "Pedro Duarte", true);
                 let field_b = self.dialog_field_row(arena, "Handle (RTL)", "@peduarte", true);
                 let cancel = Button::new("Cancel")
                     .variant(ButtonVariant::Outline)
@@ -168,7 +173,12 @@ impl DocsApp {
                     .gap(6.0)
                     .children([
                         Kbd::new("Esc").build(arena, &self.theme),
-                        text(arena, "to close", c.text_muted, self.theme.type_scale.caption),
+                        text(
+                            arena,
+                            "to close",
+                            c.text_muted,
+                            self.theme.type_scale.caption,
+                        ),
                     ])
                     .build(arena);
                 let cancel = Button::new("Cancel")
@@ -207,10 +217,16 @@ impl DocsApp {
             .items_center()
             .gap(6.0)
             .children([
-                Badge::new(dir_label).tone(BadgeTone::Accent).build(arena, &self.theme),
-                Badge::new(if p.shadcn_drawer_modal { "Modal" } else { "Non-Modal" })
-                    .tone(BadgeTone::Neutral)
+                Badge::new(dir_label)
+                    .tone(BadgeTone::Accent)
                     .build(arena, &self.theme),
+                Badge::new(if p.shadcn_drawer_modal {
+                    "Modal"
+                } else {
+                    "Non-Modal"
+                })
+                .tone(BadgeTone::Neutral)
+                .build(arena, &self.theme),
                 Badge::new(if p.shadcn_drawer_lock_dismiss {
                     "Outside Locked"
                 } else {
@@ -240,12 +256,7 @@ impl DocsApp {
             .items_center()
             .gap(2.0)
             .children([
-                text_semibold(
-                    arena,
-                    format!("{}", p.shadcn_drawer_goal),
-                    c.text,
-                    28.0,
-                ),
+                text_semibold(arena, format!("{}", p.shadcn_drawer_goal), c.text, 28.0),
                 text(
                     arena,
                     "CALORIES / DAY",
@@ -371,7 +382,12 @@ impl DocsApp {
         is_rtl: bool,
     ) -> NodeId {
         let c = &self.theme.colors;
-        let lbl = text_medium(arena, label, c.text_secondary, self.theme.type_scale.caption);
+        let lbl = text_medium(
+            arena,
+            label,
+            c.text_secondary,
+            self.theme.type_scale.caption,
+        );
         let val_box = div()
             .row()
             .w_full()

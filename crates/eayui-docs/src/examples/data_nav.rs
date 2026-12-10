@@ -1,5 +1,5 @@
-use crate::previews::{ACT_PREVIEW_SECONDARY, ACT_PREVIEW_TABS_BASE};
 use crate::DocsApp;
+use crate::previews::{ACT_PREVIEW_SECONDARY, ACT_PREVIEW_TABS_BASE};
 use eayui_components::{
     AvatarStatus, IconKind, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, ToggleGroup,
     ToggleGroupItem, UserTile,
@@ -79,5 +79,4 @@ impl DocsApp {
             pair,
         )]
     }
-
 }

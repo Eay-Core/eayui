@@ -61,8 +61,7 @@ fn text_engine_should_measure_wider_for_longer_strings() {
 #[test]
 fn text_engine_should_wrap_and_grow_height_when_constrained() {
     let mut engine = TextEngine::new();
-    let sample =
-        "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.";
+    let sample = "All AI Agent ActionPlans require explicit confirmation prior to disk mutation.";
     let (single_w, single_h) = engine.measure_text(sample, 13.0, None);
     let (wrapped_w, wrapped_h) = engine.measure_text(sample, 13.0, Some(140.0));
 

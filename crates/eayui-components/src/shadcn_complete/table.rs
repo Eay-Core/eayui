@@ -4,7 +4,6 @@ use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium};
 
 use crate::BORDER_W;
 
-
 /// Lightweight semantic [`Table`] primitive with optional caption, headers, and rows.
 #[derive(Debug, Clone)]
 pub struct Table<'a> {
@@ -128,4 +127,3 @@ impl<'a> Table<'a> {
         }
     }
 }
-

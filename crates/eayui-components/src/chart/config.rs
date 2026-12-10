@@ -4,6 +4,8 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
 
 use super::tooltip::ChartTooltipEntry;
 use super::types::ChartSeries;
+#[cfg(doc)]
+use super::{Chart, ChartTooltip};
 
 /// Returns the 5-stop light-mode chart token palette (`--chart-1` .. `--chart-5`).
 #[must_use]
@@ -46,11 +48,7 @@ pub struct ChartConfigEntry<'a> {
 impl<'a> ChartConfigEntry<'a> {
     /// Creates a new [`ChartConfigEntry`] with a fixed colour across light and dark modes.
     #[must_use]
-    pub fn new(
-        key: impl Into<Cow<'a, str>>,
-        label: impl Into<Cow<'a, str>>,
-        color: Rgba,
-    ) -> Self {
+    pub fn new(key: impl Into<Cow<'a, str>>, label: impl Into<Cow<'a, str>>, color: Rgba) -> Self {
         Self {
             key: key.into(),
             label: label.into(),
@@ -120,8 +118,7 @@ impl<'a> ChartConfig<'a> {
     /// Resolves the theme-aware colour for `key`, falling back to `fallback`.
     #[must_use]
     pub fn color_for(&self, key: &str, theme: &EayTheme, fallback: Rgba) -> Rgba {
-        self.get(key)
-            .map_or(fallback, |e| e.resolve_color(theme))
+        self.get(key).map_or(fallback, |e| e.resolve_color(theme))
     }
 
     /// Builds a [`ChartSeries`] for `key` using the label and colour resolved from this config.
@@ -275,7 +272,12 @@ impl<'a> ChartLegend<'a> {
             })
             .collect();
 
-        let mut row = div().row().w_full().items_center().gap(10.0).children(nodes);
+        let mut row = div()
+            .row()
+            .w_full()
+            .items_center()
+            .gap(10.0)
+            .children(nodes);
         if self.centered {
             row = row.justify_center();
         }

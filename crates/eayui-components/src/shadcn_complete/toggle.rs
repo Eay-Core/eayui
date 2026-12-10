@@ -4,7 +4,6 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, te
 
 use crate::{BORDER_W, ControlSize, Icon, IconKind};
 
-
 /// Visual style of a [`Toggle`] button.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ToggleVariant {
@@ -160,4 +159,3 @@ impl<'a> Toggle<'a> {
         node.build(arena)
     }
 }
-

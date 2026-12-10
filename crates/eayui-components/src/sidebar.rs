@@ -242,10 +242,19 @@ impl<'a> Sidebar<'a> {
             .first()
             .and_then(|g| g.items.first())
             .map(|i| i.on_click);
-        let anim_key = self.anim_id.or(fallback_id).map(|id| 0x51DB_0000_0000_0000 ^ id);
+        let anim_key = self
+            .anim_id
+            .or(fallback_id)
+            .map(|id| 0x51DB_0000_0000_0000 ^ id);
         let expand_t = match anim_key {
             Some(key) => arena.animate_spring(key, if self.collapsed { 0.0 } else { 1.0 }),
-            None => if self.collapsed { 0.0 } else { 1.0 },
+            None => {
+                if self.collapsed {
+                    0.0
+                } else {
+                    1.0
+                }
+            }
         }
         .clamp(0.0, 1.0);
         let anim_w = SIDEBAR_COLLAPSED_WIDTH + (self.width - SIDEBAR_COLLAPSED_WIDTH) * expand_t;

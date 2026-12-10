@@ -2,6 +2,8 @@ use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
 
+#[cfg(doc)]
+use crate::Button;
 use crate::{BORDER_W, Icon, IconKind};
 
 /// Default z-index for [`Modal`] dialog overlays (above `SplitDrawer` and `CommandPalette`).

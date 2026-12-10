@@ -4,7 +4,6 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_semi
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, MODAL_Z_INDEX};
 
-
 /// Per-instance style overrides for [`AlertDialog`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct AlertDialogStyle {
@@ -173,4 +172,3 @@ impl<'a> AlertDialog<'a> {
             .build(arena)
     }
 }
-

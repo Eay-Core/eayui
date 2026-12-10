@@ -1,9 +1,9 @@
+use crate::DocsApp;
 use crate::anchors::{
     ANCHOR_DIALOG_COMPOSITION, ANCHOR_DIALOG_CUSTOM_CLOSE, ANCHOR_DIALOG_NO_CLOSE,
     ANCHOR_DIALOG_RTL, ANCHOR_DIALOG_SCROLLABLE, ANCHOR_DIALOG_STICKY_FOOTER,
 };
 use crate::previews::ACT_PREVIEW_DIALOG_PRESET_BASE;
-use crate::DocsApp;
 use eayui_components::{Button, ButtonVariant, ControlSize};
 use eayui_core::{NodeId, UiArena, div, text, text_mono};
 
@@ -22,13 +22,48 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.md)
             .children([
-                text_mono(arena, "ModalDialog::new(title, on_dismiss)", c.text, t.type_scale.caption),
-                text_mono(arena, "  .description(subtitle)", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  .size(DialogSize::Sm | Md | Lg | Xl)", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  .show_close_button(bool) / .custom_close(node)", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  .scroll_body(scroll_id, max_height)", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  .direction(DialogDirection::Ltr | Rtl)", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  .build_animated(arena, theme, open, anim_id)", c.accent, t.type_scale.caption),
+                text_mono(
+                    arena,
+                    "ModalDialog::new(title, on_dismiss)",
+                    c.text,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .description(subtitle)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .size(DialogSize::Sm | Md | Lg | Xl)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .show_close_button(bool) / .custom_close(node)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .scroll_body(scroll_id, max_height)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .direction(DialogDirection::Ltr | Rtl)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  .build_animated(arena, theme, open, anim_id)",
+                    c.accent,
+                    t.type_scale.caption,
+                ),
             ])
             .build(arena);
         let sec_comp = div()

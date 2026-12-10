@@ -5,8 +5,7 @@ use eayui_components::{
     AspectRatio, Attachment, Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount,
     AvatarImage, AvatarShape, AvatarSize, AvatarStatus, Badge, BadgeTone, Breadcrumb,
     BreadcrumbItem, Button, ButtonGroup, ButtonVariant, Calendar, Card, Carousel, CarouselItem,
-    Chart,
-    ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
+    Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
     Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible, ColorPicker, ColorSwatch,
     ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
     DatePicker, DialogSize, DialogTone, Drawer, DropdownMenu, Dropzone, Empty, FormField,
@@ -16,11 +15,11 @@ use eayui_components::{
     ProgressBar, RadioGroup, RadioItem, RadioOrientation, Rating, Resizable, ScrollArea, Select,
     SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem,
     Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status, StatusKind,
-    StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
-    TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
-    Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
-    TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView,
-    TreemapCanvas, TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
+    StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table, TableColumn,
+    TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus, Toast, ToastTone,
+    Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip, TooltipContent,
+    TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas, TreemapItem, TreemapTone,
+    Typeset, TypesetPreset, UserTile, VirtualList,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_bold, text_medium,
@@ -98,7 +97,11 @@ pub(super) fn build_workspace_b_preview(
                 .w(bar_w)
                 .gap(theme.space.md)
                 .children([
-                    div().row().gap(theme.space.xs).children([step_btn, seg_btn]).build(arena),
+                    div()
+                        .row()
+                        .gap(theme.space.xs)
+                        .children([step_btn, seg_btn])
+                        .build(arena),
                     m1.build(arena, theme),
                     m2.build(arena, theme),
                 ])
@@ -151,8 +154,7 @@ pub(super) fn build_workspace_b_preview(
             ];
 
             let mut items = Vec::new();
-            for (orig_idx, (label, icon, badge, heading, body_copy)) in
-                tab_defs.iter().enumerate()
+            for (orig_idx, (label, icon, badge, heading, body_copy)) in tab_defs.iter().enumerate()
             {
                 if !state.itabs_open[orig_idx] {
                     continue;
@@ -172,11 +174,14 @@ pub(super) fn build_workspace_b_preview(
                     ])
                     .build(arena);
                 items.push(
-                    InteractiveTabItem::new(*label, ACT_PREVIEW_ITABS_SELECT_BASE + rendered_idx as u64)
-                        .icon(*icon)
-                        .badge(*badge)
-                        .on_close(ACT_PREVIEW_ITABS_CLOSE_BASE + orig_idx as u64)
-                        .panel(panel),
+                    InteractiveTabItem::new(
+                        *label,
+                        ACT_PREVIEW_ITABS_SELECT_BASE + rendered_idx as u64,
+                    )
+                    .icon(*icon)
+                    .badge(*badge)
+                    .on_close(ACT_PREVIEW_ITABS_CLOSE_BASE + orig_idx as u64)
+                    .panel(panel),
                 );
             }
             items.push(InteractiveTabItem::new("Legacy", 0).disabled(true));

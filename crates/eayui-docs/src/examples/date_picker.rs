@@ -28,12 +28,42 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.md)
             .children([
-                text_mono(arena, "Popover (or DatePicker builder)", c.text, t.type_scale.caption),
-                text_mono(arena, "  |-- PopoverTrigger -> Button + Icon(IconKind::Calendar)", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  +-- PopoverContent -> Calendar", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "        |-- .selected_day(...) / .selected_range(...)", c.text_muted, t.type_scale.caption),
-                text_mono(arena, "        |-- .caption_dropdowns(prev_yr, next_yr)", c.text_muted, t.type_scale.caption),
-                text_mono(arena, "        +-- .direction(CalendarDirection::Ltr | Rtl)", c.accent, t.type_scale.caption),
+                text_mono(
+                    arena,
+                    "Popover (or DatePicker builder)",
+                    c.text,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  |-- PopoverTrigger -> Button + Icon(IconKind::Calendar)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  +-- PopoverContent -> Calendar",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "        |-- .selected_day(...) / .selected_range(...)",
+                    c.text_muted,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "        |-- .caption_dropdowns(prev_yr, next_yr)",
+                    c.text_muted,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "        +-- .direction(CalendarDirection::Ltr | Rtl)",
+                    c.accent,
+                    t.type_scale.caption,
+                ),
             ])
             .build(arena);
         let sec_comp = div()
@@ -182,7 +212,14 @@ impl DocsApp {
             .justify_center()
             .bg(c.surface)
             .hover_bg(c.hover)
-            .border(1.0, if p.dp_input_open { c.border_strong } else { c.border })
+            .border(
+                1.0,
+                if p.dp_input_open {
+                    c.border_strong
+                } else {
+                    c.border
+                },
+            )
             .rounded(t.radius.md)
             .on_click(ACT_DP_INPUT_TOGGLE)
             .child(
@@ -214,8 +251,15 @@ impl DocsApp {
         }
         let iso_hint = p
             .dp_input_day
-            .map(|d| format!("Parsed ISO: {}", format_iso_date(p.dp_input_year, p.dp_input_month, d)))
-            .unwrap_or_else(|| "Click input to type a date (e.g. 2026-07-04 or July 4, 2026).".to_string());
+            .map(|d| {
+                format!(
+                    "Parsed ISO: {}",
+                    format_iso_date(p.dp_input_year, p.dp_input_month, d)
+                )
+            })
+            .unwrap_or_else(|| {
+                "Click input to type a date (e.g. 2026-07-04 or July 4, 2026).".to_string()
+            });
         input_kids.push(text(arena, iso_hint, c.text_muted, t.type_scale.caption));
         let input_body = div().col().gap(6.0).children(input_kids).build(arena);
         let sec_input = div()
@@ -343,7 +387,14 @@ impl DocsApp {
             .justify_center()
             .bg(c.surface)
             .hover_bg(c.hover)
-            .border(1.0, if p.dp_nat_open { c.border_strong } else { c.border })
+            .border(
+                1.0,
+                if p.dp_nat_open {
+                    c.border_strong
+                } else {
+                    c.border
+                },
+            )
             .rounded(t.radius.md)
             .on_click(ACT_DP_NAT_TOGGLE)
             .child(
@@ -464,14 +515,7 @@ impl DocsApp {
             .build(arena);
 
         vec![
-            sec_comp,
-            sec_basic,
-            sec_range,
-            sec_dob,
-            sec_input,
-            sec_time,
-            sec_nat,
-            sec_rtl,
+            sec_comp, sec_basic, sec_range, sec_dob, sec_input, sec_time, sec_nat, sec_rtl,
         ]
     }
 }

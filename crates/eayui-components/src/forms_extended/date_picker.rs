@@ -210,7 +210,11 @@ impl<'a> DatePicker<'a> {
 
         let cal_icon = Icon::new(IconKind::Calendar)
             .size(14.0)
-            .color(if is_empty { c.text_muted } else { c.text_secondary })
+            .color(if is_empty {
+                c.text_muted
+            } else {
+                c.text_secondary
+            })
             .build(arena, theme);
         let label_node = text_medium(
             arena,
@@ -258,10 +262,7 @@ impl<'a> DatePicker<'a> {
             .justify_between()
             .bg(c.surface)
             .hover_bg(c.hover)
-            .border(
-                BORDER_W,
-                if self.open { c.border_strong } else { c.border },
-            )
+            .border(BORDER_W, if self.open { c.border_strong } else { c.border })
             .rounded(theme.radius.md)
             .children(trigger_children);
         if let Some(act) = self.on_toggle {
@@ -301,7 +302,12 @@ impl<'a> DatePicker<'a> {
                 cal_node
             } else {
                 let mut preset_nodes = Vec::with_capacity(self.presets.len() + 1);
-                preset_nodes.push(text(arena, "Presets", c.text_muted, theme.type_scale.caption));
+                preset_nodes.push(text(
+                    arena,
+                    "Presets",
+                    c.text_muted,
+                    theme.type_scale.caption,
+                ));
                 for p in self.presets {
                     let row = div()
                         .row()
@@ -316,7 +322,11 @@ impl<'a> DatePicker<'a> {
                         .child(text_medium(
                             arena,
                             p.label,
-                            if p.active { c.on_accent } else { c.text_secondary },
+                            if p.active {
+                                c.on_accent
+                            } else {
+                                c.text_secondary
+                            },
                             theme.type_scale.caption,
                         ))
                         .build(arena);

@@ -6,7 +6,7 @@ use eayui_components::{
     TreemapCanvas, TreemapItem, TreemapTone, VirtualList, filter_commands,
 };
 use eayui_core::app::{EayApp, run_app};
-use eayui_core::{ActionId, ColorRole, EayError, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{ActionId, ColorRole, EayError, EayTheme, NodeId, UiArena, div, text};
 use winit::keyboard::{ModifiersState, NamedKey};
 
 const ACT_INC_PROGRESS: ActionId = 1;
@@ -120,6 +120,7 @@ impl ShowcaseApp {
     fn cycle_theme(&mut self) {
         self.theme_index = (self.theme_index + 1) % self.themes.len();
     }
+}
 
 impl EayApp for ShowcaseApp {
     fn title(&self) -> &str {

@@ -1,9 +1,10 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+};
 
 use crate::{BORDER_W, FOCUS_RING_W, Icon, IconKind};
-
 
 /// Completion state of a single step inside [`Steps`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -236,7 +237,14 @@ impl<'a> Steps<'a> {
                 };
                 match self.orientation {
                     StepsOrientation::Horizontal => {
-                        children.push(div().grow(1.0).h(2.0).bg(conn_col).rounded(1.0).build(arena));
+                        children.push(
+                            div()
+                                .grow(1.0)
+                                .h(2.0)
+                                .bg(conn_col)
+                                .rounded(1.0)
+                                .build(arena),
+                        );
                     }
                     StepsOrientation::Vertical => {
                         children.push(
@@ -268,4 +276,3 @@ impl<'a> Steps<'a> {
         }
     }
 }
-

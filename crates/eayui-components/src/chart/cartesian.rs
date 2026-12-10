@@ -27,8 +27,7 @@ impl<'a> Chart<'a> {
         let is_stacked = self.kind == ChartKind::StackedArea && is_multi;
         let is_rtl = self.direction == ChartDirection::Rtl;
 
-        let visible: Vec<&ChartSeries<'_>> =
-            self.series.iter().filter(|ser| !ser.hidden).collect();
+        let visible: Vec<&ChartSeries<'_>> = self.series.iter().filter(|ser| !ser.hidden).collect();
         let n_cats = if is_multi {
             self.categories.len()
         } else {
@@ -106,11 +105,11 @@ impl<'a> Chart<'a> {
             let mut accum = vec![0.0_f32; n_cats];
             for ser in &visible {
                 let mut pts = Vec::with_capacity(n_cats);
-                for i in 0..n_cats {
+                for (i, acc) in accum.iter_mut().enumerate().take(n_cats) {
                     let v = ser.values.get(i).copied().unwrap_or(0.0);
                     let total_v = if is_stacked {
-                        accum[i] += v;
-                        accum[i]
+                        *acc += v;
+                        *acc
                     } else {
                         v
                     };
@@ -190,9 +189,7 @@ impl<'a> Chart<'a> {
                 };
                 let draw_dot = self.dot_style != ChartDotStyle::None || is_sel;
                 if draw_dot {
-                    let r = if is_sel {
-                        4.5
-                    } else if self.dot_style == ChartDotStyle::Ring {
+                    let r = if is_sel || self.dot_style == ChartDotStyle::Ring {
                         4.5
                     } else {
                         3.5
@@ -235,7 +232,12 @@ impl<'a> Chart<'a> {
                     };
                     let lbl_node = div()
                         .absolute()
-                        .inset(Some((py - 18.0).max(0.0)), None, None, Some((px - 18.0).max(0.0)))
+                        .inset(
+                            Some((py - 18.0).max(0.0)),
+                            None,
+                            None,
+                            Some((px - 18.0).max(0.0)),
+                        )
                         .w(36.0)
                         .row()
                         .justify_center()
@@ -272,11 +274,7 @@ impl<'a> Chart<'a> {
         // X-axis tick labels (skip intermediate ticks on dense time series)
         let mut stack_children = vec![canvas];
         if self.show_x_axis {
-            let stride = if n_cats > 14 {
-                (n_cats / 6).max(1)
-            } else {
-                1
-            };
+            let stride = if n_cats > 14 { (n_cats / 6).max(1) } else { 1 };
             let mut x_nodes = Vec::new();
             let indices: Vec<usize> = if is_rtl {
                 (0..n_cats).rev().collect()

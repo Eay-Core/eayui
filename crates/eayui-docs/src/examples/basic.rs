@@ -97,7 +97,6 @@ impl DocsApp {
         )]
     }
 
-
     pub(super) fn examples_inputs(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
         let url_in = TextInput::new("eayui.dev")
@@ -154,7 +153,6 @@ impl DocsApp {
             ),
         ]
     }
-
 
     pub(super) fn examples_generic(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;

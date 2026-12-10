@@ -125,7 +125,10 @@ impl DocsApp {
             mode_items.push(item);
         }
         let spin_icon: NodeId = if self.home.ctrl_spinning {
-            Spinner::new().size(14.0).color(c.text_secondary).build(arena, t)
+            Spinner::new()
+                .size(14.0)
+                .color(c.text_secondary)
+                .build(arena, t)
         } else {
             Icon::new(IconKind::Clock)
                 .size(13.0)
@@ -201,12 +204,18 @@ impl DocsApp {
                           base_act: ActionId|
          -> NodeId {
             let mut rows = Vec::with_capacity(items.len() + 1);
-            rows.push(text_medium(arena, heading, c.text_muted, t.type_scale.caption));
+            rows.push(text_medium(
+                arena,
+                heading,
+                c.text_muted,
+                t.type_scale.caption,
+            ));
             for (i, &(label, kind)) in items.iter().enumerate() {
                 let act = base_act + i as ActionId;
                 let selected = i == active_idx;
                 let hover = arena.hover_factor(act);
-                let slide_x = arena.animate_spring(0x484D_4E55_0000 ^ act, if selected { 3.0 } else { 0.0 });
+                let slide_x =
+                    arena.animate_spring(0x484D_4E55_0000 ^ act, if selected { 3.0 } else { 0.0 });
                 let ic = Icon::new(kind)
                     .size(12.0)
                     .color(if selected { c.text } else { c.text_muted })
@@ -327,12 +336,7 @@ impl DocsApp {
                 ])
                 .build(arena);
 
-            let amount = text_bold(
-                arena,
-                format_usd_whole(goal_total),
-                c.text,
-                20.0,
-            );
+            let amount = text_bold(arena, format_usd_whole(goal_total), c.text, 20.0);
 
             let fill_w = (anim_ratio * 184.0).clamp(6.0, 184.0);
             let fill = div()
@@ -357,7 +361,12 @@ impl DocsApp {
                 .items_center()
                 .justify_between()
                 .children([
-                    text_mono(arena, format!("{pct}% achieved"), c.text_muted, t.type_scale.caption),
+                    text_mono(
+                        arena,
+                        format!("{pct}% achieved"),
+                        c.text_muted,
+                        t.type_scale.caption,
+                    ),
                     text_mono(
                         arena,
                         format_usd_whole(anim_saved),
@@ -406,7 +415,7 @@ pub(super) fn format_usd_whole(val: f32) -> String {
     let mut out = String::with_capacity(s.len() + 4);
     out.push('$');
     for (i, ch) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(ch);

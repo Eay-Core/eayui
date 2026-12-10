@@ -5,22 +5,21 @@ use eayui_components::{
     AspectRatio, Attachment, Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount,
     AvatarImage, AvatarShape, AvatarSize, AvatarStatus, Badge, BadgeTone, Breadcrumb,
     BreadcrumbItem, Button, ButtonGroup, ButtonSize, ButtonVariant, Calendar, Card, Carousel,
-    CarouselItem, Chart,
-    ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
-    Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible, ColorPicker, ColorSwatch,
-    ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
-    DatePicker, DialogSize, DialogTone, Drawer, DropdownMenu, Dropzone, Empty, FormField,
-    HoverCard, Icon, IconKind, InputGroup, InputOtp, InputPrompt, InteractiveTabItem,
-    InteractiveTabs, Kbd, Label, LayoutGrid, MenuItem, Menubar, MenubarMenu, Meter, MeterTone,
-    MultiSelect, MultiSelectOption, NavMenuItem, Navbar, NavigationMenu, Pagination, Popover,
-    ProgressBar, RadioGroup, RadioItem, RadioOrientation, Rating, Resizable, ScrollArea, Select,
-    SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem,
-    Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status, StatusKind,
-    StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
+    CarouselItem, Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker,
+    ChatMessage, ChatRole, Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible,
+    ColorPicker, ColorSwatch, ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize,
+    ControlState, DataTable, DatePicker, DialogSize, DialogTone, Drawer, DropdownMenu, Dropzone,
+    Empty, FormField, HoverCard, Icon, IconKind, InputGroup, InputOtp, InputPrompt,
+    InteractiveTabItem, InteractiveTabs, Kbd, Label, LayoutGrid, MenuItem, Menubar, MenubarMenu,
+    Meter, MeterTone, MultiSelect, MultiSelectOption, NavMenuItem, Navbar, NavigationMenu,
+    Pagination, Popover, ProgressBar, RadioGroup, RadioItem, RadioOrientation, Rating, Resizable,
+    ScrollArea, Select, SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem,
+    SidebarSubItem, Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status,
+    StatusKind, StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
     TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
     Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
-    TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView,
-    TreemapCanvas, TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
+    TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas,
+    TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_bold, text_medium,
@@ -65,10 +64,25 @@ pub(super) fn build_form_nav_preview(
                 .disabled(state.control_state.disabled)
                 .on_click(ACT_PREVIEW_PRIMARY)
                 .build(arena, theme);
-            let b_pri = make_btn(arena, "Primary", ButtonVariant::Primary, ACT_PREVIEW_PRIMARY);
-            let b_sec = make_btn(arena, "Secondary", ButtonVariant::Secondary, ACT_PREVIEW_SECONDARY);
+            let b_pri = make_btn(
+                arena,
+                "Primary",
+                ButtonVariant::Primary,
+                ACT_PREVIEW_PRIMARY,
+            );
+            let b_sec = make_btn(
+                arena,
+                "Secondary",
+                ButtonVariant::Secondary,
+                ACT_PREVIEW_SECONDARY,
+            );
             let b_gh = make_btn(arena, "Ghost", ButtonVariant::Ghost, ACT_PREVIEW_SECONDARY);
-            let b_dn = make_btn(arena, "Destructive", ButtonVariant::Danger, ACT_PREVIEW_SECONDARY);
+            let b_dn = make_btn(
+                arena,
+                "Destructive",
+                ButtonVariant::Danger,
+                ACT_PREVIEW_SECONDARY,
+            );
             let b_ln = make_btn(arena, "Link", ButtonVariant::Link, ACT_PREVIEW_SECONDARY);
             let top_row = div()
                 .row()

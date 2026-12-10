@@ -5,8 +5,7 @@ use eayui_components::{
     AspectRatio, Attachment, Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount,
     AvatarImage, AvatarShape, AvatarSize, AvatarStatus, Badge, BadgeTone, Breadcrumb,
     BreadcrumbItem, Button, ButtonGroup, ButtonVariant, Calendar, Card, Carousel, CarouselItem,
-    Chart,
-    ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
+    Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
     Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible, ColorPicker, ColorSwatch,
     ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
     DatePicker, DialogSize, DialogTone, Drawer, DropdownMenu, Dropzone, Empty, FormField,
@@ -16,11 +15,11 @@ use eayui_components::{
     ProgressBar, RadioGroup, RadioItem, RadioOrientation, Rating, Resizable, ScrollArea, Select,
     SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem,
     Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status, StatusKind,
-    StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
-    TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
-    Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
-    TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView,
-    TreemapCanvas, TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
+    StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table, TableColumn,
+    TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus, Toast, ToastTone,
+    Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip, TooltipContent,
+    TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas, TreemapItem, TreemapTone,
+    Typeset, TypesetPreset, UserTile, VirtualList,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_bold, text_medium,
@@ -312,7 +311,12 @@ pub(super) fn build_extended_preview(
         }
         ComponentId::AspectRatio => {
             let presets = [
-                ("16:9", 16.0_f32 / 9.0, bar_w.min(360.0), "Widescreen 16 / 9"),
+                (
+                    "16:9",
+                    16.0_f32 / 9.0,
+                    bar_w.min(360.0),
+                    "Widescreen 16 / 9",
+                ),
                 ("1:1", 1.0, 220.0, "Square 1 / 1"),
                 ("9:16", 9.0 / 16.0, 148.0, "Portrait 9 / 16"),
                 ("4:3", 4.0 / 3.0, 300.0, "Classic 4 / 3"),

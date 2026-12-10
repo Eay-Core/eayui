@@ -11,7 +11,7 @@ pub(super) struct GpuContext {
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
-    scale_factor: f32,
+    pub(super) scale_factor: f32,
     pipeline: wgpu::RenderPipeline,
     text_pipeline: wgpu::RenderPipeline,
     atlas_texture: wgpu::Texture,
@@ -476,4 +476,3 @@ impl GpuContext {
         }
     }
 }
-

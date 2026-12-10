@@ -160,17 +160,26 @@ impl DocsApp {
                 };
             }
             ACT_PREVIEW_CAROUSEL_PREV => {
-                self.preview.carousel_slide =
-                    step_slide_index(self.preview.carousel_slide, -1, 5, self.preview.carousel_loop);
+                self.preview.carousel_slide = step_slide_index(
+                    self.preview.carousel_slide,
+                    -1,
+                    5,
+                    self.preview.carousel_loop,
+                );
             }
             ACT_PREVIEW_CAROUSEL_NEXT => {
-                self.preview.carousel_slide =
-                    step_slide_index(self.preview.carousel_slide, 1, 5, self.preview.carousel_loop);
+                self.preview.carousel_slide = step_slide_index(
+                    self.preview.carousel_slide,
+                    1,
+                    5,
+                    self.preview.carousel_loop,
+                );
             }
             ACT_PREVIEW_CAROUSEL_LOOP_TOGGLE => {
                 self.preview.carousel_loop = !self.preview.carousel_loop;
             }
-            id if (ACT_PREVIEW_CAROUSEL_DOT_BASE..ACT_PREVIEW_CAROUSEL_DOT_BASE + 5).contains(&id) =>
+            id if (ACT_PREVIEW_CAROUSEL_DOT_BASE..ACT_PREVIEW_CAROUSEL_DOT_BASE + 5)
+                .contains(&id) =>
             {
                 self.preview.carousel_slide = (id - ACT_PREVIEW_CAROUSEL_DOT_BASE) as usize;
             }
@@ -340,7 +349,7 @@ impl DocsApp {
             }
             ACT_PREVIEW_TABLE_PAGE_NEXT => {
                 let page_sz = self.preview.table_page_size.max(1);
-                let max_pages = (8 + page_sz - 1) / page_sz;
+                let max_pages = 8_usize.div_ceil(page_sz);
                 self.preview.table_page = (self.preview.table_page + 1).min(max_pages.max(1));
             }
             ACT_PREVIEW_TABLE_COMPACT => {
@@ -413,31 +422,39 @@ impl DocsApp {
         }
         match action_id {
             ACT_PREVIEW_SLIDER_STEP => {
-                self.preview.slider_value =
-                    slider_value_from_ratio(ratio_x, 0.0, 100.0, Some(5.0));
+                self.preview.slider_value = slider_value_from_ratio(ratio_x, 0.0, 100.0, Some(5.0));
             }
             ACT_PREVIEW_SLIDER_OPACITY => {
                 self.preview.slider_opacity =
                     slider_value_from_ratio(ratio_x, 0.0, 1.0, Some(0.05));
             }
             ACT_TYPESET_SLIDER_SIZE => {
-                self.typeset_config = self
-                    .typeset_config
-                    .with_size(slider_value_from_ratio(ratio_x, 12.0, 22.0, Some(0.5)));
+                self.typeset_config = self.typeset_config.with_size(slider_value_from_ratio(
+                    ratio_x,
+                    12.0,
+                    22.0,
+                    Some(0.5),
+                ));
                 self.typeset_preset = None;
                 self.typeset_code_copied = false;
             }
             ACT_TYPESET_SLIDER_LEADING => {
-                self.typeset_config = self
-                    .typeset_config
-                    .with_leading(slider_value_from_ratio(ratio_x, 1.3, 2.1, Some(0.05)));
+                self.typeset_config = self.typeset_config.with_leading(slider_value_from_ratio(
+                    ratio_x,
+                    1.3,
+                    2.1,
+                    Some(0.05),
+                ));
                 self.typeset_preset = None;
                 self.typeset_code_copied = false;
             }
             ACT_TYPESET_SLIDER_FLOW => {
-                self.typeset_config = self
-                    .typeset_config
-                    .with_flow(slider_value_from_ratio(ratio_x, 0.75, 2.2, Some(0.05)));
+                self.typeset_config = self.typeset_config.with_flow(slider_value_from_ratio(
+                    ratio_x,
+                    0.75,
+                    2.2,
+                    Some(0.05),
+                ));
                 self.typeset_preset = None;
                 self.typeset_code_copied = false;
             }
@@ -590,5 +607,4 @@ impl DocsApp {
             _ => {}
         }
     }
-
 }

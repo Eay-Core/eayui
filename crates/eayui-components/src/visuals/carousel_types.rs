@@ -1,7 +1,8 @@
 use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div};
 
+#[cfg(doc)]
+use super::Carousel;
 use crate::{BORDER_W, Icon, IconKind};
-
 
 /// Wraps a slide index delta (`-1` or `+1`) cleanly within `0..count`.
 #[must_use]
@@ -257,4 +258,3 @@ impl CarouselNavButton {
         btn.build(arena)
     }
 }
-

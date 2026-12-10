@@ -53,7 +53,11 @@ impl DocsApp {
         // 2. Size: Default (16px) vs Sm (12px)
         let card_default = Card::new("Default Card")
             .description("Uses CardSize::Default (16px --card-spacing).")
-            .action(Badge::new("default").tone(BadgeTone::Neutral).build(arena, t))
+            .action(
+                Badge::new("default")
+                    .tone(BadgeTone::Neutral)
+                    .build(arena, t),
+            )
             .child(text(
                 arena,
                 "Standard rhythm for dashboards, forms, and feature panels.",
@@ -206,7 +210,9 @@ impl DocsApp {
                     .justify_between()
                     .items_center()
                     .children([
-                        Badge::new("Featured").tone(BadgeTone::Accent).build(arena, t),
+                        Badge::new("Featured")
+                            .tone(BadgeTone::Accent)
+                            .build(arena, t),
                         text_mono(arena, "16:9 Cover", c.text_muted, t.type_scale.caption),
                     ])
                     .build(arena),
@@ -216,10 +222,30 @@ impl DocsApp {
                     .items_end()
                     .gap(8.0)
                     .children([
-                        div().w(28.0).h(44.0).bg(c.accent).rounded(t.radius.sm).build(arena),
-                        div().w(28.0).h(62.0).bg(c.border_strong).rounded(t.radius.sm).build(arena),
-                        div().w(28.0).h(34.0).bg(c.border).rounded(t.radius.sm).build(arena),
-                        div().w(28.0).h(54.0).bg(c.accent).rounded(t.radius.sm).build(arena),
+                        div()
+                            .w(28.0)
+                            .h(44.0)
+                            .bg(c.accent)
+                            .rounded(t.radius.sm)
+                            .build(arena),
+                        div()
+                            .w(28.0)
+                            .h(62.0)
+                            .bg(c.border_strong)
+                            .rounded(t.radius.sm)
+                            .build(arena),
+                        div()
+                            .w(28.0)
+                            .h(34.0)
+                            .bg(c.border)
+                            .rounded(t.radius.sm)
+                            .build(arena),
+                        div()
+                            .w(28.0)
+                            .h(54.0)
+                            .bg(c.accent)
+                            .rounded(t.radius.sm)
+                            .build(arena),
                     ])
                     .build(arena),
             ])
@@ -326,5 +352,4 @@ impl DocsApp {
             sec_empty,
         ]
     }
-
 }

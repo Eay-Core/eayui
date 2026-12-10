@@ -28,57 +28,53 @@ impl DocsApp {
             .on_navigate(ACT_CAL_TIME_PREV, ACT_CAL_TIME_NEXT)
             .on_select_day_base(ACT_CAL_TIME_DAY_BASE)
             .build(arena, t);
-        let build_time_row = |arena: &mut UiArena,
-                              label: &str,
-                              mins: u32,
-                              dec_act,
-                              inc_act|
-         -> NodeId {
-            let pill = div()
-                .row()
-                .w(116.0)
-                .h(30.0)
-                .px(8.0)
-                .items_center()
-                .gap(6.0)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.sm)
-                .children([
-                    Icon::new(IconKind::Clock)
-                        .size(13.0)
-                        .color(c.text_muted)
-                        .build(arena, t),
-                    text_mono(arena, fmt_hms(mins), c.text, t.type_scale.caption),
-                ])
-                .build(arena);
-            let dec = Button::new("-15m")
-                .variant(ButtonVariant::Outline)
-                .size(ControlSize::Sm)
-                .on_click(dec_act)
-                .build(arena, t);
-            let inc = Button::new("+15m")
-                .variant(ButtonVariant::Outline)
-                .size(ControlSize::Sm)
-                .on_click(inc_act)
-                .build(arena, t);
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap(8.0)
-                .children([
-                    text_medium(arena, label, c.text_secondary, t.type_scale.caption),
-                    div()
-                        .row()
-                        .items_center()
-                        .gap(6.0)
-                        .children([pill, dec, inc])
-                        .build(arena),
-                ])
-                .build(arena)
-        };
+        let build_time_row =
+            |arena: &mut UiArena, label: &str, mins: u32, dec_act, inc_act| -> NodeId {
+                let pill = div()
+                    .row()
+                    .w(116.0)
+                    .h(30.0)
+                    .px(8.0)
+                    .items_center()
+                    .gap(6.0)
+                    .bg(c.surface)
+                    .border(1.0, c.border)
+                    .rounded(t.radius.sm)
+                    .children([
+                        Icon::new(IconKind::Clock)
+                            .size(13.0)
+                            .color(c.text_muted)
+                            .build(arena, t),
+                        text_mono(arena, fmt_hms(mins), c.text, t.type_scale.caption),
+                    ])
+                    .build(arena);
+                let dec = Button::new("-15m")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Sm)
+                    .on_click(dec_act)
+                    .build(arena, t);
+                let inc = Button::new("+15m")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Sm)
+                    .on_click(inc_act)
+                    .build(arena, t);
+                div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .justify_between()
+                    .gap(8.0)
+                    .children([
+                        text_medium(arena, label, c.text_secondary, t.type_scale.caption),
+                        div()
+                            .row()
+                            .items_center()
+                            .gap(6.0)
+                            .children([pill, dec, inc])
+                            .build(arena),
+                    ])
+                    .build(arena)
+            };
         let start_row = build_time_row(
             arena,
             "Start Time",
@@ -151,7 +147,9 @@ impl DocsApp {
                     format_date(bky, bkm, d)
                 )
             })
-            .unwrap_or_else(|| "Booked days render with a strikethrough and ignore clicks.".to_string());
+            .unwrap_or_else(|| {
+                "Booked days render with a strikethrough and ignore clicks.".to_string()
+            });
         let booked_body = div()
             .col()
             .items_center()
@@ -175,7 +173,11 @@ impl DocsApp {
 
         // 9. Custom Cell Size (with nightly rate subtitles)
         let (csy, csm, csd) = cd.custom_date;
-        let size_tiers = [("Compact 32px", 32.0_f32), ("Comfortable 42px", 42.0), ("Spacious 48px", 48.0)];
+        let size_tiers = [
+            ("Compact 32px", 32.0_f32),
+            ("Comfortable 42px", 42.0),
+            ("Spacious 48px", 48.0),
+        ];
         let active_cell_sz = size_tiers[cd.custom_size_idx % size_tiers.len()].1;
         let size_btns: Vec<NodeId> = size_tiers
             .iter()

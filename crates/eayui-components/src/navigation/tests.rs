@@ -1,6 +1,5 @@
-use crate::{ControlSize, ControlState};
-use eayui_core::{EayTheme, UiArena, text};
 use super::*;
+use eayui_core::{EayTheme, UiArena, text};
 
 #[test]
 fn select_should_resolve_placeholder_and_open_menu_with_z_index() {

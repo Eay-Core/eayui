@@ -64,12 +64,12 @@ impl DocsApp {
             }
             FocusedField::DateTimeInput => {
                 let parts: Vec<&str> = self.preview.dp_time_text.trim().split(':').collect();
-                if parts.len() >= 2 {
-                    if let (Ok(h), Ok(m)) = (parts[0].parse::<u32>(), parts[1].parse::<u32>()) {
-                        if h < 24 && m < 60 {
-                            self.preview.dp_time_minutes = h * 60 + m;
-                        }
-                    }
+                if parts.len() >= 2
+                    && let (Ok(h), Ok(m)) = (parts[0].parse::<u32>(), parts[1].parse::<u32>())
+                    && h < 24
+                    && m < 60
+                {
+                    self.preview.dp_time_minutes = h * 60 + m;
                 }
             }
             _ => {}
@@ -102,10 +102,18 @@ impl DocsApp {
                 self.preview.dp_basic_open = !self.preview.dp_basic_open;
             }
             ACT_DP_BASIC_PREV => {
-                step_month(&mut self.preview.dp_basic_year, &mut self.preview.dp_basic_month, -1);
+                step_month(
+                    &mut self.preview.dp_basic_year,
+                    &mut self.preview.dp_basic_month,
+                    -1,
+                );
             }
             ACT_DP_BASIC_NEXT => {
-                step_month(&mut self.preview.dp_basic_year, &mut self.preview.dp_basic_month, 1);
+                step_month(
+                    &mut self.preview.dp_basic_year,
+                    &mut self.preview.dp_basic_month,
+                    1,
+                );
             }
             id if (ACT_DP_BASIC_DAY_BASE..ACT_DP_BASIC_DAY_BASE + 31).contains(&id) => {
                 self.preview.dp_basic_day = Some((id - ACT_DP_BASIC_DAY_BASE) as u32 + 1);
@@ -117,12 +125,20 @@ impl DocsApp {
                 self.preview.dp_range_open = !self.preview.dp_range_open;
             }
             ACT_DP_RANGE_PREV => {
-                step_month(&mut self.preview.dp_range_year, &mut self.preview.dp_range_month, -1);
+                step_month(
+                    &mut self.preview.dp_range_year,
+                    &mut self.preview.dp_range_month,
+                    -1,
+                );
                 self.preview.dp_range = None;
                 self.preview.dp_range_selecting_end = false;
             }
             ACT_DP_RANGE_NEXT => {
-                step_month(&mut self.preview.dp_range_year, &mut self.preview.dp_range_month, 1);
+                step_month(
+                    &mut self.preview.dp_range_year,
+                    &mut self.preview.dp_range_month,
+                    1,
+                );
                 self.preview.dp_range = None;
                 self.preview.dp_range_selecting_end = false;
             }
@@ -130,7 +146,11 @@ impl DocsApp {
                 let day = (id - ACT_DP_RANGE_DAY_BASE) as u32 + 1;
                 if self.preview.dp_range_selecting_end {
                     let start = self.preview.dp_range.map(|(a, _)| a).unwrap_or(day);
-                    let range = if start <= day { (start, day) } else { (day, start) };
+                    let range = if start <= day {
+                        (start, day)
+                    } else {
+                        (day, start)
+                    };
                     self.preview.dp_range = Some(range);
                     self.preview.dp_range_selecting_end = false;
                 } else {
@@ -154,10 +174,18 @@ impl DocsApp {
                 self.preview.dp_dob_open = !self.preview.dp_dob_open;
             }
             ACT_DP_DOB_PREV_MONTH => {
-                step_month(&mut self.preview.dp_dob_year, &mut self.preview.dp_dob_month, -1);
+                step_month(
+                    &mut self.preview.dp_dob_year,
+                    &mut self.preview.dp_dob_month,
+                    -1,
+                );
             }
             ACT_DP_DOB_NEXT_MONTH => {
-                step_month(&mut self.preview.dp_dob_year, &mut self.preview.dp_dob_month, 1);
+                step_month(
+                    &mut self.preview.dp_dob_year,
+                    &mut self.preview.dp_dob_month,
+                    1,
+                );
             }
             ACT_DP_DOB_PREV_YEAR => {
                 self.preview.dp_dob_year = (self.preview.dp_dob_year - 1).max(1920);
@@ -179,10 +207,18 @@ impl DocsApp {
                 self.preview.dp_input_open = !self.preview.dp_input_open;
             }
             ACT_DP_INPUT_PREV => {
-                step_month(&mut self.preview.dp_input_year, &mut self.preview.dp_input_month, -1);
+                step_month(
+                    &mut self.preview.dp_input_year,
+                    &mut self.preview.dp_input_month,
+                    -1,
+                );
             }
             ACT_DP_INPUT_NEXT => {
-                step_month(&mut self.preview.dp_input_year, &mut self.preview.dp_input_month, 1);
+                step_month(
+                    &mut self.preview.dp_input_year,
+                    &mut self.preview.dp_input_month,
+                    1,
+                );
             }
             id if (ACT_DP_INPUT_DAY_BASE..ACT_DP_INPUT_DAY_BASE + 31).contains(&id) => {
                 let d = (id - ACT_DP_INPUT_DAY_BASE) as u32 + 1;
@@ -197,10 +233,18 @@ impl DocsApp {
                 self.preview.dp_time_open = !self.preview.dp_time_open;
             }
             ACT_DP_TIME_PREV => {
-                step_month(&mut self.preview.dp_time_year, &mut self.preview.dp_time_month, -1);
+                step_month(
+                    &mut self.preview.dp_time_year,
+                    &mut self.preview.dp_time_month,
+                    -1,
+                );
             }
             ACT_DP_TIME_NEXT => {
-                step_month(&mut self.preview.dp_time_year, &mut self.preview.dp_time_month, 1);
+                step_month(
+                    &mut self.preview.dp_time_year,
+                    &mut self.preview.dp_time_month,
+                    1,
+                );
             }
             id if (ACT_DP_TIME_DAY_BASE..ACT_DP_TIME_DAY_BASE + 31).contains(&id) => {
                 self.preview.dp_time_day = Some((id - ACT_DP_TIME_DAY_BASE) as u32 + 1);
@@ -228,10 +272,18 @@ impl DocsApp {
                 self.preview.dp_nat_open = !self.preview.dp_nat_open;
             }
             ACT_DP_NAT_PREV => {
-                step_month(&mut self.preview.dp_nat_year, &mut self.preview.dp_nat_month, -1);
+                step_month(
+                    &mut self.preview.dp_nat_year,
+                    &mut self.preview.dp_nat_month,
+                    -1,
+                );
             }
             ACT_DP_NAT_NEXT => {
-                step_month(&mut self.preview.dp_nat_year, &mut self.preview.dp_nat_month, 1);
+                step_month(
+                    &mut self.preview.dp_nat_year,
+                    &mut self.preview.dp_nat_month,
+                    1,
+                );
             }
             id if (ACT_DP_NAT_DAY_BASE..ACT_DP_NAT_DAY_BASE + 31).contains(&id) => {
                 let d = (id - ACT_DP_NAT_DAY_BASE) as u32 + 1;
@@ -251,10 +303,18 @@ impl DocsApp {
                 self.preview.dp_rtl_open = !self.preview.dp_rtl_open;
             }
             ACT_DP_RTL_PREV => {
-                step_month(&mut self.preview.dp_rtl_year, &mut self.preview.dp_rtl_month, -1);
+                step_month(
+                    &mut self.preview.dp_rtl_year,
+                    &mut self.preview.dp_rtl_month,
+                    -1,
+                );
             }
             ACT_DP_RTL_NEXT => {
-                step_month(&mut self.preview.dp_rtl_year, &mut self.preview.dp_rtl_month, 1);
+                step_month(
+                    &mut self.preview.dp_rtl_year,
+                    &mut self.preview.dp_rtl_month,
+                    1,
+                );
             }
             id if (ACT_DP_RTL_DAY_BASE..ACT_DP_RTL_DAY_BASE + 31).contains(&id) => {
                 self.preview.dp_rtl_day = Some((id - ACT_DP_RTL_DAY_BASE) as u32 + 1);

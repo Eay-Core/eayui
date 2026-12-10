@@ -3,6 +3,7 @@ use eayui_core::{ActionId, GpuShape, NodeId, Rgba, UiArena, div};
 use super::types::ChartCurve;
 
 /// Emits an anti-aliased GPU SDF line segment between `(x0, y0)` and `(x1, y1)`.
+#[allow(clippy::too_many_arguments)]
 pub fn gpu_line(
     arena: &mut UiArena,
     x0: f32,

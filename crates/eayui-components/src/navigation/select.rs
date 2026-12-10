@@ -9,7 +9,6 @@ pub const SELECT_Z_INDEX: i32 = 150;
 /// Default width of a [`Select`] trigger and menu in logical pixels.
 const SELECT_DEFAULT_WIDTH: f32 = 240.0;
 
-
 /// A single selectable option inside a [`Select`] dropdown menu.
 #[derive(Debug, Clone)]
 pub struct SelectOption<'a> {
@@ -416,4 +415,3 @@ impl<'a> Select<'a> {
             .build(arena)
     }
 }
-

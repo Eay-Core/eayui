@@ -2,16 +2,16 @@ use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text};
 
-use crate::BORDER_W;
 use super::helpers::{
     build_action_header_cell, build_action_row_cell, build_body_cell, build_checkbox_cell,
     build_header_cell, build_pagination_footer, build_reorder_header_cell, build_reorder_row_cell,
 };
 use super::model::{
-    ColDragConfig, DataTableStyle, PaginationConfig, REORDER_COL_W, RowDragConfig,
-    SelectionConfig, SortDirection, StickyScrollConfig, TableColumn, TableDirection, TableRow,
-    paginate_slice, resolve_data_table_style, sort_table_rows,
+    ColDragConfig, DataTableStyle, PaginationConfig, REORDER_COL_W, RowDragConfig, SelectionConfig,
+    SortDirection, StickyScrollConfig, TableColumn, TableDirection, TableRow, paginate_slice,
+    resolve_data_table_style, sort_table_rows,
 };
+use crate::BORDER_W;
 
 /// Structured table with sortable/hideable columns, drag-and-drop row & column reordering,
 /// live filtering, row selection (with indeterminate header checkbox), row actions,

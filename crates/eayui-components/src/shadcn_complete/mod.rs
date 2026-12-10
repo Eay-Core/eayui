@@ -4,9 +4,9 @@
 mod drawer;
 mod sonner;
 mod table;
-mod toggle;
 #[cfg(test)]
 mod tests;
+mod toggle;
 
 pub use drawer::{Drawer, DrawerSwipeDirection};
 pub use sonner::{Sonner, SonnerItem};

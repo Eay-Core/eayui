@@ -272,14 +272,18 @@ impl<'a> Slider<'a> {
         let snapped = step_slider_value(self.value, self.min, self.max, self.step);
         let raw_ratio = normalize_slider_ratio(snapped, self.min, self.max);
         let interactive_act = self.on_change.or(self.on_click);
-        let is_dragging =
-            interactive_act.is_some() && arena.active_action == interactive_act && !self.state.disabled;
-        let is_hovered =
-            interactive_act.is_some() && arena.hovered_action == interactive_act && !self.state.disabled;
+        let is_dragging = interactive_act.is_some()
+            && arena.active_action == interactive_act
+            && !self.state.disabled;
+        let is_hovered = interactive_act.is_some()
+            && arena.hovered_action == interactive_act
+            && !self.state.disabled;
         let ratio = if let Some(act) = interactive_act {
             let anim_key = 0x511D_0000_0000_0000 | act;
             if is_dragging {
-                arena.animated_values.insert(anim_key, (raw_ratio, raw_ratio));
+                arena
+                    .animated_values
+                    .insert(anim_key, (raw_ratio, raw_ratio));
                 raw_ratio
             } else {
                 arena.animate_value(anim_key, raw_ratio)
@@ -336,11 +340,7 @@ impl<'a> Slider<'a> {
             .rounded(theme.radius.full)
             .build(arena);
 
-        let mut slider_rail = div()
-            .row()
-            .w(self.width)
-            .h(rail_h)
-            .children([track, thumb]);
+        let mut slider_rail = div().row().w(self.width).h(rail_h).children([track, thumb]);
 
         if !self.state.disabled {
             if let Some(action) = self.on_change {

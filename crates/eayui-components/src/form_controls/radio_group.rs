@@ -7,8 +7,7 @@ use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
 /// Radio outer ring dimensions per [`ControlSize`].
 const RADIO_SIZE_SM: f32 = 14.0;
 const RADIO_SIZE_MD: f32 = 18.0;
-const RADIO_SIZE_LG: f32 = 22.0;
-
+pub(super) const RADIO_SIZE_LG: f32 = 22.0;
 
 /// Layout orientation for [`RadioGroup`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -314,4 +313,3 @@ impl<'a> RadioGroup<'a> {
         group.gap(s.gap).children(item_nodes).build(arena)
     }
 }
-

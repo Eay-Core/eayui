@@ -28,11 +28,7 @@ const COL_META: [(&str, Option<f32>, ColumnAlign); 4] = [
 const PAGE_SIZES: [usize; 3] = [4, 6, 8];
 
 /// Builds the Columns visibility checklist dropdown trigger + floating popover (`z_index(45)`).
-fn build_columns_dropdown(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    state: &PreviewState,
-) -> NodeId {
+fn build_columns_dropdown(arena: &mut UiArena, theme: &EayTheme, state: &PreviewState) -> NodeId {
     let c = &theme.colors;
     let vis_count = state.table_col_visible.iter().filter(|&&v| v).count();
     let label = text_medium(
@@ -310,14 +306,13 @@ pub(super) fn build_data_table_preview(
         .toolbar(toolbar)
         .empty_message("No payments match the active filter.");
 
-    if state.table_sort_enabled {
-        if let Some(visual_col) = state
+    if state.table_sort_enabled
+        && let Some(visual_col) = state
             .table_col_order
             .iter()
             .position(|&c_id| c_id == state.table_sort_col)
-        {
-            dt = dt.sort(visual_col, state.table_sort_dir);
-        }
+    {
+        dt = dt.sort(visual_col, state.table_sort_dir);
     }
 
     dt = match state.table_sticky_mode {

@@ -4,7 +4,6 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, te
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 
-
 /// A single node inside a collapsible [`TreeView`] hierarchy.
 #[derive(Debug, Clone)]
 pub struct TreeNode<'a> {
@@ -211,7 +210,11 @@ fn emit_tree_node(
     parts.push(
         Icon::new(icon_kind)
             .size(13.0)
-            .color(if node.selected { c.accent } else { c.text_muted })
+            .color(if node.selected {
+                c.accent
+            } else {
+                c.text_muted
+            })
             .build(arena, theme),
     );
 
@@ -268,4 +271,3 @@ fn emit_tree_node(
         out.push(branch_box);
     }
 }
-

@@ -239,7 +239,12 @@ impl DocsApp {
             .row()
             .w_full()
             .anchor(ANCHOR_COMP_INSTALL)
-            .child(text_semibold(arena, "Installation", c.text, t.type_scale.heading))
+            .child(text_semibold(
+                arena,
+                "Installation",
+                c.text,
+                t.type_scale.heading,
+            ))
             .build(arena);
         let install_sep = Separator::horizontal().build(arena, t);
         let install_box = self.render_code_block(
@@ -272,7 +277,12 @@ impl DocsApp {
             .row()
             .w_full()
             .anchor(ANCHOR_COMP_API)
-            .child(text_semibold(arena, "API Reference", c.text, t.type_scale.heading))
+            .child(text_semibold(
+                arena,
+                "API Reference",
+                c.text,
+                t.type_scale.heading,
+            ))
             .build(arena);
         let props_sep = Separator::horizontal().build(arena, t);
         let prop_rows: Vec<TableRow<'_>> = doc
@@ -290,7 +300,9 @@ impl DocsApp {
         };
         let props_table = DataTable::new(
             [
-                TableColumn::new("Prop / Method").width(prop_col_w).mono(true),
+                TableColumn::new("Prop / Method")
+                    .width(prop_col_w)
+                    .mono(true),
                 TableColumn::new("Type")
                     .width(type_col_w)
                     .mono(true)

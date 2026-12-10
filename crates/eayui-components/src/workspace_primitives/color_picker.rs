@@ -1,9 +1,10 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono, text_semibold};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono, text_semibold,
+};
 
 use crate::{BORDER_W, FOCUS_RING_W, Icon, IconKind};
-
 
 /// Formats an [`Rgba`] colour as an uppercase `#RRGGBB` hex string.
 #[must_use]
@@ -116,7 +117,10 @@ impl<'a> ColorPicker<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_color_picker_style(theme, self.style);
         let c = &theme.colors;
-        let active = self.swatches.get(self.selected).or_else(|| self.swatches.first());
+        let active = self
+            .swatches
+            .get(self.selected)
+            .or_else(|| self.swatches.first());
 
         let mut children = Vec::new();
         if let Some(lbl) = self.label {
@@ -173,7 +177,11 @@ impl<'a> ColorPicker<'a> {
                     .bg(sw.color)
                     .border(
                         if is_sel { FOCUS_RING_W } else { BORDER_W },
-                        if is_sel { c.focus_ring } else { c.border_strong },
+                        if is_sel {
+                            c.focus_ring
+                        } else {
+                            c.border_strong
+                        },
                     )
                     .rounded(theme.radius.sm)
                     .on_click(self.on_select_base + idx as u64);
@@ -214,4 +222,3 @@ impl<'a> ColorPicker<'a> {
             .build(arena)
     }
 }
-

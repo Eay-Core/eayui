@@ -518,4 +518,3 @@ impl Default for PreviewState {
         }
     }
 }
-

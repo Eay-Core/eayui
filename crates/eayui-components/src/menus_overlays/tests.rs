@@ -1,5 +1,6 @@
-use eayui_core::{EayTheme, UiArena, text};
 use super::*;
+use crate::{Button, MODAL_Z_INDEX};
+use eayui_core::{EayTheme, UiArena, text};
 
 #[test]
 fn alert_dialog_should_mount_scrim_and_centered_dialog() {

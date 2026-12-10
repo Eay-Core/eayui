@@ -236,12 +236,7 @@ impl DocsApp {
             .size(ControlSize::Sm)
             .on_click(ACT_TYPESET_TAB_BUILDER)
             .build(arena, t);
-        let cta_row = div()
-            .row()
-            .w_full()
-            .py(4.0)
-            .child(build_cta)
-            .build(arena);
+        let cta_row = div().row().w_full().py(4.0).child(build_cta).build(arena);
 
         // Live untouched `not_typeset` embedded Card right inside prose
         let opt_out_badge = Badge::new("not_typeset")
@@ -302,5 +297,4 @@ impl DocsApp {
             .children([intro, cta_row, body, tail])
             .build(arena)
     }
-
 }

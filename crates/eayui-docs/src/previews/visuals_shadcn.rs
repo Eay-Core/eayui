@@ -5,23 +5,21 @@ use eayui_components::{
     AspectRatio, Attachment, Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount,
     AvatarImage, AvatarShape, AvatarSize, AvatarStatus, Badge, BadgeTone, Breadcrumb,
     BreadcrumbItem, Button, ButtonGroup, ButtonVariant, Calendar, Card, Carousel, CarouselItem,
-    Chart,
-    ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
+    Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
     Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible, ColorPicker, ColorSwatch,
     ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
-    DatePicker, DialogSize, DialogTone, Drawer, DrawerSwipeDirection, DropdownMenu, Dropzone, Empty,
-    FormField,
-    HoverCard, Icon, IconKind, InputGroup, InputOtp, InputPrompt, InteractiveTabItem,
-    InteractiveTabs, Kbd, Label, LayoutGrid, MenuItem, Menubar, MenubarMenu, Meter, MeterTone,
-    MultiSelect, MultiSelectOption, NavMenuItem, Navbar, NavigationMenu, Pagination, Popover,
-    ProgressBar, RadioGroup, RadioItem, RadioOrientation, Rating, Resizable, ScrollArea, Select,
-    SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem,
-    Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status, StatusKind,
-    StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
+    DatePicker, DialogSize, DialogTone, Drawer, DrawerSwipeDirection, DropdownMenu, Dropzone,
+    Empty, FormField, HoverCard, Icon, IconKind, InputGroup, InputOtp, InputPrompt,
+    InteractiveTabItem, InteractiveTabs, Kbd, Label, LayoutGrid, MenuItem, Menubar, MenubarMenu,
+    Meter, MeterTone, MultiSelect, MultiSelectOption, NavMenuItem, Navbar, NavigationMenu,
+    Pagination, Popover, ProgressBar, RadioGroup, RadioItem, RadioOrientation, Rating, Resizable,
+    ScrollArea, Select, SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem,
+    SidebarSubItem, Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status,
+    StatusKind, StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
     TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
     Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
-    TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView,
-    TreemapCanvas, TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
+    TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas,
+    TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_bold, text_medium,
@@ -45,10 +43,22 @@ pub(super) fn build_visuals_shadcn_preview(
         ComponentId::Carousel => {
             let slides: Vec<NodeId> = [
                 ("1", "120 FPS Spring Track", "Critically-damped GPU glide"),
-                ("2", "Drag & Swipe Scrubbing", "Drag across the stage or click dots"),
+                (
+                    "2",
+                    "Drag & Swipe Scrubbing",
+                    "Drag across the stage or click dots",
+                ),
                 ("3", "Multi-Item Basis", "1/2, 1/3, and custom spacing"),
-                ("4", "Vertical & RTL Axes", "Mirrored controls & vertical motion"),
-                ("5", "Autoplay & CarouselApi", "Zero WebView, 100% pure Rust"),
+                (
+                    "4",
+                    "Vertical & RTL Axes",
+                    "Mirrored controls & vertical motion",
+                ),
+                (
+                    "5",
+                    "Autoplay & CarouselApi",
+                    "Zero WebView, 100% pure Rust",
+                ),
             ]
             .into_iter()
             .map(|(num, title, sub)| {
@@ -60,7 +70,12 @@ pub(super) fn build_visuals_shadcn_preview(
                     .children([
                         text_bold(arena, num, theme.colors.text, 34.0),
                         text_semibold(arena, title, theme.colors.text, theme.type_scale.small),
-                        text(arena, sub, theme.colors.text_muted, theme.type_scale.caption),
+                        text(
+                            arena,
+                            sub,
+                            theme.colors.text_muted,
+                            theme.type_scale.caption,
+                        ),
                     ])
                     .build(arena);
                 CarouselItem::new(inner).build(arena, theme)

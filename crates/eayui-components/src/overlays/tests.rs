@@ -1,6 +1,6 @@
+use super::*;
 use crate::{Button, DRAWER_Z_INDEX, PALETTE_Z_INDEX, SELECT_Z_INDEX};
 use eayui_core::{EayTheme, UiArena, text};
-use super::*;
 
 #[test]
 fn overlay_z_index_layers_should_be_strictly_ordered() {

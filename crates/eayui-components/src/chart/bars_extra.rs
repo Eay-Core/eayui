@@ -39,7 +39,11 @@ impl<'a> Chart<'a> {
                 let ratio = (pt.value / peak).clamp(0.04, 1.0) * spawn_t;
                 let bar_w = (ratio * max_bar_w).max(if inside_lbl { 52.0 } else { 8.0 });
                 let pt_fill = pt.color.unwrap_or(fill);
-                let bar_col = if is_sel { pt_fill } else { pt_fill.with_alpha(0.88) };
+                let bar_col = if is_sel {
+                    pt_fill
+                } else {
+                    pt_fill.with_alpha(0.88)
+                };
 
                 let fill_bar = if inside_lbl {
                     div()
@@ -58,12 +62,7 @@ impl<'a> Chart<'a> {
                             let count = ((bar_w / 8.0).floor() as usize).clamp(1, 36);
                             let segs: Vec<NodeId> = (0..count)
                                 .map(|_| {
-                                    div()
-                                        .w(5.0)
-                                        .h(bar_h)
-                                        .bg(bar_col)
-                                        .rounded(1.5)
-                                        .build(arena)
+                                    div().w(5.0).h(bar_h).bg(bar_col).rounded(1.5).build(arena)
                                 })
                                 .collect();
                             div()
@@ -188,15 +187,17 @@ impl<'a> Chart<'a> {
                 let is_sel = self.selected == Some(idx);
                 let is_pos = pt.value >= 0.0;
                 let bh = ((pt.value.abs() / peak) * (half_h - 16.0) * spawn_t).max(4.0);
-                let bar_col = pt.color.unwrap_or(if is_pos {
-                    fill
-                } else {
-                    fill.with_alpha(0.65)
-                });
+                let bar_col = pt
+                    .color
+                    .unwrap_or(if is_pos { fill } else { fill.with_alpha(0.65) });
                 let bar_node = div()
                     .w_full()
                     .h(bh)
-                    .bg(if is_sel { bar_col } else { bar_col.with_alpha(0.88) })
+                    .bg(if is_sel {
+                        bar_col
+                    } else {
+                        bar_col.with_alpha(0.88)
+                    })
                     .hover_bg(bar_col)
                     .rounded(s.bar_radius)
                     .build(arena);

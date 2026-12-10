@@ -10,12 +10,7 @@ const DESKTOP_6: [f32; 6] = [186.0, 305.0, 237.0, 273.0, 209.0, 214.0];
 const MOBILE_6: [f32; 6] = [80.0, 200.0, 120.0, 190.0, 130.0, 140.0];
 
 impl DocsApp {
-    pub(super) fn charts_tab_radar(
-        &self,
-        arena: &mut UiArena,
-        card_w: f32,
-        cols: usize,
-    ) -> NodeId {
+    pub(super) fn charts_tab_radar(&self, arena: &mut UiArena, card_w: f32, cols: usize) -> NodeId {
         let t = &self.theme;
         let pal = chart_blue_palette();
         let pts_6 = || -> Vec<ChartPoint<'static>> {
@@ -56,15 +51,9 @@ impl DocsApp {
             .id(3051)
             .build(arena, t);
 
-        let r_lines = dual_series()
-            .radar_fill_alpha(0.0)
-            .id(3052)
-            .build(arena, t);
+        let r_lines = dual_series().radar_fill_alpha(0.0).id(3052).build(arena, t);
 
-        let r_custom_lbl = dual_series()
-            .custom_labels(true)
-            .id(3053)
-            .build(arena, t);
+        let r_custom_lbl = dual_series().custom_labels(true).id(3053).build(arena, t);
 
         let r_grid_custom = Chart::new(pts_6())
             .kind(ChartKind::Radar)
@@ -323,8 +312,16 @@ impl DocsApp {
             let bars = Chart::multi_series(
                 ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
                 [
-                    ChartSeries::new("Running", pal[0], [450.0, 380.0, 520.0, 140.0, 600.0, 480.0]),
-                    ChartSeries::new("Swimming", pal[2], [300.0, 420.0, 120.0, 550.0, 350.0, 400.0]),
+                    ChartSeries::new(
+                        "Running",
+                        pal[0],
+                        [450.0, 380.0, 520.0, 140.0, 600.0, 480.0],
+                    ),
+                    ChartSeries::new(
+                        "Swimming",
+                        pal[2],
+                        [300.0, 420.0, 120.0, 550.0, 350.0, 400.0],
+                    ),
                 ],
             )
             .kind(ChartKind::StackedBar)

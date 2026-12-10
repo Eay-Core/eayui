@@ -4,9 +4,7 @@ use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_bold, text_medium, t
 
 use super::Chart;
 use super::primitives::{gpu_arc, gpu_line};
-use super::types::{
-    ChartPieLabelMode, ChartRadialMode, format_chart_value, slice_palette_color,
-};
+use super::types::{ChartPieLabelMode, ChartRadialMode, format_chart_value, slice_palette_color};
 
 impl<'a> Chart<'a> {
     /// Renders anti-aliased GPU SDF Pie and Donut charts (solid, separator-none,
@@ -193,9 +191,7 @@ impl<'a> Chart<'a> {
         }
 
         // Centered metric inside Donut
-        if is_donut
-            && let Some((ref main_v, ref sub_v)) = self.center_metric
-        {
+        if is_donut && let Some((ref main_v, ref sub_v)) = self.center_metric {
             layers.push(
                 div()
                     .absolute()
@@ -213,11 +209,7 @@ impl<'a> Chart<'a> {
             );
         }
 
-        let dial_stage = div()
-            .w(stage_w)
-            .h(stage_h)
-            .children(layers)
-            .build(arena);
+        let dial_stage = div().w(stage_w).h(stage_h).children(layers).build(arena);
 
         let show_legend = self.show_legend.unwrap_or(false);
         if !show_legend {
@@ -240,7 +232,13 @@ impl<'a> Chart<'a> {
                     .rounded(theme.radius.sm)
                     .hover_bg(c.hover)
                     .children([
-                        div().w(8.0).h(8.0).bg(col).rounded(2.0).shrink_0().build(arena),
+                        div()
+                            .w(8.0)
+                            .h(8.0)
+                            .bg(col)
+                            .rounded(2.0)
+                            .shrink_0()
+                            .build(arena),
                         text_medium(
                             arena,
                             pt.label.as_ref(),
@@ -257,7 +255,7 @@ impl<'a> Chart<'a> {
 
         // Split legend into clean 2 rows when > 3 slices (matching shadcn Pie Chart - Legend)
         let legend_node = if leg_items.len() > 3 {
-            let mid = (leg_items.len() + 1) / 2;
+            let mid = leg_items.len().div_ceil(2);
             let row1 = div()
                 .row()
                 .justify_center()

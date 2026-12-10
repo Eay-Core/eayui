@@ -4,7 +4,6 @@ use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
 
 use crate::BORDER_W;
 
-
 /// Tone mode for a [`Meter`] fill bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum MeterTone {
@@ -193,7 +192,12 @@ impl<'a> Meter<'a> {
                         .build(arena)
                 })
                 .collect();
-            div().row().w(self.width).gap(gap).children(segs).build(arena)
+            div()
+                .row()
+                .w(self.width)
+                .gap(gap)
+                .children(segs)
+                .build(arena)
         } else {
             let fill_w = (self.width * ratio).max(if ratio > 0.0 { 4.0 } else { 0.0 });
             let fill = div()
@@ -221,4 +225,3 @@ impl<'a> Meter<'a> {
             .build(arena)
     }
 }
-

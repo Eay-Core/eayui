@@ -37,249 +37,249 @@ pub(super) fn build_basic_glyph(
     let mut parts: Vec<NodeId> = Vec::new();
     let _ = (stroke, t, half, theme);
     match kind {
-            IconKind::Plus => {
-                let h_bar = div()
-                    .absolute()
-                    .inset(Some(half - stroke * 0.5), None, None, Some(s * 0.18))
-                    .w(s * 0.64)
-                    .h(stroke)
-                    .bg(fg)
-                    .rounded(stroke)
-                    .build(arena);
-                let v_bar = div()
-                    .absolute()
-                    .inset(Some(s * 0.18), None, None, Some(half - stroke * 0.5))
-                    .w(stroke)
-                    .h(s * 0.64)
-                    .bg(fg)
-                    .rounded(stroke)
-                    .build(arena);
-                parts.extend([h_bar, v_bar]);
-            }
-            IconKind::Minus => {
-                let h_bar = div()
-                    .absolute()
-                    .inset(Some(half - stroke * 0.5), None, None, Some(s * 0.18))
-                    .w(s * 0.64)
-                    .h(stroke)
-                    .bg(fg)
-                    .rounded(stroke)
-                    .build(arena);
-                parts.push(h_bar);
-            }
-            IconKind::Check => {
-                for (dx, dy) in [
-                    (0.20, 0.54),
-                    (0.32, 0.66),
-                    (0.44, 0.72),
-                    (0.58, 0.54),
-                    (0.72, 0.34),
-                ] {
-                    parts.push(
-                        div()
-                            .absolute()
-                            .inset(Some(s * dy), None, None, Some(s * dx))
-                            .w(stroke * 1.15)
-                            .h(stroke * 1.15)
-                            .bg(fg)
-                            .rounded(stroke)
-                            .build(arena),
-                    );
-                }
-            }
-            IconKind::Close => {
-                for i in 0..5 {
-                    let t = 0.22 + (i as f32) * 0.13;
-                    parts.push(
-                        div()
-                            .absolute()
-                            .inset(Some(s * t), None, None, Some(s * t))
-                            .w(stroke * 1.1)
-                            .h(stroke * 1.1)
-                            .bg(fg)
-                            .rounded(stroke)
-                            .build(arena),
-                    );
-                    parts.push(
-                        div()
-                            .absolute()
-                            .inset(Some(s * t), None, None, Some(s * (0.96 - t)))
-                            .w(stroke * 1.1)
-                            .h(stroke * 1.1)
-                            .bg(fg)
-                            .rounded(stroke)
-                            .build(arena),
-                    );
-                }
-            }
-            IconKind::ChevronDown => {
-                for (dx, dy) in [
-                    (0.22, 0.36),
-                    (0.34, 0.48),
-                    (0.46, 0.60),
-                    (0.58, 0.48),
-                    (0.70, 0.36),
-                ] {
-                    parts.push(
-                        div()
-                            .absolute()
-                            .inset(Some(s * dy), None, None, Some(s * dx))
-                            .w(stroke * 1.1)
-                            .h(stroke * 1.1)
-                            .bg(fg)
-                            .rounded(stroke)
-                            .build(arena),
-                    );
-                }
-            }
-            IconKind::ChevronUp => {
-                for (dx, dy) in [
-                    (0.22, 0.60),
-                    (0.34, 0.48),
-                    (0.46, 0.36),
-                    (0.58, 0.48),
-                    (0.70, 0.60),
-                ] {
-                    parts.push(
-                        div()
-                            .absolute()
-                            .inset(Some(s * dy), None, None, Some(s * dx))
-                            .w(stroke * 1.1)
-                            .h(stroke * 1.1)
-                            .bg(fg)
-                            .rounded(stroke)
-                            .build(arena),
-                    );
-                }
-            }
-            IconKind::ChevronRight => {
-                for (dx, dy) in [
-                    (0.36, 0.22),
-                    (0.48, 0.34),
-                    (0.60, 0.46),
-                    (0.48, 0.58),
-                    (0.36, 0.70),
-                ] {
-                    parts.push(
-                        div()
-                            .absolute()
-                            .inset(Some(s * dy), None, None, Some(s * dx))
-                            .w(stroke * 1.1)
-                            .h(stroke * 1.1)
-                            .bg(fg)
-                            .rounded(stroke)
-                            .build(arena),
-                    );
-                }
-            }
-            IconKind::ChevronLeft => {
-                for (dx, dy) in [
-                    (0.60, 0.22),
-                    (0.48, 0.34),
-                    (0.36, 0.46),
-                    (0.48, 0.58),
-                    (0.60, 0.70),
-                ] {
-                    parts.push(
-                        div()
-                            .absolute()
-                            .inset(Some(s * dy), None, None, Some(s * dx))
-                            .w(stroke * 1.1)
-                            .h(stroke * 1.1)
-                            .bg(fg)
-                            .rounded(stroke)
-                            .build(arena),
-                    );
-                }
-            }
-            IconKind::ArrowRight => {
+        IconKind::Plus => {
+            let h_bar = div()
+                .absolute()
+                .inset(Some(half - stroke * 0.5), None, None, Some(s * 0.18))
+                .w(s * 0.64)
+                .h(stroke)
+                .bg(fg)
+                .rounded(stroke)
+                .build(arena);
+            let v_bar = div()
+                .absolute()
+                .inset(Some(s * 0.18), None, None, Some(half - stroke * 0.5))
+                .w(stroke)
+                .h(s * 0.64)
+                .bg(fg)
+                .rounded(stroke)
+                .build(arena);
+            parts.extend([h_bar, v_bar]);
+        }
+        IconKind::Minus => {
+            let h_bar = div()
+                .absolute()
+                .inset(Some(half - stroke * 0.5), None, None, Some(s * 0.18))
+                .w(s * 0.64)
+                .h(stroke)
+                .bg(fg)
+                .rounded(stroke)
+                .build(arena);
+            parts.push(h_bar);
+        }
+        IconKind::Check => {
+            for (dx, dy) in [
+                (0.20, 0.54),
+                (0.32, 0.66),
+                (0.44, 0.72),
+                (0.58, 0.54),
+                (0.72, 0.34),
+            ] {
                 parts.push(
                     div()
                         .absolute()
-                        .inset(Some(half - stroke * 0.5), None, None, Some(s * 0.16))
-                        .w(s * 0.64)
-                        .h(stroke)
+                        .inset(Some(s * dy), None, None, Some(s * dx))
+                        .w(stroke * 1.15)
+                        .h(stroke * 1.15)
                         .bg(fg)
                         .rounded(stroke)
                         .build(arena),
                 );
-                for (dx, dy) in [(0.56, 0.26), (0.68, 0.38), (0.68, 0.56), (0.56, 0.68)] {
-                    parts.push(
-                        div()
-                            .absolute()
-                            .inset(Some(s * dy), None, None, Some(s * dx))
-                            .w(stroke * 1.1)
-                            .h(stroke * 1.1)
-                            .bg(fg)
-                            .rounded(stroke)
-                            .build(arena),
-                    );
-                }
             }
-            IconKind::ArrowLeft => {
+        }
+        IconKind::Close => {
+            for i in 0..5 {
+                let t = 0.22 + (i as f32) * 0.13;
                 parts.push(
                     div()
                         .absolute()
-                        .inset(Some(half - stroke * 0.5), None, None, Some(s * 0.20))
-                        .w(s * 0.64)
-                        .h(stroke)
+                        .inset(Some(s * t), None, None, Some(s * t))
+                        .w(stroke * 1.1)
+                        .h(stroke * 1.1)
                         .bg(fg)
                         .rounded(stroke)
                         .build(arena),
                 );
-                for (dx, dy) in [(0.36, 0.26), (0.24, 0.38), (0.24, 0.56), (0.36, 0.68)] {
-                    parts.push(
-                        div()
-                            .absolute()
-                            .inset(Some(s * dy), None, None, Some(s * dx))
-                            .w(stroke * 1.1)
-                            .h(stroke * 1.1)
-                            .bg(fg)
-                            .rounded(stroke)
-                            .build(arena),
-                    );
-                }
+                parts.push(
+                    div()
+                        .absolute()
+                        .inset(Some(s * t), None, None, Some(s * (0.96 - t)))
+                        .w(stroke * 1.1)
+                        .h(stroke * 1.1)
+                        .bg(fg)
+                        .rounded(stroke)
+                        .build(arena),
+                );
             }
-            IconKind::Search => {
-                let ring = div()
+        }
+        IconKind::ChevronDown => {
+            for (dx, dy) in [
+                (0.22, 0.36),
+                (0.34, 0.48),
+                (0.46, 0.60),
+                (0.58, 0.48),
+                (0.70, 0.36),
+            ] {
+                parts.push(
+                    div()
+                        .absolute()
+                        .inset(Some(s * dy), None, None, Some(s * dx))
+                        .w(stroke * 1.1)
+                        .h(stroke * 1.1)
+                        .bg(fg)
+                        .rounded(stroke)
+                        .build(arena),
+                );
+            }
+        }
+        IconKind::ChevronUp => {
+            for (dx, dy) in [
+                (0.22, 0.60),
+                (0.34, 0.48),
+                (0.46, 0.36),
+                (0.58, 0.48),
+                (0.70, 0.60),
+            ] {
+                parts.push(
+                    div()
+                        .absolute()
+                        .inset(Some(s * dy), None, None, Some(s * dx))
+                        .w(stroke * 1.1)
+                        .h(stroke * 1.1)
+                        .bg(fg)
+                        .rounded(stroke)
+                        .build(arena),
+                );
+            }
+        }
+        IconKind::ChevronRight => {
+            for (dx, dy) in [
+                (0.36, 0.22),
+                (0.48, 0.34),
+                (0.60, 0.46),
+                (0.48, 0.58),
+                (0.36, 0.70),
+            ] {
+                parts.push(
+                    div()
+                        .absolute()
+                        .inset(Some(s * dy), None, None, Some(s * dx))
+                        .w(stroke * 1.1)
+                        .h(stroke * 1.1)
+                        .bg(fg)
+                        .rounded(stroke)
+                        .build(arena),
+                );
+            }
+        }
+        IconKind::ChevronLeft => {
+            for (dx, dy) in [
+                (0.60, 0.22),
+                (0.48, 0.34),
+                (0.36, 0.46),
+                (0.48, 0.58),
+                (0.60, 0.70),
+            ] {
+                parts.push(
+                    div()
+                        .absolute()
+                        .inset(Some(s * dy), None, None, Some(s * dx))
+                        .w(stroke * 1.1)
+                        .h(stroke * 1.1)
+                        .bg(fg)
+                        .rounded(stroke)
+                        .build(arena),
+                );
+            }
+        }
+        IconKind::ArrowRight => {
+            parts.push(
+                div()
                     .absolute()
-                    .inset(Some(s * 0.14), None, None, Some(s * 0.14))
-                    .w(s * 0.54)
-                    .h(s * 0.54)
-                    .border(stroke, fg)
-                    .rounded(theme.radius.full)
-                    .build(arena);
-                let handle = div()
-                    .absolute()
-                    .inset(Some(s * 0.66), None, None, Some(s * 0.66))
-                    .w(s * 0.22)
-                    .h(stroke * 1.2)
+                    .inset(Some(half - stroke * 0.5), None, None, Some(s * 0.16))
+                    .w(s * 0.64)
+                    .h(stroke)
                     .bg(fg)
                     .rounded(stroke)
-                    .build(arena);
-                parts.extend([ring, handle]);
+                    .build(arena),
+            );
+            for (dx, dy) in [(0.56, 0.26), (0.68, 0.38), (0.68, 0.56), (0.56, 0.68)] {
+                parts.push(
+                    div()
+                        .absolute()
+                        .inset(Some(s * dy), None, None, Some(s * dx))
+                        .w(stroke * 1.1)
+                        .h(stroke * 1.1)
+                        .bg(fg)
+                        .rounded(stroke)
+                        .build(arena),
+                );
             }
-            IconKind::Copy => {
-                let back = div()
+        }
+        IconKind::ArrowLeft => {
+            parts.push(
+                div()
                     .absolute()
-                    .inset(Some(s * 0.14), None, None, Some(s * 0.14))
-                    .w(s * 0.52)
-                    .h(s * 0.58)
-                    .border(stroke, fg.with_alpha(0.65))
-                    .rounded(2.0)
-                    .build(arena);
-                let front = div()
-                    .absolute()
-                    .inset(Some(s * 0.30), None, None, Some(s * 0.34))
-                    .w(s * 0.52)
-                    .h(s * 0.58)
-                    .bg(theme.colors.elevated)
-                    .border(stroke, fg)
-                    .rounded(2.0)
-                    .build(arena);
-                parts.extend([back, front]);
+                    .inset(Some(half - stroke * 0.5), None, None, Some(s * 0.20))
+                    .w(s * 0.64)
+                    .h(stroke)
+                    .bg(fg)
+                    .rounded(stroke)
+                    .build(arena),
+            );
+            for (dx, dy) in [(0.36, 0.26), (0.24, 0.38), (0.24, 0.56), (0.36, 0.68)] {
+                parts.push(
+                    div()
+                        .absolute()
+                        .inset(Some(s * dy), None, None, Some(s * dx))
+                        .w(stroke * 1.1)
+                        .h(stroke * 1.1)
+                        .bg(fg)
+                        .rounded(stroke)
+                        .build(arena),
+                );
             }
-            _ => {}
+        }
+        IconKind::Search => {
+            let ring = div()
+                .absolute()
+                .inset(Some(s * 0.14), None, None, Some(s * 0.14))
+                .w(s * 0.54)
+                .h(s * 0.54)
+                .border(stroke, fg)
+                .rounded(theme.radius.full)
+                .build(arena);
+            let handle = div()
+                .absolute()
+                .inset(Some(s * 0.66), None, None, Some(s * 0.66))
+                .w(s * 0.22)
+                .h(stroke * 1.2)
+                .bg(fg)
+                .rounded(stroke)
+                .build(arena);
+            parts.extend([ring, handle]);
+        }
+        IconKind::Copy => {
+            let back = div()
+                .absolute()
+                .inset(Some(s * 0.14), None, None, Some(s * 0.14))
+                .w(s * 0.52)
+                .h(s * 0.58)
+                .border(stroke, fg.with_alpha(0.65))
+                .rounded(2.0)
+                .build(arena);
+            let front = div()
+                .absolute()
+                .inset(Some(s * 0.30), None, None, Some(s * 0.34))
+                .w(s * 0.52)
+                .h(s * 0.58)
+                .bg(theme.colors.elevated)
+                .border(stroke, fg)
+                .rounded(2.0)
+                .build(arena);
+            parts.extend([back, front]);
+        }
+        _ => {}
     }
     parts
 }

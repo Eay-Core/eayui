@@ -1,5 +1,6 @@
-use eayui_core::{EayTheme, UiArena, text};
 use super::*;
+use crate::ToastTone;
+use eayui_core::{EayTheme, UiArena};
 
 #[test]
 fn toggle_drawer_sonner_and_table_should_build_cleanly() {

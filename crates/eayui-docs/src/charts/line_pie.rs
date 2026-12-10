@@ -261,12 +261,7 @@ impl DocsApp {
             .build(arena)
     }
 
-    pub(super) fn charts_tab_pie(
-        &self,
-        arena: &mut UiArena,
-        card_w: f32,
-        cols: usize,
-    ) -> NodeId {
+    pub(super) fn charts_tab_pie(&self, arena: &mut UiArena, card_w: f32, cols: usize) -> NodeId {
         let t = &self.theme;
         let pal = chart_blue_palette();
         let slices = || -> Vec<ChartPoint<'static>> {

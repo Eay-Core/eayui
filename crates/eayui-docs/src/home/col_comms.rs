@@ -6,9 +6,7 @@ use super::state::{
     ACT_HOME_PAYMENT_TILE_BASE, ACT_HOME_QR_REFRESH, ACT_HOME_QR_SCAN_TOGGLE, QUICK_CHAT_PROMPTS,
 };
 use crate::{DocsApp, FocusedField};
-use eayui_components::{
-    Button, ButtonSize, ButtonVariant, Icon, IconKind, Separator, Spinner,
-};
+use eayui_components::{Button, ButtonSize, ButtonVariant, Icon, IconKind, Separator, Spinner};
 use eayui_core::{
     ActionId, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
 };
@@ -217,7 +215,12 @@ impl DocsApp {
                     .gap(2.0)
                     .children([
                         text_semibold(arena, "New Chat", c.text, t.type_scale.label),
-                        text(arena, "How can I help you today?", c.text_muted, t.type_scale.caption),
+                        text(
+                            arena,
+                            "How can I help you today?",
+                            c.text_muted,
+                            t.type_scale.caption,
+                        ),
                     ])
                     .build(arena),
                 reset_btn,
@@ -225,7 +228,10 @@ impl DocsApp {
             .build(arena);
 
         let body = if self.home.chat_messages.is_empty() {
-            let spinner = Spinner::new().size(20.0).color(c.text_secondary).build(arena, t);
+            let spinner = Spinner::new()
+                .size(20.0)
+                .color(c.text_secondary)
+                .build(arena, t);
             let greet = text_semibold(arena, "Morning, builder!", c.text, t.type_scale.body);
             let hint = text(
                 arena,
@@ -255,7 +261,12 @@ impl DocsApp {
                     spinner,
                     greet,
                     hint,
-                    div().col().w_full().gap(5.0).children(prompt_btns).build(arena),
+                    div()
+                        .col()
+                        .w_full()
+                        .gap(5.0)
+                        .children(prompt_btns)
+                        .build(arena),
                 ])
                 .build(arena)
         } else {
@@ -289,7 +300,13 @@ impl DocsApp {
                 };
                 bubbles.push(row.build(arena));
             }
-            div().col().w_full().gap(6.0).py(4.0).children(bubbles).build(arena)
+            div()
+                .col()
+                .w_full()
+                .gap(6.0)
+                .py(4.0)
+                .children(bubbles)
+                .build(arena)
         };
 
         let focused = self.focused_field == Some(FocusedField::HomeChatInput);
@@ -306,7 +323,10 @@ impl DocsApp {
             .py(7.0)
             .bg(c.elevated)
             .hover_bg(c.hover)
-            .border(if focused { 1.5 } else { 1.0 }, if focused { c.focus_ring } else { c.border })
+            .border(
+                if focused { 1.5 } else { 1.0 },
+                if focused { c.focus_ring } else { c.border },
+            )
             .rounded(t.radius.md)
             .on_click(ACT_HOME_CHAT_INPUT_FOCUS)
             .child(text(
@@ -406,7 +426,12 @@ impl DocsApp {
                         .col()
                         .w_full()
                         .py(4.0)
-                        .child(text_mono(arena, detail, c.text_secondary, t.type_scale.caption))
+                        .child(text_mono(
+                            arena,
+                            detail,
+                            c.text_secondary,
+                            t.type_scale.caption,
+                        ))
                         .build(arena)
                 })
             {

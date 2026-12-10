@@ -2,7 +2,6 @@ use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div};
 
 use crate::BORDER_W;
 
-
 /// Orientation of a [`Separator`] divider.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SeparatorOrientation {
@@ -153,4 +152,3 @@ impl Separator {
         }
     }
 }
-

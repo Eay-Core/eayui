@@ -27,10 +27,22 @@ impl DocsApp {
 
         // 1. Composition hierarchy
         let comp_tree = [
-            ("TooltipProvider", "Shared root configuration for delay, side_offset, arrow, and direction"),
-            ("  └─ Tooltip", "Zero-layout-shift spring container wired to pointer hover"),
-            ("       ├─ TooltipTrigger", "Hover-sensor wrapper around any enabled or disabled node"),
-            ("       └─ TooltipContent", "Floating bubble with text, optional shortcut chip, side, and caret"),
+            (
+                "TooltipProvider",
+                "Shared root configuration for delay, side_offset, arrow, and direction",
+            ),
+            (
+                "  └─ Tooltip",
+                "Zero-layout-shift spring container wired to pointer hover",
+            ),
+            (
+                "       ├─ TooltipTrigger",
+                "Hover-sensor wrapper around any enabled or disabled node",
+            ),
+            (
+                "       └─ TooltipContent",
+                "Floating bubble with text, optional shortcut chip, side, and caret",
+            ),
         ];
         let mut comp_rows = Vec::with_capacity(comp_tree.len());
         for (part, desc) in comp_tree {
@@ -92,13 +104,10 @@ impl DocsApp {
                 .variant(ButtonVariant::Outline)
                 .on_click(act)
                 .build(arena, t);
-            let tip = Tooltip::from_content(
-                TooltipContent::new("Add to library").side(side),
-                btn,
-            )
-            .provider(provider)
-            .hover_action(act)
-            .build(arena, t);
+            let tip = Tooltip::from_content(TooltipContent::new("Add to library").side(side), btn)
+                .provider(provider)
+                .hover_action(act)
+                .build(arena, t);
             side_nodes.push(tip);
         }
         let side_row = div()
@@ -295,5 +304,4 @@ impl DocsApp {
 
         vec![sec_composition, sec_side, sec_kbd, sec_disabled, sec_rtl]
     }
-
 }

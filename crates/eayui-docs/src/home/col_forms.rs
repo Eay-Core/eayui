@@ -184,7 +184,12 @@ impl DocsApp {
             .build(arena);
 
         let mut curr_block_children = vec![
-            text(arena, "Preferred Currency", c.text_secondary, t.type_scale.caption),
+            text(
+                arena,
+                "Preferred Currency",
+                c.text_secondary,
+                t.type_scale.caption,
+            ),
             curr_trigger,
         ];
         if let Some(opts) =
@@ -252,7 +257,12 @@ impl DocsApp {
             .items_center()
             .justify_between()
             .children([
-                text(arena, "Minimum Payout", c.text_secondary, t.type_scale.caption),
+                text(
+                    arena,
+                    "Minimum Payout",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
                 text_bold(arena, formatted, c.text, 16.0),
             ])
             .build(arena);
@@ -330,7 +340,12 @@ impl DocsApp {
             .w_full()
             .gap(4.0)
             .children([
-                text(arena, "Email Address", c.text_secondary, t.type_scale.caption),
+                text(
+                    arena,
+                    "Email Address",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
                 div()
                     .row()
                     .w_full()
@@ -339,7 +354,12 @@ impl DocsApp {
                     .bg(c.elevated)
                     .border(1.0, c.border)
                     .rounded(t.radius.md)
-                    .child(text_mono(arena, "artist@studio.inc", c.text, t.type_scale.caption))
+                    .child(text_mono(
+                        arena,
+                        "artist@studio.inc",
+                        c.text,
+                        t.type_scale.caption,
+                    ))
                     .build(arena),
             ])
             .build(arena);
@@ -362,7 +382,12 @@ impl DocsApp {
             .w_full()
             .gap(4.0)
             .children([
-                text(arena, "Current Password", c.text_secondary, t.type_scale.caption),
+                text(
+                    arena,
+                    "Current Password",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
                 div()
                     .row()
                     .w_full()

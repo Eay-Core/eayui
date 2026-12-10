@@ -1,8 +1,8 @@
+use crate::DocsApp;
 use crate::anchors::{
     ANCHOR_SKELETON_AVATAR, ANCHOR_SKELETON_CARD, ANCHOR_SKELETON_FORM, ANCHOR_SKELETON_RTL,
     ANCHOR_SKELETON_TABLE, ANCHOR_SKELETON_TEXT,
 };
-use crate::DocsApp;
 use eayui_components::{Card, Separator, Skeleton};
 use eayui_core::{NodeId, UiArena, div, text_medium};
 
@@ -22,8 +22,14 @@ impl DocsApp {
                     .col()
                     .gap(t.space.xs)
                     .children([
-                        Skeleton::line(220.0).height(14.0).phase_offset(0.3).build(arena, t),
-                        Skeleton::line(160.0).height(12.0).phase_offset(0.6).build(arena, t),
+                        Skeleton::line(220.0)
+                            .height(14.0)
+                            .phase_offset(0.3)
+                            .build(arena, t),
+                        Skeleton::line(160.0)
+                            .height(12.0)
+                            .phase_offset(0.6)
+                            .build(arena, t),
                     ])
                     .build(arena),
             ])
@@ -51,8 +57,14 @@ impl DocsApp {
                     .w_full()
                     .gap(t.space.xs)
                     .children([
-                        Skeleton::line(170.0).height(15.0).phase_offset(0.2).build(arena, t),
-                        Skeleton::line(115.0).height(12.0).phase_offset(0.4).build(arena, t),
+                        Skeleton::line(170.0)
+                            .height(15.0)
+                            .phase_offset(0.2)
+                            .build(arena, t),
+                        Skeleton::line(115.0)
+                            .height(12.0)
+                            .phase_offset(0.4)
+                            .build(arena, t),
                     ])
                     .build(arena),
                 Skeleton::block(300.0, 148.0)
@@ -65,7 +77,10 @@ impl DocsApp {
                     .justify_between()
                     .items_center()
                     .children([
-                        Skeleton::line(96.0).height(12.0).phase_offset(0.8).build(arena, t),
+                        Skeleton::line(96.0)
+                            .height(12.0)
+                            .phase_offset(0.8)
+                            .build(arena, t),
                         Skeleton::new(76.0, 26.0)
                             .pill()
                             .phase_offset(1.0)
@@ -93,9 +108,20 @@ impl DocsApp {
             .w(360.0)
             .gap(t.space.sm)
             .children([
-                Skeleton::line(360.0).full_width().height(13.0).phase_offset(0.0).build(arena, t),
-                Skeleton::line(360.0).full_width().height(13.0).phase_offset(0.25).build(arena, t),
-                Skeleton::line(260.0).height(13.0).phase_offset(0.5).build(arena, t),
+                Skeleton::line(360.0)
+                    .full_width()
+                    .height(13.0)
+                    .phase_offset(0.0)
+                    .build(arena, t),
+                Skeleton::line(360.0)
+                    .full_width()
+                    .height(13.0)
+                    .phase_offset(0.25)
+                    .build(arena, t),
+                Skeleton::line(260.0)
+                    .height(13.0)
+                    .phase_offset(0.5)
+                    .build(arena, t),
             ])
             .build(arena);
         let sec_text = div()
@@ -117,7 +143,10 @@ impl DocsApp {
                 .w_full()
                 .gap(6.0)
                 .children([
-                    Skeleton::line(label_w).height(12.0).phase_offset(phase).build(arena, t),
+                    Skeleton::line(label_w)
+                        .height(12.0)
+                        .phase_offset(phase)
+                        .build(arena, t),
                     Skeleton::block(320.0, field_h)
                         .full_width()
                         .phase_offset(phase + 0.2)
@@ -133,9 +162,7 @@ impl DocsApp {
                 form_field(arena, 84.0, 34.0, 0.0),
                 form_field(arena, 108.0, 34.0, 0.35),
                 form_field(arena, 72.0, 64.0, 0.7),
-                Skeleton::new(96.0, 32.0)
-                    .phase_offset(1.0)
-                    .build(arena, t),
+                Skeleton::new(96.0, 32.0).phase_offset(1.0).build(arena, t),
             ])
             .build(arena);
         let sec_form = div()
@@ -161,10 +188,19 @@ impl DocsApp {
             .py(t.space.sm)
             .bg(c.elevated)
             .children([
-                Skeleton::line(88.0).height(11.0).animate(false).build(arena, t),
-                Skeleton::line(130.0).height(11.0).animate(false).build(arena, t),
+                Skeleton::line(88.0)
+                    .height(11.0)
+                    .animate(false)
+                    .build(arena, t),
+                Skeleton::line(130.0)
+                    .height(11.0)
+                    .animate(false)
+                    .build(arena, t),
                 div().grow(1.0).build(arena),
-                Skeleton::line(58.0).height(11.0).animate(false).build(arena, t),
+                Skeleton::line(58.0)
+                    .height(11.0)
+                    .animate(false)
+                    .build(arena, t),
             ])
             .build(arena);
         table_rows.push(header);
@@ -250,8 +286,14 @@ impl DocsApp {
                             .items_end()
                             .gap(t.space.xs)
                             .children([
-                                Skeleton::line(200.0).height(14.0).phase_offset(0.2).build(arena, t),
-                                Skeleton::line(136.0).height(12.0).phase_offset(0.5).build(arena, t),
+                                Skeleton::line(200.0)
+                                    .height(14.0)
+                                    .phase_offset(0.2)
+                                    .build(arena, t),
+                                Skeleton::line(136.0)
+                                    .height(12.0)
+                                    .phase_offset(0.5)
+                                    .build(arena, t),
                             ])
                             .build(arena),
                         Skeleton::circle(44.0).build(arena, t),
@@ -263,8 +305,15 @@ impl DocsApp {
                     .items_end()
                     .gap(t.space.xs)
                     .children([
-                        Skeleton::line(300.0).full_width().height(12.0).phase_offset(0.7).build(arena, t),
-                        Skeleton::line(210.0).height(12.0).phase_offset(0.95).build(arena, t),
+                        Skeleton::line(300.0)
+                            .full_width()
+                            .height(12.0)
+                            .phase_offset(0.7)
+                            .build(arena, t),
+                        Skeleton::line(210.0)
+                            .height(12.0)
+                            .phase_offset(0.95)
+                            .build(arena, t),
                     ])
                     .build(arena),
             ])

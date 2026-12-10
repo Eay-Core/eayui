@@ -4,7 +4,6 @@ use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_mono, text_sem
 
 use crate::{Badge, BadgeTone};
 
-
 /// Semantic status of a [`TimelineItem`] event dot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TimelineStatus {
@@ -91,10 +90,7 @@ pub struct ResolvedTimelineStyle {
 
 /// Pure style-resolution function for [`Timeline`].
 #[must_use]
-pub fn resolve_timeline_style(
-    theme: &EayTheme,
-    overrides: TimelineStyle,
-) -> ResolvedTimelineStyle {
+pub fn resolve_timeline_style(theme: &EayTheme, overrides: TimelineStyle) -> ResolvedTimelineStyle {
     ResolvedTimelineStyle {
         line_color: overrides.line_color.unwrap_or(theme.colors.border_strong),
         gap: overrides.gap.unwrap_or(theme.space.sm),
@@ -192,7 +188,12 @@ impl<'a> Timeline<'a> {
                             .gap(theme.space.xs)
                             .children(head_left)
                             .build(arena),
-                        text_mono(arena, item.timestamp, c.text_muted, theme.type_scale.caption),
+                        text_mono(
+                            arena,
+                            item.timestamp,
+                            c.text_muted,
+                            theme.type_scale.caption,
+                        ),
                     ])
                     .build(arena);
 
@@ -219,4 +220,3 @@ impl<'a> Timeline<'a> {
         div().col().w_full().gap(s.gap).children(rows).build(arena)
     }
 }
-

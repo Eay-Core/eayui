@@ -84,8 +84,8 @@ impl DocsApp {
 
                 let drag_row_id = self.preview.table_drag_row.unwrap_or(visible_ids[0]);
                 let target_row_id = visible_ids[target_visual];
-                if drag_row_id != target_row_id {
-                    if let (Some(from_pos), Some(to_pos)) = (
+                if drag_row_id != target_row_id
+                    && let (Some(from_pos), Some(to_pos)) = (
                         self.preview
                             .table_row_order
                             .iter()
@@ -94,13 +94,13 @@ impl DocsApp {
                             .table_row_order
                             .iter()
                             .position(|&r| r == target_row_id),
-                    ) {
-                        let mut order = self.preview.table_row_order.to_vec();
-                        let moved = order.remove(from_pos);
-                        order.insert(to_pos, moved);
-                        for (slot, val) in self.preview.table_row_order.iter_mut().zip(order) {
-                            *slot = val;
-                        }
+                    )
+                {
+                    let mut order = self.preview.table_row_order.to_vec();
+                    let moved = order.remove(from_pos);
+                    order.insert(to_pos, moved);
+                    for (slot, val) in self.preview.table_row_order.iter_mut().zip(order) {
+                        *slot = val;
                     }
                 }
                 self.preview.table_drag_row_visual = Some(target_visual);
@@ -302,7 +302,8 @@ impl DocsApp {
                     self.preview.shadcn_drawer_open = true;
                 }
             }
-            id if (ACT_PREVIEW_SHADCN_DRAWER_SNAP_BASE..ACT_PREVIEW_SHADCN_DRAWER_SNAP_BASE + 3)
+            id if (ACT_PREVIEW_SHADCN_DRAWER_SNAP_BASE
+                ..ACT_PREVIEW_SHADCN_DRAWER_SNAP_BASE + 3)
                 .contains(&id) =>
             {
                 self.preview.shadcn_drawer_snap_idx =

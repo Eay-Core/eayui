@@ -487,12 +487,7 @@ impl DocsApp {
             .children([promo_title, promo_desc, promo_cta])
             .build(arena);
 
-        let toc_col = div()
-            .col()
-            .w_full()
-            .gap(2.0)
-            .children(links)
-            .build(arena);
+        let toc_col = div().col().w_full().gap(2.0).children(links).build(arena);
 
         div()
             .col()

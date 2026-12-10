@@ -1,3 +1,5 @@
+#[cfg(doc)]
+use super::Typeset;
 use eayui_core::NodeId;
 
 /// Structured prose block rendered by [`Typeset`].
@@ -186,7 +188,9 @@ pub fn parse_markdown(input: &str) -> Vec<TypesetBlock> {
             i += 1;
         }
         if !para.is_empty() {
-            blocks.push(TypesetBlock::Paragraph(clean_inline_markdown(&para.join(" "))));
+            blocks.push(TypesetBlock::Paragraph(clean_inline_markdown(
+                &para.join(" "),
+            )));
         }
     }
 
@@ -303,4 +307,3 @@ pub(super) fn split_bold_lead(raw: &str) -> (Option<String>, String) {
     }
     (None, clean_inline_markdown(raw))
 }
-

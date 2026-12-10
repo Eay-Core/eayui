@@ -13,7 +13,6 @@ pub const SHEET_DEFAULT_WIDTH: f32 = 380.0;
 /// Default top/bottom sheet height in logical pixels.
 pub const SHEET_DEFAULT_HEIGHT: f32 = 280.0;
 
-
 /// Viewport edge from which a [`Sheet`] anchors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SheetSide {
@@ -272,4 +271,3 @@ impl<'a> Sheet<'a> {
             .build(arena)
     }
 }
-

@@ -4,7 +4,6 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, te
 
 use crate::{ControlSize, Icon, IconKind};
 
-
 /// Per-instance style overrides for [`Rating`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct RatingStyle {
@@ -178,4 +177,3 @@ impl<'a> Rating<'a> {
             .build(arena)
     }
 }
-

@@ -22,8 +22,8 @@ pub(crate) mod resizable;
 mod skeleton;
 mod tooltip;
 
-use crate::catalog::ComponentId;
 use crate::DocsApp;
+use crate::catalog::ComponentId;
 use eayui_components::Separator;
 use eayui_core::{NodeId, UiArena, div, text, text_medium, text_semibold};
 
@@ -73,7 +73,13 @@ impl DocsApp {
             .build(arena)
     }
 
-    pub(super) fn example_frame(&self, arena: &mut UiArena, title: &str, desc: &str, body: NodeId) -> NodeId {
+    pub(super) fn example_frame(
+        &self,
+        arena: &mut UiArena,
+        title: &str,
+        desc: &str,
+        body: NodeId,
+    ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
         let stage = div()
@@ -99,5 +105,4 @@ impl DocsApp {
             ])
             .build(arena)
     }
-
 }

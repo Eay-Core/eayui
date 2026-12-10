@@ -1,5 +1,6 @@
-use eayui_core::{EayTheme, UiArena, text};
 use super::*;
+use crate::IconKind;
+use eayui_core::{EayTheme, UiArena, text};
 
 #[test]
 fn interactive_tabs_should_clamp_active_index_and_render_active_panel() {
@@ -12,16 +13,18 @@ fn interactive_tabs_should_clamp_active_index_and_render_active_panel() {
     let p0 = text(&mut arena, "Panel 0", t.colors.text, 13.0);
     let p1 = text(&mut arena, "Panel 1", t.colors.text, 13.0);
 
-    for variant in [TabVariant::Underline, TabVariant::Pill, TabVariant::Enclosed] {
+    for variant in [
+        TabVariant::Underline,
+        TabVariant::Pill,
+        TabVariant::Enclosed,
+    ] {
         let node = InteractiveTabs::new(
             [
                 InteractiveTabItem::new("Overview", 1)
                     .icon(IconKind::Grid)
                     .badge("2")
                     .panel(p0),
-                InteractiveTabItem::new("Shaders", 2)
-                    .on_close(3)
-                    .panel(p1),
+                InteractiveTabItem::new("Shaders", 2).on_close(3).panel(p1),
                 InteractiveTabItem::new("Disabled", 4).disabled(true),
             ],
             1,

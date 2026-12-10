@@ -151,8 +151,18 @@ impl<'a> ChartTooltip<'a> {
                         .justify_between()
                         .shrink_0()
                         .children([
-                            div().w(3.0).h(4.5).bg(entry.color).rounded(1.0).build(arena),
-                            div().w(3.0).h(4.5).bg(entry.color).rounded(1.0).build(arena),
+                            div()
+                                .w(3.0)
+                                .h(4.5)
+                                .bg(entry.color)
+                                .rounded(1.0)
+                                .build(arena),
+                            div()
+                                .w(3.0)
+                                .h(4.5)
+                                .bg(entry.color)
+                                .rounded(1.0)
+                                .build(arena),
                         ])
                         .build(arena),
                     ChartTooltipIndicator::None => div().build(arena),

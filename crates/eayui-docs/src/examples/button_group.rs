@@ -31,7 +31,12 @@ impl DocsApp {
         body: NodeId,
     ) -> NodeId {
         let frame = self.example_frame(arena, title, desc, body);
-        div().col().w_full().anchor(anchor).child(frame).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(anchor)
+            .child(frame)
+            .build(arena)
     }
 
     pub(super) fn examples_button_group(&self, arena: &mut UiArena) -> Vec<NodeId> {
@@ -49,9 +54,24 @@ impl DocsApp {
             .rounded(t.radius.md)
             .children([
                 text_mono(arena, "ButtonGroup", c.text, t.type_scale.small),
-                text_mono(arena, "  |-- Button or TextInput", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  |-- ButtonGroupSeparator", c.text_secondary, t.type_scale.caption),
-                text_mono(arena, "  `-- ButtonGroupText (text or custom Label node)", c.text_secondary, t.type_scale.caption),
+                text_mono(
+                    arena,
+                    "  |-- Button or TextInput",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  |-- ButtonGroupSeparator",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                text_mono(
+                    arena,
+                    "  `-- ButtonGroupText (text or custom Label node)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
             ])
             .build(arena);
         let custom_lbl = Label::new("URL").build(arena, t);
@@ -127,9 +147,21 @@ impl DocsApp {
         // 3. ButtonGroup vs ToggleGroup
         let tg_act = ACT_SELECT_COMPONENT_BASE + catalog::index_of(ComponentId::ToggleGroup) as u64;
         let action_grp = ButtonGroup::new([
-            Button::new("Cut").variant(ButtonVariant::Ghost).size(ButtonSize::Sm).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
-            Button::new("Copy").variant(ButtonVariant::Ghost).size(ButtonSize::Sm).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
-            Button::new("Paste").variant(ButtonVariant::Ghost).size(ButtonSize::Sm).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
+            Button::new("Cut")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
+            Button::new("Copy")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
+            Button::new("Paste")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
         ])
         .build(arena, t);
         let state_grp = ToggleGroup::new([
@@ -233,9 +265,22 @@ impl DocsApp {
 
         // 5. Size
         let make_sized = |arena: &mut UiArena, lbl: &str, sz: ButtonSize, ic_sz: ButtonSize| {
-            let b1 = Button::new(lbl).variant(ButtonVariant::Ghost).size(sz).on_click(ACT_PREVIEW_SECONDARY).build(arena, t);
-            let b2 = Button::new("Button").variant(ButtonVariant::Ghost).size(sz).on_click(ACT_PREVIEW_SECONDARY).build(arena, t);
-            let b3 = Button::new("").variant(ButtonVariant::Ghost).size(ic_sz).leading_icon(IconKind::Plus).on_click(ACT_PREVIEW_PRIMARY).build(arena, t);
+            let b1 = Button::new(lbl)
+                .variant(ButtonVariant::Ghost)
+                .size(sz)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t);
+            let b2 = Button::new("Button")
+                .variant(ButtonVariant::Ghost)
+                .size(sz)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t);
+            let b3 = Button::new("")
+                .variant(ButtonVariant::Ghost)
+                .size(ic_sz)
+                .leading_icon(IconKind::Plus)
+                .on_click(ACT_PREVIEW_PRIMARY)
+                .build(arena, t);
             ButtonGroup::new([b1, b2, b3]).build(arena, t)
         };
         let sz_sm = make_sized(arena, "Small", ButtonSize::Sm, ButtonSize::IconSm);
@@ -257,16 +302,46 @@ impl DocsApp {
 
         // 6. Nested
         let pages_grp = ButtonGroup::new([
-            Button::new("1").variant(ButtonVariant::Ghost).size(ButtonSize::Sm).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
-            Button::new("2").variant(ButtonVariant::Secondary).size(ButtonSize::Sm).on_click(ACT_PREVIEW_PRIMARY).build(arena, t),
-            Button::new("3").variant(ButtonVariant::Ghost).size(ButtonSize::Sm).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
-            Button::new("4").variant(ButtonVariant::Ghost).size(ButtonSize::Sm).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
-            Button::new("5").variant(ButtonVariant::Ghost).size(ButtonSize::Sm).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
+            Button::new("1")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
+            Button::new("2")
+                .variant(ButtonVariant::Secondary)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_PRIMARY)
+                .build(arena, t),
+            Button::new("3")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
+            Button::new("4")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
+            Button::new("5")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
         ])
         .build(arena, t);
         let arrows_grp = ButtonGroup::new([
-            Button::new("").variant(ButtonVariant::Ghost).size(ButtonSize::IconSm).leading_icon(IconKind::ArrowLeft).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
-            Button::new("").variant(ButtonVariant::Ghost).size(ButtonSize::IconSm).leading_icon(IconKind::ArrowRight).on_click(ACT_PREVIEW_PRIMARY).build(arena, t),
+            Button::new("")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::IconSm)
+                .leading_icon(IconKind::ArrowLeft)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
+            Button::new("")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::IconSm)
+                .leading_icon(IconKind::ArrowRight)
+                .on_click(ACT_PREVIEW_PRIMARY)
+                .build(arena, t),
         ])
         .build(arena, t);
         let nested_grp = ButtonGroup::new([pages_grp, arrows_grp])
@@ -282,9 +357,17 @@ impl DocsApp {
 
         // 7. Separator
         let sep_grp = ButtonGroup::new([
-            Button::new("Copy").variant(ButtonVariant::Secondary).size(ButtonSize::Sm).on_click(ACT_PREVIEW_PRIMARY).build(arena, t),
+            Button::new("Copy")
+                .variant(ButtonVariant::Secondary)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_PRIMARY)
+                .build(arena, t),
             ButtonGroupSeparator::new().build(arena, t),
-            Button::new("Paste").variant(ButtonVariant::Secondary).size(ButtonSize::Sm).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
+            Button::new("Paste")
+                .variant(ButtonVariant::Secondary)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
         ])
         .auto_dividers(false)
         .build(arena, t);
@@ -298,9 +381,18 @@ impl DocsApp {
 
         // 8. Split
         let split_grp = ButtonGroup::new([
-            Button::new("Button").variant(ButtonVariant::Secondary).size(ButtonSize::Sm).on_click(ACT_PREVIEW_PRIMARY).build(arena, t),
+            Button::new("Button")
+                .variant(ButtonVariant::Secondary)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_PRIMARY)
+                .build(arena, t),
             ButtonGroupSeparator::new().build(arena, t),
-            Button::new("").variant(ButtonVariant::Secondary).size(ButtonSize::IconSm).leading_icon(IconKind::Plus).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
+            Button::new("")
+                .variant(ButtonVariant::Secondary)
+                .size(ButtonSize::IconSm)
+                .leading_icon(IconKind::Plus)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
         ])
         .auto_dividers(false)
         .build(arena, t);
@@ -425,7 +517,9 @@ impl DocsApp {
             .on_click(ACT_PREVIEW_PRIMARY)
             .build(arena, t);
         let sel_grp = ButtonGroup::new([
-            ButtonGroup::new([currency_sel, amount_wrap]).auto_dividers(false).build(arena, t),
+            ButtonGroup::new([currency_sel, amount_wrap])
+                .auto_dividers(false)
+                .build(arena, t),
             ButtonGroup::new([send_pay]).build(arena, t),
         ])
         .nested(true)
@@ -488,8 +582,16 @@ impl DocsApp {
                 .leading_icon(IconKind::ArrowLeft)
                 .on_click(ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
-            Button::new("Archive").variant(ButtonVariant::Ghost).size(ButtonSize::Sm).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
-            Button::new("Report").variant(ButtonVariant::Ghost).size(ButtonSize::Sm).on_click(ACT_PREVIEW_SECONDARY).build(arena, t),
+            Button::new("Archive")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
+            Button::new("Report")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .build(arena, t),
             Button::new("Snooze")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
@@ -521,20 +623,8 @@ impl DocsApp {
         );
 
         vec![
-            sec_comp,
-            sec_a11y,
-            sec_vs,
-            sec_orient,
-            sec_size,
-            sec_nested,
-            sec_sep,
-            sec_split,
-            sec_input,
-            sec_ig,
-            sec_dd,
-            sec_select,
-            sec_pop,
-            sec_rtl,
+            sec_comp, sec_a11y, sec_vs, sec_orient, sec_size, sec_nested, sec_sep, sec_split,
+            sec_input, sec_ig, sec_dd, sec_select, sec_pop, sec_rtl,
         ]
     }
 }

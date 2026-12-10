@@ -395,10 +395,10 @@ pub const AVATAR_PROFILES: [AvatarProfile; 4] = [
 #[must_use]
 pub fn avatar_custom_tint(idx: usize) -> Option<Rgba> {
     match idx % 5 {
-        1 => Some(Rgba::rgba8(16, 185, 129, 255)),  // Emerald
-        2 => Some(Rgba::rgba8(59, 130, 246, 255)),  // Sky
-        3 => Some(Rgba::rgba8(139, 92, 246, 255)),  // Violet
-        4 => Some(Rgba::rgba8(244, 63, 94, 255)),   // Rose
+        1 => Some(Rgba::rgba8(16, 185, 129, 255)), // Emerald
+        2 => Some(Rgba::rgba8(59, 130, 246, 255)), // Sky
+        3 => Some(Rgba::rgba8(139, 92, 246, 255)), // Violet
+        4 => Some(Rgba::rgba8(244, 63, 94, 255)),  // Rose
         _ => None,
     }
 }
@@ -464,4 +464,3 @@ pub const ACT_RESIZABLE_VERT_DRAG: ActionId = 2903;
 pub const ACT_RESIZABLE_HANDLE_DRAG: ActionId = 2904;
 /// Live RTL-mirrored drag action for the `Resizable` RTL example (`Sidebar` / `Content`).
 pub const ACT_RESIZABLE_RTL_DRAG: ActionId = 2905;
-

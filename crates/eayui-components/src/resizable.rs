@@ -220,13 +220,7 @@ impl Resizable {
         h: f32,
         child: NodeId,
     ) -> NodeId {
-        let mut pane = div()
-            .col()
-            .w(w)
-            .h(h)
-            .items_center()
-            .justify_center()
-            .clip();
+        let mut pane = div().col().w(w).h(h).items_center().justify_center().clip();
         if self.padded {
             pane = pane.p(theme.space.md);
         }
@@ -305,15 +299,12 @@ fn build_grip_pill(
 ) -> NodeId {
     let c = &theme.colors;
     let dot_color = if active_drag { c.accent } else { c.text_muted };
-    let border_color = if active_drag { c.accent } else { c.border_strong };
-    let dot = |arena: &mut UiArena| {
-        div()
-            .w(2.0)
-            .h(2.0)
-            .bg(dot_color)
-            .rounded(1.0)
-            .build(arena)
+    let border_color = if active_drag {
+        c.accent
+    } else {
+        c.border_strong
     };
+    let dot = |arena: &mut UiArena| div().w(2.0).h(2.0).bg(dot_color).rounded(1.0).build(arena);
 
     let (rows, cols, pill_w, pill_h) = if horizontal_split {
         (3usize, 2usize, 12.0, 22.0)

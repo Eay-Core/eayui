@@ -19,8 +19,7 @@ impl<'a> Chart<'a> {
     ) -> NodeId {
         let c = &theme.colors;
         let is_multi = !self.series.is_empty();
-        let visible: Vec<&ChartSeries<'_>> =
-            self.series.iter().filter(|ser| !ser.hidden).collect();
+        let visible: Vec<&ChartSeries<'_>> = self.series.iter().filter(|ser| !ser.hidden).collect();
         let labels: Vec<&str> = if is_multi {
             self.categories.iter().map(|s| s.as_ref()).collect()
         } else {
@@ -96,7 +95,9 @@ impl<'a> Chart<'a> {
                     layers.push(gpu_line(arena, cx, cy, tip.0, tip.1, 1.0, 0.0, grid_col));
                 }
             }
-            ChartRadarGrid::Circle | ChartRadarGrid::CircleNoLines | ChartRadarGrid::CircleFilled => {
+            ChartRadarGrid::Circle
+            | ChartRadarGrid::CircleNoLines
+            | ChartRadarGrid::CircleFilled => {
                 if self.radar_grid == ChartRadarGrid::CircleFilled {
                     for &rf in rings.iter().rev() {
                         layers.push(gpu_arc(
@@ -118,7 +119,17 @@ impl<'a> Chart<'a> {
                     let r = max_r * rf;
                     let inner_ratio = ((r - 1.2) / r).clamp(0.85, 0.985);
                     layers.push(gpu_arc(
-                        arena, cx, cy, r, inner_ratio, 0.0, TAU, 0.0, false, grid_col, None,
+                        arena,
+                        cx,
+                        cy,
+                        r,
+                        inner_ratio,
+                        0.0,
+                        TAU,
+                        0.0,
+                        false,
+                        grid_col,
+                        None,
                     ));
                 }
                 if self.radar_grid != ChartRadarGrid::CircleNoLines {

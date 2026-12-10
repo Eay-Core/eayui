@@ -508,6 +508,5 @@ impl EayTheme {
     }
 }
 
-
 #[cfg(test)]
 mod tests;

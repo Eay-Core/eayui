@@ -2,8 +2,9 @@ use std::borrow::Cow;
 
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
 
+#[cfg(doc)]
+use super::Card;
 use crate::BORDER_W;
-
 
 /// Size preset for [`Card`] controlling its default `--card-spacing` inset and section gap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -82,7 +83,9 @@ pub fn resolve_card_style(theme: &EayTheme, overrides: CardStyle) -> ResolvedCar
         border: overrides.border.unwrap_or(theme.colors.border),
         border_width: overrides.border_width.unwrap_or(BORDER_W),
         radius: overrides.radius.unwrap_or(theme.radius.lg),
-        padding: overrides.padding.unwrap_or(CardSize::Default.default_spacing()),
+        padding: overrides
+            .padding
+            .unwrap_or(CardSize::Default.default_spacing()),
         gap: overrides.gap.unwrap_or(CardSize::Default.default_spacing()),
         footer_bg: overrides.footer_bg.unwrap_or(theme.colors.elevated),
     }
@@ -122,7 +125,12 @@ impl<'a> CardDescription<'a> {
 
     /// Emits the muted card description into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        text(arena, self.text, theme.colors.text_muted, theme.type_scale.small)
+        text(
+            arena,
+            self.text,
+            theme.colors.text_muted,
+            theme.type_scale.small,
+        )
     }
 }
 
@@ -243,7 +251,12 @@ impl<'a> CardHeader<'a> {
         }
         text_nodes.extend(self.children);
 
-        let mut text_col = div().col().grow(1.0).min_w(0.0).gap(4.0).children(text_nodes);
+        let mut text_col = div()
+            .col()
+            .grow(1.0)
+            .min_w(0.0)
+            .gap(4.0)
+            .children(text_nodes);
         if self.direction == CardDirection::Rtl {
             text_col = text_col.items_end();
         }
@@ -474,4 +487,3 @@ impl CardFooter {
         div().col().w_full().children([line, row_id]).build(arena)
     }
 }
-

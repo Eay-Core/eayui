@@ -119,14 +119,11 @@ impl Icon {
             | IconKind::ArrowRight
             | IconKind::ArrowLeft
             | IconKind::Search
-            | IconKind::Copy => glyphs_basic::build_basic_glyph(arena, theme, self.kind, s, stroke, color),
+            | IconKind::Copy => {
+                glyphs_basic::build_basic_glyph(arena, theme, self.kind, s, stroke, color)
+            }
             _ => glyphs_ui::build_ui_glyph(arena, theme, self.kind, s, stroke, color),
         };
-        div()
-            .w(s)
-            .h(s)
-            .shrink_0()
-            .children(parts)
-            .build(arena)
+        div().w(s).h(s).shrink_0().children(parts).build(arena)
     }
 }

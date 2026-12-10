@@ -213,8 +213,16 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         props: &[
             ("side", "SheetSide", "Left, Right (default), Top, or Bottom"),
             ("extent", "f32", "Width (Left/Right) or height (Top/Bottom)"),
-            ("on_dismiss", "ActionId", "Dispatched on scrim or close button"),
-            ("style", "SheetStyle", "Override bg, border, scrim_bg, extent"),
+            (
+                "on_dismiss",
+                "ActionId",
+                "Dispatched on scrim or close button",
+            ),
+            (
+                "style",
+                "SheetStyle",
+                "Override bg, border, scrim_bg, extent",
+            ),
         ],
     },
     ComponentDoc {
@@ -227,10 +235,22 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::CodeBlock;",
         code_example: "CodeBlock::new(\"fn main() {\\n    eayui_docs::run().unwrap();\\n}\")\n    .filename(\"src/main.rs\")\n    .language(\"rust\")\n    .copied(is_copied)\n    .on_copy(ACT_COPY)\n    .build(arena, theme)",
         props: &[
-            ("filename / language", "Cow<str>", "Header file label and badge"),
+            (
+                "filename / language",
+                "Cow<str>",
+                "Header file label and badge",
+            ),
             ("line_numbers", "bool", "Toggle left gutter line numbers"),
-            ("copied / on_copy", "bool / ActionId", "Copy button state & action"),
-            ("style", "CodeBlockStyle", "Override bg, header_bg, border, radius"),
+            (
+                "copied / on_copy",
+                "bool / ActionId",
+                "Copy button state & action",
+            ),
+            (
+                "style",
+                "CodeBlockStyle",
+                "Override bg, header_bg, border, radius",
+            ),
         ],
     },
     ComponentDoc {
@@ -244,9 +264,21 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         code_example: "TreeView::new([\n    TreeNode::branch(\"crates\", true, ACT_TOGGLE_CRATES, [\n        TreeNode::leaf(\"lib.rs\", ACT_SELECT_LIB).selected(true).badge(\"rs\"),\n    ]),\n])\n.build(arena, theme)",
         props: &[
             ("nodes", "IntoIterator<Item = TreeNode>", "Root tree nodes"),
-            ("expanded / selected", "bool", "Per-node expansion and selection"),
-            ("icon / badge", "Option<IconKind> / Cow<str>", "Optional custom icon and tag"),
-            ("style", "TreeViewStyle", "Override bg, border, active_bg, indent"),
+            (
+                "expanded / selected",
+                "bool",
+                "Per-node expansion and selection",
+            ),
+            (
+                "icon / badge",
+                "Option<IconKind> / Cow<str>",
+                "Optional custom icon and tag",
+            ),
+            (
+                "style",
+                "TreeViewStyle",
+                "Override bg, border, active_bg, indent",
+            ),
         ],
     },
     ComponentDoc {
@@ -259,10 +291,22 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{StepItem, StepStatus, Steps, StepsOrientation};",
         code_example: "Steps::new([\n    StepItem::new(\"Configure\", StepStatus::Completed).on_click(ACT_STEP_0),\n    StepItem::new(\"Compile\", StepStatus::Current).on_click(ACT_STEP_1),\n    StepItem::new(\"Publish\", StepStatus::Upcoming).on_click(ACT_STEP_2),\n])\n.orientation(StepsOrientation::Horizontal)\n.build(arena, theme)",
         props: &[
-            ("items", "IntoIterator<Item = StepItem>", "Ordered pipeline stages"),
-            ("status", "StepStatus", "Completed, Current, Upcoming, Error"),
+            (
+                "items",
+                "IntoIterator<Item = StepItem>",
+                "Ordered pipeline stages",
+            ),
+            (
+                "status",
+                "StepStatus",
+                "Completed, Current, Upcoming, Error",
+            ),
             ("orientation", "StepsOrientation", "Horizontal or Vertical"),
-            ("style", "StepsStyle", "Override active_bg, active_fg, track_color"),
+            (
+                "style",
+                "StepsStyle",
+                "Override active_bg, active_fg, track_color",
+            ),
         ],
     },
     ComponentDoc {
@@ -275,9 +319,21 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{Timeline, TimelineItem, TimelineStatus};",
         code_example: "Timeline::new([\n    TimelineItem::new(\"WASM build succeeded\", \"Just now\")\n        .status(TimelineStatus::Completed)\n        .badge(\"v0.10\"),\n    TimelineItem::new(\"GPU shader cache warmed\", \"2m ago\")\n        .status(TimelineStatus::Active),\n])\n.build(arena, theme)",
         props: &[
-            ("items", "IntoIterator<Item = TimelineItem>", "Chronological events"),
-            ("status", "TimelineStatus", "Neutral, Completed, Active, Warning, Danger"),
-            ("badge", "Option<Cow<str>>", "Optional status pill beside title"),
+            (
+                "items",
+                "IntoIterator<Item = TimelineItem>",
+                "Chronological events",
+            ),
+            (
+                "status",
+                "TimelineStatus",
+                "Neutral, Completed, Active, Warning, Danger",
+            ),
+            (
+                "badge",
+                "Option<Cow<str>>",
+                "Optional status pill beside title",
+            ),
             ("style", "TimelineStyle", "Override line_color, gap"),
         ],
     },
@@ -291,7 +347,11 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{ControlSize, Rating};",
         code_example: "Rating::new(rating, 5)\n    .label(\"Engine Rating\")\n    .size(ControlSize::Md)\n    .on_select_base(ACT_RATING_BASE)\n    .build(arena, theme)",
         props: &[
-            ("value / max", "usize", "Filled star count and maximum stars"),
+            (
+                "value / max",
+                "usize",
+                "Filled star count and maximum stars",
+            ),
             ("size", "ControlSize", "Sm (14px), Md (18px), Lg (24px)"),
             ("read_only", "bool", "Disables click interaction"),
             ("on_select_base", "ActionId", "Dispatches base + star_index"),
@@ -307,10 +367,22 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{ColorPicker, ColorSwatch};",
         code_example: "ColorPicker::new(\n    [\n        ColorSwatch::new(\"Cobalt\", Rgba::hex(0x3B82F6)),\n        ColorSwatch::new(\"Emerald\", Rgba::hex(0x10B981)),\n    ],\n    selected,\n    ACT_COLOR_BASE,\n)\n.label(\"Accent Swatch\")\n.build(arena, theme)",
         props: &[
-            ("swatches", "IntoIterator<Item = ColorSwatch>", "Selectable named colours"),
+            (
+                "swatches",
+                "IntoIterator<Item = ColorSwatch>",
+                "Selectable named colours",
+            ),
             ("selected", "usize", "Currently active swatch index"),
-            ("on_select_base", "ActionId", "Dispatches base + swatch_index"),
-            ("style", "ColorPickerStyle", "Override bg, border, swatch_size"),
+            (
+                "on_select_base",
+                "ActionId",
+                "Dispatches base + swatch_index",
+            ),
+            (
+                "style",
+                "ColorPickerStyle",
+                "Override bg, border, swatch_size",
+            ),
         ],
     },
     ComponentDoc {
@@ -324,9 +396,21 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         code_example: "Meter::new(\"GPU VRAM\", 5.8, 8.0)\n    .unit(\"GB\")\n    .segments(10)\n    .tone(MeterTone::Auto)\n    .build(arena, theme)",
         props: &[
             ("value / max", "f32", "Current measurement and capacity"),
-            ("unit", "Option<Cow<str>>", "Optional suffix (e.g. GB, %, ms)"),
-            ("segments", "Option<usize>", "Optional discrete cell count (2..=24)"),
-            ("tone", "MeterTone", "Auto, Neutral, Accent, Success, Warning, Danger"),
+            (
+                "unit",
+                "Option<Cow<str>>",
+                "Optional suffix (e.g. GB, %, ms)",
+            ),
+            (
+                "segments",
+                "Option<usize>",
+                "Optional discrete cell count (2..=24)",
+            ),
+            (
+                "tone",
+                "MeterTone",
+                "Auto, Neutral, Accent, Success, Warning, Danger",
+            ),
         ],
     },
     ComponentDoc {
@@ -339,11 +423,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{IconKind, InteractiveTabItem, InteractiveTabs, TabVariant};",
         code_example: "InteractiveTabs::new(\n    [\n        InteractiveTabItem::new(\"Overview\", ACT_TAB_0)\n            .icon(IconKind::Grid)\n            .badge(\"3\")\n            .panel(overview_panel),\n        InteractiveTabItem::new(\"Shaders\", ACT_TAB_1)\n            .icon(IconKind::Sparkles)\n            .on_close(ACT_CLOSE_1)\n            .panel(shaders_panel),\n    ],\n    active_index,\n)\n.variant(TabVariant::Underline)\n.build(arena, theme)",
         props: &[
-            ("variant", "TabVariant", "Underline (default), Pill, or Enclosed"),
-            ("items", "IntoIterator<Item = InteractiveTabItem>", "Tabs with icon, badge, disabled, on_close, panel"),
-            ("size / full_width", "ControlSize / bool", "Sm, Md, Lg sizing and equal-width distribution"),
-            ("trailing", "Option<NodeId>", "Optional right-aligned slot (e.g. '+' button)"),
-            ("style", "InteractiveTabsStyle", "Override strip_bg, active_bg, indicator_color, panel_bg"),
+            (
+                "variant",
+                "TabVariant",
+                "Underline (default), Pill, or Enclosed",
+            ),
+            (
+                "items",
+                "IntoIterator<Item = InteractiveTabItem>",
+                "Tabs with icon, badge, disabled, on_close, panel",
+            ),
+            (
+                "size / full_width",
+                "ControlSize / bool",
+                "Sm, Md, Lg sizing and equal-width distribution",
+            ),
+            (
+                "trailing",
+                "Option<NodeId>",
+                "Optional right-aligned slot (e.g. '+' button)",
+            ),
+            (
+                "style",
+                "InteractiveTabsStyle",
+                "Override strip_bg, active_bg, indicator_color, panel_bg",
+            ),
         ],
     },
     ComponentDoc {
@@ -356,12 +460,36 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{DialogDirection, DialogSize, DialogTone, IconKind, ModalDialog};",
         code_example: "ModalDialog::new(\"Edit profile\", ACT_CLOSE_DIALOG)\n    .description(\"Make changes to your profile here. Click save when you're done.\")\n    .size(DialogSize::Md)\n    .show_close_button(true)\n    .direction(DialogDirection::Ltr)\n    .child(body_node)\n    .footer_actions([cancel_btn, save_btn])\n    .build_animated(arena, theme, is_open, ANIM_DIALOG)",
         props: &[
-            ("build_animated", "(arena, theme, open, anim_id)", "Smooth GPU spring open & close animation (returns Option<NodeId>)"),
-            ("size / tone", "DialogSize / DialogTone", "Sm/Md/Lg/Xl width tiers and Neutral/Info/Warning/Destructive tones"),
-            ("show_close_button / custom_close", "bool / NodeId", "Hide corner close button or replace with a custom close trigger"),
-            ("direction", "DialogDirection (Ltr | Rtl)", "Mirrors header close button, title, fields, and footer action order"),
-            ("dismiss_on_scrim", "bool", "Controls whether clicking backdrop dismisses dialog"),
-            ("scroll_body / footer_left", "(ScrollId, f32) / NodeId", "Scrollable body height with sticky header/footer and split footer slot"),
+            (
+                "build_animated",
+                "(arena, theme, open, anim_id)",
+                "Smooth GPU spring open & close animation (returns Option<NodeId>)",
+            ),
+            (
+                "size / tone",
+                "DialogSize / DialogTone",
+                "Sm/Md/Lg/Xl width tiers and Neutral/Info/Warning/Destructive tones",
+            ),
+            (
+                "show_close_button / custom_close",
+                "bool / NodeId",
+                "Hide corner close button or replace with a custom close trigger",
+            ),
+            (
+                "direction",
+                "DialogDirection (Ltr | Rtl)",
+                "Mirrors header close button, title, fields, and footer action order",
+            ),
+            (
+                "dismiss_on_scrim",
+                "bool",
+                "Controls whether clicking backdrop dismisses dialog",
+            ),
+            (
+                "scroll_body / footer_left",
+                "(ScrollId, f32) / NodeId",
+                "Scrollable body height with sticky header/footer and split footer slot",
+            ),
         ],
     },
     ComponentDoc {
@@ -374,11 +502,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{Typeset, TypesetConfig, TypesetPreset};",
         code_example: "Typeset::markdown(\"# Hello\\n\\nStyled prose with **rhythm**.\")\n    .config(\n        TypesetConfig::docs()\n            .with_size(15.0)\n            .with_leading(1.75)\n            .with_flow(1.25),\n    )\n    .build(arena, theme)",
         props: &[
-            ("markdown / blocks", "&str / IntoIterator<Item = TypesetBlock>", "Raw Markdown source or structured blocks"),
-            ("preset", "TypesetPreset", "Docs, Chat, Reading, Compact, or Large"),
-            ("size / leading / flow", "f32", "Base font size (px), line-height multiplier, block rhythm (em)"),
-            ("measure", "Option<f32>", "Optional max reading width in logical pixels"),
-            ("not_typeset", "NodeId", "Escape hatch embedding untouched eayui widgets inside prose"),
+            (
+                "markdown / blocks",
+                "&str / IntoIterator<Item = TypesetBlock>",
+                "Raw Markdown source or structured blocks",
+            ),
+            (
+                "preset",
+                "TypesetPreset",
+                "Docs, Chat, Reading, Compact, or Large",
+            ),
+            (
+                "size / leading / flow",
+                "f32",
+                "Base font size (px), line-height multiplier, block rhythm (em)",
+            ),
+            (
+                "measure",
+                "Option<f32>",
+                "Optional max reading width in logical pixels",
+            ),
+            (
+                "not_typeset",
+                "NodeId",
+                "Escape hatch embedding untouched eayui widgets inside prose",
+            ),
         ],
     },
 ];

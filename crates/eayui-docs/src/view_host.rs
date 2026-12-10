@@ -9,8 +9,8 @@ use crate::previews::{
 use crate::{DocsApp, Route};
 use eayui_components::{
     AlertDialog, Avatar, AvatarDetailPopup, AvatarFallback, AvatarImage, AvatarShape, AvatarSize,
-    Button, ButtonVariant, CommandPalette, ControlSize, DialogTone, DrawerSide, IconKind, Kbd, Modal, ModalDialog, Sheet,
-    SplitDrawer, filter_commands,
+    Button, ButtonVariant, CommandPalette, ControlSize, DialogTone, DrawerSide, IconKind, Kbd,
+    Modal, ModalDialog, Sheet, SplitDrawer, filter_commands,
 };
 use eayui_core::{NodeId, UiArena, div, text};
 
@@ -111,7 +111,12 @@ impl DocsApp {
                 .side(DrawerSide::Right)
                 .width(340.0)
                 .child(info)
-                .build_animated(arena, &self.theme, self.preview.drawer_open, 0x5350_4C49_5401)
+                .build_animated(
+                    arena,
+                    &self.theme,
+                    self.preview.drawer_open,
+                    0x5350_4C49_5401,
+                )
             {
                 root_children.push(drawer);
             }
@@ -138,7 +143,12 @@ impl DocsApp {
                 .description("Publish eayui v0.1.0 with all GPU-rendered components.")
                 .child(body_txt)
                 .footer_actions([cancel, confirm])
-                .build_animated(arena, &self.theme, self.preview.modal_open, 0x4D4F_4441_4C01)
+                .build_animated(
+                    arena,
+                    &self.theme,
+                    self.preview.modal_open,
+                    0x4D4F_4441_4C01,
+                )
             {
                 root_children.push(modal);
             }
@@ -252,7 +262,12 @@ impl DocsApp {
                 .child(body_copy)
                 .footer_left(esc_hint)
                 .footer_actions([cancel_btn, confirm_btn])
-                .build_animated(arena, &self.theme, self.preview.mdialog_open, 0x4D44_4C47_0001)
+                .build_animated(
+                    arena,
+                    &self.theme,
+                    self.preview.mdialog_open,
+                    0x4D44_4C47_0001,
+                )
             {
                 root_children.push(mdlg);
             }
@@ -276,8 +291,8 @@ impl DocsApp {
         {
             let prof = AVATAR_PROFILES[self.preview.avatar_popup_user % AVATAR_PROFILES.len()];
             let tint = avatar_custom_tint(self.preview.avatar_tint_idx);
-            let mut preview_img = AvatarImage::new(prof.src, prof.handle)
-                .loaded(self.preview.avatar_show_image);
+            let mut preview_img =
+                AvatarImage::new(prof.src, prof.handle).loaded(self.preview.avatar_show_image);
             if let Some(col) = tint {
                 preview_img = preview_img.tint(col);
             }

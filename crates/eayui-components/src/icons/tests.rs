@@ -1,5 +1,5 @@
-use eayui_core::{EayTheme, UiArena};
 use super::*;
+use eayui_core::{EayTheme, UiArena};
 
 #[test]
 fn icon_should_allocate_geometric_primitives_inside_square_bounds() {

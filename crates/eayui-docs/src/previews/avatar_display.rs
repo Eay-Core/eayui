@@ -5,8 +5,7 @@ use eayui_components::{
     AspectRatio, Attachment, Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount,
     AvatarImage, AvatarShape, AvatarSize, AvatarStatus, Badge, BadgeTone, Breadcrumb,
     BreadcrumbItem, Button, ButtonGroup, ButtonVariant, Calendar, Card, Carousel, CarouselItem,
-    Chart,
-    ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
+    Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
     Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible, ColorPicker, ColorSwatch,
     ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
     DatePicker, DialogSize, DialogTone, Drawer, DropdownMenu, Dropzone, Empty, FormField,
@@ -16,11 +15,11 @@ use eayui_components::{
     ProgressBar, RadioGroup, RadioItem, RadioOrientation, Rating, Resizable, ScrollArea, Select,
     SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem,
     Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status, StatusKind,
-    StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
-    TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
-    Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
-    TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView,
-    TreemapCanvas, TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
+    StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table, TableColumn,
+    TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus, Toast, ToastTone,
+    Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip, TooltipContent,
+    TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas, TreemapItem, TreemapTone,
+    Typeset, TypesetPreset, UserTile, VirtualList,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_bold, text_medium,
@@ -91,7 +90,9 @@ pub(super) fn build_avatar_display_preview(
                     let prof = AVATAR_PROFILES[i];
                     Avatar::new(prof.name)
                         .avatar_size(state.avatar_size)
-                        .image(AvatarImage::new(prof.src, prof.handle).loaded(state.avatar_show_image))
+                        .image(
+                            AvatarImage::new(prof.src, prof.handle).loaded(state.avatar_show_image),
+                        )
                         .fallback(AvatarFallback::new(prof.initials))
                         .ring(true)
                         .disabled(state.avatar_disabled)
@@ -240,11 +241,14 @@ pub(super) fn build_avatar_display_preview(
             .on_click(ACT_PREVIEW_AVATAR_RING_TOGGLE)
             .build(arena, theme);
 
-            let tint_btn = Button::new(format!("Tint: {}", avatar_tint_label(state.avatar_tint_idx)))
-                .variant(ButtonVariant::Outline)
-                .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_AVATAR_TINT_CYCLE)
-                .build(arena, theme);
+            let tint_btn = Button::new(format!(
+                "Tint: {}",
+                avatar_tint_label(state.avatar_tint_idx)
+            ))
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_AVATAR_TINT_CYCLE)
+            .build(arena, theme);
 
             let ctrl_row_2 = div()
                 .row()

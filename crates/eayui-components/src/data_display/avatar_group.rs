@@ -1,9 +1,13 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
+};
 
-use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind, Kbd};
+#[cfg(doc)]
+use super::Avatar;
 use super::avatar::{AvatarDirection, AvatarSize};
+use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind, Kbd};
 
 /// Z-index layer for [`AvatarDetailPopup`] overlays (above modals and popovers).
 pub const AVATAR_POPUP_Z_INDEX: i32 = 275;
@@ -108,7 +112,7 @@ impl<'a> AvatarGroupCount<'a> {
                 .color(fg)
                 .build(arena, theme)
         } else {
-            let lbl = self.label.unwrap_or_else(|| Cow::Borrowed("+"));
+            let lbl = self.label.unwrap_or(Cow::Borrowed("+"));
             text_medium(arena, lbl, fg, self.size.font_size(theme))
         };
 
@@ -510,4 +514,3 @@ impl<'a> AvatarDetailPopup<'a> {
         )
     }
 }
-

@@ -32,7 +32,9 @@ pub(crate) use anchors::*;
 
 use catalog::{ComponentId, find_by_id, find_by_slug};
 use eayui_components::{TypesetConfig, TypesetPreset};
-use eayui_core::{ActionId, ColorRole, EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, run_app};
+use eayui_core::{
+    ActionId, ColorRole, EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, run_app,
+};
 use previews::PreviewState;
 use std::cell::Cell;
 use winit::keyboard::{ModifiersState, NamedKey};
@@ -378,7 +380,6 @@ impl EayApp for DocsApp {
     }
 }
 
-
 /// Copies `text` to the OS clipboard on macOS (`pbcopy`).
 pub(crate) fn copy_to_clipboard(text: &str) {
     #[cfg(target_os = "macos")]
@@ -436,6 +437,7 @@ pub fn wasm_start() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::catalog::COMPONENTS;
 
     #[test]
     fn parse_hash_should_resolve_home_components_and_detail() {

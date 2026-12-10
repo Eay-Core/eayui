@@ -1,13 +1,15 @@
 //! Overlay and feedback components: [`Modal`], [`Toast`], and [`Tooltip`].
 
 mod modal;
+#[cfg(test)]
+mod tests;
 mod toast;
 mod tooltip;
 mod tooltip_types;
-#[cfg(test)]
-mod tests;
 
-pub use modal::{MODAL_DEFAULT_WIDTH, MODAL_Z_INDEX, Modal, ModalStyle, ResolvedModalStyle, resolve_modal_style};
+pub use modal::{
+    MODAL_DEFAULT_WIDTH, MODAL_Z_INDEX, Modal, ModalStyle, ResolvedModalStyle, resolve_modal_style,
+};
 pub use toast::{ResolvedToastStyle, Toast, ToastStyle, ToastTone, resolve_toast_style};
 pub use tooltip::Tooltip;
 pub use tooltip_types::{

@@ -1,16 +1,15 @@
-use crate::previews::{
-    ACT_PREVIEW_CHART_SELECT_BASE, ACT_PREVIEW_PRIMARY,
-    ACT_PREVIEW_SIDEBAR_COLLAPSE, ACT_PREVIEW_SIDEBAR_EXPAND_CHILD, ACT_PREVIEW_SIDEBAR_SUB_BASE,
-    ACT_PREVIEW_TABLE_PAGE_NEXT, ACT_PREVIEW_TABLE_PAGE_PREV, ACT_PREVIEW_TABLE_ROW_BASE,
-    ACT_PREVIEW_TABLE_SORT_BASE, ACT_PREVIEW_TABLE_TOGGLE_ALL,
-};
 use crate::DocsApp;
+use crate::previews::{
+    ACT_PREVIEW_CHART_SELECT_BASE, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_SIDEBAR_COLLAPSE,
+    ACT_PREVIEW_SIDEBAR_EXPAND_CHILD, ACT_PREVIEW_SIDEBAR_SUB_BASE, ACT_PREVIEW_TABLE_PAGE_NEXT,
+    ACT_PREVIEW_TABLE_PAGE_PREV, ACT_PREVIEW_TABLE_ROW_BASE, ACT_PREVIEW_TABLE_SORT_BASE,
+    ACT_PREVIEW_TABLE_TOGGLE_ALL,
+};
 use eayui_components::{
-    AppShell, Attachment, AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem,
-    Button, ButtonVariant, Chart, ChartKind, ChartPoint, ChatMarker, ChatMessage, ChatRole,
-    ColumnAlign, ControlSize, DataTable, IconKind, InputPrompt, LayoutGrid, Navbar, Separator,
-    Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, Status, StatusKind, TableColumn,
-    TableRow, UserTile,
+    AppShell, Attachment, AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button,
+    ButtonVariant, Chart, ChartKind, ChartPoint, ChatMarker, ChatMessage, ChatRole, ColumnAlign,
+    ControlSize, DataTable, IconKind, InputPrompt, LayoutGrid, Navbar, Separator, Sidebar,
+    SidebarGroup, SidebarItem, SidebarSubItem, Status, StatusKind, TableColumn, TableRow, UserTile,
 };
 use eayui_core::{NodeId, UiArena, div, text, text_bold, text_semibold};
 

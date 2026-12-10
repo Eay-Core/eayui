@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 use std::cmp::Ordering;
 
+#[cfg(doc)]
+use super::DataTable;
 use eayui_core::{ActionId, EayTheme, Rgba, ScrollId};
 
 /// Width of the leading checkbox column when row selection is enabled.

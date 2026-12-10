@@ -129,7 +129,12 @@ pub fn week_of_year(year: i32, month: u32, day: u32) -> u32 {
 
 /// Adds signed `delta_days` to `(year, month, day)` and returns the resulting `(year, month, day)`.
 #[must_use]
-pub fn add_days(mut year: i32, mut month: u32, mut day: u32, mut delta_days: i32) -> (i32, u32, u32) {
+pub fn add_days(
+    mut year: i32,
+    mut month: u32,
+    mut day: u32,
+    mut delta_days: i32,
+) -> (i32, u32, u32) {
     month = month.clamp(1, 12);
     day = day.clamp(1, days_in_month(year, month));
     while delta_days > 0 {
@@ -232,20 +237,19 @@ pub fn parse_natural_date(
         return None;
     }
 
-    if let Some((ys, rest)) = clean.split_once('-') {
-        if let Some((ms, ds)) = rest.split_once('-') {
-            if let (Ok(y), Ok(m), Ok(d)) = (
-                ys.trim().parse::<i32>(),
-                ms.trim().parse::<u32>(),
-                ds.trim().parse::<u32>(),
-            ) {
-                if (1900..=2100).contains(&y) && (1..=12).contains(&m) {
-                    let dim = days_in_month(y, m);
-                    if (1..=dim).contains(&d) {
-                        return Some((y, m, d));
-                    }
-                }
-            }
+    if let Some((ys, rest)) = clean.split_once('-')
+        && let Some((ms, ds)) = rest.split_once('-')
+        && let (Ok(y), Ok(m), Ok(d)) = (
+            ys.trim().parse::<i32>(),
+            ms.trim().parse::<u32>(),
+            ds.trim().parse::<u32>(),
+        )
+        && (1900..=2100).contains(&y)
+        && (1..=12).contains(&m)
+    {
+        let dim = days_in_month(y, m);
+        if (1..=dim).contains(&d) {
+            return Some((y, m, d));
         }
     }
 
@@ -299,45 +303,47 @@ pub fn parse_natural_date(
         }
     }
 
-    if tokens.len() == 3 && tokens[2] == "ago" {
-        if let Ok(qty) = tokens[0].parse::<i32>() {
-            if tokens[1].starts_with("day") {
-                return Some(add_days(ref_year, ref_month, ref_day, -qty));
-            }
-            if tokens[1].starts_with("week") {
-                return Some(add_days(ref_year, ref_month, ref_day, -qty * 7));
-            }
+    if tokens.len() == 3
+        && tokens[2] == "ago"
+        && let Ok(qty) = tokens[0].parse::<i32>()
+    {
+        if tokens[1].starts_with("day") {
+            return Some(add_days(ref_year, ref_month, ref_day, -qty));
+        }
+        if tokens[1].starts_with("week") {
+            return Some(add_days(ref_year, ref_month, ref_day, -qty * 7));
         }
     }
 
-    if tokens.len() == 2 && tokens[0] == "next" {
-        if let Some(target_wd) = parse_weekday_token(tokens[1]) {
-            let cur_wd = weekday_of_day(ref_year, ref_month, ref_day);
-            let mut diff = (target_wd as i32) - (cur_wd as i32);
-            if diff <= 0 {
-                diff += 7;
-            }
-            return Some(add_days(ref_year, ref_month, ref_day, diff));
+    if tokens.len() == 2
+        && tokens[0] == "next"
+        && let Some(target_wd) = parse_weekday_token(tokens[1])
+    {
+        let cur_wd = weekday_of_day(ref_year, ref_month, ref_day);
+        let mut diff = (target_wd as i32) - (cur_wd as i32);
+        if diff <= 0 {
+            diff += 7;
         }
+        return Some(add_days(ref_year, ref_month, ref_day, diff));
     }
 
-    if tokens.len() >= 2 {
-        if let Some(m) = parse_month_token(tokens[0]) {
-            let day_str = tokens[1]
-                .trim_end_matches("st")
-                .trim_end_matches("nd")
-                .trim_end_matches("rd")
-                .trim_end_matches("th");
-            if let Ok(d) = day_str.parse::<u32>() {
-                let y = tokens
-                    .get(2)
-                    .and_then(|ys| ys.parse::<i32>().ok())
-                    .filter(|y| (1900..=2100).contains(y))
-                    .unwrap_or(ref_year);
-                let dim = days_in_month(y, m);
-                if (1..=dim).contains(&d) {
-                    return Some((y, m, d));
-                }
+    if tokens.len() >= 2
+        && let Some(m) = parse_month_token(tokens[0])
+    {
+        let day_str = tokens[1]
+            .trim_end_matches("st")
+            .trim_end_matches("nd")
+            .trim_end_matches("rd")
+            .trim_end_matches("th");
+        if let Ok(d) = day_str.parse::<u32>() {
+            let y = tokens
+                .get(2)
+                .and_then(|ys| ys.parse::<i32>().ok())
+                .filter(|y| (1900..=2100).contains(y))
+                .unwrap_or(ref_year);
+            let dim = days_in_month(y, m);
+            if (1..=dim).contains(&d) {
+                return Some((y, m, d));
             }
         }
     }

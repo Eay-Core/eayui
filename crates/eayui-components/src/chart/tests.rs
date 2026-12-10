@@ -1,5 +1,5 @@
-use eayui_core::{EayTheme, UiArena};
 use super::*;
+use eayui_core::{EayTheme, UiArena};
 
 #[test]
 fn normalize_chart_heights_should_scale_relative_to_peak() {

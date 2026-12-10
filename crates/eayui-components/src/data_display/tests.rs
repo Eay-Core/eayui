@@ -1,6 +1,6 @@
-use crate::ControlSize;
-use eayui_core::{EayTheme, UiArena};
 use super::*;
+use crate::ControlSize;
+use eayui_core::EayTheme;
 
 #[test]
 fn avatar_initials_should_handle_single_multi_and_empty_names() {

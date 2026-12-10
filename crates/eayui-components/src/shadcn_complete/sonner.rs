@@ -4,7 +4,6 @@ use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_semibold};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind, ToastTone};
 
-
 /// A single notification entry inside a [`Sonner`] stacked toast viewport.
 #[derive(Debug, Clone)]
 pub struct SonnerItem<'a> {
@@ -168,4 +167,3 @@ impl<'a> Sonner<'a> {
         div().col().gap(theme.space.xs).children(nodes).build(arena)
     }
 }
-

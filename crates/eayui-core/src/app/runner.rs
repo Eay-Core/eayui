@@ -1,7 +1,7 @@
+use super::EayApp;
 #[cfg(target_arch = "wasm32")]
 use super::UserEvent;
 use super::gpu::GpuContext;
-use super::EayApp;
 use crate::element::{ActionId, Rect, ScrollId, UiArena};
 use crate::error::EayError;
 use crate::layout::compute_layout;
@@ -9,10 +9,12 @@ use crate::renderer::{FrameDrawList, collect_instances};
 use crate::text::TextEngine;
 use std::sync::Arc;
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, TouchPhase, WindowEvent};
+use winit::event::{
+    ElementState, KeyEvent, MouseButton, MouseScrollDelta, TouchPhase, WindowEvent,
+};
+use winit::event_loop::ActiveEventLoop;
 #[cfg(target_arch = "wasm32")]
 use winit::event_loop::EventLoopProxy;
-use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{Window, WindowId};
 
@@ -503,11 +505,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                         .animated_values
                         .values()
                         .any(|(cur, tgt)| (*tgt - *cur).abs() > 0.004);
-                    let has_pending_spring = self
-                        .arena
-                        .spring_values
-                        .values()
-                        .any(|(cur, vel, tgt)| (*tgt - *cur).abs() > 0.0015 || vel.abs() > 0.005);
+                    let has_pending_spring =
+                        self.arena.spring_values.values().any(|(cur, vel, tgt)| {
+                            (*tgt - *cur).abs() > 0.0015 || vel.abs() > 0.005
+                        });
                     let has_pending_scroll = self.arena.scroll_offsets.iter().any(|(id, tgt)| {
                         let cur = self.arena.visual_scroll_offset(*id);
                         (*tgt - cur).abs() > 0.35
@@ -527,4 +528,3 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
     }
 }
-

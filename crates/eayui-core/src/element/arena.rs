@@ -418,17 +418,18 @@ impl UiArena {
             let Some(scroll_id) = node.style.scroll_id else {
                 continue;
             };
-            if let Some((track, thumb)) =
-                Self::scrollbar_rects(node.computed_bounds, node.scroll_offset_y, node.max_scroll_y)
-            {
+            if let Some((track, thumb)) = Self::scrollbar_rects(
+                node.computed_bounds,
+                node.scroll_offset_y,
+                node.max_scroll_y,
+            ) {
                 let hit_rect = Rect {
                     x: track.x - 6.0,
                     y: track.y,
                     width: track.width + 9.0,
                     height: track.height,
                 };
-                if hit_rect.contains(x, y)
-                    && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+                if hit_rect.contains(x, y) && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
                 {
                     return Some((scroll_id, track, thumb, node.max_scroll_y));
                 }
@@ -557,4 +558,3 @@ impl UiArena {
         None
     }
 }
-

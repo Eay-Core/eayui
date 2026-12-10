@@ -2,6 +2,8 @@ use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div};
 
+#[cfg(doc)]
+use super::Chart;
 use crate::BORDER_W;
 
 /// Visual style of a [`Chart`].

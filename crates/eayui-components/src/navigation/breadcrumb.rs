@@ -2,7 +2,6 @@ use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
 
-
 /// A single navigation segment in a [`Breadcrumb`] trail.
 #[derive(Debug, Clone)]
 pub struct BreadcrumbItem<'a> {
@@ -165,4 +164,3 @@ impl<'a> Breadcrumb<'a> {
             .build(arena)
     }
 }
-

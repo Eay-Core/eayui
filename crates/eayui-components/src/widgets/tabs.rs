@@ -1,11 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_semibold,
-};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_semibold};
 
 use crate::{BORDER_W, Badge, BadgeTone, ControlSize, Icon, IconKind};
-
 
 /// Clamps `active` into a valid index for a tab collection of length `len`.
 #[must_use]
@@ -460,4 +457,3 @@ impl<'a> InteractiveTabs<'a> {
         }
     }
 }
-

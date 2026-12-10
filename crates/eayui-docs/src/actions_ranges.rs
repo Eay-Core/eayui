@@ -108,25 +108,23 @@ impl DocsApp {
                 .contains(&id) =>
             {
                 let col = (id - ACT_PREVIEW_TABLE_COL_LEFT_BASE) as usize;
-                if let Some(pos) = self.preview.table_col_order.iter().position(|&c| c == col) {
-                    if let Some(prev) = (0..pos)
+                if let Some(pos) = self.preview.table_col_order.iter().position(|&c| c == col)
+                    && let Some(prev) = (0..pos)
                         .rev()
                         .find(|&i| self.preview.table_col_visible[self.preview.table_col_order[i]])
-                    {
-                        self.preview.table_col_order.swap(pos, prev);
-                    }
+                {
+                    self.preview.table_col_order.swap(pos, prev);
                 }
             }
             id if (ACT_PREVIEW_TABLE_COL_RIGHT_BASE..ACT_PREVIEW_TABLE_COL_RIGHT_BASE + 4)
                 .contains(&id) =>
             {
                 let col = (id - ACT_PREVIEW_TABLE_COL_RIGHT_BASE) as usize;
-                if let Some(pos) = self.preview.table_col_order.iter().position(|&c| c == col) {
-                    if let Some(next) = ((pos + 1)..4)
+                if let Some(pos) = self.preview.table_col_order.iter().position(|&c| c == col)
+                    && let Some(next) = ((pos + 1)..4)
                         .find(|&i| self.preview.table_col_visible[self.preview.table_col_order[i]])
-                    {
-                        self.preview.table_col_order.swap(pos, next);
-                    }
+                {
+                    self.preview.table_col_order.swap(pos, next);
                 }
             }
             id if (ACT_PREVIEW_TABLE_ROW_UP_BASE..ACT_PREVIEW_TABLE_ROW_UP_BASE + 8)
@@ -134,10 +132,14 @@ impl DocsApp {
             {
                 let row_id = (id - ACT_PREVIEW_TABLE_ROW_UP_BASE) as usize;
                 self.preview.table_sort_enabled = false;
-                if let Some(pos) = self.preview.table_row_order.iter().position(|&r| r == row_id) {
-                    if pos > 0 {
-                        self.preview.table_row_order.swap(pos, pos - 1);
-                    }
+                if let Some(pos) = self
+                    .preview
+                    .table_row_order
+                    .iter()
+                    .position(|&r| r == row_id)
+                    && pos > 0
+                {
+                    self.preview.table_row_order.swap(pos, pos - 1);
                 }
             }
             id if (ACT_PREVIEW_TABLE_ROW_DOWN_BASE..ACT_PREVIEW_TABLE_ROW_DOWN_BASE + 8)
@@ -145,10 +147,14 @@ impl DocsApp {
             {
                 let row_id = (id - ACT_PREVIEW_TABLE_ROW_DOWN_BASE) as usize;
                 self.preview.table_sort_enabled = false;
-                if let Some(pos) = self.preview.table_row_order.iter().position(|&r| r == row_id) {
-                    if pos + 1 < self.preview.table_row_order.len() {
-                        self.preview.table_row_order.swap(pos, pos + 1);
-                    }
+                if let Some(pos) = self
+                    .preview
+                    .table_row_order
+                    .iter()
+                    .position(|&r| r == row_id)
+                    && pos + 1 < self.preview.table_row_order.len()
+                {
+                    self.preview.table_row_order.swap(pos, pos + 1);
                 }
             }
             id if (ACT_PREVIEW_TABLE_ROW_ACTION_BASE..ACT_PREVIEW_TABLE_ROW_ACTION_BASE + 8)
@@ -203,7 +209,8 @@ impl DocsApp {
                 .contains(&id) =>
             {
                 let sizes = [4usize, 6, 8];
-                self.preview.table_page_size = sizes[(id - ACT_PREVIEW_TABLE_PAGE_SIZE_BASE) as usize];
+                self.preview.table_page_size =
+                    sizes[(id - ACT_PREVIEW_TABLE_PAGE_SIZE_BASE) as usize];
                 self.preview.table_page = 1;
             }
             ACT_PREVIEW_TABLE_RESET => {

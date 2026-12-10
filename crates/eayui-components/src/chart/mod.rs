@@ -9,10 +9,10 @@ mod config;
 mod pie_radial;
 mod primitives;
 mod radar;
-mod tooltip;
-mod types;
 #[cfg(test)]
 mod tests;
+mod tooltip;
+mod types;
 
 pub use config::{
     ChartConfig, ChartConfigEntry, ChartLegend, ChartLegendItem, chart_dark_palette,

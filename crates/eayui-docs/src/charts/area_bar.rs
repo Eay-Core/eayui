@@ -62,7 +62,11 @@ impl DocsApp {
         let hero_chart = Chart::multi_series(
             DENSE_DAYS[slice_start..].iter().copied(),
             [
-                ChartSeries::new("Mobile", pal[0], DENSE_MOBILE[slice_start..].iter().copied()),
+                ChartSeries::new(
+                    "Mobile",
+                    pal[0],
+                    DENSE_MOBILE[slice_start..].iter().copied(),
+                ),
                 ChartSeries::new(
                     "Desktop",
                     pal[2],

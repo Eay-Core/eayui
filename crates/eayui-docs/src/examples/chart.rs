@@ -183,19 +183,39 @@ impl DocsApp {
         let plot_wrap = div().col().children(stage_items).build(arena);
 
         let step_caption = match step {
-            0 => "Step 1 - Base: Minimal grouped bar chart without gridlines, axis ticks, tooltip, or legend.",
-            1 => "Step 2 - Add a Grid: Enable horizontal Cartesian reference gridlines via .show_grid(true).",
-            2 => "Step 3 - Add an Axis: Display formatted 3-letter month ticks along the X-axis via .show_x_axis(true).",
-            3 => "Step 4 - Add Tooltip: Attach click/select inspection (.on_select_base) and floating ChartTooltip. Click any month bar!",
-            _ => "Step 5 - Add Legend: Enable interactive series legend (.show_legend(true).legend_bottom(true)). Click Desktop or Mobile!",
+            0 => {
+                "Step 1 - Base: Minimal grouped bar chart without gridlines, axis ticks, tooltip, or legend."
+            }
+            1 => {
+                "Step 2 - Add a Grid: Enable horizontal Cartesian reference gridlines via .show_grid(true)."
+            }
+            2 => {
+                "Step 3 - Add an Axis: Display formatted 3-letter month ticks along the X-axis via .show_x_axis(true)."
+            }
+            3 => {
+                "Step 4 - Add Tooltip: Attach click/select inspection (.on_select_base) and floating ChartTooltip. Click any month bar!"
+            }
+            _ => {
+                "Step 5 - Add Legend: Enable interactive series legend (.show_legend(true).legend_bottom(true)). Click Desktop or Mobile!"
+            }
         };
 
         let step_code = match step {
-            0 => "Chart::multi_series(months, [desktop, mobile])\n    .kind(ChartKind::GroupedBar)\n    .show_grid(false)\n    .show_x_axis(false)\n    .show_legend(false)\n    .size(440.0, 160.0)\n    .build(arena, theme)",
-            1 => "Chart::multi_series(months, [desktop, mobile])\n    .kind(ChartKind::GroupedBar)\n    .show_grid(true) // <-- Horizontal CartesianGrid\n    .show_x_axis(false)\n    .show_legend(false)\n    .build(arena, theme)",
-            2 => "Chart::multi_series(months, [desktop, mobile])\n    .kind(ChartKind::GroupedBar)\n    .show_grid(true)\n    .show_x_axis(true) // <-- XAxis month ticks (Jan..Jun)\n    .show_legend(false)\n    .build(arena, theme)",
-            3 => "let tooltip = ChartTooltip::new([\n    config.tooltip_entry(\"desktop\", \"237\", theme),\n    config.tooltip_entry(\"mobile\", \"120\", theme),\n])\n.heading(\"Mar\")\n.build(arena, theme);",
-            _ => "Chart::multi_series(months, [\n    config.series(\"desktop\", theme, DESKTOP).on_toggle(ACT_TOGGLE_DESK),\n    config.series(\"mobile\",  theme, MOBILE).on_toggle(ACT_TOGGLE_MOB),\n])\n.show_grid(true)\n.show_x_axis(true)\n.show_legend(true)\n.legend_bottom(true)\n.build(arena, theme)",
+            0 => {
+                "Chart::multi_series(months, [desktop, mobile])\n    .kind(ChartKind::GroupedBar)\n    .show_grid(false)\n    .show_x_axis(false)\n    .show_legend(false)\n    .size(440.0, 160.0)\n    .build(arena, theme)"
+            }
+            1 => {
+                "Chart::multi_series(months, [desktop, mobile])\n    .kind(ChartKind::GroupedBar)\n    .show_grid(true) // <-- Horizontal CartesianGrid\n    .show_x_axis(false)\n    .show_legend(false)\n    .build(arena, theme)"
+            }
+            2 => {
+                "Chart::multi_series(months, [desktop, mobile])\n    .kind(ChartKind::GroupedBar)\n    .show_grid(true)\n    .show_x_axis(true) // <-- XAxis month ticks (Jan..Jun)\n    .show_legend(false)\n    .build(arena, theme)"
+            }
+            3 => {
+                "let tooltip = ChartTooltip::new([\n    config.tooltip_entry(\"desktop\", \"237\", theme),\n    config.tooltip_entry(\"mobile\", \"120\", theme),\n])\n.heading(\"Mar\")\n.build(arena, theme);"
+            }
+            _ => {
+                "Chart::multi_series(months, [\n    config.series(\"desktop\", theme, DESKTOP).on_toggle(ACT_TOGGLE_DESK),\n    config.series(\"mobile\",  theme, MOBILE).on_toggle(ACT_TOGGLE_MOB),\n])\n.show_grid(true)\n.show_x_axis(true)\n.show_legend(true)\n.legend_bottom(true)\n.build(arena, theme)"
+            }
         };
 
         let note_callout = AlertBanner::new(
@@ -206,25 +226,35 @@ impl DocsApp {
         .build(arena, t);
 
         // Compact family gallery preview right under "Your First Chart"
-        let fam_area = Chart::new(MONTHS.iter().zip(DESKTOP).map(|(m, v)| ChartPoint::new(*m, v)))
-            .kind(ChartKind::Area)
-            .curve(ChartCurve::Smooth)
-            .color(pal[1])
-            .show_y_axis(false)
-            .size(195.0, 105.0)
-            .title("Area")
-            .id(3202)
-            .build(arena, t);
-        let fam_line = Chart::new(MONTHS.iter().zip(DESKTOP).map(|(m, v)| ChartPoint::new(*m, v)))
-            .kind(ChartKind::Line)
-            .curve(ChartCurve::Smooth)
-            .dot_style(ChartDotStyle::Dot)
-            .color(pal[2])
-            .show_y_axis(false)
-            .size(195.0, 105.0)
-            .title("Line")
-            .id(3203)
-            .build(arena, t);
+        let fam_area = Chart::new(
+            MONTHS
+                .iter()
+                .zip(DESKTOP)
+                .map(|(m, v)| ChartPoint::new(*m, v)),
+        )
+        .kind(ChartKind::Area)
+        .curve(ChartCurve::Smooth)
+        .color(pal[1])
+        .show_y_axis(false)
+        .size(195.0, 105.0)
+        .title("Area")
+        .id(3202)
+        .build(arena, t);
+        let fam_line = Chart::new(
+            MONTHS
+                .iter()
+                .zip(DESKTOP)
+                .map(|(m, v)| ChartPoint::new(*m, v)),
+        )
+        .kind(ChartKind::Line)
+        .curve(ChartCurve::Smooth)
+        .dot_style(ChartDotStyle::Dot)
+        .color(pal[2])
+        .show_y_axis(false)
+        .size(195.0, 105.0)
+        .title("Line")
+        .id(3203)
+        .build(arena, t);
         let fam_donut = Chart::new([
             ChartPoint::new("Chrome", 275.0).color(pal[0]),
             ChartPoint::new("Safari", 200.0).color(pal[1]),
@@ -237,13 +267,18 @@ impl DocsApp {
         .title("Donut")
         .id(3204)
         .build(arena, t);
-        let fam_radar = Chart::new(MONTHS.iter().zip(DESKTOP).map(|(m, v)| ChartPoint::new(*m, v)))
-            .kind(ChartKind::Radar)
-            .color(pal[1])
-            .size(195.0, 130.0)
-            .title("Radar")
-            .id(3205)
-            .build(arena, t);
+        let fam_radar = Chart::new(
+            MONTHS
+                .iter()
+                .zip(DESKTOP)
+                .map(|(m, v)| ChartPoint::new(*m, v)),
+        )
+        .kind(ChartKind::Radar)
+        .color(pal[1])
+        .size(195.0, 130.0)
+        .title("Radar")
+        .id(3205)
+        .build(arena, t);
         let fam_radial = Chart::new([
             ChartPoint::new("Desktop", 1260.0).color(pal[0]),
             ChartPoint::new("Mobile", 570.0).color(pal[2]),
@@ -261,7 +296,11 @@ impl DocsApp {
             .items_center()
             .gap(t.space.sm)
             .children([
-                div().row().gap(t.space.sm).children([fam_area, fam_line]).build(arena),
+                div()
+                    .row()
+                    .gap(t.space.sm)
+                    .children([fam_area, fam_line])
+                    .build(arena),
                 div()
                     .row()
                     .gap(t.space.sm)

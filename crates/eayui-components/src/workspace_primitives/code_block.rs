@@ -4,7 +4,6 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, te
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 
-
 /// Per-instance style overrides for [`CodeBlock`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct CodeBlockStyle {
@@ -134,7 +133,11 @@ impl<'a> CodeBlock<'a> {
                 left_parts.push(text_mono(arena, fname, c.text, theme.type_scale.caption));
             }
             if let Some(lang) = self.language {
-                left_parts.push(Badge::new(lang).tone(BadgeTone::Neutral).build(arena, theme));
+                left_parts.push(
+                    Badge::new(lang)
+                        .tone(BadgeTone::Neutral)
+                        .build(arena, theme),
+                );
             }
             let left = div()
                 .row()
@@ -249,4 +252,3 @@ impl<'a> CodeBlock<'a> {
             .build(arena)
     }
 }
-

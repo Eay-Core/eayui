@@ -14,13 +14,7 @@ use eayui_components::{
 use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium, text_mono, text_semibold};
 
 /// Builds a centered panel label with its live percentage readout.
-fn pane_label(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    title: &str,
-    pct: i32,
-    muted: bool,
-) -> NodeId {
+fn pane_label(arena: &mut UiArena, theme: &EayTheme, title: &str, pct: i32, muted: bool) -> NodeId {
     let c = &theme.colors;
     let title_color = if muted { c.text_secondary } else { c.text };
     div()

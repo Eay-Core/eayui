@@ -1,5 +1,7 @@
-use eayui_core::{EayTheme, UiArena};
+use std::cmp::Ordering;
+
 use super::*;
+use eayui_core::{EayTheme, UiArena};
 
 #[test]
 fn data_table_should_resolve_column_widths_and_render_empty_state() {

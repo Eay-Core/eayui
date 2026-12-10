@@ -1,9 +1,9 @@
 use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
 
-use crate::IconKind;
 use super::carousel_types::{
     CarouselAlign, CarouselDirection, CarouselNavButton, CarouselOptions, CarouselOrientation,
 };
+use crate::IconKind;
 
 /// Silky-smooth spring-animated slide carousel with multi-item `basis` sizing,
 /// configurable spacing, horizontal/vertical orientation, drag scrubbing,
@@ -409,14 +409,12 @@ impl Carousel {
                 let mut dot = div()
                     .w(dot_w.max(6.0))
                     .h(6.0)
-                    .bg(if is_active {
-                        c.accent
-                    } else {
-                        c.border_strong
-                    })
+                    .bg(if is_active { c.accent } else { c.border_strong })
                     .rounded(theme.radius.full);
                 if let Some(base) = self.on_select_base {
-                    dot = dot.hover_bg(c.text_secondary).on_click(base + logical_dot as u64);
+                    dot = dot
+                        .hover_bg(c.text_secondary)
+                        .on_click(base + logical_dot as u64);
                 }
                 dots.push(dot.build(arena));
             }
@@ -448,4 +446,3 @@ impl Carousel {
             .build(arena)
     }
 }
-

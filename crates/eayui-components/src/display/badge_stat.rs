@@ -4,7 +4,6 @@ use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_bold};
 
 use crate::{BORDER_W, BadgeTone, TINT_BADGE};
 
-
 /// Per-instance style overrides for [`Badge`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct BadgeStyle {
@@ -114,8 +113,6 @@ impl<'a> Badge<'a> {
             .build(arena)
     }
 }
-
-
 
 /// Per-instance style overrides for [`StatTile`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -229,4 +226,3 @@ impl<'a> StatTile<'a> {
             .build(arena)
     }
 }
-

@@ -118,9 +118,21 @@ impl DocsApp {
                 .build(arena)
         };
 
-        let row_blue = build_palette_row(arena, "Blue Scale (chart_blue_palette)", chart_blue_palette());
-        let row_light = build_palette_row(arena, "Light Tokens (chart_light_palette)", chart_light_palette());
-        let row_dark = build_palette_row(arena, "Dark Tokens (chart_dark_palette)", chart_dark_palette());
+        let row_blue = build_palette_row(
+            arena,
+            "Blue Scale (chart_blue_palette)",
+            chart_blue_palette(),
+        );
+        let row_light = build_palette_row(
+            arena,
+            "Light Tokens (chart_light_palette)",
+            chart_light_palette(),
+        );
+        let row_dark = build_palette_row(
+            arena,
+            "Dark Tokens (chart_dark_palette)",
+            chart_dark_palette(),
+        );
 
         let theme_code = CodeBlock::new(
             "// 1. Palette tokens\nlet light = chart_light_palette();\nlet dark  = chart_dark_palette();\n\n// 2. Direct Rgba hex or theme-aware pair\nlet cfg = ChartConfig::new([\n    ChartConfigEntry::new(\"chrome\", \"Chrome\", Rgba::hex(0x2563EB)).theme(light[0], dark[0]),\n    ChartConfigEntry::new(\"safari\", \"Safari\", Rgba::hex(0x60A5FA)).theme(light[1], dark[1]),\n]);\n\n// 3. Per-point colour override inside ChartData\nChartPoint::new(\"Chrome\", 275.0).color(cfg.color_for(\"chrome\", theme, light[0]))",
@@ -210,12 +222,36 @@ impl DocsApp {
         let props_tbl = Table::new(
             ["Prop", "Type", "Description"],
             [
-                ["heading (labelKey)", "Into<Cow<str>>", "Top label or custom config key for tooltip heading."],
-                ["entries (nameKey)", "ChartTooltipEntry", "Series rows resolved from data or ChartConfig::tooltip_entry."],
-                ["indicator", "Dot | Line | Dashed | None", "Indicator visual style beside each series row."],
-                ["hide_label", "bool", "Whether to hide the top heading label (hideLabel)."],
-                ["hide_indicator", "bool", "Whether to hide the coloured indicator swatch (hideIndicator)."],
-                ["total", "(label, value)", "Optional separated summary total footer row."],
+                [
+                    "heading (labelKey)",
+                    "Into<Cow<str>>",
+                    "Top label or custom config key for tooltip heading.",
+                ],
+                [
+                    "entries (nameKey)",
+                    "ChartTooltipEntry",
+                    "Series rows resolved from data or ChartConfig::tooltip_entry.",
+                ],
+                [
+                    "indicator",
+                    "Dot | Line | Dashed | None",
+                    "Indicator visual style beside each series row.",
+                ],
+                [
+                    "hide_label",
+                    "bool",
+                    "Whether to hide the top heading label (hideLabel).",
+                ],
+                [
+                    "hide_indicator",
+                    "bool",
+                    "Whether to hide the coloured indicator swatch (hideIndicator).",
+                ],
+                [
+                    "total",
+                    "(label, value)",
+                    "Optional separated summary total footer row.",
+                ],
             ],
         )
         .caption("ChartTooltip customization props")
@@ -234,7 +270,11 @@ impl DocsApp {
             .gap(t.space.md)
             .children([
                 div().row().gap(6.0).children(ind_btns).build(arena),
-                div().row().gap(6.0).children([hide_lbl_btn, hide_ind_btn]).build(arena),
+                div()
+                    .row()
+                    .gap(6.0)
+                    .children([hide_lbl_btn, hide_ind_btn])
+                    .build(arena),
                 live_tip,
                 props_tbl,
                 custom_code,

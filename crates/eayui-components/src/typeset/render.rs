@@ -1,10 +1,8 @@
-use eayui_core::{
-    EayTheme, FontWeight, NodeId, Rgba, UiArena, div, text_mono, text_with_family,
-};
+use eayui_core::{EayTheme, FontWeight, NodeId, Rgba, UiArena, div, text_mono, text_with_family};
 
-use crate::BORDER_W;
 use super::parser::split_bold_lead;
 use super::{TypesetBlock, TypesetConfig, TypesetPreset, clean_inline_markdown, parse_markdown};
+use crate::BORDER_W;
 
 /// Per-instance style overrides for [`Typeset`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -171,7 +169,10 @@ impl Typeset {
 
             let is_heading = matches!(block, TypesetBlock::Heading { .. });
             let node = match block {
-                TypesetBlock::Heading { level, text: content } => {
+                TypesetBlock::Heading {
+                    level,
+                    text: content,
+                } => {
                     let h_size = cfg.heading_size(level);
                     let weight = match level {
                         1 => FontWeight::Bold,
@@ -397,11 +398,7 @@ impl Typeset {
                         .build(arena)
                 }
                 TypesetBlock::Blockquote(content) => {
-                    let rail = div()
-                        .w(3.0)
-                        .bg(s.quote_border)
-                        .rounded(2.0)
-                        .build(arena);
+                    let rail = div().w(3.0).bg(s.quote_border).rounded(2.0).build(arena);
                     let txt = div()
                         .col()
                         .grow(1.0)
@@ -468,7 +465,11 @@ impl Typeset {
                                 } else {
                                     FontWeight::Regular
                                 };
-                                let fg = if col_idx == 0 { s.heading_fg } else { s.body_fg };
+                                let fg = if col_idx == 0 {
+                                    s.heading_fg
+                                } else {
+                                    s.body_fg
+                                };
                                 div()
                                     .col()
                                     .grow(1.0)
@@ -512,4 +513,3 @@ impl Typeset {
         container.build(arena)
     }
 }
-

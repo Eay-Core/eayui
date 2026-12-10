@@ -5,8 +5,8 @@ use crate::{
     DocsApp,
 };
 use eayui_components::{
-    Avatar, AvatarBadge, AvatarDirection, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage, AvatarSize,
-    IconKind,
+    Avatar, AvatarBadge, AvatarDirection, AvatarFallback, AvatarGroup, AvatarGroupCount,
+    AvatarImage, AvatarSize, IconKind,
 };
 use eayui_core::{ActionId, NodeId, Rgba, UiArena, div, text, text_mono};
 

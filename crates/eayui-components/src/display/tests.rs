@@ -1,6 +1,6 @@
-use crate::BadgeTone;
-use eayui_core::{EayTheme, UiArena};
 use super::*;
+use crate::BadgeTone;
+use eayui_core::{EayTheme, Rgba};
 
 #[test]
 fn badge_style_should_use_elevated_for_neutral_and_allow_override() {
@@ -26,8 +26,8 @@ fn card_and_stat_tile_should_use_theme_surface_and_space_lg() {
     let t = EayTheme::light();
     let card_s = resolve_card_style(&t, CardStyle::default());
     assert_eq!(card_s.bg, t.colors.surface);
-    assert_eq!(card_s.padding, t.space.lg);
-    assert_eq!(card_s.gap, t.space.md);
+    assert_eq!(card_s.padding, CardSize::Default.default_spacing());
+    assert_eq!(card_s.gap, CardSize::Default.default_spacing());
 
     let tile_s = resolve_stat_tile_style(&t, StatTileStyle::default());
     assert_eq!(tile_s.bg, t.colors.surface);

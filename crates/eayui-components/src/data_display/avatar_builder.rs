@@ -2,11 +2,13 @@ use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
 
-use crate::{BORDER_W, ControlSize, Icon};
+#[cfg(doc)]
+use super::AvatarDetailPopup;
 use super::avatar::{
     AvatarBadge, AvatarDirection, AvatarFallback, AvatarImage, AvatarShape, AvatarSize,
     AvatarStatus, AvatarStyle, avatar_initials, portrait_seed_tint, resolve_avatar_style,
 };
+use crate::{BORDER_W, ControlSize, Icon};
 
 /// Circular or rounded-square user avatar with optional [`AvatarImage`], [`AvatarFallback`],
 /// [`AvatarBadge`], RTL direction, ring highlight, disable toggle, and smooth click-to-popup trigger.
@@ -368,4 +370,3 @@ impl<'a> Avatar<'a> {
         wrapper.build(arena)
     }
 }
-

@@ -1,8 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_semibold,
-};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_semibold};
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 
@@ -429,11 +427,7 @@ impl<'a> ModalDialog<'a> {
         let mut dialog_children = vec![header];
         if !self.body.is_empty() {
             dialog_children.push(div().w_full().h(1.0).bg(c.border).build(arena));
-            let mut body_col = div()
-                .col()
-                .w_full()
-                .gap(theme.space.sm)
-                .children(self.body);
+            let mut body_col = div().col().w_full().gap(theme.space.sm).children(self.body);
             if is_rtl {
                 body_col = body_col.items_end();
             }

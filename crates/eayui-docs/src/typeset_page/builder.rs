@@ -220,9 +220,7 @@ impl DocsApp {
             _ => BUILDER_SAMPLE_DOCS.to_string(),
         };
 
-        let preview_content = Typeset::markdown(&sample_md)
-            .config(cfg)
-            .build(arena, t);
+        let preview_content = Typeset::markdown(&sample_md).config(cfg).build(arena, t);
 
         let stage_body = div()
             .col()
@@ -262,7 +260,12 @@ impl DocsApp {
             .py(t.space.xs)
             .bg(c.elevated)
             .children([
-                text_medium(arena, "Pure Rust Preset", c.text_muted, t.type_scale.caption),
+                text_medium(
+                    arena,
+                    "Pure Rust Preset",
+                    c.text_muted,
+                    t.type_scale.caption,
+                ),
                 Button::new(if self.typeset_code_copied {
                     "Copied!"
                 } else {
@@ -302,11 +305,7 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.lg)
             .clip()
-            .children([
-                code_hdr,
-                Separator::horizontal().build(arena, t),
-                code_body,
-            ])
+            .children([code_hdr, Separator::horizontal().build(arena, t), code_body])
             .build(arena);
 
         div()

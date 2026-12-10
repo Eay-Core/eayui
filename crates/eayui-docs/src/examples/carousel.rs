@@ -32,7 +32,7 @@ impl DocsApp {
                         .justify_center()
                         .gap(4.0)
                         .children([
-                            text_bold(arena, &n.to_string(), c.text, 26.0),
+                            text_bold(arena, n.to_string(), c.text, 26.0),
                             text(arena, subtitle, c.text_muted, t.type_scale.caption),
                         ])
                         .build(arena);
@@ -315,5 +315,4 @@ impl DocsApp {
             sec_rtl,
         ]
     }
-
 }

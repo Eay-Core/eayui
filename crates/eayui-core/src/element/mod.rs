@@ -362,11 +362,13 @@ impl Rect {
     }
 }
 
-
 mod arena;
 mod builder;
 #[cfg(test)]
 mod tests;
 
 pub use arena::UiArena;
-pub use builder::{DivBuilder, div, text, text_bold, text_medium, text_mono, text_semibold, text_weighted, text_with_family};
+pub use builder::{
+    DivBuilder, div, text, text_bold, text_medium, text_mono, text_semibold, text_weighted,
+    text_with_family,
+};

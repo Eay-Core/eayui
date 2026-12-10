@@ -2,9 +2,8 @@ use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
 
-use crate::{BORDER_W, Button, ButtonVariant, ControlSize, POPOVER_Z_INDEX, SELECT_Z_INDEX};
 use super::menus::{MenuItem, build_menu_panel};
-
+use crate::{BORDER_W, Button, ButtonVariant, ControlSize, POPOVER_Z_INDEX, SELECT_Z_INDEX};
 
 /// A top-level menu inside a [`Menubar`].
 #[derive(Debug, Clone)]
@@ -196,4 +195,3 @@ impl<'a> NavigationMenu<'a> {
         bar
     }
 }
-

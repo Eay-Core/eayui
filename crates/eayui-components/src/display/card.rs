@@ -308,4 +308,3 @@ impl<'a> Card<'a> {
         root.build(arena)
     }
 }
-

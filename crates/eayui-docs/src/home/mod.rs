@@ -17,9 +17,7 @@ use crate::{
 use eayui_components::{
     Animate, AnimatePreset, Button, ButtonSize, ButtonVariant, ControlSize, IconKind, Separator,
 };
-use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_medium,
-};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_medium};
 
 const ACCENT_SWATCHES: [(&str, Rgba); 6] = [
     ("Mono", Rgba::hex(0xFAFAFA)),
@@ -129,10 +127,8 @@ impl DocsApp {
         for (col_idx, cards) in raw_cols.into_iter().enumerate() {
             let mut wrapped = Vec::with_capacity(cards.len());
             for (row_idx, card) in cards.into_iter().enumerate() {
-                let slot_id = 0x484F_4245_0000
-                    ^ (anim_gen << 16)
-                    ^ ((col_idx as u64) << 4)
-                    ^ row_idx as u64;
+                let slot_id =
+                    0x484F_4245_0000 ^ (anim_gen << 16) ^ ((col_idx as u64) << 4) ^ row_idx as u64;
                 let delay = 70 + (col_idx as u32) * 55 + (row_idx as u32) * 75;
                 wrapped.push(
                     Animate::new(slot_id, card)
@@ -156,7 +152,8 @@ impl DocsApp {
             );
         }
 
-        let [c0, c1, c2, c3, c4]: [NodeId; 5] = anim_cols.try_into().unwrap_or_else(|_| unreachable!());
+        let [c0, c1, c2, c3, c4]: [NodeId; 5] =
+            anim_cols.try_into().unwrap_or_else(|_| unreachable!());
 
         let bento_grid = if vw >= 1260.0 {
             div()
@@ -248,7 +245,12 @@ impl DocsApp {
         let c = &t.colors;
 
         let mut swatch_nodes = Vec::with_capacity(ACCENT_SWATCHES.len() + 1);
-        swatch_nodes.push(text_medium(arena, "Accent", c.text_muted, t.type_scale.caption));
+        swatch_nodes.push(text_medium(
+            arena,
+            "Accent",
+            c.text_muted,
+            t.type_scale.caption,
+        ));
         for (idx, &(_name, col)) in ACCENT_SWATCHES.iter().enumerate() {
             let act = ACT_HOME_HERO_ACCENT_BASE + idx as ActionId;
             let active = self.accent_idx == idx;
@@ -266,7 +268,10 @@ impl DocsApp {
                 .items_center()
                 .justify_center()
                 .rounded(t.radius.full)
-                .border(if active { 1.5 } else { 1.0 }, if active { c.text } else { c.border })
+                .border(
+                    if active { 1.5 } else { 1.0 },
+                    if active { c.text } else { c.border },
+                )
                 .hover_bg(c.hover)
                 .translate(0.0, -1.5 * hover)
                 .on_click(act)

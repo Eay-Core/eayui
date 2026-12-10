@@ -213,7 +213,6 @@ pub(crate) const ANCHOR_DOCS_ENGINE: u64 = 0xA500_0002;
 
 pub(crate) const ACT_PALETTE_ITEM_BASE: ActionId = 1000;
 
-
 impl DocsApp {
     pub(crate) fn current_toc_entries(&self) -> Vec<(&'static str, u64)> {
         match self.route {

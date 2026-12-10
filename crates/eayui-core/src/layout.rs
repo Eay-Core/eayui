@@ -153,7 +153,11 @@ pub fn compute_layout(
             flex_shrink: node
                 .style
                 .flex_shrink
-                .unwrap_or(if is_non_shrinking_child[idx] { 0.0 } else { 1.0 }),
+                .unwrap_or(if is_non_shrinking_child[idx] {
+                    0.0
+                } else {
+                    1.0
+                }),
             flex_basis,
             overflow: if node.style.scroll_id.is_some() {
                 taffy::Point {

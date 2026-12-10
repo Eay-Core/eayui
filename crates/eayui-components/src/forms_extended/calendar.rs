@@ -165,10 +165,7 @@ impl Calendar {
         mut self,
         subtitles: impl IntoIterator<Item = (u32, impl Into<String>)>,
     ) -> Self {
-        self.cell_subtitles = subtitles
-            .into_iter()
-            .map(|(d, s)| (d, s.into()))
-            .collect();
+        self.cell_subtitles = subtitles.into_iter().map(|(d, s)| (d, s.into())).collect();
         self
     }
 
@@ -332,7 +329,12 @@ impl Calendar {
                 .rounded(theme.radius.sm)
                 .children([
                     year_prev,
-                    text_medium(arena, self.year.to_string(), c.text, theme.type_scale.caption),
+                    text_medium(
+                        arena,
+                        self.year.to_string(),
+                        c.text,
+                        theme.type_scale.caption,
+                    ),
                     year_next,
                 ])
                 .build(arena);
@@ -366,9 +368,7 @@ impl Calendar {
         let is_range_edge = self
             .selected_range
             .is_some_and(|(a, b)| day == a || day == b);
-        let is_in_range = self
-            .selected_range
-            .is_some_and(|(a, b)| day > a && day < b);
+        let is_in_range = self.selected_range.is_some_and(|(a, b)| day > a && day < b);
         let is_sel = !is_booked && (self.selected_day == Some(day) || is_range_edge);
         let is_today = self.today == Some(day);
         let subtitle = self

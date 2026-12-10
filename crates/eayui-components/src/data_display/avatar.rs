@@ -2,6 +2,8 @@ use std::borrow::Cow;
 
 use eayui_core::{EayTheme, Rgba};
 
+#[cfg(doc)]
+use super::{Avatar, AvatarGroup};
 use crate::{ControlSize, IconKind};
 
 /// Default diameter/side lengths for [`super::Avatar`] per [`ControlSize`].
@@ -267,15 +269,15 @@ pub fn avatar_initials(name: &str) -> String {
 
 /// Deterministically derives a clean monochrome/slate portrait tint from a seed string.
 pub(super) fn portrait_seed_tint(seed: &str, theme: &EayTheme) -> Rgba {
-    let hash = seed
-        .bytes()
-        .fold(2166136261u32, |acc, b| acc.wrapping_mul(16777619) ^ b as u32);
+    let hash = seed.bytes().fold(2166136261u32, |acc, b| {
+        acc.wrapping_mul(16777619) ^ b as u32
+    });
     let palette = [
-        Rgba::rgba8(59, 130, 246, 255),  // sky/blue
-        Rgba::rgba8(16, 185, 129, 255),  // emerald
-        Rgba::rgba8(139, 92, 246, 255),  // violet
-        Rgba::rgba8(244, 63, 94, 255),   // rose
-        Rgba::rgba8(245, 158, 11, 255),  // amber
+        Rgba::rgba8(59, 130, 246, 255), // sky/blue
+        Rgba::rgba8(16, 185, 129, 255), // emerald
+        Rgba::rgba8(139, 92, 246, 255), // violet
+        Rgba::rgba8(244, 63, 94, 255),  // rose
+        Rgba::rgba8(245, 158, 11, 255), // amber
         theme.colors.accent,
     ];
     palette[(hash as usize) % palette.len()]
@@ -358,4 +360,3 @@ pub fn resolve_avatar_style(
         status_size,
     }
 }
-

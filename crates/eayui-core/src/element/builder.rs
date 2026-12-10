@@ -436,4 +436,3 @@ pub fn text_bold(
 ) -> NodeId {
     text_weighted(arena, content, color, size, FontWeight::Bold)
 }
-

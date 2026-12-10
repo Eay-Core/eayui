@@ -12,16 +12,56 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{Calendar, CalendarDirection, CalendarSystem};",
         code_example: "Calendar::new(2026, 6)\n    .selected_day(Some(13))\n    .today(Some(13))\n    .show_week_numbers(true)\n    .on_navigate(ACT_PREV, ACT_NEXT)\n    .on_select_day_base(ACT_DAY_BASE)\n    .build(arena, theme)",
         props: &[
-            ("year / month", "i32 / u32", "Displayed calendar year and 1..=12 month"),
-            ("selected_day", "Option<u32>", "Highlighted single selected day"),
-            ("selected_range", "Option<(u32, u32)>", "Inclusive start-to-end range highlight"),
-            ("calendar_system", "CalendarSystem", "Gregorian or Persian / Jalali calendar"),
-            ("caption_dropdowns", "(ActionId, ActionId)", "Interactive Month & Year caption selectors"),
-            ("booked_days", "IntoIterator<Item = u32>", "Strikethrough non-clickable unavailable dates"),
-            ("cell_size / cell_subtitles", "f32 / (u32, String)", "Custom day cell sizing and per-day labels"),
-            ("show_week_numbers", "bool", "Display Wk column alongside each row"),
-            ("time_zone", "impl Into<String>", "Optional timezone label anchored below grid"),
-            ("direction", "CalendarDirection", "Ltr or Rtl mirrored navigation and columns"),
+            (
+                "year / month",
+                "i32 / u32",
+                "Displayed calendar year and 1..=12 month",
+            ),
+            (
+                "selected_day",
+                "Option<u32>",
+                "Highlighted single selected day",
+            ),
+            (
+                "selected_range",
+                "Option<(u32, u32)>",
+                "Inclusive start-to-end range highlight",
+            ),
+            (
+                "calendar_system",
+                "CalendarSystem",
+                "Gregorian or Persian / Jalali calendar",
+            ),
+            (
+                "caption_dropdowns",
+                "(ActionId, ActionId)",
+                "Interactive Month & Year caption selectors",
+            ),
+            (
+                "booked_days",
+                "IntoIterator<Item = u32>",
+                "Strikethrough non-clickable unavailable dates",
+            ),
+            (
+                "cell_size / cell_subtitles",
+                "f32 / (u32, String)",
+                "Custom day cell sizing and per-day labels",
+            ),
+            (
+                "show_week_numbers",
+                "bool",
+                "Display Wk column alongside each row",
+            ),
+            (
+                "time_zone",
+                "impl Into<String>",
+                "Optional timezone label anchored below grid",
+            ),
+            (
+                "direction",
+                "CalendarDirection",
+                "Ltr or Rtl mirrored navigation and columns",
+            ),
         ],
     },
     ComponentDoc {
@@ -310,10 +350,18 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         code_example: "AspectRatio::new(320.0, 16.0 / 9.0, media_node)\n    .radius(theme.radius.lg)\n    .build(arena, theme)",
         props: &[
             ("width", "f32", "Logical container width in pixels"),
-            ("ratio", "f32", "Desired width / height ratio (e.g. 16.0 / 9.0, 1.0, 9.0 / 16.0)"),
+            (
+                "ratio",
+                "f32",
+                "Desired width / height ratio (e.g. 16.0 / 9.0, 1.0, 9.0 / 16.0)",
+            ),
             ("child", "NodeId", "Centered clipped media or surface child"),
             ("radius", "f32", "Optional corner radius override"),
-            ("bg / bordered", "Rgba / bool", "Surface fill colour and optional 1px border"),
+            (
+                "bg / bordered",
+                "Rgba / bool",
+                "Surface fill colour and optional 1px border",
+            ),
         ],
     },
     ComponentDoc {
@@ -369,11 +417,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "ResizableDirection",
                 "Horizontal or Vertical split axis (v4 orientation parity)",
             ),
-            (
-                "ratio",
-                "f32",
-                "Primary pane ratio clamped to 0.15..=0.85",
-            ),
+            ("ratio", "f32", "Primary pane ratio clamped to 0.15..=0.85"),
             (
                 "with_handle",
                 "bool",

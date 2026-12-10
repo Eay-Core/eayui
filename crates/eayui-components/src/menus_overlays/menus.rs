@@ -2,8 +2,9 @@ use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
 
+#[cfg(doc)]
+use crate::Menubar;
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
-
 
 /// A single actionable item in [`DropdownMenu`], [`ContextMenu`], or [`Menubar`].
 #[derive(Debug, Clone)]
@@ -104,8 +105,6 @@ pub(super) fn build_menu_panel(
         .children(rows)
         .build(arena)
 }
-
-
 
 /// Trigger button + z-layered floating menu of [`MenuItem`]s with scrim dismissal.
 #[derive(Debug, Clone)]
@@ -267,4 +266,3 @@ impl<'a> ContextMenu<'a> {
             .build(arena)
     }
 }
-

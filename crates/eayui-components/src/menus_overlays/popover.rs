@@ -5,7 +5,6 @@ use crate::BORDER_W;
 /// Default z-index for [`Popover`] and [`HoverCard`] floating surfaces.
 pub const POPOVER_Z_INDEX: i32 = 160;
 
-
 /// Per-instance style overrides for [`Popover`] and [`HoverCard`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct PopoverStyle {
@@ -167,4 +166,3 @@ impl HoverCard {
             .build(arena, theme)
     }
 }
-

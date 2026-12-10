@@ -2,11 +2,11 @@ use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
 };
 
-use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind};
 use super::model::{
     ACTION_COL_W, ColumnAlign, PaginationConfig, REORDER_COL_W, ResolvedDataTableStyle,
     SELECT_COL_W, SortDirection, TableColumn,
 };
+use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind};
 
 /// Builds a pure GPU 2x3 dot grip handle (zero font glyph dependencies).
 fn build_grip_dots(arena: &mut UiArena, color: Rgba, compact: bool) -> NodeId {
@@ -15,8 +15,18 @@ fn build_grip_dots(arena: &mut UiArena, color: Rgba, compact: bool) -> NodeId {
     let rows_count = if compact { 2 } else { 3 };
     let mut rows = Vec::with_capacity(rows_count);
     for _ in 0..rows_count {
-        let d1 = div().w(dot_sz).h(dot_sz).bg(color).rounded(99.0).build(arena);
-        let d2 = div().w(dot_sz).h(dot_sz).bg(color).rounded(99.0).build(arena);
+        let d1 = div()
+            .w(dot_sz)
+            .h(dot_sz)
+            .bg(color)
+            .rounded(99.0)
+            .build(arena);
+        let d2 = div()
+            .w(dot_sz)
+            .h(dot_sz)
+            .bg(color)
+            .rounded(99.0)
+            .build(arena);
         rows.push(
             div()
                 .row()
@@ -309,9 +319,7 @@ pub(super) fn build_header_cell(
     } else if col_draggable || col.on_sort.is_some() {
         cell = cell.hover_bg(s.hover_bg);
     }
-    if !col_draggable
-        && let Some(sort_act) = col.on_sort
-    {
+    if !col_draggable && let Some(sort_act) = col.on_sort {
         cell = cell.on_click(sort_act);
     }
     cell.child(content_node).build(arena)
