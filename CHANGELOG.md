@@ -7,16 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-10
+
 ### Added
+- **`ui!` declarative widget macro** (new `eayui-macros` crate), re-exported from `eayui-components` behind the default `macros` feature. Supports named props, `child:` / `children: [...]`, `if` / `else` / `for` blocks, raw `NodeId` / builder embedding, and `Column` / `Row` / `Container` / `SizedBox` / `Text` shorthands.
+- `UiMount` trait in `eayui-core`, implemented for `NodeId`, `DivBuilder`, and every `eayui-components` builder (except `AvatarDetailPopup`).
+- Interactive chart hover tooltips (`chart/hover.rs`), backed by the new `PointerTracker` and `DivBuilder::track_bounds`.
+- Rich `ContextMenu` (`ContextMenuItem`, `ContextMenuEntry`, side / align / RTL) with right-click dispatch via `DivBuilder::on_context_menu`.
+- `Field`, `FieldLabel`, `FieldDescription`, and `FieldError` form building blocks, plus `LabelDirection`.
+- RTL direction support for `Switch`, `Checkbox`, and `Combobox` (`SwitchDirection`, `CheckboxDirection`, `ComboboxDirection`), plus a reworked `Combobox` popup.
+- Theme base colour families and modes (`BaseColor`, `ThemeMode`), and a Theme Studio / tokens reference page in `eayui-docs`.
+- `text_no_wrap` and `DivBuilder::wrap()` (flex-wrap) layout helpers. Chips, badges, buttons, and breadcrumbs no longer wrap their labels.
+- New `eayui-docs` blocks: dashboard, sidebar, workspace kanban, commerce/booking/pricing, footer, login, and settings.
 - Release automation workflow (`.github/workflows/release.yml`), `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, and `CLAUDE.md`.
-- Flutter-style Macro DSL implementation plan (`docs/MACRO_DSL_PLAN.md`).
 - Workspace package metadata in `Cargo.toml` (`repository`, `homepage`, `keywords`, `categories`).
-- `ui!` Flutter-style declarative widget macro (new `eayui-macros` crate), re-exported from `eayui-components` behind the default `macros` feature. Supports named props, `child:` / `children: [...]`, `if` / `else` / `for` blocks, raw `NodeId` / builder embedding, and `Column` / `Row` / `Container` / `SizedBox` / `Text` shorthands.
-- `UiMount` trait in `eayui-core`, implemented for `NodeId`, `DivBuilder`, and all `eayui-components` builders (except `AvatarDetailPopup`).
 
 ### Fixed
 - Native desktop colours were washed out compared to the web build: the surface now prefers a non-sRGB format so sRGB theme colours are not encoded twice.
-- Split `eayui-docs` `actions.rs` and `examples/button_group.rs` to satisfy the `<= 600` LOC guardrail.
+- Restored green CI (`fmt`, `clippy::type_complexity`, broken `ContextMenu` intra-doc link) and split oversized `eayui-docs` files to keep every `.rs` file `<= 600` LOC.
 
 ## [0.10.0] - 2026-12-10
 
@@ -83,7 +91,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Eay-Core/eayui/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Eay-Core/eayui/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Eay-Core/eayui/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Eay-Core/eayui/compare/v0.7.0...v0.8.0
