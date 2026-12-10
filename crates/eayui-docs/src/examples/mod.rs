@@ -7,6 +7,7 @@ mod avatar_extra;
 mod basic;
 mod button;
 mod button_group;
+mod button_group_inputs;
 mod calendar;
 mod calendar_extra;
 mod card;

@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Release automation workflow (`.github/workflows/release.yml`), `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, and `CLAUDE.md`.
 - Flutter-style Macro DSL implementation plan (`docs/MACRO_DSL_PLAN.md`).
 - Workspace package metadata in `Cargo.toml` (`repository`, `homepage`, `keywords`, `categories`).
+- `ui!` Flutter-style declarative widget macro (new `eayui-macros` crate), re-exported from `eayui-components` behind the default `macros` feature. Supports named props, `child:` / `children: [...]`, `if` / `else` / `for` blocks, raw `NodeId` / builder embedding, and `Column` / `Row` / `Container` / `SizedBox` / `Text` shorthands.
+- `UiMount` trait in `eayui-core`, implemented for `NodeId`, `DivBuilder`, and all `eayui-components` builders (except `AvatarDetailPopup`).
+
+### Fixed
+- Native desktop colours were washed out compared to the web build: the surface now prefers a non-sRGB format so sRGB theme colours are not encoded twice.
+- Split `eayui-docs` `actions.rs` and `examples/button_group.rs` to satisfy the `<= 600` LOC guardrail.
 
 ## [0.10.0] - 2026-12-10
 
