@@ -70,22 +70,18 @@ impl DocsApp {
                 )],
                 id: 510,
                 width: 214.0,
-                header: ui!(arena, t =>
-                    Button(
-                        "+ Reset Thread",
-                        variant: ButtonVariant::Primary,
-                        size: ControlSize::Sm,
-                        full_width: true,
-                        on_click: ACT_BLOCKS_CHAT_NEW,
-                    )
+                header: Button(
+                    "+ Reset Thread",
+                    variant: ButtonVariant::Primary,
+                    size: ControlSize::Sm,
+                    full_width: true,
+                    on_click: ACT_BLOCKS_CHAT_NEW,
                 ),
-                footer: ui!(arena, t =>
-                    UserTile(
-                        "EAY Dev",
-                        subtitle: "dev@eay.core",
-                        status: AvatarStatus::Online,
-                        on_click: ACT_BLOCKS_CHAT_THREAD_BASE,
-                    )
+                footer: UserTile(
+                    "EAY Dev",
+                    subtitle: "dev@eay.core",
+                    status: AvatarStatus::Online,
+                    on_click: ACT_BLOCKS_CHAT_THREAD_BASE,
                 ),
             )
         );
@@ -93,8 +89,8 @@ impl DocsApp {
         let nav = ui!(arena, t =>
             Navbar(
                 height: 46.0,
-                left: [ui!(arena, t => Text(title, size: t.type_scale.small, weight: SemiBold))],
-                right: [ui!(arena, t => Status("GPU Engine Online", StatusKind::Online))],
+                left: [Text(title, size: t.type_scale.small, weight: SemiBold)],
+                right: [Status("GPU Engine Online", StatusKind::Online)],
             )
         );
 
@@ -110,7 +106,7 @@ impl DocsApp {
                         a0,
                         ChatRole::Assistant,
                         timestamp: "18:09",
-                        attachments: [ui!(arena, t => Attachment(att_name, meta: att_meta))],
+                        attachments: [Attachment(att_name, meta: att_meta)],
                         id: 5120 + active_t as u64,
                     ),
                     for (i, &(tid, uq, aa)) in b.chat_replies.iter().enumerate() {
@@ -147,9 +143,7 @@ impl DocsApp {
                             "",
                             ACT_BLOCKS_CHAT_PROMPT_BASE,
                             model_badge: "eayui-gpu • 120 FPS",
-                            attachments: [ui!(arena, t =>
-                                Attachment("theme.toml", meta: "1.2 KB", on_remove: ACT_BLOCKS_CHAT_ATTACH)
-                            )],
+                            attachments: [Attachment("theme.toml", meta: "1.2 KB", on_remove: ACT_BLOCKS_CHAT_ATTACH)],
                             on_attach: ACT_BLOCKS_CHAT_ATTACH,
                         )
                     } else {
