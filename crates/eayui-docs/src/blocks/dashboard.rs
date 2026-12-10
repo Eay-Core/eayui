@@ -11,7 +11,7 @@ use eayui_components::{
     SidebarItem, StatTile, Status, StatusKind, TableColumn, TableRow, Toast, ToastTone, UserTile,
     chart_blue_palette, ui,
 };
-use eayui_core::{NodeId, UiArena, text_medium, text_no_wrap};
+use eayui_core::{NodeId, UiArena};
 
 const DASH_NAV_NAMES: [&str; 7] = [
     "Dashboard",
@@ -42,8 +42,6 @@ impl DocsApp {
         let show_sidebar = preview_w >= 620.0;
 
         let collapsed = b.dash_sidebar_collapsed;
-        // shortcut: widget-valued props (`header:`, `footer:`, `left:`, `right:`, widget arrays)
-        // need a nested `ui!`, upgrade once the macro mounts widgets in named props.
         let side = ui!(arena, t =>
             Sidebar(
                 [
@@ -74,23 +72,19 @@ impl DocsApp {
                 id: 501,
                 width: 205.0,
                 collapsed: collapsed,
-                header: ui!(arena, t =>
-                    Button(
-                        if collapsed { "+" } else { "+ Quick Create" },
-                        variant: ButtonVariant::Primary,
-                        size: ControlSize::Sm,
-                        full_width: true,
-                        on_click: ACT_BLOCKS_DASH_QUICK_CREATE,
-                    )
+                header: Button(
+                    if collapsed { "+" } else { "+ Quick Create" },
+                    variant: ButtonVariant::Primary,
+                    size: ControlSize::Sm,
+                    full_width: true,
+                    on_click: ACT_BLOCKS_DASH_QUICK_CREATE,
                 ),
-                footer: ui!(arena, t =>
-                    UserTile(
-                        "shadcn",
-                        subtitle: "m@example.com",
-                        status: AvatarStatus::Online,
-                        compact: collapsed,
-                        on_click: ACT_BLOCKS_DASH_NAV_BASE,
-                    )
+                footer: UserTile(
+                    "shadcn",
+                    subtitle: "m@example.com",
+                    status: AvatarStatus::Online,
+                    compact: collapsed,
+                    on_click: ACT_BLOCKS_DASH_NAV_BASE,
                 ),
             )
         );
@@ -100,16 +94,14 @@ impl DocsApp {
             Navbar(
                 height: 48.0,
                 on_toggle_sidebar: ACT_BLOCKS_DASH_COLLAPSE,
-                left: [ui!(arena, t => Text(active_title, size: t.type_scale.small, weight: SemiBold))],
+                left: [Text(active_title, size: t.type_scale.small, weight: SemiBold)],
                 right: [
-                    ui!(arena, t => Status("Live 120 FPS", StatusKind::Online)),
-                    ui!(arena, t =>
-                        Button(
-                            "+ Quick Create",
-                            variant: ButtonVariant::Secondary,
-                            size: ControlSize::Sm,
-                            on_click: ACT_BLOCKS_DASH_QUICK_CREATE,
-                        )
+                    Status("Live 120 FPS", StatusKind::Online),
+                    Button(
+                        "+ Quick Create",
+                        variant: ButtonVariant::Secondary,
+                        size: ControlSize::Sm,
+                        on_click: ACT_BLOCKS_DASH_QUICK_CREATE,
                     ),
                 ],
             )
@@ -190,6 +182,7 @@ impl DocsApp {
                             tone: ToastTone::Success,
                         )
                     }
+                    // `LayoutGrid::responsive` is a plain call, so its tiles need their own `ui!`.
                     LayoutGrid::responsive(
                         content_w,
                         170.0,
@@ -265,21 +258,24 @@ impl DocsApp {
                         gap: 6.0,
                         children: [
                             for (i, lbl) in ["All Sections", "Done", "In Process"].into_iter().enumerate() {
+                                let active = filter == i;
                                 Row(
                                     items_center,
                                     shrink_0,
                                     px: 10.0,
                                     py: 4.0,
                                     rounded: t.radius.full,
-                                    bg: if filter == i { c.elevated } else { c.canvas },
-                                    border: (1.0, if filter == i { c.border_strong } else { c.border }),
+                                    bg: if active { c.elevated } else { c.canvas },
+                                    border: (1.0, if active { c.border_strong } else { c.border }),
                                     hover_bg: c.hover,
                                     on_click: ACT_BLOCKS_DASH_FILTER_BASE + i as u64,
-                                    // shortcut: `Text` has no `no_wrap` prop yet, so the node is wrapped by hand.
-                                    child: {
-                                        let txt = text_medium(arena, lbl, if filter == i { c.text } else { c.text_muted }, 11.5);
-                                        text_no_wrap(arena, txt)
-                                    },
+                                    child: Text(
+                                        lbl,
+                                        color: if active { c.text } else { c.text_muted },
+                                        size: 11.5,
+                                        weight: Medium,
+                                        no_wrap,
+                                    ),
                                 )
                             }
                         ],
