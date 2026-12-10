@@ -90,7 +90,11 @@ pub fn resolve_switch_style_ex(
     let (default_track, default_knob, default_fg) = if state.disabled {
         (c.surface, c.text_muted, c.text_muted)
     } else if enabled {
-        (c.accent, c.on_accent, if invalid { c.danger } else { c.text })
+        (
+            c.accent,
+            c.on_accent,
+            if invalid { c.danger } else { c.text },
+        )
     } else {
         (
             c.elevated,
@@ -259,8 +263,14 @@ impl<'a> Switch<'a> {
 
     /// Emits the switch into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let off_s =
-            resolve_switch_style_ex(theme, false, self.size, self.state, self.invalid, self.style);
+        let off_s = resolve_switch_style_ex(
+            theme,
+            false,
+            self.size,
+            self.state,
+            self.invalid,
+            self.style,
+        );
         let on_s =
             resolve_switch_style_ex(theme, true, self.size, self.state, self.invalid, self.style);
         let s = if self.enabled { on_s } else { off_s };

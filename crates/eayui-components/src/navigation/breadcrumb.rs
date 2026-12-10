@@ -150,12 +150,7 @@ impl<'a> Breadcrumb<'a> {
             nodes.push(seg);
 
             if !is_last {
-                let sep_lbl = text(
-                    arena,
-                    self.separator.as_ref(),
-                    s.separator_fg,
-                    s.font_size,
-                );
+                let sep_lbl = text(arena, self.separator.as_ref(), s.separator_fg, s.font_size);
                 nodes.push(text_no_wrap(arena, sep_lbl));
             }
         }

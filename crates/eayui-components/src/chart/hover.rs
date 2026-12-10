@@ -144,8 +144,8 @@ impl<'a> Chart<'a> {
             } else {
                 right_x.clamp(4.0, (rect.width - tip_w - 4.0).max(4.0))
             };
-            let target_y = (hit.anchor_y - tip_h * 0.5)
-                .clamp(4.0, (rect.height - tip_h - 4.0).max(4.0));
+            let target_y =
+                (hit.anchor_y - tip_h * 0.5).clamp(4.0, (rect.height - tip_h - 4.0).max(4.0));
 
             let glide_x = arena.animate_spring(x_key, target_x);
             let glide_y = arena.animate_spring(y_key, target_y);

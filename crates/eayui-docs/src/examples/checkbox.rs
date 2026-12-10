@@ -359,18 +359,33 @@ impl DocsApp {
                 div()
                     .row()
                     .w(130.0)
-                    .child(text_medium(arena, "Name", c.text_muted, t.type_scale.caption))
+                    .child(text_medium(
+                        arena,
+                        "Name",
+                        c.text_muted,
+                        t.type_scale.caption,
+                    ))
                     .build(arena),
                 div()
                     .row()
                     .grow(1.0)
-                    .child(text_medium(arena, "Email", c.text_muted, t.type_scale.caption))
+                    .child(text_medium(
+                        arena,
+                        "Email",
+                        c.text_muted,
+                        t.type_scale.caption,
+                    ))
                     .build(arena),
                 div()
                     .row()
                     .w(80.0)
                     .justify_end()
-                    .child(text_medium(arena, "Role", c.text_muted, t.type_scale.caption))
+                    .child(text_medium(
+                        arena,
+                        "Role",
+                        c.text_muted,
+                        t.type_scale.caption,
+                    ))
                     .build(arena),
             ])
             .build(arena);

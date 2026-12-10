@@ -82,8 +82,7 @@ impl DocsApp {
                 self.theme_studio.preview_clicks += 1;
             }
             id if (ACT_TH_PREVIEW_SIDEBAR_BASE..ACT_TH_PREVIEW_SIDEBAR_BASE + 4).contains(&id) => {
-                self.theme_studio.preview_sidebar_idx =
-                    (id - ACT_TH_PREVIEW_SIDEBAR_BASE) as usize;
+                self.theme_studio.preview_sidebar_idx = (id - ACT_TH_PREVIEW_SIDEBAR_BASE) as usize;
             }
             _ => return false,
         }

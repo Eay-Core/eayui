@@ -69,7 +69,8 @@ impl DocsApp {
             .collect();
 
         let formula_snippet = "let theme = EayTheme::from_base_color(BaseColor::Zinc, ThemeMode::Dark)\n    .to_builder()\n    .base_radius(10.0) // sm=6px, md=8px, lg=10px, xl=14px, 2xl=18px\n    .build()?;";
-        let code = self.render_code_block(arena, "RadiusScale::from_base(10.0)", formula_snippet, true);
+        let code =
+            self.render_code_block(arena, "RadiusScale::from_base(10.0)", formula_snippet, true);
 
         div()
             .col()
@@ -78,7 +79,13 @@ impl DocsApp {
             .children([
                 heading,
                 desc,
-                div().row().wrap().w_full().gap(10.0).children(tiles).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(10.0)
+                    .children(tiles)
+                    .build(arena),
                 code,
             ])
             .build(arena)
@@ -173,7 +180,13 @@ impl DocsApp {
             .children([
                 heading,
                 desc,
-                div().row().wrap().w_full().gap(10.0).children(cards).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(10.0)
+                    .children(cards)
+                    .build(arena),
             ])
             .build(arena)
     }
@@ -184,7 +197,12 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
 
-        let heading = text_semibold(arena, "Adding & Overriding Tokens", c.text, t.type_scale.heading);
+        let heading = text_semibold(
+            arena,
+            "Adding & Overriding Tokens",
+            c.text,
+            t.type_scale.heading,
+        );
         let desc = text(
             arena,
             "Override any semantic role via EayTheme::to_builder() or load a runtime TOML file with EayTheme::from_toml_str(). When accent changes, accent_hover, accent_subtle, and WCAG-checked on_accent are derived automatically.",
@@ -214,7 +232,12 @@ impl DocsApp {
         let c = &t.colors;
         let ts = &self.theme_studio;
 
-        let heading = text_semibold(arena, "Default Theme Scaffold", c.text, t.type_scale.heading);
+        let heading = text_semibold(
+            arena,
+            "Default Theme Scaffold",
+            c.text,
+            t.type_scale.heading,
+        );
         let desc = text(
             arena,
             "Inspect or copy the complete Light & Dark token scaffold for the currently selected base palette in Rust, TOML, or CSS Variables format.",
@@ -284,7 +307,12 @@ impl DocsApp {
             .bg(c.elevated)
             .children([
                 div().row().wrap().gap(4.0).children(tabs).build(arena),
-                div().row().wrap().gap(6.0).children([toggle_btn, copy_btn]).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .gap(6.0)
+                    .children([toggle_btn, copy_btn])
+                    .build(arena),
             ])
             .build(arena);
 
@@ -307,7 +335,13 @@ impl DocsApp {
                         text_mono(arena, if ln.is_empty() { " " } else { ln }, col, 11.5)
                     })
                     .collect();
-                div().col().w_full().gap(3.0).p(14.0).children(lines).build(arena)
+                div()
+                    .col()
+                    .w_full()
+                    .gap(3.0)
+                    .p(14.0)
+                    .children(lines)
+                    .build(arena)
             })
         {
             wrapper_children.push(expanded_body);
@@ -317,7 +351,14 @@ impl DocsApp {
             let preview_lines: Vec<NodeId> = full_text
                 .lines()
                 .take(8)
-                .map(|ln| text_mono(arena, if ln.is_empty() { " " } else { ln }, c.text_muted, 11.5))
+                .map(|ln| {
+                    text_mono(
+                        arena,
+                        if ln.is_empty() { " " } else { ln },
+                        c.text_muted,
+                        11.5,
+                    )
+                })
                 .collect();
             let collapsed_hint = div()
                 .col()

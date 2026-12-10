@@ -165,11 +165,7 @@ impl<'a> FormField<'a> {
                 theme.type_scale.caption,
             ));
         }
-        let mut col = div()
-            .col()
-            .w_full()
-            .gap(s.gap)
-            .children(children);
+        let mut col = div().col().w_full().gap(s.gap).children(children);
         if self.direction == LabelDirection::Rtl {
             col = col.items_end();
         }

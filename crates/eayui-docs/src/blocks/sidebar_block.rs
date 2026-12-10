@@ -93,18 +93,22 @@ impl DocsApp {
             SidebarGroup::new(
                 "Platform",
                 [
-                    SidebarItem::new(
-                        "Playground",
-                        active <= 2,
-                        ACT_BLOCKS_S07_TOGGLE_PLAYGROUND,
-                    )
-                    .icon(IconKind::Grid)
-                    .expanded(b.side07_playground_open)
-                    .children([
-                        SidebarSubItem::new("History", active == 0, ACT_BLOCKS_S07_ITEM_BASE),
-                        SidebarSubItem::new("Starred", active == 1, ACT_BLOCKS_S07_ITEM_BASE + 1),
-                        SidebarSubItem::new("Settings", active == 2, ACT_BLOCKS_S07_ITEM_BASE + 2),
-                    ]),
+                    SidebarItem::new("Playground", active <= 2, ACT_BLOCKS_S07_TOGGLE_PLAYGROUND)
+                        .icon(IconKind::Grid)
+                        .expanded(b.side07_playground_open)
+                        .children([
+                            SidebarSubItem::new("History", active == 0, ACT_BLOCKS_S07_ITEM_BASE),
+                            SidebarSubItem::new(
+                                "Starred",
+                                active == 1,
+                                ACT_BLOCKS_S07_ITEM_BASE + 1,
+                            ),
+                            SidebarSubItem::new(
+                                "Settings",
+                                active == 2,
+                                ACT_BLOCKS_S07_ITEM_BASE + 2,
+                            ),
+                        ]),
                     SidebarItem::new("Models", active == 3, ACT_BLOCKS_S07_ITEM_BASE + 3)
                         .icon(IconKind::Sparkles),
                     SidebarItem::new("Documentation", active == 4, ACT_BLOCKS_S07_ITEM_BASE + 4)

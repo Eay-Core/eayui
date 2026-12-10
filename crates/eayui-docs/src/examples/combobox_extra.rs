@@ -194,11 +194,12 @@ impl DocsApp {
             .on_clear(combo_act_clear(COMBO_SLOT_INPUT_GROUP))
             .on_dismiss(combo_act_dismiss(COMBO_SLOT_INPUT_GROUP))
             .build(arena, t);
-        let ig_addon_cb = Combobox::new(Self::framework_options(COMBO_SLOT_INPUT_GROUP), Some(0), "")
-            .leading_addon("pkg")
-            .placeholder("Framework")
-            .width(240.0)
-            .build(arena, t);
+        let ig_addon_cb =
+            Combobox::new(Self::framework_options(COMBO_SLOT_INPUT_GROUP), Some(0), "")
+                .leading_addon("pkg")
+                .placeholder("Framework")
+                .width(240.0)
+                .build(arena, t);
         let ig_body = div()
             .col()
             .items_center()

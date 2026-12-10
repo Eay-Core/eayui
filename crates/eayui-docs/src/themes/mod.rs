@@ -15,9 +15,7 @@ use crate::{
     ANCHOR_THEMES_NEW_TOKENS, ANCHOR_THEMES_PREVIEW, ANCHOR_THEMES_RADIUS, ANCHOR_THEMES_SCAFFOLD,
     ANCHOR_THEMES_TOKENS, DocsApp,
 };
-use eayui_components::{
-    Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Icon, IconKind, Separator,
-};
+use eayui_components::{Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Icon, IconKind, Separator};
 use eayui_core::{NodeId, UiArena, div, text, text_bold};
 
 impl DocsApp {
@@ -82,7 +80,12 @@ impl DocsApp {
             .build(arena);
 
         let anchor_wrap = |arena: &mut UiArena, anchor: u64, child: NodeId| {
-            div().col().w_full().anchor(anchor).child(child).build(arena)
+            div()
+                .col()
+                .w_full()
+                .anchor(anchor)
+                .child(child)
+                .build(arena)
         };
 
         let s_customizer = self.render_theme_customizer(arena);

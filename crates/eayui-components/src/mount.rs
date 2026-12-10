@@ -32,7 +32,7 @@ impl_ui_mount!(themed:
     CarouselNavButton, Chart<'_>, ChartLegend<'_>, ChartTooltip<'_>, ChatBubble<'_>,
     ChatMarker<'_>, ChatMessage<'_>, Checkbox<'_>, Chips<'_>, CodeBlock<'_>, Collapsible<'_>,
     ColorPicker<'_>, Combobox<'_>, CommandPalette<'_>, ContextMenu<'_>, DataTable<'_>,
-    DatePicker<'_>, Drawer<'_>, DropdownMenu<'_>, Dropzone<'_>, Empty<'_>, FormField<'_>,
+    DatePicker<'_>, Drawer<'_>, DropdownMenu<'_>, Dropzone<'_>, Empty<'_>, Field, FieldDescription<'_>, FieldError<'_>, FieldLabel<'_>, FormField<'_>,
     HoverCard, Icon, InputGroup<'_>, InputOtp<'_>, InputPrompt<'_>, InteractiveTabs<'_>,
     Kbd<'_>, Label<'_>, LayoutGrid, Menubar<'_>, Meter<'_>, Modal<'_>, ModalDialog<'_>,
     MultiSelect<'_>, Navbar, NavigationMenu<'_>, Pagination, Popover, ProgressBar,

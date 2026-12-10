@@ -101,7 +101,12 @@ impl DocsApp {
         let nav = Navbar::new()
             .height(48.0)
             .on_toggle_sidebar(ACT_BLOCKS_DASH_COLLAPSE)
-            .left([text_semibold(arena, active_title, c.text, t.type_scale.small)])
+            .left([text_semibold(
+                arena,
+                active_title,
+                c.text,
+                t.type_scale.small,
+            )])
             .right([
                 Status::new("Live 120 FPS", StatusKind::Online).build(arena, t),
                 Button::new("+ Quick Create")
@@ -199,7 +204,12 @@ impl DocsApp {
                         ),
                     ])
                     .build(arena),
-                div().row().wrap().gap(6.0).children(range_btns).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .gap(6.0)
+                    .children(range_btns)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -236,7 +246,8 @@ impl DocsApp {
             .enumerate()
             .map(|(i, &lbl)| {
                 let active = b.dash_status_filter == i;
-                let txt_raw = text_medium(arena, lbl, if active { c.text } else { c.text_muted }, 11.5);
+                let txt_raw =
+                    text_medium(arena, lbl, if active { c.text } else { c.text_muted }, 11.5);
                 let txt = text_no_wrap(arena, txt_raw);
                 div()
                     .row()
@@ -259,7 +270,13 @@ impl DocsApp {
             ("Table of contents", "Contents", "Done", "29", "Eddie Lake"),
             ("Executive summary", "Narrative", "Done", "10", "Eddie Lake"),
             ("Technical approach", "Narrative", "Done", "27", "Jamik T."),
-            ("Design architecture", "Narrative", "In Process", "14", "Jamik T."),
+            (
+                "Design architecture",
+                "Narrative",
+                "In Process",
+                "14",
+                "Jamik T.",
+            ),
             ("GPU shader pipeline", "Engine", "Done", "32", "Ada L."),
             ("WASM integration", "Engine", "In Process", "19", "Grace H."),
             ("Release sign-off", "Narrative", "Done", "25", "Linus T."),
@@ -323,7 +340,14 @@ impl DocsApp {
         }
         body_items.push(kpis);
         body_items.push(chart_panel);
-        body_items.push(div().row().wrap().gap(6.0).children(filter_pills).build(arena));
+        body_items.push(
+            div()
+                .row()
+                .wrap()
+                .gap(6.0)
+                .children(filter_pills)
+                .build(arena),
+        );
         body_items.push(table);
 
         let content = div()

@@ -2,7 +2,9 @@
 //! `Taupe`), polarity (`ThemeMode`), derived [`RadiusScale`] helpers, and hex
 //! formatting for [`EayTheme`].
 
-use super::{ColorTokens, EayTheme, RADIUS_DEFAULT, RadiusScale, Rgba, SPACE_DEFAULT, TYPE_DEFAULT};
+use super::{
+    ColorTokens, EayTheme, RADIUS_DEFAULT, RadiusScale, Rgba, SPACE_DEFAULT, TYPE_DEFAULT,
+};
 
 /// Polarity of a theme surface hierarchy (`Dark` or `Light`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]

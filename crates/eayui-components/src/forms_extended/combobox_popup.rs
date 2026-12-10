@@ -4,9 +4,7 @@ use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
 
-use super::combobox::{
-    Combobox, ComboboxOption, ResolvedComboboxStyle, filter_combobox_options,
-};
+use super::combobox::{Combobox, ComboboxOption, ResolvedComboboxStyle, filter_combobox_options};
 
 const COMBO_CHECK_SALT: u64 = 0x434D_424B_0000_0000;
 
@@ -45,9 +43,7 @@ pub(super) fn build_dropdown_panel(
         rows.push(empty);
     } else {
         let auto_hi = if cb.auto_highlight {
-            cb.highlighted
-                .filter(|&i| i < filtered.len())
-                .or(Some(0))
+            cb.highlighted.filter(|&i| i < filtered.len()).or(Some(0))
         } else {
             cb.highlighted.filter(|&i| i < filtered.len())
         };
@@ -230,8 +226,13 @@ fn build_option_row(
         if rtl {
             wrap = wrap.justify_end();
         }
-        wrap.child(text(arena, opt.label.as_ref(), lbl_fg, theme.type_scale.small))
-            .build(arena)
+        wrap.child(text(
+            arena,
+            opt.label.as_ref(),
+            lbl_fg,
+            theme.type_scale.small,
+        ))
+        .build(arena)
     };
 
     let badge_node = opt.badge.as_ref().map(|b| {

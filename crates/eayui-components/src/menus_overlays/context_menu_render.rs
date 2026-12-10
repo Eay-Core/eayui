@@ -79,7 +79,9 @@ pub(super) fn render_context_menu(
         }
     }
 
-    if cm.open && let Some(dismiss) = cm.on_dismiss {
+    if cm.open
+        && let Some(dismiss) = cm.on_dismiss
+    {
         children.push(
             div()
                 .absolute()

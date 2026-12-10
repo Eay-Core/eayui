@@ -14,9 +14,7 @@ use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Switch,
     gpu_trending_up_icon,
 };
-use eayui_core::{
-    NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap, text_semibold,
-};
+use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap, text_semibold};
 
 const CHART_TABS: [&str; 7] = [
     "Area Charts",

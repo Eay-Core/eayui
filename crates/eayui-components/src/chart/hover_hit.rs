@@ -148,7 +148,11 @@ impl<'a> Chart<'a> {
                 let col_w = plot_w / n_cats as f32;
                 let raw_idx = (((lx - axis_x) / col_w).floor() as isize)
                     .clamp(0, n_cats as isize - 1) as usize;
-                let idx = if is_rtl { n_cats - 1 - raw_idx } else { raw_idx };
+                let idx = if is_rtl {
+                    n_cats - 1 - raw_idx
+                } else {
+                    raw_idx
+                };
                 self.hit_for_index(theme, fill, spawn_t, idx, rect)
             }
         }

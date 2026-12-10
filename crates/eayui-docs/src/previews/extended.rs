@@ -135,9 +135,7 @@ pub(super) fn build_extended_preview(
             .size(state.size)
             .state(state.control_state)
             .build(arena, theme),
-        ComponentId::Label => {
-            crate::examples::label::build_label_hero_preview(arena, theme, state)
-        }
+        ComponentId::Label => crate::examples::label::build_label_hero_preview(arena, theme, state),
         ComponentId::AlertDialog => {
             let btn = Button::new("Delete Workspace")
                 .variant(ButtonVariant::Danger)
