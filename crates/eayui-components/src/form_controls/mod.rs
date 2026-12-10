@@ -7,7 +7,8 @@ mod separator;
 mod tests;
 
 pub use checkbox::{
-    Checkbox, CheckboxState, CheckboxStyle, ResolvedCheckboxStyle, resolve_checkbox_style,
+    Checkbox, CheckboxDirection, CheckboxState, CheckboxStyle, ResolvedCheckboxStyle,
+    resolve_checkbox_style, resolve_checkbox_style_ex,
 };
 pub use radio_group::{
     RadioGroup, RadioGroupStyle, RadioItem, RadioOrientation, ResolvedRadioGroupStyle,

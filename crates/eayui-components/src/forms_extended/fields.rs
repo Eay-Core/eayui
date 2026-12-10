@@ -1,112 +1,11 @@
-//! Field primitives: [`Label`], [`FormField`], and [`InputOtp`].
+//! Field primitives: [`FormField`] and [`InputOtp`].
 
+use crate::forms_extended::label::{Label, LabelDirection};
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
 };
 use std::borrow::Cow;
-
-// ---------------------------------------------------------------------------
-// Label
-// ---------------------------------------------------------------------------
-
-/// Per-instance style overrides for [`Label`].
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct LabelStyle {
-    /// Override label text colour.
-    pub fg: Option<Rgba>,
-    /// Override required asterisk colour.
-    pub required_fg: Option<Rgba>,
-    /// Override label font size in logical pixels.
-    pub font_size: Option<f32>,
-}
-
-/// Fully resolved visual properties for [`Label`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ResolvedLabelStyle {
-    /// Label text colour.
-    pub fg: Rgba,
-    /// Required asterisk colour.
-    pub required_fg: Rgba,
-    /// Label font size in logical pixels.
-    pub font_size: f32,
-}
-
-/// Pure style-resolution function for [`Label`].
-#[must_use]
-pub fn resolve_label_style(
-    theme: &EayTheme,
-    disabled: bool,
-    overrides: LabelStyle,
-) -> ResolvedLabelStyle {
-    let c = &theme.colors;
-    ResolvedLabelStyle {
-        fg: overrides
-            .fg
-            .unwrap_or(if disabled { c.text_muted } else { c.text }),
-        required_fg: overrides.required_fg.unwrap_or(c.danger),
-        font_size: overrides.font_size.unwrap_or(theme.type_scale.small),
-    }
-}
-
-/// Accessible form field label with optional required indicator.
-#[derive(Debug, Clone)]
-pub struct Label<'a> {
-    text: Cow<'a, str>,
-    required: bool,
-    disabled: bool,
-    style: LabelStyle,
-}
-
-impl<'a> Label<'a> {
-    /// Creates a new [`Label`].
-    #[must_use]
-    pub fn new(text: impl Into<Cow<'a, str>>) -> Self {
-        Self {
-            text: text.into(),
-            required: false,
-            disabled: false,
-            style: LabelStyle::default(),
-        }
-    }
-
-    /// Appends a semantic required (`*`) indicator.
-    #[must_use]
-    pub fn required(mut self, required: bool) -> Self {
-        self.required = required;
-        self
-    }
-
-    /// Mutes the label when its associated control is disabled.
-    #[must_use]
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
-    /// Applies per-instance style overrides.
-    #[must_use]
-    pub fn style(mut self, style: LabelStyle) -> Self {
-        self.style = style;
-        self
-    }
-
-    /// Emits the label node into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let s = resolve_label_style(theme, self.disabled, self.style);
-        let main = text_medium(arena, self.text, s.fg, s.font_size);
-        if !self.required {
-            return main;
-        }
-        let star = text_medium(arena, "*", s.required_fg, s.font_size);
-        div()
-            .row()
-            .items_center()
-            .gap(2.0)
-            .children([main, star])
-            .build(arena)
-    }
-}
 
 // ---------------------------------------------------------------------------
 // FormField
@@ -155,6 +54,10 @@ pub struct FormField<'a> {
     description: Option<Cow<'a, str>>,
     error: Option<Cow<'a, str>>,
     required: bool,
+    disabled: bool,
+    invalid: bool,
+    label_action: Option<ActionId>,
+    direction: LabelDirection,
     style: FormFieldStyle,
 }
 
@@ -168,6 +71,10 @@ impl<'a> FormField<'a> {
             description: None,
             error: None,
             required: false,
+            disabled: false,
+            invalid: false,
+            label_action: None,
+            direction: LabelDirection::Ltr,
             style: FormFieldStyle::default(),
         }
     }
@@ -193,6 +100,34 @@ impl<'a> FormField<'a> {
         self
     }
 
+    /// Mutes the label when the field control is disabled.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Marks the field invalid (tints the label in danger colour even without an error string).
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+
+    /// Connects clicking the field label to the associated control's focus/toggle [`ActionId`].
+    #[must_use]
+    pub fn html_for(mut self, action: ActionId) -> Self {
+        self.label_action = Some(action);
+        self
+    }
+
+    /// Sets the reading direction (`Ltr` or `Rtl`).
+    #[must_use]
+    pub fn direction(mut self, direction: LabelDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
     /// Applies per-instance style overrides.
     #[must_use]
     pub fn style(mut self, style: FormFieldStyle) -> Self {
@@ -203,9 +138,16 @@ impl<'a> FormField<'a> {
     /// Emits the form field into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_form_field_style(theme, self.style);
-        let lbl = Label::new(self.label)
+        let is_invalid = self.invalid || self.error.is_some();
+        let mut lbl_b = Label::new(self.label)
             .required(self.required)
-            .build(arena, theme);
+            .disabled(self.disabled)
+            .invalid(is_invalid)
+            .direction(self.direction);
+        if let Some(act) = self.label_action {
+            lbl_b = lbl_b.html_for(act);
+        }
+        let lbl = lbl_b.build(arena, theme);
         let mut children = vec![lbl, self.control];
         if let Some(desc) = self.description {
             children.push(text(
@@ -223,12 +165,15 @@ impl<'a> FormField<'a> {
                 theme.type_scale.caption,
             ));
         }
-        div()
+        let mut col = div()
             .col()
             .w_full()
             .gap(s.gap)
-            .children(children)
-            .build(arena)
+            .children(children);
+        if self.direction == LabelDirection::Rtl {
+            col = col.items_end();
+        }
+        col.build(arena)
     }
 }
 

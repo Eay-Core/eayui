@@ -32,6 +32,7 @@ pub mod shadcn_complete;
 pub mod shadcn_extras;
 pub mod sidebar;
 pub mod split_drawer;
+pub mod switch;
 pub mod text_input;
 pub mod treemap_canvas;
 pub mod typeset;
@@ -62,8 +63,8 @@ pub use command_palette::{
     CommandItem, CommandPalette, PALETTE_WIDTH, PALETTE_Z_INDEX, filter_commands,
 };
 pub use controls::{
-    ResolvedSwitchStyle, ResolvedTabsStyle, Switch, SwitchStyle, Tabs, TabsStyle,
-    resolve_switch_style, resolve_tabs_style,
+    ResolvedSwitchStyle, ResolvedTabsStyle, Switch, SwitchDirection, SwitchStyle, Tabs, TabsStyle,
+    resolve_switch_style, resolve_switch_style_ex, resolve_tabs_style,
 };
 pub use data_display::{
     AVATAR_POPUP_Z_INDEX, Avatar, AvatarBadge, AvatarDetailPopup, AvatarDirection, AvatarFallback,
@@ -85,20 +86,22 @@ pub use display::{
 #[cfg(feature = "macros")]
 pub use eayui_macros::ui;
 pub use form_controls::{
-    Checkbox, CheckboxState, CheckboxStyle, RadioGroup, RadioGroupStyle, RadioItem,
-    RadioOrientation, ResolvedCheckboxStyle, ResolvedRadioGroupStyle, ResolvedSeparatorStyle,
-    Separator, SeparatorOrientation, SeparatorStyle, resolve_checkbox_style,
-    resolve_radio_group_style, resolve_separator_style,
+    Checkbox, CheckboxDirection, CheckboxState, CheckboxStyle, RadioGroup, RadioGroupStyle,
+    RadioItem, RadioOrientation, ResolvedCheckboxStyle, ResolvedRadioGroupStyle,
+    ResolvedSeparatorStyle, Separator, SeparatorOrientation, SeparatorStyle,
+    resolve_checkbox_style, resolve_checkbox_style_ex, resolve_radio_group_style,
+    resolve_separator_style,
 };
 pub use forms_extended::{
-    Calendar, CalendarDirection, CalendarStyle, CalendarSystem, Combobox, ComboboxOption,
-    ComboboxStyle, DatePicker, DatePreset, FormField, FormFieldStyle, InputOtp, InputOtpStyle,
-    Label, LabelStyle, ResolvedCalendarStyle, ResolvedComboboxStyle, ResolvedFormFieldStyle,
+    Calendar, CalendarDirection, CalendarStyle, CalendarSystem, Combobox, ComboboxDirection,
+    ComboboxOption, ComboboxStyle, DatePicker, DatePreset, Field, FieldDescription, FieldError,
+    FieldLabel, FormField, FormFieldStyle, InputOtp, InputOtpStyle, Label, LabelDirection,
+    LabelStyle, ResolvedCalendarStyle, ResolvedComboboxStyle, ResolvedFormFieldStyle,
     ResolvedInputOtpStyle, ResolvedLabelStyle, add_days, days_in_month, filter_combobox_options,
     format_date, format_date_short, format_iso_date, month_name, month_short, otp_slot_chars,
     parse_natural_date, persian_days_in_month, persian_month_name, resolve_calendar_style,
-    resolve_combobox_style, resolve_form_field_style, resolve_input_otp_style, resolve_label_style,
-    week_of_year, weekday_of_day,
+    resolve_combobox_style, resolve_form_field_style, resolve_input_otp_style,
+    resolve_label_style, resolve_label_style_ex, week_of_year, weekday_of_day,
 };
 pub use icons::{Icon, IconKind};
 pub use layout_nav::{
@@ -108,7 +111,8 @@ pub use layout_nav::{
     compute_split_sizes, pagination_window, resolve_sidebar_style,
 };
 pub use menus_overlays::{
-    AlertDialog, AlertDialogStyle, ContextMenu, DropdownMenu, HoverCard, MenuItem, Menubar,
+    AlertDialog, AlertDialogStyle, ContextMenu, ContextMenuAlign, ContextMenuDirection,
+    ContextMenuEntry, ContextMenuItem, ContextMenuSide, DropdownMenu, HoverCard, MenuItem, Menubar,
     MenubarMenu, NavMenuItem, NavigationMenu, POPOVER_Z_INDEX, Popover, PopoverStyle,
     ResolvedAlertDialogStyle, ResolvedPopoverStyle, resolve_alert_dialog_style,
     resolve_popover_style,
@@ -185,6 +189,7 @@ const SWITCH_KNOB: f32 = 14.0;
 /// so this is measured from the outer edge of the track.
 const SWITCH_INSET: f32 = 3.0;
 /// Knob offset when on (one px short of `TRACK_W - KNOB - INSET`).
+#[cfg(test)]
 const SWITCH_ON_OFFSET: f32 = 18.0;
 /// Hairline border width shared by all bordered components.
 const BORDER_W: f32 = 1.0;

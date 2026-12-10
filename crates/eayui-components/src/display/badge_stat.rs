@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_bold};
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_no_wrap};
 
 use crate::{BORDER_W, BadgeTone, TINT_BADGE};
 
@@ -100,11 +100,13 @@ impl<'a> Badge<'a> {
     /// Emits the badge into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_badge_style(theme, self.tone, self.style);
-        let txt = text(arena, self.label, s.fg, s.font_size);
+        let raw_txt = text(arena, self.label, s.fg, s.font_size);
+        let txt = text_no_wrap(arena, raw_txt);
         div()
             .row()
             .items_center()
             .justify_center()
+            .shrink_0()
             .px(s.pad_x)
             .py(s.pad_y)
             .bg(s.bg)

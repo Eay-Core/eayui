@@ -1,0 +1,227 @@
+use eayui_core::ActionId;
+
+/// Category filter tabs on `/blocks` (`0..6`).
+pub const ACT_BLOCKS_CAT_BASE: ActionId = 5000;
+/// Toggle `Preview` vs `Code` on block `0..9` (`5010..5019`).
+pub const ACT_BLOCKS_CODE_BASE: ActionId = 5010;
+/// Set viewport mode (`block_idx * 3 + mode`, `0=Desktop, 1=Tablet, 2=Mobile`, `5020..5047`).
+pub const ACT_BLOCKS_VIEWPORT_BASE: ActionId = 5020;
+/// Copy Rust snippet for block `0..9` (`5050..5059`).
+pub const ACT_BLOCKS_COPY_BASE: ActionId = 5050;
+
+/// `dashboard-01`: sidebar item click (`0..7`).
+pub const ACT_BLOCKS_DASH_NAV_BASE: ActionId = 5070;
+/// `dashboard-01`: toggle collapsible sidebar.
+pub const ACT_BLOCKS_DASH_COLLAPSE: ActionId = 5078;
+/// `dashboard-01`: chart time range (`0=3m, 1=30d, 2=7d`).
+pub const ACT_BLOCKS_DASH_RANGE_BASE: ActionId = 5080;
+/// `dashboard-01`: table status filter (`0=All, 1=Done, 2=In Process`).
+pub const ACT_BLOCKS_DASH_FILTER_BASE: ActionId = 5084;
+/// `dashboard-01`: Quick Create button click.
+pub const ACT_BLOCKS_DASH_QUICK_CREATE: ActionId = 5088;
+
+/// `sidebar-07`: toggle icon rail collapse.
+pub const ACT_BLOCKS_S07_COLLAPSE: ActionId = 5090;
+/// `sidebar-07`: toggle Playground children.
+pub const ACT_BLOCKS_S07_TOGGLE_PLAYGROUND: ActionId = 5091;
+/// `sidebar-07`: select any nav item (`0..8`).
+pub const ACT_BLOCKS_S07_ITEM_BASE: ActionId = 5092;
+
+/// `login-04`: switch auth mode (`0=Sign In, 1=Sign Up, 2=2FA`).
+pub const ACT_BLOCKS_AUTH_MODE_BASE: ActionId = 5110;
+/// `login-04`: toggle remember device checkbox.
+pub const ACT_BLOCKS_AUTH_REMEMBER: ActionId = 5114;
+/// `login-04`: toggle password visibility.
+pub const ACT_BLOCKS_AUTH_SHOW_PW: ActionId = 5115;
+/// `login-04`: submit form / verify OTP.
+pub const ACT_BLOCKS_AUTH_SUBMIT: ActionId = 5116;
+/// `login-04`: OAuth sign-in action.
+pub const ACT_BLOCKS_AUTH_OAUTH: ActionId = 5117;
+
+/// `settings-01`: select settings tab (`0..4`).
+pub const ACT_BLOCKS_SET_TAB_BASE: ActionId = 5120;
+/// `settings-01`: toggle Hardware VSync switch.
+pub const ACT_BLOCKS_SET_VSYNC: ActionId = 5125;
+/// `settings-01`: select GPU backend (`0..3`).
+pub const ACT_BLOCKS_SET_BACKEND_BASE: ActionId = 5126;
+/// `settings-01`: toggle Vim keybindings.
+pub const ACT_BLOCKS_SET_VIM: ActionId = 5130;
+/// `settings-01`: toggle notification switches (`0..3`).
+pub const ACT_BLOCKS_SET_ALERT_BASE: ActionId = 5131;
+/// `settings-01`: save settings preferences.
+pub const ACT_BLOCKS_SET_SAVE: ActionId = 5135;
+
+/// `chat-01`: select conversation thread (`0..3`).
+pub const ACT_BLOCKS_CHAT_THREAD_BASE: ActionId = 5140;
+/// `chat-01`: toggle/remove composer attachment.
+pub const ACT_BLOCKS_CHAT_ATTACH: ActionId = 5144;
+/// `chat-01`: send quick prompt chip (`0..3`).
+pub const ACT_BLOCKS_CHAT_PROMPT_BASE: ActionId = 5145;
+/// `chat-01`: create/reset new chat thread.
+pub const ACT_BLOCKS_CHAT_NEW: ActionId = 5149;
+
+/// `kanban-01`: move task left (`5160..5175`).
+pub const ACT_BLOCKS_KANBAN_LEFT_BASE: ActionId = 5160;
+/// `kanban-01`: move task right (`5180..5195`).
+pub const ACT_BLOCKS_KANBAN_RIGHT_BASE: ActionId = 5180;
+/// `kanban-01`: add a new sprint task card.
+pub const ACT_BLOCKS_KANBAN_ADD: ActionId = 5198;
+
+/// `pricing-01`: toggle Monthly vs Annual billing.
+pub const ACT_BLOCKS_PRICING_BILLING: ActionId = 5200;
+/// `pricing-01`: select pricing tier (`0..3`).
+pub const ACT_BLOCKS_PRICING_TIER_BASE: ActionId = 5201;
+
+/// `booking-01`: navigate calendar prev/next month.
+pub const ACT_BLOCKS_BOOK_PREV_MONTH: ActionId = 5210;
+/// `booking-01`: navigate calendar next month.
+pub const ACT_BLOCKS_BOOK_NEXT_MONTH: ActionId = 5211;
+/// `booking-01`: select day (`1..=31`, `5212..5245`).
+pub const ACT_BLOCKS_BOOK_DAY_BASE: ActionId = 5212;
+/// `booking-01`: select time slot (`0..5`, `5250..5255`).
+pub const ACT_BLOCKS_BOOK_SLOT_BASE: ActionId = 5250;
+/// `booking-01`: confirm or reset booking.
+pub const ACT_BLOCKS_BOOK_CONFIRM: ActionId = 5256;
+
+/// Single task item in the interactive Kanban board block.
+#[derive(Debug, Clone)]
+pub(crate) struct KanbanTask {
+    pub title: &'static str,
+    pub tag: &'static str,
+    pub assignee: &'static str,
+    /// `0` = Backlog, `1` = In Progress, `2` = Done.
+    pub col: u8,
+    pub progress: f32,
+}
+
+/// Interactive state for all composable UI blocks on `/blocks`.
+#[derive(Debug, Clone)]
+pub(crate) struct BlocksState {
+    pub active_category: usize,
+    pub show_code: [bool; 9],
+    pub viewport_mode: [u8; 9],
+    pub copied_block: Option<usize>,
+
+    pub dash_nav: usize,
+    pub dash_sidebar_collapsed: bool,
+    pub dash_range: usize,
+    pub dash_status_filter: usize,
+    pub dash_quick_created: u32,
+
+    pub side07_collapsed: bool,
+    pub side07_playground_open: bool,
+    pub side07_active_item: usize,
+
+    pub auth_mode: usize,
+    pub auth_remember: bool,
+    pub auth_show_pw: bool,
+    pub auth_submitted: Option<&'static str>,
+
+    pub settings_tab: usize,
+    pub settings_vsync: bool,
+    pub settings_backend: usize,
+    pub settings_vim_mode: bool,
+    pub settings_alerts: [bool; 3],
+    pub settings_saved_count: u32,
+
+    pub chat_thread: usize,
+    pub chat_has_attachment: bool,
+    pub chat_replies: Vec<(usize, &'static str, &'static str)>,
+
+    pub kanban_tasks: Vec<KanbanTask>,
+    pub kanban_next_seed: usize,
+
+    pub pricing_annual: bool,
+    pub pricing_selected_tier: usize,
+
+    pub booking_year: i32,
+    pub booking_month: u32,
+    pub booking_day: u32,
+    pub booking_slot: usize,
+    pub booking_confirmed: bool,
+}
+
+impl Default for BlocksState {
+    fn default() -> Self {
+        Self {
+            active_category: 0,
+            show_code: [false; 9],
+            viewport_mode: [0; 9],
+            copied_block: None,
+
+            dash_nav: 0,
+            dash_sidebar_collapsed: false,
+            dash_range: 0,
+            dash_status_filter: 0,
+            dash_quick_created: 0,
+
+            side07_collapsed: false,
+            side07_playground_open: true,
+            side07_active_item: 0,
+
+            auth_mode: 0,
+            auth_remember: true,
+            auth_show_pw: false,
+            auth_submitted: None,
+
+            settings_tab: 0,
+            settings_vsync: true,
+            settings_backend: 2,
+            settings_vim_mode: false,
+            settings_alerts: [true, true, false],
+            settings_saved_count: 0,
+
+            chat_thread: 0,
+            chat_has_attachment: true,
+            chat_replies: Vec::new(),
+
+            kanban_tasks: vec![
+                KanbanTask {
+                    title: "Subpixel glyph atlas caching",
+                    tag: "Core",
+                    assignee: "Ada Lovelace",
+                    col: 0,
+                    progress: 0.25,
+                },
+                KanbanTask {
+                    title: "Chart hover crosshair polish",
+                    tag: "Charts",
+                    assignee: "Alan Turing",
+                    col: 0,
+                    progress: 0.15,
+                },
+                KanbanTask {
+                    title: "Soft SDF drop-shadow pass",
+                    tag: "Shader",
+                    assignee: "Grace Hopper",
+                    col: 1,
+                    progress: 0.68,
+                },
+                KanbanTask {
+                    title: "Spring viewport reflow transitions",
+                    tag: "Motion",
+                    assignee: "Margaret Hamilton",
+                    col: 1,
+                    progress: 0.82,
+                },
+                KanbanTask {
+                    title: "82 Pure Rust GPU components",
+                    tag: "Shipped",
+                    assignee: "Linus Torvalds",
+                    col: 2,
+                    progress: 1.0,
+                },
+            ],
+            kanban_next_seed: 0,
+
+            pricing_annual: true,
+            pricing_selected_tier: 1,
+
+            booking_year: 2026,
+            booking_month: 12,
+            booking_day: 14,
+            booking_slot: 1,
+            booking_confirmed: false,
+        }
+    }
+}

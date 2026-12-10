@@ -244,6 +244,7 @@ impl Pagination {
 
         div()
             .row()
+            .wrap()
             .items_center()
             .gap(theme.space.xs)
             .children(items)

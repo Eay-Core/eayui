@@ -90,7 +90,9 @@ impl DocsApp {
         let row_lg = size_pair(arena, "Large", ButtonSize::Lg, ButtonSize::IconLg);
         let size_grid = div()
             .row()
+            .wrap()
             .items_center()
+            .justify_center()
             .gap(t.space.md)
             .children([row_xs, row_sm, row_md, row_lg])
             .build(arena);
@@ -183,7 +185,9 @@ impl DocsApp {
         // 9. Icon
         let icon_only = div()
             .row()
+            .wrap()
             .items_center()
+            .justify_center()
             .gap(t.space.sm)
             .children([
                 Button::new("")
@@ -217,7 +221,9 @@ impl DocsApp {
         // 10. With Icon
         let with_icon_row = div()
             .row()
+            .wrap()
             .items_center()
+            .justify_center()
             .gap(t.space.sm)
             .children([
                 Button::new("New Branch")
@@ -251,7 +257,9 @@ impl DocsApp {
         // 11. Rounded
         let rounded_row = div()
             .row()
+            .wrap()
             .items_center()
+            .justify_center()
             .gap(t.space.sm)
             .children([
                 Button::new("")
@@ -289,7 +297,9 @@ impl DocsApp {
         // 12. Spinner
         let spinner_row = div()
             .row()
+            .wrap()
             .items_center()
+            .justify_center()
             .gap(t.space.sm)
             .children([
                 Button::new("Generating")
@@ -382,7 +392,9 @@ impl DocsApp {
         );
         let link_row = div()
             .row()
+            .wrap()
             .items_center()
+            .justify_center()
             .gap(t.space.sm)
             .children([link_out, link_pri])
             .build(arena);
@@ -410,7 +422,9 @@ impl DocsApp {
         // 15. RTL
         let rtl_row = div()
             .row()
+            .wrap()
             .items_center()
+            .justify_center()
             .gap(t.space.sm)
             .children([
                 Button::new("Continue")

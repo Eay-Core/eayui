@@ -29,6 +29,7 @@ use eayui_core::{
 use super::actions::*;
 use super::calendar_state::*;
 use super::date_picker_actions::*;
+use super::forms_demo_state::*;
 use super::state::PreviewState;
 use crate::examples::aspect_ratio::build_aspect_media_card;
 
@@ -83,20 +84,41 @@ pub(super) fn build_extended_preview(
                 .children(row_kids)
                 .build(arena)
         }
-        ComponentId::Combobox => Combobox::new(
-            [
-                ComboboxOption::new("eayui-core (wgpu)", ACT_PREVIEW_COMBO_OPT_BASE),
-                ComboboxOption::new("taffy Flexbox", ACT_PREVIEW_COMBO_OPT_BASE + 1),
-                ComboboxOption::new("cosmic-text", ACT_PREVIEW_COMBO_OPT_BASE + 2),
-                ComboboxOption::new("winit 0.30", ACT_PREVIEW_COMBO_OPT_BASE + 3),
-            ],
-            state.combobox_selected,
-            "",
-        )
-        .open(state.combobox_open)
-        .on_toggle(ACT_PREVIEW_COMBO_TOGGLE)
-        .on_dismiss(ACT_PREVIEW_COMBO_TOGGLE)
-        .build(arena, theme),
+        ComponentId::Combobox => {
+            let inst = &state.forms_demo.combos[COMBO_SLOT_DEMO as usize];
+            let base = combo_act_opt_base(COMBO_SLOT_DEMO);
+            let frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+            let opts: Vec<ComboboxOption<'static>> = frameworks
+                .iter()
+                .enumerate()
+                .map(|(i, lbl)| ComboboxOption::new(*lbl, base + i as u64))
+                .collect();
+            let cb = Combobox::new(opts, inst.selected, inst.query.as_str())
+                .placeholder("Select a framework")
+                .show_clear(true)
+                .auto_highlight(true)
+                .open(inst.open)
+                .focused(inst.open)
+                .highlighted(inst.highlighted)
+                .width(280.0)
+                .on_toggle(combo_act_toggle(COMBO_SLOT_DEMO))
+                .on_input_click(combo_act_focus(COMBO_SLOT_DEMO))
+                .on_clear(combo_act_clear(COMBO_SLOT_DEMO))
+                .on_dismiss(combo_act_dismiss(COMBO_SLOT_DEMO))
+                .build(arena, theme);
+            let note = text(
+                arena,
+                "Click to open with smooth spring reveal, type to filter live, or press Up/Down + Enter.",
+                theme.colors.text_muted,
+                theme.type_scale.caption,
+            );
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([cb, note])
+                .build(arena)
+        }
         ComponentId::FormField => {
             let input = TextInput::new(&state.input_value)
                 .placeholder("eay-workspace")
@@ -114,17 +136,7 @@ pub(super) fn build_extended_preview(
             .state(state.control_state)
             .build(arena, theme),
         ComponentId::Label => {
-            let l1 = Label::new("Email address")
-                .required(true)
-                .build(arena, theme);
-            let l2 = Label::new("Read-only token")
-                .disabled(true)
-                .build(arena, theme);
-            div()
-                .col()
-                .gap(theme.space.sm)
-                .children([l1, l2])
-                .build(arena)
+            crate::examples::label::build_label_hero_preview(arena, theme, state)
         }
         ComponentId::AlertDialog => {
             let btn = Button::new("Delete Workspace")
@@ -158,35 +170,7 @@ pub(super) fn build_extended_preview(
         .on_dismiss(ACT_PREVIEW_DROPDOWN_TOGGLE)
         .build(arena, theme),
         ComponentId::ContextMenu => {
-            let surface = div()
-                .col()
-                .w(bar_w)
-                .h(100.0)
-                .items_center()
-                .justify_center()
-                .bg(theme.colors.elevated)
-                .hover_bg(theme.colors.hover)
-                .border(1.0, theme.colors.border_strong)
-                .rounded(theme.radius.md)
-                .on_click(ACT_PREVIEW_CONTEXT_TOGGLE)
-                .child(text(
-                    arena,
-                    "Click here to toggle ContextMenu",
-                    theme.colors.text_muted,
-                    theme.type_scale.small,
-                ))
-                .build(arena);
-            ContextMenu::new(
-                surface,
-                [
-                    MenuItem::new("Inspect Element", ACT_PREVIEW_CONTEXT_TOGGLE).shortcut("Cmd+I"),
-                    MenuItem::new("Copy NodeId", ACT_PREVIEW_CONTEXT_TOGGLE).shortcut("Cmd+C"),
-                    MenuItem::new("Remove", ACT_PREVIEW_CONTEXT_TOGGLE).destructive(true),
-                ],
-            )
-            .open(state.context_open)
-            .on_dismiss(ACT_PREVIEW_CONTEXT_TOGGLE)
-            .build(arena, theme)
+            crate::examples::context_menu::build_context_menu_hero_preview(arena, theme, state)
         }
         ComponentId::Popover => {
             let trig = Button::new(if state.popover_open {

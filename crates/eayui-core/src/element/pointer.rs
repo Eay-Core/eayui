@@ -1,0 +1,85 @@
+use super::{Rect, UiArena};
+use std::collections::HashMap;
+
+/// Continuous logical pointer state and tracked bounding boxes for hover-driven widgets (e.g., charts).
+#[derive(Debug, Default)]
+pub struct PointerTracker {
+    /// Current logical pointer coordinates `(x, y)` inside the window, or `None` when outside.
+    pub pos: Option<(f32, f32)>,
+    /// Tracked node `(computed_bounds, clip_rect)` entries populated during layout.
+    pub tracked_rects: HashMap<u64, (Rect, Option<Rect>)>,
+    /// Whether the pointer was inside any tracked region on the previous move event.
+    pub was_in_tracked: bool,
+    /// Last active hovered data index per tracked widget key (for smooth exit transitions).
+    pub last_indices: HashMap<u64, usize>,
+    /// Per-frame monotonic counter used to assign deterministic fallback keys to untracked widgets.
+    pub auto_key_counter: u64,
+}
+
+impl PointerTracker {
+    /// Resets per-frame counters at the start of a new UI pass.
+    pub fn begin_frame(&mut self) {
+        self.auto_key_counter = 0;
+    }
+
+    /// Returns `true` if logical point `(x, y)` lies inside any tracked region.
+    #[must_use]
+    pub fn contains_any(&self, x: f32, y: f32) -> bool {
+        self.tracked_rects.values().any(|(bounds, clip)| {
+            bounds.contains(x, y) && clip.is_none_or(|c| c.contains(x, y))
+        })
+    }
+}
+
+impl UiArena {
+    /// Returns a deterministic per-frame auto key (reset every frame in [`Self::clear`]).
+    pub fn next_auto_key(&mut self) -> u64 {
+        self.pointer.auto_key_counter = self.pointer.auto_key_counter.wrapping_add(1);
+        self.pointer.auto_key_counter
+    }
+
+    /// Returns `(local_x, local_y, bounds)` if the pointer currently lies inside the tracked node `key`.
+    ///
+    /// Returns `None` when the pointer is outside the window, clipped by an ancestor scroll/clip box,
+    /// or covered by a high-`z_index` overlay (such as a modal, popover, or menu).
+    #[must_use]
+    pub fn pointer_in(&self, key: u64) -> Option<(f32, f32, Rect)> {
+        let (px, py) = self.pointer.pos?;
+        let &(bounds, clip) = self.pointer.tracked_rects.get(&key)?;
+        if bounds.width <= 0.5 || bounds.height <= 0.5 {
+            return None;
+        }
+        if !bounds.contains(px, py) {
+            return None;
+        }
+        if let Some(c) = clip
+            && !c.contains(px, py)
+        {
+            return None;
+        }
+        if let Some(hovered_id) = self.hovered_node
+            && let Some(node) = self.nodes.get(hovered_id)
+            && node.effective_z >= 50
+        {
+            return None;
+        }
+        Some((px - bounds.x, py - bounds.y, bounds))
+    }
+
+    /// Returns the last recorded hover index for `key`, if any.
+    #[must_use]
+    pub fn last_hover_index(&self, key: u64) -> Option<usize> {
+        self.pointer.last_indices.get(&key).copied()
+    }
+
+    /// Stores the latest hovered item index for `key` so fade-out transitions keep their label.
+    pub fn set_last_hover_index(&mut self, key: u64, index: usize) {
+        self.pointer.last_indices.insert(key, index);
+    }
+
+    /// Returns the previously laid-out bounds for tracked node `key`, if available.
+    #[must_use]
+    pub fn tracked_bounds(&self, key: u64) -> Option<Rect> {
+        self.pointer.tracked_rects.get(&key).map(|(b, _)| *b)
+    }
+}

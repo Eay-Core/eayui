@@ -5,7 +5,8 @@ use std::borrow::Cow;
 use std::f32::consts::TAU;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
+    text_semibold,
 };
 
 use crate::{BORDER_W, ControlSize, Icon, IconKind};
@@ -105,11 +106,13 @@ impl<'a> Kbd<'a> {
     /// Emits the keycap into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
-        let txt = text_mono(arena, self.label, c.text_secondary, 11.0);
+        let raw_txt = text_mono(arena, self.label, c.text_secondary, 11.0);
+        let txt = text_no_wrap(arena, raw_txt);
         div()
             .row()
             .items_center()
             .justify_center()
+            .shrink_0()
             .px(6.0)
             .py(2.0)
             .bg(c.elevated)
@@ -199,13 +202,15 @@ impl<'a> ToggleGroup<'a> {
                 if let Some(ic) = item.icon {
                     parts.push(Icon::new(ic).size(13.0).color(fg).build(arena, theme));
                 }
-                parts.push(if item.pressed {
+                let raw_lbl = if item.pressed {
                     text_semibold(arena, item.label, fg, fs)
                 } else {
                     text_medium(arena, item.label, fg, fs)
-                });
+                };
+                parts.push(text_no_wrap(arena, raw_lbl));
                 div()
                     .row()
+                    .shrink_0()
                     .items_center()
                     .gap(6.0)
                     .px(px)
@@ -225,6 +230,7 @@ impl<'a> ToggleGroup<'a> {
 
         div()
             .row()
+            .wrap()
             .items_center()
             .gap(2.0)
             .p(3.0)

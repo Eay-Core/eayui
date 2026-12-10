@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_no_wrap};
 
 /// A single navigation segment in a [`Breadcrumb`] trail.
 #[derive(Debug, Clone)]
@@ -125,10 +125,12 @@ impl<'a> Breadcrumb<'a> {
             let is_last = idx + 1 == count;
             let color = if is_last { s.current_fg } else { s.link_fg };
             let lbl = text(arena, item.label, color, s.font_size);
+            let lbl = text_no_wrap(arena, lbl);
 
             let seg = if let Some(action) = item.on_click {
                 div()
                     .row()
+                    .shrink_0()
                     .px(theme.space.xs)
                     .py(2.0)
                     .hover_bg(s.hover_bg)
@@ -139,6 +141,7 @@ impl<'a> Breadcrumb<'a> {
             } else {
                 div()
                     .row()
+                    .shrink_0()
                     .px(theme.space.xs)
                     .py(2.0)
                     .child(lbl)
@@ -147,17 +150,19 @@ impl<'a> Breadcrumb<'a> {
             nodes.push(seg);
 
             if !is_last {
-                nodes.push(text(
+                let sep_lbl = text(
                     arena,
                     self.separator.as_ref(),
                     s.separator_fg,
                     s.font_size,
-                ));
+                );
+                nodes.push(text_no_wrap(arena, sep_lbl));
             }
         }
 
         div()
             .row()
+            .wrap()
             .items_center()
             .gap(s.gap)
             .children(nodes)

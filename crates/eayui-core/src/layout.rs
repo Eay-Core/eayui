@@ -3,8 +3,8 @@ use crate::error::{EayError, Result};
 use crate::text::TextEngine;
 use taffy::Overflow;
 use taffy::prelude::{
-    AlignItems, AvailableSpace, FlexDirection, JustifyContent, Position, Size, Style, TaffyTree,
-    auto, length, percent,
+    AlignItems, AvailableSpace, FlexDirection, FlexWrap, JustifyContent, Position, Size, Style,
+    TaffyTree, auto, length, percent,
 };
 
 /// Computes Flexbox layout for `root` inside `(viewport_width, viewport_height)`
@@ -134,6 +134,11 @@ pub fn compute_layout(
                 FlexDir::Row => FlexDirection::Row,
                 FlexDir::Column => FlexDirection::Column,
             },
+            flex_wrap: if node.style.flex_wrap {
+                FlexWrap::Wrap
+            } else {
+                FlexWrap::NoWrap
+            },
             align_items,
             justify_content,
             gap: Size {
@@ -212,18 +217,26 @@ pub fn compute_layout(
                 return Size::ZERO;
             };
 
-            let width_constraint = known_dimensions.width.or(match available_space.width {
-                AvailableSpace::Definite(w) => Some(w),
-                AvailableSpace::MinContent => Some(1.0),
-                AvailableSpace::MaxContent => None,
-            });
-            let (tw, th) = text_engine.measure_text_styled(
-                content,
-                *font_size,
-                *weight,
-                *family,
-                width_constraint,
-            );
+            let no_wrap = nodes_ref[*node_idx].style.no_wrap;
+            let (tw, th) = if no_wrap {
+                text_engine.measure_text_styled(content, *font_size, *weight, *family, None)
+            } else if known_dimensions.width.is_none()
+                && matches!(available_space.width, AvailableSpace::MinContent)
+            {
+                text_engine.measure_min_content_styled(content, *font_size, *weight, *family)
+            } else {
+                let width_constraint = known_dimensions.width.or(match available_space.width {
+                    AvailableSpace::Definite(w) => Some(w),
+                    AvailableSpace::MinContent | AvailableSpace::MaxContent => None,
+                });
+                text_engine.measure_text_styled(
+                    content,
+                    *font_size,
+                    *weight,
+                    *family,
+                    width_constraint,
+                )
+            };
             Size {
                 width: known_dimensions.width.unwrap_or(tw),
                 height: known_dimensions.height.unwrap_or(th),
@@ -231,6 +244,7 @@ pub fn compute_layout(
         },
     )?;
 
+    arena.pointer.tracked_rects.clear();
     apply_bounds(
         arena,
         &taffy,
@@ -288,6 +302,12 @@ fn apply_bounds(
     arena.nodes[node_id].clip_rect = ctx.active_clip;
     arena.nodes[node_id].effective_z = effective_z;
     arena.nodes[node_id].effective_opacity = effective_opacity;
+    if let Some(track_key) = arena.nodes[node_id].style.track_bounds_key {
+        arena
+            .pointer
+            .tracked_rects
+            .insert(track_key, (bounds, ctx.active_clip));
+    }
 
     let child_clip = if arena.nodes[node_id].style.clip {
         Some(match ctx.active_clip {

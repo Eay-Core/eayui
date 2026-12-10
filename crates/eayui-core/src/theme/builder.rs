@@ -107,6 +107,13 @@ impl EayThemeBuilder {
         self
     }
 
+    /// Derives `sm`, `md`, and `lg` corner radii proportionally from a single
+    /// base radius (`--radius` in logical pixels).
+    pub fn base_radius(mut self, base_px: f32) -> Self {
+        self.theme.radius = RadiusScale::from_base(base_px);
+        self
+    }
+
     /// Replaces the font size scale.
     pub fn type_scale(mut self, type_scale: TypeScale) -> Self {
         self.theme.type_scale = type_scale;

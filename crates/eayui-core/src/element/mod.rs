@@ -116,6 +116,10 @@ pub enum GpuShape {
 pub struct BoxStyle {
     /// Main-axis flex direction.
     pub direction: FlexDir,
+    /// When `true`, allows children in a flex container to wrap onto multiple lines (`flex-wrap: wrap`).
+    pub flex_wrap: bool,
+    /// When `true` on a text node, prevents line wrapping (`white-space: nowrap`).
+    pub no_wrap: bool,
     /// Spacing between adjacent children in logical pixels.
     pub gap: f32,
     /// Left and right inner padding in logical pixels.
@@ -138,6 +142,8 @@ pub struct BoxStyle {
     pub measure_key: Option<u64>,
     /// Optional anchor key recorded relative to its nearest scroll container for TOC scroll-spy.
     pub anchor_key: Option<u64>,
+    /// Optional key for recording this node's computed bounds and clip rect for pointer hover queries.
+    pub track_bounds_key: Option<u64>,
     /// When `true`, stretches width to `100%` of parent (`percent(1.0)`).
     pub width_full: bool,
     /// When `true`, stretches height to `100%` of parent (`percent(1.0)`).
@@ -192,6 +198,8 @@ impl Default for BoxStyle {
     fn default() -> Self {
         Self {
             direction: FlexDir::Column,
+            flex_wrap: false,
+            no_wrap: false,
             gap: 0.0,
             padding_x: 0.0,
             padding_y: 0.0,
@@ -203,6 +211,7 @@ impl Default for BoxStyle {
             min_height: None,
             measure_key: None,
             anchor_key: None,
+            track_bounds_key: None,
             width_full: false,
             height_full: false,
             align_items: None,
@@ -286,6 +295,8 @@ pub struct UiNode {
     pub children: Vec<NodeId>,
     /// Optional click action dispatched on pointer release.
     pub on_click: Option<ActionId>,
+    /// Optional right-click (context menu) action dispatched on secondary pointer release.
+    pub on_context_menu: Option<ActionId>,
     /// Optional drag action dispatched on pointer press and move with normalized `(x, y)` ratios.
     pub on_drag: Option<ActionId>,
     /// Computed logical bounds populated by [`crate::layout::compute_layout`].
@@ -364,11 +375,13 @@ impl Rect {
 
 mod arena;
 mod builder;
+mod pointer;
 #[cfg(test)]
 mod tests;
 
 pub use arena::UiArena;
 pub use builder::{
-    DivBuilder, UiMount, div, text, text_bold, text_medium, text_mono, text_semibold,
+    DivBuilder, UiMount, div, text, text_bold, text_medium, text_mono, text_no_wrap, text_semibold,
     text_weighted, text_with_family,
 };
+pub use pointer::PointerTracker;

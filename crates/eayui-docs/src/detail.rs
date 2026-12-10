@@ -41,6 +41,7 @@ impl DocsApp {
             .build(arena, t);
         let badge_row = div()
             .row()
+            .wrap()
             .items_center()
             .gap(t.space.xs)
             .children([badge_cat, badge_api])
@@ -181,6 +182,7 @@ impl DocsApp {
 
                 let left_grp = div()
                     .row()
+                    .wrap()
                     .items_center()
                     .gap(t.space.xs)
                     .children(toolbar_left)
@@ -192,9 +194,11 @@ impl DocsApp {
                     .build(arena, t);
                 let stage_toolbar = div()
                     .row()
+                    .wrap()
                     .w_full()
                     .items_center()
                     .justify_between()
+                    .gap(t.space.sm)
                     .children([left_grp, theme_switch])
                     .build(arena);
 
@@ -338,8 +342,10 @@ impl DocsApp {
         }
         let pager = div()
             .row()
+            .wrap()
             .w_full()
             .items_center()
+            .gap(t.space.sm)
             .children(pager_children)
             .build(arena);
         children.push(pager);

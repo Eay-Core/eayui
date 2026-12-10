@@ -110,28 +110,7 @@ pub(super) fn build_form_nav_preview(
                 .build(arena)
         }
         ComponentId::Checkbox => {
-            let state_label = match state.checkbox_state {
-                CheckboxState::Unchecked => "Unchecked (click to cycle)",
-                CheckboxState::Checked => "Checked (click to cycle)",
-                CheckboxState::Indeterminate => "Indeterminate (click to cycle)",
-            };
-            let cb1 = Checkbox::new(state.checkbox_state)
-                .label(state_label)
-                .size(state.size)
-                .state(state.control_state)
-                .on_click(ACT_PREVIEW_CHECKBOX)
-                .build(arena, theme);
-            let cb2 = Checkbox::new(CheckboxState::Indeterminate)
-                .label("Select all workspace crates")
-                .size(state.size)
-                .state(state.control_state)
-                .on_click(ACT_PREVIEW_CHECKBOX)
-                .build(arena, theme);
-            div()
-                .col()
-                .gap(theme.space.sm)
-                .children([cb1, cb2])
-                .build(arena)
+            crate::examples::checkbox::build_checkbox_hero_preview(arena, theme, state)
         }
         ComponentId::RadioGroup => {
             let vertical = RadioGroup::new(
@@ -207,20 +186,7 @@ pub(super) fn build_form_nav_preview(
             div().row().child(st).build(arena)
         }
         ComponentId::Switch => {
-            let sw = Switch::new(
-                if state.switch_on {
-                    "GPU vsync enabled"
-                } else {
-                    "GPU vsync disabled"
-                },
-                state.switch_on,
-            )
-            .size(state.size)
-            .focused(state.control_state.focused)
-            .disabled(state.control_state.disabled)
-            .on_click(ACT_PREVIEW_SWITCH)
-            .build(arena, theme);
-            div().row().child(sw).build(arena)
+            crate::examples::switch::build_switch_hero_preview(arena, theme, state)
         }
         ComponentId::TextArea => TextArea::new(&state.textarea_value)
             .label("Release Notes")

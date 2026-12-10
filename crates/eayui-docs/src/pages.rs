@@ -1,19 +1,14 @@
-//! Components directory (`/docs/components`), docs intro (`/docs`), and themes (`/themes`).
+//! Components directory (`/docs/components`) and docs intro (`/docs`).
 
 use crate::catalog::{COMPONENTS, Category, ComponentDoc};
 use crate::{
-    ACT_COPY_THEME_CODE, ACT_NAV_COMPONENTS, ACT_NAV_HOME, ACT_SELECT_COMPONENT_BASE,
-    ACT_THEME_ACCENT_BASE, ACT_THEME_MODE_DARK, ACT_THEME_MODE_LIGHT, ACT_THEME_RADIUS_BASE,
-    ANCHOR_CAT_BASE, ANCHOR_DOCS_ENGINE, ANCHOR_DOCS_OVERVIEW, ANCHOR_THEMES_CODE,
-    ANCHOR_THEMES_CUSTOMIZE, ANCHOR_THEMES_PREVIEW, ANCHOR_THEMES_TOKENS, DocsApp, ThemePreset,
+    ACT_NAV_COMPONENTS, ACT_NAV_HOME, ACT_SELECT_COMPONENT_BASE, ANCHOR_CAT_BASE,
+    ANCHOR_DOCS_ENGINE, ANCHOR_DOCS_OVERVIEW, DocsApp,
 };
 use eayui_components::{
-    Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Card, Chart,
-    ChartFillPattern, ChartKind, ChartPoint, ControlSize, ProgressBar, Separator, Switch, Tabs,
+    Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Card, Separator,
 };
-use eayui_core::{
-    NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_mono, text_semibold,
-};
+use eayui_core::{NodeId, UiArena, div, text, text_bold, text_semibold};
 
 impl DocsApp {
     pub(crate) fn render_components_index(&self, arena: &mut UiArena) -> NodeId {
@@ -34,6 +29,7 @@ impl DocsApp {
             .build(arena, &self.theme);
         let title_row = div()
             .row()
+            .wrap()
             .items_center()
             .gap(self.theme.space.sm)
             .children([title, count_badge])
@@ -179,261 +175,6 @@ impl DocsApp {
             .w_full()
             .gap(self.theme.space.md)
             .children([title, lead, card])
-            .build(arena)
-    }
-
-    pub(crate) fn render_themes_page(&self, arena: &mut UiArena) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-
-        let title = text_bold(arena, "Theme Customizer", c.text, t.type_scale.title);
-        let lead = text(
-            arena,
-            "Customize base mode, accent color, and corner radius live across all 83 components — then copy the Rust theme builder code.",
-            c.text_muted,
-            t.type_scale.body,
-        );
-
-        // 1. Base Mode selector
-        let mode_tabs = Tabs::new(
-            [
-                ("Dark Mode", ACT_THEME_MODE_DARK),
-                ("Light Mode", ACT_THEME_MODE_LIGHT),
-            ],
-            if self.preset == ThemePreset::Light {
-                1
-            } else {
-                0
-            },
-        )
-        .build(arena, t);
-
-        // 2. Accent Color Picker (6 modern presets)
-        let accents = [
-            ("Zinc", Rgba::hex(0xFAFAFA)),
-            ("Blue", Rgba::hex(0x3B82F6)),
-            ("Violet", Rgba::hex(0x8B5CF6)),
-            ("Emerald", Rgba::hex(0x10B981)),
-            ("Rose", Rgba::hex(0xF43F5E)),
-            ("Amber", Rgba::hex(0xF59E0B)),
-        ];
-        let accent_btns: Vec<NodeId> = accents
-            .iter()
-            .enumerate()
-            .map(|(i, &(name, swatch_col))| {
-                let is_active = self.accent_idx == i;
-                let dot = div()
-                    .w(10.0)
-                    .h(10.0)
-                    .bg(swatch_col)
-                    .border(1.0, c.border_strong)
-                    .rounded(t.radius.full)
-                    .build(arena);
-                let lbl = text_medium(
-                    arena,
-                    name,
-                    if is_active { c.text } else { c.text_secondary },
-                    t.type_scale.caption,
-                );
-                div()
-                    .row()
-                    .items_center()
-                    .gap(6.0)
-                    .px(t.space.sm)
-                    .py(6.0)
-                    .bg(if is_active { c.elevated } else { c.surface })
-                    .hover_bg(c.hover)
-                    .border(1.0, if is_active { c.accent } else { c.border })
-                    .rounded(t.radius.md)
-                    .on_click(ACT_THEME_ACCENT_BASE + i as u64)
-                    .children([dot, lbl])
-                    .build(arena)
-            })
-            .collect();
-        let accent_row = div()
-            .row()
-            .w_full()
-            .gap(t.space.xs)
-            .children(accent_btns)
-            .build(arena);
-
-        // 3. Radius Scale Picker (5 presets)
-        let radii = ["0.0", "0.3", "0.5", "0.75", "1.0"];
-        let radius_btns: Vec<NodeId> = radii
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| {
-                Button::new(lbl)
-                    .variant(if self.radius_idx == i {
-                        ButtonVariant::Primary
-                    } else {
-                        ButtonVariant::Secondary
-                    })
-                    .size(ControlSize::Sm)
-                    .on_click(ACT_THEME_RADIUS_BASE + i as u64)
-                    .build(arena, t)
-            })
-            .collect();
-        let radius_row = div()
-            .row()
-            .items_center()
-            .gap(t.space.xs)
-            .children(radius_btns)
-            .build(arena);
-
-        // 4. Copy Rust Theme Code
-        let copy_btn = Button::new(if self.theme_copied {
-            "Copied Rust Theme Code ✓"
-        } else {
-            "Copy Rust Theme Code"
-        })
-        .variant(ButtonVariant::Primary)
-        .size(ControlSize::Sm)
-        .on_click(ACT_COPY_THEME_CODE)
-        .build(arena, t);
-
-        let customizer_card = Card::new("Customize Tokens")
-            .subtitle("Changes apply immediately to every component in the app")
-            .children([
-                text_medium(arena, "Base Mode", c.text_secondary, t.type_scale.caption),
-                mode_tabs,
-                text_medium(
-                    arena,
-                    "Accent Color",
-                    c.text_secondary,
-                    t.type_scale.caption,
-                ),
-                accent_row,
-                text_medium(
-                    arena,
-                    "Radius Scale",
-                    c.text_secondary,
-                    t.type_scale.caption,
-                ),
-                radius_row,
-                div().row().child(copy_btn).build(arena),
-            ])
-            .build(arena, t);
-
-        // 5. Live Preview Card
-        let preview_btns = div()
-            .row()
-            .items_center()
-            .gap(t.space.sm)
-            .children([
-                Button::new("Primary")
-                    .variant(ButtonVariant::Primary)
-                    .size(ControlSize::Sm)
-                    .build(arena, t),
-                Button::new("Secondary")
-                    .variant(ButtonVariant::Secondary)
-                    .size(ControlSize::Sm)
-                    .build(arena, t),
-                Button::new("Danger")
-                    .variant(ButtonVariant::Danger)
-                    .size(ControlSize::Sm)
-                    .build(arena, t),
-                Badge::new("Accent").tone(BadgeTone::Accent).build(arena, t),
-                Switch::new("Live", true).build(arena, t),
-            ])
-            .build(arena);
-        let prog = ProgressBar::new(360.0, 0.72).build(arena, t);
-        let mini_chart = Chart::new([
-            ChartPoint::new("M", 45.0),
-            ChartPoint::new("T", 78.0),
-            ChartPoint::new("W", 62.0),
-            ChartPoint::new("T", 95.0),
-            ChartPoint::new("F", 84.0),
-        ])
-        .kind(ChartKind::Bar)
-        .pattern(ChartFillPattern::Gradient)
-        .id(301)
-        .size(360.0, 90.0)
-        .build(arena, t);
-        let preview_card = Card::new("Live Component Preview")
-            .subtitle("Buttons, Badge, Switch, ProgressBar, and Gradient Chart")
-            .children([preview_btns, prog, mini_chart])
-            .build(arena, t);
-
-        // 6. Generated Rust snippet box
-        let code_lines: Vec<NodeId> = self
-            .theme_code_snippet()
-            .lines()
-            .map(|ln| text_mono(arena, ln.to_string(), c.text_secondary, 12.0))
-            .collect();
-        let code_card = Card::new("Generated Rust Theme Code")
-            .children(code_lines)
-            .build(arena, t);
-
-        // 7. Semantic Color Tokens
-        let swatches = [
-            ("canvas", c.canvas),
-            ("surface", c.surface),
-            ("elevated", c.elevated),
-            ("accent", c.accent),
-            ("success", c.success),
-            ("warning", c.warning),
-            ("danger", c.danger),
-        ];
-        let swatch_nodes: Vec<NodeId> = swatches
-            .into_iter()
-            .map(|(name, color)| {
-                let box_el = div()
-                    .w(24.0)
-                    .h(24.0)
-                    .bg(color)
-                    .border(1.0, c.border)
-                    .rounded(t.radius.sm)
-                    .build(arena);
-                let lbl = text(arena, name, c.text, t.type_scale.caption);
-                div()
-                    .row()
-                    .items_center()
-                    .gap(6.0)
-                    .children([box_el, lbl])
-                    .build(arena)
-            })
-            .collect();
-        let tokens_card = Card::new("Active Semantic Tokens")
-            .children([div()
-                .row()
-                .gap(t.space.md)
-                .children(swatch_nodes)
-                .build(arena)])
-            .build(arena, t);
-
-        div()
-            .col()
-            .w_full()
-            .gap(t.space.md)
-            .children([
-                title,
-                lead,
-                div()
-                    .col()
-                    .w_full()
-                    .anchor(ANCHOR_THEMES_CUSTOMIZE)
-                    .child(customizer_card)
-                    .build(arena),
-                div()
-                    .col()
-                    .w_full()
-                    .anchor(ANCHOR_THEMES_PREVIEW)
-                    .child(preview_card)
-                    .build(arena),
-                div()
-                    .col()
-                    .w_full()
-                    .anchor(ANCHOR_THEMES_CODE)
-                    .child(code_card)
-                    .build(arena),
-                div()
-                    .col()
-                    .w_full()
-                    .anchor(ANCHOR_THEMES_TOKENS)
-                    .child(tokens_card)
-                    .build(arena),
-            ])
             .build(arena)
     }
 }

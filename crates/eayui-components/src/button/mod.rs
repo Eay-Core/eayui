@@ -9,7 +9,7 @@ pub use style::{
     ControlState, FOCUS_RING_W, ResolvedButtonStyle, button_variants, resolve_button_style,
 };
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text_medium};
+use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap};
 use std::borrow::Cow;
 
 use crate::{BORDER_W, Icon, IconKind, Spinner};
@@ -229,7 +229,8 @@ impl<'a> Button<'a> {
         };
 
         let label_node = if !self.label.is_empty() {
-            let txt = text_medium(arena, self.label.as_ref(), resolved.fg, resolved.font_size);
+            let raw_txt = text_medium(arena, self.label.as_ref(), resolved.fg, resolved.font_size);
+            let txt = text_no_wrap(arena, raw_txt);
             if self.variant == ButtonVariant::Link {
                 Some(
                     div()
@@ -291,6 +292,8 @@ impl<'a> Button<'a> {
 
         if self.full_width {
             builder = builder.w_full();
+        } else {
+            builder = builder.shrink_0();
         }
 
         if !effective_state.disabled

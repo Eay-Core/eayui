@@ -207,42 +207,58 @@ impl DocsApp {
             .on_click(ACT_NAV_THEMES)
             .build(arena, &self.theme);
 
+        let vw = arena.viewport_width;
+        let is_compact = vw < 960.0;
+        let is_narrow = vw < 760.0;
+        let nav_gap = if is_compact { 4.0 } else { self.theme.space.sm };
+
+        let mut left_items = vec![brand];
+        if !is_compact {
+            left_items.push(badge);
+        }
+        left_items.extend([
+            nav_docs,
+            nav_comp,
+            nav_blocks,
+            nav_charts,
+            nav_typeset,
+            nav_themes,
+        ]);
         let left = div()
             .row()
+            .wrap()
             .items_center()
-            .gap(self.theme.space.sm)
-            .children([
-                brand,
-                badge,
-                nav_docs,
-                nav_comp,
-                nav_blocks,
-                nav_charts,
-                nav_typeset,
-                nav_themes,
-            ])
+            .gap(nav_gap)
+            .children(left_items)
             .build(arena);
 
-        let is_compact = arena.viewport_width < 800.0;
-        let search_label = if is_compact {
-            "Search  Cmd+K"
+        let search_label = if is_narrow {
+            "⌘K"
+        } else if vw < 1120.0 {
+            "Search  ⌘K"
         } else {
-            "Search documentation...   Cmd+K"
+            "Search documentation...   ⌘K"
         };
         let search_btn = Button::new(search_label)
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
             .on_click(ACT_OPEN_PALETTE)
             .build(arena, &self.theme);
-        let theme_btn = Button::new(self.preset.label())
+        let theme_btn = Button::new(self.theme_studio.mode.label())
+            .leading_icon(if self.theme_studio.mode.is_dark() {
+                IconKind::Moon
+            } else {
+                IconKind::Sun
+            })
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)
             .on_click(ACT_CYCLE_THEME)
             .build(arena, &self.theme);
         let right = div()
             .row()
+            .shrink_0()
             .items_center()
-            .gap(self.theme.space.sm)
+            .gap(nav_gap)
             .children([search_btn, theme_btn])
             .build(arena);
 
@@ -257,6 +273,7 @@ impl DocsApp {
             .max_w(1440.0)
             .items_center()
             .justify_between()
+            .gap(nav_gap)
             .px(nav_px)
             .children([left, right])
             .build(arena);
@@ -264,7 +281,8 @@ impl DocsApp {
         div()
             .row()
             .w_full()
-            .h(56.0)
+            .min_h(56.0)
+            .py(6.0)
             .items_center()
             .justify_center()
             .bg(self.theme.colors.surface)

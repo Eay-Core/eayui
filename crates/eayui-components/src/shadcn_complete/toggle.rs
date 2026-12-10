@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_semibold};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_no_wrap, text_semibold,
+};
 
 use crate::{BORDER_W, ControlSize, Icon, IconKind};
 
@@ -122,15 +124,17 @@ impl<'a> Toggle<'a> {
             parts.push(Icon::new(ic).size(13.0).color(fg).build(arena, theme));
         }
         if !self.label.is_empty() {
-            parts.push(if self.pressed {
+            let raw_lbl = if self.pressed {
                 text_semibold(arena, self.label, fg, fs)
             } else {
                 text_medium(arena, self.label, fg, fs)
-            });
+            };
+            parts.push(text_no_wrap(arena, raw_lbl));
         }
 
         let mut node = div()
             .row()
+            .shrink_0()
             .items_center()
             .justify_center()
             .gap(6.0)

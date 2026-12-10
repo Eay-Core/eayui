@@ -6,6 +6,8 @@ mod bars;
 mod bars_extra;
 mod cartesian;
 mod config;
+mod hover;
+mod hover_hit;
 mod pie_radial;
 mod primitives;
 mod radar;
@@ -74,6 +76,8 @@ pub struct Chart<'a> {
     pub(super) active_index: Option<usize>,
     pub(super) selected: Option<usize>,
     pub(super) on_select_base: Option<ActionId>,
+    pub(super) show_tooltip: Option<bool>,
+    pub(super) tooltip_indicator: ChartTooltipIndicator,
     pub(super) style: ChartStyle,
 }
 
@@ -117,6 +121,8 @@ impl<'a> Chart<'a> {
             active_index: None,
             selected: None,
             on_select_base: None,
+            show_tooltip: None,
+            tooltip_indicator: ChartTooltipIndicator::Dot,
             style: ChartStyle::default(),
         }
     }
@@ -555,6 +561,8 @@ impl<'a> Chart<'a> {
             _ if is_multi => self.build_multi_series_plot(arena, theme, &s, suffix, spawn_t),
             _ => self.build_single_series_plot(arena, theme, &s, fill, suffix, spawn_t),
         };
+        let plot_node =
+            self.attach_hover_tooltip(arena, theme, fill, suffix, spawn_t, plot_node);
         wrapper_children.push(plot_node);
 
         if self.legend_bottom

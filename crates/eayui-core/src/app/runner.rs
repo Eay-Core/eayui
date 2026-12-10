@@ -218,6 +218,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor_pos = physical_to_logical(position.x, position.y, self.scale_factor);
                 let (cx, cy) = self.cursor_pos;
+                self.arena.pointer.pos = Some((cx, cy));
                 if let Some((scroll_id, track, thumb_h, max_scroll_y, grab_offset_y)) =
                     self.scrollbar_drag
                 {
@@ -246,9 +247,13 @@ impl<A: EayApp> EayWindowRunner<A> {
                 let hit = self.arena.hit_test_node(cx, cy);
                 let hit_node = hit.map(|(n, _)| n);
                 let hit_action = hit.and_then(|(_, a)| a);
+                let in_tracked = self.arena.pointer.contains_any(cx, cy);
+                let tracked_changed = in_tracked || self.arena.pointer.was_in_tracked;
+                self.arena.pointer.was_in_tracked = in_tracked;
                 if hit_sb != self.arena.hovered_scrollbar
                     || hit_node != self.arena.hovered_node
                     || hit_action != self.arena.hovered_action
+                    || tracked_changed
                 {
                     self.arena.hovered_scrollbar = hit_sb;
                     self.arena.hovered_node = hit_node;
@@ -256,6 +261,20 @@ impl<A: EayApp> EayWindowRunner<A> {
                     if let Some(win) = &self.window {
                         win.request_redraw();
                     }
+                }
+            }
+            WindowEvent::CursorLeft { .. } => {
+                let had_hover = self.arena.pointer.pos.is_some()
+                    || self.arena.hovered_node.is_some()
+                    || self.arena.hovered_action.is_some()
+                    || self.arena.pointer.was_in_tracked;
+                self.arena.pointer.pos = None;
+                self.arena.pointer.was_in_tracked = false;
+                self.arena.hovered_scrollbar = None;
+                self.arena.hovered_node = None;
+                self.arena.hovered_action = None;
+                if had_hover && let Some(win) = &self.window {
+                    win.request_redraw();
                 }
             }
             WindowEvent::MouseInput {
@@ -336,6 +355,21 @@ impl<A: EayApp> EayWindowRunner<A> {
                 }
                 if let Some(win) = &self.window {
                     win.request_redraw();
+                }
+            }
+            WindowEvent::MouseInput {
+                state: ElementState::Released,
+                button: MouseButton::Right,
+                ..
+            } => {
+                if let Some(action) = self
+                    .arena
+                    .hit_test_context_menu(self.cursor_pos.0, self.cursor_pos.1)
+                {
+                    self.app.on_action(action);
+                    if let Some(win) = &self.window {
+                        win.request_redraw();
+                    }
                 }
             }
             WindowEvent::MouseWheel { delta, .. } => {

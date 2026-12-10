@@ -3,7 +3,9 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold,
+};
 
 pub use crate::button_group::ButtonGroup;
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind, SELECT_Z_INDEX};
@@ -85,7 +87,8 @@ impl<'a> Chips<'a> {
                 } else {
                     c.text_secondary
                 };
-                let mut parts = vec![text_medium(arena, item.label, fg, theme.type_scale.caption)];
+                let lbl = text_medium(arena, item.label, fg, theme.type_scale.caption);
+                let mut parts = vec![text_no_wrap(arena, lbl)];
                 if let Some(rm) = item.on_remove {
                     let x = Icon::new(IconKind::Close)
                         .size(10.0)
@@ -104,6 +107,7 @@ impl<'a> Chips<'a> {
                 }
                 let mut pill = div()
                     .row()
+                    .shrink_0()
                     .items_center()
                     .gap(5.0)
                     .px(theme.space.sm)
@@ -122,6 +126,7 @@ impl<'a> Chips<'a> {
 
         div()
             .row()
+            .wrap()
             .items_center()
             .gap(theme.space.xs)
             .children(nodes)
@@ -194,11 +199,13 @@ impl<'a> Status<'a> {
             .bg(dot_col.with_alpha(alpha))
             .rounded(theme.radius.full)
             .build(arena);
-        let lbl = text_medium(arena, self.label, c.text, theme.type_scale.caption);
+        let raw_lbl = text_medium(arena, self.label, c.text, theme.type_scale.caption);
+        let lbl = text_no_wrap(arena, raw_lbl);
 
         div()
             .row()
             .items_center()
+            .shrink_0()
             .gap(6.0)
             .px(theme.space.sm)
             .py(4.0)
@@ -234,6 +241,7 @@ impl Toolbar {
         let c = &theme.colors;
         div()
             .row()
+            .wrap()
             .items_center()
             .gap(theme.space.xs)
             .px(theme.space.sm)

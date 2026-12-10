@@ -192,6 +192,52 @@ pub(crate) const ANCHOR_BG_SELECT: u64 = 0xA1F0_000C;
 pub(crate) const ANCHOR_BG_POPOVER: u64 = 0xA1F0_000D;
 pub(crate) const ANCHOR_BG_RTL: u64 = 0xA1F0_000E;
 
+pub(crate) const ANCHOR_CB_CHECKED: u64 = 0xA1F4_0001;
+pub(crate) const ANCHOR_CB_INVALID: u64 = 0xA1F4_0002;
+pub(crate) const ANCHOR_CB_BASIC: u64 = 0xA1F4_0003;
+pub(crate) const ANCHOR_CB_DESCRIPTION: u64 = 0xA1F4_0004;
+pub(crate) const ANCHOR_CB_DISABLED: u64 = 0xA1F4_0005;
+pub(crate) const ANCHOR_CB_GROUP: u64 = 0xA1F4_0006;
+pub(crate) const ANCHOR_CB_TABLE: u64 = 0xA1F4_0007;
+pub(crate) const ANCHOR_CB_RTL: u64 = 0xA1F4_0008;
+
+pub(crate) const ANCHOR_COMBO_COMPOSITION: u64 = 0xA1F8_0001;
+pub(crate) const ANCHOR_COMBO_BASIC: u64 = 0xA1F8_0002;
+pub(crate) const ANCHOR_COMBO_MULTIPLE: u64 = 0xA1F8_0003;
+pub(crate) const ANCHOR_COMBO_CLEAR: u64 = 0xA1F8_0004;
+pub(crate) const ANCHOR_COMBO_GROUPS: u64 = 0xA1F8_0005;
+pub(crate) const ANCHOR_COMBO_CUSTOM: u64 = 0xA1F8_0006;
+pub(crate) const ANCHOR_COMBO_INVALID: u64 = 0xA1F8_0007;
+pub(crate) const ANCHOR_COMBO_DISABLED: u64 = 0xA1F8_0008;
+pub(crate) const ANCHOR_COMBO_AUTO_HI: u64 = 0xA1F8_0009;
+pub(crate) const ANCHOR_COMBO_POPUP: u64 = 0xA1F8_000A;
+pub(crate) const ANCHOR_COMBO_INPUT_GRP: u64 = 0xA1F8_000B;
+pub(crate) const ANCHOR_COMBO_RTL: u64 = 0xA1F8_000C;
+
+pub(crate) const ANCHOR_CTX_COMPOSITION: u64 = 0xA1FC_0001;
+pub(crate) const ANCHOR_CTX_BASIC: u64 = 0xA1FC_0002;
+pub(crate) const ANCHOR_CTX_SUBMENU: u64 = 0xA1FC_0003;
+pub(crate) const ANCHOR_CTX_SHORTCUTS: u64 = 0xA1FC_0004;
+pub(crate) const ANCHOR_CTX_GROUPS: u64 = 0xA1FC_0005;
+pub(crate) const ANCHOR_CTX_ICONS: u64 = 0xA1FC_0006;
+pub(crate) const ANCHOR_CTX_CHECKBOXES: u64 = 0xA1FC_0007;
+pub(crate) const ANCHOR_CTX_RADIO: u64 = 0xA1FC_0008;
+pub(crate) const ANCHOR_CTX_DESTRUCTIVE: u64 = 0xA1FC_0009;
+pub(crate) const ANCHOR_CTX_SIDES: u64 = 0xA1FC_000A;
+pub(crate) const ANCHOR_CTX_RTL: u64 = 0xA1FC_000B;
+
+pub(crate) const ANCHOR_LABEL_CALLOUT: u64 = 0xA1FD_0001;
+pub(crate) const ANCHOR_LABEL_FIELD: u64 = 0xA1FD_0002;
+pub(crate) const ANCHOR_LABEL_STATES: u64 = 0xA1FD_0003;
+pub(crate) const ANCHOR_LABEL_RTL: u64 = 0xA1FD_0004;
+
+pub(crate) const ANCHOR_SW_DESCRIPTION: u64 = 0xA1FE_0001;
+pub(crate) const ANCHOR_SW_CHOICE_CARD: u64 = 0xA1FE_0002;
+pub(crate) const ANCHOR_SW_DISABLED: u64 = 0xA1FE_0003;
+pub(crate) const ANCHOR_SW_INVALID: u64 = 0xA1FE_0004;
+pub(crate) const ANCHOR_SW_SIZE: u64 = 0xA1FE_0005;
+pub(crate) const ANCHOR_SW_RTL: u64 = 0xA1FE_0006;
+
 pub(crate) const ANCHOR_CAT_BASE: u64 = 0xA200_0000;
 
 pub(crate) const ANCHOR_TYPESET_INTRO: u64 = 0xA300_0001;
@@ -205,8 +251,12 @@ pub(crate) const ANCHOR_TYPESET_BUILDER_CODE: u64 = 0xA310_0003;
 
 pub(crate) const ANCHOR_THEMES_CUSTOMIZE: u64 = 0xA400_0001;
 pub(crate) const ANCHOR_THEMES_PREVIEW: u64 = 0xA400_0002;
-pub(crate) const ANCHOR_THEMES_CODE: u64 = 0xA400_0003;
+pub(crate) const ANCHOR_THEMES_CONVENTION: u64 = 0xA400_0003;
 pub(crate) const ANCHOR_THEMES_TOKENS: u64 = 0xA400_0004;
+pub(crate) const ANCHOR_THEMES_RADIUS: u64 = 0xA400_0005;
+pub(crate) const ANCHOR_THEMES_BASE_COLORS: u64 = 0xA400_0006;
+pub(crate) const ANCHOR_THEMES_NEW_TOKENS: u64 = 0xA400_0007;
+pub(crate) const ANCHOR_THEMES_SCAFFOLD: u64 = 0xA400_0008;
 
 pub(crate) const ANCHOR_DOCS_OVERVIEW: u64 = 0xA500_0001;
 pub(crate) const ANCHOR_DOCS_ENGINE: u64 = 0xA500_0002;
@@ -426,6 +476,77 @@ impl DocsApp {
                 ("RTL", ANCHOR_BG_RTL),
                 ("API Reference", ANCHOR_COMP_API),
             ],
+            Route::ComponentDetail(ComponentId::Checkbox) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Checked State", ANCHOR_CB_CHECKED),
+                ("Invalid State", ANCHOR_CB_INVALID),
+                ("Basic", ANCHOR_CB_BASIC),
+                ("Description", ANCHOR_CB_DESCRIPTION),
+                ("Disabled", ANCHOR_CB_DISABLED),
+                ("Group", ANCHOR_CB_GROUP),
+                ("Table", ANCHOR_CB_TABLE),
+                ("RTL", ANCHOR_CB_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Combobox) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Composition", ANCHOR_COMBO_COMPOSITION),
+                ("Basic", ANCHOR_COMBO_BASIC),
+                ("Multiple", ANCHOR_COMBO_MULTIPLE),
+                ("Clear Button", ANCHOR_COMBO_CLEAR),
+                ("Groups", ANCHOR_COMBO_GROUPS),
+                ("Custom Items", ANCHOR_COMBO_CUSTOM),
+                ("Invalid", ANCHOR_COMBO_INVALID),
+                ("Disabled", ANCHOR_COMBO_DISABLED),
+                ("Auto Highlight", ANCHOR_COMBO_AUTO_HI),
+                ("Popup", ANCHOR_COMBO_POPUP),
+                ("Input Group", ANCHOR_COMBO_INPUT_GRP),
+                ("RTL", ANCHOR_COMBO_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::ContextMenu) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Composition", ANCHOR_CTX_COMPOSITION),
+                ("Basic", ANCHOR_CTX_BASIC),
+                ("Submenu", ANCHOR_CTX_SUBMENU),
+                ("Shortcuts", ANCHOR_CTX_SHORTCUTS),
+                ("Groups", ANCHOR_CTX_GROUPS),
+                ("Icons", ANCHOR_CTX_ICONS),
+                ("Checkboxes", ANCHOR_CTX_CHECKBOXES),
+                ("Radio", ANCHOR_CTX_RADIO),
+                ("Destructive", ANCHOR_CTX_DESTRUCTIVE),
+                ("Sides", ANCHOR_CTX_SIDES),
+                ("RTL", ANCHOR_CTX_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Label) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Form Field Guidance", ANCHOR_LABEL_CALLOUT),
+                ("Label in Field", ANCHOR_LABEL_FIELD),
+                ("States & Modifiers", ANCHOR_LABEL_STATES),
+                ("RTL", ANCHOR_LABEL_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Switch) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Description", ANCHOR_SW_DESCRIPTION),
+                ("Choice Card", ANCHOR_SW_CHOICE_CARD),
+                ("Disabled", ANCHOR_SW_DISABLED),
+                ("Invalid", ANCHOR_SW_INVALID),
+                ("Size", ANCHOR_SW_SIZE),
+                ("RTL", ANCHOR_SW_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
             Route::ComponentDetail(_) => vec![
                 ("Preview", ANCHOR_COMP_PREVIEW),
                 ("Installation", ANCHOR_COMP_INSTALL),
@@ -450,10 +571,14 @@ impl DocsApp {
                 }
             }
             Route::Themes => vec![
-                ("Customize Tokens", ANCHOR_THEMES_CUSTOMIZE),
+                ("Visual Studio", ANCHOR_THEMES_CUSTOMIZE),
                 ("Live Preview", ANCHOR_THEMES_PREVIEW),
-                ("Generated Code", ANCHOR_THEMES_CODE),
-                ("Semantic Tokens", ANCHOR_THEMES_TOKENS),
+                ("Token Convention", ANCHOR_THEMES_CONVENTION),
+                ("Theme Tokens", ANCHOR_THEMES_TOKENS),
+                ("Radius Scale", ANCHOR_THEMES_RADIUS),
+                ("Base Colors", ANCHOR_THEMES_BASE_COLORS),
+                ("Adding Tokens", ANCHOR_THEMES_NEW_TOKENS),
+                ("Theme Scaffold", ANCHOR_THEMES_SCAFFOLD),
             ],
             Route::Docs | Route::Home | Route::Blocks | Route::Charts => vec![
                 ("Overview", ANCHOR_DOCS_OVERVIEW),

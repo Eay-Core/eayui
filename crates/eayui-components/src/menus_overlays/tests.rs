@@ -26,3 +26,48 @@ fn popover_should_hide_panel_when_closed_and_show_with_z_index_when_open() {
     let panel = arena.nodes[open].children[1];
     assert_eq!(arena.nodes[panel].style.z_index, POPOVER_Z_INDEX + 1);
 }
+
+#[test]
+fn context_menu_should_support_rich_entries_submenus_sides_and_rtl() {
+    let mut arena = UiArena::default();
+    let t = EayTheme::dark();
+    let surface = Button::new("Right click").build(&mut arena, &t);
+
+    assert_eq!(
+        ContextMenuSide::InlineEnd.resolve(ContextMenuDirection::Ltr),
+        ContextMenuSide::Right
+    );
+    assert_eq!(
+        ContextMenuSide::InlineEnd.resolve(ContextMenuDirection::Rtl),
+        ContextMenuSide::Left
+    );
+
+    let closed = ContextMenu::rich(surface, [ContextMenuEntry::item("Back", 1)])
+        .open(false)
+        .build(&mut arena, &t);
+    assert_eq!(closed, surface);
+
+    let rich = ContextMenu::rich(
+        surface,
+        [
+            ContextMenuEntry::label("Edit"),
+            ContextMenuEntry::item("Back", 1).shortcut("⌘["),
+            ContextMenuEntry::separator(),
+            ContextMenuEntry::checkbox("Show Bookmarks", true, 2),
+            ContextMenuEntry::radio("Pedro Duarte", true, 3),
+            ContextMenuEntry::sub(
+                "More Tools",
+                true,
+                4,
+                [ContextMenuEntry::item("Save Page...", 5)],
+            ),
+            ContextMenuEntry::destructive("Delete", 6),
+        ],
+    )
+    .open(true)
+    .side(ContextMenuSide::InlineEnd)
+    .direction(ContextMenuDirection::Rtl)
+    .on_dismiss(9)
+    .build(&mut arena, &t);
+    assert!(arena.nodes[rich].children.len() >= 2);
+}

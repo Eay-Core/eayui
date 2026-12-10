@@ -32,6 +32,8 @@ pub const ACT_CHART_DOC_BAR_SEL_BASE: ActionId = 3140;
 pub const ACT_CHART_DOC_SERIES_BASE: ActionId = 3150;
 /// Toggle LTR vs RTL on `/docs/components/chart` RTL example.
 pub const ACT_CHART_DOC_RTL_TOGGLE: ActionId = 3155;
+/// Global ON/OFF switch for interactive spring hover tooltips across all charts.
+pub const ACT_CHARTS_TOGGLE_TOOLTIPS: ActionId = 3156;
 
 /// Interactive state for the `/charts` gallery and `/docs/components/chart` doc page.
 #[derive(Debug, Clone)]
@@ -64,6 +66,8 @@ pub struct ChartsShowcaseState {
     pub doc_series_hidden: [bool; 2],
     /// Whether the `/docs/components/chart` RTL demo is mirrored to RTL (`true` by default).
     pub doc_rtl_enabled: bool,
+    /// Global toggle controlling whether interactive hover tooltips appear on charts (`true` by default).
+    pub tooltips_enabled: bool,
 }
 
 impl Default for ChartsShowcaseState {
@@ -83,6 +87,7 @@ impl Default for ChartsShowcaseState {
             doc_selected_bar: 2,
             doc_series_hidden: [false, false],
             doc_rtl_enabled: true,
+            tooltips_enabled: true,
         }
     }
 }

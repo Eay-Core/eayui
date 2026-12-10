@@ -30,7 +30,8 @@ impl DocsApp {
                 self.preview.mdialog_open = false;
                 self.preview.select_open = false;
                 self.close_all_date_pickers();
-                self.preview.combobox_open = false;
+                self.close_all_comboboxes();
+                self.close_all_context_menus();
                 self.preview.dropdown_open = false;
                 self.preview.context_open = false;
                 self.preview.popover_open = false;
@@ -85,6 +86,12 @@ impl DocsApp {
                         FocusedField::HomeChatInput => {
                             self.home.chat_input.pop();
                         }
+                        FocusedField::Combobox(slot) => {
+                            self.handle_combo_backspace(slot);
+                        }
+                        FocusedField::LabelField(slot) => {
+                            self.handle_label_backspace(slot);
+                        }
                     }
                 }
             }
@@ -101,20 +108,30 @@ impl DocsApp {
                     self.submit_home_chat_message();
                 } else if self.focused_field == Some(FocusedField::HomeGoalName) {
                     self.handle_home_actions(crate::home::ACT_HOME_GOAL_CREATE);
+                } else if let Some(FocusedField::Combobox(slot)) = self.focused_field {
+                    self.handle_combo_enter(slot);
                 }
             }
-            NamedKey::ArrowDown if self.palette_open => {
-                let items = self.palette_items();
-                let count = filter_commands(&items, &self.palette_query).len();
-                if count > 0 {
-                    self.palette_selected = (self.palette_selected + 1) % count;
+            NamedKey::ArrowDown => {
+                if self.palette_open {
+                    let items = self.palette_items();
+                    let count = filter_commands(&items, &self.palette_query).len();
+                    if count > 0 {
+                        self.palette_selected = (self.palette_selected + 1) % count;
+                    }
+                } else if let Some(FocusedField::Combobox(slot)) = self.focused_field {
+                    self.handle_combo_arrow(slot, 1);
                 }
             }
-            NamedKey::ArrowUp if self.palette_open => {
-                let items = self.palette_items();
-                let count = filter_commands(&items, &self.palette_query).len();
-                if count > 0 {
-                    self.palette_selected = (self.palette_selected + count - 1) % count;
+            NamedKey::ArrowUp => {
+                if self.palette_open {
+                    let items = self.palette_items();
+                    let count = filter_commands(&items, &self.palette_query).len();
+                    if count > 0 {
+                        self.palette_selected = (self.palette_selected + count - 1) % count;
+                    }
+                } else if let Some(FocusedField::Combobox(slot)) = self.focused_field {
+                    self.handle_combo_arrow(slot, -1);
                 }
             }
             _ => {}

@@ -1,443 +1,215 @@
-#![allow(unused_imports)]
-//! Ready-to-use UI template blocks (`/blocks`) mirroring `v3.shadcn.com/blocks`:
-//! Authentication, Workspace Settings, Analytics Dashboard, and Task Board.
+//! Ready-to-use UI template blocks (`/blocks`) mirroring `ui.shadcn.com/blocks`:
+//! Dashboard, Collapsible Sidebar, Split-Screen Auth & 2FA, AI Chat Workspace,
+//! Multi-Tab Settings, Sprint Kanban, SaaS Pricing, Calendar Scheduler, and Footer.
 
-mod sections;
+mod auth_settings;
+mod chrome;
+mod commerce_booking;
+mod dashboard;
+mod handlers;
+mod sidebar_block;
+mod state;
+mod workspace_kanban;
 
-use crate::previews::{
-    ACT_PREVIEW_CHART_SELECT_BASE, ACT_PREVIEW_CHECKBOX, ACT_PREVIEW_PRIMARY,
-    ACT_PREVIEW_RADIO_BASE, ACT_PREVIEW_SIDEBAR_COLLAPSE, ACT_PREVIEW_SIDEBAR_EXPAND_CHILD,
-    ACT_PREVIEW_SIDEBAR_SUB_BASE, ACT_PREVIEW_SWITCH, ACT_PREVIEW_TABLE_PAGE_NEXT,
-    ACT_PREVIEW_TABLE_PAGE_PREV, ACT_PREVIEW_TABLE_ROW_BASE, ACT_PREVIEW_TABLE_SORT_BASE,
-    ACT_PREVIEW_TABLE_TOGGLE_ALL,
-};
-use crate::{ACT_NAV_COMPONENTS, DocsApp, SCROLL_MAIN};
+pub(crate) use state::BlocksState;
+
+use crate::previews::ACT_CHARTS_TOGGLE_TOOLTIPS;
+use crate::{ACT_NAV_CHARTS, ACT_NAV_COMPONENTS, DocsApp, SCROLL_MAIN};
 use eayui_components::{
-    AppShell, Attachment, Avatar, AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem,
-    Button, ButtonVariant, Chart, ChartKind, ChartPoint, ChatMarker, ChatMessage, ChatRole,
-    Checkbox, ColumnAlign, ControlSize, DataTable, FormField, IconKind, InputOtp, InputPrompt,
-    LayoutGrid, Navbar, ProgressBar, RadioGroup, RadioItem, RadioOrientation, Separator, Sidebar,
-    SidebarGroup, SidebarItem, SidebarSubItem, StatTile, Status, StatusKind, Switch, TableColumn,
-    TableRow, TextInput, Toast, ToastTone, UserTile,
+    Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind, Separator, Switch,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_semibold};
+use eayui_core::{
+    NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap,
+};
+use state::ACT_BLOCKS_CAT_BASE;
+
+const BLOCK_CATEGORIES: [(&str, &str); 6] = [
+    ("Featured", "9"),
+    ("Dashboard", "1"),
+    ("Sidebar", "1"),
+    ("Authentication", "1"),
+    ("Workspace", "3"),
+    ("Commerce", "3"),
+];
 
 impl DocsApp {
-    /// Renders the `/blocks` showcase page with 4 composable Pure Rust UI blocks.
+    /// Renders the `/blocks` showcase gallery with category filtering, Preview/Code toggles,
+    /// spring-animated Desktop/Tablet/Mobile viewport reflow, and 9 deeply interactive blocks.
     pub(crate) fn render_blocks_page(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
         let vw = arena.viewport_width;
-        let is_wide = vw >= 1040.0;
         let page_px = if vw < 800.0 { t.space.md } else { t.space.xl };
+        let content_w = (vw - page_px * 2.0).clamp(320.0, 1240.0);
+        let max_preview_w = (content_w - 34.0).max(300.0);
 
-        // --- Header ---
-        let hdr_title = text_bold(arena, "Building Blocks for Native & Web", c.text, 30.0);
-        let hdr_sub = text(
-            arena,
-            "Production-ready UI compositions built 100% from eayui-components. Copy and drop straight into your Rust app.",
-            c.text_muted,
-            t.type_scale.body,
-        );
-        let hdr_btn = Button::new("Browse all 82 Components ->")
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_COMPONENTS)
-            .build(arena, t);
-        let header = div()
+        // --- Centered shadcn-style Hero ---
+        let hero = div()
             .col()
             .w_full()
+            .items_center()
             .gap(t.space.sm)
-            .children([hdr_title, hdr_sub, div().row().child(hdr_btn).build(arena)])
-            .build(arena);
-
-        // --- Block 1: Authentication Card ---
-        let email_in = TextInput::new("ada@eay.core")
-            .placeholder("name@example.com")
-            .build(arena, t);
-        let email_field = FormField::new("Email", email_in)
-            .required(true)
-            .build(arena, t);
-        let otp = InputOtp::new("482910", 6)
-            .separator_after(Some(3))
-            .size(ControlSize::Sm)
-            .build(arena, t);
-        let otp_field = FormField::new("Two-Factor Code", otp)
-            .description("Enter the 6-digit code from your authenticator.")
-            .build(arena, t);
-        let remember = Checkbox::new(self.preview.checkbox_state)
-            .label("Keep this device signed in for 30 days")
-            .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_CHECKBOX)
-            .build(arena, t);
-        let sign_in = Button::new("Sign In")
-            .variant(ButtonVariant::Primary)
-            .full_width(true)
-            .on_click(ACT_PREVIEW_PRIMARY)
-            .build(arena, t);
-        let oauth_gh = Button::new("Continue with GitHub")
-            .variant(ButtonVariant::Secondary)
-            .full_width(true)
-            .on_click(ACT_PREVIEW_PRIMARY)
-            .build(arena, t);
-        let auth_card = div()
-            .col()
-            .grow(1.0)
-            .gap(t.space.md)
-            .p(t.space.lg)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
+            .py(t.space.md)
             .children([
-                Badge::new("Block 01 • Authentication")
-                    .tone(BadgeTone::Neutral)
+                Badge::new("9 Interactive Pure-Rust Blocks")
+                    .tone(BadgeTone::Accent)
                     .build(arena, t),
-                text_semibold(
-                    arena,
-                    "Sign in to EAY Workspace",
-                    c.text,
-                    t.type_scale.heading,
-                ),
-                text(
-                    arena,
-                    "Enter your email and 2FA code to access your native workspace.",
-                    c.text_muted,
-                    t.type_scale.small,
-                ),
-                email_field,
-                otp_field,
-                remember,
-                sign_in,
-                Separator::horizontal().build(arena, t),
-                oauth_gh,
+                text_bold(arena, "Building Blocks for Native & Web", c.text, 34.0),
+                div()
+                    .max_w(700.0)
+                    .child(text(
+                        arena,
+                        "Clean, composable, GPU-accelerated application templates. Test every block live across Desktop, Tablet, and Mobile viewports, then copy the Rust code straight into your app.",
+                        c.text_muted,
+                        t.type_scale.body,
+                    ))
+                    .build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .items_center()
+                    .justify_center()
+                    .gap(t.space.sm)
+                    .py(4.0)
+                    .children([
+                        Button::new("Browse 82 Components")
+                            .leading_icon(IconKind::Grid)
+                            .variant(ButtonVariant::Primary)
+                            .size(ControlSize::Sm)
+                            .on_click(ACT_NAV_COMPONENTS)
+                            .build(arena, t),
+                        Button::new("Explore Charts")
+                            .leading_icon(IconKind::Sparkles)
+                            .variant(ButtonVariant::Outline)
+                            .size(ControlSize::Sm)
+                            .on_click(ACT_NAV_CHARTS)
+                            .build(arena, t),
+                    ])
+                    .build(arena),
             ])
             .build(arena);
 
-        // --- Block 2: Workspace Settings ---
-        let settings_sidebar = Sidebar::new([SidebarGroup::new(
-            "Settings",
-            [
-                SidebarItem::new("General", true, ACT_PREVIEW_PRIMARY),
-                SidebarItem::new("GPU Renderer", false, ACT_PREVIEW_PRIMARY),
-                SidebarItem::new("Shortcuts", false, ACT_PREVIEW_PRIMARY),
-                SidebarItem::new("Billing", false, ACT_PREVIEW_PRIMARY),
-            ],
-        )])
-        .width(160.0)
-        .build(arena, t);
+        // --- Responsive Category Filter Bar + Global Chart Tooltips Toggle ---
+        let active_cat = self.blocks.active_category % BLOCK_CATEGORIES.len();
+        let cat_pills: Vec<NodeId> = BLOCK_CATEGORIES
+            .iter()
+            .enumerate()
+            .map(|(i, &(lbl, count))| {
+                let is_active = i == active_cat;
+                let txt_raw = text_medium(
+                    arena,
+                    lbl,
+                    if is_active { c.text } else { c.text_muted },
+                    t.type_scale.small,
+                );
+                let txt = text_no_wrap(arena, txt_raw);
+                let cnt_raw = text(arena, count, c.text_muted, 10.5);
+                let cnt = text_no_wrap(arena, cnt_raw);
+                div()
+                    .row()
+                    .items_center()
+                    .shrink_0()
+                    .gap(6.0)
+                    .px(12.0)
+                    .py(6.0)
+                    .rounded(t.radius.full)
+                    .bg(if is_active { c.elevated } else { c.canvas })
+                    .border(
+                        if is_active { 1.0 } else { 0.0 },
+                        if is_active { c.border_strong } else { c.canvas },
+                    )
+                    .hover_bg(c.hover)
+                    .on_click(ACT_BLOCKS_CAT_BASE + i as u64)
+                    .children([txt, cnt])
+                    .build(arena)
+            })
+            .collect();
 
-        let sw_vsync = Switch::new(
-            if self.preview.switch_on {
-                "Hardware VSync (120 Hz)"
+        let tooltip_switch = Switch::new(
+            if self.preview.charts.tooltips_enabled {
+                "Chart Tooltips: On"
             } else {
-                "Uncapped Frame Pacing"
+                "Chart Tooltips: Off"
             },
-            self.preview.switch_on,
+            self.preview.charts.tooltips_enabled,
         )
         .size(ControlSize::Sm)
-        .on_click(ACT_PREVIEW_SWITCH)
+        .on_click(ACT_CHARTS_TOGGLE_TOOLTIPS)
         .build(arena, t);
-        let backend_rg = RadioGroup::new(
-            [
-                RadioItem::new("Metal", ACT_PREVIEW_RADIO_BASE),
-                RadioItem::new("Vulkan", ACT_PREVIEW_RADIO_BASE + 1),
-                RadioItem::new("WebGPU", ACT_PREVIEW_RADIO_BASE + 2),
-            ],
-            Some(self.preview.radio_selected),
-        )
-        .orientation(RadioOrientation::Horizontal)
-        .size(ControlSize::Sm)
-        .build(arena, t);
-        let save_btn = Button::new("Save Preferences")
-            .variant(ButtonVariant::Primary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_PRIMARY)
-            .build(arena, t);
 
-        let settings_body = div()
-            .col()
-            .grow(1.0)
-            .gap(t.space.md)
-            .children([
-                text_semibold(arena, "Renderer & Theme", c.text, t.type_scale.label),
-                text(
-                    arena,
-                    "Configure GPU presentation and graphics backend preferences.",
-                    c.text_muted,
-                    t.type_scale.caption,
-                ),
-                sw_vsync,
-                Separator::horizontal().build(arena, t),
-                text_medium(
-                    arena,
-                    "Preferred Backend",
-                    c.text_secondary,
-                    t.type_scale.small,
-                ),
-                backend_rg,
-                div().row().child(save_btn).build(arena),
-            ])
-            .build(arena);
-
-        let settings_inner = if is_wide {
-            div()
-                .row()
-                .w_full()
-                .gap(t.space.lg)
-                .children([settings_sidebar, settings_body])
-                .build(arena)
-        } else {
-            settings_body
-        };
-
-        let settings_card = div()
-            .col()
-            .grow(1.0)
-            .gap(t.space.md)
-            .p(t.space.lg)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                Badge::new("Block 02 • Settings Panel")
-                    .tone(BadgeTone::Neutral)
-                    .build(arena, t),
-                settings_inner,
-            ])
-            .build(arena);
-
-        let row1 = if is_wide {
-            div()
-                .row()
-                .w_full()
-                .gap(t.space.lg)
-                .children([auth_card, settings_card])
-                .build(arena)
-        } else {
-            div()
-                .col()
-                .w_full()
-                .gap(t.space.lg)
-                .children([auth_card, settings_card])
-                .build(arena)
-        };
-
-        // --- Block 3: Analytics Dashboard ---
-        let kpi_row = div()
+        let filter_bar = div()
             .row()
+            .wrap()
             .w_full()
-            .gap(t.space.md)
+            .items_center()
+            .justify_between()
+            .gap(t.space.sm)
             .children([
-                StatTile::new("Active Sessions", "12,840")
-                    .tag("+18.4%", BadgeTone::Success)
-                    .build(arena, t),
-                StatTile::new("Avg Frame Time", "0.41 ms")
-                    .tag("120 FPS", BadgeTone::Accent)
-                    .build(arena, t),
-                StatTile::new("Crash Rate", "0.01%")
-                    .tag("Healthy", BadgeTone::Success)
-                    .build(arena, t),
-            ])
-            .build(arena);
-        let dash_chart = Chart::new([
-            ChartPoint::new("Mon", 142.0),
-            ChartPoint::new("Tue", 210.0),
-            ChartPoint::new("Wed", 184.0),
-            ChartPoint::new("Thu", 268.0),
-            ChartPoint::new("Fri", 312.0),
-            ChartPoint::new("Sat", 245.0),
-            ChartPoint::new("Sun", 290.0),
-        ])
-        .kind(ChartKind::Line)
-        .size(if is_wide { 520.0 } else { 300.0 }, 110.0)
-        .title("Weekly GPU Frame Throughput")
-        .build(arena, t);
-        let dash_table = DataTable::new(
-            [
-                TableColumn::new("Service").width(150.0),
-                TableColumn::new("Region"),
-                TableColumn::new("Latency")
-                    .width(90.0)
-                    .align(ColumnAlign::Right),
-            ],
-            [
-                TableRow::new(["eay-gateway", "ap-southeast-1", "11 ms"]),
-                TableRow::new(["eay-docs-wasm", "global-edge", "4 ms"]),
-                TableRow::new(["eay-sweep-cli", "local-metal", "0.4 ms"]),
-            ],
-        )
-        .build(arena, t);
-        let dash_toast = Toast::new(
-            "All systems operational",
-            "Zero degraded nodes in the last 30 days.",
-        )
-        .tone(ToastTone::Success)
-        .build(arena, t);
-
-        let dash_block = div()
-            .col()
-            .w_full()
-            .gap(t.space.md)
-            .p(t.space.lg)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                Badge::new("Block 03 • Analytics Dashboard")
-                    .tone(BadgeTone::Neutral)
-                    .build(arena, t),
-                kpi_row,
-                dash_chart,
-                dash_table,
-                dash_toast,
+                div()
+                    .row()
+                    .wrap()
+                    .items_center()
+                    .gap(4.0)
+                    .children(cat_pills)
+                    .build(arena),
+                tooltip_switch,
             ])
             .build(arena);
 
-        // --- Block 4: Task / Kanban Board ---
-        let kanban_card = |arena: &mut UiArena,
-                           title: &str,
-                           tag: &str,
-                           tone: BadgeTone,
-                           assignee: &str,
-                           progress: f32| {
-            let top = div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .children([
-                    Badge::new(tag).tone(tone).build(arena, t),
-                    Avatar::new(assignee)
-                        .size(ControlSize::Sm)
-                        .status(AvatarStatus::Online)
-                        .build(arena, t),
-                ])
-                .build(arena);
-            let pb = ProgressBar::new(180.0, progress).build(arena, t);
-            div()
-                .col()
-                .w_full()
-                .gap(t.space.sm)
-                .p(t.space.md)
-                .bg(c.elevated)
-                .border(1.0, c.border)
-                .rounded(t.radius.md)
-                .children([
-                    top,
-                    text_medium(arena, title, c.text, t.type_scale.small),
-                    pb,
-                ])
-                .build(arena)
+        // --- Filtered Block List ---
+        let mut block_nodes: Vec<NodeId> = Vec::new();
+        let mut order = 0usize;
+
+        let mut push_block = |arena: &mut UiArena, builder: fn(&Self, &mut UiArena, f32, usize) -> NodeId| {
+            let node = builder(self, arena, max_preview_w, order);
+            block_nodes.push(node);
+            order += 1;
         };
 
-        let kanban_col = |arena: &mut UiArena, heading: &str, count: &str, cards: Vec<NodeId>| {
-            let hdr = div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .children([
-                    text_semibold(arena, heading, c.text, t.type_scale.small),
-                    Badge::new(count).tone(BadgeTone::Neutral).build(arena, t),
-                ])
-                .build(arena);
-            let mut items = vec![hdr];
-            items.extend(cards);
-            div()
-                .col()
-                .grow(1.0)
-                .gap(t.space.sm)
-                .p(t.space.md)
-                .bg(c.canvas)
-                .border(1.0, c.border)
-                .rounded(t.radius.md)
-                .children(items)
-                .build(arena)
-        };
+        match active_cat {
+            1 => {
+                push_block(arena, Self::render_block_dashboard_01);
+            }
+            2 => {
+                push_block(arena, Self::render_block_sidebar_07);
+            }
+            3 => {
+                push_block(arena, Self::render_block_login_04);
+            }
+            4 => {
+                push_block(arena, Self::render_block_chat_01);
+                push_block(arena, Self::render_block_settings_01);
+                push_block(arena, Self::render_block_kanban_01);
+            }
+            5 => {
+                push_block(arena, Self::render_block_pricing_01);
+                push_block(arena, Self::render_block_booking_01);
+                push_block(arena, Self::render_block_footer_01);
+            }
+            _ => {
+                push_block(arena, Self::render_block_dashboard_01);
+                push_block(arena, Self::render_block_sidebar_07);
+                push_block(arena, Self::render_block_login_04);
+                push_block(arena, Self::render_block_chat_01);
+                push_block(arena, Self::render_block_settings_01);
+                push_block(arena, Self::render_block_kanban_01);
+                push_block(arena, Self::render_block_pricing_01);
+                push_block(arena, Self::render_block_booking_01);
+                push_block(arena, Self::render_block_footer_01);
+            }
+        }
 
-        let c1 = kanban_card(
-            arena,
-            "Subpixel glyph caching",
-            "Core",
-            BadgeTone::Accent,
-            "Ada Lovelace",
-            0.25,
-        );
-        let c2 = kanban_card(
-            arena,
-            "Soft SDF drop-shadow pass",
-            "Shader",
-            BadgeTone::Warning,
-            "Grace Hopper",
-            0.72,
-        );
-        let c3 = kanban_card(
-            arena,
-            "82 Pure Rust GPU components",
-            "Shipped",
-            BadgeTone::Success,
-            "Linus Torvalds",
-            1.0,
-        );
-        let col_todo = kanban_col(arena, "Backlog", "1", vec![c1]);
-        let col_wip = kanban_col(arena, "In Progress", "1", vec![c2]);
-        let col_done = kanban_col(arena, "Done", "1", vec![c3]);
-
-        let board_cols = if is_wide {
-            div()
-                .row()
-                .w_full()
-                .gap(t.space.md)
-                .children([col_todo, col_wip, col_done])
-                .build(arena)
-        } else {
-            div()
-                .col()
-                .w_full()
-                .gap(t.space.md)
-                .children([col_todo, col_wip, col_done])
-                .build(arena)
-        };
-
-        let kanban_block = div()
-            .col()
-            .w_full()
-            .gap(t.space.md)
-            .p(t.space.lg)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                Badge::new("Block 04 • Kanban Task Board")
-                    .tone(BadgeTone::Neutral)
-                    .build(arena, t),
-                board_cols,
-            ])
-            .build(arena);
-
-        let sidebar_07_block = self.render_sidebar_07_block(arena, vw);
-        let dashboard_01_block = self.render_dashboard_01_block(arena, vw);
-        let chat_01_block = self.render_chat_workspace_block(arena);
-        let footer_01_block = self.render_footer_block(arena, vw);
+        let mut page_items = vec![hero, Separator::horizontal().build(arena, t), filter_bar];
+        page_items.extend(block_nodes);
 
         let container = div()
             .col()
             .w_full()
-            .max_w(1280.0)
+            .max_w(1240.0)
             .gap(t.space.lg)
             .px(page_px)
             .py(t.space.lg)
-            .children([
-                header,
-                Separator::horizontal().build(arena, t),
-                sidebar_07_block,
-                dashboard_01_block,
-                chat_01_block,
-                row1,
-                dash_block,
-                kanban_block,
-                footer_01_block,
-            ])
+            .children(page_items)
             .build(arena);
 
         let body_h = (arena.viewport_height - 56.0).max(120.0);

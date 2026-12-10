@@ -12,10 +12,14 @@ use eayui_core::{ActionId, FontFamily};
 impl DocsApp {
     pub(crate) fn handle_action_ranges(&mut self, action_id: ActionId) -> bool {
         if self.handle_home_actions(action_id)
+            || self.handle_blocks_actions(action_id)
+            || self.handle_theme_studio_actions(action_id)
             || self.handle_dialog_drawer_actions(action_id)
             || self.handle_date_picker_actions(action_id)
             || self.handle_calendar_ar_actions(action_id)
             || self.handle_charts_actions(action_id)
+            || self.handle_forms_demo_actions(action_id)
+            || self.handle_context_menu_actions(action_id)
         {
             return true;
         }
@@ -264,11 +268,15 @@ impl DocsApp {
                 self.preview.chart_pie_selected = Some((id - ACT_PREVIEW_CHART_PIE_BASE) as usize);
             }
             id if (ACT_THEME_ACCENT_BASE..ACT_THEME_ACCENT_BASE + 6).contains(&id) => {
-                self.accent_idx = (id - ACT_THEME_ACCENT_BASE) as usize;
+                let idx = (id - ACT_THEME_ACCENT_BASE) as usize;
+                self.accent_idx = idx;
+                self.theme_studio.accent_idx = idx;
                 self.rebuild_theme();
             }
             id if (ACT_THEME_RADIUS_BASE..ACT_THEME_RADIUS_BASE + 5).contains(&id) => {
-                self.radius_idx = (id - ACT_THEME_RADIUS_BASE) as usize;
+                let idx = (id - ACT_THEME_RADIUS_BASE) as usize;
+                self.radius_idx = idx;
+                self.theme_studio.radius_idx = idx;
                 self.rebuild_theme();
             }
             id if (ACT_PREVIEW_ANIMATE_PRESET_BASE..ACT_PREVIEW_ANIMATE_PRESET_BASE + 6)
@@ -467,8 +475,13 @@ impl DocsApp {
                 } else if idx == COMPONENTS.len() {
                     self.navigate_to(Route::ComponentsIndex);
                 } else if idx == COMPONENTS.len() + 1 {
-                    self.preset = self.preset.next();
-                    self.theme = self.preset.build_theme();
+                    self.theme_studio.mode = self.theme_studio.mode.toggle();
+                    self.preset = if self.theme_studio.mode.is_dark() {
+                        crate::ThemePreset::Dark
+                    } else {
+                        crate::ThemePreset::Light
+                    };
+                    self.rebuild_theme();
                 } else if idx == COMPONENTS.len() + 2 {
                     self.navigate_to(Route::Typeset);
                 }

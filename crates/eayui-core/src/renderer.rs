@@ -421,8 +421,11 @@ fn emit_single_node(
     } = &node.kind
     {
         let start = draw_list.glyphs.len() as u32;
-        let max_width =
-            (node.computed_bounds.width > 0.0).then_some(node.computed_bounds.width + 1.0);
+        let max_width = if node.style.no_wrap {
+            None
+        } else {
+            (node.computed_bounds.width > 0.0).then_some(node.computed_bounds.width + 1.0)
+        };
         text_engine.shape_text_styled_into(
             content,
             node.computed_bounds.x,

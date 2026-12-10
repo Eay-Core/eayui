@@ -1,4 +1,4 @@
-use super::{ActionId, NodeId, Rect, ScrollId, UiNode, div, step_spring};
+use super::{ActionId, NodeId, PointerTracker, Rect, ScrollId, UiNode, div, step_spring};
 use std::collections::HashMap;
 
 /// Flat per-frame arena storing all [`UiNode`]s, z-sorted paint order, and persistent scroll state.
@@ -45,6 +45,10 @@ pub struct UiArena {
     pub hovered_scrollbar: Option<ScrollId>,
     /// Currently dragged vertical scrollbar [`ScrollId`], if any.
     pub active_scrollbar: Option<ScrollId>,
+    /// Continuous pointer coordinates and tracked hover regions (used by interactive charts).
+    pub pointer: PointerTracker,
+    /// Global toggle controlling whether interactive chart hover tooltips are enabled.
+    pub chart_tooltips_enabled: bool,
 }
 
 impl Default for UiArena {
@@ -71,6 +75,8 @@ impl Default for UiArena {
             visual_scroll_offsets: HashMap::new(),
             hovered_scrollbar: None,
             active_scrollbar: None,
+            pointer: PointerTracker::default(),
+            chart_tooltips_enabled: true,
         }
     }
 }
@@ -81,6 +87,7 @@ impl UiArena {
         self.nodes.clear();
         self.paint_order.clear();
         self.wants_continuous_frame = false;
+        self.pointer.begin_frame();
     }
 
     /// Allocates `node` in the arena and returns its [`NodeId`].
@@ -525,13 +532,15 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
-            let is_interactive =
-                node.on_click.is_some() || node.on_drag.is_some() || node.style.hover_bg.is_some();
+            let is_interactive = node.on_click.is_some()
+                || node.on_context_menu.is_some()
+                || node.on_drag.is_some()
+                || node.style.hover_bg.is_some();
             if is_interactive
                 && node.computed_bounds.contains(x, y)
                 && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
             {
-                return Some((id, node.on_click.or(node.on_drag)));
+                return Some((id, node.on_click.or(node.on_drag).or(node.on_context_menu)));
             }
         }
         None
@@ -549,6 +558,27 @@ impl UiArena {
                 continue;
             };
             if let Some(action) = node.on_click
+                && node.computed_bounds.contains(x, y)
+                && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            {
+                return Some(action);
+            }
+        }
+        None
+    }
+
+    /// Returns the topmost right-clickable (`on_context_menu`) [`ActionId`] under `(x, y)`.
+    pub fn hit_test_context_menu(&self, x: f32, y: f32) -> Option<ActionId> {
+        let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
+            Box::new((0..self.nodes.len()).rev())
+        } else {
+            Box::new(self.paint_order.iter().copied().rev())
+        };
+        for id in iter {
+            let Some(node) = self.nodes.get(id) else {
+                continue;
+            };
+            if let Some(action) = node.on_context_menu
                 && node.computed_bounds.contains(x, y)
                 && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
             {

@@ -16,6 +16,7 @@ use eayui_core::{NodeId, UiArena, div, text};
 
 impl DocsApp {
     pub(crate) fn render_root_view(&self, arena: &mut UiArena) -> NodeId {
+        arena.chart_tooltips_enabled = self.preview.charts.tooltips_enabled;
         if let Some((scroll_id, anchor)) = self.pending_toc_anchor.take() {
             arena.scroll_to_anchor(scroll_id, anchor);
         }
@@ -28,10 +29,10 @@ impl DocsApp {
             Route::Charts => self.render_charts_page(arena),
             _ => {
                 let vw = arena.viewport_width;
-                let show_left = vw >= 720.0;
-                let show_right = vw >= 860.0;
+                let show_left = vw >= 820.0;
+                let show_right = vw >= 1120.0;
                 let main_pad = if vw < 960.0 {
-                    self.theme.space.lg
+                    self.theme.space.md
                 } else {
                     self.theme.space.xl
                 };

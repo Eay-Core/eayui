@@ -329,6 +329,7 @@ impl DocsApp {
             .show_grid(false)
             .show_y_axis(false)
             .show_legend(false)
+            .show_tooltip(false)
             .size(card_w, 125.0)
             .id(id)
             .build(arena, t);

@@ -53,6 +53,45 @@ fn checkbox_focused_should_apply_focus_ring_and_disabled_should_drop_click() {
 }
 
 #[test]
+fn checkbox_invalid_rtl_description_and_select_all_helper_should_work() {
+    let t = EayTheme::dark();
+    let inv = resolve_checkbox_style_ex(
+        &t,
+        CheckboxState::Unchecked,
+        ControlSize::Md,
+        ControlState::default(),
+        true,
+        CheckboxStyle::default(),
+    );
+    assert_eq!(inv.border, t.colors.danger);
+    assert_eq!(inv.fg, t.colors.danger);
+
+    assert_eq!(
+        CheckboxState::from_selection_slice(&[false, false]),
+        CheckboxState::Unchecked
+    );
+    assert_eq!(
+        CheckboxState::from_selection_slice(&[true, false]),
+        CheckboxState::Indeterminate
+    );
+    assert_eq!(
+        CheckboxState::from_selection_slice(&[true, true]),
+        CheckboxState::Checked
+    );
+
+    let mut arena = UiArena::default();
+    let id = Checkbox::from_bool(true)
+        .label("Enable notifications")
+        .description("You can enable or disable notifications at any time.")
+        .card(true)
+        .direction(CheckboxDirection::Rtl)
+        .on_click(88)
+        .build(&mut arena, &t);
+    assert_eq!(arena.nodes[id].on_click, Some(88));
+    assert_eq!(arena.nodes[id].children.len(), 2);
+}
+
+#[test]
 fn radio_group_should_resolve_focus_and_render_selected_dot() {
     let t = EayTheme::light();
     let s = resolve_radio_group_style(

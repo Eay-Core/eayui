@@ -1,5 +1,7 @@
 use super::calendar_state::CalendarDemoState;
 use super::charts_state::ChartsShowcaseState;
+use super::context_menu_state::ContextMenuDemoState;
+use super::forms_demo_state::FormsDemoState;
 use eayui_components::{
     AvatarShape, AvatarSize, CheckboxState, ControlSize, ControlState, DialogSize, DialogTone,
     DrawerSwipeDirection, SheetSide, SortDirection, TabVariant, TooltipPlacement, TypesetPreset,
@@ -200,6 +202,10 @@ pub struct PreviewState {
     pub cal_demo: CalendarDemoState,
     /// Interactive state for the `/charts` gallery and `/docs/components/chart` page.
     pub charts: ChartsShowcaseState,
+    /// Interactive state for `/docs/components/checkbox` and `/docs/components/combobox`.
+    pub forms_demo: FormsDemoState,
+    /// Interactive state for `/docs/components/context-menu`.
+    pub ctx_demo: ContextMenuDemoState,
     /// Whether `Combobox` menu is open.
     pub combobox_open: bool,
     /// Selected index for `Combobox`.
@@ -444,6 +450,7 @@ impl Default for PreviewState {
             ar_ratio_idx: 0,
             cal_demo: CalendarDemoState::default(),
             charts: ChartsShowcaseState::default(),
+            forms_demo: FormsDemoState::default(),
             combobox_open: false,
             combobox_selected: Some(0),
             alert_dialog_open: false,
@@ -515,6 +522,7 @@ impl Default for PreviewState {
             avatar_tint_idx: 0,
             avatar_dropdown_open: false,
             avatar_dropdown_selected: "None",
+            ctx_demo: ContextMenuDemoState::default(),
         }
     }
 }

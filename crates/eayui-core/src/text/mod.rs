@@ -215,6 +215,59 @@ impl TextEngine {
         measured
     }
 
+    /// Measures CSS `min-content` logical dimensions for `content` by wrapping only at word
+    /// boundaries (`Wrap::Word`), ensuring short labels like `"Sm"` or `"Focused"` are never
+    /// crushed mid-word by Flexbox shrink calculations.
+    pub fn measure_min_content_styled(
+        &mut self,
+        content: &str,
+        font_size: f32,
+        weight: FontWeight,
+        family: FontFamily,
+    ) -> (f32, f32) {
+        let size = font_size.max(1.0);
+        let line_height = (size * 1.35).ceil();
+        if content.is_empty() {
+            return (4.0, line_height);
+        }
+        let cache_key = MeasureCacheKey {
+            text_hash: hash_text(content),
+            text_len: content.len(),
+            size_tenths: (size * 10.0).round() as u32,
+            max_w_px: Some(0),
+            weight,
+            family,
+        };
+        if let Some(&cached) = self.measure_cache.get(&cache_key) {
+            return cached;
+        }
+        let metrics = Metrics::new(size, line_height);
+        let mut buffer = Buffer::new(&mut self.font_system, metrics);
+        buffer.set_wrap(&mut self.font_system, Wrap::Word);
+        buffer.set_size(&mut self.font_system, Some(1.0), None);
+        buffer.set_text(
+            &mut self.font_system,
+            content,
+            text_attrs(weight, family),
+            Shaping::Advanced,
+        );
+        buffer.shape_until_scroll(&mut self.font_system, false);
+
+        let mut max_w: f32 = 0.0;
+        let mut line_count: usize = 0;
+        for run in buffer.layout_runs() {
+            max_w = max_w.max(run.line_w);
+            line_count += 1;
+        }
+        let lines = line_count.max(1) as f32;
+        let measured = (max_w.ceil().max(4.0), lines * line_height);
+        if self.measure_cache.len() >= MAX_MEASURE_CACHE_ENTRIES {
+            self.measure_cache.clear();
+        }
+        self.measure_cache.insert(cache_key, measured);
+        measured
+    }
+
     /// Shapes single-line `content` at logical coordinates `(x, y)` with `scale_factor` and
     /// appends rasterized `GlyphInstance`s into `out`.
     #[allow(clippy::too_many_arguments)]

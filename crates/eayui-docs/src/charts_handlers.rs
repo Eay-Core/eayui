@@ -5,6 +5,7 @@ use crate::previews::{
     ACT_CHART_DOC_TOOLTIP_IND_BASE, ACT_CHARTS_ACTIVE_BAR_BASE, ACT_CHARTS_AREA_RANGE_BASE,
     ACT_CHARTS_BAR_KPI_BASE, ACT_CHARTS_CODE_TOGGLE_BASE, ACT_CHARTS_LINE_KPI_BASE,
     ACT_CHARTS_OPEN_DOCS, ACT_CHARTS_OPEN_LIBRARY, ACT_CHARTS_PIE_MONTH_BASE, ACT_CHARTS_TAB_BASE,
+    ACT_CHARTS_TOGGLE_TOOLTIPS,
 };
 use crate::{DocsApp, Route};
 use eayui_core::ActionId;
@@ -69,6 +70,9 @@ impl DocsApp {
             }
             ACT_CHART_DOC_RTL_TOGGLE => {
                 cs.doc_rtl_enabled = !cs.doc_rtl_enabled;
+            }
+            ACT_CHARTS_TOGGLE_TOOLTIPS => {
+                cs.tooltips_enabled = !cs.tooltips_enabled;
             }
             _ => return false,
         }

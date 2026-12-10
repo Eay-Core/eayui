@@ -5,12 +5,18 @@ mod area_bar;
 mod line_pie;
 mod radar_radial_tooltips;
 
-use crate::previews::{ACT_CHARTS_CODE_TOGGLE_BASE, ACT_CHARTS_OPEN_DOCS, ACT_CHARTS_TAB_BASE};
+use crate::previews::{
+    ACT_CHARTS_CODE_TOGGLE_BASE, ACT_CHARTS_OPEN_DOCS, ACT_CHARTS_TAB_BASE,
+    ACT_CHARTS_TOGGLE_TOOLTIPS,
+};
 use crate::{DocsApp, SCROLL_MAIN};
 use eayui_components::{
-    Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, gpu_trending_up_icon,
+    Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Switch,
+    gpu_trending_up_icon,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_semibold};
+use eayui_core::{
+    NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap, text_semibold,
+};
 
 const CHART_TABS: [&str; 7] = [
     "Area Charts",
@@ -87,9 +93,17 @@ impl DocsApp {
             .enumerate()
             .map(|(i, lbl)| {
                 let is_active = i == active_tab;
+                let lbl_node = text_medium(
+                    arena,
+                    *lbl,
+                    if is_active { c.text } else { c.text_muted },
+                    t.type_scale.small,
+                );
+                let lbl_node = text_no_wrap(arena, lbl_node);
                 div()
                     .row()
                     .items_center()
+                    .shrink_0()
                     .px(12.0)
                     .py(6.0)
                     .rounded(t.radius.full)
@@ -100,18 +114,37 @@ impl DocsApp {
                     )
                     .hover_bg(c.hover)
                     .on_click(ACT_CHARTS_TAB_BASE + i as u64)
-                    .child(text_medium(
-                        arena,
-                        *lbl,
-                        if is_active { c.text } else { c.text_muted },
-                        t.type_scale.small,
-                    ))
+                    .child(lbl_node)
                     .build(arena)
             })
             .collect();
 
+        let tooltip_switch = Switch::new(
+            if self.preview.charts.tooltips_enabled {
+                "Tooltips: On"
+            } else {
+                "Tooltips: Off"
+            },
+            self.preview.charts.tooltips_enabled,
+        )
+        .size(ControlSize::Sm)
+        .on_click(ACT_CHARTS_TOGGLE_TOOLTIPS)
+        .build(arena, t);
+
+        let right_controls = div()
+            .row()
+            .items_center()
+            .shrink_0()
+            .gap(t.space.md)
+            .children([
+                tooltip_switch,
+                text(arena, "Theme: Blue", c.text_muted, t.type_scale.caption),
+            ])
+            .build(arena);
+
         let tab_bar = div()
             .row()
+            .wrap()
             .w_full()
             .items_center()
             .justify_between()
@@ -119,11 +152,12 @@ impl DocsApp {
             .children([
                 div()
                     .row()
+                    .wrap()
                     .items_center()
                     .gap(4.0)
                     .children(tab_nodes)
                     .build(arena),
-                text(arena, "Theme: Blue", c.text_muted, t.type_scale.caption),
+                right_controls,
             ])
             .build(arena);
 

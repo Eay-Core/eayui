@@ -5,12 +5,12 @@ use crate::anchors::{
 };
 use crate::previews::{
     ACT_CHART_DOC_RTL_TOGGLE, ACT_CHART_DOC_SERIES_BASE, ACT_CHART_DOC_TOOLTIP_HIDE_IND,
-    ACT_CHART_DOC_TOOLTIP_HIDE_LBL, ACT_CHART_DOC_TOOLTIP_IND_BASE,
+    ACT_CHART_DOC_TOOLTIP_HIDE_LBL, ACT_CHART_DOC_TOOLTIP_IND_BASE, ACT_CHARTS_TOGGLE_TOOLTIPS,
 };
 use eayui_components::{
     Button, ButtonVariant, Chart, ChartConfig, ChartConfigEntry, ChartDirection, ChartKind,
     ChartLegend, ChartSeries, ChartTooltip, ChartTooltipEntry, ChartTooltipIndicator, CodeBlock,
-    ControlSize, Table, chart_blue_palette, chart_dark_palette, chart_light_palette,
+    ControlSize, Switch, Table, chart_blue_palette, chart_dark_palette, chart_light_palette,
 };
 use eayui_core::{NodeId, Rgba, UiArena, div, text, text_mono, text_semibold};
 
@@ -263,18 +263,49 @@ impl DocsApp {
         .language("rust")
         .build(arena, t);
 
+        let hover_toggle = Switch::new(
+            if cs.tooltips_enabled {
+                "Interactive Hover Tooltips: ON"
+            } else {
+                "Interactive Hover Tooltips: OFF"
+            },
+            cs.tooltips_enabled,
+        )
+        .size(ControlSize::Sm)
+        .on_click(ACT_CHARTS_TOGGLE_TOOLTIPS)
+        .build(arena, t);
+
+        let hover_demo_chart = Chart::multi_series(
+            MONTHS,
+            [
+                ChartSeries::new("Desktop", pal[2], DESKTOP),
+                ChartSeries::new("Mobile", pal[0], MOBILE),
+            ],
+        )
+        .kind(ChartKind::Area)
+        .tooltip_indicator(ind_modes[active_ind].1)
+        .legend_bottom(true)
+        .size(420.0, 145.0)
+        .title("Live Hover Tooltip Demo")
+        .subtitle("Hover across the chart to inspect points — toggle ON/OFF above")
+        .id(3210)
+        .build(arena, t);
+
         let tip_body = div()
             .col()
             .w_full()
             .items_center()
             .gap(t.space.md)
             .children([
-                div().row().gap(6.0).children(ind_btns).build(arena),
+                hover_toggle,
+                div().row().wrap().gap(6.0).children(ind_btns).build(arena),
                 div()
                     .row()
+                    .wrap()
                     .gap(6.0)
                     .children([hide_lbl_btn, hide_ind_btn])
                     .build(arena),
+                hover_demo_chart,
                 live_tip,
                 props_tbl,
                 custom_code,

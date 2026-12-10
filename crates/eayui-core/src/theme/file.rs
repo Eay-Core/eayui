@@ -89,9 +89,20 @@ impl EayTheme {
             None | Some("dark") => Self::dark(),
             Some("light") => Self::light(),
             Some(other) => {
-                return Err(EayError::InvalidThemeFile(format!(
-                    "unknown base preset `{other}` (expected \"dark\" or \"light\")"
-                )));
+                if let Some((bc_slug, mode_slug)) = other.split_once('-')
+                    && let Some(bc) = super::BaseColor::from_slug(bc_slug)
+                    && let Some(mode) = match mode_slug {
+                        "dark" => Some(super::ThemeMode::Dark),
+                        "light" => Some(super::ThemeMode::Light),
+                        _ => None,
+                    }
+                {
+                    Self::from_base_color(bc, mode)
+                } else {
+                    return Err(EayError::InvalidThemeFile(format!(
+                        "unknown base preset `{other}` (expected \"dark\", \"light\", or \"<base>-dark\" / \"<base>-light\")"
+                    )));
+                }
             }
         };
 

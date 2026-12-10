@@ -12,8 +12,10 @@ mod builder;
 pub mod contrast;
 #[cfg(feature = "theme-file")]
 mod file;
+mod presets;
 
 pub use builder::EayThemeBuilder;
+pub use presets::{BaseColor, ThemeMode};
 
 use crate::error::{EayError, Result};
 
@@ -491,7 +493,12 @@ impl EayTheme {
                 danger: a.danger.lerp(b.danger, t),
             },
             space: target.space,
-            radius: target.radius,
+            radius: RadiusScale {
+                sm: self.radius.sm + (target.radius.sm - self.radius.sm) * t.clamp(0.0, 1.0),
+                md: self.radius.md + (target.radius.md - self.radius.md) * t.clamp(0.0, 1.0),
+                lg: self.radius.lg + (target.radius.lg - self.radius.lg) * t.clamp(0.0, 1.0),
+                full: target.radius.full,
+            },
             type_scale: target.type_scale,
         }
     }

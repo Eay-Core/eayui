@@ -9,6 +9,7 @@ pub struct DivBuilder {
     style: BoxStyle,
     children: Vec<NodeId>,
     on_click: Option<ActionId>,
+    on_context_menu: Option<ActionId>,
     on_drag: Option<ActionId>,
 }
 
@@ -18,6 +19,7 @@ pub fn div() -> DivBuilder {
         style: BoxStyle::default(),
         children: Vec::new(),
         on_click: None,
+        on_context_menu: None,
         on_drag: None,
     }
 }
@@ -32,6 +34,12 @@ impl DivBuilder {
     /// Sets the flex direction to vertical [`FlexDir::Column`].
     pub fn col(mut self) -> Self {
         self.style.direction = FlexDir::Column;
+        self
+    }
+
+    /// Enables multi-line flex wrapping (`flex-wrap: wrap`) when children exceed container width.
+    pub fn wrap(mut self) -> Self {
+        self.style.flex_wrap = true;
         self
     }
 
@@ -105,6 +113,12 @@ impl DivBuilder {
     /// Tags this container with an anchor key recorded in `UiArena::anchor_positions`.
     pub fn anchor(mut self, key: u64) -> Self {
         self.style.anchor_key = Some(key);
+        self
+    }
+
+    /// Records this container's computed bounds and clip rect in `UiArena::pointer.tracked_rects`.
+    pub fn track_bounds(mut self, key: u64) -> Self {
+        self.style.track_bounds_key = Some(key);
         self
     }
 
@@ -289,6 +303,12 @@ impl DivBuilder {
         self
     }
 
+    /// Attaches an [`ActionId`] dispatched when this container is right-clicked.
+    pub fn on_context_menu(mut self, action_id: ActionId) -> Self {
+        self.on_context_menu = Some(action_id);
+        self
+    }
+
     /// Attaches an [`ActionId`] dispatched on pointer press and drag with normalized `(x, y)` ratios.
     pub fn on_drag(mut self, action_id: ActionId) -> Self {
         self.on_drag = Some(action_id);
@@ -333,6 +353,7 @@ impl DivBuilder {
             style: self.style,
             children: self.children,
             on_click: self.on_click,
+            on_context_menu: self.on_context_menu,
             on_drag: self.on_drag,
             computed_bounds: Rect::default(),
             clip_rect: None,
@@ -418,6 +439,7 @@ pub fn text_with_family(
         style: BoxStyle::default(),
         children: Vec::new(),
         on_click: None,
+        on_context_menu: None,
         on_drag: None,
         computed_bounds: Rect::default(),
         clip_rect: None,
@@ -456,4 +478,12 @@ pub fn text_bold(
     size: f32,
 ) -> NodeId {
     text_weighted(arena, content, color, size, FontWeight::Bold)
+}
+
+/// Marks a text leaf node as non-wrapping (`white-space: nowrap`) and returns its [`NodeId`].
+pub fn text_no_wrap(arena: &mut UiArena, node: NodeId) -> NodeId {
+    if let Some(n) = arena.nodes.get_mut(node) {
+        n.style.no_wrap = true;
+    }
+    node
 }

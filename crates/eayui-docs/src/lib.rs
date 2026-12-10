@@ -19,12 +19,15 @@ mod calendar_handlers;
 mod charts;
 mod charts_handlers;
 mod chrome;
+mod context_menu_handlers;
 mod date_picker_handlers;
 mod detail;
 mod drag_handlers;
 mod examples;
+mod forms_demo_handlers;
 mod home;
 mod pages;
+mod themes;
 mod typeset_page;
 mod view_host;
 mod view_overlays;
@@ -34,7 +37,7 @@ pub(crate) use anchors::*;
 use catalog::{ComponentId, find_by_id, find_by_slug};
 use eayui_components::{TypesetConfig, TypesetPreset};
 use eayui_core::{
-    ActionId, ColorRole, EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, run_app,
+    ActionId, ColorRole, EayApp, EayTheme, NodeId, RadiusScale, Result, ScrollId, UiArena, run_app,
 };
 use previews::PreviewState;
 use std::cell::Cell;
@@ -82,6 +85,8 @@ pub(crate) enum FocusedField {
     HomeGoalName,
     HomePayoutNotes,
     HomeChatInput,
+    Combobox(u8),
+    LabelField(u8),
 }
 
 /// Theme preset options cycled by the top-right theme switcher.
@@ -96,6 +101,7 @@ pub enum ThemePreset {
 }
 
 impl ThemePreset {
+    #[allow(dead_code)]
     pub(crate) fn next(self) -> Self {
         match self {
             Self::Dark => Self::Light,
@@ -152,6 +158,8 @@ pub struct DocsApp {
     pending_toc_anchor: Cell<Option<(ScrollId, u64)>>,
     preview: PreviewState,
     home: home::HomeState,
+    blocks: blocks::BlocksState,
+    theme_studio: themes::ThemeStudioState,
 }
 
 impl Default for DocsApp {
@@ -172,7 +180,7 @@ impl DocsApp {
             code_copied: false,
             preset,
             accent_idx: 0,
-            radius_idx: 2,
+            radius_idx: 3,
             theme_copied: false,
             prev_theme: built,
             theme: built,
@@ -191,6 +199,8 @@ impl DocsApp {
             pending_toc_anchor: Cell::new(None),
             preview: PreviewState::default(),
             home: home::HomeState::default(),
+            blocks: blocks::BlocksState::default(),
+            theme_studio: themes::ThemeStudioState::default(),
         }
     }
 
@@ -207,73 +217,30 @@ impl DocsApp {
 
     pub(crate) fn rebuild_theme(&mut self) {
         self.prev_theme = self.theme;
-        let base = if self.preset == ThemePreset::Light {
-            EayTheme::light()
-        } else {
-            EayTheme::dark()
-        };
-        let accent_hex = match self.accent_idx {
-            1 => Some(("#3B82F6", "#FFFFFF")),
-            2 => Some(("#8B5CF6", "#FFFFFF")),
-            3 => Some(("#10B981", "#09090B")),
-            4 => Some(("#F43F5E", "#FFFFFF")),
-            5 => Some(("#F59E0B", "#09090B")),
-            _ => None,
-        };
-        let mut next = if let Some((acc, on_acc)) = accent_hex {
-            base.to_builder()
+        let ts = &self.theme_studio;
+        let base = EayTheme::from_base_color(ts.base_color, ts.mode);
+        let accent = themes::ACCENT_PRESETS[ts.accent_idx.min(themes::ACCENT_PRESETS.len() - 1)];
+        let radius = themes::RADIUS_PRESETS[ts.radius_idx.min(themes::RADIUS_PRESETS.len() - 1)];
+
+        let mut builder = base
+            .to_builder()
+            .radius(RadiusScale::from_base(radius.base_px));
+        if let Some((acc, on_acc)) = accent.override_hex {
+            builder = builder
                 .accent_hex(acc)
                 .color_hex(ColorRole::OnAccent, on_acc)
-                .color_hex(ColorRole::FocusRing, acc)
-                .build()
-                .unwrap_or(base)
-        } else {
-            base
-        };
-        let (r_sm, r_md, r_lg) = match self.radius_idx {
-            0 => (0.0, 0.0, 0.0),
-            1 => (2.0, 4.0, 6.0),
-            3 => (6.0, 10.0, 14.0),
-            4 => (10.0, 14.0, 20.0),
-            _ => (4.0, 6.0, 10.0),
-        };
-        next.radius.sm = r_sm;
-        next.radius.md = r_md;
-        next.radius.lg = r_lg;
-        self.theme = next;
+                .color_hex(ColorRole::FocusRing, acc);
+        }
+        self.theme = builder.build().unwrap_or(base);
         self.theme_transition = 0.0;
         self.theme_copied = false;
+        self.theme_studio.copied_export = false;
+        self.theme_studio.copied_scaffold = false;
     }
 
     /// Generates copy-ready Rust code reproducing the active customized [`EayTheme`].
     pub(crate) fn theme_code_snippet(&self) -> String {
-        let base_fn = if self.preset == ThemePreset::Light {
-            "EayTheme::light()"
-        } else {
-            "EayTheme::dark()"
-        };
-        let accent_line = match self.accent_idx {
-            1 => {
-                "\n    .accent_hex(\"#3B82F6\")\n    .color_hex(ColorRole::FocusRing, \"#3B82F6\")"
-            }
-            2 => {
-                "\n    .accent_hex(\"#8B5CF6\")\n    .color_hex(ColorRole::FocusRing, \"#8B5CF6\")"
-            }
-            3 => {
-                "\n    .accent_hex(\"#10B981\")\n    .color_hex(ColorRole::FocusRing, \"#10B981\")"
-            }
-            4 => {
-                "\n    .accent_hex(\"#F43F5E\")\n    .color_hex(ColorRole::FocusRing, \"#F43F5E\")"
-            }
-            5 => {
-                "\n    .accent_hex(\"#F59E0B\")\n    .color_hex(ColorRole::FocusRing, \"#F59E0B\")"
-            }
-            _ => "",
-        };
-        format!(
-            "let mut theme = {base_fn}\n    .to_builder(){accent_line}\n    .build()?;\ntheme.radius.sm = {:.1};\ntheme.radius.md = {:.1};\ntheme.radius.lg = {:.1};",
-            self.theme.radius.sm, self.theme.radius.md, self.theme.radius.lg
-        )
+        self.theme_export_snippet(0)
     }
 
     /// Parses a hash fragment like `#/docs/components/button` into a [`Route`].
@@ -343,6 +310,7 @@ impl DocsApp {
         self.preview.dialog_demo_open = false;
         self.preview.shadcn_drawer_open = false;
         self.preview.shadcn_drawer_nested_open = false;
+        self.close_all_comboboxes();
         self.sync_browser_hash();
     }
 }

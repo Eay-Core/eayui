@@ -3,17 +3,20 @@
 
 mod calendar;
 mod combobox;
+mod combobox_popup;
+mod combobox_render;
 mod date_math;
 mod date_picker;
 mod fields;
+mod label;
 
 pub use calendar::{
     Calendar, CalendarDirection, CalendarStyle, CalendarSystem, ResolvedCalendarStyle,
     resolve_calendar_style,
 };
 pub use combobox::{
-    Combobox, ComboboxOption, ComboboxStyle, ResolvedComboboxStyle, filter_combobox_options,
-    resolve_combobox_style,
+    Combobox, ComboboxDirection, ComboboxOption, ComboboxStyle, ResolvedComboboxStyle,
+    filter_combobox_options, resolve_combobox_style,
 };
 pub use date_math::{
     add_days, days_in_month, format_date, format_date_short, format_iso_date, month_name,
@@ -22,9 +25,12 @@ pub use date_math::{
 };
 pub use date_picker::{DatePicker, DatePreset};
 pub use fields::{
-    FormField, FormFieldStyle, InputOtp, InputOtpStyle, Label, LabelStyle, ResolvedFormFieldStyle,
-    ResolvedInputOtpStyle, ResolvedLabelStyle, otp_slot_chars, resolve_form_field_style,
-    resolve_input_otp_style, resolve_label_style,
+    FormField, FormFieldStyle, InputOtp, InputOtpStyle, ResolvedFormFieldStyle,
+    ResolvedInputOtpStyle, otp_slot_chars, resolve_form_field_style, resolve_input_otp_style,
+};
+pub use label::{
+    Field, FieldDescription, FieldError, FieldLabel, Label, LabelDirection, LabelStyle,
+    ResolvedLabelStyle, resolve_label_style, resolve_label_style_ex,
 };
 
 #[cfg(test)]
@@ -40,15 +46,75 @@ mod tests {
     }
 
     #[test]
-    fn combobox_filter_should_match_case_insensitively() {
+    fn combobox_filter_should_match_label_description_and_group() {
         let opts = [
-            ComboboxOption::new("Next.js", 1),
-            ComboboxOption::new("Nuxt", 2),
-            ComboboxOption::new("Rust", 3),
+            ComboboxOption::new("Next.js", 1)
+                .group("React")
+                .description("Full-stack React framework"),
+            ComboboxOption::new("Nuxt", 2)
+                .group("Vue")
+                .description("Intuitive Vue framework"),
+            ComboboxOption::new("Astro", 3)
+                .group("Islands")
+                .description("Content-driven web framework"),
         ];
         let res = filter_combobox_options(&opts, "nu");
         assert_eq!(res.len(), 1);
         assert_eq!(res[0].0, 1);
+
+        let by_group = filter_combobox_options(&opts, "islands");
+        assert_eq!(by_group.len(), 1);
+        assert_eq!(by_group[0].0, 2);
+
+        let by_desc = filter_combobox_options(&opts, "full-stack");
+        assert_eq!(by_desc.len(), 1);
+        assert_eq!(by_desc[0].0, 0);
+    }
+
+    #[test]
+    fn combobox_multiple_groups_popup_rtl_and_disabled_should_build_cleanly() {
+        let t = eayui_core::EayTheme::dark();
+        let mut arena = eayui_core::UiArena::default();
+
+        let multi = Combobox::new(
+            [
+                ComboboxOption::new("Next.js", 10).group("React"),
+                ComboboxOption::new("Astro", 11).group("Islands"),
+            ],
+            None,
+            "",
+        )
+        .selected_indices([0])
+        .show_clear(true)
+        .on_clear(12)
+        .on_remove_chip_base(20)
+        .open(true)
+        .auto_highlight(true)
+        .on_toggle(13)
+        .build(&mut arena, &t);
+        assert!(arena.nodes[multi].children.len() >= 2);
+
+        let dis = Combobox::new([ComboboxOption::new("Remix", 30)], Some(0), "")
+            .disabled(true)
+            .open(true)
+            .on_toggle(31)
+            .build(&mut arena, &t);
+        // Disabled suppresses opening so only the trigger is mounted.
+        assert_eq!(arena.nodes[dis].children.len(), 1);
+
+        let rtl_popup = Combobox::new(
+            [ComboboxOption::new("Tokyo", 40)
+                .description("UTC+9")
+                .badge("JST")],
+            Some(0),
+            "",
+        )
+        .popup(true)
+        .open(true)
+        .direction(ComboboxDirection::Rtl)
+        .on_toggle(41)
+        .build(&mut arena, &t);
+        assert!(arena.nodes[rtl_popup].children.len() >= 2);
     }
 
     #[test]
@@ -56,5 +122,38 @@ mod tests {
         assert_eq!(days_in_month(2024, 2), 29);
         assert_eq!(days_in_month(2026, 2), 28);
         assert_eq!(format_date(2026, 6, 13), "June 13, 2026");
+    }
+
+    #[test]
+    fn label_html_for_disabled_invalid_and_rtl_should_build_cleanly() {
+        let t = eayui_core::EayTheme::dark();
+        let mut arena = eayui_core::UiArena::default();
+
+        let active = Label::new("Email address")
+            .html_for(77)
+            .required(true)
+            .build(&mut arena, &t);
+        assert_eq!(arena.nodes[active].on_click, Some(77));
+
+        let disabled = Label::new("Read-only")
+            .html_for(78)
+            .disabled(true)
+            .build(&mut arena, &t);
+        assert_eq!(arena.nodes[disabled].on_click, None);
+
+        let inv_style = resolve_label_style_ex(&t, false, true, LabelStyle::default());
+        assert_eq!(inv_style.fg, t.colors.danger);
+
+        let fld = Field::new([
+            FieldLabel::new("Email")
+                .required(true)
+                .direction(LabelDirection::Rtl)
+                .build(&mut arena, &t),
+            FieldDescription::new("Helper copy").build(&mut arena, &t),
+            FieldError::new("Required").build(&mut arena, &t),
+        ])
+        .direction(LabelDirection::Rtl)
+        .build(&mut arena, &t);
+        assert_eq!(arena.nodes[fld].children.len(), 3);
     }
 }

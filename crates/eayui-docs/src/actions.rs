@@ -40,10 +40,13 @@ impl DocsApp {
                 }
             }
             ACT_CYCLE_THEME => {
-                self.prev_theme = self.theme;
-                self.preset = self.preset.next();
-                self.theme = self.preset.build_theme();
-                self.theme_transition = 0.0;
+                self.theme_studio.mode = self.theme_studio.mode.toggle();
+                self.preset = if self.theme_studio.mode.is_dark() {
+                    ThemePreset::Dark
+                } else {
+                    ThemePreset::Light
+                };
+                self.rebuild_theme();
             }
             ACT_OPEN_PALETTE | ACT_PREVIEW_OPEN_PALETTE => {
                 self.palette_open = true;
@@ -325,10 +328,12 @@ impl DocsApp {
                 self.preview.chart_kind_idx = (self.preview.chart_kind_idx + 1) % 8;
             }
             ACT_THEME_MODE_DARK => {
+                self.theme_studio.mode = eayui_core::ThemeMode::Dark;
                 self.preset = ThemePreset::Dark;
                 self.rebuild_theme();
             }
             ACT_THEME_MODE_LIGHT => {
+                self.theme_studio.mode = eayui_core::ThemeMode::Light;
                 self.preset = ThemePreset::Light;
                 self.rebuild_theme();
             }
@@ -497,6 +502,8 @@ impl DocsApp {
                     self.home.payout_saved = false;
                 }
                 FocusedField::HomeChatInput => self.home.chat_input.push_str(text_str),
+                FocusedField::Combobox(slot) => self.handle_combo_text_input(slot, text_str),
+                FocusedField::LabelField(slot) => self.handle_label_text_input(slot, text_str),
             }
         }
     }

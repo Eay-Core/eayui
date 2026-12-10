@@ -62,20 +62,22 @@
   <canvas id="eayui-canvas" tabindex="0"></canvas>
 
   <script type="module">
-    import init from "./pkg/eayui_docs.js?v=0.31.0";
+    import init from "./pkg/eayui_docs.js?v=0.39.0";
 
     const overlay = document.getElementById("boot-overlay");
     const errBox = document.getElementById("boot-error");
+    const canvas = document.getElementById("eayui-canvas");
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
     try {
-      await init({ module_or_path: "./pkg/eayui_docs_bg.wasm?v=0.31.0" });
+      await init({ module_or_path: "./pkg/eayui_docs_bg.wasm?v=0.39.0" });
       overlay.classList.add("hidden");
-      document.getElementById("eayui-canvas").focus();
+      canvas.focus();
     } catch (err) {
       // winit's spawn_app throws a control-flow exception intentionally in wasm; ignore it
       if (String(err).includes("Using exceptions for control flow")) {
         overlay.classList.add("hidden");
-        document.getElementById("eayui-canvas").focus();
+        canvas.focus();
       } else {
         errBox.style.display = "block";
         errBox.textContent =

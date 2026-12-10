@@ -21,9 +21,10 @@ pub use app::{EayApp, UiContext, run_app};
 pub use element::{
     ActionId, Align, BoxStyle, DivBuilder, FlexDir, FontFamily, FontWeight, GpuShape, Justify,
     NodeId, Rect, ScrollId, UiArena, UiMount, UiNode, div, step_spring, text, text_bold,
-    text_medium, text_mono, text_semibold, text_weighted, text_with_family,
+    text_medium, text_mono, text_no_wrap, text_semibold, text_weighted, text_with_family,
 };
 pub use error::{EayError, Result};
 pub use theme::{
-    ColorRole, ColorTokens, EayTheme, EayThemeBuilder, RadiusScale, Rgba, SpaceScale, TypeScale,
+    BaseColor, ColorRole, ColorTokens, EayTheme, EayThemeBuilder, RadiusScale, Rgba, SpaceScale,
+    ThemeMode, TypeScale,
 };

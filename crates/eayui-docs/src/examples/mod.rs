@@ -14,13 +14,20 @@ mod card;
 mod carousel;
 mod chart;
 mod chart_extra;
+pub(crate) mod checkbox;
+mod combobox;
+mod combobox_extra;
+pub(crate) mod context_menu;
+mod context_menu_extra;
 mod data_nav;
 mod data_table;
 mod date_picker;
 mod dialog;
 mod drawer;
+pub(crate) mod label;
 pub(crate) mod resizable;
 mod skeleton;
+pub(crate) mod switch;
 mod tooltip;
 
 use crate::DocsApp;
@@ -45,6 +52,9 @@ impl DocsApp {
             ComponentId::AspectRatio => self.examples_aspect_ratio(arena),
             ComponentId::Avatar => self.examples_avatar(arena),
             ComponentId::Calendar => self.examples_calendar(arena),
+            ComponentId::Checkbox => self.examples_checkbox(arena),
+            ComponentId::Combobox => self.examples_combobox(arena),
+            ComponentId::ContextMenu => self.examples_context_menu(arena),
             ComponentId::TextInput | ComponentId::TextArea => self.examples_inputs(arena),
             ComponentId::Card => self.examples_card(arena),
             ComponentId::Carousel => self.examples_carousel(arena),
@@ -54,9 +64,11 @@ impl DocsApp {
             ComponentId::DatePicker => self.examples_date_picker(arena),
             ComponentId::Modal | ComponentId::ModalDialog => self.examples_dialog(arena),
             ComponentId::Drawer => self.examples_drawer(arena),
+            ComponentId::Label => self.examples_label(arena),
             ComponentId::Resizable => self.examples_resizable(arena),
             ComponentId::Skeleton => self.examples_skeleton(arena),
             ComponentId::Sidebar => self.examples_sidebar(arena),
+            ComponentId::Switch => self.examples_switch(arena),
             ComponentId::Tooltip => self.examples_tooltip(arena),
             _ => self.examples_generic(arena),
         };
