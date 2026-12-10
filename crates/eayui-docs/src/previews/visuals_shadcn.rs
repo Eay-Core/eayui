@@ -99,159 +99,167 @@ pub(super) fn build_visuals_shadcn_preview(
                 .build(arena)
         }
         ComponentId::Chart => {
+            let pal = eayui_components::chart_blue_palette();
             let mode_names = [
-                "Bar",
                 "Grouped Bar",
-                "Wave",
-                "Donut",
-                "Pie",
-                "Area",
-                "Sparkline",
+                "Area (Smooth)",
+                "Line (Dots)",
+                "Donut + Text",
+                "Radar",
+                "Radial Gauge",
+                "Negative Bar",
                 "Horizontal",
             ];
-            let pattern_names = ["Solid", "Striped", "Dotted", "Gradient"];
-            let pattern = match state.chart_pattern_idx % 4 {
-                1 => ChartFillPattern::Striped,
-                2 => ChartFillPattern::Dotted,
-                3 => ChartFillPattern::Gradient,
-                _ => ChartFillPattern::Solid,
-            };
             let mode_idx = state.chart_kind_idx % mode_names.len();
-            let toggle = Button::new(format!("Mode: {} (cycle)", mode_names[mode_idx]))
+            let toggle = Button::new(format!("Chart: {} (cycle)", mode_names[mode_idx]))
                 .variant(ButtonVariant::Secondary)
                 .size(ControlSize::Sm)
                 .on_click(ACT_PREVIEW_CHART_TOGGLE)
                 .build(arena, theme);
-            let pat_btns: Vec<NodeId> = pattern_names
-                .iter()
-                .enumerate()
-                .map(|(i, lbl)| {
-                    Button::new(*lbl)
-                        .variant(if state.chart_pattern_idx % 4 == i {
-                            ButtonVariant::Primary
-                        } else {
-                            ButtonVariant::Ghost
-                        })
-                        .size(ControlSize::Sm)
-                        .on_click(ACT_PREVIEW_CHART_PATTERN_BASE + i as u64)
-                        .build(arena, theme)
-                })
-                .collect();
+            let library_btn = Button::new("Open Charts Library")
+                .variant(ButtonVariant::Outline)
+                .size(ControlSize::Sm)
+                .on_click(super::charts_state::ACT_CHARTS_OPEN_LIBRARY)
+                .build(arena, theme);
             let controls = div()
                 .row()
                 .w_full()
                 .items_center()
                 .justify_between()
                 .gap(theme.space.xs)
-                .children([toggle, div().row().gap(4.0).children(pat_btns).build(arena)])
+                .children([toggle, library_btn])
                 .build(arena);
 
+            let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+            let desk = [186.0, 305.0, 237.0, 73.0, 209.0, 214.0];
+            let mob = [80.0, 200.0, 120.0, 190.0, 130.0, 140.0];
             let chart = match mode_idx {
                 1 => Chart::multi_series(
-                    ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+                    months,
                     [
-                        ChartSeries::new(
-                            "Desktop",
-                            theme.colors.accent,
-                            [186.0, 305.0, 237.0, 173.0, 289.0, 340.0],
-                        )
-                        .hidden(state.chart_series_hidden[0])
-                        .on_toggle(ACT_PREVIEW_CHART_SERIES_BASE),
-                        ChartSeries::new(
-                            "Mobile",
-                            theme.colors.success,
-                            [80.0, 200.0, 120.0, 190.0, 160.0, 210.0],
-                        )
-                        .hidden(state.chart_series_hidden[1])
-                        .on_toggle(ACT_PREVIEW_CHART_SERIES_BASE + 1),
+                        ChartSeries::new("Mobile", pal[0], mob),
+                        ChartSeries::new("Desktop", pal[2], desk),
                     ],
                 )
-                .id(101)
-                .pattern(pattern)
-                .size(stage_w, 120.0)
-                .title("Grouped Bar — Desktop vs Mobile")
-                .subtitle("Click legend pills or bars to inspect")
-                .selected(state.chart_selected)
-                .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
-                .build(arena, theme),
-                2 => Chart::new([
-                    ChartPoint::new("Jan", 110.0),
-                    ChartPoint::new("Feb", 240.0),
-                    ChartPoint::new("Mar", 180.0),
-                    ChartPoint::new("Apr", 310.0),
-                    ChartPoint::new("May", 220.0),
-                    ChartPoint::new("Jun", 340.0),
-                ])
-                .kind(ChartKind::Wave)
-                .id(102)
-                .color(theme.colors.accent)
-                .size(stage_w, 120.0)
-                .title("Wave Chart — Smooth Signal Curve")
-                .subtitle("Cosine-interpolated GPU wave with spawn animation")
-                .selected(state.chart_selected)
-                .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
-                .build(arena, theme),
-                3 | 4 => Chart::new([
-                    ChartPoint::new("Desktop", 54.0),
-                    ChartPoint::new("Mobile", 28.0),
-                    ChartPoint::new("Tablet", 12.0),
-                    ChartPoint::new("CLI", 6.0),
-                ])
-                .kind(if mode_idx == 3 {
-                    ChartKind::Donut
-                } else {
-                    ChartKind::Pie
-                })
-                .id(103 + mode_idx as u64)
-                .value_suffix("%")
+                .kind(ChartKind::StackedArea)
+                .curve(eayui_components::ChartCurve::Smooth)
+                .legend_bottom(true)
+                .show_y_axis(false)
                 .size(stage_w, 140.0)
-                .title(if mode_idx == 3 {
-                    "Donut Chart — Traffic Share"
-                } else {
-                    "Pie Chart — Traffic Share"
-                })
-                .selected(state.chart_pie_selected)
+                .title("Area Chart - Desktop vs Mobile")
+                .subtitle("Anti-aliased Catmull-Rom GPU spline with vertical gradient")
+                .selected(state.chart_selected)
+                .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
+                .id(102)
+                .build(arena, theme),
+                2 => Chart::multi_series(
+                    months,
+                    [
+                        ChartSeries::new("Desktop", pal[1], desk),
+                        ChartSeries::new("Mobile", pal[0], mob),
+                    ],
+                )
+                .kind(ChartKind::Line)
+                .curve(eayui_components::ChartCurve::Smooth)
+                .dot_style(eayui_components::ChartDotStyle::Dot)
+                .legend_bottom(true)
+                .show_y_axis(false)
+                .size(stage_w, 140.0)
+                .title("Line Chart - Multiple Series")
+                .subtitle("Click any month column to inspect values")
+                .selected(state.chart_selected)
+                .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
+                .id(103)
+                .build(arena, theme),
+                3 => Chart::new([
+                    ChartPoint::new("Chrome", 275.0).color(pal[0]),
+                    ChartPoint::new("Safari", 200.0).color(pal[1]),
+                    ChartPoint::new("Firefox", 187.0).color(pal[2]),
+                    ChartPoint::new("Edge", 173.0).color(pal[3]),
+                    ChartPoint::new("Other", 90.0).color(pal[4]),
+                ])
+                .kind(ChartKind::Donut)
+                .active_index(state.chart_pie_selected)
+                .center_metric("1,125", "Visitors")
+                .show_legend(true)
+                .size(stage_w, 165.0)
+                .title("Donut Chart - Browser Visitors")
                 .on_select_base(ACT_PREVIEW_CHART_PIE_BASE)
+                .id(104)
+                .build(arena, theme),
+                4 => Chart::multi_series(
+                    months,
+                    [
+                        ChartSeries::new("Desktop", pal[0], desk),
+                        ChartSeries::new("Mobile", pal[2], mob),
+                    ],
+                )
+                .kind(ChartKind::Radar)
+                .legend_bottom(true)
+                .size(stage_w, 175.0)
+                .title("Radar Chart - 6-Month Profile")
+                .id(105)
+                .build(arena, theme),
+                5 => Chart::new([
+                    ChartPoint::new("Desktop", 1260.0).color(pal[0]),
+                    ChartPoint::new("Mobile", 570.0).color(pal[2]),
+                ])
+                .kind(ChartKind::Radial)
+                .radial_mode(eayui_components::ChartRadialMode::StackedHalf)
+                .center_metric("1,830", "Visitors")
+                .size(stage_w, 165.0)
+                .title("Radial Chart - Semi-Circle Gauge")
+                .id(106)
+                .build(arena, theme),
+                6 => Chart::new([
+                    ChartPoint::signed("Jan", 186.0).color(pal[1]),
+                    ChartPoint::signed("Feb", 205.0).color(pal[1]),
+                    ChartPoint::signed("Mar", -207.0).color(pal[3]),
+                    ChartPoint::signed("Apr", 173.0).color(pal[1]),
+                    ChartPoint::signed("May", -209.0).color(pal[3]),
+                    ChartPoint::signed("Jun", 214.0).color(pal[1]),
+                ])
+                .kind(ChartKind::NegativeBar)
+                .size(stage_w, 155.0)
+                .title("Bar Chart - Negative Diverging")
+                .id(107)
                 .build(arena, theme),
                 7 => Chart::new([
-                    ChartPoint::new("eayui-core", 42.0),
-                    ChartPoint::new("components", 31.0),
-                    ChartPoint::new("eayui-docs", 18.0),
-                    ChartPoint::new("shaders", 9.0),
+                    ChartPoint::new("Chrome", 275.0).color(pal[0]),
+                    ChartPoint::new("Safari", 200.0).color(pal[1]),
+                    ChartPoint::new("Firefox", 187.0).color(pal[2]),
+                    ChartPoint::new("Edge", 173.0).color(pal[3]),
+                    ChartPoint::new("Other", 90.0).color(pal[4]),
                 ])
                 .kind(ChartKind::HorizontalBar)
-                .id(107)
-                .pattern(pattern)
-                .value_suffix("%")
-                .size(stage_w, 120.0)
-                .title("Horizontal Bar — Crate Footprint")
+                .custom_labels(true)
+                .size(stage_w, 155.0)
+                .title("Horizontal Bar - Custom Labels")
                 .selected(state.chart_horiz_selected)
                 .on_select_base(ACT_PREVIEW_CHART_HORIZ_BASE)
+                .id(108)
                 .build(arena, theme),
-                _ => {
-                    let kind = match mode_idx {
-                        5 => ChartKind::Area,
-                        6 => ChartKind::Sparkline,
-                        _ => ChartKind::Bar,
-                    };
-                    Chart::new([
-                        ChartPoint::new("Jan", 186.0),
-                        ChartPoint::new("Feb", 305.0),
-                        ChartPoint::new("Mar", 237.0),
-                        ChartPoint::new("Apr", 173.0),
-                        ChartPoint::new("May", 289.0),
-                        ChartPoint::new("Jun", 340.0),
-                    ])
-                    .kind(kind)
-                    .id(100 + mode_idx as u64)
-                    .pattern(pattern)
-                    .size(stage_w, 120.0)
-                    .title("Monthly Active Developers")
-                    .subtitle("Switch Solid / Striped / Dotted / Gradient patterns")
-                    .selected(state.chart_selected)
-                    .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
-                    .build(arena, theme)
-                }
+                _ => Chart::multi_series(
+                    months,
+                    [
+                        ChartSeries::new("Desktop", pal[2], desk)
+                            .hidden(state.chart_series_hidden[0])
+                            .on_toggle(ACT_PREVIEW_CHART_SERIES_BASE),
+                        ChartSeries::new("Mobile", pal[0], mob)
+                            .hidden(state.chart_series_hidden[1])
+                            .on_toggle(ACT_PREVIEW_CHART_SERIES_BASE + 1),
+                    ],
+                )
+                .kind(ChartKind::GroupedBar)
+                .legend_bottom(true)
+                .show_y_axis(false)
+                .size(stage_w, 145.0)
+                .title("Bar Chart - Desktop vs Mobile")
+                .subtitle("Click bars or legend items to inspect and toggle series")
+                .selected(state.chart_selected)
+                .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
+                .id(101)
+                .build(arena, theme),
             };
             div()
                 .col()

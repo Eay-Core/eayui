@@ -1,8 +1,10 @@
 use super::calendar_state::CalendarDemoState;
+use super::charts_state::ChartsShowcaseState;
 use eayui_components::{
     AvatarShape, AvatarSize, CheckboxState, ControlSize, ControlState, DialogSize, DialogTone,
     DrawerSwipeDirection, SheetSide, SortDirection, TabVariant, TooltipPlacement, TypesetPreset,
 };
+use eayui_core::ActionId;
 
 /// Interactive state shared by component live previews.
 pub struct PreviewState {
@@ -196,6 +198,8 @@ pub struct PreviewState {
     pub ar_ratio_idx: usize,
     /// Interactive state for all 11 `Calendar` showcase examples.
     pub cal_demo: CalendarDemoState,
+    /// Interactive state for the `/charts` gallery and `/docs/components/chart` page.
+    pub charts: ChartsShowcaseState,
     /// Whether `Combobox` menu is open.
     pub combobox_open: bool,
     /// Selected index for `Combobox`.
@@ -218,8 +222,18 @@ pub struct PreviewState {
     pub collapsible_open: bool,
     /// Active 1-based page for `Pagination`.
     pub current_page: usize,
-    /// Current split ratio for `Resizable`.
+    /// Current primary horizontal split ratio for `Resizable`.
     pub resizable_ratio: f32,
+    /// Nested vertical split ratio (`Two` / `Three`) for the main `Resizable` demo.
+    pub resizable_nested_ratio: f32,
+    /// Vertical split ratio (`Header` / `Content`) for the Vertical `Resizable` example.
+    pub resizable_vert_ratio: f32,
+    /// Horizontal split ratio (`Sidebar` / `Content`) for the Handle `Resizable` example.
+    pub resizable_handle_ratio: f32,
+    /// RTL-mirrored split ratio (`Sidebar` / `Content`) for the RTL `Resizable` example.
+    pub resizable_rtl_ratio: f32,
+    /// Active drag action ID when a `Resizable` handle is currently being dragged.
+    pub resizable_dragging: Option<ActionId>,
     /// Active slide index for main `Carousel` preview.
     pub carousel_slide: usize,
     /// Whether main `Carousel` loops seamlessly at the ends.
@@ -429,6 +443,7 @@ impl Default for PreviewState {
             dp_rtl_day: Some(13),
             ar_ratio_idx: 0,
             cal_demo: CalendarDemoState::default(),
+            charts: ChartsShowcaseState::default(),
             combobox_open: false,
             combobox_selected: Some(0),
             alert_dialog_open: false,
@@ -440,7 +455,12 @@ impl Default for PreviewState {
             nav_menu_active: 0,
             collapsible_open: true,
             current_page: 2,
-            resizable_ratio: 0.45,
+            resizable_ratio: 0.50,
+            resizable_nested_ratio: 0.25,
+            resizable_vert_ratio: 0.35,
+            resizable_handle_ratio: 0.35,
+            resizable_rtl_ratio: 0.35,
+            resizable_dragging: None,
             carousel_slide: 0,
             carousel_loop: true,
             carousel_size_slide: 0,

@@ -426,12 +426,15 @@ impl<A: EayApp> EayWindowRunner<A> {
             WindowEvent::RedrawRequested => {
                 if let (Some(win), Some(gpu)) = (&self.window, &mut self.gpu) {
                     let size = win.inner_size();
+                    if size.width == 0 || size.height == 0 {
+                        return;
+                    }
                     #[cfg(not(target_arch = "wasm32"))]
                     let dt = {
                         let now = std::time::Instant::now();
                         let elapsed = now.duration_since(self.last_frame).as_secs_f32();
                         self.last_frame = now;
-                        if elapsed > 0.1 {
+                        if !elapsed.is_finite() || elapsed <= 0.0 || elapsed > 0.1 {
                             1.0 / 60.0
                         } else {
                             elapsed.clamp(0.001, 0.033)
@@ -446,7 +449,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                             (Some(now), Some(prev)) => {
                                 self.last_frame_ms = Some(now);
                                 let elapsed = ((now - prev) / 1000.0) as f32;
-                                if elapsed > 0.1 {
+                                if !elapsed.is_finite() || elapsed <= 0.0 || elapsed > 0.1 {
                                     1.0 / 60.0
                                 } else {
                                     elapsed.clamp(0.001, 0.033)

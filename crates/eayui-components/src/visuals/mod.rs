@@ -11,7 +11,10 @@ pub use carousel_types::{
     CarouselOptions, CarouselOrientation, step_slide_index, wrap_slide_index,
 };
 pub use crate::chart::{
-    Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChartStyle, ResolvedChartStyle,
-    compute_y_ticks, format_chart_value, interpolate_wave_samples, normalize_chart_heights,
-    resolve_chart_style,
+    Chart, ChartConfig, ChartConfigEntry, ChartCurve, ChartDirection, ChartDotStyle,
+    ChartFillPattern, ChartKind, ChartLegend, ChartLegendItem, ChartPieLabelMode, ChartPoint,
+    ChartRadarGrid, ChartRadialMode, ChartSeries, ChartStyle, ChartTooltip, ChartTooltipEntry,
+    ChartTooltipIndicator, ResolvedChartStyle, chart_blue_palette, chart_dark_palette,
+    chart_light_palette, compute_y_ticks, format_chart_value, gpu_trending_up_icon,
+    interpolate_wave_samples, normalize_chart_heights, resolve_chart_style,
 };

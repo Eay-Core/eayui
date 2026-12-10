@@ -1,0 +1,191 @@
+use super::*;
+
+#[test]
+fn primary_variant_should_use_accent_and_on_accent() {
+    let theme = EayTheme::default();
+    let resolved = resolve_button_style(
+        &theme,
+        ButtonVariant::Primary,
+        ControlSize::Md,
+        ControlState::default(),
+        ButtonStyle::default(),
+    );
+    assert_eq!(resolved.bg, Some(theme.colors.accent));
+    assert_eq!(resolved.fg, theme.colors.on_accent);
+}
+
+#[test]
+fn size_sm_should_map_to_sm_xs_space_and_small_type() {
+    let theme = EayTheme::default();
+    let resolved = resolve_button_style(
+        &theme,
+        ButtonVariant::Secondary,
+        ControlSize::Sm,
+        ControlState::default(),
+        ButtonStyle::default(),
+    );
+    assert_eq!(
+        (resolved.pad_x, resolved.pad_y, resolved.font_size),
+        (theme.space.sm, theme.space.xs, theme.type_scale.small)
+    );
+}
+
+#[test]
+fn size_lg_should_map_to_lg_md_space_and_label_type() {
+    let theme = EayTheme::default();
+    let resolved = resolve_button_style(
+        &theme,
+        ButtonVariant::Secondary,
+        ControlSize::Lg,
+        ControlState::default(),
+        ButtonStyle::default(),
+    );
+    assert_eq!(
+        (resolved.pad_x, resolved.pad_y, resolved.font_size),
+        (theme.space.lg, theme.space.md, theme.type_scale.label)
+    );
+}
+
+#[test]
+fn icon_sizes_should_produce_fixed_square_dimensions() {
+    let theme = EayTheme::default();
+    assert_eq!(
+        resolve_button_style(
+            &theme,
+            ButtonVariant::Outline,
+            ButtonSize::IconXs,
+            ControlState::default(),
+            ButtonStyle::default(),
+        )
+        .fixed_square,
+        Some(24.0)
+    );
+    assert_eq!(
+        resolve_button_style(
+            &theme,
+            ButtonVariant::Outline,
+            ButtonSize::IconLg,
+            ControlState::default(),
+            ButtonStyle::default(),
+        )
+        .fixed_square,
+        Some(40.0)
+    );
+}
+
+#[test]
+fn focused_button_should_apply_2px_focus_ring_border() {
+    let theme = EayTheme::default();
+    let resolved = resolve_button_style(
+        &theme,
+        ButtonVariant::Primary,
+        ControlSize::Md,
+        ControlState {
+            focused: true,
+            disabled: false,
+        },
+        ButtonStyle::default(),
+    );
+    assert_eq!(resolved.border, Some(theme.colors.focus_ring));
+    assert_eq!(resolved.border_width, 2.0);
+}
+
+#[test]
+fn disabled_button_should_mute_foreground_and_clear_hover() {
+    let theme = EayTheme::default();
+    let resolved = resolve_button_style(
+        &theme,
+        ButtonVariant::Primary,
+        ControlSize::Md,
+        ControlState {
+            focused: true,
+            disabled: true,
+        },
+        ButtonStyle::default(),
+    );
+    assert_eq!(resolved.fg, theme.colors.text_muted);
+    assert_eq!(resolved.hover_bg, None);
+}
+
+#[test]
+fn override_radius_should_win_over_variant_default() {
+    let theme = EayTheme::default();
+    let resolved = resolve_button_style(
+        &theme,
+        ButtonVariant::Primary,
+        ControlSize::Md,
+        ControlState::default(),
+        ButtonStyle {
+            radius: Some(0.0),
+            ..Default::default()
+        },
+    );
+    assert_eq!(resolved.radius, 0.0);
+}
+
+#[test]
+fn override_bg_and_fg_should_win_over_disabled_state() {
+    let theme = EayTheme::default();
+    let custom_bg = Rgba::hex(0x336699);
+    let custom_fg = Rgba::hex(0xE6E6E6);
+    let resolved = resolve_button_style(
+        &theme,
+        ButtonVariant::Primary,
+        ControlSize::Md,
+        ControlState {
+            focused: false,
+            disabled: true,
+        },
+        ButtonStyle {
+            bg: Some(custom_bg),
+            fg: Some(custom_fg),
+            ..Default::default()
+        },
+    );
+    assert_eq!(resolved.bg, Some(custom_bg));
+    assert_eq!(resolved.fg, custom_fg);
+}
+
+#[test]
+fn disabled_button_should_not_register_on_click() {
+    let mut arena = UiArena::default();
+    let theme = EayTheme::default();
+    let id = Button::new("Disabled")
+        .disabled(true)
+        .on_click(42)
+        .build(&mut arena, &theme);
+    assert_eq!(arena.nodes[id].on_click, None);
+}
+
+#[test]
+fn full_width_button_should_set_width_percent() {
+    let mut arena = UiArena::default();
+    let theme = EayTheme::default();
+    let id = Button::new("Stretch")
+        .full_width(true)
+        .build(&mut arena, &theme);
+    assert!(arena.nodes[id].style.width_full);
+}
+
+#[test]
+fn button_link_should_apply_button_variants_and_click() {
+    let mut arena = UiArena::default();
+    let theme = EayTheme::default();
+    let id = button_link(
+        &mut arena,
+        &theme,
+        "Login",
+        ButtonVariant::Outline,
+        ButtonSize::Default,
+        99,
+    );
+    assert_eq!(arena.nodes[id].on_click, Some(99));
+}
+
+#[test]
+fn legacy_button_wrapper_should_register_on_click() {
+    let mut arena = UiArena::default();
+    let theme = EayTheme::default();
+    let id = button(&mut arena, &theme, "Go", ButtonVariant::Secondary, 7);
+    assert_eq!(arena.nodes[id].on_click, Some(7));
+}

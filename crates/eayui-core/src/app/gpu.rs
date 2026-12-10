@@ -63,18 +63,35 @@ impl GpuContext {
             )
             .await?;
 
+        device.on_uncaptured_error(Box::new(|err| {
+            let msg = format!("eayui wgpu uncaptured error: {err}");
+            #[cfg(target_arch = "wasm32")]
+            web_sys::console::error_1(&msg.into());
+            #[cfg(not(target_arch = "wasm32"))]
+            eprintln!("{msg}");
+        }));
+
         let caps = surface.get_capabilities(&adapter);
         let format = *caps.formats.first().ok_or(EayError::UnsupportedSurface)?;
         let alpha_mode = *caps
             .alpha_modes
             .first()
             .ok_or(EayError::UnsupportedSurface)?;
+        let present_mode = if caps.present_modes.contains(&wgpu::PresentMode::Fifo) {
+            wgpu::PresentMode::Fifo
+        } else {
+            *caps
+                .present_modes
+                .first()
+                .unwrap_or(&wgpu::PresentMode::Fifo)
+        };
+        let max_dim = device.limits().max_texture_dimension_2d.max(1);
         let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             format,
-            width: size.width.max(1),
-            height: size.height.max(1),
-            present_mode: wgpu::PresentMode::Fifo,
+            width: size.width.clamp(1, max_dim),
+            height: size.height.clamp(1, max_dim),
+            present_mode,
             alpha_mode,
             view_formats: vec![],
             desired_maximum_frame_latency: 2,
@@ -290,8 +307,9 @@ impl GpuContext {
 
     pub(super) fn resize(&mut self, width: u32, height: u32) {
         if width > 0 && height > 0 {
-            self.config.width = width;
-            self.config.height = height;
+            let max_dim = self.device.limits().max_texture_dimension_2d.max(1);
+            self.config.width = width.clamp(1, max_dim);
+            self.config.height = height.clamp(1, max_dim);
             self.surface.configure(&self.device, &self.config);
             self.write_globals();
         }
@@ -331,7 +349,20 @@ impl GpuContext {
     ) {
         self.upload_atlas_if_dirty(atlas);
 
-        if let Ok(frame) = self.surface.get_current_texture() {
+        let frame = match self.surface.get_current_texture() {
+            Ok(frame) => frame,
+            Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
+                self.surface.configure(&self.device, &self.config);
+                return;
+            }
+            Err(_) => return,
+        };
+        let fb_width = frame.texture.width();
+        let fb_height = frame.texture.height();
+        if fb_width == 0 || fb_height == 0 {
+            return;
+        }
+        {
             let view = frame
                 .texture
                 .create_view(&wgpu::TextureViewDescriptor::default());
@@ -364,9 +395,6 @@ impl GpuContext {
             } else {
                 None
             };
-
-            let fb_width = self.config.width;
-            let fb_height = self.config.height;
 
             {
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

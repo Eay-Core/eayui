@@ -3,6 +3,7 @@
 mod actions;
 mod avatar_display;
 mod calendar_state;
+mod charts_state;
 mod data_table_preview;
 mod date_picker_actions;
 mod extended;
@@ -14,6 +15,7 @@ mod workspace_b;
 
 pub use actions::*;
 pub use calendar_state::*;
+pub use charts_state::*;
 pub use date_picker_actions::*;
 pub use state::PreviewState;
 

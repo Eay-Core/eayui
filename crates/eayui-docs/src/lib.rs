@@ -16,6 +16,7 @@ mod anchors;
 mod blocks;
 mod calendar_handlers;
 mod charts;
+mod charts_handlers;
 mod chrome;
 mod date_picker_handlers;
 mod detail;
@@ -65,7 +66,7 @@ enum DetailTab {
     Code,
 }
 
-/// Which text input inside previews currently owns keyboard focus.
+/// Which text input inside previews or home cards currently owns keyboard focus.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum FocusedField {
     TextInput,
@@ -73,6 +74,11 @@ pub(crate) enum FocusedField {
     DateInput,
     DateTimeInput,
     DateNaturalInput,
+    HomeCtrlName,
+    HomeCtrlMsg,
+    HomeGoalName,
+    HomePayoutNotes,
+    HomeChatInput,
 }
 
 /// Theme preset options cycled by the top-right theme switcher.
@@ -142,6 +148,7 @@ pub struct DocsApp {
     typeset_code_copied: bool,
     pending_toc_anchor: Cell<Option<(ScrollId, u64)>>,
     preview: PreviewState,
+    home: home::HomeState,
 }
 
 impl Default for DocsApp {
@@ -180,6 +187,7 @@ impl DocsApp {
             typeset_code_copied: false,
             pending_toc_anchor: Cell::new(None),
             preview: PreviewState::default(),
+            home: home::HomeState::default(),
         }
     }
 
@@ -409,6 +417,19 @@ pub fn run() -> Result<()> {
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
 pub fn wasm_start() {
+    std::panic::set_hook(Box::new(|info| {
+        let msg = format!("eayui-docs panic: {info}");
+        web_sys::console::error_1(&msg.clone().into());
+        if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+            if let Some(overlay) = doc.get_element_by_id("boot-overlay") {
+                let _ = overlay.set_attribute("class", "");
+            }
+            if let Some(err_el) = doc.get_element_by_id("boot-error") {
+                let _ = err_el.set_attribute("style", "display: block");
+                err_el.set_text_content(Some(&msg));
+            }
+        }
+    }));
     let _ = run();
 }
 

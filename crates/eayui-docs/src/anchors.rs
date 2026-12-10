@@ -147,6 +147,51 @@ pub(crate) const ANCHOR_CAL_CUSTOM_DAYS: u64 = 0xA1B0_0009;
 pub(crate) const ANCHOR_CAL_WEEK_NUMBERS: u64 = 0xA1B0_000A;
 pub(crate) const ANCHOR_CAL_RTL: u64 = 0xA1B0_000B;
 
+pub(crate) const ANCHOR_RESIZABLE_COMPOSITION: u64 = 0xA1C0_0001;
+pub(crate) const ANCHOR_RESIZABLE_VERTICAL: u64 = 0xA1C0_0002;
+pub(crate) const ANCHOR_RESIZABLE_HANDLE: u64 = 0xA1C0_0003;
+pub(crate) const ANCHOR_RESIZABLE_RTL: u64 = 0xA1C0_0004;
+
+pub(crate) const ANCHOR_CHART_COMPONENT: u64 = 0xA1D0_0001;
+pub(crate) const ANCHOR_CHART_FIRST: u64 = 0xA1D0_0002;
+pub(crate) const ANCHOR_CHART_CONFIG: u64 = 0xA1D0_0003;
+pub(crate) const ANCHOR_CHART_THEMING: u64 = 0xA1D0_0004;
+pub(crate) const ANCHOR_CHART_TOOLTIP: u64 = 0xA1D0_0005;
+pub(crate) const ANCHOR_CHART_LEGEND: u64 = 0xA1D0_0006;
+pub(crate) const ANCHOR_CHART_A11Y: u64 = 0xA1D0_0007;
+pub(crate) const ANCHOR_CHART_RTL: u64 = 0xA1D0_0008;
+
+pub(crate) const ANCHOR_BUTTON_CURSOR: u64 = 0xA1E0_0001;
+pub(crate) const ANCHOR_BUTTON_SIZE: u64 = 0xA1E0_0002;
+pub(crate) const ANCHOR_BUTTON_DEFAULT: u64 = 0xA1E0_0003;
+pub(crate) const ANCHOR_BUTTON_OUTLINE: u64 = 0xA1E0_0004;
+pub(crate) const ANCHOR_BUTTON_SECONDARY: u64 = 0xA1E0_0005;
+pub(crate) const ANCHOR_BUTTON_GHOST: u64 = 0xA1E0_0006;
+pub(crate) const ANCHOR_BUTTON_DESTRUCTIVE: u64 = 0xA1E0_0007;
+pub(crate) const ANCHOR_BUTTON_LINK: u64 = 0xA1E0_0008;
+pub(crate) const ANCHOR_BUTTON_ICON: u64 = 0xA1E0_0009;
+pub(crate) const ANCHOR_BUTTON_WITH_ICON: u64 = 0xA1E0_000A;
+pub(crate) const ANCHOR_BUTTON_ROUNDED: u64 = 0xA1E0_000B;
+pub(crate) const ANCHOR_BUTTON_SPINNER: u64 = 0xA1E0_000C;
+pub(crate) const ANCHOR_BUTTON_GROUP: u64 = 0xA1E0_000D;
+pub(crate) const ANCHOR_BUTTON_AS_LINK: u64 = 0xA1E0_000E;
+pub(crate) const ANCHOR_BUTTON_RTL: u64 = 0xA1E0_000F;
+
+pub(crate) const ANCHOR_BG_COMPOSITION: u64 = 0xA1F0_0001;
+pub(crate) const ANCHOR_BG_ACCESSIBILITY: u64 = 0xA1F0_0002;
+pub(crate) const ANCHOR_BG_VS_TOGGLE: u64 = 0xA1F0_0003;
+pub(crate) const ANCHOR_BG_ORIENTATION: u64 = 0xA1F0_0004;
+pub(crate) const ANCHOR_BG_SIZE: u64 = 0xA1F0_0005;
+pub(crate) const ANCHOR_BG_NESTED: u64 = 0xA1F0_0006;
+pub(crate) const ANCHOR_BG_SEPARATOR: u64 = 0xA1F0_0007;
+pub(crate) const ANCHOR_BG_SPLIT: u64 = 0xA1F0_0008;
+pub(crate) const ANCHOR_BG_INPUT: u64 = 0xA1F0_0009;
+pub(crate) const ANCHOR_BG_INPUT_GROUP: u64 = 0xA1F0_000A;
+pub(crate) const ANCHOR_BG_DROPDOWN: u64 = 0xA1F0_000B;
+pub(crate) const ANCHOR_BG_SELECT: u64 = 0xA1F0_000C;
+pub(crate) const ANCHOR_BG_POPOVER: u64 = 0xA1F0_000D;
+pub(crate) const ANCHOR_BG_RTL: u64 = 0xA1F0_000E;
+
 pub(crate) const ANCHOR_CAT_BASE: u64 = 0xA200_0000;
 
 pub(crate) const ANCHOR_TYPESET_INTRO: u64 = 0xA300_0001;
@@ -315,6 +360,71 @@ impl DocsApp {
                 ("Custom Cell Size", ANCHOR_CAL_CUSTOM_DAYS),
                 ("Week Numbers", ANCHOR_CAL_WEEK_NUMBERS),
                 ("RTL", ANCHOR_CAL_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Resizable) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Composition", ANCHOR_RESIZABLE_COMPOSITION),
+                ("Vertical", ANCHOR_RESIZABLE_VERTICAL),
+                ("Handle", ANCHOR_RESIZABLE_HANDLE),
+                ("RTL", ANCHOR_RESIZABLE_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Chart) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Component", ANCHOR_CHART_COMPONENT),
+                ("Your First Chart", ANCHOR_CHART_FIRST),
+                ("Chart Config", ANCHOR_CHART_CONFIG),
+                ("Theming", ANCHOR_CHART_THEMING),
+                ("Tooltip", ANCHOR_CHART_TOOLTIP),
+                ("Legend", ANCHOR_CHART_LEGEND),
+                ("Accessibility", ANCHOR_CHART_A11Y),
+                ("RTL", ANCHOR_CHART_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::Button) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Cursor", ANCHOR_BUTTON_CURSOR),
+                ("Size", ANCHOR_BUTTON_SIZE),
+                ("Default", ANCHOR_BUTTON_DEFAULT),
+                ("Outline", ANCHOR_BUTTON_OUTLINE),
+                ("Secondary", ANCHOR_BUTTON_SECONDARY),
+                ("Ghost", ANCHOR_BUTTON_GHOST),
+                ("Destructive", ANCHOR_BUTTON_DESTRUCTIVE),
+                ("Link", ANCHOR_BUTTON_LINK),
+                ("Icon", ANCHOR_BUTTON_ICON),
+                ("With Icon", ANCHOR_BUTTON_WITH_ICON),
+                ("Rounded", ANCHOR_BUTTON_ROUNDED),
+                ("Spinner", ANCHOR_BUTTON_SPINNER),
+                ("Button Group", ANCHOR_BUTTON_GROUP),
+                ("As Link", ANCHOR_BUTTON_AS_LINK),
+                ("RTL", ANCHOR_BUTTON_RTL),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
+            Route::ComponentDetail(ComponentId::ButtonGroup) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Composition", ANCHOR_BG_COMPOSITION),
+                ("Accessibility", ANCHOR_BG_ACCESSIBILITY),
+                ("vs ToggleGroup", ANCHOR_BG_VS_TOGGLE),
+                ("Orientation", ANCHOR_BG_ORIENTATION),
+                ("Size", ANCHOR_BG_SIZE),
+                ("Nested", ANCHOR_BG_NESTED),
+                ("Separator", ANCHOR_BG_SEPARATOR),
+                ("Split", ANCHOR_BG_SPLIT),
+                ("Input", ANCHOR_BG_INPUT),
+                ("Input Group", ANCHOR_BG_INPUT_GROUP),
+                ("Dropdown Menu", ANCHOR_BG_DROPDOWN),
+                ("Select", ANCHOR_BG_SELECT),
+                ("Popover", ANCHOR_BG_POPOVER),
+                ("RTL", ANCHOR_BG_RTL),
                 ("API Reference", ANCHOR_COMP_API),
             ],
             Route::ComponentDetail(_) => vec![

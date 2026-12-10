@@ -390,21 +390,7 @@ pub(super) fn build_extended_preview(
         )
         .build(arena, theme),
         ComponentId::Resizable => {
-            let left = text_semibold(
-                arena,
-                "Sidebar Pane",
-                theme.colors.text,
-                theme.type_scale.small,
-            );
-            let right = text_semibold(
-                arena,
-                "Main Canvas (click divider)",
-                theme.colors.text_secondary,
-                theme.type_scale.small,
-            );
-            Resizable::new(stage_w, 150.0, state.resizable_ratio, left, right)
-                .on_step_split(ACT_PREVIEW_RESIZABLE_STEP)
-                .build(arena, theme)
+            crate::examples::resizable::build_resizable_demo(arena, theme, state, stage_w)
         }
         ComponentId::ScrollArea => {
             let rows: Vec<NodeId> = (1..=14)

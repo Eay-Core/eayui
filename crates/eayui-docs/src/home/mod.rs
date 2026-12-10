@@ -1,358 +1,234 @@
-//! `v3.shadcn.com`-inspired Landing Page (`/`) with live interactive bento showcase.
+//! Interactive, GPU-animated Home Landing Page (`/`) with a 5-column bento showcase.
 
-mod bottom_row;
+mod col_comms;
+mod col_controls;
+mod col_finance;
+mod col_forms;
+mod col_metrics;
+mod state;
 
-use crate::previews::{ACT_PREVIEW_STEPPER_DEC, ACT_PREVIEW_STEPPER_INC};
-use crate::{ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_THEMES, DocsApp, SCROLL_HOME};
-use eayui_components::{Button, ButtonVariant, ControlSize};
-use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_semibold};
+pub(crate) use state::{ACT_HOME_GOAL_CREATE, HomeState};
+
+use self::state::{ACT_HOME_HERO_ACCENT_BASE, ACT_HOME_REPLAY_MOTION};
+use crate::{
+    ACT_CYCLE_THEME, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_COMPONENTS, ACT_NAV_DOCS,
+    ACT_NAV_THEMES, DocsApp, SCROLL_HOME,
+};
+use eayui_components::{
+    Animate, AnimatePreset, Button, ButtonSize, ButtonVariant, ControlSize, IconKind, Separator,
+};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_medium,
+};
+
+const ACCENT_SWATCHES: [(&str, Rgba); 6] = [
+    ("Mono", Rgba::hex(0xFAFAFA)),
+    ("Blue", Rgba::hex(0x3B82F6)),
+    ("Violet", Rgba::hex(0x8B5CF6)),
+    ("Emerald", Rgba::hex(0x10B981)),
+    ("Rose", Rgba::hex(0xF43F5E)),
+    ("Amber", Rgba::hex(0xF59E0B)),
+];
+
+/// Shared surface shell for bento cards on the Home showcase.
+pub(super) fn card_shell(arena: &mut UiArena, t: &EayTheme, children: Vec<NodeId>) -> NodeId {
+    let c = &t.colors;
+    div()
+        .col()
+        .w_full()
+        .gap(t.space.sm)
+        .p(t.space.lg)
+        .bg(c.surface)
+        .border(1.0, c.border)
+        .rounded(t.radius.lg)
+        .children(children)
+        .build(arena)
+}
 
 impl DocsApp {
+    /// Renders the centered Hero header and animated multi-column interactive bento showcase.
     pub(crate) fn render_home_landing(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
+        let vw = arena.viewport_width;
+        let anim_gen = self.home.anim_generation;
 
-        // --- Hero (left-aligned inside centered max-w container, matching v3.shadcn.com) ---
-        let announce = text_medium(
+        // --- Centered Hero Header (with staggered GPU entrance) ---
+        let kicker = Button::new("83 Pure Rust GPU Components")
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Xs)
+            .trailing_icon(IconKind::ArrowRight)
+            .on_click(ACT_NAV_COMPONENTS)
+            .build(arena, t);
+
+        let headline_size = if vw < 720.0 { 28.0 } else { 40.0 };
+        let hero_title = text_bold(
             arena,
-            "Pure Rust GPU UI  •  82 Components  ->",
-            c.text_secondary,
-            t.type_scale.small,
+            "The Foundation for your Design System",
+            c.text,
+            headline_size,
         );
-        let hero_title = text_bold(arena, "Build your component library", c.text, 34.0);
-        let hero_sub = text(
-            arena,
-            "A set of beautifully-designed, GPU-instanced Rust components powered by wgpu, taffy Flexbox, and cosmic-text. Native desktop & WebAssembly.",
-            c.text_muted,
-            t.type_scale.label,
-        );
+        let hero_sub = div()
+            .col()
+            .max_w(620.0)
+            .items_center()
+            .child(text(
+                arena,
+                "Composable, accessible Rust GPU components with thoughtful defaults. Powered by wgpu, taffy Flexbox, and cosmic-text on native & WebAssembly.",
+                c.text_muted,
+                t.type_scale.label,
+            ))
+            .build(arena);
+
         let cta_start = Button::new("Get Started")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
             .on_click(ACT_NAV_DOCS)
             .build(arena, t);
-        let cta_browse = Button::new("Browse Components")
-            .variant(ButtonVariant::Ghost)
+        let cta_components = Button::new("View Components")
+            .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
             .on_click(ACT_NAV_COMPONENTS)
             .build(arena, t);
         let cta_row = div()
             .row()
             .items_center()
+            .justify_center()
             .gap(t.space.sm)
-            .children([cta_start, cta_browse])
+            .children([cta_start, cta_components])
             .build(arena);
 
-        let hero = div()
+        let hero_inner = div()
             .col()
             .w_full()
-            .py(t.space.xl)
-            .gap(t.space.sm)
-            .children([announce, hero_title, hero_sub, cta_row])
-            .build(arena);
-
-        // --- Example category strip ---
-        let ex_tabs = div()
-            .row()
             .items_center()
-            .gap(t.space.xs)
-            .children([
-                Button::new("Examples")
-                    .variant(ButtonVariant::Secondary)
-                    .size(ControlSize::Sm)
-                    .on_click(ACT_NAV_HOME)
-                    .build(arena, t),
-                Button::new("Components (82)")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ControlSize::Sm)
-                    .on_click(ACT_NAV_COMPONENTS)
-                    .build(arena, t),
-                Button::new("Themes")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ControlSize::Sm)
-                    .on_click(ACT_NAV_THEMES)
-                    .build(arena, t),
-                Button::new("Docs")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ControlSize::Sm)
-                    .on_click(ACT_NAV_DOCS)
-                    .build(arena, t),
-            ])
+            .py(t.space.xl)
+            .gap(t.space.md)
+            .children([kicker, hero_title, hero_sub, cta_row])
+            .build(arena);
+        let hero = Animate::new(0x484F_4D45_0001 ^ (anim_gen << 16), hero_inner)
+            .preset(AnimatePreset::SlideUp)
+            .duration_ms(340)
+            .distance(14.0)
+            .w_full(true)
             .build(arena);
 
-        // Helper for crisp shadcn card shell (children evaluated before arena borrow).
-        let card_shell = |children: Vec<NodeId>, arena: &mut UiArena| {
-            div()
-                .col()
-                .grow(1.0)
-                .gap(t.space.sm)
-                .p(t.space.lg)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.lg)
-                .children(children)
-                .build(arena)
-        };
+        // --- Live Interactive Accent & Motion Strip ---
+        let toolbar = self.render_home_live_toolbar(arena, vw);
 
-        // --- Top Row (4 symmetrical cards matching v3.shadcn.com) ---
-        // 1. Total Revenue
-        let rev_dots: Vec<NodeId> = [22.0_f32, 34.0, 26.0, 18.0, 28.0, 32.0, 52.0]
-            .into_iter()
-            .map(|h| {
-                let stem = div()
-                    .w(2.0)
-                    .h(h)
-                    .bg(c.border_strong)
-                    .rounded(1.0)
-                    .build(arena);
-                let dot = div()
-                    .w(6.0)
-                    .h(6.0)
-                    .bg(c.accent)
-                    .rounded(t.radius.full)
-                    .build(arena);
+        // --- Build all 5 bento columns with staggered card entrance ---
+        let raw_cols: [Vec<NodeId>; 5] = [
+            self.render_home_col_controls(arena),
+            self.render_home_col_finance(arena),
+            self.render_home_col_forms(arena),
+            self.render_home_col_comms(arena),
+            self.render_home_col_metrics(arena),
+        ];
+
+        let mut anim_cols = Vec::with_capacity(5);
+        for (col_idx, cards) in raw_cols.into_iter().enumerate() {
+            let mut wrapped = Vec::with_capacity(cards.len());
+            for (row_idx, card) in cards.into_iter().enumerate() {
+                let slot_id = 0x484F_4245_0000
+                    ^ (anim_gen << 16)
+                    ^ ((col_idx as u64) << 4)
+                    ^ row_idx as u64;
+                let delay = 70 + (col_idx as u32) * 55 + (row_idx as u32) * 75;
+                wrapped.push(
+                    Animate::new(slot_id, card)
+                        .preset(AnimatePreset::SlideUp)
+                        .delay_ms(delay)
+                        .duration_ms(360)
+                        .distance(18.0)
+                        .w_full(true)
+                        .build(arena),
+                );
+            }
+            anim_cols.push(
                 div()
                     .col()
                     .grow(1.0)
-                    .items_center()
-                    .gap(2.0)
-                    .children([dot, stem])
-                    .build(arena)
-            })
-            .collect();
-        let rev_chart = div()
-            .row()
-            .w_full()
-            .h(64.0)
-            .items_end()
-            .gap(t.space.xs)
-            .children(rev_dots)
-            .build(arena);
-        let card_revenue = card_shell(
-            vec![
-                text_medium(arena, "Total Revenue", c.text_secondary, t.type_scale.small),
-                text_bold(arena, "$15,231.89", c.text, 24.0),
-                text(
-                    arena,
-                    "+20.1% from last month",
-                    c.text_muted,
-                    t.type_scale.caption,
-                ),
-                rev_chart,
-            ],
-            arena,
-        );
-
-        // 2. Subscriptions (+2350 + 8 vertical white bars)
-        let sub_bars: Vec<NodeId> = [48.0_f32, 62.0, 38.0, 56.0, 44.0, 52.0, 58.0, 42.0]
-            .into_iter()
-            .map(|h| {
-                div()
-                    .grow(1.0)
-                    .h(h)
-                    .bg(c.accent)
-                    .rounded(t.radius.sm)
-                    .build(arena)
-            })
-            .collect();
-        let sub_chart = div()
-            .row()
-            .w_full()
-            .h(64.0)
-            .items_end()
-            .gap(6.0)
-            .children(sub_bars)
-            .build(arena);
-        let card_subs = card_shell(
-            vec![
-                text_medium(arena, "Subscriptions", c.text_secondary, t.type_scale.small),
-                text_bold(arena, "+2350", c.text, 24.0),
-                text(
-                    arena,
-                    "+180.1% from last month",
-                    c.text_muted,
-                    t.type_scale.caption,
-                ),
-                sub_chart,
-            ],
-            arena,
-        );
-
-        // 3. Calendar (June 2026 7-column grid)
-        let cal_hdr = div()
-            .row()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .children([
-                text(arena, "<", c.text_muted, t.type_scale.small),
-                text_semibold(arena, "June 2026", c.text, t.type_scale.small),
-                text(arena, ">", c.text_muted, t.type_scale.small),
-            ])
-            .build(arena);
-        let dow_cells: Vec<NodeId> = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
-            .into_iter()
-            .map(|d| {
-                div()
-                    .row()
-                    .grow(1.0)
-                    .justify_center()
-                    .child(text(arena, d, c.text_muted, t.type_scale.caption))
-                    .build(arena)
-            })
-            .collect();
-        let dow_row = div().row().w_full().children(dow_cells).build(arena);
-        let weeks: [[&str; 7]; 4] = [
-            ["31", "1", "2", "3", "4", "5", "6"],
-            ["7", "8", "9", "10", "11", "12", "13"],
-            ["14", "15", "16", "17", "18", "19", "20"],
-            ["21", "22", "23", "24", "25", "26", "27"],
-        ];
-        let mut cal_rows = vec![cal_hdr, dow_row];
-        for week in weeks {
-            let cells: Vec<NodeId> = week
-                .into_iter()
-                .map(|day| {
-                    let is_selected = day == "5" || day == "13";
-                    let is_in_range = matches!(day, "6" | "7" | "8" | "9" | "10" | "11" | "12");
-                    let fg = if is_selected {
-                        c.on_accent
-                    } else if day == "31" {
-                        c.text_muted
-                    } else {
-                        c.text
-                    };
-                    let mut cell = div()
-                        .row()
-                        .grow(1.0)
-                        .h(22.0)
-                        .items_center()
-                        .justify_center()
-                        .rounded(t.radius.sm)
-                        .child(text_medium(arena, day, fg, t.type_scale.caption));
-                    if is_selected {
-                        cell = cell.bg(c.accent);
-                    } else if is_in_range {
-                        cell = cell.bg(c.elevated);
-                    }
-                    cell.build(arena)
-                })
-                .collect();
-            cal_rows.push(div().row().w_full().gap(2.0).children(cells).build(arena));
+                    .basis_0()
+                    .min_w(0.0)
+                    .gap(t.space.md)
+                    .children(wrapped)
+                    .build(arena),
+            );
         }
-        let card_calendar = card_shell(cal_rows, arena);
 
-        // 4. Move Goal (interactive - / 360 / + + 12 bars + Set Goal button)
-        let goal_cal = 300 + self.preview.stepper_value * 15;
-        let dec_btn = Button::new("-")
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_STEPPER_DEC)
-            .build(arena, t);
-        let inc_btn = Button::new("+")
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_STEPPER_INC)
-            .build(arena, t);
-        let goal_center = div()
-            .col()
-            .grow(1.0)
-            .items_center()
-            .children([
-                text_bold(arena, format!("{goal_cal}"), c.text, 28.0),
-                text(arena, "CALORIES/DAY", c.text_muted, 10.0),
-            ])
-            .build(arena);
-        let goal_ctrl = div()
-            .row()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .children([dec_btn, goal_center, inc_btn])
-            .build(arena);
-        let goal_bars: Vec<NodeId> = [
-            28.0_f32, 22.0, 16.0, 26.0, 20.0, 24.0, 18.0, 30.0, 22.0, 16.0, 24.0, 28.0,
-        ]
-        .into_iter()
-        .map(|h| div().grow(1.0).h(h).bg(c.accent).rounded(2.0).build(arena))
-        .collect();
-        let goal_chart = div()
-            .row()
-            .w_full()
-            .h(34.0)
-            .items_end()
-            .gap(4.0)
-            .children(goal_bars)
-            .build(arena);
-        let set_goal_btn = Button::new("Set Goal")
-            .variant(ButtonVariant::Primary)
-            .size(ControlSize::Sm)
-            .full_width(true)
-            .on_click(ACT_NAV_COMPONENTS)
-            .build(arena, t);
-        let card_goal = card_shell(
-            vec![
-                text_semibold(arena, "Move Goal", c.text, t.type_scale.body),
-                text(
-                    arena,
-                    "Set your daily activity goal.",
-                    c.text_muted,
-                    t.type_scale.caption,
-                ),
-                goal_ctrl,
-                goal_chart,
-                set_goal_btn,
-            ],
-            arena,
-        );
+        let [c0, c1, c2, c3, c4]: [NodeId; 5] = anim_cols.try_into().unwrap_or_else(|_| unreachable!());
 
-        let vw = arena.viewport_width;
-        let top_section = if vw >= 1120.0 {
+        let bento_grid = if vw >= 1260.0 {
             div()
                 .row()
                 .w_full()
+                .items_start()
                 .gap(t.space.md)
-                .children([card_revenue, card_subs, card_calendar, card_goal])
+                .children([c0, c1, c2, c3, c4])
                 .build(arena)
-        } else if vw >= 760.0 {
-            let r1 = div()
+        } else if vw >= 920.0 {
+            let row1 = div()
                 .row()
                 .w_full()
+                .items_start()
                 .gap(t.space.md)
-                .children([card_revenue, card_subs])
+                .children([c0, c1, c2])
                 .build(arena);
-            let r2 = div()
+            let row2 = div()
                 .row()
                 .w_full()
+                .items_start()
                 .gap(t.space.md)
-                .children([card_calendar, card_goal])
+                .children([c3, c4])
                 .build(arena);
             div()
                 .col()
                 .w_full()
                 .gap(t.space.md)
-                .children([r1, r2])
+                .children([row1, row2])
+                .build(arena)
+        } else if vw >= 620.0 {
+            let row1 = div()
+                .row()
+                .w_full()
+                .items_start()
+                .gap(t.space.md)
+                .children([c0, c1])
+                .build(arena);
+            let row2 = div()
+                .row()
+                .w_full()
+                .items_start()
+                .gap(t.space.md)
+                .children([c2, c3])
+                .build(arena);
+            div()
+                .col()
+                .w_full()
+                .gap(t.space.md)
+                .children([row1, row2, c4])
                 .build(arena)
         } else {
             div()
                 .col()
                 .w_full()
                 .gap(t.space.md)
-                .children([card_revenue, card_subs, card_calendar, card_goal])
+                .children([c0, c1, c2, c3, c4])
                 .build(arena)
         };
 
-        let bottom_section = self.render_home_bottom_row(arena, vw);
+        // --- Quiet Footer ---
+        let footer = self.render_home_footer(arena);
 
-        let page_px = if vw < 800.0 { t.space.md } else { t.space.xl };
+        let page_px = if vw < 760.0 { t.space.md } else { t.space.xl };
         let container = div()
             .col()
             .w_full()
-            .max_w(1280.0)
-            .gap(t.space.md)
+            .max_w(1420.0)
+            .gap(t.space.lg)
             .px(page_px)
             .py(t.space.lg)
-            .children([hero, ex_tabs, top_section, bottom_section])
+            .children([hero, toolbar, bento_grid, footer])
             .build(arena);
 
         let body_h = (arena.viewport_height - 56.0).max(120.0);
@@ -364,6 +240,163 @@ impl DocsApp {
             .items_center()
             .scroll_y(SCROLL_HOME)
             .child(container)
+            .build(arena)
+    }
+
+    fn render_home_live_toolbar(&self, arena: &mut UiArena, vw: f32) -> NodeId {
+        let t = &self.theme;
+        let c = &t.colors;
+
+        let mut swatch_nodes = Vec::with_capacity(ACCENT_SWATCHES.len() + 1);
+        swatch_nodes.push(text_medium(arena, "Accent", c.text_muted, t.type_scale.caption));
+        for (idx, &(_name, col)) in ACCENT_SWATCHES.iter().enumerate() {
+            let act = ACT_HOME_HERO_ACCENT_BASE + idx as ActionId;
+            let active = self.accent_idx == idx;
+            let hover = arena.hover_factor(act);
+            let dot = div()
+                .w(12.0)
+                .h(12.0)
+                .bg(col)
+                .rounded(t.radius.full)
+                .build(arena);
+            let ring = div()
+                .row()
+                .w(22.0)
+                .h(22.0)
+                .items_center()
+                .justify_center()
+                .rounded(t.radius.full)
+                .border(if active { 1.5 } else { 1.0 }, if active { c.text } else { c.border })
+                .hover_bg(c.hover)
+                .translate(0.0, -1.5 * hover)
+                .on_click(act)
+                .child(dot)
+                .build(arena);
+            swatch_nodes.push(ring);
+        }
+        let swatches = div()
+            .row()
+            .items_center()
+            .gap(6.0)
+            .children(swatch_nodes)
+            .build(arena);
+
+        let replay_btn = Button::new("Replay Motion")
+            .leading_icon(IconKind::Sparkles)
+            .variant(ButtonVariant::Outline)
+            .size(ButtonSize::Xs)
+            .on_click(ACT_HOME_REPLAY_MOTION)
+            .build(arena, t);
+        let theme_btn = Button::new(format!("Mode: {}", self.preset.label()))
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Xs)
+            .on_click(ACT_CYCLE_THEME)
+            .build(arena, t);
+
+        let right_actions = div()
+            .row()
+            .items_center()
+            .gap(6.0)
+            .children([theme_btn, replay_btn])
+            .build(arena);
+
+        let quick_links = div()
+            .row()
+            .items_center()
+            .gap(4.0)
+            .children([
+                Button::new("Blocks")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_NAV_BLOCKS)
+                    .build(arena, t),
+                Button::new("Charts")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_NAV_CHARTS)
+                    .build(arena, t),
+                Button::new("Themes")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_NAV_THEMES)
+                    .build(arena, t),
+            ])
+            .build(arena);
+
+        if vw < 760.0 {
+            div()
+                .col()
+                .w_full()
+                .gap(8.0)
+                .px(12.0)
+                .py(10.0)
+                .bg(c.surface)
+                .border(1.0, c.border)
+                .rounded(t.radius.lg)
+                .children([swatches, right_actions])
+                .build(arena)
+        } else {
+            div()
+                .row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .px(14.0)
+                .py(8.0)
+                .bg(c.surface)
+                .border(1.0, c.border)
+                .rounded(t.radius.lg)
+                .children([swatches, quick_links, right_actions])
+                .build(arena)
+        }
+    }
+
+    fn render_home_footer(&self, arena: &mut UiArena) -> NodeId {
+        let t = &self.theme;
+        let c = &t.colors;
+        let left = text(
+            arena,
+            "eayui · Pure Rust GPU UI built with wgpu, taffy & cosmic-text",
+            c.text_muted,
+            t.type_scale.caption,
+        );
+        let links = div()
+            .row()
+            .items_center()
+            .gap(6.0)
+            .children([
+                Button::new("Docs")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_NAV_DOCS)
+                    .build(arena, t),
+                Button::new("Components")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_NAV_COMPONENTS)
+                    .build(arena, t),
+                Button::new("Themes")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_NAV_THEMES)
+                    .build(arena, t),
+            ])
+            .build(arena);
+        div()
+            .col()
+            .w_full()
+            .gap(t.space.md)
+            .py(t.space.lg)
+            .children([
+                Separator::horizontal().build(arena, t),
+                div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .justify_between()
+                    .children([left, links])
+                    .build(arena),
+            ])
             .build(arena)
     }
 }

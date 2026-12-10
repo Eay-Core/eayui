@@ -6,48 +6,7 @@ use std::borrow::Cow;
 use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind, SELECT_Z_INDEX};
-
-// ---------------------------------------------------------------------------
-// ButtonGroup
-// ---------------------------------------------------------------------------
-
-/// Joined horizontal group of buttons sharing a unified outer border and dividers.
-#[derive(Debug, Clone)]
-pub struct ButtonGroup {
-    buttons: Vec<NodeId>,
-}
-
-impl ButtonGroup {
-    /// Creates a [`ButtonGroup`] from pre-built button nodes.
-    #[must_use]
-    pub fn new(buttons: impl IntoIterator<Item = NodeId>) -> Self {
-        Self {
-            buttons: buttons.into_iter().collect(),
-        }
-    }
-
-    /// Emits the joined button group into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let c = &theme.colors;
-        let mut children = Vec::with_capacity(self.buttons.len() * 2);
-        for (i, btn) in self.buttons.into_iter().enumerate() {
-            if i > 0 {
-                children.push(div().w(1.0).h(20.0).bg(c.border).build(arena));
-            }
-            children.push(btn);
-        }
-        div()
-            .row()
-            .items_center()
-            .p(2.0)
-            .gap(2.0)
-            .bg(c.surface)
-            .border(BORDER_W, c.border)
-            .rounded(theme.radius.md)
-            .children(children)
-            .build(arena)
-    }
-}
+pub use crate::button_group::ButtonGroup;
 
 // ---------------------------------------------------------------------------
 // Chips

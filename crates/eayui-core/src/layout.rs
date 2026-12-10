@@ -308,7 +308,12 @@ fn apply_bounds(
                 max_child_bottom.max(child_layout.location.y + child_layout.size.height);
         }
         let children_overflow = (max_child_bottom + padding_bottom - layout.size.height).max(0.0);
-        max_scroll_y = content_overflow.max(children_overflow);
+        let raw_max_scroll = content_overflow.max(children_overflow);
+        max_scroll_y = if raw_max_scroll.is_finite() && raw_max_scroll > 0.0 {
+            raw_max_scroll
+        } else {
+            0.0
+        };
 
         let raw_offset = arena.scroll_offset(scroll_id);
         let clamped_target = raw_offset.clamp(0.0, max_scroll_y);

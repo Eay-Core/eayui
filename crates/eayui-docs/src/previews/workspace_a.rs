@@ -4,8 +4,8 @@ use eayui_components::{
     Accordion, AccordionItem, AlertBanner, Animate, AnimateGroup, AnimatePreset, AppShell,
     AspectRatio, Attachment, Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount,
     AvatarImage, AvatarShape, AvatarSize, AvatarStatus, Badge, BadgeTone, Breadcrumb,
-    BreadcrumbItem, Button, ButtonGroup, ButtonVariant, Calendar, Card, Carousel, CarouselItem,
-    Chart,
+    BreadcrumbItem, Button, ButtonGroup, ButtonSize, ButtonVariant, Calendar, Card, Carousel,
+    CarouselItem, Chart,
     ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
     Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible, ColorPicker, ColorSwatch,
     ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
@@ -83,22 +83,44 @@ pub(super) fn build_workspace_a_preview(
             div().col().w(stage_w).child(prompt).build(arena)
         }
         ComponentId::ButtonGroup => {
-            let b1 = Button::new("Code")
+            let g_back = ButtonGroup::new([Button::new("")
                 .variant(ButtonVariant::Ghost)
-                .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_PRIMARY)
-                .build(arena, theme);
-            let b2 = Button::new("Preview")
-                .variant(ButtonVariant::Secondary)
-                .size(ControlSize::Sm)
+                .size(ButtonSize::IconSm)
+                .leading_icon(IconKind::ArrowLeft)
                 .on_click(ACT_PREVIEW_SECONDARY)
-                .build(arena, theme);
-            let b3 = Button::new("Split")
-                .variant(ButtonVariant::Ghost)
-                .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
-                .build(arena, theme);
-            ButtonGroup::new([b1, b2, b3]).build(arena, theme)
+                .build(arena, theme)])
+            .build(arena, theme);
+            let g_mid = ButtonGroup::new([
+                Button::new("Archive")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Sm)
+                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .build(arena, theme),
+                Button::new("Report")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Sm)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, theme),
+            ])
+            .build(arena, theme);
+            let g_end = ButtonGroup::new([
+                Button::new("Snooze")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Sm)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, theme),
+                Button::new("")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::IconSm)
+                    .leading_icon(IconKind::ChevronDown)
+                    .on_click(ACT_PREVIEW_DROPDOWN_TOGGLE)
+                    .build(arena, theme),
+            ])
+            .build(arena, theme);
+            ButtonGroup::new([g_back, g_mid, g_end])
+                .nested(true)
+                .aria_label("Mail actions")
+                .build(arena, theme)
         }
         ComponentId::Chips => {
             let labels = ["Rust", "wgpu", "WASM", "120 FPS"];

@@ -11,9 +11,11 @@ use eayui_core::{ActionId, FontFamily};
 
 impl DocsApp {
     pub(crate) fn handle_action_ranges(&mut self, action_id: ActionId) -> bool {
-        if self.handle_dialog_drawer_actions(action_id)
+        if self.handle_home_actions(action_id)
+            || self.handle_dialog_drawer_actions(action_id)
             || self.handle_date_picker_actions(action_id)
             || self.handle_calendar_ar_actions(action_id)
+            || self.handle_charts_actions(action_id)
         {
             return true;
         }
@@ -443,7 +445,7 @@ impl DocsApp {
                 let idx = (id - ACT_PREVIEW_TYPESET_PRESET_BASE) as usize;
                 self.preview.typeset_preview_preset = TypesetPreset::ALL[idx];
             }
-            id if (ACT_TOC_SECTION_BASE..ACT_TOC_SECTION_BASE + 16).contains(&id) => {
+            id if (ACT_TOC_SECTION_BASE..ACT_TOC_SECTION_BASE + 20).contains(&id) => {
                 let idx = (id - ACT_TOC_SECTION_BASE) as usize;
                 let entries = self.current_toc_entries();
                 if let Some(&(_, anchor)) = entries.get(idx) {

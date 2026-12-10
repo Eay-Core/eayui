@@ -4,8 +4,8 @@ use eayui_components::{
     Accordion, AccordionItem, AlertBanner, Animate, AnimateGroup, AnimatePreset, AppShell,
     AspectRatio, Attachment, Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount,
     AvatarImage, AvatarShape, AvatarSize, AvatarStatus, Badge, BadgeTone, Breadcrumb,
-    BreadcrumbItem, Button, ButtonGroup, ButtonVariant, Calendar, Card, Carousel, CarouselItem,
-    Chart,
+    BreadcrumbItem, Button, ButtonGroup, ButtonSize, ButtonVariant, Calendar, Card, Carousel,
+    CarouselItem, Chart,
     ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
     Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible, ColorPicker, ColorSwatch,
     ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
@@ -42,38 +42,45 @@ pub(super) fn build_form_nav_preview(
     let _ = (component, stage_w, bar_w);
     let node = match id {
         ComponentId::Button => {
-            let b1 = Button::new("Primary")
-                .variant(ButtonVariant::Primary)
-                .size(state.size)
+            let icon_sz = match state.size {
+                ControlSize::Sm => ButtonSize::IconSm,
+                ControlSize::Md => ButtonSize::Icon,
+                ControlSize::Lg => ButtonSize::IconLg,
+            };
+            let make_btn = |arena: &mut UiArena, lbl: &str, v: ButtonVariant, act: ActionId| {
+                Button::new(lbl)
+                    .variant(v)
+                    .size(state.size)
+                    .focused(state.control_state.focused)
+                    .disabled(state.control_state.disabled)
+                    .on_click(act)
+                    .build(arena, theme)
+            };
+            let hero_out = make_btn(arena, "Button", ButtonVariant::Outline, ACT_PREVIEW_PRIMARY);
+            let hero_icon = Button::new("")
+                .variant(ButtonVariant::Outline)
+                .size(icon_sz)
+                .leading_icon(IconKind::ArrowRight)
                 .focused(state.control_state.focused)
                 .disabled(state.control_state.disabled)
                 .on_click(ACT_PREVIEW_PRIMARY)
                 .build(arena, theme);
-            let b2 = Button::new("Secondary")
-                .variant(ButtonVariant::Secondary)
-                .size(state.size)
-                .focused(state.control_state.focused)
-                .disabled(state.control_state.disabled)
-                .on_click(ACT_PREVIEW_SECONDARY)
-                .build(arena, theme);
-            let b3 = Button::new("Ghost")
-                .variant(ButtonVariant::Ghost)
-                .size(state.size)
-                .focused(state.control_state.focused)
-                .disabled(state.control_state.disabled)
-                .on_click(ACT_PREVIEW_SECONDARY)
-                .build(arena, theme);
-            let b4 = Button::new("Danger")
-                .variant(ButtonVariant::Danger)
-                .size(state.size)
-                .focused(state.control_state.focused)
-                .disabled(state.control_state.disabled)
-                .on_click(ACT_PREVIEW_SECONDARY)
-                .build(arena, theme);
-            let row = div()
+            let b_pri = make_btn(arena, "Primary", ButtonVariant::Primary, ACT_PREVIEW_PRIMARY);
+            let b_sec = make_btn(arena, "Secondary", ButtonVariant::Secondary, ACT_PREVIEW_SECONDARY);
+            let b_gh = make_btn(arena, "Ghost", ButtonVariant::Ghost, ACT_PREVIEW_SECONDARY);
+            let b_dn = make_btn(arena, "Destructive", ButtonVariant::Danger, ACT_PREVIEW_SECONDARY);
+            let b_ln = make_btn(arena, "Link", ButtonVariant::Link, ACT_PREVIEW_SECONDARY);
+            let top_row = div()
                 .row()
+                .items_center()
+                .gap(theme.space.xs)
+                .children([hero_out, hero_icon])
+                .build(arena);
+            let variants_row = div()
+                .row()
+                .items_center()
                 .gap(theme.space.sm)
-                .children([b1, b2, b3, b4])
+                .children([b_pri, b_sec, b_gh, b_dn, b_ln])
                 .build(arena);
             let counter = text(
                 arena,
@@ -83,8 +90,9 @@ pub(super) fn build_form_nav_preview(
             );
             div()
                 .col()
+                .items_center()
                 .gap(theme.space.md)
-                .children([row, counter])
+                .children([top_row, variants_row, counter])
                 .build(arena)
         }
         ComponentId::Checkbox => {

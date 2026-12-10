@@ -370,7 +370,13 @@ impl UiArena {
         scroll_offset_y: f32,
         max_scroll_y: f32,
     ) -> Option<(Rect, Rect)> {
-        if max_scroll_y <= 0.5 || bounds.height < 20.0 || bounds.width < 16.0 {
+        if !max_scroll_y.is_finite()
+            || !bounds.height.is_finite()
+            || !bounds.width.is_finite()
+            || max_scroll_y <= 0.5
+            || bounds.height < 20.0
+            || bounds.width < 16.0
+        {
             return None;
         }
         let pad_y = 4.0_f32;
@@ -382,8 +388,9 @@ impl UiArena {
             width: track_w,
             height: track_h,
         };
-        let total_content = bounds.height + max_scroll_y;
-        let thumb_h = ((bounds.height / total_content) * track_h).clamp(28.0, track_h);
+        let total_content = (bounds.height + max_scroll_y).max(1.0);
+        let min_thumb = track_h.min(28.0);
+        let thumb_h = ((bounds.height / total_content) * track_h).clamp(min_thumb, track_h);
         let travel = (track_h - thumb_h).max(0.0);
         let ratio = (scroll_offset_y / max_scroll_y).clamp(0.0, 1.0);
         let thumb = Rect {

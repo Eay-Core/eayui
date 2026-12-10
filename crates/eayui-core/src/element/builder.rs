@@ -1,6 +1,6 @@
 use super::{
-    ActionId, Align, BoxStyle, FlexDir, FontFamily, FontWeight, Justify, NodeId, NodeKind,
-    Rect, ScrollId, UiArena, UiNode,
+    ActionId, Align, BoxStyle, FlexDir, FontFamily, FontWeight, GpuShape, Justify, NodeId,
+    NodeKind, Rect, ScrollId, UiArena, UiNode,
 };
 use crate::theme::Rgba;
 
@@ -317,6 +317,12 @@ impl DivBuilder {
     pub fn translate(mut self, x: f32, y: f32) -> Self {
         self.style.translate_x = x;
         self.style.translate_y = y;
+        self
+    }
+
+    /// Renders this container as a specialized GPU SDF vector primitive (`Arc`, `Line`, `AreaTrap`, `Triangle`).
+    pub fn gpu_shape(mut self, shape: GpuShape) -> Self {
+        self.style.gpu_shape = Some(shape);
         self
     }
 

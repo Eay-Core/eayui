@@ -12,23 +12,121 @@ pub enum ChartKind {
     Bar,
     /// Side-by-side multi-series comparison bars.
     GroupedBar,
+    /// Vertically stacked multi-series bars.
+    StackedBar,
+    /// Diverging positive/negative vertical bars around a zero baseline.
+    NegativeBar,
     /// Dot-capped lollipop/sparkline stems.
     Sparkline,
-    /// Connected line-trend dots with subtle shaded area wash.
+    /// Anti-aliased GPU line chart (smooth, linear, or step).
     Line,
-    /// Shaded area columns with crisp top stroke and point markers.
+    /// Anti-aliased gradient-filled GPU area chart (smooth, linear, or step).
     Area,
-    /// Smooth cosine-interpolated wave curve with layered translucent wash.
+    /// Stacked multi-series gradient-filled GPU area chart.
+    StackedArea,
+    /// Smooth spline wave curve with translucent vertical gradient wash.
     Wave,
-    /// Horizontal ranked bars with category label and right-aligned value.
+    /// Horizontal ranked bars with category label and value readout.
     HorizontalBar,
-    /// Radial segmented Pie chart with interactive slice legend.
+    /// Anti-aliased GPU radial Pie chart.
     Pie,
-    /// Hollow radial Donut chart with center KPI readout and slice legend.
+    /// Anti-aliased GPU hollow Donut chart with optional center metric.
     Donut,
+    /// Anti-aliased GPU polar Radar polygon chart.
+    Radar,
+    /// Anti-aliased GPU concentric Radial bar / gauge chart.
+    Radial,
 }
 
-/// Fill texture pattern applied to bar/area/horizontal-bar charts.
+/// Curve interpolation mode for Line, Area, and Wave charts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ChartCurve {
+    /// Smooth Catmull-Rom spline curve.
+    #[default]
+    Smooth,
+    /// Straight polyline segments connecting consecutive points.
+    Linear,
+    /// Staircase step-after horizontal/vertical segments.
+    Step,
+}
+
+/// Data-point marker style for Line, Area, and Radar charts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ChartDotStyle {
+    /// No visible point markers.
+    #[default]
+    None,
+    /// Solid filled circular dots matching series colour.
+    Dot,
+    /// Hollow ring markers with surface centre and coloured stroke.
+    Ring,
+    /// Solid circular dots tinted individually per data point.
+    Colored,
+}
+
+/// Grid geometry for [`ChartKind::Radar`] visualizations.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ChartRadarGrid {
+    /// Concentric polygon web rings with radial axis spokes.
+    #[default]
+    Polygon,
+    /// Concentric filled polygon bands with radial spokes.
+    PolygonFilled,
+    /// Outer polygon border only (no inner rings or spokes).
+    PolygonOutline,
+    /// Concentric circular grid rings with radial spokes.
+    Circle,
+    /// Concentric circular grid rings without radial spokes.
+    CircleNoLines,
+    /// Filled concentric circular bands behind the radar polygon.
+    CircleFilled,
+    /// No background grid web.
+    None,
+}
+
+/// Label placement mode for [`ChartKind::Pie`] and [`ChartKind::Donut`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ChartPieLabelMode {
+    /// No inline or outer labels on slices.
+    #[default]
+    None,
+    /// Outer radial leader lines with numeric value labels.
+    Outside,
+    /// Outer perimeter numeric values without leader ticks.
+    OutsideCustom,
+    /// Category names placed directly inside each slice wedge.
+    Inside,
+}
+
+/// Visual layout mode for [`ChartKind::Radial`] gauges and concentric arcs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ChartRadialMode {
+    /// Concentric multi-ring partial arcs on subtle circular tracks.
+    #[default]
+    Rings,
+    /// Concentric arcs with inline series labels along the left track edge.
+    RingsLabel,
+    /// Concentric arcs layered over polar concentric grid circles and spokes.
+    RingsGrid,
+    /// Single full-circle ring gauge with bold centered KPI text.
+    TextGauge,
+    /// Thick partial circular shape gauge with centered KPI text.
+    ShapeGauge,
+    /// 180-degree semi-circle dual-segment stacked arc gauge with centered metric.
+    StackedHalf,
+}
+
+/// Reading direction for charts (`Ltr` or mirrored `Rtl`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ChartDirection {
+    /// Standard left-to-right plot orientation.
+    #[default]
+    Ltr,
+    /// Right-to-left mirrored axes and label alignment.
+    Rtl,
+}
+
+/// Fill texture pattern applied to bar/horizontal-bar charts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ChartFillPattern {
     /// Clean solid fill (default).
@@ -47,19 +145,29 @@ pub enum ChartFillPattern {
 pub struct ChartPoint<'a> {
     /// X-axis category or slice label (e.g. `"Jan"`, `"Chrome"`).
     pub label: Cow<'a, str>,
-    /// Numeric value (`>= 0.0`).
+    /// Numeric value (non-negative via `new`, or signed via `signed`).
     pub value: f32,
-    /// Optional per-point colour override (used in Pie/Donut or custom bars).
+    /// Optional per-point colour override (used in Pie/Donut/Mixed/Colored dots).
     pub color: Option<Rgba>,
 }
 
 impl<'a> ChartPoint<'a> {
-    /// Creates a new [`ChartPoint`].
+    /// Creates a new non-negative [`ChartPoint`].
     #[must_use]
     pub fn new(label: impl Into<Cow<'a, str>>, value: f32) -> Self {
         Self {
             label: label.into(),
             value: value.max(0.0),
+            color: None,
+        }
+    }
+
+    /// Creates a signed [`ChartPoint`] preserving negative values (e.g. for `NegativeBar`).
+    #[must_use]
+    pub fn signed(label: impl Into<Cow<'a, str>>, value: f32) -> Self {
+        Self {
+            label: label.into(),
+            value,
             color: None,
         }
     }
@@ -75,7 +183,7 @@ impl<'a> ChartPoint<'a> {
 /// A named numeric series for multi-series [`Chart`] visualizations.
 #[derive(Debug, Clone)]
 pub struct ChartSeries<'a> {
-    /// Series display name shown in the legend and selection readout.
+    /// Series display name shown in the legend and tooltip.
     pub name: Cow<'a, str>,
     /// Series accent colour.
     pub color: Rgba,
@@ -167,17 +275,29 @@ pub fn resolve_chart_style(theme: &EayTheme, overrides: ChartStyle) -> ResolvedC
     }
 }
 
+/// Returns the 5-step shadcn Blue chart palette (`--chart-1` .. `--chart-5`).
+#[must_use]
+pub fn chart_blue_palette() -> [Rgba; 5] {
+    [
+        Rgba::hex(0x93C5FD), // chart-1 sky-300
+        Rgba::hex(0x3B82F6), // chart-2 blue-500
+        Rgba::hex(0x2563EB), // chart-3 blue-600
+        Rgba::hex(0x1D4ED8), // chart-4 blue-700
+        Rgba::hex(0x1E40AF), // chart-5 blue-800
+    ]
+}
+
 /// Normalizes `points` values into bar pixel heights within `[4.0, max_height]`.
 #[must_use]
 pub fn normalize_chart_heights(points: &[ChartPoint<'_>], max_height: f32) -> Vec<f32> {
-    let peak = points.iter().map(|p| p.value).fold(0.0_f32, f32::max);
+    let peak = points.iter().map(|p| p.value.abs()).fold(0.0_f32, f32::max);
     let h = max_height.max(8.0);
     if peak <= f32::EPSILON {
         return vec![4.0; points.len()];
     }
     points
         .iter()
-        .map(|p| ((p.value / peak) * h).max(4.0))
+        .map(|p| ((p.value.abs() / peak) * h).max(4.0))
         .collect()
 }
 
@@ -225,12 +345,14 @@ pub fn compute_y_ticks(peak: f32) -> [f32; 3] {
 /// Formats a chart numeric value cleanly with an optional unit `suffix`.
 #[must_use]
 pub fn format_chart_value(value: f32, suffix: &str) -> String {
-    let base = if value >= 1_000.0 {
-        format!("{:.1}k", value / 1_000.0)
-    } else if (value - value.round()).abs() < 0.05 {
-        format!("{:.0}", value.round())
+    let sign = if value < 0.0 { "-" } else { "" };
+    let abs = value.abs();
+    let base = if abs >= 1_000.0 {
+        format!("{sign}{:.1}k", abs / 1_000.0)
+    } else if (abs - abs.round()).abs() < 0.05 {
+        format!("{sign}{:.0}", abs.round())
     } else {
-        format!("{value:.1}")
+        format!("{sign}{abs:.1}")
     };
     if suffix.is_empty() {
         base
@@ -239,17 +361,9 @@ pub fn format_chart_value(value: f32, suffix: &str) -> String {
     }
 }
 
-/// Default semantic palette for Pie / Donut slices when per-point colour is not set.
-pub(super) fn slice_palette_color(theme: &EayTheme, idx: usize) -> Rgba {
-    let c = &theme.colors;
-    let palette = [
-        c.accent,
-        c.success,
-        c.warning,
-        c.danger,
-        Rgba::hex(0x6366F1), // indigo
-        Rgba::hex(0x14B8A6), // teal
-    ];
+/// Default semantic palette for Pie / Donut / Radial slices when per-point colour is not set.
+pub(super) fn slice_palette_color(_theme: &EayTheme, idx: usize) -> Rgba {
+    let palette = chart_blue_palette();
     palette[idx % palette.len()]
 }
 
@@ -380,4 +494,3 @@ pub(super) fn build_patterned_bar(
         }
     }
 }
-

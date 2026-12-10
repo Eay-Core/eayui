@@ -405,7 +405,10 @@ impl DocsApp {
     }
 
     pub(crate) fn handle_drag(&mut self, action_id: ActionId, ratio_x: f32, ratio_y: f32) {
-        if self.handle_table_drag(action_id, ratio_x, ratio_y) {
+        if self.handle_home_drag(action_id, ratio_x)
+            || self.handle_table_drag(action_id, ratio_x, ratio_y)
+            || self.handle_resizable_drag(action_id, ratio_x, ratio_y)
+        {
             return;
         }
         match action_id {
@@ -466,6 +469,17 @@ impl DocsApp {
                     self.preview.dp_nat_text.push_str(text_str);
                     self.sync_date_picker_text_field(field);
                 }
+                FocusedField::HomeCtrlName => self.home.ctrl_name.push_str(text_str),
+                FocusedField::HomeCtrlMsg => self.home.ctrl_message.push_str(text_str),
+                FocusedField::HomeGoalName => {
+                    self.home.goal_name.push_str(text_str);
+                    self.home.goal_created_msg = None;
+                }
+                FocusedField::HomePayoutNotes => {
+                    self.home.payout_notes.push_str(text_str);
+                    self.home.payout_saved = false;
+                }
+                FocusedField::HomeChatInput => self.home.chat_input.push_str(text_str),
             }
         }
     }
@@ -496,6 +510,7 @@ impl DocsApp {
                 self.preview.dialog_demo_open = false;
                 self.preview.shadcn_drawer_nested_open = false;
                 self.preview.shadcn_drawer_open = false;
+                self.home.payout_curr_open = false;
                 self.focused_field = None;
                 self.preview.control_state.focused = false;
             }
@@ -523,6 +538,23 @@ impl DocsApp {
                             self.preview.dp_nat_text.pop();
                             self.sync_date_picker_text_field(field);
                         }
+                        FocusedField::HomeCtrlName => {
+                            self.home.ctrl_name.pop();
+                        }
+                        FocusedField::HomeCtrlMsg => {
+                            self.home.ctrl_message.pop();
+                        }
+                        FocusedField::HomeGoalName => {
+                            self.home.goal_name.pop();
+                            self.home.goal_created_msg = None;
+                        }
+                        FocusedField::HomePayoutNotes => {
+                            self.home.payout_notes.pop();
+                            self.home.payout_saved = false;
+                        }
+                        FocusedField::HomeChatInput => {
+                            self.home.chat_input.pop();
+                        }
                     }
                 }
             }
@@ -535,6 +567,10 @@ impl DocsApp {
                     }
                 } else if self.focused_field == Some(FocusedField::TextArea) {
                     self.preview.textarea_value.push('\n');
+                } else if self.focused_field == Some(FocusedField::HomeChatInput) {
+                    self.submit_home_chat_message();
+                } else if self.focused_field == Some(FocusedField::HomeGoalName) {
+                    self.handle_home_actions(crate::home::ACT_HOME_GOAL_CREATE);
                 }
             }
             NamedKey::ArrowDown if self.palette_open => {

@@ -40,15 +40,52 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         slug: "button-group",
         name: "Button Group",
         category: Category::FormControls,
-        summary: "Joined horizontal button strip sharing a unified outer border and hairline dividers.",
+        summary: "A container that groups related buttons, inputs, separators, and text addons together with consistent styling.",
         supports_control_matrix: false,
-        import_path: "use eayui_components::ButtonGroup;",
-        code_example: "ButtonGroup::new([btn_left, btn_mid, btn_right]).build(arena, theme)",
-        props: &[(
-            "buttons",
-            "IntoIterator<Item = NodeId>",
-            "Joined button nodes",
-        )],
+        import_path: "use eayui_components::{ButtonGroup, ButtonGroupOrientation, ButtonGroupSeparator, ButtonGroupText};",
+        code_example: "ButtonGroup::new([\n    Button::new(\"Button 1\").variant(ButtonVariant::Ghost).build(arena, theme),\n    ButtonGroupSeparator::new().build(arena, theme),\n    Button::new(\"Button 2\").variant(ButtonVariant::Ghost).build(arena, theme),\n])\n.auto_dividers(false)\n.aria_label(\"Button group\")\n.build(arena, theme)",
+        props: &[
+            (
+                "orientation",
+                "ButtonGroupOrientation",
+                "Horizontal (default) or Vertical layout axis",
+            ),
+            (
+                "nested",
+                "bool",
+                "Renders a borderless spaced outer container for nested ButtonGroup children",
+            ),
+            (
+                "auto_dividers",
+                "bool",
+                "Inserts hairline dividers automatically (default true; set false with explicit separators)",
+            ),
+            (
+                "direction",
+                "ButtonGroupDirection",
+                "Ltr (default) or Rtl (reverses horizontal child order)",
+            ),
+            (
+                "aria_label",
+                "impl Into<Cow<str>>",
+                "Accessible label for the role=\"group\" container",
+            ),
+            (
+                "ButtonGroupSeparator",
+                "orientation: Vertical | Horizontal",
+                "Explicit visual divider (defaults to Vertical; optional .length() / .color())",
+            ),
+            (
+                "ButtonGroupText",
+                "new(label) / custom(NodeId)",
+                "Static text or custom-rendered node (e.g. Label) inside a button group",
+            ),
+            (
+                "style",
+                "ButtonGroupStyle",
+                "Per-instance bg, border, border_width, radius, gap, pad overrides",
+            ),
+        ],
     },
     ComponentDoc {
         id: ComponentId::Chips,

@@ -5,15 +5,20 @@ pub(crate) mod aspect_ratio;
 mod avatar;
 mod avatar_extra;
 mod basic;
+mod button;
+mod button_group;
 mod calendar;
 mod calendar_extra;
 mod card;
 mod carousel;
+mod chart;
+mod chart_extra;
 mod data_nav;
 mod data_table;
 mod date_picker;
 mod dialog;
 mod drawer;
+pub(crate) mod resizable;
 mod skeleton;
 mod tooltip;
 
@@ -33,6 +38,7 @@ impl DocsApp {
 
         let cards = match id {
             ComponentId::Button => self.examples_button(arena),
+            ComponentId::ButtonGroup => self.examples_button_group(arena),
             ComponentId::Badge => self.examples_badge(arena),
             ComponentId::AlertBanner => self.examples_alert(arena),
             ComponentId::AspectRatio => self.examples_aspect_ratio(arena),
@@ -47,6 +53,7 @@ impl DocsApp {
             ComponentId::DatePicker => self.examples_date_picker(arena),
             ComponentId::Modal | ComponentId::ModalDialog => self.examples_dialog(arena),
             ComponentId::Drawer => self.examples_drawer(arena),
+            ComponentId::Resizable => self.examples_resizable(arena),
             ComponentId::Skeleton => self.examples_skeleton(arena),
             ComponentId::Sidebar => self.examples_sidebar(arena),
             ComponentId::Tooltip => self.examples_tooltip(arena),

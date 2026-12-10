@@ -164,6 +164,43 @@ impl DocsApp {
         }
     }
 
+    /// Handles live pointer drag-to-resize gestures across all `Resizable` showcases.
+    pub(crate) fn handle_resizable_drag(
+        &mut self,
+        action_id: ActionId,
+        ratio_x: f32,
+        ratio_y: f32,
+    ) -> bool {
+        match action_id {
+            ACT_RESIZABLE_DEMO_H => {
+                self.preview.resizable_ratio = ratio_x.clamp(0.15, 0.85);
+                self.preview.resizable_dragging = Some(action_id);
+                true
+            }
+            ACT_RESIZABLE_DEMO_V => {
+                self.preview.resizable_nested_ratio = ratio_y.clamp(0.15, 0.85);
+                self.preview.resizable_dragging = Some(action_id);
+                true
+            }
+            ACT_RESIZABLE_VERT_DRAG => {
+                self.preview.resizable_vert_ratio = ratio_y.clamp(0.15, 0.85);
+                self.preview.resizable_dragging = Some(action_id);
+                true
+            }
+            ACT_RESIZABLE_HANDLE_DRAG => {
+                self.preview.resizable_handle_ratio = ratio_x.clamp(0.15, 0.85);
+                self.preview.resizable_dragging = Some(action_id);
+                true
+            }
+            ACT_RESIZABLE_RTL_DRAG => {
+                self.preview.resizable_rtl_ratio = (1.0 - ratio_x).clamp(0.15, 0.85);
+                self.preview.resizable_dragging = Some(action_id);
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Finalizes active drag gestures and treats an unmoved column header press as sort toggle.
     pub(crate) fn handle_drag_end(&mut self, action_id: ActionId) {
         match action_id {
@@ -186,6 +223,13 @@ impl DocsApp {
                 self.preview.table_drag_col = None;
                 self.preview.table_drag_col_visual = None;
                 self.preview.table_drag_col_moved = false;
+            }
+            ACT_RESIZABLE_DEMO_H
+            | ACT_RESIZABLE_DEMO_V
+            | ACT_RESIZABLE_VERT_DRAG
+            | ACT_RESIZABLE_HANDLE_DRAG
+            | ACT_RESIZABLE_RTL_DRAG => {
+                self.preview.resizable_dragging = None;
             }
             _ => {}
         }
@@ -270,6 +314,14 @@ impl DocsApp {
             }
             ACT_PREVIEW_SHADCN_DRAWER_GOAL_INC => {
                 self.preview.shadcn_drawer_goal = (self.preview.shadcn_drawer_goal + 10).min(600);
+            }
+            ACT_RESIZABLE_DEMO_RESET => {
+                self.preview.resizable_ratio = 0.50;
+                self.preview.resizable_nested_ratio = 0.25;
+                self.preview.resizable_vert_ratio = 0.35;
+                self.preview.resizable_handle_ratio = 0.35;
+                self.preview.resizable_rtl_ratio = 0.35;
+                self.preview.resizable_dragging = None;
             }
             _ => return false,
         }

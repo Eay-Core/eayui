@@ -1,8 +1,8 @@
 use crate::previews::{ACT_PREVIEW_SECONDARY, ACT_PREVIEW_TABS_BASE};
 use crate::DocsApp;
 use eayui_components::{
-    AvatarStatus, Chart, ChartFillPattern, ChartKind, ChartPoint, IconKind, Sidebar, SidebarGroup,
-    SidebarItem, SidebarSubItem, ToggleGroup, ToggleGroupItem, UserTile,
+    AvatarStatus, IconKind, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, ToggleGroup,
+    ToggleGroupItem, UserTile,
 };
 use eayui_core::{NodeId, UiArena, div};
 
@@ -28,65 +28,9 @@ impl DocsApp {
         vec![self.example_frame(
             arena,
             "ToggleGroup Segmented Control",
-            "Use ToggleGroup for 2–7 mutually exclusive or multi-select options.",
+            "Use ToggleGroup for 2-7 mutually exclusive or multi-select options.",
             tg,
         )]
-    }
-
-    pub(super) fn examples_chart(&self, arena: &mut UiArena) -> Vec<NodeId> {
-        let t = &self.theme;
-        let c = &t.colors;
-        let pts = [
-            ChartPoint::new("Q1", 64.0),
-            ChartPoint::new("Q2", 92.0),
-            ChartPoint::new("Q3", 78.0),
-            ChartPoint::new("Q4", 118.0),
-        ];
-        let striped = Chart::new(pts.clone())
-            .kind(ChartKind::Bar)
-            .pattern(ChartFillPattern::Striped)
-            .size(210.0, 90.0)
-            .title("Striped Pattern")
-            .build(arena, t);
-        let dotted = Chart::new(pts)
-            .kind(ChartKind::Bar)
-            .pattern(ChartFillPattern::Dotted)
-            .color(c.success)
-            .size(210.0, 90.0)
-            .title("Dotted Pattern")
-            .build(arena, t);
-        let pair = div()
-            .row()
-            .gap(t.space.md)
-            .children([striped, dotted])
-            .build(arena);
-
-        let wave = Chart::new([
-            ChartPoint::new("M", 30.0),
-            ChartPoint::new("T", 80.0),
-            ChartPoint::new("W", 55.0),
-            ChartPoint::new("T", 95.0),
-            ChartPoint::new("F", 70.0),
-        ])
-        .kind(ChartKind::Wave)
-        .size(430.0, 95.0)
-        .title("Wave Signal Curve")
-        .build(arena, t);
-
-        vec![
-            self.example_frame(
-                arena,
-                "Custom Bar Patterns (Striped & Dotted)",
-                "Apply ChartFillPattern::Solid, Striped, Dotted, or Gradient.",
-                pair,
-            ),
-            self.example_frame(
-                arena,
-                "Wave Chart Variant",
-                "Smooth cosine-interpolated wave curve with translucent wash.",
-                wave,
-            ),
-        ]
     }
 
     pub(super) fn examples_sidebar(&self, arena: &mut UiArena) -> Vec<NodeId> {

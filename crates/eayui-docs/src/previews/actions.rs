@@ -452,3 +452,16 @@ pub const SCROLL_PREVIEW_DIALOG_BODY: ScrollId = 25;
 /// Scroll ID for the scrollable `Drawer` live demo body.
 pub const SCROLL_PREVIEW_DRAWER_BODY: ScrollId = 26;
 
+/// Live horizontal drag action for the main nested `Resizable` demo (`One` | `Two`/`Three`).
+pub const ACT_RESIZABLE_DEMO_H: ActionId = 2900;
+/// Live vertical drag action for the nested inner panel in the main `Resizable` demo (`Two` / `Three`).
+pub const ACT_RESIZABLE_DEMO_V: ActionId = 2901;
+/// Reset action restoring default split ratios across all `Resizable` demos.
+pub const ACT_RESIZABLE_DEMO_RESET: ActionId = 2902;
+/// Live vertical drag action for the `Resizable` Vertical example (`Header` / `Content`).
+pub const ACT_RESIZABLE_VERT_DRAG: ActionId = 2903;
+/// Live horizontal drag action for the `Resizable` Handle example (`Sidebar` / `Content`).
+pub const ACT_RESIZABLE_HANDLE_DRAG: ActionId = 2904;
+/// Live RTL-mirrored drag action for the `Resizable` RTL example (`Sidebar` / `Content`).
+pub const ACT_RESIZABLE_RTL_DRAG: ActionId = 2905;
+

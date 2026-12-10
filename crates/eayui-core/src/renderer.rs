@@ -313,7 +313,56 @@ fn emit_single_node(
         );
     }
 
-    if effective_bg.is_some()
+    if let Some(shape) = node.style.gpu_shape {
+        if let Some(col) = effective_bg {
+            let fill = col.with_alpha(col.a * node_opacity).to_array();
+            let (aux, params) = match shape {
+                crate::element::GpuShape::Arc {
+                    inner_ratio,
+                    start_rad,
+                    sweep_rad,
+                    gap_px,
+                    rounded_caps,
+                } => (
+                    [gap_px, if rounded_caps { 1.0 } else { 0.0 }, 0.0, 0.0],
+                    [inner_ratio, start_rad, sweep_rad, 1.0],
+                ),
+                crate::element::GpuShape::Line {
+                    p0,
+                    p1,
+                    thickness,
+                    dash,
+                } => ([p0[0], p0[1], p1[0], p1[1]], [thickness, dash, 0.0, 2.0]),
+                crate::element::GpuShape::AreaTrap {
+                    y0,
+                    y1,
+                    bottom_color,
+                } => (
+                    bottom_color
+                        .with_alpha(bottom_color.a * node_opacity)
+                        .to_array(),
+                    [y0, y1, 0.0, 3.0],
+                ),
+                crate::element::GpuShape::Triangle { p0, p1, p2 } => {
+                    ([p0[0], p0[1], p1[0], p1[1]], [p2[0], p2[1], 0.0, 4.0])
+                }
+            };
+            draw_list.push_rect(
+                node.clip_rect,
+                RectInstance {
+                    rect: [
+                        node.computed_bounds.x,
+                        node.computed_bounds.y,
+                        node.computed_bounds.width,
+                        node.computed_bounds.height,
+                    ],
+                    fill_color: fill,
+                    border_color: aux,
+                    params,
+                },
+            );
+        }
+    } else if effective_bg.is_some()
         || (node.style.border_color.is_some() && node.style.border_width > 0.0)
     {
         let is_active = arena.active_node == Some(node_id);

@@ -64,6 +64,53 @@ pub enum Justify {
     SpaceBetween,
 }
 
+/// Specialized GPU SDF vector shape rendered through the instanced rect pipeline.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum GpuShape {
+    /// Anti-aliased pie wedge, donut slice, or rounded-cap radial gauge arc.
+    Arc {
+        /// Inner radius as a fraction of outer radius (`0.0` = pie, `0.55` = donut).
+        inner_ratio: f32,
+        /// Start angle in radians (`-FRAC_PI_2` = 12 o'clock).
+        start_rad: f32,
+        /// Angular sweep in radians (`0.0..=TAU`).
+        sweep_rad: f32,
+        /// Separator inset along radial cut edges in logical pixels.
+        gap_px: f32,
+        /// When `true`, renders rounded pill caps at the arc ends (radial gauges).
+        rounded_caps: bool,
+    },
+    /// Anti-aliased solid or dashed line segment inside the node's bounding box.
+    Line {
+        /// Normalized start `(x, y)` inside node bounds (`0.0..=1.0`).
+        p0: [f32; 2],
+        /// Normalized end `(x, y)` inside node bounds (`0.0..=1.0`).
+        p1: [f32; 2],
+        /// Stroke thickness in logical pixels.
+        thickness: f32,
+        /// Dash segment length in logical pixels (`0.0` = solid).
+        dash: f32,
+    },
+    /// Anti-aliased vertical-gradient trapezoid for smooth/linear/step area charts.
+    AreaTrap {
+        /// Normalized left top-edge Y (`0.0` = top of box, `1.0` = bottom).
+        y0: f32,
+        /// Normalized right top-edge Y (`0.0` = top of box, `1.0` = bottom).
+        y1: f32,
+        /// Bottom colour stop of the vertical gradient (top stop uses `bg`).
+        bottom_color: Rgba,
+    },
+    /// Anti-aliased filled triangle (used for radar polygons and filled webs).
+    Triangle {
+        /// Normalized vertex 0 `(x, y)` inside node bounds (`0.0..=1.0`).
+        p0: [f32; 2],
+        /// Normalized vertex 1 `(x, y)` inside node bounds (`0.0..=1.0`).
+        p1: [f32; 2],
+        /// Normalized vertex 2 `(x, y)` inside node bounds (`0.0..=1.0`).
+        p2: [f32; 2],
+    },
+}
+
 /// Visual and Flexbox layout properties for a [`UiNode`].
 #[derive(Debug, Clone)]
 pub struct BoxStyle {
@@ -137,6 +184,8 @@ pub struct BoxStyle {
     pub translate_x: f32,
     /// Vertical visual translation offset in logical pixels (inherited by descendants).
     pub translate_y: f32,
+    /// Optional GPU SDF vector primitive overriding standard rounded-box rendering.
+    pub gpu_shape: Option<GpuShape>,
 }
 
 impl Default for BoxStyle {
@@ -177,6 +226,7 @@ impl Default for BoxStyle {
             opacity: 1.0,
             translate_x: 0.0,
             translate_y: 0.0,
+            gpu_shape: None,
         }
     }
 }

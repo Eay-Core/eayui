@@ -291,7 +291,8 @@ impl<'a> Slider<'a> {
         let rail_h = s.thumb_height.max(22.0);
         let usable_w = (self.width - s.thumb_width).max(0.0);
         let thumb_left = usable_w * ratio;
-        let fill_w = (thumb_left + s.thumb_width * 0.5).clamp(s.track_height, self.width);
+        let max_fill = self.width.max(s.track_height);
+        let fill_w = (thumb_left + s.thumb_width * 0.5).clamp(s.track_height, max_fill);
         let track_top = ((rail_h - s.track_height) * 0.5).max(0.0);
         let thumb_top = ((rail_h - s.thumb_height) * 0.5).max(0.0);
 

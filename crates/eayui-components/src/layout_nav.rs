@@ -7,6 +7,10 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text_
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize};
 
+pub use crate::resizable::{
+    RESIZABLE_HANDLE_GRIP, RESIZABLE_HANDLE_THIN, Resizable, ResizableDirection,
+    compute_split_sizes,
+};
 pub use crate::sidebar::{
     ResolvedSidebarStyle, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH, Sidebar, SidebarGroup,
     SidebarItem, SidebarStyle, SidebarSubItem, resolve_sidebar_style,
@@ -244,158 +248,6 @@ impl Pagination {
             .gap(theme.space.xs)
             .children(items)
             .build(arena)
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Resizable
-// ---------------------------------------------------------------------------
-
-/// Split orientation for [`Resizable`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ResizableDirection {
-    /// Side-by-side left/right panels.
-    #[default]
-    Horizontal,
-    /// Stacked top/bottom panels.
-    Vertical,
-}
-
-/// Computes `(first_size, second_size)` in logical pixels for a split container.
-#[must_use]
-pub fn compute_split_sizes(total: f32, ratio: f32, handle_size: f32) -> (f32, f32) {
-    let usable = (total - handle_size).max(0.0);
-    let r = ratio.clamp(0.15, 0.85);
-    let first = usable * r;
-    (first, (usable - first).max(0.0))
-}
-
-/// Two-pane split container with a clickable/steppable divider handle.
-#[derive(Debug, Clone, Copy)]
-pub struct Resizable {
-    direction: ResizableDirection,
-    width: f32,
-    height: f32,
-    ratio: f32,
-    first: NodeId,
-    second: NodeId,
-    on_step_split: Option<ActionId>,
-}
-
-impl Resizable {
-    /// Creates a new horizontal [`Resizable`] split container.
-    #[must_use]
-    pub fn new(width: f32, height: f32, ratio: f32, first: NodeId, second: NodeId) -> Self {
-        Self {
-            direction: ResizableDirection::Horizontal,
-            width: width.max(120.0),
-            height: height.max(80.0),
-            ratio,
-            first,
-            second,
-            on_step_split: None,
-        }
-    }
-
-    /// Sets horizontal or vertical split direction.
-    #[must_use]
-    pub fn direction(mut self, direction: ResizableDirection) -> Self {
-        self.direction = direction;
-        self
-    }
-
-    /// Attaches an action when clicking the divider handle to cycle split ratios.
-    #[must_use]
-    pub fn on_step_split(mut self, action: ActionId) -> Self {
-        self.on_step_split = Some(action);
-        self
-    }
-
-    /// Emits the resizable split container into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let c = &theme.colors;
-        let handle_thickness = 6.0;
-        let anim_ratio = if let Some(act) = self.on_step_split {
-            arena.animate_value(0x525A_0000_0000_0000 | act, self.ratio.clamp(0.15, 0.85))
-        } else {
-            self.ratio.clamp(0.15, 0.85)
-        };
-
-        let mut handle = div()
-            .bg(c.border)
-            .hover_bg(c.border_strong)
-            .items_center()
-            .justify_center();
-        if let Some(act) = self.on_step_split {
-            handle = handle.on_click(act);
-        }
-
-        match self.direction {
-            ResizableDirection::Horizontal => {
-                let (w1, w2) = compute_split_sizes(self.width, anim_ratio, handle_thickness);
-                let p1 = div()
-                    .col()
-                    .w(w1)
-                    .h(self.height)
-                    .items_center()
-                    .justify_center()
-                    .p(theme.space.md)
-                    .child(self.first)
-                    .build(arena);
-                let p2 = div()
-                    .col()
-                    .w(w2)
-                    .h(self.height)
-                    .items_center()
-                    .justify_center()
-                    .p(theme.space.md)
-                    .child(self.second)
-                    .build(arena);
-                let h = handle.w(handle_thickness).h(self.height).build(arena);
-                div()
-                    .row()
-                    .w(self.width)
-                    .h(self.height)
-                    .bg(c.surface)
-                    .border(BORDER_W, c.border)
-                    .rounded(theme.radius.lg)
-                    .clip()
-                    .children([p1, h, p2])
-                    .build(arena)
-            }
-            ResizableDirection::Vertical => {
-                let (h1, h2) = compute_split_sizes(self.height, anim_ratio, handle_thickness);
-                let p1 = div()
-                    .col()
-                    .w(self.width)
-                    .h(h1)
-                    .items_center()
-                    .justify_center()
-                    .p(theme.space.md)
-                    .child(self.first)
-                    .build(arena);
-                let p2 = div()
-                    .col()
-                    .w(self.width)
-                    .h(h2)
-                    .items_center()
-                    .justify_center()
-                    .p(theme.space.md)
-                    .child(self.second)
-                    .build(arena);
-                let h = handle.w(self.width).h(handle_thickness).build(arena);
-                div()
-                    .col()
-                    .w(self.width)
-                    .h(self.height)
-                    .bg(c.surface)
-                    .border(BORDER_W, c.border)
-                    .rounded(theme.radius.lg)
-                    .clip()
-                    .children([p1, h, p2])
-                    .build(arena)
-            }
-        }
     }
 }
 

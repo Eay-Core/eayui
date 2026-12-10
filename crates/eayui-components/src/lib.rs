@@ -10,6 +10,7 @@ pub mod action_primitives;
 pub mod animate;
 pub mod app_shell;
 pub mod button;
+pub mod button_group;
 pub mod chart;
 pub mod chat;
 pub mod command_palette;
@@ -25,6 +26,7 @@ pub mod menus_overlays;
 pub mod navigation;
 pub mod numeric_inputs;
 pub mod overlays;
+pub mod resizable;
 pub mod shadcn_complete;
 pub mod shadcn_extras;
 pub mod sidebar;
@@ -38,8 +40,7 @@ pub mod widgets;
 pub mod workspace_primitives;
 
 pub use action_primitives::{
-    ButtonGroup, ChipItem, Chips, Dropzone, MultiSelect, MultiSelectOption, Status, StatusKind,
-    Toolbar,
+    ChipItem, Chips, Dropzone, MultiSelect, MultiSelectOption, Status, StatusKind, Toolbar,
 };
 pub use animate::{Animate, AnimateGroup, AnimatePreset, compute_animate_offset};
 pub use app_shell::{
@@ -47,8 +48,13 @@ pub use app_shell::{
     UserTile, UserTileStyle, compute_grid_columns, resolve_navbar_style, resolve_user_tile_style,
 };
 pub use button::{
-    Button, ButtonStyle, ButtonVariant, ControlSize, ControlState, FOCUS_RING_W,
-    ResolvedButtonStyle, resolve_button_style,
+    Button, ButtonDirection, ButtonIconPosition, ButtonSize, ButtonStyle, ButtonVariant,
+    ControlSize, ControlState, FOCUS_RING_W, ResolvedButtonStyle, button_link, button_variants,
+    resolve_button_style,
+};
+pub use button_group::{
+    ButtonGroup, ButtonGroupDirection, ButtonGroupOrientation, ButtonGroupSeparator,
+    ButtonGroupStyle, ButtonGroupText,
 };
 pub use chat::{Attachment, ChatBubble, ChatMarker, ChatMessage, ChatRole, InputPrompt};
 pub use command_palette::{
@@ -93,10 +99,10 @@ pub use forms_extended::{
 };
 pub use icons::{Icon, IconKind};
 pub use layout_nav::{
-    AspectRatio, Collapsible, Pagination, Resizable, ResizableDirection, ResolvedSidebarStyle,
-    SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH, ScrollArea, Sidebar, SidebarGroup, SidebarItem,
-    SidebarStyle, SidebarSubItem, compute_aspect_height, compute_split_sizes, pagination_window,
-    resolve_sidebar_style,
+    AspectRatio, Collapsible, Pagination, RESIZABLE_HANDLE_GRIP, RESIZABLE_HANDLE_THIN, Resizable,
+    ResizableDirection, ResolvedSidebarStyle, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH, ScrollArea,
+    Sidebar, SidebarGroup, SidebarItem, SidebarStyle, SidebarSubItem, compute_aspect_height,
+    compute_split_sizes, pagination_window, resolve_sidebar_style,
 };
 pub use menus_overlays::{
     AlertDialog, AlertDialogStyle, ContextMenu, DropdownMenu, HoverCard, MenuItem, Menubar,
@@ -136,10 +142,13 @@ pub use typeset::{
 pub use virtual_list::{DEFAULT_OVERSCAN, VirtualList, VirtualWindow, compute_virtual_window};
 pub use visuals::{
     Carousel, CarouselAlign, CarouselApi, CarouselDirection, CarouselItem, CarouselNavButton,
-    CarouselOptions, CarouselOrientation, Chart, ChartFillPattern, ChartKind, ChartPoint,
-    ChartSeries, ChartStyle, ResolvedChartStyle, compute_y_ticks, format_chart_value,
-    interpolate_wave_samples, normalize_chart_heights, resolve_chart_style, step_slide_index,
-    wrap_slide_index,
+    CarouselOptions, CarouselOrientation, Chart, ChartConfig, ChartConfigEntry, ChartCurve,
+    ChartDirection, ChartDotStyle, ChartFillPattern, ChartKind, ChartLegend, ChartLegendItem,
+    ChartPieLabelMode, ChartPoint, ChartRadarGrid, ChartRadialMode, ChartSeries, ChartStyle,
+    ChartTooltip, ChartTooltipEntry, ChartTooltipIndicator, ResolvedChartStyle, chart_blue_palette,
+    chart_dark_palette, chart_light_palette, compute_y_ticks, format_chart_value,
+    gpu_trending_up_icon, interpolate_wave_samples, normalize_chart_heights, resolve_chart_style,
+    step_slide_index, wrap_slide_index,
 };
 pub use widgets::{
     DialogDirection, DialogSize, DialogTone, InteractiveTabItem, InteractiveTabs,
