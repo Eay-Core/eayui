@@ -32,11 +32,14 @@ use proc_macro::TokenStream;
 /// Rules:
 /// - `Widget(a, b, key: v)` → `Widget::new(a, b).key(v)`, then mounted via `UiMount`.
 ///   A bare `key` calls `.key()`; `key: (a, b)` calls `.key(a, b)`.
-/// - A positional argument that is itself a widget is mounted first and passed as its
-///   `NodeId`, e.g. `FormField("Email", TextInput(..))`.
+/// - A positional argument or prop value that is itself a widget is mounted first and
+///   passed as its `NodeId` (`FormField("Email", TextInput(..))`, `header: Button(..)`);
+///   a `[..]` list containing a widget becomes `[NodeId; N]` (`left: [Text(..), Badge(..)]`).
+///   Arguments of a plain expression call such as `LayoutGrid::responsive(..)` are not
+///   processed.
 /// - `child: Node` → `.child(..)`, `children: [..]` → `.children(..)`. Children may use
 ///   `if` / `if let` / `else if` / `else`, `match` (arms: `pat => item,` or
-///   `pat => { items }`) and `for` blocks.
+///   `pat => { items }`), `for` blocks and `let pat = expr;` statements.
 /// - The root and `child:` may also be an `if` / `else` or `match` whose every branch
 ///   yields exactly one widget, e.g. `child: if open { A() } else { B() }`.
 /// - Any other expression in a node position (e.g. a `NodeId`, a `div()`, or a builder
@@ -44,10 +47,10 @@ use proc_macro::TokenStream;
 ///   widget (except `Some` / `Ok` / `Err`); wrap other tuple-struct values in `{ .. }`.
 /// - Built-ins: `Column` / `Row` / `Container` / `SizedBox` are `div()` (+ `.col()` /
 ///   `.row()`); on these, `flag: true` calls `.flag()` and `flag: false` skips it.
-///   `Text(content, color:, size:, weight:, family:)` defaults to `theme.colors.text`,
-///   `theme.type_scale.body`, `FontWeight::Regular` and `FontFamily::Sans`;
-///   `weight: SemiBold` / `family: Mono` are short for `FontWeight::SemiBold` /
-///   `FontFamily::Mono`.
+///   `Text(content, color:, size:, weight:, family:, no_wrap)` defaults to
+///   `theme.colors.text`, `theme.type_scale.body`, `FontWeight::Regular` and
+///   `FontFamily::Sans`; `weight: SemiBold` / `family: Mono` are short for
+///   `FontWeight::SemiBold` / `FontFamily::Mono`.
 /// - Expansion refers to `::eayui_core`, so the calling crate must depend on `eayui-core`.
 #[proc_macro]
 pub fn ui(input: TokenStream) -> TokenStream {

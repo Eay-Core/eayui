@@ -8,10 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `ui!`: `match` blocks in `children: [...]`; `if` / `else` and `match` at the root and in `child:` (one widget per branch); widgets as positional arguments (`FormField("Email", TextInput(..))`); `Text(family:)` plus `weight: SemiBold` / `family: Mono` enum shorthands.
+- `ui!`: `match` blocks and `let` statements in `children: [...]`; `if` / `else` and `match` at the root and in `child:` (one widget per branch); widgets as positional arguments or prop values (`FormField("Email", TextInput(..))`, `header: Button(..)`, `left: [Text(..), Badge(..)]`); `Text(family:, no_wrap)` plus `weight: SemiBold` / `family: Mono` enum shorthands.
 
 ### Changed
-- `eayui-docs` `login-04` and `settings-01` blocks are now written with `ui!` (identical node trees).
+- All nine `eayui-docs` blocks (dashboard, sidebar, login, chat, settings, kanban, pricing, booking, footer) are now written with `ui!`, with node trees verified identical to the builder versions across every block state.
 
 ## [0.11.0] - 2026-12-10
 
