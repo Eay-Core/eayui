@@ -23,6 +23,7 @@ pub mod forms_extended;
 pub mod icons;
 pub mod layout_nav;
 pub mod menus_overlays;
+mod mount;
 pub mod navigation;
 pub mod numeric_inputs;
 pub mod overlays;
@@ -81,6 +82,8 @@ pub use display::{
     resolve_alert_banner_style, resolve_badge_style, resolve_card_style,
     resolve_progress_bar_style, resolve_stat_tile_style,
 };
+#[cfg(feature = "macros")]
+pub use eayui_macros::ui;
 pub use form_controls::{
     Checkbox, CheckboxState, CheckboxStyle, RadioGroup, RadioGroupStyle, RadioItem,
     RadioOrientation, ResolvedCheckboxStyle, ResolvedRadioGroupStyle, ResolvedSeparatorStyle,

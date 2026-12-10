@@ -3,7 +3,7 @@ mod theme_lab;
 use eayui_components::{
     AlertBanner, Badge, BadgeTone, Button, ButtonStyle, ButtonVariant, Card, CommandItem,
     CommandPalette, ControlSize, ProgressBar, SplitDrawer, StatTile, Switch, Tabs, TextInput,
-    TreemapCanvas, TreemapItem, TreemapTone, VirtualList, filter_commands,
+    TreemapCanvas, TreemapItem, TreemapTone, VirtualList, filter_commands, ui,
 };
 use eayui_core::app::{EayApp, run_app};
 use eayui_core::{ActionId, ColorRole, EayError, EayTheme, NodeId, UiArena, div, text};
@@ -232,36 +232,28 @@ impl EayApp for ShowcaseApp {
     }
 
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let title = text(
-            arena,
-            "EAYUI // NATIVE GPU COMPONENT GALLERY",
-            theme.colors.text,
-            theme.type_scale.heading,
-        );
-        let ver_badge = Badge::new("WGPU SDF • TAFFY • ZERO WEBVIEW")
-            .tone(BadgeTone::Accent)
-            .build(arena, theme);
         let theme_label = format!("Theme: {} (F2)", self.current_theme().name);
-        let theme_switch = Button::new(theme_label)
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_CYCLE_THEME)
-            .build(arena, theme);
-        let drawer_btn = Button::new("Inspect Drawer")
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_OPEN_DRAWER)
-            .build(arena, theme);
-        let palette_btn = Button::new("Commands (Cmd+K)")
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_OPEN_PALETTE)
-            .build(arena, theme);
-        let header = div()
-            .row()
-            .gap(theme.space.md)
-            .children([title, ver_badge, theme_switch, drawer_btn, palette_btn])
-            .build(arena);
+        let header = ui!(arena, theme =>
+            Row(
+                gap: theme.space.md,
+                children: [
+                    Text("EAYUI // NATIVE GPU COMPONENT GALLERY", size: theme.type_scale.heading),
+                    Badge("WGPU SDF • TAFFY • ZERO WEBVIEW", tone: BadgeTone::Accent),
+                    for (label, action) in [
+                        (theme_label.as_str(), ACT_CYCLE_THEME),
+                        ("Inspect Drawer", ACT_OPEN_DRAWER),
+                        ("Commands (Cmd+K)", ACT_OPEN_PALETTE),
+                    ] {
+                        Button(
+                            label,
+                            variant: ButtonVariant::Secondary,
+                            size: ControlSize::Sm,
+                            on_click: action,
+                        )
+                    }
+                ],
+            )
+        );
 
         let nav_tabs = Tabs::new(
             [

@@ -2,7 +2,7 @@ use super::{
     ActionId, Align, BoxStyle, FlexDir, FontFamily, FontWeight, GpuShape, Justify, NodeId,
     NodeKind, Rect, ScrollId, UiArena, UiNode,
 };
-use crate::theme::Rgba;
+use crate::theme::{EayTheme, Rgba};
 
 /// Fluent builder for constructing a Flexbox [`UiNode`] container.
 pub struct DivBuilder {
@@ -341,6 +341,27 @@ impl DivBuilder {
             scroll_offset_y: 0.0,
             max_scroll_y: 0.0,
         })
+    }
+}
+
+/// Anything that can be mounted into a [`UiArena`] as a single node.
+///
+/// This is the hook the `ui!` macro uses to turn widgets into [`NodeId`]s. Implement it
+/// on a custom builder to make that builder usable inside `ui!(...)`.
+pub trait UiMount {
+    /// Allocates `self` inside `arena` and returns its [`NodeId`].
+    fn mount(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId;
+}
+
+impl UiMount for NodeId {
+    fn mount(self, _arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
+        self
+    }
+}
+
+impl UiMount for DivBuilder {
+    fn mount(self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
+        self.build(arena)
     }
 }
 

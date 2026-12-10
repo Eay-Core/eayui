@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/eayui-core",
     "crates/eayui-components",
+    "crates/eayui-macros",
     "crates/eayui-showcase",
     "crates/eayui-docs",
 ]

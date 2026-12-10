@@ -396,6 +396,7 @@ name = "eayui-components"
 version = "0.10.0"
 dependencies = [
  "eayui-core",
+ "eayui-macros",
 ]
 
 [[package]]
@@ -425,6 +426,15 @@ dependencies = [
  "wasm-bindgen",
  "web-sys",
  "winit",
+]
+
+[[package]]
+name = "eayui-macros"
+version = "0.10.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

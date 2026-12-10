@@ -72,7 +72,14 @@ impl GpuContext {
         }));
 
         let caps = surface.get_capabilities(&adapter);
-        let format = *caps.formats.first().ok_or(EayError::UnsupportedSurface)?;
+        // Theme colours are already sRGB-encoded; an sRGB surface would encode them twice
+        // (washed-out native vs. web, whose canvas formats are non-sRGB).
+        let format = *caps
+            .formats
+            .iter()
+            .find(|f| !f.is_srgb())
+            .or(caps.formats.first())
+            .ok_or(EayError::UnsupportedSurface)?;
         let alpha_mode = *caps
             .alpha_modes
             .first()

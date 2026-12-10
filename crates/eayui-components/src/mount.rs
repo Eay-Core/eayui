@@ -1,0 +1,53 @@
+//! [`UiMount`] impls so every component builder can be used inside `ui!(...)`.
+
+use eayui_core::{EayTheme, NodeId, UiArena, UiMount};
+
+use crate::*;
+
+/// Forwards [`UiMount::mount`] to each builder's inherent `build`.
+macro_rules! impl_ui_mount {
+    (themed: $($ty:ty),* $(,)?) => {$(
+        impl UiMount for $ty {
+            fn mount(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+                self.build(arena, theme)
+            }
+        }
+    )*};
+    (plain: $($ty:ty),* $(,)?) => {$(
+        impl UiMount for $ty {
+            fn mount(self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
+                self.build(arena)
+            }
+        }
+    )*};
+}
+
+impl_ui_mount!(plain: Animate, AnimateGroup, AvatarGroup);
+
+impl_ui_mount!(themed:
+    Accordion<'_>, AlertBanner<'_>, AlertDialog<'_>, AppShell, AspectRatio, Attachment<'_>,
+    Avatar<'_>, AvatarGroupCount<'_>, Badge<'_>, Breadcrumb<'_>, Button<'_>, ButtonGroup<'_>,
+    ButtonGroupSeparator, ButtonGroupText<'_>, Calendar, Card<'_>, CardAction, CardContent,
+    CardDescription<'_>, CardFooter, CardHeader<'_>, CardTitle<'_>, Carousel, CarouselItem,
+    CarouselNavButton, Chart<'_>, ChartLegend<'_>, ChartTooltip<'_>, ChatBubble<'_>,
+    ChatMarker<'_>, ChatMessage<'_>, Checkbox<'_>, Chips<'_>, CodeBlock<'_>, Collapsible<'_>,
+    ColorPicker<'_>, Combobox<'_>, CommandPalette<'_>, ContextMenu<'_>, DataTable<'_>,
+    DatePicker<'_>, Drawer<'_>, DropdownMenu<'_>, Dropzone<'_>, Empty<'_>, FormField<'_>,
+    HoverCard, Icon, InputGroup<'_>, InputOtp<'_>, InputPrompt<'_>, InteractiveTabs<'_>,
+    Kbd<'_>, Label<'_>, LayoutGrid, Menubar<'_>, Meter<'_>, Modal<'_>, ModalDialog<'_>,
+    MultiSelect<'_>, Navbar, NavigationMenu<'_>, Pagination, Popover, ProgressBar,
+    RadioGroup<'_>, Rating<'_>, Resizable, ScrollArea, Select<'_>, Separator, Sheet<'_>,
+    Sidebar<'_>, Skeleton, Slider<'_>, Sonner<'_>, SplitDrawer<'_>, Spinner, StatTile<'_>,
+    Status<'_>, Stepper<'_>, Steps<'_>, Switch<'_>, Table<'_>, Tabs<'_>, TextArea<'_>,
+    TextInput<'_>, Timeline<'_>, Toast<'_>, Toggle<'_>, ToggleGroup<'_>, Toolbar, Tooltip<'_>,
+    TreeView<'_>, TreemapCanvas<'_>, Typeset, UserTile<'_>,
+);
+
+impl<F> UiMount for VirtualList<F>
+where
+    F: FnMut(&mut UiArena, &EayTheme, usize) -> NodeId,
+{
+    fn mount(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.build(arena, theme)
+    }
+}

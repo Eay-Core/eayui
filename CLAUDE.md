@@ -38,7 +38,6 @@ npm run lint
 ## Active Roadmap & Handoff Context
 
 - **Current Version:** `0.10.0` (all 5 CI checks + GitHub Pages deployment are green on `main`).
-- **Next Planned Feature (Saved RFC):** Flutter-style compile-time Macro DSL (`ui!`) on top of the existing Builder API — see [`docs/MACRO_DSL_PLAN.md`](docs/MACRO_DSL_PLAN.md) before starting implementation.
+- **Macro DSL (`ui!`, implemented):** Flutter-style compile-time DSL on top of the Builder API — see [`docs/MACRO_DSL_PLAN.md`](docs/MACRO_DSL_PLAN.md).
   - Core pieces: `UiMount` trait in `eayui-core`, new proc-macro crate `crates/eayui-macros` (`Column`, `Row`, `Container`, `SizedBox`, `Text`, named props `key: val`, `child:` / `children: [...]`, `if` / `for` control flow), re-exported behind a default-enabled `macros` feature in `eayui-components`.
-  - Confirm the 3 open decisions in `docs/MACRO_DSL_PLAN.md` with the user before coding.
 - **Reference Docs:** `docs/ARCHITECTURE.md`, `docs/GPU_PIPELINE.md`, `docs/DESIGN_SYSTEM.md`, `docs/COMPONENTS.md`, `docs/ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`.

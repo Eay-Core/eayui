@@ -1,6 +1,6 @@
 # Implementation Plan — Flutter-Style Macro DSL (`ui!`) for `eayui`
 
-> Status: **Planned / RFC**
+> Status: **Implemented** (`crates/eayui-macros`, tests in `crates/eayui-components/tests/ui_macro.rs`)
 
 ## Goal
 
@@ -120,7 +120,7 @@ Currently, `DivBuilder` uses `.build(arena)` (1 arg), `eayui-components` use `.b
 
 ### 4. Pilot Adoption & Verification
 
-- Add `crates/eayui-macros/tests/ui_macro.rs` covering nested layouts, real `eayui-components`, `if`/`for` control flow, raw `NodeId` embedding, and `*Style` overrides.
+- Add `crates/eayui-components/tests/ui_macro.rs` (lives there to avoid a dev-dependency cycle) covering nested layouts, real `eayui-components`, `if`/`for` control flow, raw `NodeId` embedding, and `*Style` overrides.
 - Dogfood `ui!(...)` in a section of `crates/eayui-showcase/src/main.rs`.
 - Verify all 5 CI checks pass (`cargo fmt --check`, `cargo clippy --all-targets --all-features --locked -- -D warnings`, `cargo test --workspace --all-features --locked`, `RUSTDOCFLAGS="-D warnings" cargo doc`, and `wasm32-unknown-unknown` check).
 
@@ -133,8 +133,10 @@ Follow the same pattern as `dx fmt` (Dioxus) and `leptosfmt` (Leptos):
 
 ---
 
-## Open Decisions
+## Decisions (confirmed)
 
-1. **Macro Name:** `ui!(arena, theme => ...)` vs `widget!(arena, theme => ...)`.
-2. **Feature Flag:** `macros` enabled by default in `eayui-components` (recommended) vs opt-in.
-3. **Boolean Layout Flags:** Support both `items_center: true` and bare `items_center` on `Column`/`Row`/`Container`.
+1. **Macro Name:** `ui!(arena, theme => ...)`.
+2. **Feature Flag:** `macros` enabled by default in `eayui-components`.
+3. **Boolean Layout Flags:** both `items_center: true` and bare `items_center` on `Column`/`Row`/`Container`/`SizedBox` (`false` skips the call). Other widgets pass `key: true` through as `.key(true)`.
+
+Extra rule: `key: (a, b)` spreads to `.key(a, b)` (for `border`, `shadow`, `translate`, ...).

@@ -10,8 +10,14 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 
+[features]
+default = ["macros"]
+# Re-exports the `ui!` declarative widget macro.
+macros = ["dep:eayui-macros"]
+
 [dependencies]
 eayui-core = { path = "../eayui-core" }
+eayui-macros = { path = "../eayui-macros", optional = true }
 
 [lints]
 workspace = true
