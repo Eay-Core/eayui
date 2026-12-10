@@ -1,13 +1,13 @@
 //! Parser for the Flutter-style widget tree accepted by `ui!`.
 
 use syn::parse::{Parse, ParseStream};
-use syn::{Expr, Ident, Pat, Path, Result, Token, braced, bracketed, parenthesized};
+use syn::{Expr, Ident, Pat, Path, Result, Token, braced, bracketed, parenthesized, token};
 
-/// `arena, theme => Node`
+/// `arena, theme => Item` (a root `if` / `match` must yield exactly one widget per branch).
 pub struct UiInput {
     pub arena: Expr,
     pub theme: Expr,
-    pub root: Node,
+    pub root: Item,
 }
 
 /// One tree position: a `Widget(...)` call or any Rust expression that is `UiMount`.
@@ -16,12 +16,13 @@ pub enum Node {
     Expr(Expr),
 }
 
-/// `Path(positional..., key: value, flag, child: Node, children: [Item...])`
+/// `Path(positional..., key: value, flag, child: Item, children: [Item...])`.
+/// A positional `Widget(..)` is mounted first and passed as its `NodeId`.
 pub struct Widget {
     pub path: Path,
-    pub positional: Vec<Expr>,
+    pub positional: Vec<Node>,
     pub props: Vec<Prop>,
-    pub child: Option<Node>,
+    pub child: Option<Item>,
     pub children: Option<Vec<Item>>,
 }
 
@@ -44,7 +45,20 @@ pub enum Item {
         iter: Box<Expr>,
         body: Vec<Item>,
     },
+    Match {
+        expr: Box<Expr>,
+        arms: Vec<MatchArm>,
+    },
 }
+
+/// `pat [if guard] => { items }` or `pat [if guard] => item,`
+pub struct MatchArm {
+    pub pat: Pat,
+    pub guard: Option<Expr>,
+    pub body: Vec<Item>,
+}
+
+const PRELUDE_VARIANTS: [&str; 3] = ["Some", "Ok", "Err"];
 
 /// Built-in `div()` shorthands; these take no positional args, so a bare ident is a flag.
 pub const DIV_SHORTHANDS: [&str; 4] = ["Column", "Row", "Container", "SizedBox"];
@@ -78,10 +92,10 @@ fn looks_like_widget(input: ParseStream) -> bool {
     let Ok(path) = fork.call(Path::parse_mod_style) else {
         return false;
     };
+    // Prelude tuple variants are values, never widgets.
     let upper = path.segments.last().is_some_and(|s| {
-        s.ident
-            .to_string()
-            .starts_with(|c: char| c.is_ascii_uppercase())
+        let name = s.ident.to_string();
+        name.starts_with(|c: char| c.is_ascii_uppercase()) && !PRELUDE_VARIANTS.contains(&&*name)
     });
     let paren = (|| -> Result<()> {
         let _content;
@@ -173,7 +187,7 @@ fn parse_items(input: ParseStream) -> Result<Vec<Item>> {
         if input.is_empty() {
             break;
         }
-        // `if`/`for` blocks may omit the trailing comma, like statements.
+        // `if`/`for`/`match` blocks may omit the trailing comma, like statements.
         if is_block {
             input.parse::<Option<Token![,]>>()?;
         } else {
@@ -212,6 +226,28 @@ impl Parse for Item {
             let iter = Box::new(input.call(Expr::parse_without_eager_brace)?);
             let body = parse_block(input)?;
             Ok(Self::For { pat, iter, body })
+        } else if input.peek(Token![match]) {
+            input.parse::<Token![match]>()?;
+            let expr = Box::new(input.call(Expr::parse_without_eager_brace)?);
+            let content;
+            braced!(content in input);
+            let mut arms = Vec::new();
+            while !content.is_empty() {
+                let pat = content.call(Pat::parse_multi_with_leading_vert)?;
+                let guard = match content.parse::<Option<Token![if]>>()? {
+                    Some(_) => Some(content.parse()?),
+                    None => None,
+                };
+                content.parse::<Token![=>]>()?;
+                let body = if content.peek(token::Brace) {
+                    parse_block(&content)?
+                } else {
+                    vec![content.parse()?]
+                };
+                content.parse::<Option<Token![,]>>()?;
+                arms.push(MatchArm { pat, guard, body });
+            }
+            Ok(Self::Match { expr, arms })
         } else {
             Ok(Self::Node(input.parse()?))
         }

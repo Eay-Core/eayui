@@ -32,15 +32,22 @@ use proc_macro::TokenStream;
 /// Rules:
 /// - `Widget(a, b, key: v)` → `Widget::new(a, b).key(v)`, then mounted via `UiMount`.
 ///   A bare `key` calls `.key()`; `key: (a, b)` calls `.key(a, b)`.
+/// - A positional argument that is itself a widget is mounted first and passed as its
+///   `NodeId`, e.g. `FormField("Email", TextInput(..))`.
 /// - `child: Node` → `.child(..)`, `children: [..]` → `.children(..)`. Children may use
-///   `if` / `else` and `for` blocks.
+///   `if` / `if let` / `else if` / `else`, `match` (arms: `pat => item,` or
+///   `pat => { items }`) and `for` blocks.
+/// - The root and `child:` may also be an `if` / `else` or `match` whose every branch
+///   yields exactly one widget, e.g. `child: if open { A() } else { B() }`.
 /// - Any other expression in a node position (e.g. a `NodeId`, a `div()`, or a builder
-///   you made yourself) is mounted with `UiMount::mount`. Wrap it in `{ .. }` if it
-///   looks like `Upper(..)`, such as `{ Some(x).unwrap() }`.
+///   you made yourself) is mounted with `UiMount::mount`. `Upper(..)` is read as a
+///   widget (except `Some` / `Ok` / `Err`); wrap other tuple-struct values in `{ .. }`.
 /// - Built-ins: `Column` / `Row` / `Container` / `SizedBox` are `div()` (+ `.col()` /
 ///   `.row()`); on these, `flag: true` calls `.flag()` and `flag: false` skips it.
-///   `Text(content, color:, size:, weight:)` defaults to `theme.colors.text`,
-///   `theme.type_scale.body` and `FontWeight::Regular`.
+///   `Text(content, color:, size:, weight:, family:)` defaults to `theme.colors.text`,
+///   `theme.type_scale.body`, `FontWeight::Regular` and `FontFamily::Sans`;
+///   `weight: SemiBold` / `family: Mono` are short for `FontWeight::SemiBold` /
+///   `FontFamily::Mono`.
 /// - Expansion refers to `::eayui_core`, so the calling crate must depend on `eayui-core`.
 #[proc_macro]
 pub fn ui(input: TokenStream) -> TokenStream {

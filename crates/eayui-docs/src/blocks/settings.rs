@@ -6,9 +6,9 @@ use crate::DocsApp;
 use eayui_components::{
     Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant, ControlSize, FormField,
     IconKind, Kbd, RadioGroup, RadioItem, RadioOrientation, Separator, Sidebar, SidebarGroup,
-    SidebarItem, Switch, TextInput,
+    SidebarItem, Switch, TextInput, ui,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_medium, text_mono, text_semibold};
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     /// Renders `settings-01`: Multi-tab Workspace Settings panel with real navigation
@@ -25,291 +25,194 @@ impl DocsApp {
         let preview_w = self.block_preview_width(arena, 4, max_w);
         let wide = preview_w >= 640.0;
 
-        let tab_names = ["Profile", "GPU & Display", "Shortcuts", "Notifications"];
-        let side_or_tabs = if wide {
-            Sidebar::new([SidebarGroup::new(
-                "Workspace Settings",
-                [
-                    SidebarItem::new("Profile", b.settings_tab == 0, ACT_BLOCKS_SET_TAB_BASE)
-                        .icon(IconKind::Star),
-                    SidebarItem::new(
-                        "GPU & Display",
-                        b.settings_tab == 1,
-                        ACT_BLOCKS_SET_TAB_BASE + 1,
-                    )
-                    .icon(IconKind::Settings),
-                    SidebarItem::new(
-                        "Shortcuts",
-                        b.settings_tab == 2,
-                        ACT_BLOCKS_SET_TAB_BASE + 2,
-                    )
-                    .icon(IconKind::Command),
-                    SidebarItem::new(
-                        "Notifications",
-                        b.settings_tab == 3,
-                        ACT_BLOCKS_SET_TAB_BASE + 3,
-                    )
-                    .icon(IconKind::Info),
-                ],
-            )])
-            .id(504)
-            .width(196.0)
-            .build(arena, t)
-        } else {
-            let pills: Vec<NodeId> = tab_names
-                .iter()
-                .enumerate()
-                .map(|(i, &lbl)| {
-                    Button::new(lbl)
-                        .variant(if b.settings_tab == i {
-                            ButtonVariant::Primary
-                        } else {
-                            ButtonVariant::Outline
-                        })
-                        .size(ControlSize::Sm)
-                        .on_click(ACT_BLOCKS_SET_TAB_BASE + i as u64)
-                        .build(arena, t)
-                })
-                .collect();
-            div()
-                .row()
-                .wrap()
-                .w_full()
-                .gap(6.0)
-                .children(pills)
-                .build(arena)
-        };
-
-        let mut panel_items: Vec<NodeId> = Vec::new();
-        match b.settings_tab {
-            0 => {
-                panel_items.push(text_semibold(
-                    arena,
-                    "Profile & Identity",
-                    c.text,
-                    t.type_scale.label,
-                ));
-                panel_items.push(text(
-                    arena,
-                    "Public handle, avatar presence, and organization metadata.",
-                    c.text_muted,
-                    t.type_scale.caption,
-                ));
-                let prof_hdr = div()
-                    .row()
-                    .items_center()
-                    .gap(12.0)
-                    .children([
-                        Avatar::new("Ada Lovelace")
-                            .size(ControlSize::Lg)
-                            .status(AvatarStatus::Online)
-                            .build(arena, t),
-                        div()
-                            .col()
-                            .gap(2.0)
-                            .children([
-                                text_medium(arena, "Ada Lovelace", c.text, t.type_scale.small),
-                                text_mono(arena, "@ada-core • Enterprise Seat", c.text_muted, 11.0),
-                            ])
-                            .build(arena),
-                    ])
-                    .build(arena);
-                panel_items.push(prof_hdr);
-                panel_items.push(
-                    FormField::new(
-                        "Display Name",
-                        TextInput::new("Ada Lovelace").build(arena, t),
-                    )
-                    .build(arena, t),
-                );
-                panel_items.push(
-                    FormField::new(
-                        "Workspace URL",
-                        TextInput::new("eay.core/meridian").build(arena, t),
-                    )
-                    .build(arena, t),
-                );
-            }
-            1 => {
-                panel_items.push(text_semibold(
-                    arena,
-                    "GPU Renderer & Presentation",
-                    c.text,
-                    t.type_scale.label,
-                ));
-                panel_items.push(text(
-                    arena,
-                    "Control VSync pacing and preferred native/web graphics API.",
-                    c.text_muted,
-                    t.type_scale.caption,
-                ));
-                panel_items.push(
-                    Switch::new(
-                        if b.settings_vsync {
-                            "Hardware VSync (120 Hz ProMotion)"
-                        } else {
-                            "Uncapped Low-Latency Present"
-                        },
-                        b.settings_vsync,
-                    )
-                    .size(ControlSize::Sm)
-                    .on_click(ACT_BLOCKS_SET_VSYNC)
-                    .build(arena, t),
-                );
-                panel_items.push(Separator::horizontal().build(arena, t));
-                panel_items.push(text_medium(
-                    arena,
-                    "Graphics Backend",
-                    c.text_secondary,
-                    t.type_scale.small,
-                ));
-                panel_items.push(
-                    RadioGroup::new(
+        let tab = b.settings_tab;
+        let side_or_tabs = ui!(arena, t =>
+            if wide {
+                Sidebar(
+                    [SidebarGroup::new(
+                        "Workspace Settings",
                         [
-                            RadioItem::new("Metal (macOS)", ACT_BLOCKS_SET_BACKEND_BASE),
-                            RadioItem::new("Vulkan (Linux/Win)", ACT_BLOCKS_SET_BACKEND_BASE + 1),
-                            RadioItem::new("WebGPU / WebGL2", ACT_BLOCKS_SET_BACKEND_BASE + 2),
+                            SidebarItem::new("Profile", tab == 0, ACT_BLOCKS_SET_TAB_BASE).icon(IconKind::Star),
+                            SidebarItem::new("GPU & Display", tab == 1, ACT_BLOCKS_SET_TAB_BASE + 1)
+                                .icon(IconKind::Settings),
+                            SidebarItem::new("Shortcuts", tab == 2, ACT_BLOCKS_SET_TAB_BASE + 2).icon(IconKind::Command),
+                            SidebarItem::new("Notifications", tab == 3, ACT_BLOCKS_SET_TAB_BASE + 3).icon(IconKind::Info),
                         ],
-                        Some(b.settings_backend),
-                    )
-                    .orientation(if wide {
-                        RadioOrientation::Horizontal
-                    } else {
-                        RadioOrientation::Vertical
-                    })
-                    .size(ControlSize::Sm)
-                    .build(arena, t),
-                );
+                    )],
+                    id: 504,
+                    width: 196.0,
+                )
+            } else {
+                Row(
+                    wrap,
+                    w_full,
+                    gap: 6.0,
+                    children: [
+                        for (i, lbl) in ["Profile", "GPU & Display", "Shortcuts", "Notifications"].into_iter().enumerate() {
+                            Button(
+                                lbl,
+                                variant: if tab == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                size: ControlSize::Sm,
+                                on_click: ACT_BLOCKS_SET_TAB_BASE + i as u64,
+                            )
+                        }
+                    ],
+                )
             }
-            2 => {
-                panel_items.push(text_semibold(
-                    arena,
-                    "Keyboard Shortcuts",
-                    c.text,
-                    t.type_scale.label,
-                ));
-                panel_items.push(
-                    Switch::new(
-                        "Enable Vim navigation bindings (j/k/g)",
-                        b.settings_vim_mode,
-                    )
-                    .size(ControlSize::Sm)
-                    .on_click(ACT_BLOCKS_SET_VIM)
-                    .build(arena, t),
-                );
-                for (desc, keys) in [
-                    ("Open Command Palette", &["Cmd", "K"][..]),
-                    ("Toggle Sidebar Rail", &["Cmd", "B"][..]),
-                    ("Switch Theme Preset", &["Alt", "T"][..]),
-                ] {
-                    let kbds: Vec<NodeId> =
-                        keys.iter().map(|k| Kbd::new(*k).build(arena, t)).collect();
-                    panel_items.push(
-                        div()
-                            .row()
-                            .w_full()
-                            .items_center()
-                            .justify_between()
-                            .py(6.0)
-                            .px(10.0)
-                            .bg(c.elevated)
-                            .rounded(t.radius.md)
-                            .children([
-                                text(arena, desc, c.text_secondary, t.type_scale.small),
-                                div().row().gap(4.0).children(kbds).build(arena),
-                            ])
-                            .build(arena),
-                    );
-                }
-            }
-            _ => {
-                panel_items.push(text_semibold(
-                    arena,
-                    "Alerts & Notifications",
-                    c.text,
-                    t.type_scale.label,
-                ));
-                let alert_rows = [
-                    (
-                        "Production deployment alerts",
-                        "Instant banner on new WASM/native releases",
-                    ),
-                    (
-                        "Security & new session logins",
-                        "Notify when a new hardware passkey connects",
-                    ),
-                    (
-                        "Weekly telemetry digest",
-                        "Automated summary every Monday at 09:00 UTC",
-                    ),
-                ];
-                for (i, (ttl, desc)) in alert_rows.iter().enumerate() {
-                    panel_items.push(
-                        Switch::new(*ttl, b.settings_alerts[i])
-                            .description(*desc)
-                            .size(ControlSize::Sm)
-                            .on_click(ACT_BLOCKS_SET_ALERT_BASE + i as u64)
-                            .build(arena, t),
-                    );
-                }
-            }
-        }
-
-        panel_items.push(Separator::horizontal().build(arena, t));
-        let mut footer_row = vec![
-            Button::new("Save Preferences")
-                .variant(ButtonVariant::Primary)
-                .size(ControlSize::Sm)
-                .on_click(ACT_BLOCKS_SET_SAVE)
-                .build(arena, t),
-        ];
-        if b.settings_saved_count > 0 {
-            footer_row.push(
-                Badge::new(format!("Saved (rev #{})", b.settings_saved_count))
-                    .tone(BadgeTone::Success)
-                    .build(arena, t),
-            );
-        }
-        panel_items.push(
-            div()
-                .row()
-                .wrap()
-                .items_center()
-                .gap(10.0)
-                .children(footer_row)
-                .build(arena),
         );
 
-        let right_panel = div()
-            .col()
-            .grow(1.0)
-            .gap(12.0)
-            .p(20.0)
-            .children(panel_items)
-            .build(arena);
+        let right_panel = ui!(arena, t =>
+            Column(
+                grow: 1.0,
+                gap: 12.0,
+                p: 20.0,
+                children: [
+                    match tab {
+                        0 => {
+                            Text("Profile & Identity", size: t.type_scale.label, weight: SemiBold),
+                            Text(
+                                "Public handle, avatar presence, and organization metadata.",
+                                color: c.text_muted,
+                                size: t.type_scale.caption,
+                            ),
+                            Row(
+                                items_center,
+                                gap: 12.0,
+                                children: [
+                                    Avatar("Ada Lovelace", size: ControlSize::Lg, status: AvatarStatus::Online),
+                                    Column(
+                                        gap: 2.0,
+                                        children: [
+                                            Text("Ada Lovelace", size: t.type_scale.small, weight: Medium),
+                                            Text("@ada-core • Enterprise Seat", color: c.text_muted, size: 11.0, family: Mono),
+                                        ],
+                                    ),
+                                ],
+                            ),
+                            FormField("Display Name", TextInput("Ada Lovelace")),
+                            FormField("Workspace URL", TextInput("eay.core/meridian")),
+                        }
+                        1 => {
+                            Text("GPU Renderer & Presentation", size: t.type_scale.label, weight: SemiBold),
+                            Text(
+                                "Control VSync pacing and preferred native/web graphics API.",
+                                color: c.text_muted,
+                                size: t.type_scale.caption,
+                            ),
+                            Switch(
+                                if b.settings_vsync {
+                                    "Hardware VSync (120 Hz ProMotion)"
+                                } else {
+                                    "Uncapped Low-Latency Present"
+                                },
+                                b.settings_vsync,
+                                size: ControlSize::Sm,
+                                on_click: ACT_BLOCKS_SET_VSYNC,
+                            ),
+                            Separator::horizontal(),
+                            Text("Graphics Backend", color: c.text_secondary, size: t.type_scale.small, weight: Medium),
+                            RadioGroup(
+                                [
+                                    RadioItem::new("Metal (macOS)", ACT_BLOCKS_SET_BACKEND_BASE),
+                                    RadioItem::new("Vulkan (Linux/Win)", ACT_BLOCKS_SET_BACKEND_BASE + 1),
+                                    RadioItem::new("WebGPU / WebGL2", ACT_BLOCKS_SET_BACKEND_BASE + 2),
+                                ],
+                                Some(b.settings_backend),
+                                orientation: if wide { RadioOrientation::Horizontal } else { RadioOrientation::Vertical },
+                                size: ControlSize::Sm,
+                            ),
+                        }
+                        2 => {
+                            Text("Keyboard Shortcuts", size: t.type_scale.label, weight: SemiBold),
+                            Switch(
+                                "Enable Vim navigation bindings (j/k/g)",
+                                b.settings_vim_mode,
+                                size: ControlSize::Sm,
+                                on_click: ACT_BLOCKS_SET_VIM,
+                            ),
+                            for (desc, keys) in [
+                                ("Open Command Palette", &["Cmd", "K"][..]),
+                                ("Toggle Sidebar Rail", &["Cmd", "B"][..]),
+                                ("Switch Theme Preset", &["Alt", "T"][..]),
+                            ] {
+                                Row(
+                                    w_full,
+                                    items_center,
+                                    justify_between,
+                                    py: 6.0,
+                                    px: 10.0,
+                                    bg: c.elevated,
+                                    rounded: t.radius.md,
+                                    children: [
+                                        Text(desc, color: c.text_secondary, size: t.type_scale.small),
+                                        Row(gap: 4.0, children: [for k in keys { Kbd(*k) }]),
+                                    ],
+                                )
+                            }
+                        }
+                        _ => {
+                            Text("Alerts & Notifications", size: t.type_scale.label, weight: SemiBold),
+                            for (i, (ttl, desc)) in [
+                                ("Production deployment alerts", "Instant banner on new WASM/native releases"),
+                                ("Security & new session logins", "Notify when a new hardware passkey connects"),
+                                ("Weekly telemetry digest", "Automated summary every Monday at 09:00 UTC"),
+                            ]
+                            .into_iter()
+                            .enumerate()
+                            {
+                                Switch(
+                                    ttl,
+                                    b.settings_alerts[i],
+                                    description: desc,
+                                    size: ControlSize::Sm,
+                                    on_click: ACT_BLOCKS_SET_ALERT_BASE + i as u64,
+                                )
+                            }
+                        }
+                    }
+                    Separator::horizontal(),
+                    Row(
+                        wrap,
+                        items_center,
+                        gap: 10.0,
+                        children: [
+                            Button(
+                                "Save Preferences",
+                                variant: ButtonVariant::Primary,
+                                size: ControlSize::Sm,
+                                on_click: ACT_BLOCKS_SET_SAVE,
+                            ),
+                            if b.settings_saved_count > 0 {
+                                Badge(format!("Saved (rev #{})", b.settings_saved_count), tone: BadgeTone::Success)
+                            }
+                        ],
+                    ),
+                ],
+            )
+        );
 
-        let preview = if wide {
-            div()
-                .row()
-                .w_full()
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.lg)
-                .clip()
-                .children([side_or_tabs, right_panel])
-                .build(arena)
-        } else {
-            div()
-                .col()
-                .w_full()
-                .gap(12.0)
-                .p(14.0)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.lg)
-                .children([side_or_tabs, right_panel])
-                .build(arena)
-        };
+        let preview = ui!(arena, t =>
+            if wide {
+                Row(
+                    w_full,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    rounded: t.radius.lg,
+                    clip,
+                    children: [side_or_tabs, right_panel],
+                )
+            } else {
+                Column(
+                    w_full,
+                    gap: 12.0,
+                    p: 14.0,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    rounded: t.radius.lg,
+                    children: [side_or_tabs, right_panel],
+                )
+            }
+        );
 
         self.block_frame(
             arena,

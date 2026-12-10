@@ -5,7 +5,7 @@ use quote::{quote, quote_spanned};
 use syn::spanned::Spanned;
 use syn::{Error, Expr, ExprLit, Ident, Lit, Result};
 
-use crate::parse::{DIV_SHORTHANDS, Item, Node, Prop, UiInput, Widget};
+use crate::parse::{DIV_SHORTHANDS, Item, MatchArm, Node, Prop, UiInput, Widget};
 
 /// Context shared by every node: the user's `arena` / `theme` expressions.
 struct Ctx<'a> {
@@ -18,7 +18,7 @@ pub fn expand(input: &UiInput) -> Result<TokenStream> {
         arena: &input.arena,
         theme: &input.theme,
     };
-    ctx.node(&input.root)
+    ctx.single(&input.root)
 }
 
 /// Unhygienic-to-the-user local for a widget's child list.
@@ -38,6 +38,46 @@ impl Ctx<'_> {
         }
     }
 
+    /// Expression for a position that holds exactly one widget (root or `child:`).
+    /// `if` / `match` are allowed when every branch yields exactly one item.
+    fn single(&self, item: &Item) -> Result<TokenStream> {
+        let one = |items: &[Item], span: Span| match items {
+            [item] => self.single(item),
+            _ => Err(Error::new(
+                span,
+                "each branch must produce exactly one widget here; use `children: [...]` for more",
+            )),
+        };
+        match item {
+            Item::Node(n) => self.node(n),
+            Item::If { cond, then, els } => {
+                let Some(els) = els else {
+                    return Err(Error::new(
+                        cond.span(),
+                        "`if` without `else` is only allowed inside `children: [...]`",
+                    ));
+                };
+                let then = one(then, cond.span())?;
+                let els = one(els, cond.span())?;
+                Ok(quote!(if #cond { #then } else { #els }))
+            }
+            Item::Match { expr, arms } => {
+                let arms = arms
+                    .iter()
+                    .map(|arm| {
+                        let body = one(&arm.body, arm.pat.span())?;
+                        Ok(arm_tokens(arm, body))
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                Ok(quote!(match #expr { #(#arms)* }))
+            }
+            Item::For { pat, .. } => Err(Error::new(
+                pat.span(),
+                "`for` is only allowed inside `children: [...]`",
+            )),
+        }
+    }
+
     fn widget(&self, w: &Widget) -> Result<TokenStream> {
         let name = w.path.segments.last().map(|s| s.ident.to_string());
         let name = name.as_deref().unwrap_or_default();
@@ -46,10 +86,11 @@ impl Ctx<'_> {
             return self.text(w);
         }
         let is_div = builtin && DIV_SHORTHANDS.contains(&name);
+        let mut pre = TokenStream::new();
         let base = if is_div {
-            if let Some(p) = w.positional.first() {
+            if !w.positional.is_empty() {
                 return Err(Error::new(
-                    p.span(),
+                    w.path.span(),
                     format!("`{name}` takes only named props"),
                 ));
             }
@@ -61,14 +102,24 @@ impl Ctx<'_> {
         } else {
             let path = &w.path;
             let new = Ident::new("new", path.span());
-            let args = &w.positional;
+            let mut args = Vec::new();
+            for (i, arg) in w.positional.iter().enumerate() {
+                args.push(match arg {
+                    Node::Expr(e) => quote!(#e),
+                    Node::Widget(_) => {
+                        let id = Ident::new(&format!("__eay_arg{i}"), Span::mixed_site());
+                        let node = self.node(arg)?;
+                        pre.extend(quote!(let #id = #node;));
+                        quote!(#id)
+                    }
+                });
+            }
             quote!(#path::#new(#(#args),*))
         };
 
-        let mut pre = TokenStream::new();
         let mut chain: Vec<TokenStream> = w.props.iter().map(|p| prop_call(p, is_div)).collect();
         if let Some(child) = &w.child {
-            let child = self.node(child)?;
+            let child = self.single(child)?;
             let id = Ident::new("__eay_child", Span::mixed_site());
             pre.extend(quote!(let #id = #child;));
             chain.push(quote!(.child(#id)));
@@ -90,13 +141,13 @@ impl Ctx<'_> {
         }})
     }
 
-    /// `Text(content, color:, size:, weight:)` with theme defaults for omitted props.
+    /// `Text(content, color:, size:, weight:, family:)` with theme defaults for omitted props.
     fn text(&self, w: &Widget) -> Result<TokenStream> {
         let span = w.path.span();
-        let [content] = w.positional.as_slice() else {
+        let [Node::Expr(content)] = w.positional.as_slice() else {
             return Err(Error::new(
                 span,
-                "`Text` takes exactly one positional argument",
+                "`Text` takes exactly one positional (non-widget) argument",
             ));
         };
         if w.child.is_some() || w.children.is_some() {
@@ -106,6 +157,7 @@ impl Ctx<'_> {
         let mut color = quote!((#theme).colors.text);
         let mut size = quote!((#theme).type_scale.body);
         let mut weight = quote!(::eayui_core::FontWeight::Regular);
+        let mut family = quote!(::eayui_core::FontFamily::Sans);
         for Prop { key, value } in &w.props {
             let Some(value) = value else {
                 return Err(Error::new(key.span(), "`Text` props need a value"));
@@ -114,17 +166,31 @@ impl Ctx<'_> {
                 "color" => &mut color,
                 "size" => &mut size,
                 "weight" => &mut weight,
+                "family" => &mut family,
                 _ => {
                     return Err(Error::new(
                         key.span(),
-                        "unknown `Text` prop (expected `color`, `size` or `weight`)",
+                        "unknown `Text` prop (expected `color`, `size`, `weight` or `family`)",
                     ));
                 }
             };
-            *slot = quote!(#value);
+            // `weight: SemiBold` / `family: Mono` → `FontWeight::SemiBold` / `FontFamily::Mono`.
+            let enum_ty = match key.to_string().as_str() {
+                "weight" => Some(quote!(FontWeight)),
+                "family" => Some(quote!(FontFamily)),
+                _ => None,
+            };
+            *slot = match (value, enum_ty) {
+                (Expr::Path(p), Some(ty)) if p.path.get_ident().is_some_and(is_upper) => {
+                    quote!(::eayui_core::#ty::#p)
+                }
+                _ => quote!(#value),
+            };
         }
         let arena = self.arena;
-        Ok(quote!(::eayui_core::text_weighted(#arena, #content, #color, #size, #weight)))
+        Ok(quote!(::eayui_core::text_with_family(
+            #arena, #content, #color, #size, #weight, #family
+        )))
     }
 
     /// Statements that push each item into the enclosing child list.
@@ -152,10 +218,30 @@ impl Ctx<'_> {
                     let body = self.items(body)?;
                     quote!(for #pat in #iter { #body })
                 }
+                Item::Match { expr, arms } => {
+                    let arms = arms
+                        .iter()
+                        .map(|arm| Ok(arm_tokens(arm, self.items(&arm.body)?)))
+                        .collect::<Result<Vec<_>>>()?;
+                    quote!(match #expr { #(#arms)* })
+                }
             });
         }
         Ok(out)
     }
+}
+
+fn is_upper(ident: &Ident) -> bool {
+    ident
+        .to_string()
+        .starts_with(|c: char| c.is_ascii_uppercase())
+}
+
+/// `pat [if guard] => { body }`
+fn arm_tokens(arm: &MatchArm, body: TokenStream) -> TokenStream {
+    let pat = &arm.pat;
+    let guard = arm.guard.as_ref().map(|g| quote!(if #g));
+    quote!(#pat #guard => { #body })
 }
 
 /// Bare `key` → `.key()`, `key: (a, b)` → `.key(a, b)`, `key: v` → `.key(v)`.
