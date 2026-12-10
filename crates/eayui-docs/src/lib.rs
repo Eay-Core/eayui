@@ -11,6 +11,7 @@ pub mod catalog;
 pub mod previews;
 
 mod actions;
+mod actions_keys;
 mod actions_ranges;
 mod anchors;
 mod blocks;
