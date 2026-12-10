@@ -5,7 +5,7 @@ use quote::{quote, quote_spanned};
 use syn::spanned::Spanned;
 use syn::{Error, Expr, ExprLit, Ident, Lit, Result};
 
-use crate::parse::{DIV_SHORTHANDS, Item, MatchArm, Node, Prop, UiInput, Widget};
+use crate::parse::{Arg, DIV_SHORTHANDS, Item, MatchArm, Node, Prop, UiInput, Widget};
 
 /// Context shared by every node: the user's `arena` / `theme` expressions.
 struct Ctx<'a> {
@@ -75,6 +75,10 @@ impl Ctx<'_> {
                 pat.span(),
                 "`for` is only allowed inside `children: [...]`",
             )),
+            Item::Let(local) => Err(Error::new(
+                local.span(),
+                "`let` is only allowed inside `children: [...]`",
+            )),
         }
     }
 
@@ -102,22 +106,19 @@ impl Ctx<'_> {
         } else {
             let path = &w.path;
             let new = Ident::new("new", path.span());
-            let mut args = Vec::new();
-            for (i, arg) in w.positional.iter().enumerate() {
-                args.push(match arg {
-                    Node::Expr(e) => quote!(#e),
-                    Node::Widget(_) => {
-                        let id = Ident::new(&format!("__eay_arg{i}"), Span::mixed_site());
-                        let node = self.node(arg)?;
-                        pre.extend(quote!(let #id = #node;));
-                        quote!(#id)
-                    }
-                });
-            }
+            let args = w
+                .positional
+                .iter()
+                .enumerate()
+                .map(|(i, arg)| self.arg(arg, &format!("__eay_arg{i}"), &mut pre))
+                .collect::<Result<Vec<_>>>()?;
             quote!(#path::#new(#(#args),*))
         };
 
-        let mut chain: Vec<TokenStream> = w.props.iter().map(|p| prop_call(p, is_div)).collect();
+        let mut chain = Vec::new();
+        for prop in &w.props {
+            chain.push(self.prop_call(prop, is_div, &mut pre)?);
+        }
         if let Some(child) = &w.child {
             let child = self.single(child)?;
             let id = Ident::new("__eay_child", Span::mixed_site());
@@ -141,10 +142,56 @@ impl Ctx<'_> {
         }})
     }
 
-    /// `Text(content, color:, size:, weight:, family:)` with theme defaults for omitted props.
+    /// Lowers an argument / prop value; widgets and widget lists are mounted into `pre`
+    /// bindings first so they are allocated before their parent.
+    fn arg(&self, arg: &Arg, name: &str, pre: &mut TokenStream) -> Result<TokenStream> {
+        let id = Ident::new(name, Span::mixed_site());
+        let value = match arg {
+            Arg::Expr(e) => return Ok(quote!(#e)),
+            Arg::Widget(w) => self.widget(w)?,
+            Arg::List(nodes) => {
+                let nodes = nodes
+                    .iter()
+                    .map(|n| self.node(n))
+                    .collect::<Result<Vec<_>>>()?;
+                quote!([#(#nodes),*])
+            }
+        };
+        pre.extend(quote!(let #id = #value;));
+        Ok(quote!(#id))
+    }
+
+    /// Bare `key` → `.key()`, `key: (a, b)` → `.key(a, b)`, `key: v` → `.key(v)`.
+    /// On div shorthands only, `key: true` → `.key()` and `key: false` → nothing.
+    fn prop_call(&self, prop: &Prop, is_div: bool, pre: &mut TokenStream) -> Result<TokenStream> {
+        let key = &prop.key;
+        Ok(match &prop.value {
+            None => quote!(.#key()),
+            Some(Arg::Expr(Expr::Lit(ExprLit {
+                lit: Lit::Bool(b), ..
+            }))) if is_div => {
+                if b.value {
+                    quote!(.#key())
+                } else {
+                    TokenStream::new()
+                }
+            }
+            Some(Arg::Expr(Expr::Tuple(t))) => {
+                let elems = &t.elems;
+                quote!(.#key(#elems))
+            }
+            Some(v) => {
+                let v = self.arg(v, &format!("__eay_prop_{key}"), pre)?;
+                quote!(.#key(#v))
+            }
+        })
+    }
+
+    /// `Text(content, color:, size:, weight:, family:, no_wrap)` with theme defaults for
+    /// omitted props.
     fn text(&self, w: &Widget) -> Result<TokenStream> {
         let span = w.path.span();
-        let [Node::Expr(content)] = w.positional.as_slice() else {
+        let [Arg::Expr(content)] = w.positional.as_slice() else {
             return Err(Error::new(
                 span,
                 "`Text` takes exactly one positional (non-widget) argument",
@@ -158,9 +205,20 @@ impl Ctx<'_> {
         let mut size = quote!((#theme).type_scale.body);
         let mut weight = quote!(::eayui_core::FontWeight::Regular);
         let mut family = quote!(::eayui_core::FontFamily::Sans);
+        let mut no_wrap = false;
         for Prop { key, value } in &w.props {
-            let Some(value) = value else {
-                return Err(Error::new(key.span(), "`Text` props need a value"));
+            if key == "no_wrap" {
+                no_wrap = match value {
+                    None => true,
+                    Some(Arg::Expr(Expr::Lit(ExprLit {
+                        lit: Lit::Bool(b), ..
+                    }))) => b.value,
+                    _ => return Err(Error::new(key.span(), "`no_wrap` takes `true` / `false`")),
+                };
+                continue;
+            }
+            let Some(Arg::Expr(value)) = value else {
+                return Err(Error::new(key.span(), "`Text` props need a plain value"));
             };
             let slot = match key.to_string().as_str() {
                 "color" => &mut color,
@@ -170,7 +228,7 @@ impl Ctx<'_> {
                 _ => {
                     return Err(Error::new(
                         key.span(),
-                        "unknown `Text` prop (expected `color`, `size`, `weight` or `family`)",
+                        "unknown `Text` prop (expected `color`, `size`, `weight`, `family` or `no_wrap`)",
                     ));
                 }
             };
@@ -188,9 +246,17 @@ impl Ctx<'_> {
             };
         }
         let arena = self.arena;
-        Ok(quote!(::eayui_core::text_with_family(
+        let text = quote!(::eayui_core::text_with_family(
             #arena, #content, #color, #size, #weight, #family
-        )))
+        ));
+        Ok(if no_wrap {
+            quote!({
+                let __eay_text = #text;
+                ::eayui_core::text_no_wrap(#arena, __eay_text)
+            })
+        } else {
+            text
+        })
     }
 
     /// Statements that push each item into the enclosing child list.
@@ -199,6 +265,7 @@ impl Ctx<'_> {
         let mut out = TokenStream::new();
         for item in items {
             out.extend(match item {
+                Item::Let(local) => quote!(#local),
                 Item::Node(n) => {
                     let n = self.node(n)?;
                     quote!(#list.push(#n);)
@@ -242,26 +309,4 @@ fn arm_tokens(arm: &MatchArm, body: TokenStream) -> TokenStream {
     let pat = &arm.pat;
     let guard = arm.guard.as_ref().map(|g| quote!(if #g));
     quote!(#pat #guard => { #body })
-}
-
-/// Bare `key` → `.key()`, `key: (a, b)` → `.key(a, b)`, `key: v` → `.key(v)`.
-/// On div shorthands only, `key: true` → `.key()` and `key: false` → nothing.
-fn prop_call(Prop { key, value }: &Prop, is_div: bool) -> TokenStream {
-    match value {
-        None => quote!(.#key()),
-        Some(Expr::Lit(ExprLit {
-            lit: Lit::Bool(b), ..
-        })) if is_div => {
-            if b.value {
-                quote!(.#key())
-            } else {
-                TokenStream::new()
-            }
-        }
-        Some(Expr::Tuple(t)) => {
-            let elems = &t.elems;
-            quote!(.#key(#elems))
-        }
-        Some(v) => quote!(.#key(#v)),
-    }
 }

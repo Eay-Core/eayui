@@ -1,7 +1,9 @@
 //! Parser for the Flutter-style widget tree accepted by `ui!`.
 
 use syn::parse::{Parse, ParseStream};
-use syn::{Expr, Ident, Pat, Path, Result, Token, braced, bracketed, parenthesized, token};
+use syn::{
+    Expr, Ident, Local, Pat, Path, Result, Stmt, Token, braced, bracketed, parenthesized, token,
+};
 
 /// `arena, theme => Item` (a root `if` / `match` must yield exactly one widget per branch).
 pub struct UiInput {
@@ -17,10 +19,9 @@ pub enum Node {
 }
 
 /// `Path(positional..., key: value, flag, child: Item, children: [Item...])`.
-/// A positional `Widget(..)` is mounted first and passed as its `NodeId`.
 pub struct Widget {
     pub path: Path,
-    pub positional: Vec<Node>,
+    pub positional: Vec<Arg>,
     pub props: Vec<Prop>,
     pub child: Option<Item>,
     pub children: Option<Vec<Item>>,
@@ -29,12 +30,22 @@ pub struct Widget {
 /// `key: value`, or a bare `key` flag (`value == None`).
 pub struct Prop {
     pub key: Ident,
-    pub value: Option<Expr>,
+    pub value: Option<Arg>,
+}
+
+/// A positional argument or prop value. Widgets (and `[..]` lists containing a widget)
+/// are mounted first and passed as `NodeId` / `[NodeId; N]`.
+pub enum Arg {
+    Expr(Expr),
+    Widget(Box<Widget>),
+    List(Vec<Node>),
 }
 
 /// One entry of a `children: [...]` list.
 pub enum Item {
     Node(Node),
+    /// `let pat = expr;` — scoped to the rest of the enclosing list.
+    Let(Box<Local>),
     If {
         cond: Box<Expr>,
         then: Vec<Item>,
@@ -111,6 +122,7 @@ impl Parse for Widget {
         let is_div = path
             .get_ident()
             .is_some_and(|i| DIV_SHORTHANDS.iter().any(|s| i == s));
+        let is_text = path.get_ident().is_some_and(|i| i == "Text");
         let content;
         parenthesized!(content in input);
         let mut widget = Self {
@@ -121,7 +133,7 @@ impl Parse for Widget {
             children: None,
         };
         while !content.is_empty() {
-            widget.parse_arg(&content, is_div)?;
+            widget.parse_arg(&content, is_div, is_text)?;
             if content.is_empty() {
                 break;
             }
@@ -132,7 +144,7 @@ impl Parse for Widget {
 }
 
 impl Widget {
-    fn parse_arg(&mut self, input: ParseStream, is_div: bool) -> Result<()> {
+    fn parse_arg(&mut self, input: ParseStream, is_div: bool, is_text: bool) -> Result<()> {
         let named = input.peek(Ident) && input.peek2(Token![:]) && !input.peek2(Token![::]);
         if named {
             let key: Ident = input.parse()?;
@@ -152,7 +164,7 @@ impl Widget {
                     value: Some(value),
                 });
             }
-        } else if is_div && is_bare_ident(input) {
+        } else if (is_div || (is_text && !self.positional.is_empty())) && is_bare_ident(input) {
             let key = input.parse()?;
             self.props.push(Prop { key, value: None });
         } else {
@@ -163,6 +175,42 @@ impl Widget {
         }
         Ok(())
     }
+}
+
+impl Parse for Arg {
+    fn parse(input: ParseStream) -> Result<Self> {
+        if looks_like_widget(input) {
+            Ok(Self::Widget(Box::new(input.parse()?)))
+        } else if list_has_widget(input) {
+            let content;
+            bracketed!(content in input);
+            let nodes = content.parse_terminated(Node::parse, Token![,])?;
+            Ok(Self::List(nodes.into_iter().collect()))
+        } else {
+            Ok(Self::Expr(input.parse()?))
+        }
+    }
+}
+
+/// `[..]` whose elements include at least one `Widget(..)`. Plain data arrays such as
+/// `[SidebarItem::new(..)]` stay ordinary expressions.
+fn list_has_widget(input: ParseStream) -> bool {
+    let fork = input.fork();
+    let scan = || -> Result<bool> {
+        let content;
+        bracketed!(content in fork);
+        while !content.is_empty() {
+            if looks_like_widget(&content) {
+                return Ok(true);
+            }
+            content.parse::<Node>()?;
+            if !content.is_empty() {
+                content.parse::<Token![,]>()?;
+            }
+        }
+        Ok(false)
+    };
+    scan().unwrap_or(false)
 }
 
 fn no_dup(key: &Ident, seen: bool) -> Result<()> {
@@ -205,7 +253,12 @@ fn parse_block(input: ParseStream) -> Result<Vec<Item>> {
 
 impl Parse for Item {
     fn parse(input: ParseStream) -> Result<Self> {
-        if input.peek(Token![if]) {
+        if input.peek(Token![let]) {
+            match input.parse()? {
+                Stmt::Local(local) => Ok(Self::Let(Box::new(local))),
+                other => Err(syn::Error::new_spanned(other, "expected `let pat = expr;`")),
+            }
+        } else if input.peek(Token![if]) {
             input.parse::<Token![if]>()?;
             let cond = Box::new(input.call(Expr::parse_without_eager_brace)?);
             let then = parse_block(input)?;
