@@ -7,10 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-11
+
 ### Added
 - `ui!`: `match` blocks and `let` statements in `children: [...]`; `if` / `else` and `match` at the root and in `child:` (one widget per branch); widgets as positional arguments or prop values (`FormField("Email", TextInput(..))`, `header: Button(..)`, `left: [Text(..), Badge(..)]`); `Text(family:, no_wrap)` plus `weight: SemiBold` / `family: Mono` enum shorthands.
 
 ### Changed
+- `.gitignore` now ignores Claude Code agent worktrees (`.claude/worktrees/`) and `/public/assets/aistudio`.
 - All nine `eayui-docs` blocks (dashboard, sidebar, login, chat, settings, kanban, pricing, booking, footer) are now written with `ui!`, with node trees verified identical to the builder versions across every block state.
 
 ## [0.11.0] - 2026-12-10
@@ -97,7 +100,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Eay-Core/eayui/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Eay-Core/eayui/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Eay-Core/eayui/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Eay-Core/eayui/compare/v0.8.0...v0.9.0
