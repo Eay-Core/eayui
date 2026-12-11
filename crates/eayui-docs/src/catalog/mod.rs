@@ -1,11 +1,13 @@
-//! Metadata and documentation specs for all 83 `eayui-components` builders.
+//! Metadata and documentation specs for all 100 `eayui-components` builders.
 
 /// Category grouping for the left sidebar and `/docs/components` index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Category {
     /// Interactive form inputs and controls.
     FormControls,
-    /// Navigation, structure, and disclosure components.
+    /// Flutter-inspired layout containers, grids, stacks, and scrollable views.
+    LayoutViews,
+    /// Navigation, menus, tabs, and disclosure components.
     Navigation,
     /// Overlays, dialogs, and status feedback.
     Overlays,
@@ -15,8 +17,9 @@ pub enum Category {
 
 impl Category {
     /// All categories in display order.
-    pub const ALL: [Category; 4] = [
+    pub const ALL: [Category; 5] = [
         Category::FormControls,
+        Category::LayoutViews,
         Category::Navigation,
         Category::Overlays,
         Category::DataDisplay,
@@ -27,7 +30,8 @@ impl Category {
     pub const fn label(self) -> &'static str {
         match self {
             Category::FormControls => "Form Controls",
-            Category::Navigation => "Navigation & Layout",
+            Category::LayoutViews => "Layout & Views",
+            Category::Navigation => "Navigation",
             Category::Overlays => "Overlays & Feedback",
             Category::DataDisplay => "Data & Display",
         }
@@ -38,14 +42,15 @@ impl Category {
     pub const fn action_id(self) -> u32 {
         match self {
             Category::FormControls => 200,
-            Category::Navigation => 201,
-            Category::Overlays => 202,
-            Category::DataDisplay => 203,
+            Category::LayoutViews => 201,
+            Category::Navigation => 202,
+            Category::Overlays => 203,
+            Category::DataDisplay => 204,
         }
     }
 }
 
-/// Identifier for one of the 83 documented `eayui-components` builders.
+/// Identifier for one of the 100 documented `eayui-components` builders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ComponentId {
     /// `Accordion` collapsible sections builder.
@@ -108,6 +113,8 @@ pub enum ComponentId {
     Popover,
     /// `ProgressBar` linear bar builder.
     ProgressBar,
+    /// `Questionnaire` multi-step single/multi/freeform questionnaire builder.
+    Questionnaire,
     /// `RadioGroup` single-select radio group builder.
     RadioGroup,
     /// `Resizable` split-pane container builder.
@@ -162,6 +169,8 @@ pub enum ComponentId {
     Empty,
     /// `InputGroup` input wrapper with leading/trailing addons.
     InputGroup,
+    /// `Item` versatile media + title + description + actions row container.
+    Item,
     /// `Kbd` keyboard shortcut keycap pill.
     Kbd,
     /// `Navbar` top application navigation bar.
@@ -214,6 +223,36 @@ pub enum ComponentId {
     ModalDialog,
     /// `Typeset` pure Rust typographic rhythm & streaming-safe Markdown prose renderer.
     Typeset,
+    /// `ListView` Flutter-inspired standard, separated, and virtualized scrollable list.
+    ListView,
+    /// `GridView` Flutter-inspired fixed-count and max-extent 2D scrollable grid.
+    GridView,
+    /// `Wrap` multi-line auto-wrapping flow layout container.
+    Wrap,
+    /// `Stack` z-layered container with Positioned overlay layers.
+    Stack,
+    /// `PageView` horizontal or vertical snap-paging viewport with spring motion.
+    PageView,
+    /// `MasonryGrid` staggered height-balanced Pinterest-style multi-column grid.
+    MasonryGrid,
+    /// `ReorderableListView` drag-to-reorder list with tactile handles and GPU spring lift.
+    ReorderableListView,
+    /// `SliverAppBar` scroll-driven collapsing sticky header paired with a scrollable viewport.
+    SliverAppBar,
+    /// `Dismissible` swipe-to-archive or swipe-to-delete row with semantic reveal rails.
+    Dismissible,
+    /// `RefreshIndicator` pull-to-refresh spring tray with progress bar and animated spinner.
+    RefreshIndicator,
+    /// `ExpansionTile` collapsible list tile with leading icon, badge, and spring body.
+    ExpansionTile,
+    /// `BottomNavigationBar` docked or floating-pill bottom tab bar with badges.
+    BottomNavigationBar,
+    /// `FloatingActionButton` circular/extended primary action button with Speed Dial menu.
+    FloatingActionButton,
+    /// `NavigationRail` adaptive compact-to-extended vertical side rail.
+    NavigationRail,
+    /// `TagInput` interactive multi-tag chip input with live typing and quick-add suggestions.
+    TagInput,
 }
 
 /// Static specification for a component documentation page.
@@ -239,24 +278,26 @@ pub struct ComponentDoc {
     pub props: &'static [(&'static str, &'static str, &'static str)],
 }
 
-/// Complete catalog of all 83 `eayui-components` builders.
+/// Complete catalog of all 100 `eayui-components` builders.
 mod data_display;
 mod extended;
 mod form;
+mod layout_views;
 mod nav_overlays;
 mod visuals_a;
 mod visuals_b;
 
-const fn build_components() -> [ComponentDoc; 83] {
-    let groups: [&[ComponentDoc]; 6] = [
+const fn build_components() -> [ComponentDoc; 100] {
+    let groups: [&[ComponentDoc]; 7] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
         extended::DOCS,
         visuals_a::DOCS,
         visuals_b::DOCS,
+        layout_views::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 83];
+    let mut out = [form::DOCS[0]; 100];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -268,12 +309,12 @@ const fn build_components() -> [ComponentDoc; 83] {
         }
         g += 1;
     }
-    assert!(dst == 83, "COMPONENTS count mismatch");
+    assert!(dst == 100, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 83 documented `eayui-components`.
-pub const COMPONENTS: [ComponentDoc; 83] = build_components();
+/// Complete ordered catalog of all 100 documented `eayui-components`.
+pub const COMPONENTS: [ComponentDoc; 100] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -301,11 +342,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_83_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 83);
+    fn catalog_should_cover_all_100_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 100);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 83);
+        assert_eq!(slugs.len(), 100);
     }
 }

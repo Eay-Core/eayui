@@ -1,7 +1,7 @@
 use crate::DocsApp;
 use eayui_components::{
-    AlertBanner, Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, FormField, IconKind,
-    InputGroup, Kbd, ProgressBar, Spinner, Switch, TextInput,
+    AlertBanner, Badge, BadgeTone, Button, ButtonVariant, ControlSize, FormField, IconKind,
+    InputGroup, Kbd, TextInput,
 };
 use eayui_core::{NodeId, UiArena, div};
 
@@ -152,32 +152,5 @@ impl DocsApp {
                 field_wrap,
             ),
         ]
-    }
-
-    pub(super) fn examples_generic(&self, arena: &mut UiArena) -> Vec<NodeId> {
-        let t = &self.theme;
-        let row = div()
-            .row()
-            .items_center()
-            .gap(t.space.md)
-            .children([
-                Spinner::new().size(18.0).build(arena, t),
-                Switch::new("Enabled", true).build(arena, t),
-                Kbd::new("Cmd+K").build(arena, t),
-                ProgressBar::new(140.0, 0.65).build(arena, t),
-            ])
-            .build(arena);
-
-        let card = Card::new("Composable Rust Primitives")
-            .subtitle("Every component accepts theme tokens and per-instance *Style overrides.")
-            .children([row])
-            .build(arena, t);
-
-        vec![self.example_frame(
-            arena,
-            "Composition & Theme Integration",
-            "Combines cleanly with Spinner, Switch, Kbd, and ProgressBar.",
-            card,
-        )]
     }
 }

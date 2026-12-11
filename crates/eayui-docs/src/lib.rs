@@ -25,8 +25,12 @@ mod detail;
 mod drag_handlers;
 mod examples;
 mod forms_demo_handlers;
+mod ft_handlers;
 mod home;
+mod input_group_item_handlers;
 mod pages;
+mod playground;
+mod qpn_handlers;
 mod themes;
 mod typeset_page;
 mod view_host;
@@ -64,12 +68,13 @@ pub enum Route {
     Themes,
 }
 
-/// Active tab inside a component detail page (`Preview` or `Code`).
+/// Active tab inside a component detail page (`Preview`, `Code`, or `Playground`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum DetailTab {
     #[default]
     Preview,
     Code,
+    Playground,
 }
 
 /// Which text input inside previews or home cards currently owns keyboard focus.
@@ -87,6 +92,10 @@ pub(crate) enum FocusedField {
     HomeChatInput,
     Combobox(u8),
     LabelField(u8),
+    InputGroupField(u8),
+    QpnField(u8),
+    FtField(u8),
+    TagInput,
 }
 
 /// Theme preset options cycled by the top-right theme switcher.
@@ -148,7 +157,8 @@ pub struct DocsApp {
     palette_query: String,
     palette_selected: usize,
     focused_field: Option<FocusedField>,
-    sidebar_sections_open: [bool; 5],
+    kbd_focus_ring_active: bool,
+    sidebar_sections_open: [bool; 6],
     typeset_builder_mode: bool,
     typeset_preset: Option<TypesetPreset>,
     typeset_config: TypesetConfig,
@@ -157,6 +167,7 @@ pub struct DocsApp {
     typeset_code_copied: bool,
     pending_toc_anchor: Cell<Option<(ScrollId, u64)>>,
     preview: PreviewState,
+    playground: playground::PlaygroundState,
     home: home::HomeState,
     blocks: blocks::BlocksState,
     theme_studio: themes::ThemeStudioState,
@@ -189,7 +200,8 @@ impl DocsApp {
             palette_query: String::new(),
             palette_selected: 0,
             focused_field: None,
-            sidebar_sections_open: [true; 5],
+            kbd_focus_ring_active: false,
+            sidebar_sections_open: [true; 6],
             typeset_builder_mode: false,
             typeset_preset: Some(TypesetPreset::Docs),
             typeset_config: TypesetConfig::docs(),
@@ -198,6 +210,7 @@ impl DocsApp {
             typeset_code_copied: false,
             pending_toc_anchor: Cell::new(None),
             preview: PreviewState::default(),
+            playground: playground::PlaygroundState::default(),
             home: home::HomeState::default(),
             blocks: blocks::BlocksState::default(),
             theme_studio: themes::ThemeStudioState::default(),
@@ -268,10 +281,13 @@ impl DocsApp {
         if trimmed == "themes" {
             return Route::Themes;
         }
-        if let Some(slug) = trimmed.strip_prefix("docs/components/")
-            && let Some(doc) = find_by_slug(slug)
-        {
-            return Route::ComponentDetail(doc.id);
+        if let Some(slug) = trimmed.strip_prefix("docs/components/") {
+            if slug == "field" {
+                return Route::ComponentDetail(ComponentId::FormField);
+            }
+            if let Some(doc) = find_by_slug(slug) {
+                return Route::ComponentDetail(doc.id);
+            }
         }
         Route::Home
     }
@@ -303,6 +319,7 @@ impl DocsApp {
         self.detail_tab = DetailTab::Preview;
         self.code_copied = false;
         self.focused_field = None;
+        self.preview.app_chrome.tag_focused = false;
         self.preview.select_open = false;
         self.preview.avatar_popup_open = false;
         self.preview.avatar_dropdown_open = false;
@@ -310,6 +327,12 @@ impl DocsApp {
         self.preview.dialog_demo_open = false;
         self.preview.shadcn_drawer_open = false;
         self.preview.shadcn_drawer_nested_open = false;
+        self.preview.ig_item.ig_focused_slot = None;
+        self.preview.ig_item.ig_mode_open = false;
+        self.preview.ig_item.ig_dropdown_open = false;
+        self.preview.ig_item.item_dropdown_open = false;
+        self.close_qpn_overlays();
+        self.close_ft_overlays();
         self.close_all_comboboxes();
         self.sync_browser_hash();
     }
@@ -431,7 +454,7 @@ mod tests {
     }
 
     #[test]
-    fn docs_app_should_render_home_and_all_82_component_pages_without_panic() {
+    fn docs_app_should_render_home_and_all_100_component_pages_without_panic() {
         let mut app = DocsApp::default();
         let mut arena = UiArena::default();
         let theme = *app.theme();
@@ -452,6 +475,10 @@ mod tests {
             app.on_action(ACT_DETAIL_TAB_CODE);
             arena.clear();
             let _code_root = app.view(&mut arena, &theme);
+
+            app.on_action(ACT_DETAIL_TAB_PLAYGROUND);
+            arena.clear();
+            let _pg_root = app.view(&mut arena, &theme);
         }
     }
 }

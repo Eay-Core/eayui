@@ -1,37 +1,11 @@
 use crate::DocsApp;
-use crate::previews::{ACT_PREVIEW_SECONDARY, ACT_PREVIEW_TABS_BASE};
+use crate::previews::ACT_PREVIEW_SECONDARY;
 use eayui_components::{
-    AvatarStatus, IconKind, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, ToggleGroup,
-    ToggleGroupItem, UserTile,
+    AvatarStatus, IconKind, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, UserTile,
 };
 use eayui_core::{NodeId, UiArena, div};
 
 impl DocsApp {
-    pub(super) fn examples_tabs(&self, arena: &mut UiArena) -> Vec<NodeId> {
-        let t = &self.theme;
-        let tg = ToggleGroup::new([
-            ToggleGroupItem::new("Day", self.preview.active_tab == 0, ACT_PREVIEW_TABS_BASE)
-                .icon(IconKind::Grid),
-            ToggleGroupItem::new(
-                "Week",
-                self.preview.active_tab == 1,
-                ACT_PREVIEW_TABS_BASE + 1,
-            ),
-            ToggleGroupItem::new(
-                "Month",
-                self.preview.active_tab == 2,
-                ACT_PREVIEW_TABS_BASE + 2,
-            ),
-        ])
-        .build(arena, t);
-
-        vec![self.example_frame(
-            arena,
-            "ToggleGroup Segmented Control",
-            "Use ToggleGroup for 2-7 mutually exclusive or multi-select options.",
-            tg,
-        )]
-    }
 
     pub(super) fn examples_sidebar(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;

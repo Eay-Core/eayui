@@ -16,7 +16,7 @@ pub(super) struct BlockMeta {
 impl DocsApp {
     /// Computes the spring-animated inner preview width for block `index` given `max_w`.
     pub(super) fn block_preview_width(&self, arena: &mut UiArena, index: usize, max_w: f32) -> f32 {
-        let mode = self.blocks.viewport_mode[index % 9];
+        let mode = self.blocks.viewport_mode[index % 13];
         let target = match mode {
             1 => max_w.min(760.0),
             2 => max_w.min(410.0),

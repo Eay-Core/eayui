@@ -2,27 +2,44 @@
 
 #![allow(unused_imports)]
 use crate::anchors::*;
-use crate::catalog::{COMPONENTS, find_by_id};
+use crate::catalog::{COMPONENTS, ComponentId, index_of};
 use crate::previews::*;
-use crate::{DetailTab, DocsApp, FocusedField, Route, ThemePreset, copy_to_clipboard};
-use eayui_components::{
-    AvatarShape, AvatarSize, CheckboxState, DialogSize, DialogTone, SheetSide, SortDirection,
-    TabVariant, TooltipPlacement, filter_commands, slider_value_from_ratio, step_slide_index,
-    wrap_slide_index,
-};
-use eayui_core::ActionId;
+use crate::{DetailTab, DocsApp, FocusedField, Route};
+use eayui_components::{add_unique_tag, filter_commands, step_slide_index};
 use winit::keyboard::{ModifiersState, NamedKey};
 
 impl DocsApp {
-    pub(crate) fn handle_key_named(&mut self, key: NamedKey, _modifiers: ModifiersState) {
+    pub(crate) fn handle_key_named(&mut self, key: NamedKey, modifiers: ModifiersState) {
         match key {
             NamedKey::F1 => {
                 self.palette_open = !self.palette_open;
                 self.palette_query.clear();
                 self.palette_selected = 0;
             }
+            NamedKey::Tab => {
+                if !self.palette_open
+                    && self.focused_field.is_none()
+                    && matches!(self.route, Route::ComponentDetail(_))
+                {
+                    self.kbd_focus_ring_active = true;
+                    self.detail_tab = if modifiers.shift_key() {
+                        match self.detail_tab {
+                            DetailTab::Preview => DetailTab::Playground,
+                            DetailTab::Code => DetailTab::Preview,
+                            DetailTab::Playground => DetailTab::Code,
+                        }
+                    } else {
+                        match self.detail_tab {
+                            DetailTab::Preview => DetailTab::Code,
+                            DetailTab::Code => DetailTab::Playground,
+                            DetailTab::Playground => DetailTab::Preview,
+                        }
+                    };
+                }
+            }
             NamedKey::Escape => {
                 self.palette_open = false;
+                self.kbd_focus_ring_active = false;
                 self.preview.drawer_open = false;
                 self.preview.modal_open = false;
                 self.preview.alert_dialog_open = false;
@@ -42,6 +59,13 @@ impl DocsApp {
                 self.preview.shadcn_drawer_nested_open = false;
                 self.preview.shadcn_drawer_open = false;
                 self.home.payout_curr_open = false;
+                self.preview.ig_item.ig_focused_slot = None;
+                self.preview.ig_item.ig_mode_open = false;
+                self.preview.ig_item.ig_dropdown_open = false;
+                self.preview.ig_item.item_dropdown_open = false;
+                self.preview.app_chrome.tag_focused = false;
+                self.close_qpn_overlays();
+                self.close_ft_overlays();
                 self.focused_field = None;
                 self.preview.control_state.focused = false;
             }
@@ -92,6 +116,23 @@ impl DocsApp {
                         FocusedField::LabelField(slot) => {
                             self.handle_label_backspace(slot);
                         }
+                        FocusedField::InputGroupField(slot) => {
+                            self.handle_ig_backspace(slot);
+                        }
+                        FocusedField::QpnField(slot) => {
+                            self.handle_qpn_backspace(slot);
+                        }
+                        FocusedField::FtField(slot) => {
+                            self.handle_ft_backspace(slot);
+                        }
+                        FocusedField::TagInput => {
+                            let ac = &mut self.preview.app_chrome;
+                            if ac.tag_draft.is_empty() {
+                                ac.tag_items.pop();
+                            } else {
+                                ac.tag_draft.pop();
+                            }
+                        }
                     }
                 }
             }
@@ -110,6 +151,30 @@ impl DocsApp {
                     self.handle_home_actions(crate::home::ACT_HOME_GOAL_CREATE);
                 } else if let Some(FocusedField::Combobox(slot)) = self.focused_field {
                     self.handle_combo_enter(slot);
+                } else if self.focused_field == Some(FocusedField::TagInput) {
+                    let ac = &mut self.preview.app_chrome;
+                    let candidate = std::mem::take(&mut ac.tag_draft);
+                    let _ = add_unique_tag(&mut ac.tag_items, &candidate, 8);
+                }
+            }
+            NamedKey::ArrowLeft | NamedKey::ArrowRight => {
+                if !self.palette_open
+                    && self.focused_field.is_none()
+                    && let Route::ComponentDetail(id) = self.route
+                {
+                    let delta: isize = if key == NamedKey::ArrowRight { 1 } else { -1 };
+                    if modifiers.alt_key() {
+                        let cur = index_of(id);
+                        let target = (cur as isize + delta)
+                            .clamp(0, (COMPONENTS.len() - 1) as isize)
+                            as usize;
+                        if target != cur {
+                            self.navigate_to(Route::ComponentDetail(COMPONENTS[target].id));
+                            self.kbd_focus_ring_active = true;
+                        }
+                    } else {
+                        self.step_detail_horizontal(id, delta);
+                    }
                 }
             }
             NamedKey::ArrowDown => {
@@ -121,6 +186,9 @@ impl DocsApp {
                     }
                 } else if let Some(FocusedField::Combobox(slot)) = self.focused_field {
                     self.handle_combo_arrow(slot, 1);
+                } else if let Route::ComponentDetail(ComponentId::NavigationRail) = self.route {
+                    self.preview.app_chrome.rail_selected =
+                        (self.preview.app_chrome.rail_selected + 1) % 4;
                 }
             }
             NamedKey::ArrowUp => {
@@ -132,7 +200,44 @@ impl DocsApp {
                     }
                 } else if let Some(FocusedField::Combobox(slot)) = self.focused_field {
                     self.handle_combo_arrow(slot, -1);
+                } else if let Route::ComponentDetail(ComponentId::NavigationRail) = self.route {
+                    self.preview.app_chrome.rail_selected =
+                        (self.preview.app_chrome.rail_selected + 3) % 4;
                 }
+            }
+            _ => {}
+        }
+    }
+
+    fn step_detail_horizontal(&mut self, id: ComponentId, delta: isize) {
+        match id {
+            ComponentId::PageView => {
+                self.preview.layout_views.page_current =
+                    (self.preview.layout_views.page_current as isize + delta).clamp(0, 3) as usize;
+            }
+            ComponentId::Carousel => {
+                self.preview.carousel_slide = step_slide_index(
+                    self.preview.carousel_slide,
+                    delta,
+                    5,
+                    self.preview.carousel_loop,
+                );
+            }
+            ComponentId::BottomNavigationBar => {
+                self.preview.app_chrome.bnav_active =
+                    ((self.preview.app_chrome.bnav_active as isize + delta + 4) % 4) as usize;
+            }
+            ComponentId::Steps => {
+                self.preview.steps_current =
+                    (self.preview.steps_current as isize + delta).clamp(0, 3) as usize;
+            }
+            ComponentId::Tabs => {
+                self.preview.active_tab =
+                    ((self.preview.active_tab as isize + delta + 3) % 3) as usize;
+            }
+            ComponentId::Pagination => {
+                self.preview.current_page =
+                    (self.preview.current_page as isize + delta).clamp(1, 10) as usize;
             }
             _ => {}
         }

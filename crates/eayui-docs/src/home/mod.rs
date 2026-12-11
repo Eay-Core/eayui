@@ -52,7 +52,7 @@ impl DocsApp {
         let anim_gen = self.home.anim_generation;
 
         // --- Centered Hero Header (with staggered GPU entrance) ---
-        let kicker = Button::new("83 Pure Rust GPU Components")
+        let kicker = Button::new("100 Pure Rust GPU Components")
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Xs)
             .trailing_icon(IconKind::ArrowRight)

@@ -20,6 +20,12 @@ impl DocsApp {
             || self.handle_charts_actions(action_id)
             || self.handle_forms_demo_actions(action_id)
             || self.handle_context_menu_actions(action_id)
+            || self.handle_ig_item_actions(action_id)
+            || self.handle_qpn_actions(action_id)
+            || self.handle_ft_actions(action_id)
+            || self.handle_layout_views_actions(action_id)
+            || self.handle_scroll_gestures_actions(action_id)
+            || self.handle_app_chrome_actions(action_id)
         {
             return true;
         }
@@ -353,7 +359,7 @@ impl DocsApp {
                 let idx = (id - ACT_PREVIEW_SONNER_DISMISS_BASE) as usize;
                 self.preview.sonner_dismissed[idx] = true;
             }
-            id if (ACT_SIDEBAR_SECTION_BASE..ACT_SIDEBAR_SECTION_BASE + 5).contains(&id) => {
+            id if (ACT_SIDEBAR_SECTION_BASE..ACT_SIDEBAR_SECTION_BASE + 6).contains(&id) => {
                 let idx = (id - ACT_SIDEBAR_SECTION_BASE) as usize;
                 self.sidebar_sections_open[idx] = !self.sidebar_sections_open[idx];
             }

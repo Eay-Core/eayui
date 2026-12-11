@@ -3,15 +3,16 @@
 use crate::catalog::{COMPONENTS, ComponentId, find_by_id, index_of};
 use crate::previews::build_preview;
 use crate::{
-    ACT_CYCLE_THEME, ACT_DETAIL_TAB_CODE, ACT_DETAIL_TAB_PREVIEW, ACT_MATRIX_SIZE_LG,
-    ACT_MATRIX_SIZE_MD, ACT_MATRIX_SIZE_SM, ACT_MATRIX_STATE_DEFAULT, ACT_MATRIX_STATE_DISABLED,
-    ACT_MATRIX_STATE_FOCUSED, ACT_MATRIX_STATE_INVALID, ACT_NAV_COMPONENTS, ACT_NAV_DOCS,
-    ACT_SELECT_COMPONENT_BASE, ANCHOR_COMP_API, ANCHOR_COMP_EXAMPLES, ANCHOR_COMP_INSTALL,
-    ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DetailTab, DocsApp,
+    ACT_CYCLE_THEME, ACT_DETAIL_TAB_CODE, ACT_DETAIL_TAB_PLAYGROUND, ACT_DETAIL_TAB_PREVIEW,
+    ACT_MATRIX_SIZE_LG, ACT_MATRIX_SIZE_MD, ACT_MATRIX_SIZE_SM, ACT_MATRIX_STATE_DEFAULT,
+    ACT_MATRIX_STATE_DISABLED, ACT_MATRIX_STATE_FOCUSED, ACT_MATRIX_STATE_INVALID,
+    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_SELECT_COMPONENT_BASE, ANCHOR_COMP_API,
+    ANCHOR_COMP_EXAMPLES, ANCHOR_COMP_INSTALL, ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DetailTab,
+    DocsApp,
 };
 use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, DataTable,
-    Separator, TableColumn, TableRow,
+    Kbd, Separator, TableColumn, TableRow,
 };
 use eayui_core::{ActionId, NodeId, UiArena, div, text, text_bold, text_medium, text_semibold};
 
@@ -47,7 +48,8 @@ impl DocsApp {
             .children([badge_cat, badge_api])
             .build(arena);
 
-        // Sleek underline Preview | Code tabs matching v3.shadcn.com
+        // Sleek underline Preview | Code | Playground tabs with crisp keyboard focus ring
+        let kbd_ring = self.kbd_focus_ring_active;
         let underline_tab = |arena: &mut UiArena, label: &str, active: bool, action: ActionId| {
             let lbl = if active {
                 text_semibold(arena, label, c.text, t.type_scale.small)
@@ -59,7 +61,7 @@ impl DocsApp {
                 .h(2.0)
                 .bg(if active { c.accent } else { c.canvas })
                 .build(arena);
-            div()
+            let mut tab_div = div()
                 .col()
                 .gap(t.space.xs)
                 .px(t.space.sm)
@@ -67,8 +69,11 @@ impl DocsApp {
                 .hover_bg(c.elevated)
                 .rounded(t.radius.sm)
                 .on_click(action)
-                .children([lbl, bar])
-                .build(arena)
+                .children([lbl, bar]);
+            if active && kbd_ring {
+                tab_div = tab_div.border(1.5, c.focus_ring);
+            }
+            tab_div.build(arena)
         };
         let tab_preview = underline_tab(
             arena,
@@ -82,6 +87,28 @@ impl DocsApp {
             self.detail_tab == DetailTab::Code,
             ACT_DETAIL_TAB_CODE,
         );
+        let tab_playground = underline_tab(
+            arena,
+            "Playground",
+            self.detail_tab == DetailTab::Playground,
+            ACT_DETAIL_TAB_PLAYGROUND,
+        );
+
+        let kbd_hints = div()
+            .row()
+            .wrap()
+            .items_center()
+            .gap(6.0)
+            .children([
+                Kbd::new("Tab").build(arena, t),
+                text(arena, "Switch", c.text_muted, 11.0),
+                Kbd::new("←/→").build(arena, t),
+                text(arena, "Step", c.text_muted, 11.0),
+                Kbd::new("F1").build(arena, t),
+                text(arena, "Search", c.text_muted, 11.0),
+            ])
+            .build(arena);
+
         let tabs_bar = div()
             .col()
             .w_full()
@@ -89,9 +116,20 @@ impl DocsApp {
             .children([
                 div()
                     .row()
+                    .wrap()
+                    .w_full()
                     .items_center()
+                    .justify_between()
                     .gap(t.space.sm)
-                    .children([tab_preview, tab_code])
+                    .children([
+                        div()
+                            .row()
+                            .items_center()
+                            .gap(t.space.sm)
+                            .children([tab_preview, tab_code, tab_playground])
+                            .build(arena),
+                        kbd_hints,
+                    ])
                     .build(arena),
                 Separator::horizontal().build(arena, t),
             ])
@@ -235,6 +273,9 @@ impl DocsApp {
                     true,
                 );
                 children.push(code_card);
+            }
+            DetailTab::Playground => {
+                children.push(self.render_playground_panel(arena, id));
             }
         }
 

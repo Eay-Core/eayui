@@ -1,0 +1,342 @@
+//! Interactive [`TabsTrigger`] and [`TabsList`] primitives with GPU spring indicators.
+
+use std::borrow::Cow;
+
+use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap};
+
+use crate::{BORDER_W, ControlSize, Icon, IconKind};
+
+use super::{TabsDirection, TabsOrientation, TabsStyle, TabsVariant, resolve_tabs_style};
+
+/// Individual interactive trigger inside a [`TabsList`].
+#[derive(Debug, Clone)]
+pub struct TabsTrigger<'a> {
+    label: Cow<'a, str>,
+    active: bool,
+    disabled: bool,
+    icon: Option<IconKind>,
+    variant: TabsVariant,
+    orientation: TabsOrientation,
+    direction: TabsDirection,
+    size: ControlSize,
+    on_click: ActionId,
+    anim_id: Option<u64>,
+    style: TabsStyle,
+}
+
+impl<'a> TabsTrigger<'a> {
+    /// Creates a new [`TabsTrigger`] with `label`, `active` state, and click `on_click`.
+    #[must_use]
+    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: ActionId) -> Self {
+        Self {
+            label: label.into(),
+            active,
+            disabled: false,
+            icon: None,
+            variant: TabsVariant::Default,
+            orientation: TabsOrientation::Horizontal,
+            direction: TabsDirection::Ltr,
+            size: ControlSize::Sm,
+            on_click,
+            anim_id: None,
+            style: TabsStyle::default(),
+        }
+    }
+
+    /// Attaches a GPU [`IconKind`] glyph to the trigger (mirrored in RTL).
+    #[must_use]
+    pub fn icon(mut self, icon: IconKind) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    /// Disables pointer activation and dims the trigger.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Selects the visual variant (`Default` pill vs `Line` underline).
+    #[must_use]
+    pub fn variant(mut self, variant: TabsVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+
+    /// Sets axis orientation (`Horizontal` or `Vertical`).
+    #[must_use]
+    pub fn orientation(mut self, orientation: TabsOrientation) -> Self {
+        self.orientation = orientation;
+        self
+    }
+
+    /// Sets reading direction (`Ltr` or `Rtl`).
+    #[must_use]
+    pub fn direction(mut self, direction: TabsDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    /// Sets the control size tier.
+    #[must_use]
+    pub fn size(mut self, size: ControlSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// Enables smooth GPU spring indicator fade keyed by `anim_id`.
+    #[must_use]
+    pub fn anim_id(mut self, anim_id: u64) -> Self {
+        self.anim_id = Some(anim_id);
+        self
+    }
+
+    /// Applies per-instance style overrides.
+    #[must_use]
+    pub fn style(mut self, style: TabsStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Emits the trigger node into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let s = resolve_tabs_style(theme, self.size, self.style);
+        let c = &theme.colors;
+        let spring = if let Some(key) = self.anim_id {
+            arena
+                .animate_spring(
+                    0x5441_4254_0000_0000 ^ key,
+                    if self.active { 1.0 } else { 0.0 },
+                )
+                .clamp(0.0, 1.0)
+        } else if self.active {
+            1.0
+        } else {
+            0.0
+        };
+
+        let fg = if self.disabled {
+            c.text_muted.with_alpha(0.45)
+        } else if self.active {
+            s.active_fg
+        } else {
+            s.inactive_fg
+        };
+
+        let raw_lbl = if self.active {
+            text_medium(arena, self.label, fg, s.font_size)
+        } else {
+            text(arena, self.label, fg, s.font_size)
+        };
+        let lbl = text_no_wrap(arena, raw_lbl);
+
+        let mut inner = Vec::with_capacity(2);
+        if let Some(kind) = self.icon {
+            inner.push(Icon::new(kind).size(14.0).color(fg).build(arena, theme));
+        }
+        inner.push(lbl);
+        if self.direction == TabsDirection::Rtl {
+            inner.reverse();
+        }
+
+        let mut content_row = div()
+            .row()
+            .items_center()
+            .gap(6.0)
+            .shrink_0()
+            .children(inner);
+        if self.orientation == TabsOrientation::Vertical {
+            content_row = content_row.w_full();
+            if self.direction == TabsDirection::Rtl {
+                content_row = content_row.justify_end();
+            }
+        }
+        let content_node = content_row.build(arena);
+
+        let mut trigger = match self.variant {
+            TabsVariant::Default => {
+                let bg = if spring > 0.02 {
+                    s.active_bg.with_alpha(spring)
+                } else {
+                    s.active_bg.with_alpha(0.0)
+                };
+                let mut b = div()
+                    .row()
+                    .items_center()
+                    .justify_center()
+                    .px(s.pad_x)
+                    .py(s.pad_y)
+                    .bg(bg)
+                    .rounded(theme.radius.sm)
+                    .child(content_node);
+                if self.active {
+                    b = b.border(BORDER_W, c.border.with_alpha(0.7 * spring));
+                }
+                b
+            }
+            TabsVariant::Line => {
+                let ind_color = c.text.with_alpha(spring);
+                if self.orientation == TabsOrientation::Vertical {
+                    let rail = div()
+                        .w(2.0)
+                        .h(18.0)
+                        .rounded(theme.radius.full)
+                        .bg(ind_color)
+                        .build(arena);
+                    let row_parts = if self.direction == TabsDirection::Rtl {
+                        [content_node, rail]
+                    } else {
+                        [rail, content_node]
+                    };
+                    div()
+                        .row()
+                        .items_center()
+                        .gap(theme.space.xs)
+                        .px(s.pad_x)
+                        .py(s.pad_y)
+                        .rounded(theme.radius.sm)
+                        .children(row_parts)
+                } else {
+                    let bar = div()
+                        .w_full()
+                        .h(2.0)
+                        .rounded(theme.radius.full)
+                        .bg(ind_color)
+                        .build(arena);
+                    div()
+                        .col()
+                        .items_center()
+                        .gap(4.0)
+                        .px(s.pad_x)
+                        .py(s.pad_y)
+                        .children([content_node, bar])
+                }
+            }
+        };
+
+        if self.orientation == TabsOrientation::Vertical {
+            trigger = trigger.w_full();
+        } else {
+            trigger = trigger.shrink_0();
+        }
+
+        if self.disabled {
+            trigger = trigger.opacity(0.5);
+        } else {
+            trigger = trigger
+                .hover_bg(c.hover.with_alpha(0.55))
+                .on_click(self.on_click);
+        }
+
+        trigger.build(arena)
+    }
+}
+
+/// Container strip wrapping [`TabsTrigger`] nodes in either pill (`Default`) or `Line` style.
+#[derive(Debug, Clone)]
+pub struct TabsList {
+    triggers: Vec<NodeId>,
+    variant: TabsVariant,
+    orientation: TabsOrientation,
+    direction: TabsDirection,
+    w_full: bool,
+    style: TabsStyle,
+}
+
+impl TabsList {
+    /// Creates a new [`TabsList`] from pre-built [`TabsTrigger`] nodes.
+    #[must_use]
+    pub fn new(triggers: impl IntoIterator<Item = NodeId>) -> Self {
+        Self {
+            triggers: triggers.into_iter().collect(),
+            variant: TabsVariant::Default,
+            orientation: TabsOrientation::Horizontal,
+            direction: TabsDirection::Ltr,
+            w_full: false,
+            style: TabsStyle::default(),
+        }
+    }
+
+    /// Selects the visual variant (`Default` pill surface vs `Line` border rail).
+    #[must_use]
+    pub fn variant(mut self, variant: TabsVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+
+    /// Sets axis orientation (`Horizontal` row vs `Vertical` column).
+    #[must_use]
+    pub fn orientation(mut self, orientation: TabsOrientation) -> Self {
+        self.orientation = orientation;
+        self
+    }
+
+    /// Sets reading direction (`Ltr` or mirrored `Rtl`).
+    #[must_use]
+    pub fn direction(mut self, direction: TabsDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    /// Stretches the strip across `100%` of its container width.
+    #[must_use]
+    pub fn w_full(mut self, w_full: bool) -> Self {
+        self.w_full = w_full;
+        self
+    }
+
+    /// Applies per-instance style overrides.
+    #[must_use]
+    pub fn style(mut self, style: TabsStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Emits the tab list into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let s = resolve_tabs_style(theme, ControlSize::Md, self.style);
+        let mut items = self.triggers;
+        if self.orientation == TabsOrientation::Horizontal && self.direction == TabsDirection::Rtl {
+            items.reverse();
+        }
+
+        let mut list = match self.orientation {
+            TabsOrientation::Horizontal => div().row().wrap().items_center().gap(theme.space.xs),
+            TabsOrientation::Vertical => div().col().gap(theme.space.xs).w(168.0).shrink_0(),
+        };
+
+        if self.w_full {
+            list = list.w_full();
+        }
+
+        match self.variant {
+            TabsVariant::Default => {
+                list = list
+                    .p(theme.space.xs)
+                    .bg(s.strip_bg)
+                    .border(BORDER_W, s.strip_border)
+                    .rounded(theme.radius.md);
+            }
+            TabsVariant::Line => {
+                if self.orientation == TabsOrientation::Vertical {
+                    list = list.p(theme.space.xs);
+                } else {
+                    let row = list.children(items).build(arena);
+                    let rule = div()
+                        .w_full()
+                        .h(BORDER_W)
+                        .bg(theme.colors.border)
+                        .build(arena);
+                    let mut wrap = div().col().children([row, rule]);
+                    if self.w_full {
+                        wrap = wrap.w_full();
+                    }
+                    return wrap.build(arena);
+                }
+            }
+        }
+
+        list.children(items).build(arena)
+    }
+}

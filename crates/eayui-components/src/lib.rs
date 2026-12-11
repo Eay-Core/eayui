@@ -8,6 +8,7 @@
 
 pub mod action_primitives;
 pub mod animate;
+pub mod app_chrome;
 pub mod app_shell;
 pub mod button;
 pub mod button_group;
@@ -21,18 +22,23 @@ pub mod display;
 pub mod form_controls;
 pub mod forms_extended;
 pub mod icons;
+pub mod input_group;
+pub mod item;
 pub mod layout_nav;
+pub mod layout_views;
 pub mod menus_overlays;
 mod mount;
 pub mod navigation;
 pub mod numeric_inputs;
 pub mod overlays;
+pub mod questionnaire;
 pub mod resizable;
 pub mod shadcn_complete;
 pub mod shadcn_extras;
 pub mod sidebar;
 pub mod split_drawer;
 pub mod switch;
+pub mod tabs;
 pub mod text_input;
 pub mod treemap_canvas;
 pub mod typeset;
@@ -45,6 +51,10 @@ pub use action_primitives::{
     ChipItem, Chips, Dropzone, MultiSelect, MultiSelectOption, Status, StatusKind, Toolbar,
 };
 pub use animate::{Animate, AnimateGroup, AnimatePreset, compute_animate_offset};
+pub use app_chrome::{
+    BottomNavItem, BottomNavStyle, BottomNavigationBar, ExpansionTile, FabDialItem, FabSize,
+    FabTone, FloatingActionButton, NavRailDestination, NavigationRail, TagInput, add_unique_tag,
+};
 pub use app_shell::{
     AppShell, LayoutGrid, Navbar, NavbarStyle, ResolvedNavbarStyle, ResolvedUserTileStyle,
     UserTile, UserTileStyle, compute_grid_columns, resolve_navbar_style, resolve_user_tile_style,
@@ -63,8 +73,9 @@ pub use command_palette::{
     CommandItem, CommandPalette, PALETTE_WIDTH, PALETTE_Z_INDEX, filter_commands,
 };
 pub use controls::{
-    ResolvedSwitchStyle, ResolvedTabsStyle, Switch, SwitchDirection, SwitchStyle, Tabs, TabsStyle,
-    resolve_switch_style, resolve_switch_style_ex, resolve_tabs_style,
+    ResolvedSwitchStyle, ResolvedTabsStyle, Switch, SwitchDirection, SwitchStyle, Tabs,
+    TabsContent, TabsDirection, TabsList, TabsOrientation, TabsRoot, TabsStyle, TabsTrigger,
+    TabsVariant, resolve_switch_style, resolve_switch_style_ex, resolve_tabs_style,
 };
 pub use data_display::{
     AVATAR_POPUP_Z_INDEX, Avatar, AvatarBadge, AvatarDetailPopup, AvatarDirection, AvatarFallback,
@@ -94,28 +105,52 @@ pub use form_controls::{
 };
 pub use forms_extended::{
     Calendar, CalendarDirection, CalendarStyle, CalendarSystem, Combobox, ComboboxDirection,
-    ComboboxOption, ComboboxStyle, DatePicker, DatePreset, Field, FieldDescription, FieldError,
-    FieldLabel, FormField, FormFieldStyle, InputOtp, InputOtpStyle, Label, LabelDirection,
-    LabelStyle, ResolvedCalendarStyle, ResolvedComboboxStyle, ResolvedFormFieldStyle,
-    ResolvedInputOtpStyle, ResolvedLabelStyle, add_days, days_in_month, filter_combobox_options,
-    format_date, format_date_short, format_iso_date, month_name, month_short, otp_slot_chars,
-    parse_natural_date, persian_days_in_month, persian_month_name, resolve_calendar_style,
-    resolve_combobox_style, resolve_form_field_style, resolve_input_otp_style, resolve_label_style,
-    resolve_label_style_ex, week_of_year, weekday_of_day,
+    ComboboxOption, ComboboxStyle, DatePicker, DatePreset, Field, FieldContent, FieldDescription,
+    FieldError, FieldGroup, FieldLabel, FieldLegend, FieldLegendVariant, FieldOrientation,
+    FieldSeparator, FieldSet, FieldTitle, FormField, FormFieldStyle, InputOtp, InputOtpStyle,
+    Label, LabelDirection, LabelStyle, ResolvedCalendarStyle, ResolvedComboboxStyle,
+    ResolvedFormFieldStyle, ResolvedInputOtpStyle, ResolvedLabelStyle, add_days, days_in_month,
+    filter_combobox_options, format_date, format_date_short, format_iso_date, month_name,
+    month_short, otp_slot_chars, parse_natural_date, persian_days_in_month, persian_month_name,
+    resolve_calendar_style, resolve_combobox_style, resolve_form_field_style,
+    resolve_input_otp_style, resolve_label_style, resolve_label_style_ex, week_of_year,
+    weekday_of_day,
 };
 pub use icons::{Icon, IconKind};
+pub use input_group::{
+    InputGroup, InputGroupAddon, InputGroupAlign, InputGroupButton, InputGroupButtonSize,
+    InputGroupDirection, InputGroupInput, InputGroupStyle, InputGroupText, InputGroupTextarea,
+    ResolvedInputGroupStyle, resolve_input_group_style,
+};
+pub use item::{
+    Item, ItemActions, ItemContent, ItemDescription, ItemDirection, ItemFooter, ItemGroup,
+    ItemHeader, ItemMedia, ItemMediaVariant, ItemSeparator, ItemSize, ItemStyle, ItemTitle,
+    ItemVariant, ResolvedItemStyle, resolve_item_style,
+};
 pub use layout_nav::{
     AspectRatio, Collapsible, Pagination, RESIZABLE_HANDLE_GRIP, RESIZABLE_HANDLE_THIN, Resizable,
     ResizableDirection, ResolvedSidebarStyle, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH, ScrollArea,
     Sidebar, SidebarGroup, SidebarItem, SidebarStyle, SidebarSubItem, compute_aspect_height,
     compute_split_sizes, pagination_window, resolve_sidebar_style,
 };
+pub use layout_views::{
+    DismissAction, DismissDirection, Dismissible, GridDelegate, GridView, ListAxis, ListView,
+    ListViewBuilder, MasonryGrid, MasonryItem, PageAxis, PageView, Positioned, RefreshIndicator,
+    RefreshState, ReorderableItem, ReorderableListView, SliverAppBar, SliverAppBarMode, Stack,
+    StackAlignment, Wrap, WrapAlignment, WrapCrossAlignment, clamp_page_index,
+    compute_grid_column_count, compute_pull_progress, compute_sliver_progress,
+    distribute_masonry_columns, evaluate_dismiss_swipe, reorder_slice, step_page_index,
+    target_index_from_ratio,
+};
 pub use menus_overlays::{
     AlertDialog, AlertDialogStyle, ContextMenu, ContextMenuAlign, ContextMenuDirection,
     ContextMenuEntry, ContextMenuItem, ContextMenuSide, DropdownMenu, HoverCard, MenuItem, Menubar,
-    MenubarMenu, NavMenuItem, NavigationMenu, POPOVER_Z_INDEX, Popover, PopoverStyle,
-    ResolvedAlertDialogStyle, ResolvedPopoverStyle, resolve_alert_dialog_style,
-    resolve_popover_style,
+    MenubarMenu, NavMenuItem, NavigationMenu, NavigationMenuContent, NavigationMenuDirection,
+    NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuStyle,
+    NavigationMenuTrigger, POPOVER_Z_INDEX, Popover, PopoverAlign, PopoverContent,
+    PopoverDescription, PopoverDirection, PopoverHeader, PopoverSide, PopoverStyle, PopoverTitle,
+    PopoverTrigger, ResolvedAlertDialogStyle, ResolvedPopoverStyle, navigation_menu_trigger_style,
+    resolve_alert_dialog_style, resolve_popover_style,
 };
 pub use navigation::{
     Accordion, AccordionItem, AccordionStyle, Breadcrumb, BreadcrumbItem, BreadcrumbStyle,
@@ -135,10 +170,18 @@ pub use overlays::{
     TooltipDirection, TooltipPlacement, TooltipProvider, TooltipStyle, TooltipTrigger,
     resolve_modal_style, resolve_toast_style, resolve_tooltip_style,
 };
+pub use questionnaire::{
+    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceSpec,
+    QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError, QuestionnaireInput,
+    QuestionnaireItem, QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress,
+    QuestionnaireShortcutKind, QuestionnaireSkip, QuestionnaireState, QuestionnaireStep,
+    QuestionnaireStepKind, QuestionnaireStyle, QuestionnaireSubmit, QuestionnaireTitle,
+    ResolvedQuestionnaireStyle, resolve_questionnaire_style,
+};
 pub use shadcn_complete::{
     Drawer, DrawerSwipeDirection, Sonner, SonnerItem, Table, Toggle, ToggleStyle, ToggleVariant,
 };
-pub use shadcn_extras::{Empty, InputGroup, Kbd, Spinner, ToggleGroup, ToggleGroupItem};
+pub use shadcn_extras::{Empty, Kbd, Spinner, ToggleGroup, ToggleGroupItem};
 pub use split_drawer::{DRAWER_DEFAULT_WIDTH, DRAWER_Z_INDEX, DrawerSide, SplitDrawer};
 pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_text_input_style};
 pub use treemap_canvas::{TreemapCanvas, TreemapCell, TreemapItem, TreemapTone, layout_treemap};

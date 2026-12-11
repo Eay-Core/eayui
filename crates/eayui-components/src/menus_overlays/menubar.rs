@@ -1,9 +1,9 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
+use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div};
 
 use super::menus::{MenuItem, build_menu_panel};
-use crate::{BORDER_W, Button, ButtonVariant, ControlSize, POPOVER_Z_INDEX, SELECT_Z_INDEX};
+use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
 
 /// A top-level menu inside a [`Menubar`].
 #[derive(Debug, Clone)]
@@ -98,100 +98,3 @@ impl<'a> Menubar<'a> {
     }
 }
 
-/// An entry in a [`NavigationMenu`].
-#[derive(Debug, Clone)]
-pub struct NavMenuItem<'a> {
-    /// Navigation link label.
-    pub label: Cow<'a, str>,
-    /// Action dispatched on click.
-    pub on_click: ActionId,
-}
-
-impl<'a> NavMenuItem<'a> {
-    /// Creates a new [`NavMenuItem`].
-    #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
-        Self {
-            label: label.into(),
-            on_click,
-        }
-    }
-}
-
-/// Top-level horizontal navigation menu with active highlight and optional detail panel.
-#[derive(Debug, Clone)]
-pub struct NavigationMenu<'a> {
-    items: Vec<NavMenuItem<'a>>,
-    active: Option<usize>,
-    panel: Option<NodeId>,
-}
-
-impl<'a> NavigationMenu<'a> {
-    /// Creates a new [`NavigationMenu`].
-    #[must_use]
-    pub fn new(items: impl IntoIterator<Item = NavMenuItem<'a>>, active: Option<usize>) -> Self {
-        Self {
-            items: items.into_iter().collect(),
-            active,
-            panel: None,
-        }
-    }
-
-    /// Attaches an optional dropdown content panel shown beneath the nav bar.
-    #[must_use]
-    pub fn panel(mut self, panel: NodeId) -> Self {
-        self.panel = Some(panel);
-        self
-    }
-
-    /// Emits the navigation menu into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let c = &theme.colors;
-        let mut nodes = Vec::with_capacity(self.items.len());
-        for (idx, item) in self.items.into_iter().enumerate() {
-            let is_active = self.active == Some(idx);
-            let lbl = if is_active {
-                text_medium(arena, item.label, c.text, theme.type_scale.small)
-            } else {
-                text(arena, item.label, c.text_muted, theme.type_scale.small)
-            };
-            let mut pill = div()
-                .row()
-                .items_center()
-                .px(theme.space.md)
-                .py(theme.space.xs)
-                .hover_bg(c.elevated)
-                .rounded(theme.radius.sm)
-                .on_click(item.on_click)
-                .child(lbl);
-            if is_active {
-                pill = pill.bg(c.elevated);
-            }
-            nodes.push(pill.build(arena));
-        }
-        let bar = div()
-            .row()
-            .items_center()
-            .gap(theme.space.xs)
-            .children(nodes)
-            .build(arena);
-
-        if let Some(panel_id) = self.panel {
-            let pop = div()
-                .col()
-                .p(theme.space.md)
-                .bg(c.elevated)
-                .border(BORDER_W, c.border_strong)
-                .rounded(theme.radius.lg)
-                .z_index(POPOVER_Z_INDEX)
-                .child(panel_id)
-                .build(arena);
-            return div()
-                .col()
-                .gap(theme.space.xs)
-                .children([bar, pop])
-                .build(arena);
-        }
-        bar
-    }
-}

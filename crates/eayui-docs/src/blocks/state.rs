@@ -1,13 +1,18 @@
-use eayui_core::ActionId;
+use eayui_core::{ActionId, ScrollId};
 
-/// Category filter tabs on `/blocks` (`0..6`).
+/// Scroll viewport ID for `media-feed-01` SliverAppBar.
+pub const SCROLL_BLK_MEDIA_FEED: ScrollId = 9240;
+/// Scroll viewport ID for `inbox-01` RefreshIndicator.
+pub const SCROLL_BLK_INBOX: ScrollId = 9241;
+
+/// Category filter tabs on `/blocks` (`0..7`).
 pub const ACT_BLOCKS_CAT_BASE: ActionId = 5000;
-/// Toggle `Preview` vs `Code` on block `0..9` (`5010..5019`).
-pub const ACT_BLOCKS_CODE_BASE: ActionId = 5010;
-/// Set viewport mode (`block_idx * 3 + mode`, `0=Desktop, 1=Tablet, 2=Mobile`, `5020..5047`).
-pub const ACT_BLOCKS_VIEWPORT_BASE: ActionId = 5020;
-/// Copy Rust snippet for block `0..9` (`5050..5059`).
-pub const ACT_BLOCKS_COPY_BASE: ActionId = 5050;
+/// Toggle `Preview` vs `Code` on block `0..13` (`5300..5313`).
+pub const ACT_BLOCKS_CODE_BASE: ActionId = 5300;
+/// Set viewport mode (`block_idx * 3 + mode`, `0=Desktop, 1=Tablet, 2=Mobile`, `5320..5359`).
+pub const ACT_BLOCKS_VIEWPORT_BASE: ActionId = 5320;
+/// Copy Rust snippet for block `0..13` (`5370..5383`).
+pub const ACT_BLOCKS_COPY_BASE: ActionId = 5370;
 
 /// `dashboard-01`: sidebar item click (`0..7`).
 pub const ACT_BLOCKS_DASH_NAV_BASE: ActionId = 5070;
@@ -83,6 +88,38 @@ pub const ACT_BLOCKS_BOOK_SLOT_BASE: ActionId = 5250;
 /// `booking-01`: confirm or reset booking.
 pub const ACT_BLOCKS_BOOK_CONFIRM: ActionId = 5256;
 
+/// `media-feed-01`: filter pills (`0..4`).
+pub const ACT_BLOCKS_MEDIA_FILTER_BASE: ActionId = 5400;
+/// `media-feed-01`: bookmark toggle on card (`0..6`).
+pub const ACT_BLOCKS_MEDIA_LIKE_BASE: ActionId = 5405;
+
+/// `inbox-01`: bottom nav tab (`0..4`).
+pub const ACT_BLOCKS_INBOX_TAB_BASE: ActionId = 5412;
+/// `inbox-01`: pull/click refresh trigger.
+pub const ACT_BLOCKS_INBOX_REFRESH: ActionId = 5416;
+/// `inbox-01`: archive row (`0..4`).
+pub const ACT_BLOCKS_INBOX_ARCHIVE_BASE: ActionId = 5418;
+/// `inbox-01`: delete row (`0..4`).
+pub const ACT_BLOCKS_INBOX_DELETE_BASE: ActionId = 5422;
+/// `inbox-01`: restore all inbox rows.
+pub const ACT_BLOCKS_INBOX_RESET: ActionId = 5426;
+
+/// `onboarding-01`: previous/next/dot page navigation.
+pub const ACT_BLOCKS_ONBOARD_PREV: ActionId = 5428;
+pub const ACT_BLOCKS_ONBOARD_NEXT: ActionId = 5429;
+pub const ACT_BLOCKS_ONBOARD_DOT_BASE: ActionId = 5430;
+/// `onboarding-01`: remove/add tag pills & FAB toggle.
+pub const ACT_BLOCKS_ONBOARD_TAG_RM_BASE: ActionId = 5434;
+pub const ACT_BLOCKS_ONBOARD_TAG_SUG_BASE: ActionId = 5442;
+pub const ACT_BLOCKS_ONBOARD_FAB: ActionId = 5446;
+
+/// `priority-01`: navigation rail + reorderable sprint queue + expansion tiles.
+pub const ACT_BLOCKS_PRIO_RAIL_BASE: ActionId = 5448;
+pub const ACT_BLOCKS_PRIO_RAIL_EXT: ActionId = 5451;
+pub const ACT_BLOCKS_PRIO_UP_BASE: ActionId = 5452;
+pub const ACT_BLOCKS_PRIO_DOWN_BASE: ActionId = 5456;
+pub const ACT_BLOCKS_PRIO_EXP_BASE: ActionId = 5460;
+
 /// Single task item in the interactive Kanban board block.
 #[derive(Debug, Clone)]
 pub(crate) struct KanbanTask {
@@ -98,8 +135,8 @@ pub(crate) struct KanbanTask {
 #[derive(Debug, Clone)]
 pub(crate) struct BlocksState {
     pub active_category: usize,
-    pub show_code: [bool; 9],
-    pub viewport_mode: [u8; 9],
+    pub show_code: [bool; 13],
+    pub viewport_mode: [u8; 13],
     pub copied_block: Option<usize>,
 
     pub dash_nav: usize,
@@ -139,14 +176,30 @@ pub(crate) struct BlocksState {
     pub booking_day: u32,
     pub booking_slot: usize,
     pub booking_confirmed: bool,
+
+    pub media_filter: usize,
+    pub media_saved: [bool; 6],
+
+    pub inbox_tab: usize,
+    pub inbox_refresh_stage: u8,
+    pub inbox_status: [u8; 4],
+
+    pub onboard_step: usize,
+    pub onboard_tags: Vec<String>,
+    pub onboard_fab_open: bool,
+
+    pub prio_rail_sel: usize,
+    pub prio_rail_ext: bool,
+    pub prio_order: [usize; 4],
+    pub prio_expanded: [bool; 4],
 }
 
 impl Default for BlocksState {
     fn default() -> Self {
         Self {
             active_category: 0,
-            show_code: [false; 9],
-            viewport_mode: [0; 9],
+            show_code: [false; 13],
+            viewport_mode: [0; 13],
             copied_block: None,
 
             dash_nav: 0,
@@ -222,6 +275,22 @@ impl Default for BlocksState {
             booking_day: 14,
             booking_slot: 1,
             booking_confirmed: false,
+
+            media_filter: 0,
+            media_saved: [true, false, true, false, false, true],
+
+            inbox_tab: 0,
+            inbox_refresh_stage: 0,
+            inbox_status: [0, 0, 0, 0],
+
+            onboard_step: 0,
+            onboard_tags: vec!["rust".to_string(), "wgpu".to_string()],
+            onboard_fab_open: false,
+
+            prio_rail_sel: 0,
+            prio_rail_ext: false,
+            prio_order: [0, 1, 2, 3],
+            prio_expanded: [true, false, false, false],
         }
     }
 }

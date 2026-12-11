@@ -1,5 +1,7 @@
+use super::mobile_views::ONBOARD_SUGGESTIONS;
 use super::state::*;
 use crate::{DocsApp, copy_to_clipboard};
+use eayui_components::add_unique_tag;
 use eayui_core::ActionId;
 
 const EXTRA_KANBAN_SEEDS: [(&str, &str, &str); 4] = [
@@ -24,7 +26,7 @@ const CHAT_QUICK_PROMPTS: [(&str, &str); 3] = [
     ),
 ];
 
-const BLOCK_SNIPPETS: [&str; 9] = [
+const BLOCK_SNIPPETS: [&str; 13] = [
     "// dashboard-01: Collapsible Sidebar + KPI Tiles + Area Chart + DataTable\nAppShell::new(sidebar, navbar, div().col().gap(16.0).children([kpi_grid, area_chart, data_table]).build(arena))\n    .build(arena, theme)",
     "// sidebar-07: Collapsible Icon Rail + Nested Playground + Breadcrumb\nAppShell::new(\n    Sidebar::new(groups).collapsed(collapsed).header(workspace_tile).footer(user_tile).build(arena, theme),\n    Navbar::new().on_toggle_sidebar(ACT_TOGGLE).left([breadcrumb]).build(arena, theme),\n    workspace_canvas,\n).build(arena, theme)",
     "// login-04: Split-Screen Auth Suite (Sign In / Sign Up / 2FA OTP)\ndiv().row().children([auth_form_panel, branded_visual_panel]).build(arena)",
@@ -34,6 +36,10 @@ const BLOCK_SNIPPETS: [&str; 9] = [
     "// pricing-01: SaaS Pricing Matrix with Spring Monthly/Annual Interpolation\ndiv().col().children([billing_switch, tier_cards_grid, summary_bar]).build(arena)",
     "// booking-01: Interactive Calendar + Time-Slot Meeting Scheduler\ndiv().row().gap(20.0).children([Calendar::new(2026, 12).selected_day(Some(day)).build(arena, theme), slots_panel]).build(arena)",
     "// footer-01: Multi-Column Responsive SaaS Application Footer\nLayoutGrid::responsive(avail_w, 200.0, 4, [brand_col, docs_col, engine_col, ecosystem_col]).build(arena, theme)",
+    "// media-feed-01: SliverAppBar + MasonryGrid + Stack & Positioned\nSliverAppBar::new(\"Discover GPU UI\", SCROLL_FEED, [filter_row, MasonryGrid::new(3, items).build(arena, theme)]).build(arena, theme)",
+    "// inbox-01: RefreshIndicator + Dismissible + FloatingPill BottomNavigationBar\ndiv().col().children([RefreshIndicator::new(1, state, rows).build(arena, theme), BottomNavigationBar::new(tabs, active).style(BottomNavStyle::FloatingPill).build(arena, theme)]).build(arena)",
+    "// onboarding-01: Snap PageView + TagInput + Speed Dial FloatingActionButton\ndiv().col().children([PageView::new(steps, idx, prev, next).build(arena, theme), FloatingActionButton::extended(IconKind::Sparkles, \"Quick Jump\", act).build(arena, theme)]).build(arena)",
+    "// priority-01: Adaptive NavigationRail + ReorderableListView + ExpansionTile\ndiv().row().children([NavigationRail::new(dests, sel).extended(ext).build(arena, theme), ReorderableListView::new(items).build(arena, theme)]).build(arena)",
 ];
 
 impl DocsApp {
@@ -41,15 +47,15 @@ impl DocsApp {
     pub(crate) fn handle_blocks_actions(&mut self, action_id: ActionId) -> bool {
         let b = &mut self.blocks;
         match action_id {
-            id if (ACT_BLOCKS_CAT_BASE..ACT_BLOCKS_CAT_BASE + 6).contains(&id) => {
+            id if (ACT_BLOCKS_CAT_BASE..ACT_BLOCKS_CAT_BASE + 7).contains(&id) => {
                 b.active_category = (id - ACT_BLOCKS_CAT_BASE) as usize;
                 b.copied_block = None;
             }
-            id if (ACT_BLOCKS_CODE_BASE..ACT_BLOCKS_CODE_BASE + 9).contains(&id) => {
+            id if (ACT_BLOCKS_CODE_BASE..ACT_BLOCKS_CODE_BASE + 13).contains(&id) => {
                 let idx = (id - ACT_BLOCKS_CODE_BASE) as usize;
                 b.show_code[idx] = !b.show_code[idx];
             }
-            id if (ACT_BLOCKS_VIEWPORT_BASE..ACT_BLOCKS_VIEWPORT_BASE + 27).contains(&id) => {
+            id if (ACT_BLOCKS_VIEWPORT_BASE..ACT_BLOCKS_VIEWPORT_BASE + 39).contains(&id) => {
                 let offset = (id - ACT_BLOCKS_VIEWPORT_BASE) as usize;
                 let block_idx = offset / 3;
                 let mode = (offset % 3) as u8;
@@ -58,7 +64,7 @@ impl DocsApp {
                     b.show_code[block_idx] = false;
                 }
             }
-            id if (ACT_BLOCKS_COPY_BASE..ACT_BLOCKS_COPY_BASE + 9).contains(&id) => {
+            id if (ACT_BLOCKS_COPY_BASE..ACT_BLOCKS_COPY_BASE + 13).contains(&id) => {
                 let idx = (id - ACT_BLOCKS_COPY_BASE) as usize;
                 b.copied_block = Some(idx);
                 if let Some(snippet) = BLOCK_SNIPPETS.get(idx) {
@@ -225,6 +231,82 @@ impl DocsApp {
             }
             ACT_BLOCKS_BOOK_CONFIRM => {
                 b.booking_confirmed = !b.booking_confirmed;
+            }
+            id if (ACT_BLOCKS_MEDIA_FILTER_BASE..ACT_BLOCKS_MEDIA_FILTER_BASE + 4).contains(&id) => {
+                b.media_filter = (id - ACT_BLOCKS_MEDIA_FILTER_BASE) as usize;
+            }
+            id if (ACT_BLOCKS_MEDIA_LIKE_BASE..ACT_BLOCKS_MEDIA_LIKE_BASE + 6).contains(&id) => {
+                let idx = (id - ACT_BLOCKS_MEDIA_LIKE_BASE) as usize;
+                b.media_saved[idx] = !b.media_saved[idx];
+            }
+            id if (ACT_BLOCKS_INBOX_TAB_BASE..ACT_BLOCKS_INBOX_TAB_BASE + 4).contains(&id) => {
+                b.inbox_tab = (id - ACT_BLOCKS_INBOX_TAB_BASE) as usize;
+            }
+            ACT_BLOCKS_INBOX_REFRESH => {
+                b.inbox_refresh_stage = (b.inbox_refresh_stage + 1) % 3;
+            }
+            id if (ACT_BLOCKS_INBOX_ARCHIVE_BASE..ACT_BLOCKS_INBOX_ARCHIVE_BASE + 4)
+                .contains(&id) =>
+            {
+                b.inbox_status[(id - ACT_BLOCKS_INBOX_ARCHIVE_BASE) as usize] = 1;
+            }
+            id if (ACT_BLOCKS_INBOX_DELETE_BASE..ACT_BLOCKS_INBOX_DELETE_BASE + 4).contains(&id) => {
+                b.inbox_status[(id - ACT_BLOCKS_INBOX_DELETE_BASE) as usize] = 2;
+            }
+            ACT_BLOCKS_INBOX_RESET => {
+                b.inbox_status = [0, 0, 0, 0];
+                b.inbox_tab = 0;
+            }
+            ACT_BLOCKS_ONBOARD_PREV => {
+                b.onboard_step = b.onboard_step.saturating_sub(1);
+            }
+            ACT_BLOCKS_ONBOARD_NEXT => {
+                b.onboard_step = (b.onboard_step + 1).min(2);
+            }
+            id if (ACT_BLOCKS_ONBOARD_DOT_BASE..ACT_BLOCKS_ONBOARD_DOT_BASE + 3).contains(&id) => {
+                b.onboard_step = (id - ACT_BLOCKS_ONBOARD_DOT_BASE) as usize;
+                b.onboard_fab_open = false;
+            }
+            id if (ACT_BLOCKS_ONBOARD_TAG_RM_BASE..ACT_BLOCKS_ONBOARD_TAG_RM_BASE + 8)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_BLOCKS_ONBOARD_TAG_RM_BASE) as usize;
+                if idx < b.onboard_tags.len() {
+                    b.onboard_tags.remove(idx);
+                }
+            }
+            id if (ACT_BLOCKS_ONBOARD_TAG_SUG_BASE..ACT_BLOCKS_ONBOARD_TAG_SUG_BASE + 4)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_BLOCKS_ONBOARD_TAG_SUG_BASE) as usize;
+                if let Some(&tag) = ONBOARD_SUGGESTIONS.get(idx) {
+                    let _ = add_unique_tag(&mut b.onboard_tags, tag, 6);
+                }
+            }
+            ACT_BLOCKS_ONBOARD_FAB => {
+                b.onboard_fab_open = !b.onboard_fab_open;
+            }
+            id if (ACT_BLOCKS_PRIO_RAIL_BASE..ACT_BLOCKS_PRIO_RAIL_BASE + 3).contains(&id) => {
+                b.prio_rail_sel = (id - ACT_BLOCKS_PRIO_RAIL_BASE) as usize;
+            }
+            ACT_BLOCKS_PRIO_RAIL_EXT => {
+                b.prio_rail_ext = !b.prio_rail_ext;
+            }
+            id if (ACT_BLOCKS_PRIO_UP_BASE..ACT_BLOCKS_PRIO_UP_BASE + 4).contains(&id) => {
+                let vis = (id - ACT_BLOCKS_PRIO_UP_BASE) as usize;
+                if vis > 0 && vis < b.prio_order.len() {
+                    b.prio_order.swap(vis, vis - 1);
+                }
+            }
+            id if (ACT_BLOCKS_PRIO_DOWN_BASE..ACT_BLOCKS_PRIO_DOWN_BASE + 4).contains(&id) => {
+                let vis = (id - ACT_BLOCKS_PRIO_DOWN_BASE) as usize;
+                if vis + 1 < b.prio_order.len() {
+                    b.prio_order.swap(vis, vis + 1);
+                }
+            }
+            id if (ACT_BLOCKS_PRIO_EXP_BASE..ACT_BLOCKS_PRIO_EXP_BASE + 4).contains(&id) => {
+                let idx = (id - ACT_BLOCKS_PRIO_EXP_BASE) as usize;
+                b.prio_expanded[idx] = !b.prio_expanded[idx];
             }
             _ => return false,
         }

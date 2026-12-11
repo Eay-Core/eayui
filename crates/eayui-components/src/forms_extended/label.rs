@@ -1,5 +1,4 @@
-//! Base-Nova compatible [`Label`] and composable [`Field`] primitives
-//! ([`Field`], [`FieldLabel`], [`FieldDescription`], [`FieldError`]).
+//! Base-Nova compatible [`Label`] primitive (field composition lives in `field_suite`).
 
 use crate::{Icon, IconKind};
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap};
@@ -9,7 +8,7 @@ use std::borrow::Cow;
 // LabelDirection & LabelStyle
 // ---------------------------------------------------------------------------
 
-/// Reading direction for [`Label`] and [`Field`] composition.
+/// Reading direction for [`Label`] and [`super::Field`] composition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LabelDirection {
     /// Left-to-right layout (default).
@@ -251,164 +250,5 @@ impl<'a> Label<'a> {
                 .on_click(action);
         }
         row.build(arena)
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Composable Base-Nova Field Primitives
-// ---------------------------------------------------------------------------
-
-/// Composable label primitive for use inside [`Field`] (thin semantic wrapper over [`Label`]).
-#[derive(Debug, Clone)]
-pub struct FieldLabel<'a>(Label<'a>);
-
-impl<'a> FieldLabel<'a> {
-    /// Creates a new [`FieldLabel`].
-    #[must_use]
-    pub fn new(text: impl Into<Cow<'a, str>>) -> Self {
-        Self(Label::new(text))
-    }
-
-    /// Associates this field label with a target control [`ActionId`].
-    #[must_use]
-    pub fn html_for(mut self, action: ActionId) -> Self {
-        self.0 = self.0.html_for(action);
-        self
-    }
-
-    /// Appends a semantic required (`*`) indicator.
-    #[must_use]
-    pub fn required(mut self, required: bool) -> Self {
-        self.0 = self.0.required(required);
-        self
-    }
-
-    /// Appends a muted `(optional)` hint.
-    #[must_use]
-    pub fn optional(mut self, optional: bool) -> Self {
-        self.0 = self.0.optional(optional);
-        self
-    }
-
-    /// Marks the label disabled.
-    #[must_use]
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.0 = self.0.disabled(disabled);
-        self
-    }
-
-    /// Marks the label invalid.
-    #[must_use]
-    pub fn invalid(mut self, invalid: bool) -> Self {
-        self.0 = self.0.invalid(invalid);
-        self
-    }
-
-    /// Sets reading direction (`Ltr` or `Rtl`).
-    #[must_use]
-    pub fn direction(mut self, direction: LabelDirection) -> Self {
-        self.0 = self.0.direction(direction);
-        self
-    }
-
-    /// Emits the field label node into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        self.0.build(arena, theme)
-    }
-}
-
-/// Muted helper description rendered inside a [`Field`].
-#[derive(Debug, Clone)]
-pub struct FieldDescription<'a> {
-    text: Cow<'a, str>,
-}
-
-impl<'a> FieldDescription<'a> {
-    /// Creates a new [`FieldDescription`].
-    #[must_use]
-    pub fn new(text: impl Into<Cow<'a, str>>) -> Self {
-        Self { text: text.into() }
-    }
-
-    /// Emits the helper description node into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        text(
-            arena,
-            self.text,
-            theme.colors.text_muted,
-            theme.type_scale.caption,
-        )
-    }
-}
-
-/// Semantic validation error message rendered inside a [`Field`].
-#[derive(Debug, Clone)]
-pub struct FieldError<'a> {
-    text: Cow<'a, str>,
-}
-
-impl<'a> FieldError<'a> {
-    /// Creates a new [`FieldError`].
-    #[must_use]
-    pub fn new(text: impl Into<Cow<'a, str>>) -> Self {
-        Self { text: text.into() }
-    }
-
-    /// Emits the validation error node into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        text_medium(
-            arena,
-            self.text,
-            theme.colors.danger,
-            theme.type_scale.caption,
-        )
-    }
-}
-
-/// Composable form-field container grouping [`FieldLabel`], input control, [`FieldDescription`],
-/// and [`FieldError`] with consistent spacing and optional RTL alignment.
-#[derive(Debug, Clone)]
-pub struct Field {
-    children: Vec<NodeId>,
-    direction: LabelDirection,
-    gap: Option<f32>,
-}
-
-impl Field {
-    /// Creates a new [`Field`] container from child nodes.
-    #[must_use]
-    pub fn new(children: impl IntoIterator<Item = NodeId>) -> Self {
-        Self {
-            children: children.into_iter().collect(),
-            direction: LabelDirection::Ltr,
-            gap: None,
-        }
-    }
-
-    /// Sets reading direction (`Ltr` aligns children to start; `Rtl` aligns inline-start to right).
-    #[must_use]
-    pub fn direction(mut self, direction: LabelDirection) -> Self {
-        self.direction = direction;
-        self
-    }
-
-    /// Overrides the vertical gap between field slots.
-    #[must_use]
-    pub fn gap(mut self, gap: f32) -> Self {
-        self.gap = Some(gap);
-        self
-    }
-
-    /// Emits the field container into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let mut col = div()
-            .col()
-            .w_full()
-            .gap(self.gap.unwrap_or(theme.space.xs))
-            .children(self.children);
-        if self.direction == LabelDirection::Rtl {
-            col = col.items_end();
-        }
-        col.build(arena)
     }
 }

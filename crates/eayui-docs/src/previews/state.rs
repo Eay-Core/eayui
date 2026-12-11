@@ -1,7 +1,13 @@
+use super::app_chrome_state::AppChromeDemoState;
 use super::calendar_state::CalendarDemoState;
 use super::charts_state::ChartsShowcaseState;
 use super::context_menu_state::ContextMenuDemoState;
 use super::forms_demo_state::FormsDemoState;
+use super::ft_state::FtDemoState;
+use super::input_group_item_state::InputGroupItemDemoState;
+use super::layout_views_state::LayoutViewsDemoState;
+use super::qpn_state::QpnDemoState;
+use super::scroll_gestures_state::ScrollGesturesDemoState;
 use eayui_components::{
     AvatarShape, AvatarSize, CheckboxState, ControlSize, ControlState, DialogSize, DialogTone,
     DrawerSwipeDirection, SheetSide, SortDirection, TabVariant, TooltipPlacement, TypesetPreset,
@@ -206,6 +212,18 @@ pub struct PreviewState {
     pub forms_demo: FormsDemoState,
     /// Interactive state for `/docs/components/context-menu`.
     pub ctx_demo: ContextMenuDemoState,
+    /// Interactive state for `/docs/components/input-group` and `/docs/components/item`.
+    pub ig_item: InputGroupItemDemoState,
+    /// Interactive state for `/docs/components/popover`, `navigation-menu`, and `questionnaire`.
+    pub qpn: QpnDemoState,
+    /// Interactive state for `/docs/components/form-field` (`Field`) and `/docs/components/tabs`.
+    pub ft: FtDemoState,
+    /// Interactive state for Layout & Views (`ListView`, `GridView`, `Wrap`, `Stack`, `PageView`, `MasonryGrid`).
+    pub layout_views: LayoutViewsDemoState,
+    /// Interactive state for Flutter scroll & gesture primitives (`ReorderableListView`, `SliverAppBar`, `Dismissible`, `RefreshIndicator`).
+    pub scroll_gestures: ScrollGesturesDemoState,
+    /// Interactive state for `ExpansionTile`, `BottomNavigationBar`, `FloatingActionButton`, `NavigationRail`, and `TagInput`.
+    pub app_chrome: AppChromeDemoState,
     /// Whether `Combobox` menu is open.
     pub combobox_open: bool,
     /// Selected index for `Combobox`.
@@ -523,6 +541,12 @@ impl Default for PreviewState {
             avatar_dropdown_open: false,
             avatar_dropdown_selected: "None",
             ctx_demo: ContextMenuDemoState::default(),
+            ig_item: InputGroupItemDemoState::default(),
+            qpn: QpnDemoState::default(),
+            ft: FtDemoState::default(),
+            layout_views: LayoutViewsDemoState::default(),
+            scroll_gestures: ScrollGesturesDemoState::default(),
+            app_chrome: AppChromeDemoState::default(),
         }
     }
 }

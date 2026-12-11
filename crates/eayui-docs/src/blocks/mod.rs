@@ -8,6 +8,7 @@ mod commerce_booking;
 mod dashboard;
 mod footer;
 mod handlers;
+mod mobile_views;
 mod settings;
 mod sidebar_block;
 mod state;
@@ -23,13 +24,14 @@ use eayui_components::{
 use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap};
 use state::ACT_BLOCKS_CAT_BASE;
 
-const BLOCK_CATEGORIES: [(&str, &str); 6] = [
-    ("Featured", "9"),
+const BLOCK_CATEGORIES: [(&str, &str); 7] = [
+    ("Featured", "13"),
     ("Dashboard", "1"),
     ("Sidebar", "1"),
     ("Authentication", "1"),
     ("Workspace", "3"),
     ("Commerce", "3"),
+    ("Mobile & Views", "4"),
 ];
 
 impl DocsApp {
@@ -51,7 +53,7 @@ impl DocsApp {
             .gap(t.space.sm)
             .py(t.space.md)
             .children([
-                Badge::new("9 Interactive Pure-Rust Blocks")
+                Badge::new("13 Interactive Pure-Rust Blocks")
                     .tone(BadgeTone::Accent)
                     .build(arena, t),
                 text_bold(arena, "Building Blocks for Native & Web", c.text, 34.0),
@@ -72,7 +74,7 @@ impl DocsApp {
                     .gap(t.space.sm)
                     .py(4.0)
                     .children([
-                        Button::new("Browse 82 Components")
+                        Button::new("Browse 100 Components")
                             .leading_icon(IconKind::Grid)
                             .variant(ButtonVariant::Primary)
                             .size(ControlSize::Sm)
@@ -187,6 +189,12 @@ impl DocsApp {
                 push_block(arena, Self::render_block_booking_01);
                 push_block(arena, Self::render_block_footer_01);
             }
+            6 => {
+                push_block(arena, Self::render_block_media_feed_01);
+                push_block(arena, Self::render_block_inbox_01);
+                push_block(arena, Self::render_block_onboarding_01);
+                push_block(arena, Self::render_block_priority_01);
+            }
             _ => {
                 push_block(arena, Self::render_block_dashboard_01);
                 push_block(arena, Self::render_block_sidebar_07);
@@ -197,6 +205,10 @@ impl DocsApp {
                 push_block(arena, Self::render_block_pricing_01);
                 push_block(arena, Self::render_block_booking_01);
                 push_block(arena, Self::render_block_footer_01);
+                push_block(arena, Self::render_block_media_feed_01);
+                push_block(arena, Self::render_block_inbox_01);
+                push_block(arena, Self::render_block_onboarding_01);
+                push_block(arena, Self::render_block_priority_01);
             }
         }
 

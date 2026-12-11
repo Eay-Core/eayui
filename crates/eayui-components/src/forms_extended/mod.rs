@@ -7,6 +7,8 @@ mod combobox_popup;
 mod combobox_render;
 mod date_math;
 mod date_picker;
+mod field_parts;
+mod field_suite;
 mod fields;
 mod label;
 
@@ -24,13 +26,17 @@ pub use date_math::{
     weekday_of_day,
 };
 pub use date_picker::{DatePicker, DatePreset};
+pub use field_parts::{FieldContent, FieldDescription, FieldError, FieldLabel, FieldTitle};
+pub use field_suite::{
+    Field, FieldGroup, FieldLegend, FieldLegendVariant, FieldOrientation, FieldSeparator, FieldSet,
+};
 pub use fields::{
     FormField, FormFieldStyle, InputOtp, InputOtpStyle, ResolvedFormFieldStyle,
     ResolvedInputOtpStyle, otp_slot_chars, resolve_form_field_style, resolve_input_otp_style,
 };
 pub use label::{
-    Field, FieldDescription, FieldError, FieldLabel, Label, LabelDirection, LabelStyle,
-    ResolvedLabelStyle, resolve_label_style, resolve_label_style_ex,
+    Label, LabelDirection, LabelStyle, ResolvedLabelStyle, resolve_label_style,
+    resolve_label_style_ex,
 };
 
 #[cfg(test)]

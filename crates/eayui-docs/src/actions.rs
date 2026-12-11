@@ -13,7 +13,8 @@ use winit::keyboard::{ModifiersState, NamedKey};
 
 impl DocsApp {
     pub(crate) fn handle_action(&mut self, action_id: ActionId) {
-        if self.handle_action_ranges(action_id) {
+        self.kbd_focus_ring_active = false;
+        if self.handle_playground_actions(action_id) || self.handle_action_ranges(action_id) {
             return;
         }
         match action_id {
@@ -30,6 +31,10 @@ impl DocsApp {
             ACT_DETAIL_TAB_CODE => {
                 self.detail_tab = DetailTab::Code;
                 self.code_copied = false;
+            }
+            ACT_DETAIL_TAB_PLAYGROUND => {
+                self.detail_tab = DetailTab::Playground;
+                self.playground.copied = false;
             }
             ACT_COPY_CODE => {
                 self.code_copied = true;
@@ -422,6 +427,8 @@ impl DocsApp {
         if self.handle_home_drag(action_id, ratio_x)
             || self.handle_table_drag(action_id, ratio_x, ratio_y)
             || self.handle_resizable_drag(action_id, ratio_x, ratio_y)
+            || self.handle_ft_drag(action_id, ratio_x)
+            || self.handle_scroll_gestures_drag(action_id, ratio_x, ratio_y)
         {
             return;
         }
@@ -504,7 +511,21 @@ impl DocsApp {
                 FocusedField::HomeChatInput => self.home.chat_input.push_str(text_str),
                 FocusedField::Combobox(slot) => self.handle_combo_text_input(slot, text_str),
                 FocusedField::LabelField(slot) => self.handle_label_text_input(slot, text_str),
+                FocusedField::InputGroupField(slot) => self.handle_ig_text_input(slot, text_str),
+                FocusedField::QpnField(slot) => self.handle_qpn_text_input(slot, text_str),
+                FocusedField::FtField(slot) => self.handle_ft_text_input(slot, text_str),
+                FocusedField::TagInput => {
+                    if text_str.contains(',') {
+                        let ac = &mut self.preview.app_chrome;
+                        let candidate = std::mem::take(&mut ac.tag_draft);
+                        let _ = eayui_components::add_unique_tag(&mut ac.tag_items, &candidate, 8);
+                    } else if self.preview.app_chrome.tag_draft.len() < 24 {
+                        self.preview.app_chrome.tag_draft.push_str(text_str);
+                    }
+                }
             }
+        } else {
+            self.handle_qpn_shortcut_key(text_str);
         }
     }
 }

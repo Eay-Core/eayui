@@ -1,6 +1,8 @@
-//! Live interactive preview builders for all 83 `eayui-components` doc pages.
+//! Live interactive preview builders for all 100 `eayui-components` doc pages.
 
 mod actions;
+mod app_chrome_preview;
+pub(crate) mod app_chrome_state;
 mod avatar_display;
 mod calendar_state;
 mod charts_state;
@@ -10,17 +12,30 @@ mod date_picker_actions;
 mod extended;
 mod form_nav;
 mod forms_demo_state;
+pub(crate) mod ft_state;
+mod input_group_item_state;
+mod layout_views_preview;
+mod layout_views_state;
+mod qpn_state;
+mod scroll_gestures_preview;
+mod scroll_gestures_state;
 mod state;
 mod visuals_shadcn;
 mod workspace_a;
 mod workspace_b;
 
 pub use actions::*;
+pub use app_chrome_state::*;
 pub use calendar_state::*;
 pub use charts_state::*;
 pub use context_menu_state::*;
 pub use date_picker_actions::*;
 pub use forms_demo_state::*;
+pub use ft_state::*;
+pub use input_group_item_state::*;
+pub use layout_views_state::*;
+pub use qpn_state::*;
+pub use scroll_gestures_state::*;
 pub use state::PreviewState;
 
 use crate::catalog::ComponentId;
@@ -39,5 +54,8 @@ pub fn build_preview(
         .or_else(|| visuals_shadcn::build_visuals_shadcn_preview(arena, theme, id, state))
         .or_else(|| workspace_a::build_workspace_a_preview(arena, theme, id, state))
         .or_else(|| workspace_b::build_workspace_b_preview(arena, theme, id, state))
+        .or_else(|| layout_views_preview::build_layout_views_preview(arena, theme, id, state))
+        .or_else(|| scroll_gestures_preview::build_scroll_gestures_preview(arena, theme, id, state))
+        .or_else(|| app_chrome_preview::build_app_chrome_preview(arena, theme, id, state))
         .expect("every ComponentId has a preview builder")
 }

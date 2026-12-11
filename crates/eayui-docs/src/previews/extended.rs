@@ -120,15 +120,7 @@ pub(super) fn build_extended_preview(
                 .build(arena)
         }
         ComponentId::FormField => {
-            let input = TextInput::new(&state.input_value)
-                .placeholder("eay-workspace")
-                .on_click(ACT_PREVIEW_INPUT)
-                .build(arena, theme);
-            let field = FormField::new("Workspace Name", input)
-                .required(true)
-                .description("Used as the display title in your EAY desktop shell.")
-                .build(arena, theme);
-            div().col().w(bar_w).child(field).build(arena)
+            crate::examples::field::build_field_hero_preview(arena, theme, state)
         }
         ComponentId::InputOtp => InputOtp::new("482910", 6)
             .separator_after(Some(3))
@@ -171,36 +163,7 @@ pub(super) fn build_extended_preview(
             crate::examples::context_menu::build_context_menu_hero_preview(arena, theme, state)
         }
         ComponentId::Popover => {
-            let trig = Button::new(if state.popover_open {
-                "Close Popover"
-            } else {
-                "Open Popover"
-            })
-            .variant(ButtonVariant::Secondary)
-            .on_click(ACT_PREVIEW_POPOVER_TOGGLE)
-            .build(arena, theme);
-            let content = div()
-                .col()
-                .gap(theme.space.xs)
-                .children([
-                    text_semibold(
-                        arena,
-                        "Dimensions",
-                        theme.colors.text,
-                        theme.type_scale.body,
-                    ),
-                    text(
-                        arena,
-                        "Set the width and height for the GPU layer.",
-                        theme.colors.text_muted,
-                        theme.type_scale.caption,
-                    ),
-                ])
-                .build(arena);
-            Popover::new(trig, content)
-                .open(state.popover_open)
-                .on_dismiss(ACT_PREVIEW_POPOVER_TOGGLE)
-                .build(arena, theme)
+            crate::examples::popover::build_popover_hero_preview(arena, theme, state)
         }
         ComponentId::HoverCard => {
             let trig = Button::new("@eay-core")
@@ -270,26 +233,7 @@ pub(super) fn build_extended_preview(
         )
         .build(arena, theme),
         ComponentId::NavigationMenu => {
-            let panel = text(
-                arena,
-                match state.nav_menu_active {
-                    0 => "Getting Started: Install eayui-core & eayui-components via Cargo.",
-                    1 => "Components: 49 GPU-instanced builders with full shadcn/ui parity.",
-                    _ => "Themes: Monochrome Dark, Light, Cobalt & TOML theme loader.",
-                },
-                theme.colors.text_secondary,
-                theme.type_scale.small,
-            );
-            NavigationMenu::new(
-                [
-                    NavMenuItem::new("Getting Started", ACT_PREVIEW_NAVMENU_BASE),
-                    NavMenuItem::new("Components", ACT_PREVIEW_NAVMENU_BASE + 1),
-                    NavMenuItem::new("Themes", ACT_PREVIEW_NAVMENU_BASE + 2),
-                ],
-                Some(state.nav_menu_active),
-            )
-            .panel(panel)
-            .build(arena, theme)
+            crate::examples::navigation_menu::build_nav_menu_hero_preview(arena, theme, state)
         }
         ComponentId::AspectRatio => {
             let presets = [

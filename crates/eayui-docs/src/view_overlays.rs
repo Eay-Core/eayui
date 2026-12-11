@@ -3,12 +3,16 @@ use crate::previews::*;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, DRAWER_Z_INDEX, DialogDirection,
     DialogSize, DialogTone, Drawer, DrawerSwipeDirection, IconKind, Kbd, ModalDialog,
+    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices,
+    QuestionnaireDescription, QuestionnaireItem, QuestionnaireNext, QuestionnairePrevious,
+    QuestionnaireProgress, QuestionnaireSubmit, QuestionnaireTitle,
 };
 use eayui_core::{NodeId, UiArena, div, text, text_medium, text_mono, text_semibold};
 
 const ANIM_DIALOG_DEMO: u64 = 0xD1A1_0600_0001;
 const ANIM_SHADCN_DRAWER: u64 = 0xD2A0_0000_0001;
 const ANIM_SHADCN_DRAWER_NESTED: u64 = 0xD2A0_0000_0002;
+const ANIM_Q_DIALOG: u64 = 0x5144_4C47_0001;
 const SNAP_POINTS: &[f32] = &[0.35, 0.62, 0.88];
 
 impl DocsApp {
@@ -371,6 +375,101 @@ impl DocsApp {
             ANIM_SHADCN_DRAWER_NESTED,
         ) {
             root_children.push(nested_node);
+        }
+
+        // 4. Interactive Questionnaire inside a spring-animated Dialog
+        let qd = &p.qpn.q_dialog;
+        let qd_body = if qd.submitted {
+            let done_msg = text(
+                arena,
+                "Onboarding survey completed! Thank you for sharing your setup preferences.",
+                c.text_secondary,
+                self.theme.type_scale.small,
+            );
+            let reset_btn = Button::new("Start Over")
+                .variant(ButtonVariant::Outline)
+                .size(ControlSize::Sm)
+                .on_click(ACT_Q_DLG_RESET)
+                .build(arena, &self.theme);
+            let close_btn = Button::new("Done")
+                .variant(ButtonVariant::Primary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_Q_DLG_CLOSE)
+                .build(arena, &self.theme);
+            div()
+                .col()
+                .w_full()
+                .gap(12.0)
+                .children([
+                    Badge::new("Submitted")
+                        .tone(BadgeTone::Success)
+                        .build(arena, &self.theme),
+                    done_msg,
+                    div()
+                        .row()
+                        .gap(8.0)
+                        .children([reset_btn, close_btn])
+                        .build(arena),
+                ])
+                .build(arena)
+        } else {
+            let (q_title, q_desc, opts): (&str, &str, &[&str]) = match qd.step {
+                0 => (
+                    "What brings you here today?",
+                    "We tailor your starter templates based on your primary goal.",
+                    &["Build a desktop app", "Ship a WASM web app", "Explore UI primitives"],
+                ),
+                1 => (
+                    "Preferred theme base?",
+                    "You can switch palettes live at any time.",
+                    &["Neutral monochrome", "Slate cool gray", "Stone warm gray"],
+                ),
+                _ => (
+                    "Release cadence?",
+                    "Choose how often you want update notifications.",
+                    &["Weekly digest", "Major releases only", "No notifications"],
+                ),
+            };
+            let choices: Vec<NodeId> = opts
+                .iter()
+                .enumerate()
+                .map(|(i, label)| {
+                    QuestionnaireChoice::new(
+                        *label,
+                        qd.single_answers[qd.step] == Some(i),
+                        ACT_Q_DLG_CHOICE_BASE + i as u64,
+                    )
+                    .build(arena, &self.theme)
+                })
+                .collect();
+            let prog = QuestionnaireProgress::new(qd.step, 3)
+                .anim_id(ANIM_Q_DIALOG)
+                .build(arena, &self.theme);
+            let item = QuestionnaireItem::new([
+                QuestionnaireTitle::new(q_title).build(arena, &self.theme),
+                QuestionnaireDescription::new(q_desc).build(arena, &self.theme),
+                QuestionnaireChoices::new(choices).build(arena),
+            ])
+            .anim_id(ANIM_Q_DIALOG, qd.step, qd.direction)
+            .build(arena, &self.theme);
+            let prev = QuestionnairePrevious::new(ACT_Q_DLG_PREV)
+                .disabled(qd.is_first_enabled())
+                .build(arena, &self.theme);
+            let trail = if qd.is_last_enabled() {
+                QuestionnaireSubmit::new(ACT_Q_DLG_NEXT).build(arena, &self.theme)
+            } else {
+                QuestionnaireNext::new(ACT_Q_DLG_NEXT).build(arena, &self.theme)
+            };
+            let acts = QuestionnaireActions::new([prev], [trail]).build(arena, &self.theme);
+            Questionnaire::new([prog, item, acts]).build(arena, &self.theme)
+        };
+        if let Some(q_dlg) = ModalDialog::new("Quick Setup Survey", ACT_Q_DLG_CLOSE)
+            .description("Complete a 3-step questionnaire inside a smooth spring-animated Dialog.")
+            .size(DialogSize::Md)
+            .child(qd_body)
+            .build_animated(arena, &self.theme, p.qpn.q_dialog_open, ANIM_Q_DIALOG)
+        {
+            root_children.push(q_dlg);
         }
     }
 

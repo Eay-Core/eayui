@@ -1,0 +1,435 @@
+use crate::DocsApp;
+use crate::previews::{
+    ACT_PREVIEW_ANIMATE_REPLAY, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_SECONDARY,
+    ACT_PREVIEW_SIDEBAR_COLLAPSE,
+};
+use eayui_components::{
+    Animate, AnimateGroup, AnimatePreset, AppShell, Attachment, AvatarStatus, Badge, BadgeTone,
+    Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Card, ChatMarker, ChatMessage, ChatRole,
+    ControlSize, IconKind, InputPrompt, Kbd, LayoutGrid, Navbar, Sidebar, SidebarGroup,
+    SidebarItem, UserTile,
+};
+use eayui_core::{NodeId, UiArena, div, text, text_medium, text_semibold};
+
+impl DocsApp {
+    pub(super) fn examples_navbar(&self, arena: &mut UiArena) -> Vec<NodeId> {
+        let t = &self.theme;
+        let c = &t.colors;
+
+        let app_nav = Navbar::new()
+            .on_toggle_sidebar(ACT_PREVIEW_SIDEBAR_COLLAPSE)
+            .left([Breadcrumb::new([
+                BreadcrumbItem::link("Acme", ACT_PREVIEW_SECONDARY),
+                BreadcrumbItem::link("Pipelines", ACT_PREVIEW_SECONDARY),
+                BreadcrumbItem::current("wasm-release"),
+            ])
+            .build(arena, t)])
+            .right([
+                Kbd::new("Cmd+K").build(arena, t),
+                Button::new("Deploy")
+                    .variant(ButtonVariant::Primary)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .build(arena, t),
+            ])
+            .build(arena, t);
+        let app_wrap = div().col().w(480.0).child(app_nav).build(arena);
+
+        let minimal_nav = Navbar::new()
+            .height(42.0)
+            .left([text_semibold(arena, "eayui", c.text, t.type_scale.small)])
+            .right([
+                Button::new("Docs")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, t),
+                Button::new("Sign In")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .build(arena, t),
+            ])
+            .build(arena, t);
+        let min_wrap = div().col().w(480.0).child(minimal_nav).build(arena);
+
+        vec![
+            self.example_frame(
+                arena,
+                "Dashboard Topbar with Breadcrumb & CTA",
+                "Sidebar collapse toggle, nested breadcrumb trail, shortcut hint, and deploy button.",
+                app_wrap,
+            ),
+            self.example_frame(
+                arena,
+                "Compact Marketing Header",
+                "42px minimal bar with brand wordmark and right-aligned navigation actions.",
+                min_wrap,
+            ),
+        ]
+    }
+
+    pub(super) fn examples_user_tile(&self, arena: &mut UiArena) -> Vec<NodeId> {
+        let t = &self.theme;
+
+        let statuses = div()
+            .col()
+            .w(280.0)
+            .gap(t.space.sm)
+            .children([
+                UserTile::new("Ada Lovelace")
+                    .subtitle("GPU Architect")
+                    .status(AvatarStatus::Online)
+                    .bordered(true)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, t),
+                UserTile::new("Max Leiter")
+                    .subtitle("In a meeting")
+                    .status(AvatarStatus::Away)
+                    .bordered(true)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, t),
+                UserTile::new("Evil Rabbit")
+                    .subtitle("Do not disturb")
+                    .status(AvatarStatus::Busy)
+                    .bordered(true)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, t),
+                UserTile::new("Grace Hopper")
+                    .subtitle("Last seen 2h ago")
+                    .status(AvatarStatus::Offline)
+                    .bordered(true)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, t),
+            ])
+            .build(arena);
+
+        let compact_row = div()
+            .row()
+            .items_center()
+            .gap(t.space.md)
+            .children([
+                UserTile::new("Ada Lovelace")
+                    .status(AvatarStatus::Online)
+                    .compact(true)
+                    .bordered(true)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, t),
+                UserTile::new("shadcn")
+                    .subtitle("m@example.com")
+                    .status(AvatarStatus::Online)
+                    .bordered(false)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, t),
+            ])
+            .build(arena);
+
+        vec![
+            self.example_frame(
+                arena,
+                "All Presence Statuses",
+                "Online, Away, Busy, and Offline status indicators on bordered tiles.",
+                statuses,
+            ),
+            self.example_frame(
+                arena,
+                "Compact Avatar-Only & Borderless Modes",
+                "Adapts seamlessly for collapsed sidebars and clean popover footers.",
+                compact_row,
+            ),
+        ]
+    }
+
+    pub(super) fn examples_layout_grid(&self, arena: &mut UiArena) -> Vec<NodeId> {
+        let t = &self.theme;
+        let c = &t.colors;
+
+        let make_tile = |arena: &mut UiArena, title: &str, sub: &str| {
+            div()
+                .col()
+                .p(t.space.sm)
+                .bg(c.surface)
+                .border(1.0, c.border)
+                .rounded(t.radius.md)
+                .gap(2.0)
+                .children([
+                    text_semibold(arena, title, c.text, t.type_scale.small),
+                    text(arena, sub, c.text_muted, t.type_scale.caption),
+                ])
+                .build(arena)
+        };
+
+        let two_col_tiles = [
+            make_tile(arena, "North America", "14.2 ms avg"),
+            make_tile(arena, "Europe West", "18.6 ms avg"),
+            make_tile(arena, "Asia Pacific", "24.1 ms avg"),
+            make_tile(arena, "South America", "31.4 ms avg"),
+        ];
+        let grid_2 = LayoutGrid::new(2, two_col_tiles)
+            .gap(t.space.sm)
+            .build(arena, t);
+        let grid_2_wrap = div().col().w(460.0).child(grid_2).build(arena);
+
+        let four_col_tiles: Vec<NodeId> = (1..=8)
+            .map(|i| make_tile(arena, &format!("Slot {i}"), "1fr"))
+            .collect();
+        let grid_4 = LayoutGrid::new(4, four_col_tiles)
+            .gap(t.space.xs)
+            .build(arena, t);
+        let grid_4_wrap = div().col().w(460.0).child(grid_4).build(arena);
+
+        vec![
+            self.example_frame(
+                arena,
+                "2-Column Regional Telemetry Grid",
+                "Equal-width card grid with balanced spacing.",
+                grid_2_wrap,
+            ),
+            self.example_frame(
+                arena,
+                "4-Column Dense Slot Matrix",
+                "High-density 4-column layout for swatch grids and asset pickers.",
+                grid_4_wrap,
+            ),
+        ]
+    }
+
+    pub(super) fn examples_app_shell(&self, arena: &mut UiArena) -> Vec<NodeId> {
+        let t = &self.theme;
+        let c = &t.colors;
+
+        let side = Sidebar::new([SidebarGroup::new(
+            "Workspace",
+            [
+                SidebarItem::new("Dashboard", true, ACT_PREVIEW_SECONDARY).icon(IconKind::Grid),
+                SidebarItem::new("Deployments", false, ACT_PREVIEW_SECONDARY)
+                    .icon(IconKind::Sparkles),
+                SidebarItem::new("Settings", false, ACT_PREVIEW_SECONDARY).icon(IconKind::Settings),
+            ],
+        )])
+        .width(156.0)
+        .build(arena, t);
+        let nav = Navbar::new()
+            .height(40.0)
+            .left([text_semibold(arena, "Console", c.text, t.type_scale.small)])
+            .right([Badge::new("Prod").tone(BadgeTone::Success).build(arena, t)])
+            .build(arena, t);
+        let body = div()
+            .col()
+            .p(t.space.md)
+            .gap(t.space.xs)
+            .bg(c.surface)
+            .border(1.0, c.border)
+            .rounded(t.radius.md)
+            .children([
+                text_semibold(arena, "Main Viewport Slot", c.text, t.type_scale.small),
+                text(
+                    arena,
+                    "Routes, dashboards, and split editors mount here while chrome stays anchored.",
+                    c.text_muted,
+                    t.type_scale.caption,
+                ),
+            ])
+            .build(arena);
+        let shell = AppShell::new(side, nav, body).build(arena, t);
+        let shell_wrap = div().col().w(480.0).child(shell).build(arena);
+
+        vec![self.example_frame(
+            arena,
+            "Anchored Sidebar + Topbar Workspace Shell",
+            "Composes Sidebar, Navbar, and Main Content Slot into a single responsive frame.",
+            shell_wrap,
+        )]
+    }
+
+    pub(super) fn examples_chat_message(&self, arena: &mut UiArena) -> Vec<NodeId> {
+        let t = &self.theme;
+
+        let marker = ChatMarker::new("Yesterday").build(arena, t);
+        let m1 = ChatMessage::new(
+            "You",
+            "Audit our SDF renderer for any redundant draw calls.",
+            ChatRole::User,
+        )
+        .timestamp("09:12")
+        .id(10)
+        .build(arena, t);
+        let att1 = Attachment::new("frame_trace.json")
+            .meta("18.4 KB")
+            .build(arena, t);
+        let att2 = Attachment::new("sdf_quad.wgsl")
+            .meta("3.1 KB")
+            .build(arena, t);
+        let m2 = ChatMessage::new(
+            "Assistant",
+            "Found 1 redundant clear pass. Merging it drops total draw calls to 2 per frame.",
+            ChatRole::Assistant,
+        )
+        .timestamp("09:13")
+        .attachments([att1, att2])
+        .id(11)
+        .build(arena, t);
+        let thread = div()
+            .col()
+            .w(460.0)
+            .gap(t.space.sm)
+            .children([marker, m1, m2])
+            .build(arena);
+
+        vec![self.example_frame(
+            arena,
+            "Threaded Conversation with Date Marker & Multi-Attachments",
+            "Combines ChatMarker, User/Assistant bubbles, timestamps, and Attachment chips.",
+            thread,
+        )]
+    }
+
+    pub(super) fn examples_input_prompt(&self, arena: &mut UiArena) -> Vec<NodeId> {
+        let t = &self.theme;
+
+        let bare = InputPrompt::new("", ACT_PREVIEW_PRIMARY)
+            .model_badge("eayui-fast")
+            .on_attach(ACT_PREVIEW_SECONDARY)
+            .build(arena, t);
+        let bare_wrap = div().col().w(460.0).child(bare).build(arena);
+
+        let a1 = Attachment::new("theme.rs")
+            .meta("2.4 KB")
+            .on_remove(ACT_PREVIEW_SECONDARY)
+            .build(arena, t);
+        let a2 = Attachment::new("screenshot.png")
+            .meta("142 KB")
+            .on_remove(ACT_PREVIEW_SECONDARY)
+            .build(arena, t);
+        let with_files = InputPrompt::new(
+            "Generate light mode contrast tokens for all 5 semantic tones",
+            ACT_PREVIEW_PRIMARY,
+        )
+        .model_badge("eayui-pro")
+        .attachments([a1, a2])
+        .on_attach(ACT_PREVIEW_SECONDARY)
+        .build(arena, t);
+        let files_wrap = div().col().w(460.0).child(with_files).build(arena);
+
+        vec![
+            self.example_frame(
+                arena,
+                "Minimal Composer with Model Pill",
+                "Clean empty state ready for quick commands or questions.",
+                bare_wrap,
+            ),
+            self.example_frame(
+                arena,
+                "Populated Composer with Removable Attachments",
+                "Multi-file attachment tray above the prompt input and send button.",
+                files_wrap,
+            ),
+        ]
+    }
+
+    pub(super) fn examples_animate(&self, arena: &mut UiArena) -> Vec<NodeId> {
+        let t = &self.theme;
+        let replay_gen = self.preview.animate_replay_gen;
+
+        let replay_btn = Button::new("Replay All Presets")
+            .variant(ButtonVariant::Primary)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_ANIMATE_REPLAY)
+            .build(arena, t);
+
+        let make_card = |arena: &mut UiArena, title: &str, preset: AnimatePreset, slot: u64| {
+            let card = Card::new(title)
+                .subtitle("360ms cubic ease-out")
+                .width(136.0)
+                .build(arena, t);
+            Animate::new(8100 + slot * 100 + replay_gen, card)
+                .preset(preset)
+                .duration_ms(360)
+                .distance(18.0)
+                .build(arena)
+        };
+
+        let c_fade = make_card(arena, "Fade", AnimatePreset::Fade, 1);
+        let c_up = make_card(arena, "SlideUp", AnimatePreset::SlideUp, 2);
+        let c_pop = make_card(arena, "Pop", AnimatePreset::Pop, 3);
+        let row = div()
+            .row()
+            .items_center()
+            .gap(t.space.sm)
+            .children([c_fade, c_up, c_pop])
+            .build(arena);
+        let col = div()
+            .col()
+            .items_center()
+            .gap(t.space.md)
+            .children([replay_btn, row])
+            .build(arena);
+
+        vec![self.example_frame(
+            arena,
+            "Side-by-Side Entrance Presets",
+            "Click Replay All Presets to compare Fade, SlideUp, and Pop trajectories live.",
+            col,
+        )]
+    }
+
+    pub(super) fn examples_animate_group(&self, arena: &mut UiArena) -> Vec<NodeId> {
+        let t = &self.theme;
+        let c = &t.colors;
+        let replay_gen = self.preview.animate_replay_gen;
+
+        let replay_btn = Button::new("Replay Stagger Wave")
+            .variant(ButtonVariant::Primary)
+            .size(ControlSize::Sm)
+            .on_click(ACT_PREVIEW_ANIMATE_REPLAY)
+            .build(arena, t);
+
+        let rows: Vec<NodeId> = [
+            ("1. Parse Tokens", "0.08 ms", BadgeTone::Success),
+            ("2. Compute Taffy Layout", "0.14 ms", BadgeTone::Success),
+            ("3. Shape Cosmic Glyphs", "0.11 ms", BadgeTone::Accent),
+            ("4. Submit SDF Quads", "0.09 ms", BadgeTone::Neutral),
+        ]
+        .into_iter()
+        .map(|(step, dur, tone)| {
+            div()
+                .row()
+                .w(420.0)
+                .items_center()
+                .justify_between()
+                .px(t.space.md)
+                .py(t.space.xs)
+                .bg(c.surface)
+                .border(1.0, c.border)
+                .rounded(t.radius.sm)
+                .children([
+                    text_medium(arena, step, c.text, t.type_scale.small),
+                    Badge::new(dur).tone(tone).build(arena, t),
+                ])
+                .build(arena)
+        })
+        .collect();
+
+        let grp = AnimateGroup::new(8600 + replay_gen, rows)
+            .preset(AnimatePreset::SlideUp)
+            .stagger_ms(65)
+            .duration_ms(320)
+            .distance(16.0)
+            .gap(t.space.xs)
+            .build(arena);
+
+        let col = div()
+            .col()
+            .items_center()
+            .gap(t.space.md)
+            .children([replay_btn, grp])
+            .build(arena);
+
+        vec![self.example_frame(
+            arena,
+            "65ms Staggered Pipeline Cascade",
+            "Choreographs list items with deterministic per-index GPU stagger delays.",
+            col,
+        )]
+    }
+}

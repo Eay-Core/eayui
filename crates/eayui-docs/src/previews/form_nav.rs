@@ -318,17 +318,7 @@ pub(super) fn build_form_nav_preview(
                 .children([top, h_sep, row])
                 .build(arena)
         }
-        ComponentId::Tabs => Tabs::new(
-            [
-                ("Overview", ACT_PREVIEW_TABS_BASE),
-                ("Tokens", ACT_PREVIEW_TABS_BASE + 1),
-                ("Layout", ACT_PREVIEW_TABS_BASE + 2),
-                ("Shaders", ACT_PREVIEW_TABS_BASE + 3),
-            ],
-            state.active_tab,
-        )
-        .size(state.size)
-        .build(arena, theme),
+        ComponentId::Tabs => crate::examples::tabs::build_tabs_hero_preview(arena, theme, state),
         ComponentId::AlertBanner => {
             let a1 = AlertBanner::new(
                 "Build Healthy",

@@ -62,7 +62,7 @@
   <canvas id="eayui-canvas" tabindex="0"></canvas>
 
   <script type="module">
-    import init from "./pkg/eayui_docs.js?v=0.39.0";
+    import init from "./pkg/eayui_docs.js?v=0.46.0";
 
     const overlay = document.getElementById("boot-overlay");
     const errBox = document.getElementById("boot-error");
@@ -70,7 +70,7 @@
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
     try {
-      await init({ module_or_path: "./pkg/eayui_docs_bg.wasm?v=0.39.0" });
+      await init({ module_or_path: "./pkg/eayui_docs_bg.wasm?v=0.46.0" });
       overlay.classList.add("hidden");
       canvas.focus();
     } catch (err) {

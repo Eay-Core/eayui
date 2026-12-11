@@ -436,14 +436,10 @@ pub(super) fn build_visuals_shadcn_preview(
             div().col().w(stage_w).child(e).build(arena)
         }
         ComponentId::InputGroup => {
-            let inp = TextInput::new("eayui.dev")
-                .placeholder("domain.com")
-                .build(arena, theme);
-            InputGroup::new(inp)
-                .leading_text("https://")
-                .trailing(Kbd::new("Enter").build(arena, theme))
-                .width(bar_w)
-                .build(arena, theme)
+            crate::examples::input_group::build_input_group_hero_preview(arena, theme, state)
+        }
+        ComponentId::Item => {
+            crate::examples::item::build_item_hero_preview(arena, theme, state)
         }
         ComponentId::Kbd => div()
             .row()
@@ -553,6 +549,9 @@ pub(super) fn build_visuals_shadcn_preview(
                 .build(arena);
             let shell = AppShell::new(side, nav, body).build(arena, theme);
             div().col().w(stage_w).child(shell).build(arena)
+        }
+        ComponentId::Questionnaire => {
+            crate::examples::questionnaire::build_questionnaire_hero_preview(arena, theme, state)
         }
         _ => return None,
     };

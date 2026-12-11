@@ -1,0 +1,407 @@
+//! Sub-controls for [`crate::InputGroup`]: [`InputGroupText`],
+//! [`InputGroupButton`], [`InputGroupInput`], and [`InputGroupTextarea`].
+
+use std::borrow::Cow;
+
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
+};
+
+use crate::{Button, ButtonSize, ButtonVariant, Icon, IconKind};
+
+use super::InputGroupButtonSize;
+
+/// Text label primitive designed to sit inside an [`crate::InputGroupAddon`].
+#[derive(Debug, Clone)]
+pub struct InputGroupText<'a> {
+    content: Cow<'a, str>,
+    mono: bool,
+    icon: Option<IconKind>,
+    color: Option<Rgba>,
+}
+
+impl<'a> InputGroupText<'a> {
+    /// Creates a new muted [`InputGroupText`] addon label.
+    #[must_use]
+    pub fn new(content: impl Into<Cow<'a, str>>) -> Self {
+        Self {
+            content: content.into(),
+            mono: false,
+            icon: None,
+            color: None,
+        }
+    }
+
+    /// Uses the monospace font family (ideal for URLs, currencies, or key hints).
+    #[must_use]
+    pub fn mono(mut self, mono: bool) -> Self {
+        self.mono = mono;
+        self
+    }
+
+    /// Prepends a crisp GPU [`IconKind`] alongside the text.
+    #[must_use]
+    pub fn icon(mut self, icon: IconKind) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    /// Overrides text colour (defaults to `theme.colors.text_muted`).
+    #[must_use]
+    pub fn color(mut self, color: Rgba) -> Self {
+        self.color = Some(color);
+        self
+    }
+
+    /// Emits the text node into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let fg = self.color.unwrap_or(theme.colors.text_muted);
+        let raw = if self.mono {
+            text_mono(arena, self.content, fg, theme.type_scale.small)
+        } else {
+            text_medium(arena, self.content, fg, theme.type_scale.small)
+        };
+        let label = text_no_wrap(arena, raw);
+        if let Some(ic) = self.icon {
+            let icon_node = Icon::new(ic).size(13.0).color(fg).build(arena, theme);
+            div()
+                .row()
+                .shrink_0()
+                .items_center()
+                .gap(5.0)
+                .children([icon_node, label])
+                .build(arena)
+        } else {
+            label
+        }
+    }
+}
+
+/// Compact button tailored for embedding inside an [`crate::InputGroupAddon`].
+#[derive(Debug, Clone)]
+pub struct InputGroupButton<'a> {
+    label: Cow<'a, str>,
+    size: InputGroupButtonSize,
+    variant: ButtonVariant,
+    leading_icon: Option<IconKind>,
+    trailing_icon: Option<IconKind>,
+    rounded_full: bool,
+    disabled: bool,
+    on_click: Option<ActionId>,
+}
+
+impl<'a> InputGroupButton<'a> {
+    /// Creates a new [`InputGroupButton`] with default `Xs` size and `Ghost` variant.
+    #[must_use]
+    pub fn new(label: impl Into<Cow<'a, str>>) -> Self {
+        Self {
+            label: label.into(),
+            size: InputGroupButtonSize::Xs,
+            variant: ButtonVariant::Ghost,
+            leading_icon: None,
+            trailing_icon: None,
+            rounded_full: false,
+            disabled: false,
+            on_click: None,
+        }
+    }
+
+    /// Creates a square icon-only [`InputGroupButton`] (`IconXs`, `Ghost`).
+    #[must_use]
+    pub fn icon_only(icon: IconKind) -> Self {
+        Self {
+            label: Cow::Borrowed(""),
+            size: InputGroupButtonSize::IconXs,
+            variant: ButtonVariant::Ghost,
+            leading_icon: Some(icon),
+            trailing_icon: None,
+            rounded_full: false,
+            disabled: false,
+            on_click: None,
+        }
+    }
+
+    /// Sets button size (`Xs`, `IconXs`, `Sm`, `IconSm`).
+    #[must_use]
+    pub fn size(mut self, size: InputGroupButtonSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// Sets visual variant (defaults to `ButtonVariant::Ghost`).
+    #[must_use]
+    pub fn variant(mut self, variant: ButtonVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+
+    /// Adds a leading GPU [`IconKind`].
+    #[must_use]
+    pub fn leading_icon(mut self, icon: IconKind) -> Self {
+        self.leading_icon = Some(icon);
+        self
+    }
+
+    /// Adds a trailing GPU [`IconKind`].
+    #[must_use]
+    pub fn trailing_icon(mut self, icon: IconKind) -> Self {
+        self.trailing_icon = Some(icon);
+        self
+    }
+
+    /// Applies full pill / circular corners (`rounded-full`).
+    #[must_use]
+    pub fn rounded_full(mut self, rounded_full: bool) -> Self {
+        self.rounded_full = rounded_full;
+        self
+    }
+
+    /// Marks this button disabled.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Dispatches `action` on click.
+    #[must_use]
+    pub fn on_click(mut self, action: ActionId) -> Self {
+        self.on_click = Some(action);
+        self
+    }
+
+    /// Emits the button node into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let btn_size = match self.size {
+            InputGroupButtonSize::Xs => ButtonSize::Xs,
+            InputGroupButtonSize::IconXs => ButtonSize::IconXs,
+            InputGroupButtonSize::Sm => ButtonSize::Sm,
+            InputGroupButtonSize::IconSm => ButtonSize::IconSm,
+        };
+        let mut btn = Button::new(self.label)
+            .variant(self.variant)
+            .size(btn_size)
+            .rounded_full(self.rounded_full)
+            .disabled(self.disabled);
+        if let Some(ic) = self.leading_icon {
+            btn = btn.leading_icon(ic);
+        }
+        if let Some(ic) = self.trailing_icon {
+            btn = btn.trailing_icon(ic);
+        }
+        if let Some(act) = self.on_click {
+            btn = btn.on_click(act);
+        }
+        btn.build(arena, theme)
+    }
+}
+
+/// Seamless borderless single-line input designed for use inside [`crate::InputGroup`].
+#[derive(Debug, Clone)]
+pub struct InputGroupInput<'a> {
+    value: Cow<'a, str>,
+    placeholder: Cow<'a, str>,
+    focused: bool,
+    disabled: bool,
+    rtl: bool,
+    on_click: Option<ActionId>,
+}
+
+impl<'a> InputGroupInput<'a> {
+    /// Creates a new [`InputGroupInput`] displaying `value`.
+    #[must_use]
+    pub fn new(value: impl Into<Cow<'a, str>>) -> Self {
+        Self {
+            value: value.into(),
+            placeholder: Cow::Borrowed(""),
+            focused: false,
+            disabled: false,
+            rtl: false,
+            on_click: None,
+        }
+    }
+
+    /// Placeholder text rendered when `value` is empty.
+    #[must_use]
+    pub fn placeholder(mut self, placeholder: impl Into<Cow<'a, str>>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+
+    /// Shows the live blinking caret indicator when focused.
+    #[must_use]
+    pub fn focused(mut self, focused: bool) -> Self {
+        self.focused = focused;
+        self
+    }
+
+    /// Renders muted non-interactive input text.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Right-aligns text for RTL input groups.
+    #[must_use]
+    pub fn rtl(mut self, rtl: bool) -> Self {
+        self.rtl = rtl;
+        self
+    }
+
+    /// Dispatches `action` when clicked to focus this input.
+    #[must_use]
+    pub fn on_click(mut self, action: ActionId) -> Self {
+        self.on_click = Some(action);
+        self
+    }
+
+    /// Emits the borderless input row into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let c = &theme.colors;
+        let is_empty = self.value.is_empty();
+        let display = if is_empty {
+            self.placeholder
+        } else {
+            self.value
+        };
+        let fg = if self.disabled || is_empty {
+            c.text_muted
+        } else {
+            c.text
+        };
+        let mut kids = vec![text(arena, display, fg, theme.type_scale.body)];
+        if self.focused && !self.disabled {
+            let caret = div().w(1.5).h(15.0).bg(c.accent).build(arena);
+            if self.rtl {
+                kids.insert(0, caret);
+            } else {
+                kids.push(caret);
+            }
+        }
+        let mut row = div()
+            .row()
+            .w_full()
+            .min_h(34.0)
+            .items_center()
+            .gap(1.0)
+            .px(8.0)
+            .py(6.0);
+        if self.rtl {
+            row = row.justify_end();
+        }
+        if let Some(act) = self.on_click
+            && !self.disabled
+        {
+            row = row.on_click(act);
+        }
+        row.children(kids).build(arena)
+    }
+}
+
+/// Seamless borderless multi-line textarea designed for use inside [`crate::InputGroup`].
+#[derive(Debug, Clone)]
+pub struct InputGroupTextarea<'a> {
+    value: Cow<'a, str>,
+    placeholder: Cow<'a, str>,
+    min_height: f32,
+    focused: bool,
+    disabled: bool,
+    rtl: bool,
+    on_click: Option<ActionId>,
+}
+
+impl<'a> InputGroupTextarea<'a> {
+    /// Creates a new [`InputGroupTextarea`] displaying `value`.
+    #[must_use]
+    pub fn new(value: impl Into<Cow<'a, str>>) -> Self {
+        Self {
+            value: value.into(),
+            placeholder: Cow::Borrowed(""),
+            min_height: 76.0,
+            focused: false,
+            disabled: false,
+            rtl: false,
+            on_click: None,
+        }
+    }
+
+    /// Placeholder text rendered when `value` is empty.
+    #[must_use]
+    pub fn placeholder(mut self, placeholder: impl Into<Cow<'a, str>>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+
+    /// Sets the minimum vertical height in logical pixels (default `76.0`).
+    #[must_use]
+    pub fn min_height(mut self, height: f32) -> Self {
+        self.min_height = height.max(44.0);
+        self
+    }
+
+    /// Shows active focus caret styling.
+    #[must_use]
+    pub fn focused(mut self, focused: bool) -> Self {
+        self.focused = focused;
+        self
+    }
+
+    /// Renders muted non-interactive textarea text.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Right-aligns content for RTL layouts.
+    #[must_use]
+    pub fn rtl(mut self, rtl: bool) -> Self {
+        self.rtl = rtl;
+        self
+    }
+
+    /// Dispatches `action` when clicked to focus this textarea.
+    #[must_use]
+    pub fn on_click(mut self, action: ActionId) -> Self {
+        self.on_click = Some(action);
+        self
+    }
+
+    /// Emits the borderless textarea box into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let c = &theme.colors;
+        let is_empty = self.value.is_empty();
+        let display = if is_empty {
+            self.placeholder
+        } else {
+            self.value
+        };
+        let fg = if self.disabled || is_empty {
+            c.text_muted
+        } else {
+            c.text
+        };
+        let mut box_el = div()
+            .col()
+            .w_full()
+            .min_h(self.min_height)
+            .px(10.0)
+            .py(8.0)
+            .gap(4.0);
+        if self.rtl {
+            box_el = box_el.items_end();
+        }
+        if let Some(act) = self.on_click
+            && !self.disabled
+        {
+            box_el = box_el.on_click(act);
+        }
+        let body = if self.focused && !self.disabled && !is_empty {
+            text(arena, format!("{display}|"), fg, theme.type_scale.body)
+        } else {
+            text(arena, display, fg, theme.type_scale.body)
+        };
+        box_el.child(body).build(arena)
+    }
+}

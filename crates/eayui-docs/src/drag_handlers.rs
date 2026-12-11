@@ -203,6 +203,9 @@ impl DocsApp {
 
     /// Finalizes active drag gestures and treats an unmoved column header press as sort toggle.
     pub(crate) fn handle_drag_end(&mut self, action_id: ActionId) {
+        if self.handle_scroll_gestures_drag_end(action_id) {
+            return;
+        }
         match action_id {
             ACT_PREVIEW_TABLE_ROW_DRAG | ACT_PREVIEW_TABLE_EX_ROW_DRAG => {
                 self.preview.table_drag_row = None;

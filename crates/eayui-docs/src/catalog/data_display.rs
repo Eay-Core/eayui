@@ -317,7 +317,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         id: ComponentId::VirtualList,
         slug: "virtual-list",
         name: "VirtualList",
-        category: Category::DataDisplay,
+        category: Category::LayoutViews,
         summary: "Viewport-windowed list rendering 1,000,000+ rows at 120 FPS with constant arena nodes.",
         supports_control_matrix: false,
         import_path: "use eayui_components::VirtualList;",

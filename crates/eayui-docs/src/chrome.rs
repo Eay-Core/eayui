@@ -115,7 +115,7 @@ impl DocsApp {
                 "Components Directory",
                 ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64,
             )
-            .detail("Browse all 83 eayui-components")
+            .detail("Browse all 100 eayui-components")
             .shortcut("/docs/components"),
         );
         items.push(
@@ -363,7 +363,7 @@ impl DocsApp {
                 ),
                 sidebar_link(
                     arena,
-                    "All Components (83)",
+                    "All Components (100)",
                     self.route == Route::ComponentsIndex,
                     ACT_NAV_COMPONENTS,
                 ),
