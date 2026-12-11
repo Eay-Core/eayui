@@ -43,7 +43,7 @@
       display: none;
     }
     #boot-error {
-      max-width: 520px;
+      max-width: 560px;
       padding: 12px 16px;
       border: 1px solid #3f3f46;
       border-radius: 8px;
@@ -51,6 +51,8 @@
       color: #f87171;
       display: none;
       white-space: pre-wrap;
+      font-size: 12px;
+      line-height: 1.5;
     }
   </style>
 </head>
@@ -62,15 +64,32 @@
   <canvas id="eayui-canvas" tabindex="0"></canvas>
 
   <script type="module">
-    import init from "./pkg/eayui_docs.js?v=0.46.0";
-
+    const VERSION = "0.47.0";
     const overlay = document.getElementById("boot-overlay");
+    const statusEl = document.getElementById("boot-status");
     const errBox = document.getElementById("boot-error");
     const canvas = document.getElementById("eayui-canvas");
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
+    function showError(msg) {
+      overlay.classList.remove("hidden");
+      errBox.style.display = "block";
+      errBox.textContent = msg;
+    }
+
+    window.addEventListener("unhandledrejection", (ev) => {
+      const reason = String(ev.reason || "");
+      if (reason.includes("Using exceptions for control flow")) return;
+      if (!overlay.classList.contains("hidden")) {
+        showError("Unhandled boot error:\n" + reason);
+      }
+    });
+
     try {
-      await init({ module_or_path: "./pkg/eayui_docs_bg.wasm?v=0.46.0" });
+      statusEl.textContent = "Loading eayui-docs v" + VERSION + " (Rust WASM)...";
+      const mod = await import(`./pkg/eayui_docs.js?v=${VERSION}`);
+      statusEl.textContent = "Initializing WebGPU / WebGL2 renderer...";
+      await mod.default({ module_or_path: `./pkg/eayui_docs_bg.wasm?v=${VERSION}` });
       overlay.classList.add("hidden");
       canvas.focus();
     } catch (err) {
@@ -79,10 +98,10 @@
         overlay.classList.add("hidden");
         canvas.focus();
       } else {
-        errBox.style.display = "block";
-        errBox.textContent =
-          "Failed to start eayui-docs WASM.\nRun ./scripts/build-wasm.sh first.\n\n" +
-          String(err);
+        showError(
+          "Failed to start eayui-docs WASM.\nRun npm run build first.\n\n" +
+          String(err)
+        );
       }
     }
   </script>
