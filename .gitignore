@@ -4,3 +4,7 @@
 # Cargo build output
 /target
 /landing/pkg
+/public/assets/aistudio
+
+# Claude Code agent worktrees
+.claude/worktrees/
