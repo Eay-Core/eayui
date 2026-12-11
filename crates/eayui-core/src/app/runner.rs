@@ -40,6 +40,10 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) startup_error: Option<EayError>,
 }
 
+/// Minimum spacing of redraws requested only by [`UiArena::wants_continuous_frame`] (~30 fps).
+#[cfg(not(target_arch = "wasm32"))]
+const AMBIENT_FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_millis(33);
+
 /// Converts a physical cursor position to logical UI coordinates.
 #[inline]
 pub(crate) fn physical_to_logical(x: f64, y: f64, scale_factor: f32) -> (f32, f32) {
@@ -86,6 +90,15 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
                     self.startup_error = Some(EayError::WindowCreation(err));
                     event_loop.exit();
                 }
+            }
+        }
+    }
+
+    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: winit::event::StartCause) {
+        if let winit::event::StartCause::ResumeTimeReached { .. } = cause {
+            event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
+            if let Some(win) = &self.window {
+                win.request_redraw();
             }
         }
     }
@@ -551,9 +564,17 @@ impl<A: EayApp> EayWindowRunner<A> {
                         || has_pending_anim
                         || has_pending_spring
                         || has_pending_scroll
-                        || self.arena.wants_continuous_frame
                         || self.text_engine.atlas_overflowed
                     {
+                        win.request_redraw();
+                    } else if self.arena.wants_continuous_frame {
+                        // Ambient-only motion (spinners, shimmer) does not need the display's
+                        // full refresh rate; rebuilding the UI at 120 Hz pins a core.
+                        #[cfg(not(target_arch = "wasm32"))]
+                        event_loop.set_control_flow(winit::event_loop::ControlFlow::WaitUntil(
+                            self.last_frame + AMBIENT_FRAME_INTERVAL,
+                        ));
+                        #[cfg(target_arch = "wasm32")]
                         win.request_redraw();
                     }
                 }
