@@ -131,3 +131,133 @@ fn components_control_flow_and_raw_nodes_match_builders() {
         assert_eq!(got, dump(&b, root));
     }
 }
+
+#[test]
+fn positional_widgets_are_mounted_and_if_let_works() {
+    use eayui_components::{FormField, InputOtp, Separator};
+
+    let theme = EayTheme::default();
+    let theme = &theme;
+    let submitted: Option<&str> = Some("done");
+
+    let mut a = UiArena::default();
+    let arena = &mut a;
+    let root = ui!(arena, theme =>
+        Column(children: [
+            FormField("Email", TextInput("a@b.c", placeholder: "you"), required: true),
+            // `Some(..)` stays a plain value, not a widget.
+            InputOtp("123456", 6, separator_after: Some(3)),
+            Separator::horizontal(),
+            if let Some(msg) = submitted { Text(msg) }
+        ])
+    );
+    let got = dump(&a, root);
+
+    let mut b = UiArena::default();
+    let arena = &mut b;
+    let input = TextInput::new("a@b.c")
+        .placeholder("you")
+        .build(arena, theme);
+    let field = FormField::new("Email", input)
+        .required(true)
+        .build(arena, theme);
+    let otp = InputOtp::new("123456", 6)
+        .separator_after(Some(3))
+        .build(arena, theme);
+    let sep = Separator::horizontal().build(arena, theme);
+    let msg = text(arena, "done", theme.colors.text, theme.type_scale.body);
+    let root = div().col().children([field, otp, sep, msg]).build(arena);
+    assert_eq!(got, dump(&b, root));
+}
+
+#[test]
+fn match_root_and_child_control_flow_match_builders() {
+    let theme = EayTheme::default();
+    let theme = &theme;
+
+    for mode in 0..3u8 {
+        let mut a = UiArena::default();
+        let arena = &mut a;
+        let root = ui!(arena, theme =>
+            match mode {
+                0 => Text("zero", weight: SemiBold),
+                m if m == 1 => Column(child: if mode == 1 { Badge("one") } else { Badge("never") }),
+                _ => Row(children: [
+                    match mode {
+                        2 => {
+                            Text("a"),
+                            Text("b"),
+                        }
+                        _ => Text("never"),
+                    }
+                ]),
+            }
+        );
+        let got = dump(&a, root);
+
+        let mut b = UiArena::default();
+        let arena = &mut b;
+        let (bc, bt) = (theme.colors.text, theme.type_scale.body);
+        let root = match mode {
+            0 => text_weighted(arena, "zero", bc, bt, FontWeight::SemiBold),
+            1 => {
+                let badge = Badge::new("one").build(arena, theme);
+                div().col().child(badge).build(arena)
+            }
+            _ => {
+                let x = text(arena, "a", bc, bt);
+                let y = text(arena, "b", bc, bt);
+                div().row().children([x, y]).build(arena)
+            }
+        };
+        assert_eq!(got, dump(&b, root), "mode {mode}");
+    }
+}
+
+#[test]
+fn widget_props_lists_let_and_no_wrap_match_builders() {
+    use eayui_components::{LayoutGrid, Navbar};
+    use eayui_core::text_no_wrap;
+
+    let theme = EayTheme::default();
+    let theme = &theme;
+
+    let mut a = UiArena::default();
+    let arena = &mut a;
+    let raw = div().w(2.0).build(arena);
+    let root = ui!(arena, theme =>
+        Column(children: [
+            LayoutGrid(2, [Badge("a"), Badge("b")]),
+            Navbar(left: [Text("nav"), Badge("c")], right: [raw]),
+            Card("T", footer: Button("x")),
+            for i in 0..2u64 {
+                let label = format!("row {i}");
+                Text(label, no_wrap)
+            }
+        ])
+    );
+    let got = dump(&a, root);
+
+    let mut b = UiArena::default();
+    let arena = &mut b;
+    let raw = div().w(2.0).build(arena);
+    let (bc, bt) = (theme.colors.text, theme.type_scale.body);
+    let ga = Badge::new("a").build(arena, theme);
+    let gb = Badge::new("b").build(arena, theme);
+    let grid = LayoutGrid::new(2, [ga, gb]).build(arena, theme);
+    let nav_t = text(arena, "nav", bc, bt);
+    let nav_b = Badge::new("c").build(arena, theme);
+    let nav = Navbar::new()
+        .left([nav_t, nav_b])
+        .right([raw])
+        .build(arena, theme);
+    let btn = Button::new("x").build(arena, theme);
+    let card = Card::new("T").footer(btn).build(arena, theme);
+    let mut kids = vec![grid, nav, card];
+    for i in 0..2u64 {
+        let t = text(arena, format!("row {i}"), bc, bt);
+        kids.push(text_no_wrap(arena, t));
+    }
+    let root = div().col().children(kids).build(arena);
+    assert_eq!(got, dump(&b, root));
+}
