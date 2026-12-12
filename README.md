@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/Eay-Core/eayui/main/assets/brand/eayui-256.png" width="128" height="128" alt="eayui logo"></p>
+
 # `eayui`
 
 [![CI](https://github.com/Eay-Core/eayui/actions/workflows/ci.yml/badge.svg)](https://github.com/Eay-Core/eayui/actions/workflows/ci.yml)
@@ -5,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust 2024](https://img.shields.io/badge/rust-edition%202024-orange.svg)](Cargo.toml)
 
-**Pure Rust Custom GPU UI Engine, Industrial Monochrome Design System, and 83-Component Library for Native Desktop & WebAssembly.**
+**Pure Rust Custom GPU UI Engine, Industrial Monochrome Design System, and 106-Component Library for Native Desktop & WebAssembly.**
 
 Live Interactive WASM Demo: **[eay-core.github.io/eayui](https://eay-core.github.io/eayui/)**
 
