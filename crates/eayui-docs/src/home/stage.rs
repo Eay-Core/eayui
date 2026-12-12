@@ -13,104 +13,73 @@ use eayui_core::{
 };
 
 impl DocsApp {
-    /// Renders the non-interactive GPU atmospheric backdrop: architectural drafting grid
-    /// plus dual sculpted radial studio spotlights that react live to the active accent.
-    pub(super) fn render_home_backdrop(&self, arena: &mut UiArena, vw: f32, tint: Rgba) -> NodeId {
+    /// Renders a clean, grid-free atmospheric silk gradient backdrop that responds
+    /// subtly to the active theme accent without visual clutter.
+    pub(super) fn render_home_backdrop(&self, arena: &mut UiArena, _vw: f32, tint: Rgba) -> NodeId {
         let is_dark = self.theme.is_dark();
-        let grid_col = if is_dark {
-            Rgba::rgba8(255, 255, 255, 11)
-        } else {
-            Rgba::rgba8(15, 23, 42, 13)
-        };
-        let grid_w = vw.clamp(320.0, 1680.0);
-        let grid_h = 620.0;
-        let step = 64.0;
-        let cols = ((grid_w / step).ceil() as usize).min(28);
-        let rows = ((grid_h / step).ceil() as usize).min(11);
+        let mut layers = Vec::with_capacity(3);
 
-        let mut layers = Vec::with_capacity(cols + rows + 4);
-
-        // 1. Primary Hero Radial Studio Spotlight (soft cobalt or active accent)
-        let hero_core = tint.with_alpha(if is_dark { 0.28 } else { 0.14 });
-        let hero_mid = tint.with_alpha(if is_dark { 0.10 } else { 0.05 });
+        // 1. Wide, whisper-soft zenith studio glow anchored smoothly above the Hero
+        let hero_core = tint.with_alpha(if is_dark { 0.15 } else { 0.085 });
+        let hero_mid = tint.with_alpha(if is_dark { 0.045 } else { 0.025 });
         let hero_glow_raw = div()
             .absolute()
-            .inset(Some(-40.0), Some(0.0), None, Some(0.0))
-            .h(560.0)
+            .inset(Some(-80.0), Some(0.0), None, Some(0.0))
+            .h(680.0)
             .build(arena);
         layers.push(decorate_node(
             arena,
             hero_glow_raw,
             BoxDecoration::new().gradient(Gradient::radial_3(
-                [0.5, 0.24],
-                0.68,
+                [0.5, 0.06],
+                0.86,
                 hero_core,
                 hero_mid,
                 tint.with_alpha(0.0),
             )),
         ));
 
-        // 2. Secondary Atmospheric Counter-Bloom behind lower bento
-        let sec_col = if is_dark {
-            Rgba::hex(0x6366F1).with_alpha(0.09)
+        // 2. Subtle complementary tonal wash on the upper-right for quiet depth
+        let sec_base = if is_dark {
+            Rgba::hex(0x818CF8)
         } else {
-            Rgba::hex(0x6366F1).with_alpha(0.05)
+            Rgba::hex(0x6366F1)
         };
+        let sec_col = sec_base.with_alpha(if is_dark { 0.065 } else { 0.035 });
         let sec_glow_raw = div()
             .absolute()
-            .inset(Some(420.0), Some(0.0), None, Some(0.0))
-            .h(520.0)
+            .inset(Some(80.0), Some(0.0), None, Some(0.0))
+            .h(620.0)
             .build(arena);
         layers.push(decorate_node(
             arena,
             sec_glow_raw,
             BoxDecoration::new().gradient(Gradient::radial_at(
-                [0.78, 0.42],
-                0.56,
+                [0.82, 0.24],
+                0.62,
                 sec_col,
                 sec_col.with_alpha(0.0),
             )),
         ));
 
-        // 3. Architectural Drafting Hairlines (vertical + horizontal)
-        for i in 1..cols {
-            let x = i as f32 * step;
-            layers.push(
-                div()
-                    .absolute()
-                    .inset(Some(0.0), None, None, Some(x))
-                    .w(1.0)
-                    .h(grid_h)
-                    .bg(grid_col)
-                    .build(arena),
-            );
-        }
-        for j in 1..rows {
-            let y = j as f32 * step;
-            layers.push(
-                div()
-                    .absolute()
-                    .inset(Some(y), Some(0.0), None, Some(0.0))
-                    .h(1.0)
-                    .bg(grid_col)
-                    .build(arena),
-            );
-        }
-
-        // 4. Bottom fade mask so drafting grid dissolves seamlessly into canvas
-        let fade_raw = div()
+        // 3. Soft vertical studio top-light veil dissolving into the neutral canvas
+        let veil_top = if is_dark {
+            Rgba::rgba8(255, 255, 255, 7)
+        } else {
+            Rgba::rgba8(15, 23, 42, 6)
+        };
+        let veil_raw = div()
             .absolute()
-            .inset(Some(360.0), Some(0.0), None, Some(0.0))
-            .h(265.0)
+            .inset(Some(0.0), Some(0.0), None, Some(0.0))
+            .h(220.0)
             .build(arena);
-        let canvas = self.theme.colors.canvas;
         layers.push(decorate_node(
             arena,
-            fade_raw,
+            veil_raw,
             BoxDecoration::new().gradient(Gradient::linear(
                 180.0,
-                canvas.with_alpha(0.0),
-                canvas,
+                veil_top,
+                veil_top.with_alpha(0.0),
             )),
         ));
 

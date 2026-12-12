@@ -69,11 +69,11 @@ pub(super) fn studio_card(
         Rgba::rgba8(15, 23, 42, 22)
     };
     let sheen_alpha = if is_dark {
-        if highlight_top { 0.14 } else { 0.06 }
+        if highlight_top { 0.085 } else { 0.03 }
     } else if highlight_top {
-        0.07
+        0.045
     } else {
-        0.03
+        0.015
     };
 
     let mut dec = BoxDecoration::new()
