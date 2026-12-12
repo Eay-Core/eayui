@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.13.1] - 2026-12-12
 
+### Added
+- `IconKind::Trash` and `IconKind::HardDrive` glyphs.
+
 ### Changed
 - First crates.io release of `eayui-core`, `eayui-macros` and `eayui-components`: intra-workspace dependencies carry versions, `eayui-docs` and `eayui-showcase` are marked `publish = false`, and each crate ships the workspace README.
 - CI fixes (rustfmt, clippy, 600-line guardrail).
