@@ -1,12 +1,13 @@
 [package]
 name = "eayui-components"
-description = "83 Pure Rust GPU UI components and industrial monochrome design system built on eayui-core."
+description = "106 Pure Rust GPU UI components and industrial monochrome design system built on eayui-core."
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
+readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
 
@@ -16,8 +17,8 @@ default = ["macros"]
 macros = ["dep:eayui-macros"]
 
 [dependencies]
-eayui-core = { path = "../eayui-core" }
-eayui-macros = { path = "../eayui-macros", optional = true }
+eayui-core = { path = "../eayui-core", version = "0.13.1" }
+eayui-macros = { path = "../eayui-macros", version = "0.13.1", optional = true }
 
 [lints]
 workspace = true
