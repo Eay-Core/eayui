@@ -34,6 +34,7 @@ pub(crate) struct SavedThemePrefs {
 }
 
 /// Encodes theme preferences into a compact string (`"dark:0:1:3"`).
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))] // only wasm + tests call it
 pub(crate) fn encode_theme_prefs(prefs: SavedThemePrefs) -> String {
     format!(
         "{}:{}:{}:{}",
@@ -45,6 +46,7 @@ pub(crate) fn encode_theme_prefs(prefs: SavedThemePrefs) -> String {
 }
 
 /// Decodes a compact theme preference string back into [`SavedThemePrefs`].
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 pub(crate) fn decode_theme_prefs(raw: &str) -> Option<SavedThemePrefs> {
     let mut parts = raw.trim().split(':');
     let mode = parts.next()?;

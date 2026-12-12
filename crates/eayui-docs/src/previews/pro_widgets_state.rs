@@ -170,9 +170,24 @@ impl Default for ProWidgetsDemoState {
 }
 
 const EXTRA_PRO_CARDS: [(&str, &str, &str, KanbanPriority); 3] = [
-    ("DockPanel keyboard shortcuts", "IDE", "Linus T.", KanbanPriority::Medium),
-    ("Markdown code fence highlight", "Typeset", "Ken T.", KanbanPriority::High),
-    ("DateRange dual-month view", "Forms", "Barbara L.", KanbanPriority::Low),
+    (
+        "DockPanel keyboard shortcuts",
+        "IDE",
+        "Linus T.",
+        KanbanPriority::Medium,
+    ),
+    (
+        "Markdown code fence highlight",
+        "Typeset",
+        "Ken T.",
+        KanbanPriority::High,
+    ),
+    (
+        "DateRange dual-month view",
+        "Forms",
+        "Barbara L.",
+        KanbanPriority::Low,
+    ),
 ];
 
 impl DocsApp {

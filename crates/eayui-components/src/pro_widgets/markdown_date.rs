@@ -136,12 +136,7 @@ impl<'a> MarkdownEditor<'a> {
                         .w(22.0)
                         .shrink_0()
                         .justify_end()
-                        .child(text_mono(
-                            arena,
-                            format!("{}", idx + 1),
-                            c.text_muted,
-                            11.0,
-                        ))
+                        .child(text_mono(arena, format!("{}", idx + 1), c.text_muted, 11.0))
                         .build(arena);
                     let display = if line.is_empty() { " " } else { line };
                     let color = if line.starts_with('#') {
@@ -207,11 +202,7 @@ impl<'a> MarkdownEditor<'a> {
                 let src = build_source_pane(arena);
                 let sep = div().w(1.0).shrink_0().bg(c.border).build(arena);
                 let prev = build_preview_pane(arena);
-                div()
-                    .row()
-                    .w_full()
-                    .children([src, sep, prev])
-                    .build(arena)
+                div().row().w_full().children([src, sep, prev]).build(arena)
             }
         };
 
@@ -365,7 +356,12 @@ impl<'a> DateRangePicker<'a> {
                 .build(arena, theme),
             div()
                 .grow(1.0)
-                .child(text_medium(arena, summary_text, c.text, theme.type_scale.small))
+                .child(text_medium(
+                    arena,
+                    summary_text,
+                    c.text,
+                    theme.type_scale.small,
+                ))
                 .build(arena),
         ];
         if let Some(clear_act) = self.on_clear {
@@ -419,19 +415,23 @@ impl<'a> DateRangePicker<'a> {
             .row()
             .w_full()
             .gap(2.0)
-            .children(["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].into_iter().map(|d| {
-                div()
-                    .row()
-                    .w(34.0)
-                    .h(22.0)
-                    .items_center()
-                    .justify_center()
-                    .child(text(arena, d, c.text_muted, 11.0))
-                    .build(arena)
-            }))
+            .children(
+                ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+                    .into_iter()
+                    .map(|d| {
+                        div()
+                            .row()
+                            .w(34.0)
+                            .h(22.0)
+                            .items_center()
+                            .justify_center()
+                            .child(text(arena, d, c.text_muted, 11.0))
+                            .build(arena)
+                    }),
+            )
             .build(arena);
 
-        let first_wd = weekday_of_day(self.year, self.month, 1) as usize;
+        let first_wd = weekday_of_day(self.year, self.month, 1);
         let total_days = days_in_month(self.year, self.month);
         let (lo, hi) = match (self.start_day, self.end_day) {
             (Some(s), Some(e)) => (Some(s.min(e)), Some(s.max(e))),

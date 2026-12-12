@@ -9,4 +9,6 @@ pub use kanban::{KanbanBoard, KanbanCard, KanbanColumn, KanbanPriority};
 pub use markdown_date::{
     DateRangePicker, DateRangePreset, MarkdownEditor, MarkdownEditorMode, format_date_range,
 };
-pub use segmented_split::{DockPane, DockPanel, DockRegion, SegmentOption, SegmentedControl, SegmentedSize};
+pub use segmented_split::{
+    DockPane, DockPanel, DockRegion, SegmentOption, SegmentedControl, SegmentedSize,
+};

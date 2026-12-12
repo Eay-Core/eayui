@@ -102,7 +102,9 @@ impl DocsApp {
             ACT_PREVIEW_CODE_COPY => {
                 self.preview.code_block_copied = !self.preview.code_block_copied;
                 if self.preview.code_block_copied {
-                    copy_to_clipboard("use eayui_components::CodeBlock;\nlet block = CodeBlock::new(src).language(\"rust\").build(arena, &theme);");
+                    copy_to_clipboard(
+                        "use eayui_components::CodeBlock;\nlet block = CodeBlock::new(src).language(\"rust\").build(arena, &theme);",
+                    );
                 }
             }
             ACT_PREVIEW_STEPS_ORIENT => {

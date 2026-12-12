@@ -4,9 +4,18 @@ use super::state::{ACT_TH_WCAG_BG_BASE, ACT_TH_WCAG_FG_BASE};
 use crate::DocsApp;
 use eayui_components::{Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Separator};
 use eayui_core::theme::contrast::contrast_ratio;
-use eayui_core::{NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_mono, text_semibold};
+use eayui_core::{
+    NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_mono, text_semibold,
+};
 
-const FG_LABELS: [&str; 6] = ["text", "text_secondary", "text_muted", "on_accent", "accent", "danger"];
+const FG_LABELS: [&str; 6] = [
+    "text",
+    "text_secondary",
+    "text_muted",
+    "on_accent",
+    "accent",
+    "danger",
+];
 const BG_LABELS: [&str; 5] = ["canvas", "surface", "elevated", "accent", "danger"];
 
 fn wcag_grade(ratio: f32) -> (&'static str, BadgeTone) {
@@ -280,7 +289,12 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.lg)
             .children([
-                text_semibold(arena, "Interactive Token Pair Inspector", c.text, t.type_scale.small),
+                text_semibold(
+                    arena,
+                    "Interactive Token Pair Inspector",
+                    c.text,
+                    t.type_scale.small,
+                ),
                 Separator::horizontal().build(arena, t),
                 picker_row(arena, "Foreground", fg_btns),
                 picker_row(arena, "Background", bg_btns),

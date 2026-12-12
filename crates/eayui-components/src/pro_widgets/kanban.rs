@@ -2,9 +2,7 @@
 //! badges, progress bars, assignee chips, and column transition actions.
 
 use crate::{Badge, BadgeTone, Button, ButtonSize, ButtonVariant, ProgressBar, Separator};
-use eayui_core::{
-    ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold,
-};
+use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold};
 
 /// Priority level for a [`KanbanCard`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -94,11 +92,7 @@ impl<'a> KanbanCard<'a> {
 
     /// Attaches move-left and move-right column transition actions.
     #[must_use]
-    pub const fn move_actions(
-        mut self,
-        left: Option<ActionId>,
-        right: Option<ActionId>,
-    ) -> Self {
+    pub const fn move_actions(mut self, left: Option<ActionId>, right: Option<ActionId>) -> Self {
         self.on_move_left = left;
         self.on_move_right = right;
         self
@@ -203,7 +197,14 @@ impl<'a> KanbanBoard<'a> {
                 );
             }
 
-            let mut hdr_items = vec![div().row().items_center().gap(6.0).children(hdr_left).build(arena)];
+            let mut hdr_items = vec![
+                div()
+                    .row()
+                    .items_center()
+                    .gap(6.0)
+                    .children(hdr_left)
+                    .build(arena),
+            ];
             if let Some(add_act) = col.on_add {
                 hdr_items.push(
                     Button::new("+")
@@ -313,10 +314,7 @@ impl<'a> KanbanBoard<'a> {
                     .gap(gap)
                     .p(pad)
                     .bg(c.canvas)
-                    .border(
-                        1.0,
-                        if over_wip { c.danger } else { c.border },
-                    )
+                    .border(1.0, if over_wip { c.danger } else { c.border })
                     .rounded(theme.radius.lg)
                     .children([col_hdr, Separator::horizontal().build(arena, theme)])
                     .children(card_nodes)
