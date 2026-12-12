@@ -84,7 +84,12 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let left = text(arena, "• src/lib.rs\n• src/shader.wgsl", c.text_muted, 11.5);
-        let center = text_mono(arena, "pub struct EayApp { /* GPU layout */ }", c.text, 12.0);
+        let center = text_mono(
+            arena,
+            "pub struct EayApp { /* GPU layout */ }",
+            c.text,
+            12.0,
+        );
         let bottom = text_mono(arena, "0 errors · 120 FPS WebGPU", c.accent, 11.0);
         let compact = div()
             .col()
@@ -93,21 +98,43 @@ impl DocsApp {
             .child(
                 DockPanel::new("Compact Inspector Layout", "lib.rs", center)
                     .left_pane(DockPane::new("Files", true, 130.0, left, ACT_PRO_DOCK_LEFT))
-                    .bottom_pane(DockPane::new("Output", true, 56.0, bottom, ACT_PRO_DOCK_BOTTOM))
+                    .bottom_pane(DockPane::new(
+                        "Output",
+                        true,
+                        56.0,
+                        bottom,
+                        ACT_PRO_DOCK_BOTTOM,
+                    ))
                     .height(230.0)
                     .build(arena, t),
             )
             .build(arena);
 
-        let right_only_center = text(arena, "Canvas Viewport (Left & Bottom hidden)", c.text, 12.0);
-        let right_props = text(arena, "Width: 100%\nRadius: 10px\nShadow: Md", c.text_muted, 11.5);
+        let right_only_center = text(
+            arena,
+            "Canvas Viewport (Left & Bottom hidden)",
+            c.text,
+            12.0,
+        );
+        let right_props = text(
+            arena,
+            "Width: 100%\nRadius: 10px\nShadow: Md",
+            c.text_muted,
+            11.5,
+        );
         let right_only = div()
             .col()
             .w_full()
             .max_w(580.0)
             .child(
                 DockPanel::new("Design Tool Frame", "Artboard 1", right_only_center)
-                    .right_pane(DockPane::new("Properties", true, 160.0, right_props, ACT_PRO_DOCK_RIGHT))
+                    .right_pane(DockPane::new(
+                        "Properties",
+                        true,
+                        160.0,
+                        right_props,
+                        ACT_PRO_DOCK_RIGHT,
+                    ))
                     .height(200.0)
                     .build(arena, t),
             )

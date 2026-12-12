@@ -118,7 +118,8 @@ impl DocsApp {
             }
         }
         b.last_frame_ms.set(now);
-        b.frames_rendered.set(b.frames_rendered.get().saturating_add(1));
+        b.frames_rendered
+            .set(b.frames_rendered.get().saturating_add(1));
 
         let dt_ms = b.ema_dt_ms.get().clamp(2.0, 200.0);
         let fps = (1000.0 / dt_ms).min(240.0);
@@ -275,7 +276,12 @@ impl DocsApp {
                     .children([text_medium(arena, "Load Tier:", c.text_muted, 12.0)])
                     .children(tier_btns)
                     .build(arena),
-                div().row().wrap().gap(6.0).children(toolbar_right).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .gap(6.0)
+                    .children(toolbar_right)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -308,7 +314,10 @@ impl DocsApp {
                     .min_w(160.0)
                     .child(
                         StatTile::new("Active Workload", workload_desc)
-                            .tag(format!("Frame #{}", b.frames_rendered.get()), BadgeTone::Accent)
+                            .tag(
+                                format!("Frame #{}", b.frames_rendered.get()),
+                                BadgeTone::Accent,
+                            )
                             .build(arena, t),
                     )
                     .build(arena),
@@ -490,7 +499,15 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.lg)
             .scroll_y(SCROLL_BENCH_GRID)
-            .child(div().row().wrap().w_full().gap(8.0).children(cards).build(arena))
+            .child(
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(8.0)
+                    .children(cards)
+                    .build(arena),
+            )
             .build(arena)
     }
 
@@ -558,7 +575,13 @@ impl DocsApp {
                     c.text_muted,
                     12.0,
                 ),
-                div().row().wrap().w_full().gap(8.0).children(tiles).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(8.0)
+                    .children(tiles)
+                    .build(arena),
             ])
             .build(arena)
     }

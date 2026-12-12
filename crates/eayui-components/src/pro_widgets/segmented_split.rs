@@ -215,7 +215,13 @@ pub struct DockPane<'a> {
 impl<'a> DockPane<'a> {
     /// Creates a new [`DockPane`] descriptor.
     #[must_use]
-    pub const fn new(title: &'a str, open: bool, size: f32, body: NodeId, on_toggle: ActionId) -> Self {
+    pub const fn new(
+        title: &'a str,
+        open: bool,
+        size: f32,
+        body: NodeId,
+        on_toggle: ActionId,
+    ) -> Self {
         Self {
             title,
             open,
@@ -402,14 +408,7 @@ impl<'a> DockPanel<'a> {
                     .children([hdr, sep_h, body])
                     .build(arena),
             );
-            mid_cols.push(
-                div()
-                    .w(1.0)
-                    .shrink_0()
-                    .h_full()
-                    .bg(c.border)
-                    .build(arena),
-            );
+            mid_cols.push(div().w(1.0).shrink_0().h_full().bg(c.border).build(arena));
         }
 
         // Center column (editor + optional bottom console)
@@ -459,14 +458,7 @@ impl<'a> DockPanel<'a> {
         if let Some(rp) = self.right
             && rp.open
         {
-            mid_cols.push(
-                div()
-                    .w(1.0)
-                    .shrink_0()
-                    .h_full()
-                    .bg(c.border)
-                    .build(arena),
-            );
+            mid_cols.push(div().w(1.0).shrink_0().h_full().bg(c.border).build(arena));
             let hdr = pane_header(arena, rp.title, Some(rp.on_toggle));
             let sep_h = Separator::horizontal().build(arena, theme);
             let body = div()

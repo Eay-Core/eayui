@@ -48,25 +48,41 @@ pub(super) fn build_pro_widgets_preview(
                 .gap(6.0)
                 .children([
                     Button::new("Sm")
-                        .variant(if p.seg_size == 0 { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                        .variant(if p.seg_size == 0 {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        })
                         .size(ButtonSize::Xs)
                         .on_click(ACT_PRO_SEG_SIZE_BASE)
                         .build(arena, t),
                     Button::new("Md")
-                        .variant(if p.seg_size == 1 { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                        .variant(if p.seg_size == 1 {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        })
                         .size(ButtonSize::Xs)
                         .on_click(ACT_PRO_SEG_SIZE_BASE + 1)
                         .build(arena, t),
                     Button::new("Lg")
-                        .variant(if p.seg_size == 2 { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                        .variant(if p.seg_size == 2 {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        })
                         .size(ButtonSize::Xs)
                         .on_click(ACT_PRO_SEG_SIZE_BASE + 2)
                         .build(arena, t),
-                    Button::new(if p.seg_full_width { "Full Width: On" } else { "Full Width: Off" })
-                        .variant(ButtonVariant::Secondary)
-                        .size(ButtonSize::Xs)
-                        .on_click(ACT_PRO_SEG_FULL_W)
-                        .build(arena, t),
+                    Button::new(if p.seg_full_width {
+                        "Full Width: On"
+                    } else {
+                        "Full Width: Off"
+                    })
+                    .variant(ButtonVariant::Secondary)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_PRO_SEG_FULL_W)
+                    .build(arena, t),
                 ])
                 .build(arena);
 
@@ -104,12 +120,23 @@ pub(super) fn build_pro_widgets_preview(
                         .build(arena, t)
                 })
                 .collect();
-            let left_body = div().col().w_full().gap(4.0).children(explorer_items).build(arena);
+            let left_body = div()
+                .col()
+                .w_full()
+                .gap(4.0)
+                .children(explorer_items)
+                .build(arena);
 
             let center_lines = match p.dock_active_file {
-                1 => "// WGSL SDF rounded-rect pipeline\n@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {\n    let d = sdf_round_rect(in.local, in.half, in.radius);\n    return vec4<f32>(in.color.rgb, in.color.a * aa(d));\n}",
-                2 => "[theme]\nbase = \"zinc\"\nmode = \"dark\"\nradius_px = 10.0\naccent = \"#3B82F6\"",
-                _ => "fn main() -> eayui_core::Result<()> {\n    eayui_core::run_app(StudioApp::default())\n}",
+                1 => {
+                    "// WGSL SDF rounded-rect pipeline\n@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {\n    let d = sdf_round_rect(in.local, in.half, in.radius);\n    return vec4<f32>(in.color.rgb, in.color.a * aa(d));\n}"
+                }
+                2 => {
+                    "[theme]\nbase = \"zinc\"\nmode = \"dark\"\nradius_px = 10.0\naccent = \"#3B82F6\""
+                }
+                _ => {
+                    "fn main() -> eayui_core::Result<()> {\n    eayui_core::run_app(StudioApp::default())\n}"
+                }
             };
             let center_body = div()
                 .col()
@@ -139,15 +166,43 @@ pub(super) fn build_pro_widgets_preview(
                 .w_full()
                 .gap(3.0)
                 .children([
-                    text_mono(arena, "[ok] Compiled eayui-docs (wasm32-unknown-unknown)", c.accent, 11.0),
-                    text_mono(arena, "[ok] 105 pure Rust GPU components ready", c.text_muted, 11.0),
+                    text_mono(
+                        arena,
+                        "[ok] Compiled eayui-docs (wasm32-unknown-unknown)",
+                        c.accent,
+                        11.0,
+                    ),
+                    text_mono(
+                        arena,
+                        "[ok] 105 pure Rust GPU components ready",
+                        c.text_muted,
+                        11.0,
+                    ),
                 ])
                 .build(arena);
 
             let dock = DockPanel::new("eayui IDE Workspace", active_file, center_body)
-                .left_pane(DockPane::new("Explorer", p.dock_left_open, 140.0, left_body, ACT_PRO_DOCK_LEFT))
-                .right_pane(DockPane::new("Inspector", p.dock_right_open, 156.0, right_body, ACT_PRO_DOCK_RIGHT))
-                .bottom_pane(DockPane::new("Console", p.dock_bottom_open, 74.0, bottom_body, ACT_PRO_DOCK_BOTTOM))
+                .left_pane(DockPane::new(
+                    "Explorer",
+                    p.dock_left_open,
+                    140.0,
+                    left_body,
+                    ACT_PRO_DOCK_LEFT,
+                ))
+                .right_pane(DockPane::new(
+                    "Inspector",
+                    p.dock_right_open,
+                    156.0,
+                    right_body,
+                    ACT_PRO_DOCK_RIGHT,
+                ))
+                .bottom_pane(DockPane::new(
+                    "Console",
+                    p.dock_bottom_open,
+                    74.0,
+                    bottom_body,
+                    ACT_PRO_DOCK_BOTTOM,
+                ))
                 .height(310.0)
                 .build(arena, t);
 
@@ -236,11 +291,15 @@ pub(super) fn build_pro_widgets_preview(
                         c.text_muted,
                         11.5,
                     ),
-                    Button::new(if p.kb_compact { "Density: Compact" } else { "Density: Comfortable" })
-                        .variant(ButtonVariant::Outline)
-                        .size(ButtonSize::Xs)
-                        .on_click(ACT_PRO_KB_COMPACT)
-                        .build(arena, t),
+                    Button::new(if p.kb_compact {
+                        "Density: Compact"
+                    } else {
+                        "Density: Comfortable"
+                    })
+                    .variant(ButtonVariant::Outline)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_PRO_KB_COMPACT)
+                    .build(arena, t),
                 ])
                 .build(arena);
 

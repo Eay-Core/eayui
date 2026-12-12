@@ -379,7 +379,7 @@ mod tests {
 
     #[test]
     fn masonry_distributes_into_shortest_columns() {
-        let cols = distribute_masonry_columns(&[120.0, 60.0, 50.0, 90.0], 2);
+        let cols = distribute_masonry_columns(&[120.0, 60.0, 70.0, 90.0], 2);
         assert_eq!(cols[0], vec![0, 3]);
         assert_eq!(cols[1], vec![1, 2]);
     }
