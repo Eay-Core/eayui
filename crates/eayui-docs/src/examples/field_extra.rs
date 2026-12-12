@@ -208,7 +208,7 @@ impl DocsApp {
             .html_for(ACT_FT_FOCUS_BASE + 9)
             .build(arena, t);
         let em_in = TextInput::new(&ft.demo_group_email)
-            .placeholder("alex@eayui.dev")
+            .placeholder("alex@example.com")
             .focused(ft.focused_slot == Some(9))
             .on_click(ACT_FT_FOCUS_BASE + 9)
             .build(arena, t);

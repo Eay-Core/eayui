@@ -1,5 +1,7 @@
+use super::gpu_effects::GpuEffects;
+use crate::element::ImageRegistry;
 use crate::error::{EayError, Result};
-use crate::renderer::{DrawCmd, FrameDrawList, GlobalsUniform, RectInstance};
+use crate::renderer::{DrawCmd, FrameDrawList, GlobalsUniform, ImageInstance, RectInstance};
 use crate::text::{ATLAS_INITIAL_SIZE, GlyphAtlas, GlyphInstance};
 use bytemuck::bytes_of;
 use std::sync::Arc;
@@ -18,6 +20,7 @@ pub(super) struct GpuContext {
     atlas_bind_group: wgpu::BindGroup,
     globals_buffer: wgpu::Buffer,
     globals_bind_group: wgpu::BindGroup,
+    effects: GpuEffects,
 }
 
 impl GpuContext {
@@ -72,8 +75,6 @@ impl GpuContext {
         }));
 
         let caps = surface.get_capabilities(&adapter);
-        // Theme colours are already sRGB-encoded; an sRGB surface would encode them twice
-        // (washed-out native vs. web, whose canvas formats are non-sRGB).
         let format = *caps
             .formats
             .iter()
@@ -121,7 +122,7 @@ impl GpuContext {
             label: Some("eayui_globals_bgl"),
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
+                visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
                 ty: wgpu::BindingType::Buffer {
                     ty: wgpu::BufferBindingType::Uniform,
                     has_dynamic_offset: false,
@@ -156,10 +157,9 @@ impl GpuContext {
                     array_stride: std::mem::size_of::<RectInstance>() as wgpu::BufferAddress,
                     step_mode: wgpu::VertexStepMode::Instance,
                     attributes: &wgpu::vertex_attr_array![
-                        0 => Float32x4,
-                        1 => Float32x4,
-                        2 => Float32x4,
-                        3 => Float32x4,
+                        0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4,
+                        4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4,
+                        8 => Float32x4, 9 => Float32x4, 10 => Float32x4, 11 => Float32x4,
                     ],
                 }],
                 compilation_options: Default::default(),
@@ -262,9 +262,8 @@ impl GpuContext {
                     array_stride: std::mem::size_of::<GlyphInstance>() as wgpu::BufferAddress,
                     step_mode: wgpu::VertexStepMode::Instance,
                     attributes: &wgpu::vertex_attr_array![
-                        0 => Float32x4,
-                        1 => Float32x4,
-                        2 => Float32x4,
+                        0 => Float32x4, 1 => Float32x4, 2 => Float32x4,
+                        3 => Float32x4, 4 => Float32x4, 5 => Float32x4,
                     ],
                 }],
                 compilation_options: Default::default(),
@@ -286,6 +285,8 @@ impl GpuContext {
             cache: None,
         });
 
+        let effects = GpuEffects::new(&device, format, &bind_group_layout);
+
         Ok(Self {
             surface,
             device,
@@ -298,6 +299,7 @@ impl GpuContext {
             atlas_bind_group,
             globals_buffer,
             globals_bind_group,
+            effects,
         })
     }
 
@@ -315,8 +317,13 @@ impl GpuContext {
     pub(super) fn resize(&mut self, width: u32, height: u32) {
         if width > 0 && height > 0 {
             let max_dim = self.device.limits().max_texture_dimension_2d.max(1);
-            self.config.width = width.clamp(1, max_dim);
-            self.config.height = height.clamp(1, max_dim);
+            let next_w = width.clamp(1, max_dim);
+            let next_h = height.clamp(1, max_dim);
+            if self.config.width == next_w && self.config.height == next_h {
+                return;
+            }
+            self.config.width = next_w;
+            self.config.height = next_h;
             self.surface.configure(&self.device, &self.config);
             self.write_globals();
         }
@@ -348,13 +355,122 @@ impl GpuContext {
         atlas.dirty = false;
     }
 
+    #[allow(clippy::too_many_arguments)]
+    fn replay_slice(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        target_view: &wgpu::TextureView,
+        load_op: wgpu::LoadOp<wgpu::Color>,
+        draw_list: &FrameDrawList,
+        cmds: &[DrawCmd],
+        instance_buffer: Option<&wgpu::Buffer>,
+        glyph_buffer: Option<&wgpu::Buffer>,
+        image_buffer: Option<&wgpu::Buffer>,
+        fb_width: u32,
+        fb_height: u32,
+    ) {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("eayui_main_pass"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: target_view,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: load_op,
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+        });
+
+        #[derive(PartialEq, Eq)]
+        enum Bound {
+            None,
+            Rects,
+            Glyphs,
+            Image,
+        }
+        let mut bound = Bound::None;
+
+        for cmd in cmds {
+            match cmd {
+                DrawCmd::Rects(batch) => {
+                    if let Some(buf) = instance_buffer {
+                        let [sx, sy, sw, sh] = match batch.clip_rect {
+                            Some(r) => r.to_physical_scissor(self.scale_factor, fb_width, fb_height),
+                            None => [0, 0, fb_width, fb_height],
+                        };
+                        if sw > 0 && sh > 0 {
+                            if bound != Bound::Rects {
+                                pass.set_pipeline(&self.pipeline);
+                                pass.set_bind_group(0, &self.globals_bind_group, &[]);
+                                pass.set_vertex_buffer(0, buf.slice(..));
+                                bound = Bound::Rects;
+                            }
+                            pass.set_scissor_rect(sx, sy, sw, sh);
+                            pass.draw(0..6, batch.range.clone());
+                        }
+                    }
+                }
+                DrawCmd::Image(idx) => {
+                    let item = &draw_list.images[*idx as usize];
+                    if let (Some(ibuf), Some(cached)) =
+                        (image_buffer, self.effects.images.get(&item.image_id))
+                    {
+                        let [sx, sy, sw, sh] = match item.clip_rect {
+                            Some(r) => r.to_physical_scissor(self.scale_factor, fb_width, fb_height),
+                            None => [0, 0, fb_width, fb_height],
+                        };
+                        if sw > 0 && sh > 0 {
+                            if bound != Bound::Image {
+                                pass.set_pipeline(&self.effects.image_pipeline);
+                                pass.set_bind_group(0, &self.globals_bind_group, &[]);
+                                pass.set_vertex_buffer(0, ibuf.slice(..));
+                                bound = Bound::Image;
+                            }
+                            pass.set_bind_group(1, &cached.bind_group, &[]);
+                            pass.set_scissor_rect(sx, sy, sw, sh);
+                            pass.draw(0..6, *idx..(*idx + 1));
+                        }
+                    }
+                }
+                DrawCmd::Glyphs(batch) => {
+                    if let Some(gbuf) = glyph_buffer {
+                        let [sx, sy, sw, sh] = match batch.clip_rect {
+                            Some(r) => r.to_physical_scissor(self.scale_factor, fb_width, fb_height),
+                            None => [0, 0, fb_width, fb_height],
+                        };
+                        if sw > 0 && sh > 0 {
+                            if bound != Bound::Glyphs {
+                                pass.set_pipeline(&self.text_pipeline);
+                                pass.set_bind_group(0, &self.globals_bind_group, &[]);
+                                pass.set_bind_group(1, &self.atlas_bind_group, &[]);
+                                pass.set_vertex_buffer(0, gbuf.slice(..));
+                                bound = Bound::Glyphs;
+                            }
+                            pass.set_scissor_rect(sx, sy, sw, sh);
+                            pass.draw(0..6, batch.range.clone());
+                        }
+                    }
+                }
+                DrawCmd::BackdropBlur(_) => {}
+            }
+        }
+    }
+
     pub(super) fn render_frame(
         &mut self,
         clear_color: wgpu::Color,
         draw_list: &FrameDrawList,
         atlas: &mut GlyphAtlas,
+        image_registry: &ImageRegistry,
     ) {
         self.upload_atlas_if_dirty(atlas);
+        if !draw_list.images.is_empty() {
+            self.effects
+                .sync_images(&self.device, &self.queue, image_registry);
+        }
 
         let frame = match self.surface.get_current_texture() {
             Ok(frame) => frame,
@@ -369,117 +485,109 @@ impl GpuContext {
         if fb_width == 0 || fb_height == 0 {
             return;
         }
-        {
-            let view = frame
-                .texture
-                .create_view(&wgpu::TextureViewDescriptor::default());
-            let mut encoder = self
-                .device
-                .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
 
-            let instance_buffer = if !draw_list.rects.is_empty() {
-                Some(
-                    self.device
-                        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                            label: Some("eayui_instance_buf"),
-                            contents: bytemuck::cast_slice(&draw_list.rects),
-                            usage: wgpu::BufferUsages::VERTEX,
-                        }),
-                )
-            } else {
-                None
-            };
+        let surface_view = frame
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
 
-            let glyph_buffer = if !draw_list.glyphs.is_empty() {
-                Some(
-                    self.device
-                        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                            label: Some("eayui_glyph_buf"),
-                            contents: bytemuck::cast_slice(&draw_list.glyphs),
-                            usage: wgpu::BufferUsages::VERTEX,
-                        }),
-                )
-            } else {
-                None
-            };
+        let instance_buffer = (!draw_list.rects.is_empty()).then(|| {
+            self.device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("eayui_instance_buf"),
+                    contents: bytemuck::cast_slice(&draw_list.rects),
+                    usage: wgpu::BufferUsages::VERTEX,
+                })
+        });
+        let glyph_buffer = (!draw_list.glyphs.is_empty()).then(|| {
+            self.device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("eayui_glyph_buf"),
+                    contents: bytemuck::cast_slice(&draw_list.glyphs),
+                    usage: wgpu::BufferUsages::VERTEX,
+                })
+        });
+        let image_buffer = (!draw_list.images.is_empty()).then(|| {
+            let instances: Vec<ImageInstance> =
+                draw_list.images.iter().map(|i| i.instance).collect();
+            self.device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("eayui_image_buf"),
+                    contents: bytemuck::cast_slice(&instances),
+                    usage: wgpu::BufferUsages::VERTEX,
+                })
+        });
 
-            {
-                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                    label: Some("eayui_main_pass"),
-                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &view,
-                        resolve_target: None,
-                        ops: wgpu::Operations {
-                            load: wgpu::LoadOp::Clear(clear_color),
-                            store: wgpu::StoreOp::Store,
-                        },
-                    })],
-                    depth_stencil_attachment: None,
-                    timestamp_writes: None,
-                    occlusion_query_set: None,
-                });
-
-                #[derive(PartialEq, Eq)]
-                enum BoundPipeline {
-                    None,
-                    Rects,
-                    Glyphs,
-                }
-                let mut bound = BoundPipeline::None;
-
-                for cmd in &draw_list.commands {
-                    match cmd {
-                        DrawCmd::Rects(batch) => {
-                            if let Some(ref buf) = instance_buffer {
-                                let [sx, sy, sw, sh] = match batch.clip_rect {
-                                    Some(rect) => rect.to_physical_scissor(
-                                        self.scale_factor,
-                                        fb_width,
-                                        fb_height,
-                                    ),
-                                    None => [0, 0, fb_width, fb_height],
-                                };
-                                if sw > 0 && sh > 0 {
-                                    if bound != BoundPipeline::Rects {
-                                        pass.set_pipeline(&self.pipeline);
-                                        pass.set_bind_group(0, &self.globals_bind_group, &[]);
-                                        pass.set_vertex_buffer(0, buf.slice(..));
-                                        bound = BoundPipeline::Rects;
-                                    }
-                                    pass.set_scissor_rect(sx, sy, sw, sh);
-                                    pass.draw(0..6, batch.range.clone());
-                                }
-                            }
-                        }
-                        DrawCmd::Glyphs(batch) => {
-                            if let Some(ref gbuf) = glyph_buffer {
-                                let [sx, sy, sw, sh] = match batch.clip_rect {
-                                    Some(rect) => rect.to_physical_scissor(
-                                        self.scale_factor,
-                                        fb_width,
-                                        fb_height,
-                                    ),
-                                    None => [0, 0, fb_width, fb_height],
-                                };
-                                if sw > 0 && sh > 0 {
-                                    if bound != BoundPipeline::Glyphs {
-                                        pass.set_pipeline(&self.text_pipeline);
-                                        pass.set_bind_group(0, &self.globals_bind_group, &[]);
-                                        pass.set_bind_group(1, &self.atlas_bind_group, &[]);
-                                        pass.set_vertex_buffer(0, gbuf.slice(..));
-                                        bound = BoundPipeline::Glyphs;
-                                    }
-                                    pass.set_scissor_rect(sx, sy, sw, sh);
-                                    pass.draw(0..6, batch.range.clone());
-                                }
-                            }
-                        }
+        if !draw_list.has_backdrop_blur {
+            self.replay_slice(
+                &mut encoder,
+                &surface_view,
+                wgpu::LoadOp::Clear(clear_color),
+                draw_list,
+                &draw_list.commands,
+                instance_buffer.as_ref(),
+                glyph_buffer.as_ref(),
+                image_buffer.as_ref(),
+                fb_width,
+                fb_height,
+            );
+        } else {
+            self.effects
+                .ensure_offscreen(&self.device, self.config.format, fb_width, fb_height);
+            let mut cursor = 0usize;
+            let mut cleared = false;
+            while cursor <= draw_list.commands.len() {
+                let next_blur = draw_list.commands[cursor..]
+                    .iter()
+                    .position(|c| matches!(c, DrawCmd::BackdropBlur(_)))
+                    .map(|p| cursor + p);
+                let end = next_blur.unwrap_or(draw_list.commands.len());
+                if end > cursor || !cleared {
+                    let load = if cleared {
+                        wgpu::LoadOp::Load
+                    } else {
+                        cleared = true;
+                        wgpu::LoadOp::Clear(clear_color)
+                    };
+                    if let Some(targets) = &self.effects.offscreen {
+                        self.replay_slice(
+                            &mut encoder,
+                            &targets.scene_view,
+                            load,
+                            draw_list,
+                            &draw_list.commands[cursor..end],
+                            instance_buffer.as_ref(),
+                            glyph_buffer.as_ref(),
+                            image_buffer.as_ref(),
+                            fb_width,
+                            fb_height,
+                        );
                     }
                 }
+                if let Some(blur_idx) = next_blur {
+                    if let DrawCmd::BackdropBlur(ref cmd) = draw_list.commands[blur_idx] {
+                        self.effects.run_backdrop_blur(
+                            &self.device,
+                            &mut encoder,
+                            &self.globals_bind_group,
+                            cmd,
+                            self.scale_factor,
+                            fb_width,
+                            fb_height,
+                        );
+                    }
+                    cursor = blur_idx + 1;
+                } else {
+                    break;
+                }
             }
-
-            self.queue.submit(Some(encoder.finish()));
-            frame.present();
+            self.effects
+                .blit_scene_to_surface(&mut encoder, &self.globals_bind_group, &surface_view);
         }
+
+        self.queue.submit(Some(encoder.finish()));
+        frame.present();
     }
 }

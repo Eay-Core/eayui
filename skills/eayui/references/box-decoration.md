@@ -1,0 +1,138 @@
+# `BoxDecoration` & Universal Widget Styling Reference
+
+`eayui` provides a full CSS & Flutter-grade GPU decoration system evaluated per-pixel in WGSL SDF shaders, usable on `div()` and **all 106+ widgets**.
+
+All types are re-exported from both `eayui_core` and `eayui_components`:
+
+```rust
+use eayui_components::{
+    BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow, DecorateNode,
+    DecoratedBox, DecorationImage, EdgeInsets, Gradient, GradientStop, ImageData,
+    ImageFit, ImageId, Outline,
+};
+```
+
+---
+
+## 3 Ways to Decorate Any Widget
+
+### 1. Direct `.decoration(BoxDecoration)` Builder Method
+Supported natively on `div()` (`Column`/`Row`/`Container` in `ui!`) and the 8 core surface components:
+`Button`, `Card`, `Badge`, `StatTile`, `AlertBanner`, `Toast`, `Modal` (applied to the inner dialog panel, not the scrim), and `TextInput` (applied to the input box, not the outer label/hint wrapper).
+
+```rust
+let cta = Button::new("Deploy Shader")
+    .variant(ButtonVariant::Primary)
+    .decoration(
+        BoxDecoration::new()
+            .gradient(Gradient::linear_3(
+                125.0,
+                Rgba::rgba8(14, 165, 233, 255),
+                Rgba::rgba8(99, 102, 241, 255),
+                Rgba::rgba8(217, 70, 239, 255),
+            ))
+            .border_radius(BorderRadius::all(999.0))
+            .shadow(BoxShadow::new(0.0, 10.0, 24.0, -4.0, Rgba::rgba8(99, 102, 241, 130))),
+    )
+    .build(arena, theme);
+```
+
+And inside `ui!`:
+
+```rust
+ui!(arena, theme =>
+    Button(
+        "Deploy Shader",
+        variant: ButtonVariant::Primary,
+        decoration: BoxDecoration::new()
+            .gradient(Gradient::linear(120.0, sky, indigo))
+            .border_radius(BorderRadius::all(999.0)),
+        on_click: ACT_DEPLOY,
+    )
+)
+```
+
+### 2. Universal `DecorateNode` Trait on Any Built `NodeId`
+Works on **every single one of the 106+ components** without modifying the component:
+
+```rust
+use eayui_components::{BoxDecoration, BoxShadow, DecorateNode, Gradient};
+
+let decorated = any_widget.build(arena, theme)
+    .decorate(arena, BoxDecoration::new().backdrop_blur(14.0))
+    .with_gradient(arena, Gradient::linear(135.0, start, end))
+    .with_shadow(arena, BoxShadow::new(0.0, 12.0, 28.0, -4.0, shadow_col))
+    .with_ring(arena, 2.0, 3.0, theme.colors.accent)
+    .with_rotate(arena, 2.0);
+```
+
+Available `DecorateNode` methods:
+- `.decorate(arena, BoxDecoration)`
+- `.with_gradient(arena, Gradient)`
+- `.with_shadow(arena, BoxShadow)` / `.with_shadows(arena, iter)`
+- `.with_border_sides(arena, BorderSides)`
+- `.with_rounded_corners(arena, BorderRadius)`
+- `.with_ring(arena, width, offset, color)`
+- `.with_backdrop_blur(arena, radius)`
+- `.with_bg_image(arena, DecorationImage)`
+- `.with_padding(arena, EdgeInsets)` / `.with_margin(arena, EdgeInsets)`
+- `.with_scale(arena, scale)` / `.with_rotate(arena, degrees)` / `.with_transform(arena, scale, degrees)`
+- `.with_opacity(arena, alpha)` / `.with_clip(arena)`
+
+### 3. Flutter-Style `DecoratedBox` Wrapper
+Wraps any child `NodeId` with decoration, padding, margin, fixed size, `ClipRRect`, and 2D transform:
+
+```rust
+let wrapped = DecoratedBox::new(
+    Badge::new("Live GPU").build(arena, theme),
+    BoxDecoration::new()
+        .border(BorderSides::dashed(1.5, theme.colors.accent, 6.0, 4.0))
+        .border_radius(BorderRadius::all(10.0)),
+)
+.padding(EdgeInsets::all(4.0))
+.clip()
+.build(arena);
+```
+
+---
+
+## Decoration Primitives Cheatsheet
+
+### Gradients (`Gradient`)
+- `Gradient::linear(angle_deg, from, to)`
+- `Gradient::linear_3(angle_deg, from, mid, to)`
+- `Gradient::radial(center: [f32; 2], radius: f32, inner, outer)`
+- `Gradient::radial_3(center, radius, inner, mid, outer)`
+- `Gradient::conic(start_deg, from, to)` / `Gradient::conic_3(start_deg, c0, c1, c2)`
+- Direct `div()` helpers: `.bg_linear(...)`, `.bg_linear_3(...)`, `.bg_radial(...)`, `.bg_conic(...)`, `.bg_gradient(...)`.
+
+### Shadows (`BoxShadow`)
+- Outer drop shadow: `BoxShadow::new(offset_x, offset_y, blur_radius, spread_radius, color)`
+- Inner inset shadow: `BoxShadow::inset(offset_x, offset_y, blur_radius, spread_radius, color)`
+- Layer multiple shadows via `.shadow(...)` repeated on `BoxDecoration` or `.box_shadows([...])` on `div()`.
+
+### Per-Corner Radii (`BorderRadius`)
+- `BorderRadius::all(r)`, `BorderRadius::only(tl, tr, br, bl)`
+- `BorderRadius::top(r)`, `BorderRadius::bottom(r)`, `BorderRadius::left(r)`, `BorderRadius::right(r)`
+- Combine with `.clip()` for automatic GPU `ClipRRect` rounded child clipping.
+
+### Per-Side, Dashed & Dotted Borders (`BorderSides`)
+- `BorderSides::all(w, color)`
+- `BorderSides::only(top, right, bottom, left, color)`
+- `BorderSides::dashed(w, color, dash_len, gap_len)`
+- `BorderSides::dotted(w, color, dot_size, gap_len)`
+
+### Outer Ring (`Outline`)
+- `Outline::new(width, offset, color)` — rendered outside the border without shifting Taffy layout.
+
+### Spacing (`EdgeInsets`)
+- `EdgeInsets::all(v)`, `EdgeInsets::symmetric(h, v)`, `EdgeInsets::only(top, right, bottom, left)`
+- `div()` helpers: `.pt(v)`, `.pr(v)`, `.pb(v)`, `.pl(v)`, `.m(v)`, `.mx(v)`, `.my(v)`, `.mt(v)`, `.mr(v)`, `.mb(v)`, `.ml(v)`.
+
+### GPU Background Images (`DecorationImage`)
+1. Register RGBA8 pixels once: `arena.register_image(ImageId(1), ImageData::new(w, h, rgba_bytes));`
+2. Apply: `BoxDecoration::new().image(DecorationImage::new(ImageId(1), ImageFit::Cover))` (also `ImageFit::Contain`, `ImageFit::Fill`).
+
+### Frosted-Glass Backdrop Blur (`backdrop_blur`)
+- `BoxDecoration::new().color(c.surface.with_alpha(0.55)).backdrop_blur(14.0)`
+- Runs a 2-pass separable Gaussian blur over the live framebuffer behind the box, clipped cleanly to its per-corner `BorderRadius`.

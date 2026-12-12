@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_no_wrap};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap};
+
+use crate::{Icon, IconKind};
 
 /// A single navigation segment in a [`Breadcrumb`] trail.
 #[derive(Debug, Clone)]
@@ -124,15 +126,20 @@ impl<'a> Breadcrumb<'a> {
         for (idx, item) in self.items.into_iter().enumerate() {
             let is_last = idx + 1 == count;
             let color = if is_last { s.current_fg } else { s.link_fg };
-            let lbl = text(arena, item.label, color, s.font_size);
+            let lbl = if is_last {
+                text_medium(arena, item.label, color, s.font_size)
+            } else {
+                text(arena, item.label, color, s.font_size)
+            };
             let lbl = text_no_wrap(arena, lbl);
 
             let seg = if let Some(action) = item.on_click {
                 div()
                     .row()
+                    .items_center()
                     .shrink_0()
-                    .px(theme.space.xs)
-                    .py(2.0)
+                    .px(6.0)
+                    .py(3.0)
                     .hover_bg(s.hover_bg)
                     .rounded(theme.radius.sm)
                     .on_click(action)
@@ -141,17 +148,26 @@ impl<'a> Breadcrumb<'a> {
             } else {
                 div()
                     .row()
+                    .items_center()
                     .shrink_0()
-                    .px(theme.space.xs)
-                    .py(2.0)
+                    .px(6.0)
+                    .py(3.0)
                     .child(lbl)
                     .build(arena)
             };
             nodes.push(seg);
 
             if !is_last {
-                let sep_lbl = text(arena, self.separator.as_ref(), s.separator_fg, s.font_size);
-                nodes.push(text_no_wrap(arena, sep_lbl));
+                let sep_node = if self.separator.as_ref() == "/" {
+                    Icon::new(IconKind::ChevronRight)
+                        .size(11.0)
+                        .color(s.separator_fg)
+                        .build(arena, theme)
+                } else {
+                    let sep_lbl = text(arena, self.separator.as_ref(), s.separator_fg, s.font_size);
+                    text_no_wrap(arena, sep_lbl)
+                };
+                nodes.push(sep_node);
             }
         }
 

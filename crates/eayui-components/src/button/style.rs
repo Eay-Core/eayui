@@ -31,13 +31,13 @@ pub enum ButtonSize {
     Default,
     /// Large button (`size="lg"`).
     Lg,
-    /// Extra-small square icon button (`size="icon-xs"`, `24x24`).
+    /// Extra-small square icon button (`size="icon-xs"`, `26x26`).
     IconXs,
-    /// Small square icon button (`size="icon-sm"`, `28x28`).
+    /// Small square icon button (`size="icon-sm"`, `30x30`).
     IconSm,
-    /// Default square icon button (`size="icon"`, `34x34`).
+    /// Default square icon button (`size="icon"`, `36x36`).
     Icon,
-    /// Large square icon button (`size="icon-lg"`, `40x40`).
+    /// Large square icon button (`size="icon-lg"`, `42x42`).
     IconLg,
 }
 
@@ -145,6 +145,8 @@ pub struct ResolvedButtonStyle {
     pub pad_y: f32,
     /// Label font size in logical pixels.
     pub font_size: f32,
+    /// Minimum control height in logical pixels for cross-control parity (`26/30/36/42`).
+    pub min_h: f32,
     /// Square fixed dimension (`Some(px)`) for `IconXs`, `IconSm`, `Icon`, `IconLg`.
     pub fixed_square: Option<f32>,
     /// Resolved icon/spinner glyph size in logical pixels.
@@ -195,33 +197,15 @@ pub fn resolve_button_style(
         ),
     };
 
-    let (pad_x, pad_y, font_size, fixed_square, icon_size) = match size {
-        ButtonSize::Xs => (8.0, 3.0, 11.5, None, 11.0),
-        ButtonSize::Sm => (
-            theme.space.sm,
-            theme.space.xs,
-            theme.type_scale.small,
-            None,
-            12.0,
-        ),
-        ButtonSize::Default => (
-            theme.space.md,
-            theme.space.sm,
-            theme.type_scale.body,
-            None,
-            14.0,
-        ),
-        ButtonSize::Lg => (
-            theme.space.lg,
-            theme.space.md,
-            theme.type_scale.label,
-            None,
-            16.0,
-        ),
-        ButtonSize::IconXs => (0.0, 0.0, 11.5, Some(24.0), 11.0),
-        ButtonSize::IconSm => (0.0, 0.0, theme.type_scale.small, Some(28.0), 12.0),
-        ButtonSize::Icon => (0.0, 0.0, theme.type_scale.body, Some(34.0), 14.0),
-        ButtonSize::IconLg => (0.0, 0.0, theme.type_scale.label, Some(40.0), 16.0),
+    let (pad_x, pad_y, font_size, min_h, fixed_square, icon_size) = match size {
+        ButtonSize::Xs => (10.0, 4.0, 11.5, 26.0, None, 11.0),
+        ButtonSize::Sm => (12.0, 5.0, theme.type_scale.small, 30.0, None, 12.0),
+        ButtonSize::Default => (16.0, 7.0, theme.type_scale.body, 36.0, None, 14.0),
+        ButtonSize::Lg => (20.0, 9.0, theme.type_scale.label, 42.0, None, 16.0),
+        ButtonSize::IconXs => (0.0, 0.0, 11.5, 26.0, Some(26.0), 12.0),
+        ButtonSize::IconSm => (0.0, 0.0, theme.type_scale.small, 30.0, Some(30.0), 13.0),
+        ButtonSize::Icon => (0.0, 0.0, theme.type_scale.body, 36.0, Some(36.0), 15.0),
+        ButtonSize::IconLg => (0.0, 0.0, theme.type_scale.label, 42.0, Some(42.0), 17.0),
     };
 
     if state.disabled {
@@ -240,10 +224,11 @@ pub fn resolve_button_style(
         fg,
         border,
         border_width,
-        radius: theme.radius.sm,
+        radius: theme.radius.md,
         pad_x,
         pad_y,
         font_size,
+        min_h,
         fixed_square,
         icon_size,
     };

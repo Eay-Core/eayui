@@ -1,4 +1,7 @@
-use crate::element::{NodeId, NodeKind, Rect, UiArena};
+#[path = "renderer_emit.rs"]
+mod emit;
+
+use crate::element::{ImageId, NodeId, Rect, UiArena};
 use crate::text::{GlyphInstance, TextEngine};
 use bytemuck::{Pod, Zeroable};
 use std::ops::Range;
@@ -21,11 +24,65 @@ pub struct ScissorRange {
     pub range: Range<u32>,
 }
 
-/// Ordered GPU draw command interleaving SDF rectangles and glyph quads across z-layers.
+/// Per-instance GPU payload for textured [`crate::DecorationImage`] quads.
+#[repr(C)]
+#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+pub struct ImageInstance {
+    /// Logical `[x, y, width, height]` bounds.
+    pub rect: [f32; 4],
+    /// Normalized `[u_min, v_min, u_max, v_max]` UV rect.
+    pub uv_rect: [f32; 4],
+    /// Logical per-corner radii `[tl, tr, br, bl]`.
+    pub radii: [f32; 4],
+    /// RGB tint and opacity `[r, g, b, alpha]`.
+    pub tint: [f32; 4],
+    /// 2D transform `[pivot_x, pivot_y, scale, rotate_rad]`.
+    pub transform: [f32; 4],
+    /// Logical rounded clip bounds `[x, y, w, h]`.
+    pub clip_rect: [f32; 4],
+    /// Logical rounded clip radii `[tl, tr, br, bl]`.
+    pub clip_radii: [f32; 4],
+}
+
+/// Draw item binding a registered [`ImageId`] texture to its [`ImageInstance`].
+#[derive(Clone, Debug)]
+pub struct ImageDrawItem {
+    /// Optional logical scissor rectangle.
+    pub clip_rect: Option<Rect>,
+    /// Texture identifier inside [`crate::ImageRegistry`].
+    pub image_id: ImageId,
+    /// GPU instance payload.
+    pub instance: ImageInstance,
+}
+
+/// Draw command parameters for a 2-pass frosted-glass backdrop blur region.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BackdropBlurCmd {
+    /// Optional logical scissor rectangle.
+    pub clip_rect: Option<Rect>,
+    /// Logical `[x, y, width, height]` bounds of the glass surface.
+    pub rect: [f32; 4],
+    /// Logical per-corner radii `[tl, tr, br, bl]`.
+    pub radii: [f32; 4],
+    /// Blur radius in logical pixels.
+    pub blur_radius: f32,
+    /// Logical rounded clip bounds `[x, y, w, h]`.
+    pub rounded_clip_rect: [f32; 4],
+    /// Logical rounded clip radii `[tl, tr, br, bl]`.
+    pub rounded_clip_radii: [f32; 4],
+    /// 2D transform `[pivot_x, pivot_y, scale, rotate_rad]`.
+    pub transform: [f32; 4],
+}
+
+/// Ordered GPU draw command interleaving SDF rects, textured images, backdrop blurs, and glyphs.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DrawCmd {
     /// Draw a contiguous range of SDF rectangles from [`FrameDrawList::rects`].
     Rects(ScissorRange),
+    /// Draw a single textured [`crate::DecorationImage`] at index into [`FrameDrawList::images`].
+    Image(u32),
+    /// Run a 2-pass Gaussian backdrop blur over the previously rendered scene.
+    BackdropBlur(BackdropBlurCmd),
     /// Draw a contiguous range of glyph quads from [`FrameDrawList::glyphs`].
     Glyphs(ScissorRange),
 }
@@ -33,16 +90,20 @@ pub enum DrawCmd {
 /// Per-frame GPU instance buffers and z-ordered scissor-batched draw commands.
 #[derive(Default)]
 pub struct FrameDrawList {
-    /// Instanced SDF rectangles.
+    /// Instanced SDF rectangles (boxes, gradients, borders, shadows, shapes).
     pub rects: Vec<RectInstance>,
     /// Scissor ranges partitioning `rects`.
     pub rect_batches: Vec<ScissorRange>,
+    /// Textured image quads emitted during the frame.
+    pub images: Vec<ImageDrawItem>,
     /// Instanced rasterized glyph quads.
     pub glyphs: Vec<GlyphInstance>,
     /// Scissor ranges partitioning `glyphs`.
     pub glyph_batches: Vec<ScissorRange>,
-    /// Z-ordered sequence of rect and glyph draw commands for GPU replay.
+    /// Z-ordered sequence of GPU draw commands for replay.
     pub commands: Vec<DrawCmd>,
+    /// True when at least one `DrawCmd::BackdropBlur` was emitted this frame.
+    pub has_backdrop_blur: bool,
     layer_rect_start: usize,
     layer_glyph_start: usize,
 }
@@ -52,14 +113,16 @@ impl FrameDrawList {
     pub fn clear(&mut self) {
         self.rects.clear();
         self.rect_batches.clear();
+        self.images.clear();
         self.glyphs.clear();
         self.glyph_batches.clear();
         self.commands.clear();
+        self.has_backdrop_blur = false;
         self.layer_rect_start = 0;
         self.layer_glyph_start = 0;
     }
 
-    fn push_rect(&mut self, clip_rect: Option<Rect>, instance: RectInstance) {
+    pub(crate) fn push_rect(&mut self, clip_rect: Option<Rect>, instance: RectInstance) {
         let idx = self.rects.len() as u32;
         self.rects.push(instance);
         Self::extend_batch(
@@ -71,7 +134,23 @@ impl FrameDrawList {
         );
     }
 
-    fn push_glyph_range(&mut self, clip_rect: Option<Rect>, start: u32, end: u32) {
+    pub(crate) fn push_image(&mut self, item: ImageDrawItem) {
+        for batch in &self.rect_batches[self.layer_rect_start..] {
+            self.commands.push(DrawCmd::Rects(batch.clone()));
+        }
+        self.layer_rect_start = self.rect_batches.len();
+        let idx = self.images.len() as u32;
+        self.images.push(item);
+        self.commands.push(DrawCmd::Image(idx));
+    }
+
+    pub(crate) fn push_backdrop_blur(&mut self, cmd: BackdropBlurCmd) {
+        self.flush_layer();
+        self.has_backdrop_blur = true;
+        self.commands.push(DrawCmd::BackdropBlur(cmd));
+    }
+
+    pub(crate) fn push_glyph_range(&mut self, clip_rect: Option<Rect>, start: u32, end: u32) {
         if start < end {
             Self::extend_batch(
                 &mut self.glyph_batches,
@@ -116,21 +195,37 @@ impl FrameDrawList {
     }
 }
 
-/// Per-instance GPU payload for the SDF rounded-rectangle shader.
+/// Per-instance GPU payload for the upgraded BoxDecoration SDF shader.
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct RectInstance {
     /// Logical `[x, y, width, height]` bounds.
     pub rect: [f32; 4],
-    /// Fill RGBA colour.
+    /// Solid fill RGBA colour or gradient stop 0 RGBA.
     pub fill_color: [f32; 4],
-    /// Border RGBA colour.
+    /// Border RGBA colour (or shape aux payload for modes 1..4).
     pub border_color: [f32; 4],
-    /// Shader parameters: `[radius, border_width, 0.0, 0.0]`.
-    pub params: [f32; 4], // [radius, border_width, 0.0, 0.0]
+    /// Shader parameters: mode 0 `[shadow_blur (+drop/-inset), dash_len (+dash/-dot), dash_gap, mode]`.
+    pub params: [f32; 4],
+    /// Logical per-corner radii `[tl, tr, br, bl]`.
+    pub radii: [f32; 4],
+    /// Logical per-side border widths `[top, right, bottom, left]`.
+    pub border_widths: [f32; 4],
+    /// 2D transform `[pivot_x, pivot_y, scale, rotate_rad]`.
+    pub transform: [f32; 4],
+    /// Logical rounded clip bounds `[x, y, w, h]` (`w <= 0` = disabled).
+    pub clip_rect: [f32; 4],
+    /// Logical rounded clip radii `[tl, tr, br, bl]`.
+    pub clip_radii: [f32; 4],
+    /// Gradient stop 1 RGBA.
+    pub grad_color1: [f32; 4],
+    /// Gradient stop 2 RGBA.
+    pub grad_color2: [f32; 4],
+    /// Gradient config `[kind, p1, p2, p3]` or inset shadow `[ox, oy, spread, 0]`.
+    pub grad_params: [f32; 4],
 }
 
-/// Global uniform buffer shared across SDF rect and glyph shaders.
+/// Global uniform buffer shared across SDF rect, image, blur, and glyph shaders.
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct GlobalsUniform {
@@ -153,7 +248,7 @@ impl GlobalsUniform {
     }
 }
 
-/// Collects instanced SDF rectangles and shaped glyphs from `arena` into `draw_list`.
+/// Collects instanced SDF rectangles, images, backdrop blurs, and shaped glyphs from `arena`.
 pub fn collect_instances(
     arena: &UiArena,
     root: NodeId,
@@ -165,7 +260,7 @@ pub fn collect_instances(
         return;
     }
     if arena.paint_order.is_empty() {
-        emit_subtree(arena, root, scale_factor, text_engine, draw_list);
+        emit::emit_subtree(arena, root, scale_factor, text_engine, draw_list);
         draw_list.flush_layer();
     } else {
         let mut pending_scrollbars: Vec<NodeId> = Vec::new();
@@ -182,7 +277,7 @@ pub fn collect_instances(
                 }
             }
             current_z = Some(z);
-            emit_single_node(arena, node_id, scale_factor, text_engine, draw_list);
+            emit::emit_single_node(arena, node_id, scale_factor, text_engine, draw_list);
             if arena.nodes[node_id].style.scroll_id.is_some()
                 && arena.nodes[node_id].max_scroll_y > 0.5
             {
@@ -229,218 +324,22 @@ fn emit_scrollbar(arena: &UiArena, node_id: NodeId, draw_list: &mut FrameDrawLis
         Some(prev) => prev.intersect(&node.computed_bounds),
         None => node.computed_bounds,
     });
-    draw_list.push_rect(
-        clip,
-        RectInstance {
-            rect: [track.x, track.y, track.width, track.height],
-            fill_color: [0.52, 0.52, 0.56, track_alpha],
-            border_color: [0.0; 4],
-            params: [track.width * 0.5, 0.0, 0.0, 0.0],
-        },
-    );
-    draw_list.push_rect(
-        clip,
-        RectInstance {
-            rect: [thumb.x, thumb.y, thumb.width, thumb.height],
-            fill_color: [0.55, 0.55, 0.60, thumb_alpha],
-            border_color: [0.0; 4],
-            params: [thumb.width * 0.5, 0.0, 0.0, 0.0],
-        },
-    );
-}
-
-fn emit_subtree(
-    arena: &UiArena,
-    node_id: NodeId,
-    scale_factor: f32,
-    text_engine: &mut TextEngine,
-    draw_list: &mut FrameDrawList,
-) {
-    emit_single_node(arena, node_id, scale_factor, text_engine, draw_list);
-    for &child in &arena.nodes[node_id].children {
-        emit_subtree(arena, child, scale_factor, text_engine, draw_list);
-    }
-}
-
-fn emit_single_node(
-    arena: &UiArena,
-    node_id: NodeId,
-    scale_factor: f32,
-    text_engine: &mut TextEngine,
-    draw_list: &mut FrameDrawList,
-) {
-    let node = &arena.nodes[node_id];
-    let node_opacity = node.effective_opacity;
-    if node_opacity <= 0.001 {
-        return;
-    }
-    let linear_hover = arena.node_hover_factor(node_id);
-    // Smooth cubic ease-out for silky hover transitions on this exact node.
-    let hover_t = if linear_hover > 0.0 {
-        1.0 - (1.0 - linear_hover).powi(3)
-    } else {
-        0.0
+    let mk_rect = |r: Rect, fill: [f32; 4]| RectInstance {
+        rect: [r.x, r.y, r.width, r.height],
+        fill_color: fill,
+        border_color: [0.0; 4],
+        params: [0.0; 4],
+        radii: [r.width * 0.5; 4],
+        border_widths: [0.0; 4],
+        transform: [0.0, 0.0, 1.0, 0.0],
+        clip_rect: [0.0; 4],
+        clip_radii: [0.0; 4],
+        grad_color1: [0.0; 4],
+        grad_color2: [0.0; 4],
+        grad_params: [0.0; 4],
     };
-
-    let effective_bg = match (node.style.bg, node.style.hover_bg) {
-        (Some(base), Some(hover)) if hover_t > 0.0 => Some(crate::theme::Rgba {
-            r: base.r + (hover.r - base.r) * hover_t,
-            g: base.g + (hover.g - base.g) * hover_t,
-            b: base.b + (hover.b - base.b) * hover_t,
-            a: base.a + (hover.a - base.a) * hover_t,
-        }),
-        (None, Some(hover)) if hover_t > 0.0 => Some(hover.with_alpha(hover.a * hover_t)),
-        (base, _) => base,
-    };
-
-    if let Some(shadow_color) = node.style.shadow_color
-        && node.style.shadow_blur > 0.0
-    {
-        let blur = node.style.shadow_blur;
-        draw_list.push_rect(
-            node.clip_rect,
-            RectInstance {
-                rect: [
-                    node.computed_bounds.x - blur,
-                    node.computed_bounds.y - blur + node.style.shadow_offset_y,
-                    node.computed_bounds.width + blur * 2.0,
-                    node.computed_bounds.height + blur * 2.0,
-                ],
-                fill_color: shadow_color
-                    .with_alpha(shadow_color.a * node_opacity)
-                    .to_array(),
-                border_color: [0.0; 4],
-                params: [node.style.radius, 0.0, blur, 0.0],
-            },
-        );
-    }
-
-    if let Some(shape) = node.style.gpu_shape {
-        if let Some(col) = effective_bg {
-            let fill = col.with_alpha(col.a * node_opacity).to_array();
-            let (aux, params) = match shape {
-                crate::element::GpuShape::Arc {
-                    inner_ratio,
-                    start_rad,
-                    sweep_rad,
-                    gap_px,
-                    rounded_caps,
-                } => (
-                    [gap_px, if rounded_caps { 1.0 } else { 0.0 }, 0.0, 0.0],
-                    [inner_ratio, start_rad, sweep_rad, 1.0],
-                ),
-                crate::element::GpuShape::Line {
-                    p0,
-                    p1,
-                    thickness,
-                    dash,
-                } => ([p0[0], p0[1], p1[0], p1[1]], [thickness, dash, 0.0, 2.0]),
-                crate::element::GpuShape::AreaTrap {
-                    y0,
-                    y1,
-                    bottom_color,
-                } => (
-                    bottom_color
-                        .with_alpha(bottom_color.a * node_opacity)
-                        .to_array(),
-                    [y0, y1, 0.0, 3.0],
-                ),
-                crate::element::GpuShape::Triangle { p0, p1, p2 } => {
-                    ([p0[0], p0[1], p1[0], p1[1]], [p2[0], p2[1], 0.0, 4.0])
-                }
-            };
-            draw_list.push_rect(
-                node.clip_rect,
-                RectInstance {
-                    rect: [
-                        node.computed_bounds.x,
-                        node.computed_bounds.y,
-                        node.computed_bounds.width,
-                        node.computed_bounds.height,
-                    ],
-                    fill_color: fill,
-                    border_color: aux,
-                    params,
-                },
-            );
-        }
-    } else if effective_bg.is_some()
-        || (node.style.border_color.is_some() && node.style.border_width > 0.0)
-    {
-        let is_active = arena.active_node == Some(node_id);
-        let mut fill = effective_bg
-            .map(|c| c.with_alpha(c.a * node_opacity).to_array())
-            .unwrap_or([0.0; 4]);
-        if is_active && fill[3] > 0.0 {
-            // Subtle tactile press dim.
-            fill[0] *= 0.92;
-            fill[1] *= 0.92;
-            fill[2] *= 0.92;
-        }
-        let border = node
-            .style
-            .border_color
-            .map(|c| {
-                if hover_t > 0.0 && node.on_click.is_some() {
-                    // Gently brighten hairline borders on interactive hover.
-                    let lift = 0.14 * hover_t;
-                    [
-                        (c.r + lift).min(1.0),
-                        (c.g + lift).min(1.0),
-                        (c.b + lift).min(1.0),
-                        c.a * node_opacity,
-                    ]
-                } else {
-                    c.with_alpha(c.a * node_opacity).to_array()
-                }
-            })
-            .unwrap_or([0.0; 4]);
-
-        draw_list.push_rect(
-            node.clip_rect,
-            RectInstance {
-                rect: [
-                    node.computed_bounds.x,
-                    node.computed_bounds.y,
-                    node.computed_bounds.width,
-                    node.computed_bounds.height,
-                ],
-                fill_color: fill,
-                border_color: border,
-                params: [node.style.radius, node.style.border_width, 0.0, 0.0],
-            },
-        );
-    }
-
-    if let NodeKind::Text {
-        content,
-        color,
-        font_size,
-        weight,
-        family,
-    } = &node.kind
-    {
-        let start = draw_list.glyphs.len() as u32;
-        let max_width = if node.style.no_wrap {
-            None
-        } else {
-            (node.computed_bounds.width > 0.0).then_some(node.computed_bounds.width + 1.0)
-        };
-        text_engine.shape_text_styled_into(
-            content,
-            node.computed_bounds.x,
-            node.computed_bounds.y,
-            max_width,
-            *font_size,
-            *weight,
-            *family,
-            scale_factor,
-            color.with_alpha(color.a * node_opacity).to_array(),
-            &mut draw_list.glyphs,
-        );
-        let end = draw_list.glyphs.len() as u32;
-        draw_list.push_glyph_range(node.clip_rect, start, end);
-    }
+    draw_list.push_rect(clip, mk_rect(track, [0.52, 0.52, 0.56, track_alpha]));
+    draw_list.push_rect(clip, mk_rect(thumb, [0.55, 0.55, 0.60, thumb_alpha]));
 }
 
 #[cfg(test)]
@@ -507,6 +406,8 @@ mod tests {
             .iter()
             .map(|c| match c {
                 DrawCmd::Rects(_) => "rects",
+                DrawCmd::Image(_) => "image",
+                DrawCmd::BackdropBlur(_) => "blur",
                 DrawCmd::Glyphs(_) => "glyphs",
             })
             .collect();

@@ -1,13 +1,16 @@
 # CLAUDE.md — `eayui` Agent & Handoff Guide
 
+> **AI Agent Skill Available:** For complete API usage, the `ui!` macro DSL, universal `BoxDecoration` styling, all 106 components, and contributor guardrails, read [`skills/eayui/SKILL.md`](skills/eayui/SKILL.md) (and its progressive-disclosure files under `skills/eayui/references/`).
+
 ## Project Overview
 
 `eayui` is a **Pure Rust GPU UI Framework & Design System** targeting both **native desktop** (Metal/Vulkan/DX12 via `winit` + `wgpu`) and **WebAssembly** (`wasm32-unknown-unknown` via WebGPU / WebGL2 fallback), with zero webviews and zero HTML/CSS.
 
 ### Workspace Crates
-- `crates/eayui-core`: GPU UI engine — flat `UiArena`, `taffy` Flexbox layout, `TextEngine` shaping cache (Inter 400/500/600/700 + JetBrains Mono), 5-mode WGSL SDF shader (`shader.wgsl`), z-ordered scissor-batched `FrameDrawList`, spring/damped scroll physics, hierarchical GPU opacity/translate inheritance, and `EayTheme` tokens.
-- `crates/eayui-components`: **83 themed Builder API components** + **28 geometric GPU `Icon` glyphs** (`#![deny(missing_docs)]`).
-- `crates/eayui-docs`: Interactive docs portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Themes`) deployed to GitHub Pages (`https://eay-core.github.io/eayui/`).
+- `crates/eayui-core`: GPU UI engine — flat `UiArena`, `taffy` Flexbox layout, `TextEngine` shaping cache (Inter 400/500/600/700 + JetBrains Mono), 4 WGSL shaders (including SDF rect/border/gradient/shadow/blur pipeline), z-ordered scissor-batched `FrameDrawList`, spring/damped scroll physics, hierarchical GPU opacity/translate inheritance, universal `BoxDecoration` + `DecorateNode` trait on `NodeId` + `DecoratedBox` wrapper, `UiMount` trait, and `EayTheme` tokens.
+- `crates/eayui-macros`: Procedural macro crate providing the Flutter-style compile-time `ui!` DSL (`Column`, `Row`, `Container`, `SizedBox`, `Text`, named props `key: val`, `child:` / `children: [...]`, `if` / `for` / `match` / `let` control flow), re-exported behind the default-enabled `macros` feature in `eayui-components`.
+- `crates/eayui-components`: **106 themed Builder & `ui!` components** across 5 categories (`FormControls: 30`, `DataDisplay: 21`, `LayoutViews: 19`, `Navigation: 19`, `Overlays: 17`) + geometric GPU `Icon` glyphs (`#![deny(missing_docs)]`). Direct `.decoration(BoxDecoration)` support on key components (`Button`, `Card`, `Badge`, `StatTile`, `AlertBanner`, `Toast`, `Modal`, `TextInput`) plus universal `.decorate(arena, dec)` via `DecorateNode` on any `NodeId`.
+- `crates/eayui-docs`: Interactive docs portal (`Home`, `Docs`, `Components`, `Blocks` [13 templates], `Charts`, `Typeset`, `Themes`, `Benchmarks`) with dual-syntax **`ui! Macro | Builder`** code switcher across all 106 components and 13 blocks, deployed to GitHub Pages (`https://eay-core.github.io/eayui/`).
 - `crates/eayui-showcase`: Native desktop component kitchen sink (`cargo run -p eayui-showcase`).
 
 ---
@@ -15,14 +18,16 @@
 ## Non-Negotiable Rules & Guardrails
 
 1. **File Length Guardrail (`<= 600` LOC):** Every `.rs` file under `crates/` must stay at or below 600 lines. Verified by `npm run lint` (`scripts/wasm-task.mjs`). Split large modules cleanly by responsibility.
-2. **Strict Docs (`#![deny(missing_docs)]` & `RUSTDOCFLAGS="-D warnings"`):** Every public item in `eayui-components` must be documented. When referencing sibling types in doc comments across submodules, add `#[cfg(doc)] use ...;` so `cargo doc` has zero broken intra-doc links without causing unused-import warnings in normal builds.
+2. **Strict Docs (`#![deny(missing_docs)]` & `RUSTDOCFLAGS="-D warnings"`):** Every public item in `eayui-components` and `eayui-docs` must be documented. When referencing sibling types in doc comments across submodules, add `#[cfg(doc)] use ...;` so `cargo doc` has zero broken intra-doc links without causing unused-import warnings in normal builds.
 3. **Dual-Target Parity (Native + WASM):** Code in `eayui-core`, `eayui-components`, and `eayui-docs` must compile cleanly on **both** native desktop and `wasm32-unknown-unknown`. Gate platform-specific imports/code with `#[cfg(target_arch = "wasm32")]` / `#[cfg(not(target_arch = "wasm32"))]`.
-4. **Builder + `*Style` Pattern:** Components follow `Component::new(required...).prop(val).style(ComponentStyle { .. }).build(arena, theme) -> NodeId` with pure `resolve_*_style(&theme, ...)` helpers for deterministic unit testing.
-5. **Edition 2024 & Strict Clippy:** Workspace uses Rust Edition 2024 (supports `if let ... && let ...` let-chains). CI enforces `cargo clippy --all-targets --all-features --locked -- -D warnings`.
+4. **WGSL Uniform Control Flow (WebGPU Strictness):** In `crates/eayui-core/src/renderer/shaders/*.wgsl`, NEVER call `textureSample` or `dpdx`/`dpdy`/`fwidth` inside non-uniform branches (such as per-instance `if (in.mode == ...)` or `if (in.flags > ...)`). Always sample unconditionally or use `textureSampleLevel(..., 0.0)` so Naga/Tint WebGPU validation never rejects the shader pipeline.
+5. **Builder + `*Style` + `ui!` Macro Pattern:** Components follow `Component::new(required...).prop(val).style(ComponentStyle { .. }).build(arena, theme) -> NodeId` with pure `resolve_*_style(&theme, ...)` helpers and seamless `ui!` macro mounting via `UiMount`.
+6. **Edition 2024 & Strict Clippy:** Workspace uses Rust Edition 2024 (supports `if let ... && let ...` let-chains). CI enforces `cargo clippy --all-targets --all-features --locked -- -D warnings`.
+7. **WASM Cache Busting:** Whenever rebuilding WASM for `eayui-docs`, bump `const VERSION = "...";` in `landing/index.html` so browsers load the fresh `.js` and `.wasm` bundle.
 
 ---
 
-## Verification Commands (Must All Pass Before Commit/Push)
+## Verification Commands
 
 ```bash
 cargo fmt --all -- --check
@@ -30,14 +35,18 @@ cargo clippy --all-targets --all-features --locked -- -D warnings
 cargo test --workspace --all-features --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
 cargo check -p eayui-docs --target wasm32-unknown-unknown --locked
+npm run build
 npm run lint
 ```
 
 ---
 
-## Active Roadmap & Handoff Context
+## Agent Skills & Reference Docs
 
-- **Current Version:** `0.13.0` (all 5 CI checks + GitHub Pages deployment are green on `main`).
-- **Macro DSL (`ui!`, implemented):** Flutter-style compile-time DSL on top of the Builder API — see [`docs/MACRO_DSL_PLAN.md`](docs/MACRO_DSL_PLAN.md).
-  - Core pieces: `UiMount` trait in `eayui-core`, new proc-macro crate `crates/eayui-macros` (`Column`, `Row`, `Container`, `SizedBox`, `Text`, named props `key: val`, `child:` / `children: [...]`, `if` / `for` control flow), re-exported behind a default-enabled `macros` feature in `eayui-components`.
-- **Reference Docs:** `docs/ARCHITECTURE.md`, `docs/GPU_PIPELINE.md`, `docs/DESIGN_SYSTEM.md`, `docs/COMPONENTS.md`, `docs/ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`.
+- **Official AI Agent Skill:**
+  - [`skills/eayui/SKILL.md`](skills/eayui/SKILL.md) — entry point & quickstart
+  - [`skills/eayui/references/ui-macro.md`](skills/eayui/references/ui-macro.md) — `ui!` DSL grammar & layout guide
+  - [`skills/eayui/references/box-decoration.md`](skills/eayui/references/box-decoration.md) — universal styling (`BoxDecoration`, `DecorateNode`, `DecoratedBox`)
+  - [`skills/eayui/references/components.md`](skills/eayui/references/components.md) — full 106-component catalog & 13 blocks
+  - [`skills/eayui/references/contributing.md`](skills/eayui/references/contributing.md) — workspace architecture & guardrails
+- **Architecture & Project Docs:** `docs/ARCHITECTURE.md`, `docs/GPU_PIPELINE.md`, `docs/DESIGN_SYSTEM.md`, `docs/COMPONENTS.md`, `docs/MACRO_DSL_PLAN.md`, `docs/ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`.

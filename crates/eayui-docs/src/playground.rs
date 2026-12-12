@@ -3,6 +3,7 @@
 //! auto-generated Rust Builder code.
 
 use crate::catalog::{ComponentId, find_by_id};
+use crate::code_syntax::{format_component_example, format_import_for_syntax};
 use crate::previews::build_preview;
 use crate::{DocsApp, copy_to_clipboard};
 use eayui_components::{
@@ -196,9 +197,11 @@ impl DocsApp {
         }
         theme_lines.push_str("\n    .build()?;");
 
+        let imp = format_import_for_syntax(doc.import_path, self.code_syntax);
+        let body = format_component_example(id, doc.code_example, self.code_syntax);
+
         format!(
-            "{}\nuse eayui_core::{{ColorRole, EayTheme, RadiusScale}};\n\n// Live Playground config: size = {size_expr}, {state_comment}\n{theme_lines}\n\n{}",
-            doc.import_path, doc.code_example
+            "{imp}\nuse eayui_core::{{ColorRole, EayTheme, RadiusScale}};\n\n// Live Playground config: size = {size_expr}, {state_comment}\n{theme_lines}\n\n{body}"
         )
     }
 
@@ -516,11 +519,18 @@ impl DocsApp {
         let snippet = self.playground_rust_snippet(id);
         let code_hdr = text_semibold(
             arena,
-            "Auto-Generated Rust Builder Snippet",
+            "Auto-Generated Rust Snippet",
             c.text,
             t.type_scale.small,
         );
-        let code_block = self.render_code_block(arena, "playground_live.rs", &snippet, true);
+        let code_block = self.render_syntax_code_block(
+            arena,
+            "playground_live.rs",
+            &snippet,
+            true,
+            ACT_PG_COPY,
+            pg.copied,
+        );
 
         div()
             .col()

@@ -1,4 +1,4 @@
-use crate::element::{Align, FlexDir, Justify, NodeId, NodeKind, Rect, UiArena};
+use crate::element::{Align, BorderRadius, FlexDir, Justify, NodeId, NodeKind, Rect, UiArena};
 use crate::error::{EayError, Result};
 use crate::text::TextEngine;
 use taffy::Overflow;
@@ -146,10 +146,16 @@ pub fn compute_layout(
                 height: length(node.style.gap),
             },
             padding: taffy::Rect {
-                left: length(node.style.padding_x),
-                right: length(node.style.padding_x),
-                top: length(node.style.padding_y),
-                bottom: length(node.style.padding_y),
+                left: length(node.style.padding.left),
+                right: length(node.style.padding.right),
+                top: length(node.style.padding.top),
+                bottom: length(node.style.padding.bottom),
+            },
+            margin: taffy::Rect {
+                left: length(node.style.margin.left),
+                right: length(node.style.margin.right),
+                top: length(node.style.margin.top),
+                bottom: length(node.style.margin.bottom),
             },
             size,
             min_size,
@@ -254,6 +260,8 @@ pub fn compute_layout(
             parent_x: 0.0,
             parent_y: 0.0,
             active_clip: None,
+            active_rounded_clip: None,
+            inherited_transform: [0.0, 0.0, 1.0, 0.0],
             inherited_z: 0,
             inherited_opacity: 1.0,
             scroll_origin_y: None,
@@ -268,6 +276,8 @@ struct ApplyCtx {
     parent_x: f32,
     parent_y: f32,
     active_clip: Option<Rect>,
+    active_rounded_clip: Option<(Rect, BorderRadius)>,
+    inherited_transform: [f32; 4],
     inherited_z: i32,
     inherited_opacity: f32,
     scroll_origin_y: Option<f32>,
@@ -298,8 +308,26 @@ fn apply_bounds(
         width: layout.size.width,
         height: layout.size.height,
     };
+    let own_scale = arena.nodes[node_id].style.scale;
+    let own_rot_rad = arena.nodes[node_id].style.rotate_deg.to_radians();
+    let has_own_xform = (own_scale - 1.0).abs() > 1e-4 || own_rot_rad.abs() > 1e-4;
+    let effective_transform = if has_own_xform {
+        let cx = bounds.x + bounds.width * 0.5;
+        let cy = bounds.y + bounds.height * 0.5;
+        [
+            cx,
+            cy,
+            ctx.inherited_transform[2] * own_scale,
+            ctx.inherited_transform[3] + own_rot_rad,
+        ]
+    } else {
+        ctx.inherited_transform
+    };
+
     arena.nodes[node_id].computed_bounds = bounds;
     arena.nodes[node_id].clip_rect = ctx.active_clip;
+    arena.nodes[node_id].rounded_clip = ctx.active_rounded_clip;
+    arena.nodes[node_id].effective_transform = effective_transform;
     arena.nodes[node_id].effective_z = effective_z;
     arena.nodes[node_id].effective_opacity = effective_opacity;
     if let Some(track_key) = arena.nodes[node_id].style.track_bounds_key {
@@ -317,6 +345,13 @@ fn apply_bounds(
     } else {
         ctx.active_clip
     };
+    let child_rounded_clip = if arena.nodes[node_id].style.clip
+        && arena.nodes[node_id].style.radii.is_rounded()
+    {
+        Some((bounds, arena.nodes[node_id].style.radii))
+    } else {
+        ctx.active_rounded_clip
+    };
 
     let children = arena.nodes[node_id].children.clone();
     let mut scroll_offset_y = 0.0_f32;
@@ -324,7 +359,7 @@ fn apply_bounds(
 
     if let Some(scroll_id) = arena.nodes[node_id].style.scroll_id {
         let content_overflow = (layout.content_size.height - layout.size.height).max(0.0);
-        let padding_bottom = arena.nodes[node_id].style.padding_y;
+        let padding_bottom = arena.nodes[node_id].style.padding.bottom;
         let mut max_child_bottom = 0.0_f32;
         for &child_id in &children {
             let child_layout = taffy.layout(taffy_nodes[child_id])?;
@@ -350,7 +385,7 @@ fn apply_bounds(
     }
 
     if let Some(measure_key) = arena.nodes[node_id].style.measure_key {
-        let padding_bottom = arena.nodes[node_id].style.padding_y;
+        let padding_bottom = arena.nodes[node_id].style.padding.bottom;
         let mut max_child_bottom = 0.0_f32;
         for &child_id in &children {
             let child_layout = taffy.layout(taffy_nodes[child_id])?;
@@ -384,6 +419,8 @@ fn apply_bounds(
         parent_x: abs_x,
         parent_y: child_origin_y,
         active_clip: child_clip,
+        active_rounded_clip: child_rounded_clip,
+        inherited_transform: effective_transform,
         inherited_z: effective_z,
         inherited_opacity: effective_opacity,
         scroll_origin_y: next_scroll_origin,

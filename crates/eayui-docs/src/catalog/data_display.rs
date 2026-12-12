@@ -10,7 +10,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "An image element with a fallback for representing the user, complete with AvatarBadge, AvatarGroup, AvatarGroupCount, RTL, custom properties, and smooth click-to-view Detail Popup.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{Avatar, AvatarBadge, AvatarDetailPopup, AvatarDirection, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage, AvatarShape, AvatarSize};",
-        code_example: "Avatar::new(\"shadcn\")\n    .avatar_size(AvatarSize::Default)\n    .image(AvatarImage::new(\"github/shadcn.png\", \"@shadcn\"))\n    .fallback(AvatarFallback::new(\"CN\"))\n    .badge(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255)))\n    .popup_enabled(true)\n    .on_click(ACT_OPEN_AVATAR_POPUP)\n    .build(arena, theme)",
+        code_example: "Avatar::new(\"nannndev\")\n    .avatar_size(AvatarSize::Default)\n    .image(AvatarImage::new(\"github/nannndev.png\", \"@nannndev\"))\n    .fallback(AvatarFallback::new(\"ND\"))\n    .badge(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255)))\n    .popup_enabled(true)\n    .on_click(ACT_OPEN_AVATAR_POPUP)\n    .build(arena, theme)",
         props: &[
             (
                 "avatar_size",
@@ -140,7 +140,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
             (
                 "CardHeader / CardTitle / CardDescription / CardAction / CardContent / CardFooter",
                 "Standalone Builders",
-                "Full shadcn/ui sub-part primitives for manual section composition inside Card::root()",
+                "Full composable sub-part primitives for manual section composition inside Card::root()",
             ),
         ],
     },
@@ -151,9 +151,19 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         category: Category::DataDisplay,
         summary: "Powerful pure-Rust datagrid with drag-and-drop row & column reordering, sorting, filtering, pagination & page sizes, Columns visibility dropdown, sticky headers, row actions, indeterminate selection, and RTL.",
         supports_control_matrix: false,
-        import_path: "use eayui_components::{ColumnAlign, DataTable, SortDirection, TableColumn, TableDirection, TableRow};",
-        code_example: "DataTable::new(\n    [\n        TableColumn::new(\"ID\").width(88.0).sortable(ACT_SORT_ID),\n        TableColumn::new(\"Status\").width(84.0).align(ColumnAlign::Center),\n        TableColumn::new(\"Email\"),\n        TableColumn::new(\"Amount\").width(88.0).align(ColumnAlign::Right),\n    ],\n    [\n        TableRow::new([\"m5gr84i9\", \"Success\", \"ken99@example.com\", \"$316.00\"])\n            .selected(true)\n            .row_action(ACT_ROW_MENU),\n    ],\n)\n.selectable_indeterminate(false, true, ACT_TOGGLE_ALL)\n.row_drag(ACT_ROW_DRAG, active_drag_row)\n.col_drag(ACT_COL_DRAG, active_drag_col)\n.sticky_header(220.0, SCROLL_TABLE)\n.build(arena, theme)",
+        import_path: "use eayui_components::{ColumnAlign, DataTable, SortDirection, TableCell, TableColumn, TableDirection, TableRow};",
+        code_example: "let customer = ui!(arena, theme =>\n    Row(items_center, gap: 8.0, children: [\n        Avatar(\"Nadia Kusuma\", size: AvatarSize::Sm),\n        Column(children: [Text(\"Nadia Kusuma\", weight: Medium), Text(\"nadia@studio.example.com\", color: c.text_muted)]),\n    ])\n);\nlet status = Badge::new(\"Success\").tone(BadgeTone::Success).build(arena, theme);\nlet actions = Button::new(\"View\").variant(ButtonVariant::Outline).size(ControlSize::Sm).on_click(ACT_VIEW).build(arena, theme);\n\nDataTable::new(\n    [\n        TableColumn::new(\"Customer\").sortable(ACT_SORT_CUSTOMER),\n        TableColumn::new(\"Status\").width(96.0).align(ColumnAlign::Center),\n        TableColumn::new(\"Amount\").width(104.0).align(ColumnAlign::Right),\n    ],\n    [\n        TableRow::new([\n            TableCell::node(customer, \"Nadia Kusuma\"),\n            TableCell::node(status, \"Success\"),\n            TableCell::text(\"$316.00\"),\n        ])\n        .selected(true)\n        .action_node(actions),\n    ],\n)\n.selectable_indeterminate(false, true, ACT_TOGGLE_ALL)\n.row_drag(ACT_ROW_DRAG, active_drag_row)\n.col_drag(ACT_COL_DRAG, active_drag_col)\n.build(arena, theme)",
         props: &[
+            (
+                "TableCell::node / TableCell::text",
+                "(NodeId, Cow<str>)",
+                "Render structured object cells (Avatar + Name/Email, Status Badge, ProgressBar) while preserving automatic sorting and live filtering via sort_key",
+            ),
+            (
+                "TableRow::action_node / row_action",
+                "NodeId / ActionId",
+                "Embed crisp inline action buttons (View, Copy, Edit) in the Actions column, or attach a default 3-dot trigger",
+            ),
             (
                 "row_drag / col_drag",
                 "(ActionId, Option<usize>)",
@@ -163,11 +173,6 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "TableColumn::visible / sortable",
                 "bool / ActionId",
                 "Toggle column visibility (pair with a Columns dropdown) and wire click-to-sort with GPU chevrons",
-            ),
-            (
-                "TableRow::row_action",
-                "ActionId",
-                "Adds a trailing 3-dot GPU row action trigger column",
             ),
             (
                 "selectable_indeterminate",

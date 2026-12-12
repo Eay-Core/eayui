@@ -181,33 +181,48 @@ impl DocsApp {
                         Some(row_id)
                     };
             }
+            id if (ACT_PREVIEW_TABLE_ROW_QUICK_COPY_BASE
+                ..ACT_PREVIEW_TABLE_ROW_QUICK_COPY_BASE + 8)
+                .contains(&id) =>
+            {
+                let row_id = (id - ACT_PREVIEW_TABLE_ROW_QUICK_COPY_BASE) as usize;
+                let ids = [
+                    "ORD-8419", "ORD-8420", "ORD-8421", "ORD-8422", "ORD-8423", "ORD-8424",
+                    "ORD-8425", "ORD-8426",
+                ];
+                let pid = ids.get(row_id).copied().unwrap_or("ORD-8419");
+                copy_to_clipboard(pid);
+                self.preview.table_active_action_row = Some(row_id);
+                self.preview.table_last_action_msg =
+                    format!("Copied order ID \"{pid}\" to clipboard.");
+            }
             ACT_PREVIEW_TABLE_ROW_ACTION_COPY => {
                 if let Some(row_id) = self.preview.table_active_action_row {
                     let ids = [
-                        "m5gr84i9", "3u1reuv4", "derv1ws0", "5kma53ae", "bhqecj4p", "9x4p2k7m",
-                        "7w2c9v1n", "4q8z6b3t",
+                        "ORD-8419", "ORD-8420", "ORD-8421", "ORD-8422", "ORD-8423", "ORD-8424",
+                        "ORD-8425", "ORD-8426",
                     ];
-                    let pid = ids.get(row_id).copied().unwrap_or("m5gr84i9");
+                    let pid = ids.get(row_id).copied().unwrap_or("ORD-8419");
                     copy_to_clipboard(pid);
                     self.preview.table_last_action_msg =
-                        format!("Copied payment ID \"{pid}\" to clipboard.");
+                        format!("Copied order ID \"{pid}\" to clipboard.");
                 }
             }
             ACT_PREVIEW_TABLE_ROW_ACTION_VIEW => {
                 if let Some(row_id) = self.preview.table_active_action_row {
-                    let emails = [
-                        "ken99@example.com",
-                        "abe45@example.com",
-                        "monserrat44@example.com",
-                        "silas22@example.com",
-                        "carmella@example.com",
-                        "devon88@example.com",
-                        "nina.r@example.com",
-                        "tariq@example.com",
+                    let names = [
+                        "Nadia Kusuma",
+                        "Raka Pratama",
+                        "Clara Lindqvist",
+                        "Kenji Sato",
+                        "Tariq Al-Mansoor",
+                        "Maya Chen",
+                        "Devon Brooks",
+                        "Sora Takahashi",
                     ];
-                    let em = emails.get(row_id).copied().unwrap_or("ken99@example.com");
+                    let name = names.get(row_id).copied().unwrap_or("Nadia Kusuma");
                     self.preview.table_last_action_msg =
-                        format!("Viewing customer billing history for {em}.");
+                        format!("Opened full invoice ledger for {name}.");
                 }
             }
             ACT_PREVIEW_TABLE_ROW_ACTION_CLOSE => {

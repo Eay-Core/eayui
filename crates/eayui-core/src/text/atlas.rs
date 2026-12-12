@@ -17,6 +17,12 @@ pub struct GlyphInstance {
     pub uv_rect: [f32; 4],
     /// RGBA color in linear/theme space.
     pub color: [f32; 4],
+    /// 2D transform `[pivot_x, pivot_y, scale, rotate_rad]` in logical coordinates.
+    pub transform: [f32; 4],
+    /// Logical rounded clip rect `[x, y, w, h]` (`w <= 0` = disabled).
+    pub clip_rect: [f32; 4],
+    /// Logical rounded clip radii `[tl, tr, br, bl]`.
+    pub clip_radii: [f32; 4],
 }
 
 /// Cached placement and metrics of a rasterized glyph in the atlas.

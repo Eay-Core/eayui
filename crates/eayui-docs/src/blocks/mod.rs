@@ -11,6 +11,8 @@ mod handlers;
 mod mobile_views;
 mod settings;
 mod sidebar_block;
+mod snippets;
+mod snippets_builder;
 mod state;
 mod workspace_kanban;
 

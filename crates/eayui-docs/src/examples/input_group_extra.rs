@@ -38,7 +38,7 @@ impl DocsApp {
         })
         .on_click(ACT_IG_COPY_TOGGLE)
         .build(arena, t);
-        let g_copy = InputGroup::new(InputGroupInput::new("https://x.com/shadcn").build(arena, t))
+        let g_copy = InputGroup::new(InputGroupInput::new("https://github.com/Eay-Core/eayui").build(arena, t))
             .width(w)
             .addon(InputGroupAddon::single(copy_btn).align(InputGroupAlign::InlineEnd))
             .build(arena, t);

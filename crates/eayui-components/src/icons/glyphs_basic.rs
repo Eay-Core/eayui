@@ -68,128 +68,55 @@ pub(super) fn build_basic_glyph(
             parts.push(h_bar);
         }
         IconKind::Check => {
-            for (dx, dy) in [
-                (0.20, 0.54),
-                (0.32, 0.66),
-                (0.44, 0.72),
-                (0.58, 0.54),
-                (0.72, 0.34),
-            ] {
-                parts.push(
-                    div()
-                        .absolute()
-                        .inset(Some(s * dy), None, None, Some(s * dx))
-                        .w(stroke * 1.15)
-                        .h(stroke * 1.15)
-                        .bg(fg)
-                        .rounded(stroke)
-                        .build(arena),
-                );
+            let d = (stroke * 1.18).max(1.5);
+            for i in 0..=4 {
+                let u = i as f32 / 4.0;
+                parts.push(dot(arena, s * (0.20 + 0.22 * u), s * (0.54 + 0.20 * u), d));
+            }
+            for i in 1..=6 {
+                let u = i as f32 / 6.0;
+                parts.push(dot(arena, s * (0.42 + 0.38 * u), s * (0.74 - 0.44 * u), d));
             }
         }
         IconKind::Close => {
-            for i in 0..5 {
-                let t = 0.22 + (i as f32) * 0.13;
-                parts.push(
-                    div()
-                        .absolute()
-                        .inset(Some(s * t), None, None, Some(s * t))
-                        .w(stroke * 1.1)
-                        .h(stroke * 1.1)
-                        .bg(fg)
-                        .rounded(stroke)
-                        .build(arena),
-                );
-                parts.push(
-                    div()
-                        .absolute()
-                        .inset(Some(s * t), None, None, Some(s * (0.96 - t)))
-                        .w(stroke * 1.1)
-                        .h(stroke * 1.1)
-                        .bg(fg)
-                        .rounded(stroke)
-                        .build(arena),
-                );
+            let d = (stroke * 1.15).max(1.5);
+            for i in 0..=7 {
+                let u = i as f32 / 7.0;
+                let p = 0.24 + 0.52 * u;
+                parts.push(dot(arena, s * p, s * p, d));
+                parts.push(dot(arena, s * (1.0 - p), s * p, d));
             }
         }
         IconKind::ChevronDown => {
-            for (dx, dy) in [
-                (0.22, 0.36),
-                (0.34, 0.48),
-                (0.46, 0.60),
-                (0.58, 0.48),
-                (0.70, 0.36),
-            ] {
-                parts.push(
-                    div()
-                        .absolute()
-                        .inset(Some(s * dy), None, None, Some(s * dx))
-                        .w(stroke * 1.1)
-                        .h(stroke * 1.1)
-                        .bg(fg)
-                        .rounded(stroke)
-                        .build(arena),
-                );
+            let d = (stroke * 1.15).max(1.5);
+            for i in 0..=4 {
+                let u = i as f32 / 4.0;
+                parts.push(dot(arena, s * (0.24 + 0.26 * u), s * (0.37 + 0.26 * u), d));
+                parts.push(dot(arena, s * (0.76 - 0.26 * u), s * (0.37 + 0.26 * u), d));
             }
         }
         IconKind::ChevronUp => {
-            for (dx, dy) in [
-                (0.22, 0.60),
-                (0.34, 0.48),
-                (0.46, 0.36),
-                (0.58, 0.48),
-                (0.70, 0.60),
-            ] {
-                parts.push(
-                    div()
-                        .absolute()
-                        .inset(Some(s * dy), None, None, Some(s * dx))
-                        .w(stroke * 1.1)
-                        .h(stroke * 1.1)
-                        .bg(fg)
-                        .rounded(stroke)
-                        .build(arena),
-                );
+            let d = (stroke * 1.15).max(1.5);
+            for i in 0..=4 {
+                let u = i as f32 / 4.0;
+                parts.push(dot(arena, s * (0.24 + 0.26 * u), s * (0.63 - 0.26 * u), d));
+                parts.push(dot(arena, s * (0.76 - 0.26 * u), s * (0.63 - 0.26 * u), d));
             }
         }
         IconKind::ChevronRight => {
-            for (dx, dy) in [
-                (0.36, 0.22),
-                (0.48, 0.34),
-                (0.60, 0.46),
-                (0.48, 0.58),
-                (0.36, 0.70),
-            ] {
-                parts.push(
-                    div()
-                        .absolute()
-                        .inset(Some(s * dy), None, None, Some(s * dx))
-                        .w(stroke * 1.1)
-                        .h(stroke * 1.1)
-                        .bg(fg)
-                        .rounded(stroke)
-                        .build(arena),
-                );
+            let d = (stroke * 1.15).max(1.5);
+            for i in 0..=4 {
+                let u = i as f32 / 4.0;
+                parts.push(dot(arena, s * (0.37 + 0.26 * u), s * (0.24 + 0.26 * u), d));
+                parts.push(dot(arena, s * (0.37 + 0.26 * u), s * (0.76 - 0.26 * u), d));
             }
         }
         IconKind::ChevronLeft => {
-            for (dx, dy) in [
-                (0.60, 0.22),
-                (0.48, 0.34),
-                (0.36, 0.46),
-                (0.48, 0.58),
-                (0.60, 0.70),
-            ] {
-                parts.push(
-                    div()
-                        .absolute()
-                        .inset(Some(s * dy), None, None, Some(s * dx))
-                        .w(stroke * 1.1)
-                        .h(stroke * 1.1)
-                        .bg(fg)
-                        .rounded(stroke)
-                        .build(arena),
-                );
+            let d = (stroke * 1.15).max(1.5);
+            for i in 0..=4 {
+                let u = i as f32 / 4.0;
+                parts.push(dot(arena, s * (0.63 - 0.26 * u), s * (0.24 + 0.26 * u), d));
+                parts.push(dot(arena, s * (0.63 - 0.26 * u), s * (0.76 - 0.26 * u), d));
             }
         }
         IconKind::ArrowRight => {

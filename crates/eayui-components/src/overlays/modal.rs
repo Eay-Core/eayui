@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
+use eayui_core::{
+    ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold,
+};
 
 #[cfg(doc)]
 use crate::Button;
@@ -10,8 +12,6 @@ use crate::{BORDER_W, Icon, IconKind};
 pub const MODAL_Z_INDEX: i32 = 250;
 /// Default [`Modal`] dialog width in logical pixels.
 pub const MODAL_DEFAULT_WIDTH: f32 = 460.0;
-/// Top offset for the centered [`Modal`] dialog in logical pixels.
-const MODAL_TOP_OFFSET: f32 = 112.0;
 /// Backdrop scrim opacity behind a [`Modal`].
 const MODAL_BACKDROP_ALPHA: f32 = 0.58;
 
@@ -80,6 +80,7 @@ pub struct Modal<'a> {
     show_close_button: bool,
     on_dismiss: ActionId,
     style: ModalStyle,
+    decoration: Option<BoxDecoration>,
 }
 
 impl<'a> Modal<'a> {
@@ -94,6 +95,7 @@ impl<'a> Modal<'a> {
             show_close_button: true,
             on_dismiss,
             style: ModalStyle::default(),
+            decoration: None,
         }
     }
 
@@ -153,6 +155,14 @@ impl<'a> Modal<'a> {
         self
     }
 
+    /// Applies a CSS/Flutter-style [`BoxDecoration`] to the inner dialog panel (e.g., frosted
+    /// glass backdrop blur, gradient surface, layered shadows, or accent borders).
+    #[must_use]
+    pub fn decoration(mut self, decoration: BoxDecoration) -> Self {
+        self.decoration = Some(decoration);
+        self
+    }
+
     /// Emits the modal overlay tree into `arena` at full open progress (`1.0`).
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         self.build_with_progress(arena, theme, 1.0)
@@ -178,7 +188,7 @@ impl<'a> Modal<'a> {
         let s = resolve_modal_style(theme, self.style);
         let c = &theme.colors;
         let t = progress.clamp(0.0, 1.0);
-        let top_offset = MODAL_TOP_OFFSET + (1.0 - progress) * 28.0;
+        let lift_y = (1.0 - progress) * 18.0;
 
         let title_node = text_semibold(arena, self.title, c.text, theme.type_scale.heading);
         let mut header_row_items = vec![title_node, div().grow(1.0).build(arena)];
@@ -187,7 +197,9 @@ impl<'a> Modal<'a> {
                 .row()
                 .items_center()
                 .justify_center()
-                .p(6.0)
+                .shrink_0()
+                .w(28.0)
+                .h(28.0)
                 .rounded(theme.radius.sm)
                 .hover_bg(c.hover)
                 .on_click(self.on_dismiss)
@@ -202,7 +214,9 @@ impl<'a> Modal<'a> {
         }
         let header_top = div()
             .row()
+            .w_full()
             .items_center()
+            .gap(theme.space.sm)
             .children(header_row_items)
             .build(arena);
 
@@ -212,6 +226,7 @@ impl<'a> Modal<'a> {
         }
         let header = div()
             .col()
+            .w_full()
             .gap(theme.space.xs)
             .children(header_items)
             .build(arena);
@@ -220,23 +235,28 @@ impl<'a> Modal<'a> {
         if !self.body.is_empty() {
             let body_col = div()
                 .col()
+                .w_full()
                 .gap(theme.space.sm)
                 .children(self.body)
                 .build(arena);
             dialog_children.push(body_col);
         }
         if !self.footer.is_empty() {
+            let footer_sep = div().w_full().h(BORDER_W).bg(c.border).build(arena);
             let mut footer_items = vec![div().grow(1.0).build(arena)];
             footer_items.extend(self.footer);
             let footer_row = div()
                 .row()
+                .w_full()
+                .items_center()
                 .gap(theme.space.sm)
                 .children(footer_items)
                 .build(arena);
+            dialog_children.push(footer_sep);
             dialog_children.push(footer_row);
         }
 
-        let dialog = div()
+        let mut dialog_builder = div()
             .col()
             .gap(theme.space.md)
             .p(s.padding)
@@ -245,19 +265,23 @@ impl<'a> Modal<'a> {
             .border(BORDER_W, s.border.with_alpha(s.border.a * t))
             .rounded(s.radius)
             .shadow_lg()
+            .translate(0.0, lift_y)
             .z_index(s.z_index + 1)
-            .children(dialog_children)
-            .build(arena);
+            .children(dialog_children);
+        if let Some(deco) = self.decoration {
+            dialog_builder = dialog_builder.decoration(deco);
+        }
+        let dialog = dialog_builder.build(arena);
 
         let centered = div()
             .row()
             .absolute()
-            .inset(Some(top_offset), Some(0.0), None, Some(0.0))
+            .inset_all(0.0)
+            .items_center()
+            .justify_center()
             .px(theme.space.xl)
             .z_index(s.z_index + 1)
-            .child(div().grow(1.0).build(arena))
             .child(dialog)
-            .child(div().grow(1.0).build(arena))
             .build(arena);
 
         let scrim = div()

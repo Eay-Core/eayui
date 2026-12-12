@@ -1,18 +1,20 @@
 //! Command palette overlay (`Cmd+K` / `Esc`) with live filtering and keyboard selection.
 
-use crate::{BORDER_W, TextInput};
-use eayui_core::{ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text};
+use crate::{BORDER_W, Icon, IconKind};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text, text_medium, text_mono, text_no_wrap,
+};
 
 /// Default z-index for the command palette modal overlay.
 pub const PALETTE_Z_INDEX: i32 = 200;
 /// Default modal panel width in logical pixels.
-pub const PALETTE_WIDTH: f32 = 540.0;
+pub const PALETTE_WIDTH: f32 = 560.0;
 /// Top offset of the centered modal in logical pixels.
 const PALETTE_TOP_OFFSET: f32 = 96.0;
 /// Maximum height of the scrollable results list.
-const PALETTE_LIST_MAX_H: f32 = 280.0;
+const PALETTE_LIST_MAX_H: f32 = 312.0;
 /// Backdrop scrim opacity behind the palette modal.
-const BACKDROP_ALPHA: f32 = 0.55;
+const BACKDROP_ALPHA: f32 = 0.62;
 
 /// A single actionable entry in [`CommandPalette`].
 #[derive(Debug, Clone, Copy)]
@@ -128,31 +130,127 @@ impl<'a> CommandPalette<'a> {
             self.selected_index.min(filtered.len() - 1)
         };
 
-        let mut input_builder = TextInput::new(self.query)
-            .placeholder(self.placeholder)
-            .focused(true);
-        if let Some(focus_action) = self.on_focus_input {
-            input_builder = input_builder.on_click(focus_action);
-        }
-        let search_input = input_builder.build(arena, theme);
+        // Seamless Raycast/shadcn search header (no thick boxy focus ring inside the modal).
+        let search_icon = Icon::new(IconKind::Search)
+            .size(15.0)
+            .color(c.text_muted)
+            .build(arena, theme);
+        let caret = div()
+            .w(1.5)
+            .h(16.0)
+            .shrink_0()
+            .bg(c.accent)
+            .rounded(1.0)
+            .build(arena);
+        let query_inner = if self.query.is_empty() {
+            let ph = text(arena, self.placeholder, c.text_muted, theme.type_scale.body);
+            div()
+                .row()
+                .items_center()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(2.0)
+                .children([caret, ph])
+                .build(arena)
+        } else {
+            let q = text(arena, self.query, c.text, theme.type_scale.body);
+            div()
+                .row()
+                .items_center()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(1.0)
+                .children([q, caret])
+                .build(arena)
+        };
+        let esc_txt = text_mono(arena, "Esc", c.text_muted, 11.0);
+        let esc_txt = text_no_wrap(arena, esc_txt);
+        let esc_cap = div()
+            .row()
+            .items_center()
+            .justify_center()
+            .shrink_0()
+            .px(6.0)
+            .py(2.0)
+            .bg(c.elevated)
+            .hover_bg(c.hover)
+            .border(BORDER_W, c.border)
+            .rounded(4.0)
+            .on_click(self.on_dismiss)
+            .child(esc_txt)
+            .build(arena);
 
+        let mut search_bar = div()
+            .row()
+            .w_full()
+            .items_center()
+            .gap(10.0)
+            .px(16.0)
+            .py(13.0)
+            .children([search_icon, query_inner, esc_cap]);
+        if let Some(focus_action) = self.on_focus_input {
+            search_bar = search_bar.on_click(focus_action);
+        }
+        let search_header = search_bar.build(arena);
+        let top_divider = div().w_full().h(BORDER_W).bg(c.border).build(arena);
+
+        // Borderless, optically aligned result rows.
         let mut list_rows = Vec::with_capacity(filtered.len().max(1));
         if filtered.is_empty() {
-            let empty_msg = text(
+            let empty_icon = Icon::new(IconKind::Search)
+                .size(18.0)
+                .color(c.text_muted)
+                .build(arena, theme);
+            let empty_title = text_medium(
                 arena,
                 "No matching commands",
-                c.text_muted,
+                c.text_secondary,
                 theme.type_scale.small,
             );
-            list_rows.push(div().p(theme.space.md).child(empty_msg).build(arena));
+            let empty_sub = text(
+                arena,
+                "Try a different component name or category.",
+                c.text_muted,
+                theme.type_scale.caption,
+            );
+            list_rows.push(
+                div()
+                    .col()
+                    .w_full()
+                    .items_center()
+                    .justify_center()
+                    .gap(6.0)
+                    .py(40.0)
+                    .children([empty_icon, empty_title, empty_sub])
+                    .build(arena),
+            );
         } else {
             for (idx, item) in filtered.iter().enumerate() {
                 let is_selected = idx == clamped_selected;
-                let row_bg = if is_selected { c.hover } else { c.elevated };
-                let border_col = if is_selected { c.focus_ring } else { c.border };
+                let row_bg = if is_selected {
+                    c.elevated
+                } else {
+                    c.surface.with_alpha(0.0)
+                };
 
-                let label_node = text(arena, item.label, c.text, theme.type_scale.body);
-                let mut left_col = div().col().gap(2.0).grow(1.0).child(label_node);
+                let accent_bar = div()
+                    .w(2.5)
+                    .h(18.0)
+                    .shrink_0()
+                    .rounded(theme.radius.full)
+                    .bg(if is_selected {
+                        c.accent
+                    } else {
+                        c.accent.with_alpha(0.0)
+                    })
+                    .build(arena);
+
+                let label_node = if is_selected {
+                    text_medium(arena, item.label, c.text, theme.type_scale.body)
+                } else {
+                    text(arena, item.label, c.text, theme.type_scale.body)
+                };
+                let mut left_col = div().col().gap(2.0).grow(1.0).min_w(0.0).child(label_node);
                 if let Some(detail) = item.detail {
                     left_col =
                         left_col.child(text(arena, detail, c.text_muted, theme.type_scale.caption));
@@ -160,22 +258,37 @@ impl<'a> CommandPalette<'a> {
 
                 let mut row_builder = div()
                     .row()
-                    .gap(theme.space.sm)
-                    .px(theme.space.md)
-                    .py(theme.space.sm)
+                    .w_full()
+                    .items_center()
+                    .gap(10.0)
+                    .px(10.0)
+                    .py(8.0)
                     .bg(row_bg)
-                    .hover_bg(c.hover)
-                    .border(BORDER_W, border_col)
-                    .rounded(theme.radius.sm)
+                    .hover_bg(c.hover.with_alpha(0.7))
+                    .rounded(theme.radius.md)
                     .on_click(item.action_id)
-                    .child(left_col.build(arena));
+                    .children([accent_bar, left_col.build(arena)]);
 
                 if let Some(sc) = item.shortcut {
-                    let sc_txt = text(arena, sc, c.text_secondary, theme.type_scale.caption);
+                    let sc_txt = text_medium(
+                        arena,
+                        sc,
+                        if is_selected {
+                            c.text_secondary
+                        } else {
+                            c.text_muted
+                        },
+                        theme.type_scale.caption,
+                    );
+                    let sc_txt = text_no_wrap(arena, sc_txt);
                     let sc_pill = div()
-                        .px(theme.space.xs)
+                        .row()
+                        .items_center()
+                        .justify_center()
+                        .shrink_0()
+                        .px(7.0)
                         .py(2.0)
-                        .bg(c.surface)
+                        .bg(if is_selected { c.surface } else { c.elevated })
                         .border(BORDER_W, c.border)
                         .rounded(theme.radius.sm)
                         .child(sc_txt)
@@ -189,7 +302,9 @@ impl<'a> CommandPalette<'a> {
 
         let mut list_builder = div()
             .col()
-            .gap(theme.space.xs)
+            .w_full()
+            .gap(2.0)
+            .p(6.0)
             .h(PALETTE_LIST_MAX_H)
             .children(list_rows);
         if let Some(sid) = self.scroll_id {
@@ -198,28 +313,82 @@ impl<'a> CommandPalette<'a> {
             list_builder = list_builder.clip();
         }
         let results_list = list_builder.build(arena);
+        let bottom_divider = div().w_full().h(BORDER_W).bg(c.border).build(arena);
 
-        let hint_bar = text(
-            arena,
-            "Up/Down to navigate • Enter to run • Esc to close",
-            c.text_muted,
-            theme.type_scale.caption,
-        );
+        let keycap = |arena: &mut UiArena, k: &str, label: &str| {
+            let kt = text_mono(arena, k, c.text_secondary, 10.5);
+            let kt = text_no_wrap(arena, kt);
+            let cap = div()
+                .row()
+                .items_center()
+                .justify_center()
+                .shrink_0()
+                .px(5.0)
+                .py(1.5)
+                .bg(c.surface)
+                .border(BORDER_W, c.border)
+                .rounded(4.0)
+                .child(kt)
+                .build(arena);
+            let lt = text(arena, label, c.text_muted, theme.type_scale.caption);
+            let lt = text_no_wrap(arena, lt);
+            div()
+                .row()
+                .items_center()
+                .shrink_0()
+                .gap(5.0)
+                .children([cap, lt])
+                .build(arena)
+        };
+
+        let hints = div()
+            .row()
+            .items_center()
+            .gap(14.0)
+            .children([
+                keycap(arena, "Up/Down", "Navigate"),
+                keycap(arena, "Enter", "Open"),
+                keycap(arena, "Esc", "Close"),
+            ])
+            .build(arena);
+        let count_str = if filtered.len() == 1 {
+            "1 result".to_string()
+        } else {
+            format!("{} results", filtered.len())
+        };
+        let count_lbl = text_mono(arena, count_str, c.text_muted, 11.0);
+        let count_lbl = text_no_wrap(arena, count_lbl);
+
+        let footer_bar = div()
+            .row()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .px(14.0)
+            .py(9.0)
+            .bg(c.elevated.with_alpha(0.5))
+            .children([hints, count_lbl])
+            .build(arena);
 
         let modal = div()
             .col()
-            .gap(theme.space.md)
-            .p(theme.space.lg)
             .w(PALETTE_WIDTH)
-            .bg(c.elevated)
+            .bg(c.surface)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.lg)
             .shadow_lg()
+            .clip()
             .z_index(PALETTE_Z_INDEX + 1)
-            .children([search_input, results_list, hint_bar])
+            .children([
+                search_header,
+                top_divider,
+                results_list,
+                bottom_divider,
+                footer_bar,
+            ])
             .build(arena);
 
-        // Centered horizontal container positioned near the top of the viewport.
+        // Centered horizontal container positioned comfortably in the upper-middle viewport.
         let modal_wrapper = div()
             .row()
             .absolute()

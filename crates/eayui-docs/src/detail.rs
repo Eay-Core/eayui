@@ -1,14 +1,15 @@
 //! Per-component interactive documentation page (`/docs/components/<slug>`).
 
 use crate::catalog::{COMPONENTS, ComponentId, find_by_id, index_of};
+use crate::code_syntax::{CodeSyntax, format_import_for_syntax};
 use crate::previews::build_preview;
 use crate::{
-    ACT_CYCLE_THEME, ACT_DETAIL_TAB_CODE, ACT_DETAIL_TAB_PLAYGROUND, ACT_DETAIL_TAB_PREVIEW,
-    ACT_MATRIX_SIZE_LG, ACT_MATRIX_SIZE_MD, ACT_MATRIX_SIZE_SM, ACT_MATRIX_STATE_DEFAULT,
-    ACT_MATRIX_STATE_DISABLED, ACT_MATRIX_STATE_FOCUSED, ACT_MATRIX_STATE_INVALID,
-    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_SELECT_COMPONENT_BASE, ANCHOR_COMP_API,
-    ANCHOR_COMP_EXAMPLES, ANCHOR_COMP_INSTALL, ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DetailTab,
-    DocsApp,
+    ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_DETAIL_TAB_CODE, ACT_DETAIL_TAB_PLAYGROUND,
+    ACT_DETAIL_TAB_PREVIEW, ACT_MATRIX_SIZE_LG, ACT_MATRIX_SIZE_MD, ACT_MATRIX_SIZE_SM,
+    ACT_MATRIX_STATE_DEFAULT, ACT_MATRIX_STATE_DISABLED, ACT_MATRIX_STATE_FOCUSED,
+    ACT_MATRIX_STATE_INVALID, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_SELECT_COMPONENT_BASE,
+    ANCHOR_COMP_API, ANCHOR_COMP_EXAMPLES, ANCHOR_COMP_INSTALL, ANCHOR_COMP_PREVIEW,
+    ANCHOR_COMP_USAGE, DetailTab, DocsApp,
 };
 use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, DataTable,
@@ -37,8 +38,8 @@ impl DocsApp {
         let badge_cat = Badge::new(doc.category.label())
             .tone(BadgeTone::Neutral)
             .build(arena, t);
-        let badge_api = Badge::new("Builder API")
-            .tone(BadgeTone::Neutral)
+        let badge_api = Badge::new("ui! Macro + Builder")
+            .tone(BadgeTone::Accent)
             .build(arena, t);
         let badge_row = div()
             .row()
@@ -274,12 +275,14 @@ impl DocsApp {
                 children.push(stage);
             }
             DetailTab::Code => {
-                let full_snippet = format!("{}\n\n{}", doc.import_path, doc.code_example);
-                let code_card = self.render_code_block(
+                let full_snippet = self.component_code_snippet(id);
+                let code_card = self.render_syntax_code_block(
                     arena,
                     &format!("examples/{}.rs", doc.slug.replace('-', "_")),
                     &full_snippet,
                     true,
+                    ACT_COPY_CODE,
+                    self.code_copied,
                 );
                 children.push(code_card);
             }
@@ -301,12 +304,13 @@ impl DocsApp {
             ))
             .build(arena);
         let install_sep = Separator::horizontal().build(arena, t);
-        let install_box = self.render_code_block(
-            arena,
-            "Cargo CLI",
-            "cargo add eayui-core eayui-components",
-            false,
-        );
+        let install_cmd = match self.code_syntax {
+            CodeSyntax::UiMacro => {
+                "cargo add eayui-core eayui-components --features eayui-components/macros"
+            }
+            CodeSyntax::Builder => "cargo add eayui-core eayui-components",
+        };
+        let install_box = self.render_code_block(arena, "Cargo CLI", install_cmd, false);
         children.extend([install_hdr, install_sep, install_box]);
 
         let usage_hdr = div()
@@ -316,7 +320,9 @@ impl DocsApp {
             .child(text_semibold(arena, "Usage", c.text, t.type_scale.heading))
             .build(arena);
         let usage_sep = Separator::horizontal().build(arena, t);
-        let import_box = self.render_code_block(arena, "Rust Import", doc.import_path, false);
+        let formatted_import = format_import_for_syntax(doc.import_path, self.code_syntax);
+        let import_box =
+            self.render_code_block(arena, "Rust Import", &formatted_import, false);
         children.extend([usage_hdr, usage_sep, import_box]);
 
         let examples_section = div()

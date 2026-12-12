@@ -340,8 +340,8 @@ pub(super) fn build_extended_preview(
         }
         ComponentId::Sidebar => {
             let sub_names = ["History", "Starred", "Settings"];
-            let user_footer = UserTile::new("shadcn")
-                .subtitle("m@example.com")
+            let user_footer = UserTile::new("nannndev")
+                .subtitle("github.com/Eay-Core/eayui")
                 .status(AvatarStatus::Online)
                 .compact(state.sidebar_collapsed)
                 .on_click(ACT_PREVIEW_SECONDARY)

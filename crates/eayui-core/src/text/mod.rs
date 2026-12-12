@@ -380,6 +380,9 @@ impl TextEngine {
                     rect: [origin_x + g.rel_x, origin_y + g.rel_y, g.width, g.height],
                     uv_rect: g.uv_rect,
                     color,
+                    transform: [0.0, 0.0, 1.0, 0.0],
+                    clip_rect: [0.0; 4],
+                    clip_radii: [0.0; 4],
                 });
             }
             return;
@@ -448,6 +451,9 @@ impl TextEngine {
                         rect: [origin_x + rel_x, origin_y + rel_y, width, height],
                         uv_rect,
                         color,
+                        transform: [0.0, 0.0, 1.0, 0.0],
+                        clip_rect: [0.0; 4],
+                        clip_radii: [0.0; 4],
                     });
                 }
             }

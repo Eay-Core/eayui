@@ -372,7 +372,7 @@ pub(super) fn build_form_nav_preview(
                 .build(arena);
             let note = text(
                 arena,
-                "Smooth GPU spring open & close animations with scrim dismissal, Esc support, and shadcn/Base UI variants below.",
+                "Smooth GPU spring open & close animations with scrim dismissal, Esc support, and interactive dialog variants below.",
                 theme.colors.text_muted,
                 theme.type_scale.caption,
             );

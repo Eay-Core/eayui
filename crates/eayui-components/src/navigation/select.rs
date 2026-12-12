@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
 
-use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
+use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W, Icon, IconKind};
 
 /// Default z-index for [`Select`] dropdown menus and dismissal scrims.
 pub const SELECT_Z_INDEX: i32 = 150;
@@ -120,6 +120,8 @@ pub struct ResolvedSelectStyle {
     pub pad_y: f32,
     /// Font size in logical pixels.
     pub font_size: f32,
+    /// Minimum trigger height in logical pixels (`30/36/42`) matching [`crate::Button`] & [`crate::TextInput`].
+    pub min_h: f32,
 }
 
 /// Pure style-resolution function for [`Select`].
@@ -132,10 +134,10 @@ pub fn resolve_select_style(
     overrides: SelectStyle,
 ) -> ResolvedSelectStyle {
     let c = &theme.colors;
-    let (default_px, default_py, default_font) = match size {
-        ControlSize::Sm => (theme.space.sm, theme.space.xs, theme.type_scale.small),
-        ControlSize::Md => (theme.space.md, theme.space.sm, theme.type_scale.body),
-        ControlSize::Lg => (theme.space.lg, theme.space.md, theme.type_scale.label),
+    let (default_px, default_py, default_font, min_h) = match size {
+        ControlSize::Sm => (10.0, 5.0, theme.type_scale.small, 30.0),
+        ControlSize::Md => (12.0, 7.0, theme.type_scale.body, 36.0),
+        ControlSize::Lg => (14.0, 9.0, theme.type_scale.label, 42.0),
     };
 
     let (default_bg, default_hover, default_fg) = if state.disabled {
@@ -163,6 +165,7 @@ pub fn resolve_select_style(
         pad_x: overrides.pad_x.unwrap_or(default_px),
         pad_y: overrides.pad_y.unwrap_or(default_py),
         font_size: overrides.font_size.unwrap_or(default_font),
+        min_h,
     }
 }
 
@@ -295,17 +298,20 @@ impl<'a> Select<'a> {
         };
         let value_node = text(arena, display_text, value_color, s.font_size);
         let spacer = div().grow(1.0).build(arena);
-        let chevron = text(
-            arena,
-            if is_open { "^" } else { "v" },
-            theme.colors.text_muted,
-            theme.type_scale.small,
-        );
+        let chevron = Icon::new(if is_open {
+            IconKind::ChevronUp
+        } else {
+            IconKind::ChevronDown
+        })
+        .size(12.0)
+        .color(theme.colors.text_muted)
+        .build(arena, theme);
 
         let mut trigger = div()
             .row()
             .items_center()
             .w(self.width)
+            .min_h(s.min_h)
             .gap(theme.space.sm)
             .px(s.pad_x)
             .py(s.pad_y)
@@ -326,7 +332,7 @@ impl<'a> Select<'a> {
 
         let mut root_children = Vec::new();
         if let Some(lbl) = self.label {
-            root_children.push(text(
+            root_children.push(text_medium(
                 arena,
                 lbl,
                 theme.colors.text_secondary,
@@ -346,6 +352,8 @@ impl<'a> Select<'a> {
                 root_children.push(scrim);
             }
 
+            let menu_pad = theme.space.xs;
+            let row_radius = (s.radius - menu_pad + 1.0).max(2.0);
             let mut menu_rows = Vec::with_capacity(self.options.len());
             for (idx, opt) in self.options.into_iter().enumerate() {
                 let is_selected = self.selected == Some(idx);
@@ -359,15 +367,31 @@ impl<'a> Select<'a> {
                 } else {
                     s.fg
                 };
-                let marker = text(
-                    arena,
-                    if is_selected { "*" } else { " " },
-                    theme.colors.accent,
-                    s.font_size,
-                );
-                let lbl = text(arena, opt.label, label_color, s.font_size);
+                let marker_slot = if is_selected {
+                    div()
+                        .row()
+                        .items_center()
+                        .justify_center()
+                        .w(14.0)
+                        .h(14.0)
+                        .shrink_0()
+                        .child(
+                            Icon::new(IconKind::Check)
+                                .size(12.0)
+                                .color(theme.colors.accent)
+                                .build(arena, theme),
+                        )
+                        .build(arena)
+                } else {
+                    div().w(14.0).h(14.0).shrink_0().build(arena)
+                };
+                let lbl = if is_selected {
+                    text_medium(arena, opt.label, label_color, s.font_size)
+                } else {
+                    text(arena, opt.label, label_color, s.font_size)
+                };
 
-                let mut row_children = vec![marker, lbl];
+                let mut row_children = vec![marker_slot, lbl];
                 if let Some(detail) = opt.detail {
                     row_children.push(div().grow(1.0).build(arena));
                     row_children.push(text(
@@ -380,11 +404,13 @@ impl<'a> Select<'a> {
 
                 let mut row = div()
                     .row()
+                    .w_full()
+                    .items_center()
                     .gap(theme.space.sm)
                     .px(s.pad_x)
                     .py(s.pad_y)
                     .bg(row_bg)
-                    .rounded(theme.radius.sm)
+                    .rounded(row_radius)
                     .children(row_children);
 
                 if !opt.disabled {
@@ -397,7 +423,7 @@ impl<'a> Select<'a> {
                 .col()
                 .w(self.width)
                 .gap(2.0)
-                .p(theme.space.xs)
+                .p(menu_pad)
                 .bg(s.menu_bg)
                 .border(BORDER_W, theme.colors.border_strong)
                 .rounded(s.radius)
@@ -410,7 +436,7 @@ impl<'a> Select<'a> {
 
         div()
             .col()
-            .gap(theme.space.xs)
+            .gap(6.0)
             .children(root_children)
             .build(arena)
     }

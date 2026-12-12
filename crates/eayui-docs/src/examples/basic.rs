@@ -99,7 +99,7 @@ impl DocsApp {
 
     pub(super) fn examples_inputs(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let url_in = TextInput::new("eayui.dev")
+        let url_in = TextInput::new("github.com/Eay-Core/eayui")
             .placeholder("example.com")
             .build(arena, t);
         let url_grp = InputGroup::new(url_in)

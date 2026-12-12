@@ -1,0 +1,71 @@
+# `eayui-components` Catalog Reference (106 Components & 13 Blocks)
+
+All components live in `eayui_components` (most re-exported at the crate root) and follow the Builder + `*Style` pattern or declarative `ui!(arena, theme => ...)`.
+
+## Form Controls (30)
+- **Buttons & Toggles:** `Button`, `ButtonGroup`, `Toggle`, `ToggleGroup`, `Switch`, `Checkbox`, `RadioGroup`, `SegmentedControl`
+- **Text & Inputs:** `TextInput`, `TextArea`, `InputGroup` (`InputGroupInput`, `InputGroupAddon`, `InputGroupText`, `InputGroupButton`), `InputOtp`, `InputPrompt`, `TagInput`, `MarkdownEditor`, `Label`, `Field` (`FieldSet`, `FieldGroup`, `FieldLabel`, `FieldDescription`, `FieldError`), `FormField`
+- **Pickers & Selection:** `Select`, `Combobox`, `MultiSelect`, `Chips`, `Slider`, `Stepper`, `Rating`, `ColorPicker`, `Calendar`, `DatePicker`, `DateRangePicker`
+- **Uploads & Flows:** `Dropzone`, `Questionnaire`
+
+## Data Display (21)
+- **Surfaces & Metrics:** `Card` (`CardHeader`, `CardContent`, `CardFooter`, `CardAction`), `StatTile`, `Badge`, `Avatar` (`AvatarGroup`, `AvatarBadge`), `UserTile`, `Item` (`ItemMedia`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`)
+- **Tables & Lists:** `DataTable`, `Table`, `Timeline`, `Empty`, `Skeleton`
+- **Charts & Visuals:** `Chart` (Area, Bar, GroupedBar, StackedBar, Line, Pie, Donut, Radar, Radial), `TreemapCanvas`, `Carousel`, `KanbanBoard`
+- **Progress, Code & Prose:** `ProgressBar`, `Meter`, `CodeBlock`, `Kbd`, `ChatBubble` / `ChatMessage`, `Typeset` (Markdown prose typography)
+
+## Layout & Views (19)
+- **Core Layout & Decoration:** `BoxDecoration` (`DecorateNode`, `DecoratedBox`), `Separator`, `AspectRatio`, `Stack`, `Positioned`, `Wrap`, `LayoutGrid`, `AppShell`, `DockPanel`, `Resizable`
+- **Scroll & Virtualized Views:** `ScrollArea`, `VirtualList`, `ListView`, `GridView`, `MasonryGrid`, `PageView`, `ReorderableListView`, `SliverAppBar`, `Dismissible`, `RefreshIndicator`
+
+## Navigation (19)
+- **App Chrome:** `Navbar`, `Sidebar`, `Toolbar`, `Menubar`, `NavigationMenu`, `NavigationRail`, `BottomNavigationBar`, `FloatingActionButton`
+- **In-Page Navigation:** `Tabs`, `InteractiveTabs`, `Breadcrumb`, `Pagination`, `Steps`, `TreeView`, `Accordion`, `Collapsible`, `ExpansionTile`
+- **Motion Helpers:** `Animate`, `AnimateGroup`
+
+## Overlays & Feedback (17)
+- **Dialogs & Drawers:** `Modal`, `ModalDialog`, `AlertDialog`, `Drawer`, `SplitDrawer`, `Sheet`, `CommandPalette`
+- **Menus & Popovers:** `DropdownMenu`, `ContextMenu`, `Popover`, `HoverCard`, `Tooltip`
+- **Status & Notifications:** `AlertBanner`, `Toast`, `Sonner`, `Spinner`, `Status`
+
+---
+
+## Common Component Recipes
+
+### Card + Action Badge + Footer
+```rust
+ui!(arena, theme =>
+    Card(
+        "GPU Pipeline",
+        subtitle: "WebGPU + WebGL2 fallback",
+        action: Badge("120 FPS", tone: BadgeTone::Success),
+        children: [Text("Instanced SDF rendering active.")],
+        footer: Button("Details", variant: ButtonVariant::Outline, size: ControlSize::Sm, on_click: ACT_DETAILS),
+    )
+)
+```
+
+### AppShell + Sidebar + Navbar
+```rust
+ui!(arena, theme =>
+    AppShell(
+        Sidebar(groups, collapsed: is_collapsed, header: workspace_tile, footer: user_tile),
+        Navbar(on_toggle_sidebar: ACT_TOGGLE, left: [Text("Dashboard", weight: SemiBold)], right: [cta]),
+        content_node,
+    )
+)
+```
+
+### Animated Modal / Drawer (Builder API)
+```rust
+if let Some(modal) = Modal::new("Delete Project", ACT_CLOSE)
+    .description("This action cannot be undone.")
+    .footer_actions([cancel_btn, delete_btn])
+    .build_animated(arena, theme, self.modal_open, ANIM_MODAL_ID)
+{
+    layers.push(modal);
+}
+```
+
+### 13 Ready-Made Composable Blocks (`eayui-docs` `/blocks`)
+`dashboard-01`, `sidebar-07`, `login-04`, `chat-01`, `settings-01`, `kanban-01`, `pricing-01`, `booking-01`, `footer-01`, `media-feed-01`, `inbox-01`, `onboarding-01`, `priority-01` — each available in both `ui!` Macro and Builder syntax.

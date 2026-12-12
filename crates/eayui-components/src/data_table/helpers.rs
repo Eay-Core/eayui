@@ -1,10 +1,11 @@
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
+    text_semibold,
 };
 
 use super::model::{
-    ACTION_COL_W, ColumnAlign, PaginationConfig, REORDER_COL_W, ResolvedDataTableStyle,
-    SELECT_COL_W, SortDirection, TableColumn,
+    ColumnAlign, PaginationConfig, REORDER_COL_W, ResolvedDataTableStyle, SELECT_COL_W,
+    SortDirection, TableCell, TableColumn,
 };
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind};
 
@@ -116,8 +117,8 @@ pub(super) fn build_checkbox_cell(
             .build(arena, theme);
         div()
             .row()
-            .w(15.0)
-            .h(15.0)
+            .w(16.0)
+            .h(16.0)
             .items_center()
             .justify_center()
             .bg(c.accent)
@@ -127,8 +128,8 @@ pub(super) fn build_checkbox_cell(
             .build(arena)
     } else {
         div()
-            .w(15.0)
-            .h(15.0)
+            .w(16.0)
+            .h(16.0)
             .bg(c.canvas)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.sm)
@@ -146,7 +147,7 @@ pub(super) fn build_checkbox_cell(
         .w(SELECT_COL_W)
         .shrink_0()
         .py(s.cell_pad_y)
-        .items_start()
+        .items_center()
         .justify_center()
         .child(aligned_box);
     if let Some(act) = on_click {
@@ -201,7 +202,7 @@ pub(super) fn build_reorder_row_cell(
         .w(REORDER_COL_W)
         .shrink_0()
         .py(s.cell_pad_y)
-        .items_start()
+        .items_center()
         .justify_center()
         .child(handle)
         .build(arena)
@@ -212,49 +213,78 @@ pub(super) fn build_action_header_cell(
     arena: &mut UiArena,
     theme: &EayTheme,
     s: ResolvedDataTableStyle,
+    col_w: f32,
+    is_rtl: bool,
 ) -> NodeId {
-    let lbl = text_medium(arena, "Act", s.header_fg, theme.type_scale.caption);
-    div()
+    let raw_lbl = text_medium(arena, "Actions", s.header_fg, theme.type_scale.caption);
+    let lbl = text_no_wrap(arena, raw_lbl);
+    let mut cell = div()
         .row()
-        .w(ACTION_COL_W)
+        .w(col_w)
         .shrink_0()
+        .clip()
+        .px(s.cell_pad_x)
         .py(s.cell_pad_y)
-        .items_center()
-        .justify_center()
-        .child(lbl)
-        .build(arena)
+        .items_center();
+    cell = if col_w >= 88.0 {
+        if is_rtl {
+            cell.justify_start()
+        } else {
+            cell.justify_end()
+        }
+    } else {
+        cell.justify_center()
+    };
+    cell.child(lbl).build(arena)
 }
 
-/// Builds the trailing 3-dot row-action button cell for a data row.
+/// Builds the trailing row-actions cell (either a custom inline action cluster or a crisp `•••` button).
 pub(super) fn build_action_row_cell(
     arena: &mut UiArena,
     theme: &EayTheme,
     s: ResolvedDataTableStyle,
+    action_node: Option<NodeId>,
     on_action: Option<ActionId>,
+    col_w: f32,
+    is_rtl: bool,
 ) -> NodeId {
     let c = &theme.colors;
-    let dots = build_more_dots(arena, c.text_secondary);
-    let mut trigger = div()
+    let inner = if let Some(node) = action_node {
+        node
+    } else {
+        let dots = build_more_dots(arena, c.text_secondary);
+        let mut trigger = div()
+            .row()
+            .w(28.0)
+            .h(26.0)
+            .items_center()
+            .justify_center()
+            .border(BORDER_W, c.border)
+            .bg(c.surface)
+            .rounded(theme.radius.sm)
+            .child(dots);
+        if let Some(act) = on_action {
+            trigger = trigger.hover_bg(c.hover).on_click(act);
+        }
+        trigger.build(arena)
+    };
+    let mut cell = div()
         .row()
-        .w(26.0)
-        .h(20.0)
-        .items_center()
-        .justify_center()
-        .rounded(theme.radius.sm)
-        .child(dots);
-    if let Some(act) = on_action {
-        trigger = trigger.hover_bg(c.hover).on_click(act);
-    }
-    let btn = trigger.build(arena);
-    div()
-        .row()
-        .w(ACTION_COL_W)
+        .w(col_w)
         .shrink_0()
-        .py((s.cell_pad_y - 1.0).max(2.0))
-        .items_start()
-        .justify_center()
-        .child(btn)
-        .build(arena)
+        .px(s.cell_pad_x)
+        .py((s.cell_pad_y - 2.0).max(2.0))
+        .items_center();
+    cell = if action_node.is_some() || col_w >= 88.0 {
+        if is_rtl {
+            cell.justify_start()
+        } else {
+            cell.justify_end()
+        }
+    } else {
+        cell.justify_center()
+    };
+    cell.child(inner).build(arena)
 }
 
 /// Builds a column header cell with pure GPU sort icons and optional horizontal drag-grip cue.
@@ -277,11 +307,12 @@ pub(super) fn build_header_cell(
     } else {
         s.header_fg
     };
-    let txt = if active_dir.is_some() || is_dragging {
+    let raw_txt = if active_dir.is_some() || is_dragging {
         text_semibold(arena, col.header.as_ref(), fg, theme.type_scale.caption)
     } else {
         text_medium(arena, col.header.as_ref(), fg, theme.type_scale.caption)
     };
+    let txt = text_no_wrap(arena, raw_txt);
 
     let mut label_children = Vec::with_capacity(3);
     if col_draggable {
@@ -300,10 +331,11 @@ pub(super) fn build_header_cell(
         .row()
         .items_center()
         .gap(5.0)
+        .min_w(0.0)
         .children(label_children)
         .build(arena);
 
-    let mut cell = div().col().px(s.cell_pad_x).py(s.cell_pad_y);
+    let mut cell = div().col().clip().px(s.cell_pad_x).py(s.cell_pad_y);
     if let Some(w) = col.width {
         cell = cell.w(w).shrink_0();
     } else {
@@ -325,39 +357,50 @@ pub(super) fn build_header_cell(
     cell.child(content_node).build(arena)
 }
 
-/// Builds a single data cell with locked geometry (`w().shrink_0()` or `grow(1).basis_0().min_w(0)`).
+/// Builds a single data cell (plain text or custom widget node) with locked column geometry.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn build_body_cell(
     arena: &mut UiArena,
     theme: &EayTheme,
     s: ResolvedDataTableStyle,
-    content: &str,
+    cell_data: Option<&TableCell<'_>>,
     color: Rgba,
     font_size: f32,
     col: &TableColumn<'_>,
     is_rtl: bool,
 ) -> NodeId {
     let c = &theme.colors;
-    let fg = if col.muted { c.text_secondary } else { color };
-    let txt = if col.mono {
-        text_mono(arena, content, fg, theme.type_scale.caption)
-    } else {
-        text(arena, content, fg, font_size)
+    let content_node = match cell_data {
+        Some(TableCell::Node { node, .. }) => *node,
+        Some(TableCell::Text(content)) => {
+            let fg = if col.muted { c.text_secondary } else { color };
+            if col.mono {
+                text_mono(arena, content.as_ref(), fg, theme.type_scale.caption)
+            } else {
+                text(arena, content.as_ref(), fg, font_size)
+            }
+        }
+        None => text(arena, "", color, font_size),
     };
-    let mut cell = div().col().px(s.cell_pad_x).py(s.cell_pad_y);
+    let mut cell = div()
+        .col()
+        .justify_center()
+        .clip()
+        .px(s.cell_pad_x)
+        .py(s.cell_pad_y);
     if let Some(w) = col.width {
         cell = cell.w(w).shrink_0();
     } else {
         cell = cell.grow(1.0).basis_0().min_w(0.0);
     }
     match col.align.resolve_dir(is_rtl) {
-        ColumnAlign::Left => cell.items_start().child(txt).build(arena),
-        ColumnAlign::Center => cell.items_center().child(txt).build(arena),
-        ColumnAlign::Right => cell.items_end().child(txt).build(arena),
+        ColumnAlign::Left => cell.items_start().child(content_node).build(arena),
+        ColumnAlign::Center => cell.items_center().child(content_node).build(arena),
+        ColumnAlign::Right => cell.items_end().child(content_node).build(arena),
     }
 }
 
-/// Builds the shadcn-style pagination footer bar with selection summary and optional page-size chips.
+/// Builds the pagination footer bar with selection summary and optional page-size chips.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn build_pagination_footer(
     arena: &mut UiArena,

@@ -66,6 +66,8 @@ pub enum IconKind {
     Calendar,
     /// Clock / time dial glyph.
     Clock,
+    /// GitHub Octocat repository glyph.
+    GitHub,
 }
 
 /// Builder for a crisp GPU-rendered [`Icon`].

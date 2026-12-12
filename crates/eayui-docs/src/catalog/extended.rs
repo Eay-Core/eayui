@@ -537,36 +537,12 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Horizontal or Vertical split axis (v4 orientation parity)",
             ),
             ("ratio", "f32", "Primary pane ratio clamped to 0.15..=0.85"),
-            (
-                "with_handle",
-                "bool",
-                "Renders a raised pure-GPU SDF 6-dot grip pill on the divider",
-            ),
-            (
-                "on_drag",
-                "ActionId",
-                "Dispatches live normalized (ratio_x, ratio_y) pointer drags",
-            ),
-            (
-                "active_drag",
-                "bool",
-                "Highlights divider hairline and grip pill while dragging",
-            ),
-            (
-                "rtl",
-                "bool",
-                "Mirrors horizontal panel order for right-to-left layouts",
-            ),
-            (
-                "bordered / padded",
-                "bool",
-                "Disable on nested inner Resizable groups for seamless edges",
-            ),
-            (
-                "on_step_split",
-                "ActionId",
-                "Fallback click-to-step action when live drag is omitted",
-            ),
+            ("with_handle", "bool", "Renders a raised pure-GPU SDF 6-dot grip pill on the divider"),
+            ("on_drag", "ActionId", "Dispatches live normalized (ratio_x, ratio_y) pointer drags"),
+            ("active_drag", "bool", "Highlights divider hairline and grip pill while dragging"),
+            ("rtl", "bool", "Mirrors horizontal panel order for right-to-left layouts"),
+            ("bordered / padded", "bool", "Disable on nested inner Resizable groups for seamless edges"),
+            ("on_step_split", "ActionId", "Fallback click-to-step action when live drag is omitted"),
         ],
     },
     ComponentDoc {
@@ -581,11 +557,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         props: &[
             ("scroll_id", "ScrollId", "Persistent arena scroll key"),
             ("height / width", "f32", "Viewport dimensions"),
-            (
-                "children",
-                "IntoIterator<Item = NodeId>",
-                "Scrollable inner nodes",
-            ),
+            ("children", "IntoIterator<Item = NodeId>", "Scrollable inner nodes"),
         ],
     },
     ComponentDoc {
@@ -598,17 +570,9 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{Sidebar, SidebarGroup, SidebarItem};",
         code_example: "Sidebar::new(groups)\n    .width(220.0)\n    .header(brand_node)\n    .build(arena, theme)",
         props: &[
-            (
-                "groups",
-                "IntoIterator<Item = SidebarGroup>",
-                "Titled link groups",
-            ),
+            ("groups", "IntoIterator<Item = SidebarGroup>", "Titled link groups"),
             ("width", "f32", "Logical sidebar width"),
-            (
-                "header / footer",
-                "Option<NodeId>",
-                "Optional top & bottom slots",
-            ),
+            ("header / footer", "Option<NodeId>", "Optional top & bottom slots"),
         ],
     },
 ];

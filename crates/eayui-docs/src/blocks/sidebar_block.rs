@@ -152,8 +152,8 @@ impl DocsApp {
                         on_click: ACT_BLOCKS_S07_COLLAPSE,
                     ),
                     footer: UserTile(
-                        "shadcn",
-                        subtitle: "m@example.com",
+                        "nannndev",
+                        subtitle: "github.com/Eay-Core/eayui",
                         status: AvatarStatus::Online,
                         compact: collapsed,
                         on_click: ACT_BLOCKS_S07_ITEM_BASE + 2,

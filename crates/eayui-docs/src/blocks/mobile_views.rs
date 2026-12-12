@@ -577,16 +577,8 @@ impl DocsApp {
             .show_handles(true)
             .show_step_buttons(true)
             .build(arena, t);
-
         let queue_col = div().col().grow(1.0).min_w(0.0).child(list).build(arena);
-        let body = div()
-            .row()
-            .w_full()
-            .items_start()
-            .gap(12.0)
-            .children([rail, queue_col])
-            .build(arena);
-
+        let body = div().row().w_full().items_start().gap(12.0).children([rail, queue_col]).build(arena);
         self.block_frame(
             arena,
             BlockMeta {

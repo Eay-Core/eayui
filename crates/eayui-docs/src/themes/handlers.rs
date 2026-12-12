@@ -5,7 +5,7 @@ use crate::{DocsApp, ThemePreset, copy_to_clipboard};
 use eayui_core::{ActionId, BaseColor, ThemeMode};
 
 impl DocsApp {
-    /// Handles all `/themes` page actions (`5400..5500`). Returns `true` if handled.
+    /// Handles all `/themes` page actions (`8400..8500`). Returns `true` if handled.
     pub(crate) fn handle_theme_studio_actions(&mut self, action_id: ActionId) -> bool {
         match action_id {
             ACT_TH_MODE_DARK => {

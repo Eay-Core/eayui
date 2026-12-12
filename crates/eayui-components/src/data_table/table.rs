@@ -7,9 +7,9 @@ use super::helpers::{
     build_header_cell, build_pagination_footer, build_reorder_header_cell, build_reorder_row_cell,
 };
 use super::model::{
-    ColDragConfig, DataTableStyle, PaginationConfig, REORDER_COL_W, RowDragConfig, SelectionConfig,
-    SortDirection, StickyScrollConfig, TableColumn, TableDirection, TableRow, paginate_slice,
-    resolve_data_table_style, sort_table_rows,
+    ACTION_COL_W, ACTION_NODE_COL_W, ColDragConfig, DataTableStyle, PaginationConfig,
+    REORDER_COL_W, RowDragConfig, SelectionConfig, SortDirection, StickyScrollConfig, TableColumn,
+    TableDirection, TableRow, paginate_slice, resolve_data_table_style, sort_table_rows,
 };
 use crate::BORDER_W;
 
@@ -33,6 +33,7 @@ pub struct DataTable<'a> {
     direction: TableDirection,
     toolbar: Option<NodeId>,
     footer_extra: Option<NodeId>,
+    action_col_width: Option<f32>,
     style: DataTableStyle,
 }
 
@@ -59,6 +60,7 @@ impl<'a> DataTable<'a> {
             direction: TableDirection::Ltr,
             toolbar: None,
             footer_extra: None,
+            action_col_width: None,
             style: DataTableStyle::default(),
         }
     }
@@ -221,6 +223,13 @@ impl<'a> DataTable<'a> {
         self
     }
 
+    /// Overrides the width of the trailing `Actions` column in logical pixels.
+    #[must_use]
+    pub fn action_col_width(mut self, width: f32) -> Self {
+        self.action_col_width = Some(width.max(48.0));
+        self
+    }
+
     /// Applies per-instance style overrides.
     #[must_use]
     pub fn style(mut self, style: DataTableStyle) -> Self {
@@ -257,7 +266,7 @@ impl<'a> DataTable<'a> {
                 rows.retain(|row| {
                     row.cells
                         .iter()
-                        .any(|cell| cell.to_lowercase().contains(&needle))
+                        .any(|cell| cell.as_sort_key().to_lowercase().contains(&needle))
                 });
             }
         }
@@ -285,7 +294,13 @@ impl<'a> DataTable<'a> {
             .collect();
 
         let has_row_reorder = self.row_drag.is_some();
-        let has_row_actions = visible_rows.iter().any(|r| r.on_action.is_some());
+        let has_custom_actions = visible_rows.iter().any(|r| r.action_node.is_some());
+        let has_row_actions = has_custom_actions || visible_rows.iter().any(|r| r.on_action.is_some());
+        let action_col_w = self.action_col_width.unwrap_or(if has_custom_actions {
+            ACTION_NODE_COL_W
+        } else {
+            ACTION_COL_W
+        });
         let active_drag_row = self.row_drag.and_then(|d| d.active_visual_row);
         let active_drag_col = self.col_drag.and_then(|d| d.active_visual_col);
 
@@ -309,7 +324,7 @@ impl<'a> DataTable<'a> {
         if !is_rtl {
             push_leading_header(&mut header_cells, arena);
         } else if has_row_actions {
-            header_cells.push(build_action_header_cell(arena, theme, s));
+            header_cells.push(build_action_header_cell(arena, theme, s, action_col_w, is_rtl));
         }
 
         let mut data_header_cells: Vec<NodeId> = Vec::with_capacity(visible_col_indices.len());
@@ -346,7 +361,7 @@ impl<'a> DataTable<'a> {
         if is_rtl {
             push_leading_header(&mut header_cells, arena);
         } else if has_row_actions {
-            header_cells.push(build_action_header_cell(arena, theme, s));
+            header_cells.push(build_action_header_cell(arena, theme, s, action_col_w, is_rtl));
         }
 
         let header_row = div()
@@ -410,17 +425,24 @@ impl<'a> DataTable<'a> {
                 if !is_rtl {
                     push_leading_row(&mut row_cells, arena);
                 } else if has_row_actions {
-                    row_cells.push(build_action_row_cell(arena, theme, s, row.on_action));
+                    row_cells.push(build_action_row_cell(
+                        arena,
+                        theme,
+                        s,
+                        row.action_node,
+                        row.on_action,
+                        action_col_w,
+                        is_rtl,
+                    ));
                 }
 
                 for &col_idx in &visible_col_indices {
                     let col = &self.columns[col_idx];
-                    let cell_str = row.cells.get(col_idx).map(Cow::as_ref).unwrap_or("");
                     row_cells.push(build_body_cell(
                         arena,
                         theme,
                         s,
-                        cell_str,
+                        row.cells.get(col_idx),
                         s.fg,
                         theme.type_scale.small,
                         col,
@@ -431,7 +453,15 @@ impl<'a> DataTable<'a> {
                 if is_rtl {
                     push_leading_row(&mut row_cells, arena);
                 } else if has_row_actions {
-                    row_cells.push(build_action_row_cell(arena, theme, s, row.on_action));
+                    row_cells.push(build_action_row_cell(
+                        arena,
+                        theme,
+                        s,
+                        row.action_node,
+                        row.on_action,
+                        action_col_w,
+                        is_rtl,
+                    ));
                 }
 
                 let row_border = if is_dragging_row { c.accent } else { s.border };
@@ -439,7 +469,7 @@ impl<'a> DataTable<'a> {
                     .row()
                     .w_full()
                     .shrink_0()
-                    .items_start()
+                    .items_center()
                     .bg(row_bg)
                     .hover_bg(s.hover_bg)
                     .border(BORDER_W, row_border)

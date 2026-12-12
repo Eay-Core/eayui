@@ -4,13 +4,15 @@ use crate::catalog::{COMPONENTS, Category};
 use crate::{
     ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS,
     ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_THEMES, ACT_NAV_TYPESET,
-    ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE, ACT_SELECT_COMPONENT_BASE, ACT_SIDEBAR_SECTION_BASE,
-    ACT_TOC_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
+    ACT_OPEN_GITHUB, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE, ACT_SELECT_COMPONENT_BASE,
+    ACT_SIDEBAR_SECTION_BASE, ACT_TOC_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
 };
 use eayui_components::{
-    Badge, BadgeTone, Button, ButtonVariant, CommandItem, ControlSize, Icon, IconKind, Separator,
+    Button, ButtonVariant, CommandItem, ControlSize, Icon, IconKind, Separator,
 };
-use eayui_core::{ActionId, NodeId, UiArena, div, text, text_medium, text_mono, text_semibold};
+use eayui_core::{
+    ActionId, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap, text_semibold,
+};
 
 impl DocsApp {
     /// Renders a uniform, line-numbered code block with a header bar and Copy button.
@@ -146,175 +148,97 @@ impl DocsApp {
     }
 
     pub(crate) fn render_navbar(&self, arena: &mut UiArena) -> NodeId {
-        let brand = Button::new("eayui")
-            .variant(ButtonVariant::Ghost)
-            .size(ControlSize::Md)
-            .on_click(ACT_NAV_HOME)
-            .build(arena, &self.theme);
-        let badge = Badge::new("v0.1")
-            .tone(BadgeTone::Neutral)
-            .build(arena, &self.theme);
-
-        let nav_docs = Button::new("Docs")
-            .variant(if self.route == Route::Docs {
-                ButtonVariant::Secondary
-            } else {
-                ButtonVariant::Ghost
-            })
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_DOCS)
-            .build(arena, &self.theme);
-        let nav_comp = Button::new("Components")
-            .variant(
-                if matches!(
-                    self.route,
-                    Route::ComponentsIndex | Route::ComponentDetail(_)
-                ) {
-                    ButtonVariant::Secondary
-                } else {
-                    ButtonVariant::Ghost
-                },
-            )
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_COMPONENTS)
-            .build(arena, &self.theme);
-        let nav_blocks = Button::new("Blocks")
-            .variant(if self.route == Route::Blocks {
-                ButtonVariant::Secondary
-            } else {
-                ButtonVariant::Ghost
-            })
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_BLOCKS)
-            .build(arena, &self.theme);
-        let nav_charts = Button::new("Charts")
-            .variant(if self.route == Route::Charts {
-                ButtonVariant::Secondary
-            } else {
-                ButtonVariant::Ghost
-            })
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_CHARTS)
-            .build(arena, &self.theme);
-        let nav_typeset = Button::new("Typeset")
-            .variant(if self.route == Route::Typeset {
-                ButtonVariant::Secondary
-            } else {
-                ButtonVariant::Ghost
-            })
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_TYPESET)
-            .build(arena, &self.theme);
-        let nav_themes = Button::new("Themes")
-            .variant(if self.route == Route::Themes {
-                ButtonVariant::Secondary
-            } else {
-                ButtonVariant::Ghost
-            })
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_THEMES)
-            .build(arena, &self.theme);
-        let nav_bench = Button::new("Benchmarks")
-            .variant(if self.route == Route::Benchmarks {
-                ButtonVariant::Secondary
-            } else {
-                ButtonVariant::Ghost
-            })
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_BENCHMARKS)
-            .build(arena, &self.theme);
-
+        let t = &self.theme;
+        let c = &t.colors;
         let vw = arena.viewport_width;
-        let is_compact = vw < 960.0;
-        let is_narrow = vw < 760.0;
-        let nav_gap = if is_compact { 4.0 } else { self.theme.space.sm };
+        let is_tight = vw < 1060.0;
+        let is_narrow = vw < 840.0;
 
-        let mut left_items = vec![brand];
-        if !is_compact {
-            left_items.push(badge);
-        }
-        left_items.extend([
-            nav_docs,
-            nav_comp,
-            nav_blocks,
-            nav_charts,
-            nav_typeset,
-            nav_themes,
-            nav_bench,
-        ]);
-        let left = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(nav_gap)
-            .children(left_items)
-            .build(arena);
+        let mark_dot = div().w(7.0).h(7.0).bg(c.on_accent).rounded(t.radius.full).build(arena);
+        let brand_mark = div().row().w(20.0).h(20.0).shrink_0().items_center().justify_center()
+            .bg(c.accent).rounded(6.0).child(mark_dot).build(arena);
+        let brand_word = text_semibold(arena, "eayui", c.text, 15.0);
+        let brand_word = text_no_wrap(arena, brand_word);
+        let brand = div().row().shrink_0().items_center().gap(8.0).px(6.0).py(4.0)
+            .rounded(t.radius.md).hover_bg(c.hover).on_click(ACT_NAV_HOME)
+            .children([brand_mark, brand_word]).build(arena);
 
-        let search_label = if is_narrow {
-            "⌘K"
-        } else if vw < 1120.0 {
-            "Search  ⌘K"
-        } else {
-            "Search documentation...   ⌘K"
-        };
-        let search_btn = Button::new(search_label)
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_OPEN_PALETTE)
-            .build(arena, &self.theme);
-        let theme_btn = Button::new(self.theme_studio.mode.label())
-            .leading_icon(if self.theme_studio.mode.is_dark() {
-                IconKind::Moon
+        let nav_div = div().w(1.0).h(16.0).shrink_0().bg(c.border).build(arena);
+        let link_px = if is_tight { 7.0 } else { 10.0 };
+        let nav_link = |arena: &mut UiArena, label: &str, active: bool, action: ActionId| {
+            let lbl = if active {
+                text_medium(arena, label, c.text, 13.0)
             } else {
-                IconKind::Sun
-            })
-            .variant(ButtonVariant::Ghost)
-            .size(ControlSize::Sm)
-            .on_click(ACT_CYCLE_THEME)
-            .build(arena, &self.theme);
-        let right = div()
-            .row()
-            .shrink_0()
-            .items_center()
-            .gap(nav_gap)
-            .children([search_btn, theme_btn])
-            .build(arena);
-
-        let nav_px = if is_compact {
-            self.theme.space.md
-        } else {
-            self.theme.space.xl
+                text(arena, label, c.text_muted, 13.0)
+            };
+            let lbl = text_no_wrap(arena, lbl);
+            let mut item = div().row().shrink_0().items_center().px(link_px).py(5.0)
+                .rounded(t.radius.md).hover_bg(c.hover).on_click(action).child(lbl);
+            if active {
+                item = item.bg(c.elevated);
+            }
+            item.build(arena)
         };
-        let inner = div()
-            .row()
-            .w_full()
-            .max_w(1440.0)
-            .items_center()
-            .justify_between()
-            .gap(nav_gap)
-            .px(nav_px)
-            .children([left, right])
-            .build(arena);
 
-        div()
-            .row()
-            .w_full()
-            .min_h(56.0)
-            .py(6.0)
-            .items_center()
-            .justify_center()
-            .bg(self.theme.colors.surface)
-            .border(1.0, self.theme.colors.border)
-            .child(inner)
-            .build(arena)
+        let in_comp = matches!(self.route, Route::ComponentsIndex | Route::ComponentDetail(_));
+        let mut nav_items = vec![
+            nav_link(arena, "Docs", self.route == Route::Docs, ACT_NAV_DOCS),
+            nav_link(arena, "Components", in_comp, ACT_NAV_COMPONENTS),
+            nav_link(arena, "Blocks", self.route == Route::Blocks, ACT_NAV_BLOCKS),
+            nav_link(arena, "Charts", self.route == Route::Charts, ACT_NAV_CHARTS),
+            nav_link(arena, "Themes", self.route == Route::Themes, ACT_NAV_THEMES),
+        ];
+        if !is_narrow {
+            nav_items.insert(4, nav_link(arena, "Typeset", self.route == Route::Typeset, ACT_NAV_TYPESET));
+            nav_items.push(nav_link(arena, "Benchmarks", self.route == Route::Benchmarks, ACT_NAV_BENCHMARKS));
+        }
+        let nav_strip = div().row().shrink_0().items_center()
+            .gap(if is_tight { 2.0 } else { 4.0 }).children(nav_items).build(arena);
+        let left = div().row().shrink_0().items_center()
+            .gap(if is_tight { 8.0 } else { 12.0 }).children([brand, nav_div, nav_strip]).build(arena);
+
+        let search_icon = Icon::new(IconKind::Search).size(13.0).color(c.text_muted).build(arena, t);
+        let cmd_icon = Icon::new(IconKind::Command).size(10.0).color(c.text_muted).build(arena, t);
+        let k_txt = text_mono(arena, "K", c.text_muted, 10.5);
+        let k_txt = text_no_wrap(arena, k_txt);
+        let kbd_cap = div().row().items_center().justify_center().shrink_0().gap(1.5)
+            .px(4.5).py(1.5).bg(c.surface).border(1.0, c.border).rounded(4.0)
+            .children([cmd_icon, k_txt]).build(arena);
+
+        let mut search_parts = vec![search_icon];
+        if vw >= 1120.0 {
+            let lbl = text(arena, "Search...", c.text_muted, 12.5);
+            search_parts.push(text_no_wrap(arena, lbl));
+        }
+        search_parts.push(kbd_cap);
+
+        let search_btn = div().row().items_center().shrink_0().h(30.0).gap(7.0).px(9.0)
+            .bg(c.canvas).hover_bg(c.hover).border(1.0, c.border).rounded(t.radius.md)
+            .on_click(ACT_OPEN_PALETTE).children(search_parts).build(arena);
+        let right_div = div().w(1.0).h(16.0).shrink_0().bg(c.border).build(arena);
+        let gh_icon = Icon::new(IconKind::GitHub).size(15.0).color(c.text_secondary).build(arena, t);
+        let github_btn = div().row().w(30.0).h(30.0).shrink_0().items_center().justify_center()
+            .rounded(t.radius.md).hover_bg(c.hover).on_click(ACT_OPEN_GITHUB).child(gh_icon).build(arena);
+        let theme_icon = Icon::new(if self.theme_studio.mode.is_dark() { IconKind::Moon } else { IconKind::Sun })
+            .size(14.0).color(c.text_secondary).build(arena, t);
+        let theme_btn = div().row().w(30.0).h(30.0).shrink_0().items_center().justify_center()
+            .rounded(t.radius.md).hover_bg(c.hover).on_click(ACT_CYCLE_THEME).child(theme_icon).build(arena);
+        let right = div().row().shrink_0().items_center().gap(6.0)
+            .children([search_btn, right_div, github_btn, theme_btn]).build(arena);
+
+        let nav_px = if is_tight { t.space.md } else { t.space.xl };
+        let inner = div().row().w_full().max_w(1440.0).items_center().justify_between()
+            .gap(12.0).px(nav_px).children([left, right]).build(arena);
+        div().row().w_full().h(56.0).shrink_0().items_center().justify_center()
+            .bg(c.surface).border(1.0, c.border).child(inner).build(arena)
     }
 
-    /// Renders the `v3.shadcn.com`-inspired Landing Page (`/`) with bold Inter typography
+    /// Renders the left documentation sidebar with collapsible category groups.
     pub(crate) fn render_left_sidebar(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
 
-        // Left-aligned seamless sidebar item matching v3.shadcn.com
+        // Left-aligned seamless sidebar link
         let sidebar_link = |arena: &mut UiArena, label: &str, active: bool, action: ActionId| {
             let lbl = if active {
                 text_medium(arena, label, c.text, t.type_scale.small)
@@ -346,7 +270,7 @@ impl DocsApp {
             } else {
                 IconKind::ChevronRight
             })
-            .size(11.0)
+            .size(12.0)
             .color(c.text_muted)
             .build(arena, t);
             div()
@@ -354,6 +278,7 @@ impl DocsApp {
                 .w_full()
                 .items_center()
                 .justify_between()
+                .gap(6.0)
                 .px(t.space.sm)
                 .py(6.0)
                 .rounded(t.radius.sm)
@@ -447,13 +372,13 @@ impl DocsApp {
 
         div()
             .col()
-            .w(232.0)
-            .min_w(232.0)
-            .max_w(232.0)
+            .w(236.0)
+            .min_w(236.0)
+            .max_w(236.0)
             .shrink_0()
             .h_full()
             .min_h(0.0)
-            .px(t.space.sm)
+            .px(12.0)
             .py(t.space.lg)
             .gap(2.0)
             .bg(c.canvas)
@@ -505,7 +430,7 @@ impl DocsApp {
             links.push(item);
         }
 
-        // Promo card matching ui.shadcn.com right rail
+        // Feature highlight card in right rail
         let promo_title = text_semibold(arena, "Pure Rust GPU UI", c.text, t.type_scale.small);
         let promo_desc = text(
             arena,

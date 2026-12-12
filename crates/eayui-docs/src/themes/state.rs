@@ -3,41 +3,41 @@
 use eayui_core::{ActionId, BaseColor, Rgba, ThemeMode};
 
 /// Switches the active theme polarity to Dark mode.
-pub(crate) const ACT_TH_MODE_DARK: ActionId = 5400;
+pub(crate) const ACT_TH_MODE_DARK: ActionId = 8400;
 /// Switches the active theme polarity to Light mode.
-pub(crate) const ACT_TH_MODE_LIGHT: ActionId = 5401;
+pub(crate) const ACT_TH_MODE_LIGHT: ActionId = 8401;
 /// Resets Base Color, Accent, and Radius back to defaults.
-pub(crate) const ACT_TH_RESET: ActionId = 5402;
-/// Base action for the 7 shadcn base colours (`5410..5417`).
-pub(crate) const ACT_TH_BASE_COLOR_BASE: ActionId = 5410;
-/// Base action for the 8 brand accent swatches (`5420..5428`).
-pub(crate) const ACT_TH_ACCENT_BASE: ActionId = 5420;
-/// Base action for the 6 `--radius` presets (`5430..5436`).
-pub(crate) const ACT_TH_RADIUS_BASE: ActionId = 5430;
+pub(crate) const ACT_TH_RESET: ActionId = 8402;
+/// Base action for the 7 base colours (`8410..8417`).
+pub(crate) const ACT_TH_BASE_COLOR_BASE: ActionId = 8410;
+/// Base action for the 8 brand accent swatches (`8420..8428`).
+pub(crate) const ACT_TH_ACCENT_BASE: ActionId = 8420;
+/// Base action for the 6 `--radius` presets (`8430..8436`).
+pub(crate) const ACT_TH_RADIUS_BASE: ActionId = 8430;
 /// Base action for the customizer export tabs (`Rust | TOML | CSS`).
-pub(crate) const ACT_TH_EXPORT_TAB_BASE: ActionId = 5440;
+pub(crate) const ACT_TH_EXPORT_TAB_BASE: ActionId = 8440;
 /// Copies the currently selected export snippet.
-pub(crate) const ACT_TH_COPY_EXPORT: ActionId = 5445;
+pub(crate) const ACT_TH_COPY_EXPORT: ActionId = 8445;
 /// Expands/collapses the Default Theme Scaffold collapsible wrapper.
-pub(crate) const ACT_TH_SCAFFOLD_TOGGLE: ActionId = 5446;
+pub(crate) const ACT_TH_SCAFFOLD_TOGGLE: ActionId = 8446;
 /// Base action for the scaffold format tabs (`Rust | TOML | CSS`).
-pub(crate) const ACT_TH_SCAFFOLD_TAB_BASE: ActionId = 5447;
+pub(crate) const ACT_TH_SCAFFOLD_TAB_BASE: ActionId = 8447;
 /// Copies the full Default Theme Scaffold.
-pub(crate) const ACT_TH_COPY_SCAFFOLD: ActionId = 5451;
+pub(crate) const ACT_TH_COPY_SCAFFOLD: ActionId = 8451;
 /// Toggles the interactive preview switch.
-pub(crate) const ACT_TH_PREVIEW_SWITCH: ActionId = 5460;
+pub(crate) const ACT_TH_PREVIEW_SWITCH: ActionId = 8460;
 /// Toggles the interactive preview checkbox.
-pub(crate) const ACT_TH_PREVIEW_CHECK: ActionId = 5461;
+pub(crate) const ACT_TH_PREVIEW_CHECK: ActionId = 8461;
 /// Base action for the live preview chart/card tabs.
-pub(crate) const ACT_TH_PREVIEW_TAB_BASE: ActionId = 5462;
+pub(crate) const ACT_TH_PREVIEW_TAB_BASE: ActionId = 8462;
 /// Increments the interactive button click counter in the preview card.
-pub(crate) const ACT_TH_PREVIEW_BTN_CLICK: ActionId = 5466;
-/// Base action for the mini sidebar token preview items (`5470..5474`).
-pub(crate) const ACT_TH_PREVIEW_SIDEBAR_BASE: ActionId = 5470;
-/// Base action for WCAG contrast inspector foreground token picker (`5475..5481`).
-pub(crate) const ACT_TH_WCAG_FG_BASE: ActionId = 5475;
-/// Base action for WCAG contrast inspector background token picker (`5482..5487`).
-pub(crate) const ACT_TH_WCAG_BG_BASE: ActionId = 5482;
+pub(crate) const ACT_TH_PREVIEW_BTN_CLICK: ActionId = 8466;
+/// Base action for the mini sidebar token preview items (`8470..8474`).
+pub(crate) const ACT_TH_PREVIEW_SIDEBAR_BASE: ActionId = 8470;
+/// Base action for WCAG contrast inspector foreground token picker (`8475..8481`).
+pub(crate) const ACT_TH_WCAG_FG_BASE: ActionId = 8475;
+/// Base action for WCAG contrast inspector background token picker (`8482..8487`).
+pub(crate) const ACT_TH_WCAG_BG_BASE: ActionId = 8482;
 
 /// Metadata for an accent preset selectable in the Theme Studio.
 #[derive(Debug, Clone, Copy)]

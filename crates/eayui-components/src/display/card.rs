@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{EayTheme, NodeId, UiArena, div};
+use eayui_core::{BoxDecoration, EayTheme, NodeId, UiArena, div};
 
 use super::card_parts::{
     CardContent, CardDirection, CardFooter, CardHeader, CardSize, CardStyle, resolve_card_style,
@@ -25,6 +25,7 @@ pub struct Card<'a> {
     direction: CardDirection,
     width: Option<f32>,
     style: CardStyle,
+    decoration: Option<BoxDecoration>,
 }
 
 impl<'a> Card<'a> {
@@ -46,6 +47,7 @@ impl<'a> Card<'a> {
             direction: CardDirection::Ltr,
             width: None,
             style: CardStyle::default(),
+            decoration: None,
         }
     }
 
@@ -68,6 +70,7 @@ impl<'a> Card<'a> {
             direction: CardDirection::Ltr,
             width: None,
             style: CardStyle::default(),
+            decoration: None,
         }
     }
 
@@ -191,6 +194,14 @@ impl<'a> Card<'a> {
         self
     }
 
+    /// Applies a CSS/Flutter-style [`BoxDecoration`] (gradients, layered shadows, backdrop blur,
+    /// per-side borders, background images, or transforms) on top of the card container.
+    #[must_use]
+    pub fn decoration(mut self, decoration: BoxDecoration) -> Self {
+        self.decoration = Some(decoration);
+        self
+    }
+
     /// Returns the resolved `--card-spacing` value for this card instance.
     #[must_use]
     pub fn resolved_spacing(&self) -> f32 {
@@ -304,6 +315,9 @@ impl<'a> Card<'a> {
             .children(parts);
         if let Some(w) = self.width {
             root = root.w(w);
+        }
+        if let Some(deco) = self.decoration {
+            root = root.decoration(deco);
         }
         root.build(arena)
     }

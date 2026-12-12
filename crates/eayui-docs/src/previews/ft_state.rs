@@ -183,7 +183,7 @@ impl Default for FtDemoState {
             demo_2fa: true,
             demo_choice_card: 0,
             demo_group_cbs: [true, false],
-            demo_group_email: "alex@eayui.dev".to_string(),
+            demo_group_email: "alex@example.com".to_string(),
             demo_rtl_name: "أحمد المنصور".to_string(),
             demo_rtl_notify: true,
             demo_resp_orient: 2,

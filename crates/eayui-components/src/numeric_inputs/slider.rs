@@ -1,7 +1,7 @@
 //! Continuous and stepped range [`Slider`].
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
 use std::borrow::Cow;
 
 const SLIDER_DEFAULT_WIDTH: f32 = 240.0;
@@ -316,6 +316,7 @@ impl<'a> Slider<'a> {
             .bg(s.track_bg)
             .border(BORDER_W, theme.colors.border)
             .rounded(theme.radius.full)
+            .clip()
             .child(fill)
             .build(arena);
 
@@ -338,6 +339,7 @@ impl<'a> Slider<'a> {
             .bg(s.thumb_bg)
             .border(thumb_border_w, thumb_border)
             .rounded(theme.radius.full)
+            .shadow(6.0, 1.5, Rgba::rgba8(0, 0, 0, 72))
             .build(arena);
 
         let mut slider_rail = div().row().w(self.width).h(rail_h).children([track, thumb]);
@@ -358,7 +360,7 @@ impl<'a> Slider<'a> {
 
         let mut header_children = Vec::new();
         if let Some(lbl) = self.label {
-            header_children.push(text(arena, lbl, s.fg, s.font_size));
+            header_children.push(text_medium(arena, lbl, s.fg, s.font_size));
         }
         header_children.push(div().grow(1.0).build(arena));
         if self.show_value {
@@ -367,7 +369,7 @@ impl<'a> Slider<'a> {
             } else {
                 format!("{snapped:.1}")
             };
-            header_children.push(text(
+            header_children.push(text_mono(
                 arena,
                 formatted,
                 theme.colors.text_secondary,
@@ -377,6 +379,7 @@ impl<'a> Slider<'a> {
 
         let header = div()
             .row()
+            .items_center()
             .w(self.width)
             .children(header_children)
             .build(arena);

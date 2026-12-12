@@ -164,7 +164,7 @@ pub(crate) fn build_input_group_hero_preview(
     }
 
     // 4. Verified handle with check indicator
-    let handle_in = InputGroupInput::new("@shadcn").build(arena, theme);
+    let handle_in = InputGroupInput::new("@nannndev").build(arena, theme);
     let check_badge = div()
         .row()
         .w(18.0)

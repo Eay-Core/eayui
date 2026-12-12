@@ -122,10 +122,14 @@ pub struct BoxStyle {
     pub no_wrap: bool,
     /// Spacing between adjacent children in logical pixels.
     pub gap: f32,
-    /// Left and right inner padding in logical pixels.
+    /// Left and right inner padding in logical pixels (kept in sync with `padding`).
     pub padding_x: f32,
-    /// Top and bottom inner padding in logical pixels.
+    /// Top and bottom inner padding in logical pixels (kept in sync with `padding`).
     pub padding_y: f32,
+    /// Per-side inner padding (`top`, `right`, `bottom`, `left`) in logical pixels.
+    pub padding: EdgeInsets,
+    /// Per-side outer margin (`top`, `right`, `bottom`, `left`) in logical pixels.
+    pub margin: EdgeInsets,
     /// Optional fixed width in logical pixels.
     pub width: Option<f32>,
     /// Optional fixed height in logical pixels.
@@ -162,19 +166,35 @@ pub struct BoxStyle {
     pub bg: Option<Rgba>,
     /// Optional background fill colour applied while hovered.
     pub hover_bg: Option<Rgba>,
+    /// Optional GPU linear, radial, or conic gradient background fill.
+    pub gradient: Option<Gradient>,
+    /// Optional GPU background image decoration.
+    pub bg_image: Option<DecorationImage>,
     /// Optional border stroke colour.
     pub border_color: Option<Rgba>,
-    /// Border stroke thickness in logical pixels.
+    /// Uniform border stroke thickness in logical pixels (kept in sync with `border_sides`).
     pub border_width: f32,
-    /// Corner radius in logical pixels.
+    /// Per-side border thicknesses `[top, right, bottom, left]` in logical pixels.
+    pub border_sides: [f32; 4],
+    /// Border stroke pattern (`Solid`, `Dashed`, `Dotted`).
+    pub border_style: BorderStyle,
+    /// Optional outer focus ring / CSS `outline`.
+    pub outline: Option<Outline>,
+    /// Uniform corner radius in logical pixels (kept in sync with `radii`).
     pub radius: f32,
+    /// Independent per-corner border radii (`top_left`, `top_right`, `bottom_right`, `bottom_left`).
+    pub radii: BorderRadius,
     /// Optional soft drop-shadow blur radius in logical pixels.
     pub shadow_blur: f32,
     /// Vertical offset of the soft drop-shadow in logical pixels.
     pub shadow_offset_y: f32,
     /// Optional soft drop-shadow colour.
     pub shadow_color: Option<Rgba>,
-    /// Whether descendants are scissored to this container's bounds.
+    /// Additional layered drop and/or inset [`BoxShadow`]s.
+    pub shadows: Vec<BoxShadow>,
+    /// Optional frosted-glass backdrop blur radius in logical pixels (`0.0` = disabled).
+    pub backdrop_blur: f32,
+    /// Whether descendants are scissored (and rounded-clipped when `radii` is non-zero) to this container's bounds.
     pub clip: bool,
     /// Optional vertical scroll identifier for retaining scroll position.
     pub scroll_id: Option<ScrollId>,
@@ -190,6 +210,10 @@ pub struct BoxStyle {
     pub translate_x: f32,
     /// Vertical visual translation offset in logical pixels (inherited by descendants).
     pub translate_y: f32,
+    /// Visual 2D uniform scale factor around container center (`1.0` = identity).
+    pub scale: f32,
+    /// Visual 2D clockwise rotation in degrees around container center (`0.0` = unrotated).
+    pub rotate_deg: f32,
     /// Optional GPU SDF vector primitive overriding standard rounded-box rendering.
     pub gpu_shape: Option<GpuShape>,
 }
@@ -203,6 +227,8 @@ impl Default for BoxStyle {
             gap: 0.0,
             padding_x: 0.0,
             padding_y: 0.0,
+            padding: EdgeInsets::ZERO,
+            margin: EdgeInsets::ZERO,
             width: None,
             height: None,
             max_width: None,
@@ -221,12 +247,20 @@ impl Default for BoxStyle {
             flex_basis: None,
             bg: None,
             hover_bg: None,
+            gradient: None,
+            bg_image: None,
             border_color: None,
             border_width: 0.0,
+            border_sides: [0.0; 4],
+            border_style: BorderStyle::Solid,
+            outline: None,
             radius: 0.0,
+            radii: BorderRadius::ZERO,
             shadow_blur: 0.0,
             shadow_offset_y: 0.0,
             shadow_color: None,
+            shadows: Vec::new(),
+            backdrop_blur: 0.0,
             clip: false,
             scroll_id: None,
             z_index: 0,
@@ -235,6 +269,8 @@ impl Default for BoxStyle {
             opacity: 1.0,
             translate_x: 0.0,
             translate_y: 0.0,
+            scale: 1.0,
+            rotate_deg: 0.0,
             gpu_shape: None,
         }
     }
@@ -303,6 +339,10 @@ pub struct UiNode {
     pub computed_bounds: Rect,
     /// Intersected logical scissor bounds inherited from clipping ancestors.
     pub clip_rect: Option<Rect>,
+    /// Nearest rounded-corner clipping ancestor `(bounds, radii)` for GPU `ClipRRect` masking.
+    pub rounded_clip: Option<(Rect, BorderRadius)>,
+    /// Effective 2D visual transform `[pivot_x, pivot_y, scale, rotate_rad]` inherited/applied during layout.
+    pub effective_transform: [f32; 4],
     /// Effective stacking layer inherited/accumulated during layout.
     pub effective_z: i32,
     /// Effective opacity (`0.0..=1.0`) inherited/accumulated during layout.
@@ -375,6 +415,10 @@ impl Rect {
 
 mod arena;
 mod builder;
+mod builder_decoration;
+mod decorate_node;
+mod decoration;
+mod decoration_media;
 mod pointer;
 #[cfg(test)]
 mod tests;
@@ -384,4 +428,9 @@ pub use builder::{
     DivBuilder, UiMount, div, text, text_bold, text_medium, text_mono, text_no_wrap, text_semibold,
     text_weighted, text_with_family,
 };
+pub use decorate_node::{DecorateNode, DecoratedBox, decorate_node};
+pub use decoration::{
+    BorderRadius, BorderSides, BorderStyle, BoxShadow, EdgeInsets, Gradient, GradientStop, Outline,
+};
+pub use decoration_media::{BoxDecoration, DecorationImage, ImageData, ImageFit, ImageId, ImageRegistry};
 pub use pointer::PointerTracker;

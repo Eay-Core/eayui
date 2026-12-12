@@ -154,6 +154,14 @@ impl<'a> TabsTrigger<'a> {
         }
         let content_node = content_row.build(arena);
 
+        let min_h = match self.size {
+            ControlSize::Sm => 26.0,
+            ControlSize::Md => 30.0,
+            ControlSize::Lg => 36.0,
+        };
+        let list_pad = 3.0_f32;
+        let inner_radius = (theme.radius.md - list_pad).max(2.0);
+
         let mut trigger = match self.variant {
             TabsVariant::Default => {
                 let bg = if spring > 0.02 {
@@ -165,10 +173,11 @@ impl<'a> TabsTrigger<'a> {
                     .row()
                     .items_center()
                     .justify_center()
+                    .min_h(min_h)
                     .px(s.pad_x)
                     .py(s.pad_y)
                     .bg(bg)
-                    .rounded(theme.radius.sm)
+                    .rounded(inner_radius)
                     .child(content_node);
                 if self.active {
                     b = b.border(BORDER_W, c.border.with_alpha(0.7 * spring));
@@ -181,6 +190,7 @@ impl<'a> TabsTrigger<'a> {
                     let rail = div()
                         .w(2.0)
                         .h(18.0)
+                        .shrink_0()
                         .rounded(theme.radius.full)
                         .bg(ind_color)
                         .build(arena);
@@ -192,12 +202,22 @@ impl<'a> TabsTrigger<'a> {
                     div()
                         .row()
                         .items_center()
+                        .min_h(min_h)
                         .gap(theme.space.xs)
                         .px(s.pad_x)
                         .py(s.pad_y)
-                        .rounded(theme.radius.sm)
+                        .rounded(inner_radius)
                         .children(row_parts)
                 } else {
+                    let content_wrap = div()
+                        .row()
+                        .items_center()
+                        .justify_center()
+                        .min_h(min_h)
+                        .px(s.pad_x)
+                        .py(s.pad_y)
+                        .child(content_node)
+                        .build(arena);
                     let bar = div()
                         .w_full()
                         .h(2.0)
@@ -207,10 +227,7 @@ impl<'a> TabsTrigger<'a> {
                     div()
                         .col()
                         .items_center()
-                        .gap(4.0)
-                        .px(s.pad_x)
-                        .py(s.pad_y)
-                        .children([content_node, bar])
+                        .children([content_wrap, bar])
                 }
             }
         };
@@ -313,7 +330,7 @@ impl TabsList {
         match self.variant {
             TabsVariant::Default => {
                 list = list
-                    .p(theme.space.xs)
+                    .p(3.0)
                     .bg(s.strip_bg)
                     .border(BORDER_W, s.strip_border)
                     .rounded(theme.radius.md);

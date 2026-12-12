@@ -9,7 +9,7 @@ mod table;
 mod tests;
 
 pub use model::{
-    ColumnAlign, DataTableStyle, ResolvedDataTableStyle, SortDirection, TableColumn,
+    ColumnAlign, DataTableStyle, ResolvedDataTableStyle, SortDirection, TableCell, TableColumn,
     TableDirection, TableRow, compare_cell_values, paginate_slice, resolve_column_widths,
     resolve_data_table_style, sort_table_rows,
 };

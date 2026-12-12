@@ -115,8 +115,8 @@ impl DocsApp {
                     .bordered(true)
                     .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
-                UserTile::new("shadcn")
-                    .subtitle("m@example.com")
+                UserTile::new("nannndev")
+                    .subtitle("github.com/Eay-Core/eayui")
                     .status(AvatarStatus::Online)
                     .bordered(false)
                     .on_click(ACT_PREVIEW_SECONDARY)

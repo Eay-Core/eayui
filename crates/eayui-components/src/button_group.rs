@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text_medium};
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_no_wrap};
 
 use crate::{BORDER_W, ControlSize, Icon, IconKind};
 
@@ -172,14 +172,14 @@ impl<'a> ButtonGroup<'a> {
         let bg = self.style.bg.unwrap_or(c.surface);
         let border = self.style.border.unwrap_or(c.border);
         let border_w = self.style.border_width.unwrap_or(BORDER_W);
-        let radius = self.style.radius.unwrap_or(theme.radius.md);
         let gap = self.style.gap.unwrap_or(2.0);
-        let pad = self.style.pad.unwrap_or(2.0);
+        let pad = self.style.pad.unwrap_or(3.0);
+        let radius = self.style.radius.unwrap_or(theme.radius.md + pad);
 
         let mut b = if is_vert {
             div().col().items_stretch()
         } else {
-            div().row().items_center()
+            div().row().items_center().shrink_0()
         };
         b = b
             .p(pad)
@@ -312,10 +312,10 @@ impl<'a> ButtonGroupText<'a> {
     /// Emits the text addon container into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
-        let (pad_x, pad_y, font_size, icon_sz) = match self.size {
-            ControlSize::Sm => (theme.space.sm, theme.space.xs, theme.type_scale.small, 12.0),
-            ControlSize::Md => (theme.space.md, theme.space.sm, theme.type_scale.small, 13.0),
-            ControlSize::Lg => (theme.space.lg, theme.space.md, theme.type_scale.body, 15.0),
+        let (pad_x, pad_y, font_size, icon_sz, min_h) = match self.size {
+            ControlSize::Sm => (10.0, 5.0, theme.type_scale.small, 12.0, 30.0),
+            ControlSize::Md => (12.0, 7.0, theme.type_scale.small, 13.0, 36.0),
+            ControlSize::Lg => (14.0, 9.0, theme.type_scale.body, 15.0, 42.0),
         };
 
         let mut children = Vec::with_capacity(2);
@@ -330,23 +330,21 @@ impl<'a> ButtonGroupText<'a> {
         if let Some(node) = self.custom_node {
             children.push(node);
         } else if let Some(lbl) = self.label {
-            children.push(text_medium(
-                arena,
-                lbl.as_ref(),
-                c.text_secondary,
-                font_size,
-            ));
+            let raw = text_medium(arena, lbl.as_ref(), c.text_secondary, font_size);
+            children.push(text_no_wrap(arena, raw));
         }
 
         div()
             .row()
             .items_center()
             .justify_center()
+            .shrink_0()
+            .min_h(min_h)
             .gap(6.0)
             .px(pad_x)
             .py(pad_y)
             .bg(c.elevated)
-            .rounded(theme.radius.sm)
+            .rounded(theme.radius.md)
             .children(children)
             .build(arena)
     }

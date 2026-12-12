@@ -1,6 +1,7 @@
+use super::snippets::block_snippet;
 use super::state::{ACT_BLOCKS_CODE_BASE, ACT_BLOCKS_COPY_BASE, ACT_BLOCKS_VIEWPORT_BASE};
 use crate::DocsApp;
-use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, CodeBlock, ControlSize, IconKind};
+use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind};
 use eayui_core::{NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold};
 
 /// Metadata describing a single showcase block rendered inside [`DocsApp::block_frame`].
@@ -10,6 +11,7 @@ pub(super) struct BlockMeta {
     pub slug: &'static str,
     pub title: &'static str,
     pub description: &'static str,
+    #[allow(dead_code)]
     pub code: &'static str,
 }
 
@@ -153,7 +155,12 @@ impl DocsApp {
             .children(vp_btns)
             .build(arena);
 
-        let copy_btn = Button::new(if is_copied { "Copied!" } else { "Copy Rust" })
+        let copy_lbl = if is_copied {
+            "Copied!".to_string()
+        } else {
+            format!("Copy {}", self.code_syntax.short_label())
+        };
+        let copy_btn = Button::new(copy_lbl)
             .leading_icon(if is_copied {
                 IconKind::Check
             } else {
@@ -168,12 +175,14 @@ impl DocsApp {
             .on_click(ACT_BLOCKS_COPY_BASE + idx as u64)
             .build(arena, t);
 
+        let syntax_seg = self.render_syntax_switcher(arena);
+
         let toolbar_right = div()
             .row()
             .wrap()
             .items_center()
             .gap(8.0)
-            .children([mode_seg, vp_seg, copy_btn])
+            .children([mode_seg, vp_seg, syntax_seg, copy_btn])
             .build(arena);
 
         let top_bar = div()
@@ -190,13 +199,23 @@ impl DocsApp {
             .children([header_left, toolbar_right])
             .build(arena);
 
-        // Stage body: either responsive spring-width preview canvas or clean Rust CodeBlock
+        // Stage body: either responsive spring-width preview canvas or clean dual-syntax Rust code card
         let stage_content = if is_code {
+            let active_code = block_snippet(idx, self.code_syntax);
+            let filename = format!("blocks/{}.rs", meta.slug.replace('-', "_"));
+            let code_card = self.render_syntax_code_block(
+                arena,
+                &filename,
+                active_code,
+                true,
+                ACT_BLOCKS_COPY_BASE + idx as u64,
+                is_copied,
+            );
             div()
                 .col()
                 .w_full()
                 .p(16.0)
-                .child(CodeBlock::new(meta.code).language("rust").build(arena, t))
+                .child(code_card)
                 .build(arena)
         } else {
             let is_constrained = vp_mode > 0 && preview_w < max_w - 6.0;

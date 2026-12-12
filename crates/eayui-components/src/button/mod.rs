@@ -9,7 +9,9 @@ pub use style::{
     ControlState, FOCUS_RING_W, ResolvedButtonStyle, button_variants, resolve_button_style,
 };
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap};
+use eayui_core::{
+    ActionId, BoxDecoration, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap,
+};
 use std::borrow::Cow;
 
 use crate::{BORDER_W, Icon, IconKind, Spinner};
@@ -25,21 +27,24 @@ pub fn button_link(
 ) -> NodeId {
     let s = button_variants(theme, variant, size);
     let fg = s.fg.unwrap_or(theme.colors.text);
+    let raw = text_medium(
+        arena,
+        label,
+        fg,
+        s.font_size.unwrap_or(theme.type_scale.body),
+    );
+    let txt = text_no_wrap(arena, raw);
     let mut b = div()
         .row()
         .items_center()
         .justify_center()
+        .shrink_0()
         .gap(6.0)
-        .px(s.pad_x.unwrap_or(theme.space.md))
-        .py(s.pad_y.unwrap_or(theme.space.sm))
-        .rounded(s.radius.unwrap_or(theme.radius.sm))
+        .px(s.pad_x.unwrap_or(16.0))
+        .py(s.pad_y.unwrap_or(7.0))
+        .rounded(s.radius.unwrap_or(theme.radius.md))
         .on_click(on_click)
-        .child(text_medium(
-            arena,
-            label,
-            fg,
-            s.font_size.unwrap_or(theme.type_scale.body),
-        ));
+        .child(txt);
     if let Some(bg) = s.bg {
         b = b.bg(bg);
     }
@@ -79,6 +84,7 @@ pub struct Button<'a> {
     loading_position: ButtonIconPosition,
     direction: ButtonDirection,
     style: ButtonStyle,
+    decoration: Option<BoxDecoration>,
     on_click: Option<ActionId>,
 }
 
@@ -98,6 +104,7 @@ impl<'a> Button<'a> {
             loading_position: ButtonIconPosition::Start,
             direction: ButtonDirection::Ltr,
             style: ButtonStyle::default(),
+            decoration: None,
             on_click: None,
         }
     }
@@ -171,6 +178,14 @@ impl<'a> Button<'a> {
     /// Applies per-instance style overrides on top of variant/size/state defaults.
     pub fn style(mut self, style: ButtonStyle) -> Self {
         self.style = style;
+        self
+    }
+
+    /// Applies a CSS/Flutter-style [`BoxDecoration`] (gradients, layered shadows, per-side
+    /// borders, per-corner radii, outlines, backdrop blur, background images, or transforms)
+    /// on top of the resolved button surface.
+    pub fn decoration(mut self, decoration: BoxDecoration) -> Self {
+        self.decoration = Some(decoration);
         self
     }
 
@@ -286,8 +301,13 @@ impl<'a> Button<'a> {
 
         if let Some(sq) = resolved.fixed_square {
             builder = builder.w(sq).h(sq);
+        } else if self.variant == ButtonVariant::Link {
+            builder = builder.px(4.0).py(2.0);
         } else {
-            builder = builder.px(resolved.pad_x).py(resolved.pad_y);
+            builder = builder
+                .min_h(resolved.min_h)
+                .px(resolved.pad_x)
+                .py(resolved.pad_y);
         }
 
         if self.full_width {
@@ -312,6 +332,10 @@ impl<'a> Button<'a> {
             && resolved.border_width > 0.0
         {
             builder = builder.border(resolved.border_width, border);
+        }
+
+        if let Some(deco) = self.decoration {
+            builder = builder.decoration(deco);
         }
 
         builder.build(arena)

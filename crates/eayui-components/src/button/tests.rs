@@ -26,8 +26,8 @@ fn size_sm_should_map_to_sm_xs_space_and_small_type() {
         ButtonStyle::default(),
     );
     assert_eq!(
-        (resolved.pad_x, resolved.pad_y, resolved.font_size),
-        (theme.space.sm, theme.space.xs, theme.type_scale.small)
+        (resolved.pad_x, resolved.pad_y, resolved.font_size, resolved.min_h),
+        (12.0, 5.0, theme.type_scale.small, 30.0)
     );
 }
 
@@ -42,8 +42,8 @@ fn size_lg_should_map_to_lg_md_space_and_label_type() {
         ButtonStyle::default(),
     );
     assert_eq!(
-        (resolved.pad_x, resolved.pad_y, resolved.font_size),
-        (theme.space.lg, theme.space.md, theme.type_scale.label)
+        (resolved.pad_x, resolved.pad_y, resolved.font_size, resolved.min_h),
+        (20.0, 9.0, theme.type_scale.label, 42.0)
     );
 }
 
@@ -59,7 +59,7 @@ fn icon_sizes_should_produce_fixed_square_dimensions() {
             ButtonStyle::default(),
         )
         .fixed_square,
-        Some(24.0)
+        Some(26.0)
     );
     assert_eq!(
         resolve_button_style(
@@ -70,7 +70,7 @@ fn icon_sizes_should_produce_fixed_square_dimensions() {
             ButtonStyle::default(),
         )
         .fixed_square,
-        Some(40.0)
+        Some(42.0)
     );
 }
 

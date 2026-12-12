@@ -8,7 +8,7 @@ use eayui_components::{QuestionnaireShortcutKind, QuestionnaireStepKind};
 use eayui_core::ActionId;
 
 const HERO_NAV_LINKS: &[&str] = &[
-    "Home -> shadcn/ui Overview",
+    "Home -> eayui Overview",
     "Home -> Introduction",
     "Home -> Installation",
     "Home -> Typography",

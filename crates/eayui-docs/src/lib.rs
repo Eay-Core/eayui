@@ -21,6 +21,8 @@ mod calendar_handlers;
 mod charts;
 mod charts_handlers;
 mod chrome;
+mod code_syntax;
+mod code_syntax_curated;
 mod context_menu_handlers;
 mod date_picker_handlers;
 mod detail;
@@ -91,10 +93,7 @@ pub(crate) enum FocusedField {
     DateInput,
     DateTimeInput,
     DateNaturalInput,
-    HomeCtrlName,
-    HomeCtrlMsg,
     HomeGoalName,
-    HomePayoutNotes,
     HomeChatInput,
     Combobox(u8),
     LabelField(u8),
@@ -152,7 +151,9 @@ impl ThemePreset {
 pub struct DocsApp {
     route: Route,
     detail_tab: DetailTab,
+    code_syntax: code_syntax::CodeSyntax,
     code_copied: bool,
+    skill_copied: bool,
     preset: ThemePreset,
     accent_idx: usize,
     radius_idx: usize,
@@ -215,7 +216,9 @@ impl DocsApp {
         let mut app = Self {
             route: initial_route,
             detail_tab: DetailTab::Preview,
+            code_syntax: code_syntax::CodeSyntax::UiMacro,
             code_copied: false,
+            skill_copied: false,
             preset,
             accent_idx: theme_studio.accent_idx,
             radius_idx: theme_studio.radius_idx,
@@ -373,6 +376,7 @@ impl DocsApp {
         self.route = route;
         self.detail_tab = DetailTab::Preview;
         self.code_copied = false;
+        self.skill_copied = false;
         self.focused_field = None;
         self.preview.md_editor_focused = false;
         self.preview.app_chrome.tag_focused = false;

@@ -82,8 +82,8 @@ pub use data_display::{
     AVATAR_POPUP_Z_INDEX, Avatar, AvatarBadge, AvatarDetailPopup, AvatarDirection, AvatarFallback,
     AvatarGroup, AvatarGroupCount, AvatarImage, AvatarShape, AvatarSize, AvatarStatus, AvatarStyle,
     ColumnAlign, DataTable, DataTableStyle, ResolvedAvatarStyle, ResolvedDataTableStyle,
-    ResolvedSkeletonStyle, Skeleton, SkeletonShape, SkeletonStyle, SortDirection, TableColumn,
-    TableDirection, TableRow, avatar_initials, compare_cell_values, paginate_slice,
+    ResolvedSkeletonStyle, Skeleton, SkeletonShape, SkeletonStyle, SortDirection, TableCell,
+    TableColumn, TableDirection, TableRow, avatar_initials, compare_cell_values, paginate_slice,
     resolve_avatar_style, resolve_column_widths, resolve_data_table_style, resolve_skeleton_style,
     sort_table_rows,
 };
@@ -94,6 +94,11 @@ pub use display::{
     ResolvedProgressBarStyle, ResolvedStatTileStyle, StatTile, StatTileStyle,
     resolve_alert_banner_style, resolve_badge_style, resolve_card_style,
     resolve_progress_bar_style, resolve_stat_tile_style,
+};
+pub use eayui_core::{
+    BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow, DecorateNode, DecoratedBox,
+    DecorationImage, EdgeInsets, Gradient, GradientStop, ImageData, ImageFit, ImageId,
+    ImageRegistry, Outline, decorate_node,
 };
 #[cfg(feature = "macros")]
 pub use eayui_macros::ui;

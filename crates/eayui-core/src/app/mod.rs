@@ -1,5 +1,8 @@
 mod gpu;
+mod gpu_effects;
 mod runner;
+#[cfg(target_arch = "wasm32")]
+mod runner_wasm;
 #[cfg(test)]
 mod tests;
 
@@ -26,6 +29,7 @@ pub(super) use runner::{logical_viewport_size, physical_to_logical};
 #[cfg(target_arch = "wasm32")]
 enum UserEvent {
     GpuReady(Result<(Arc<Window>, GpuContext)>),
+    ViewportResized(f64, f64),
 }
 
 /// Per-frame UI context passed to application callbacks.

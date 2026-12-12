@@ -28,6 +28,10 @@ pub(crate) const ACT_CLOSE_MODAL_DIALOG: ActionId = 25;
 pub(crate) const ACT_NAV_TYPESET: ActionId = 26;
 pub(crate) const ACT_DETAIL_TAB_PLAYGROUND: ActionId = 27;
 pub(crate) const ACT_NAV_BENCHMARKS: ActionId = 28;
+pub(crate) const ACT_CODE_SYNTAX_UI: ActionId = 29;
+pub(crate) const ACT_CODE_SYNTAX_BUILDER: ActionId = 30;
+pub(crate) const ACT_COPY_AGENT_SKILL: ActionId = 31;
+pub(crate) const ACT_OPEN_GITHUB: ActionId = 32;
 pub(crate) const ACT_SIDEBAR_SECTION_BASE: ActionId = 40;
 
 pub(crate) const ACT_SELECT_COMPONENT_BASE: ActionId = 100;
@@ -337,5 +341,6 @@ pub(crate) const ANCHOR_THEMES_SCAFFOLD: u64 = 0xA400_0008;
 
 pub(crate) const ANCHOR_DOCS_OVERVIEW: u64 = 0xA500_0001;
 pub(crate) const ANCHOR_DOCS_ENGINE: u64 = 0xA500_0002;
+pub(crate) const ANCHOR_DOCS_AGENT_SKILL: u64 = 0xA500_0003;
 
 pub(crate) const ACT_PALETTE_ITEM_BASE: ActionId = 1000;

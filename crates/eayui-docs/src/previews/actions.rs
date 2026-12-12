@@ -295,6 +295,8 @@ pub const ACT_PREVIEW_TABLE_COL_DRAG: ActionId = 936;
 pub const ACT_PREVIEW_TABLE_EX_ROW_DRAG: ActionId = 937;
 /// Horizontal drag-and-drop column reordering action for the `DataTable` Reordering example.
 pub const ACT_PREVIEW_TABLE_EX_COL_DRAG: ActionId = 938;
+/// Base action ID for inline one-click row ID copy buttons (`2920..2928`, keyed by row ID).
+pub const ACT_PREVIEW_TABLE_ROW_QUICK_COPY_BASE: ActionId = 2920;
 /// Base action ID for opening shadcn `Dialog` live demo presets (`940..946`).
 pub const ACT_PREVIEW_DIALOG_PRESET_BASE: ActionId = 940;
 /// Close action ID for the animated shadcn `Dialog` demo overlay.
@@ -350,14 +352,14 @@ pub struct AvatarProfile {
 /// Built-in sample user profiles for interactive Avatar demos and detail popups.
 pub const AVATAR_PROFILES: [AvatarProfile; 4] = [
     AvatarProfile {
-        name: "shadcn",
-        initials: "CN",
-        handle: "@shadcn",
+        name: "nannndev",
+        initials: "ND",
+        handle: "@nannndev",
         role: "Design Systems",
         bio: "Building accessible, composable UI primitives and monochrome design tokens.",
         status_text: "Online",
         status_tone: BadgeTone::Success,
-        src: "github/shadcn.png",
+        src: "github/nannndev.png",
     },
     AvatarProfile {
         name: "Max Leiter",

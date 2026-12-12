@@ -16,7 +16,7 @@ use eayui_components::{
     ScrollArea, Select, SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem,
     SidebarSubItem, Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status,
     StatusKind, StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
-    TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
+    TableCell, TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
     Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
     TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas,
     TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
@@ -395,17 +395,51 @@ pub(super) fn build_visuals_shadcn_preview(
             }
         }
         ComponentId::Table => {
-            let tbl = Table::new(
-                ["Invoice", "Status", "Method", "Amount"],
-                [
-                    ["INV-001", "Paid", "Credit Card", "$250.00"],
-                    ["INV-002", "Pending", "PayPal", "$150.00"],
-                    ["INV-003", "Paid", "Wire", "$550.00"],
-                ],
-            )
-            .caption("A list of your recent invoices.")
-            .build(arena, theme);
-            div().col().w(stage_w).child(tbl).build(arena)
+            let c = &theme.colors;
+            let mk_member = |arena: &mut UiArena, name: &str, handle: &str| {
+                let av = Avatar::new(name).size(ControlSize::Sm).build(arena, theme);
+                let col = div()
+                    .col()
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .clip()
+                    .children([
+                        text_medium(arena, name, c.text, theme.type_scale.small),
+                        text(arena, handle, c.text_muted, 11.0),
+                    ])
+                    .build(arena);
+                div()
+                    .row()
+                    .w_full()
+                    .min_w(0.0)
+                    .clip()
+                    .items_center()
+                    .gap(8.0)
+                    .children([av, col])
+                    .build(arena)
+            };
+            let members = [
+                ("Nadia Kusuma", "@nadia", "Design Lead", "Active", BadgeTone::Success, "$250.00"),
+                ("Raka Pratama", "@raka", "Graphics Eng", "Review", BadgeTone::Warning, "$180.00"),
+                ("Clara Lindqvist", "@clara", "Product Ops", "Active", BadgeTone::Success, "$540.00"),
+            ];
+            let rows: Vec<[TableCell<'_>; 4]> = members
+                .into_iter()
+                .map(|(name, handle, role, st, tone, amt)| {
+                    let member_node = mk_member(arena, name, handle);
+                    let badge_node = Badge::new(st).tone(tone).build(arena, theme);
+                    [
+                        TableCell::node(member_node, name),
+                        TableCell::text(role),
+                        TableCell::node(badge_node, st),
+                        TableCell::text(amt),
+                    ]
+                })
+                .collect();
+            let tbl = Table::new(["Member", "Role", "Status", "Billing"], rows)
+                .caption("Structured object cells inside lightweight Table via TableCell::node.")
+                .build(arena, theme);
+            div().col().w_full().max_w(680.0).min_w(0.0).child(tbl).build(arena)
         }
         ComponentId::Spinner => div()
             .row()
@@ -471,8 +505,8 @@ pub(super) fn build_visuals_shadcn_preview(
             .w(260.0)
             .gap(theme.space.sm)
             .children([
-                UserTile::new("shadcn")
-                    .subtitle("m@example.com")
+                UserTile::new("nannndev")
+                    .subtitle("github.com/Eay-Core/eayui")
                     .status(AvatarStatus::Online)
                     .bordered(true)
                     .on_click(ACT_PREVIEW_SECONDARY)

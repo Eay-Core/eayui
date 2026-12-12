@@ -6,7 +6,7 @@ use crate::theme::{EayTheme, Rgba};
 
 /// Fluent builder for constructing a Flexbox [`UiNode`] container.
 pub struct DivBuilder {
-    style: BoxStyle,
+    pub(super) style: BoxStyle,
     children: Vec<NodeId>,
     on_click: Option<ActionId>,
     on_context_menu: Option<ActionId>,
@@ -53,18 +53,23 @@ impl DivBuilder {
     pub fn p(mut self, padding: f32) -> Self {
         self.style.padding_x = padding;
         self.style.padding_y = padding;
+        self.style.padding = super::EdgeInsets::all(padding);
         self
     }
 
     /// Sets horizontal inner padding in logical pixels.
     pub fn px(mut self, padding_x: f32) -> Self {
         self.style.padding_x = padding_x;
+        self.style.padding.left = padding_x;
+        self.style.padding.right = padding_x;
         self
     }
 
     /// Sets vertical inner padding in logical pixels.
     pub fn py(mut self, padding_y: f32) -> Self {
         self.style.padding_y = padding_y;
+        self.style.padding.top = padding_y;
+        self.style.padding.bottom = padding_y;
         self
     }
 
@@ -227,13 +232,16 @@ impl DivBuilder {
     /// Sets the border stroke width and colour.
     pub fn border(mut self, width: f32, color: Rgba) -> Self {
         self.style.border_width = width;
+        self.style.border_sides = [width; 4];
         self.style.border_color = Some(color);
+        self.style.border_style = super::BorderStyle::Solid;
         self
     }
 
     /// Sets the corner radius in logical pixels.
     pub fn rounded(mut self, radius: f32) -> Self {
         self.style.radius = radius;
+        self.style.radii = super::BorderRadius::all(radius);
         self
     }
 
@@ -357,6 +365,8 @@ impl DivBuilder {
             on_drag: self.on_drag,
             computed_bounds: Rect::default(),
             clip_rect: None,
+            rounded_clip: None,
+            effective_transform: [0.0, 0.0, 1.0, 0.0],
             effective_z: 0,
             effective_opacity: 1.0,
             scroll_offset_y: 0.0,
@@ -443,6 +453,8 @@ pub fn text_with_family(
         on_drag: None,
         computed_bounds: Rect::default(),
         clip_rect: None,
+        rounded_clip: None,
+        effective_transform: [0.0, 0.0, 1.0, 0.0],
         effective_z: 0,
         effective_opacity: 1.0,
         scroll_offset_y: 0.0,

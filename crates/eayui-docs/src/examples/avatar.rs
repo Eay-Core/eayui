@@ -138,8 +138,8 @@ impl DocsApp {
             .children([
                 Avatar::new(AVATAR_PROFILES[0].name)
                     .avatar_size(AvatarSize::Lg)
-                    .image(AvatarImage::new(AVATAR_PROFILES[0].src, "@shadcn"))
-                    .fallback(AvatarFallback::new("CN"))
+                    .image(AvatarImage::new(AVATAR_PROFILES[0].src, "@nannndev"))
+                    .fallback(AvatarFallback::new("ND"))
                     .badge(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255)))
                     .popup_enabled(popup_on)
                     .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
@@ -182,8 +182,8 @@ impl DocsApp {
             .children([
                 Avatar::new(AVATAR_PROFILES[0].name)
                     .avatar_size(AvatarSize::Lg)
-                    .image(AvatarImage::new(AVATAR_PROFILES[0].src, "@shadcn"))
-                    .fallback(AvatarFallback::new("CN"))
+                    .image(AvatarImage::new(AVATAR_PROFILES[0].src, "@nannndev"))
+                    .fallback(AvatarFallback::new("ND"))
                     .badge(AvatarBadge::with_icon(IconKind::Plus))
                     .popup_enabled(popup_on)
                     .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
@@ -319,8 +319,8 @@ impl DocsApp {
                     .children([
                         Avatar::new(p0.name)
                             .avatar_size(AvatarSize::Sm)
-                            .image(AvatarImage::new(p0.src, "@shadcn"))
-                            .fallback(AvatarFallback::new("CN"))
+                            .image(AvatarImage::new(p0.src, "@nannndev"))
+                            .fallback(AvatarFallback::new("ND"))
                             .popup_enabled(popup_on)
                             .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
                             .build(arena, t),
@@ -334,8 +334,8 @@ impl DocsApp {
                     .children([
                         Avatar::new(p0.name)
                             .avatar_size(AvatarSize::Default)
-                            .image(AvatarImage::new(p0.src, "@shadcn"))
-                            .fallback(AvatarFallback::new("CN"))
+                            .image(AvatarImage::new(p0.src, "@nannndev"))
+                            .fallback(AvatarFallback::new("ND"))
                             .popup_enabled(popup_on)
                             .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
                             .build(arena, t),
@@ -349,8 +349,8 @@ impl DocsApp {
                     .children([
                         Avatar::new(p0.name)
                             .avatar_size(AvatarSize::Lg)
-                            .image(AvatarImage::new(p0.src, "@shadcn"))
-                            .fallback(AvatarFallback::new("CN"))
+                            .image(AvatarImage::new(p0.src, "@nannndev"))
+                            .fallback(AvatarFallback::new("ND"))
                             .popup_enabled(popup_on)
                             .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
                             .build(arena, t),
@@ -366,7 +366,7 @@ impl DocsApp {
             .child(self.example_frame(
                 arena,
                 "Sizes",
-                "Use .avatar_size(AvatarSize::Sm | Default | Lg) to match shadcn/ui's 24px, 32px, and 40px tiers.",
+                "Use .avatar_size(AvatarSize::Sm | Default | Lg) for standard 24px, 32px, and 40px tiers.",
                 sizes_row,
             ))
             .build(arena);

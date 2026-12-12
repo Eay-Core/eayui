@@ -23,6 +23,7 @@ mod context_menu_extra;
 mod data_nav;
 mod data_table;
 mod date_picker;
+mod decoration;
 mod dialog;
 mod display_more;
 mod drawer;
@@ -171,6 +172,7 @@ impl DocsApp {
             ComponentId::MarkdownEditor => self.examples_markdown_editor(arena),
             ComponentId::DateRangePicker => self.examples_date_range_picker(arena),
             ComponentId::KanbanBoard => self.examples_kanban_board(arena),
+            ComponentId::BoxDecoration => self.examples_box_decoration(arena),
         };
 
         let mut children = Vec::with_capacity(cards.len() + 2);

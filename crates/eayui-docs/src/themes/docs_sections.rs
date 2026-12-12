@@ -101,7 +101,7 @@ impl DocsApp {
         let heading = text_semibold(arena, "Base Colors", c.text, t.type_scale.heading);
         let desc = text(
             arena,
-            "All 7 official shadcn base colour families are built directly into eayui-core with paired Dark and Light ramps. Click any palette card below to apply it live.",
+            "All 7 built-in neutral base colour families are built directly into eayui-core with paired Dark and Light ramps. Click any palette card below to apply it live.",
             c.text_muted,
             t.type_scale.body,
         );

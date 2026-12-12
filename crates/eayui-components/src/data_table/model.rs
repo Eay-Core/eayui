@@ -3,14 +3,16 @@ use std::cmp::Ordering;
 
 #[cfg(doc)]
 use super::DataTable;
-use eayui_core::{ActionId, EayTheme, Rgba, ScrollId};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId};
 
 /// Width of the leading checkbox column when row selection is enabled.
 pub(super) const SELECT_COL_W: f32 = 36.0;
 /// Width of the leading drag-and-drop grip rail when row dragging is enabled.
 pub(super) const REORDER_COL_W: f32 = 28.0;
-/// Width of the trailing row-actions column when row actions are enabled.
-pub(super) const ACTION_COL_W: f32 = 42.0;
+/// Default width of the trailing row-actions column for standard `•••` triggers.
+pub(super) const ACTION_COL_W: f32 = 64.0;
+/// Default width of the trailing row-actions column when custom inline action nodes are used.
+pub(super) const ACTION_NODE_COL_W: f32 = 124.0;
 
 /// Layout reading direction for [`DataTable`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -165,11 +167,71 @@ impl<'a> TableColumn<'a> {
     }
 }
 
+/// Cell payload for [`TableRow`] and [`crate::Table`]: either plain text or a custom
+/// GPU widget subtree (e.g. avatar + name/subtitle, status badge, progress bar) paired
+/// with a plain-text `sort_key` for sorting and filtering.
+#[derive(Debug, Clone)]
+pub enum TableCell<'a> {
+    /// Plain text rendered with column typography (`mono`, `muted`, `align`).
+    Text(Cow<'a, str>),
+    /// Rich widget/object cell paired with a sortable/searchable `sort_key`.
+    Node {
+        /// Pre-built GPU subtree rendered inside the cell.
+        node: NodeId,
+        /// Plain-text key used by sorting and live search filtering.
+        sort_key: Cow<'a, str>,
+    },
+}
+
+impl<'a> TableCell<'a> {
+    /// Creates a plain-text [`TableCell`].
+    #[must_use]
+    pub fn text(value: impl Into<Cow<'a, str>>) -> Self {
+        Self::Text(value.into())
+    }
+
+    /// Creates a rich widget/object [`TableCell`] backed by `node` and `sort_key`.
+    #[must_use]
+    pub fn node(node: NodeId, sort_key: impl Into<Cow<'a, str>>) -> Self {
+        Self::Node {
+            node,
+            sort_key: sort_key.into(),
+        }
+    }
+
+    /// Returns the plain-text key used for sorting and live filtering.
+    #[must_use]
+    pub fn as_sort_key(&self) -> &str {
+        match self {
+            Self::Text(s) => s.as_ref(),
+            Self::Node { sort_key, .. } => sort_key.as_ref(),
+        }
+    }
+}
+
+impl<'a> From<&'a str> for TableCell<'a> {
+    fn from(s: &'a str) -> Self {
+        Self::Text(Cow::Borrowed(s))
+    }
+}
+
+impl<'a> From<String> for TableCell<'a> {
+    fn from(s: String) -> Self {
+        Self::Text(Cow::Owned(s))
+    }
+}
+
+impl<'a> From<Cow<'a, str>> for TableCell<'a> {
+    fn from(s: Cow<'a, str>) -> Self {
+        Self::Text(s)
+    }
+}
+
 /// A single data row inside a [`DataTable`].
 #[derive(Debug, Clone)]
 pub struct TableRow<'a> {
-    /// Cell strings corresponding to each [`TableColumn`].
-    pub cells: Vec<Cow<'a, str>>,
+    /// Cells (plain text or rich widget subtrees) corresponding to each [`TableColumn`].
+    pub cells: Vec<TableCell<'a>>,
     /// Optional action dispatched when this row is clicked.
     pub on_click: Option<ActionId>,
     /// Whether this row is currently selected.
@@ -180,15 +242,17 @@ pub struct TableRow<'a> {
     pub on_move_down: Option<ActionId>,
     /// Optional trailing row-action trigger (`•••`).
     pub on_action: Option<ActionId>,
+    /// Optional custom inline row-action widget subtree rendered in the `Actions` column.
+    pub action_node: Option<NodeId>,
 }
 
 impl<'a> TableRow<'a> {
-    /// Creates a [`TableRow`] from an iterator of cell strings.
+    /// Creates a [`TableRow`] from an iterator of strings or [`TableCell`] items.
     #[must_use]
-    pub fn new<I, S>(cells: I) -> Self
+    pub fn new<I, C>(cells: I) -> Self
     where
-        I: IntoIterator<Item = S>,
-        S: Into<Cow<'a, str>>,
+        I: IntoIterator<Item = C>,
+        C: Into<TableCell<'a>>,
     {
         Self {
             cells: cells.into_iter().map(Into::into).collect(),
@@ -197,6 +261,7 @@ impl<'a> TableRow<'a> {
             on_move_up: None,
             on_move_down: None,
             on_action: None,
+            action_node: None,
         }
     }
 
@@ -230,6 +295,13 @@ impl<'a> TableRow<'a> {
     #[must_use]
     pub fn row_action(mut self, action: ActionId) -> Self {
         self.on_action = Some(action);
+        self
+    }
+
+    /// Attaches a custom inline action cluster node (e.g. Inspect + Copy buttons) in the `Actions` column.
+    #[must_use]
+    pub fn action_node(mut self, node: NodeId) -> Self {
+        self.action_node = Some(node);
         self
     }
 }
@@ -299,8 +371,8 @@ pub fn compare_cell_values(a: &str, b: &str) -> Ordering {
 /// Stably sorts `rows` in place by column `col_idx` in `dir` order.
 pub fn sort_table_rows(rows: &mut [TableRow<'_>], col_idx: usize, dir: SortDirection) {
     rows.sort_by(|a, b| {
-        let sa = a.cells.get(col_idx).map(Cow::as_ref).unwrap_or("");
-        let sb = b.cells.get(col_idx).map(Cow::as_ref).unwrap_or("");
+        let sa = a.cells.get(col_idx).map(TableCell::as_sort_key).unwrap_or("");
+        let sb = b.cells.get(col_idx).map(TableCell::as_sort_key).unwrap_or("");
         let ord = compare_cell_values(sa, sb);
         match dir {
             SortDirection::Asc => ord,

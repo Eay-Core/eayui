@@ -1,7 +1,7 @@
 //! Multi-line [`TextArea`] input container.
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
 use std::borrow::Cow;
 
 const TEXTAREA_CARET_W: f32 = 2.0;
@@ -277,18 +277,21 @@ impl<'a> TextArea<'a> {
             let caret = div()
                 .w(TEXTAREA_CARET_W)
                 .h(s.font_size + 2.0)
+                .shrink_0()
                 .bg(theme.colors.focus_ring)
                 .rounded(1.0)
                 .build(arena);
             if is_empty {
                 div()
                     .row()
+                    .items_center()
                     .gap(2.0)
                     .children([caret, txt_node])
                     .build(arena)
             } else {
                 div()
                     .row()
+                    .items_start()
                     .gap(2.0)
                     .children([txt_node, caret])
                     .build(arena)
@@ -311,7 +314,7 @@ impl<'a> TextArea<'a> {
         if let Some(w) = self.width {
             box_builder = box_builder.w(w);
         } else {
-            box_builder = box_builder.grow(1.0);
+            box_builder = box_builder.w_full().grow(1.0);
         }
         if let Some(hbg) = s.hover_bg {
             box_builder = box_builder.hover_bg(hbg);
@@ -328,9 +331,12 @@ impl<'a> TextArea<'a> {
             return field;
         }
 
-        let mut wrapper = div().col().gap(theme.space.xs);
+        let mut wrapper = div().col().gap(6.0);
+        if self.width.is_none() {
+            wrapper = wrapper.w_full();
+        }
         if let Some(lbl) = self.label {
-            wrapper = wrapper.child(text(
+            wrapper = wrapper.child(text_medium(
                 arena,
                 lbl,
                 theme.colors.text_secondary,

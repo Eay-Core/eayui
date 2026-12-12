@@ -9,9 +9,9 @@ mod skeleton;
 mod tests;
 
 pub use crate::data_table::{
-    ColumnAlign, DataTable, DataTableStyle, ResolvedDataTableStyle, SortDirection, TableColumn,
-    TableDirection, TableRow, compare_cell_values, paginate_slice, resolve_column_widths,
-    resolve_data_table_style, sort_table_rows,
+    ColumnAlign, DataTable, DataTableStyle, ResolvedDataTableStyle, SortDirection, TableCell,
+    TableColumn, TableDirection, TableRow, compare_cell_values, paginate_slice,
+    resolve_column_widths, resolve_data_table_style, sort_table_rows,
 };
 pub use avatar::{
     AvatarBadge, AvatarDirection, AvatarFallback, AvatarImage, AvatarShape, AvatarSize,

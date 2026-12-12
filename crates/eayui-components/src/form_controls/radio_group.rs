@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
 
@@ -242,6 +242,9 @@ impl<'a> RadioGroup<'a> {
 
             let mut ring_builder = div()
                 .row()
+                .items_center()
+                .justify_center()
+                .shrink_0()
                 .w(s.ring_size)
                 .h(s.ring_size)
                 .bg(if item_disabled {
@@ -253,11 +256,11 @@ impl<'a> RadioGroup<'a> {
                 .rounded(theme.radius.full);
 
             if is_selected {
-                let inset = (s.ring_size * 0.25).max(3.0);
-                let dot_size = (s.ring_size - inset * 2.0).max(4.0);
+                let dot_size = (s.ring_size * 0.44).round().max(4.0);
                 let dot = div()
                     .w(dot_size)
                     .h(dot_size)
+                    .shrink_0()
                     .bg(if item_disabled {
                         theme.colors.text_muted
                     } else {
@@ -265,7 +268,7 @@ impl<'a> RadioGroup<'a> {
                     })
                     .rounded(theme.radius.full)
                     .build(arena);
-                ring_builder = ring_builder.p(inset).child(dot);
+                ring_builder = ring_builder.child(dot);
             }
 
             let ring = ring_builder.build(arena);
@@ -275,8 +278,9 @@ impl<'a> RadioGroup<'a> {
             } else {
                 s.fg
             };
-            let lbl = text(arena, item.label, label_color, s.font_size);
+            let lbl = text_medium(arena, item.label, label_color, s.font_size);
 
+            let has_desc = item.description.is_some();
             let text_col = if let Some(desc) = item.description {
                 let d = text(
                     arena,
@@ -289,14 +293,24 @@ impl<'a> RadioGroup<'a> {
                 lbl
             };
 
+            let ring_slot = if has_desc {
+                div().py(2.0).shrink_0().child(ring).build(arena)
+            } else {
+                ring
+            };
+
             let mut row = div()
                 .row()
-                .items_center()
                 .gap(theme.space.sm)
-                .py(theme.space.xs)
-                .px(theme.space.xs)
+                .py(5.0)
+                .px(6.0)
                 .rounded(theme.radius.sm)
-                .children([ring, text_col]);
+                .children([ring_slot, text_col]);
+            row = if has_desc {
+                row.items_start()
+            } else {
+                row.items_center()
+            };
 
             if !item_disabled {
                 row = row.hover_bg(theme.colors.hover).on_click(item.on_select);

@@ -1,7 +1,7 @@
 //! Numeric `-` / `+` [`Stepper`] with min/max clamping.
 
-use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W, Icon, IconKind};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
 use std::borrow::Cow;
 
 // ---------------------------------------------------------------------------
@@ -205,16 +205,19 @@ impl<'a> Stepper<'a> {
         let can_dec = !self.state.disabled && clamped > lo;
         let can_inc = !self.state.disabled && clamped < hi;
 
-        let dec_txt = text(
-            arena,
-            "-",
-            if can_dec { s.fg } else { s.disabled_fg },
-            s.font_size,
-        );
+        let pad = 3.0_f32;
+        let inner_radius = (s.radius - pad).max(2.0);
+        let icon_sz = (s.button_size * 0.48).clamp(11.0, 16.0);
+
+        let dec_icon = Icon::new(IconKind::Minus)
+            .size(icon_sz)
+            .color(if can_dec { s.fg } else { s.disabled_fg })
+            .build(arena, theme);
         let mut dec_btn = div()
             .row()
             .items_center()
             .justify_center()
+            .shrink_0()
             .w(s.button_size)
             .h(s.button_size)
             .bg(if can_dec {
@@ -222,8 +225,8 @@ impl<'a> Stepper<'a> {
             } else {
                 theme.colors.surface
             })
-            .rounded(theme.radius.sm)
-            .child(dec_txt);
+            .rounded(inner_radius)
+            .child(dec_icon);
         if can_dec {
             if let Some(hbg) = s.button_hover_bg {
                 dec_btn = dec_btn.hover_bg(hbg);
@@ -234,24 +237,25 @@ impl<'a> Stepper<'a> {
         }
         let dec_node = dec_btn.build(arena);
 
-        let val_txt = text(arena, clamped.to_string(), s.fg, s.font_size);
+        let val_txt = text_mono(arena, clamped.to_string(), s.fg, s.font_size);
         let val_box = div()
             .row()
-            .px(theme.space.md)
-            .py(theme.space.xs)
+            .items_center()
+            .justify_center()
+            .min_w((s.button_size * 1.3).max(36.0))
+            .px(theme.space.sm)
             .child(val_txt)
             .build(arena);
 
-        let inc_txt = text(
-            arena,
-            "+",
-            if can_inc { s.fg } else { s.disabled_fg },
-            s.font_size,
-        );
+        let inc_icon = Icon::new(IconKind::Plus)
+            .size(icon_sz)
+            .color(if can_inc { s.fg } else { s.disabled_fg })
+            .build(arena, theme);
         let mut inc_btn = div()
             .row()
             .items_center()
             .justify_center()
+            .shrink_0()
             .w(s.button_size)
             .h(s.button_size)
             .bg(if can_inc {
@@ -259,8 +263,8 @@ impl<'a> Stepper<'a> {
             } else {
                 theme.colors.surface
             })
-            .rounded(theme.radius.sm)
-            .child(inc_txt);
+            .rounded(inner_radius)
+            .child(inc_icon);
         if can_inc {
             if let Some(hbg) = s.button_hover_bg {
                 inc_btn = inc_btn.hover_bg(hbg);
@@ -274,8 +278,9 @@ impl<'a> Stepper<'a> {
         let control = div()
             .row()
             .items_center()
+            .shrink_0()
             .gap(theme.space.xs)
-            .p(theme.space.xs)
+            .p(pad)
             .bg(s.bg)
             .border(s.border_width, s.border)
             .rounded(s.radius)
@@ -283,7 +288,7 @@ impl<'a> Stepper<'a> {
             .build(arena);
 
         if let Some(lbl) = self.label {
-            let lbl_node = text(arena, lbl, s.fg, s.font_size);
+            let lbl_node = text_medium(arena, lbl, s.fg, s.font_size);
             return div()
                 .row()
                 .items_center()

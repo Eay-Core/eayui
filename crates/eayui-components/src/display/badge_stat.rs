@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_no_wrap};
+use eayui_core::{
+    BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text_bold, text_medium, text_no_wrap,
+};
 
 use crate::{BORDER_W, BadgeTone, TINT_BADGE};
 
@@ -58,8 +60,8 @@ pub fn resolve_badge_style(
         bg: overrides.bg.unwrap_or(default_bg),
         fg: overrides.fg.unwrap_or(default_fg),
         radius: overrides.radius.unwrap_or(theme.radius.sm),
-        pad_x: overrides.pad_x.unwrap_or(theme.space.sm),
-        pad_y: overrides.pad_y.unwrap_or(theme.space.xs),
+        pad_x: overrides.pad_x.unwrap_or(8.0),
+        pad_y: overrides.pad_y.unwrap_or(3.0),
         font_size: overrides.font_size.unwrap_or(theme.type_scale.caption),
     }
 }
@@ -70,6 +72,7 @@ pub struct Badge<'a> {
     label: Cow<'a, str>,
     tone: BadgeTone,
     style: BadgeStyle,
+    decoration: Option<BoxDecoration>,
 }
 
 impl<'a> Badge<'a> {
@@ -80,6 +83,7 @@ impl<'a> Badge<'a> {
             label: label.into(),
             tone: BadgeTone::Neutral,
             style: BadgeStyle::default(),
+            decoration: None,
         }
     }
 
@@ -97,12 +101,23 @@ impl<'a> Badge<'a> {
         self
     }
 
+    /// Applies a CSS/Flutter-style [`BoxDecoration`] on top of the badge surface.
+    #[must_use]
+    pub fn decoration(mut self, decoration: BoxDecoration) -> Self {
+        self.decoration = Some(decoration);
+        self
+    }
+
     /// Emits the badge into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_badge_style(theme, self.tone, self.style);
-        let raw_txt = text(arena, self.label, s.fg, s.font_size);
+        let raw_txt = text_medium(arena, self.label, s.fg, s.font_size);
         let txt = text_no_wrap(arena, raw_txt);
-        div()
+        let border_col = match self.tone {
+            BadgeTone::Neutral => theme.colors.border,
+            _ => s.fg.with_alpha(0.22),
+        };
+        let mut root = div()
             .row()
             .items_center()
             .justify_center()
@@ -110,9 +125,13 @@ impl<'a> Badge<'a> {
             .px(s.pad_x)
             .py(s.pad_y)
             .bg(s.bg)
+            .border(BORDER_W, border_col)
             .rounded(s.radius)
-            .child(txt)
-            .build(arena)
+            .child(txt);
+        if let Some(deco) = self.decoration {
+            root = root.decoration(deco);
+        }
+        root.build(arena)
     }
 }
 
@@ -156,7 +175,7 @@ pub fn resolve_stat_tile_style(
         bg: overrides.bg.unwrap_or(theme.colors.surface),
         border: overrides.border.unwrap_or(theme.colors.border),
         border_width: overrides.border_width.unwrap_or(BORDER_W),
-        radius: overrides.radius.unwrap_or(theme.radius.md),
+        radius: overrides.radius.unwrap_or(theme.radius.lg),
         padding: overrides.padding.unwrap_or(theme.space.lg),
     }
 }
@@ -168,6 +187,7 @@ pub struct StatTile<'a> {
     value: Cow<'a, str>,
     tag: Option<(Cow<'a, str>, BadgeTone)>,
     style: StatTileStyle,
+    decoration: Option<BoxDecoration>,
 }
 
 impl<'a> StatTile<'a> {
@@ -179,6 +199,7 @@ impl<'a> StatTile<'a> {
             value: value.into(),
             tag: None,
             style: StatTileStyle::default(),
+            decoration: None,
         }
     }
 
@@ -196,11 +217,18 @@ impl<'a> StatTile<'a> {
         self
     }
 
+    /// Applies a CSS/Flutter-style [`BoxDecoration`] on top of the stat tile surface.
+    #[must_use]
+    pub fn decoration(mut self, decoration: BoxDecoration) -> Self {
+        self.decoration = Some(decoration);
+        self
+    }
+
     /// Emits the stat tile into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_stat_tile_style(theme, self.style);
         let c = &theme.colors;
-        let lbl = text(arena, self.label, c.text_muted, theme.type_scale.caption);
+        let lbl = text_medium(arena, self.label, c.text_muted, theme.type_scale.caption);
         let val = text_bold(arena, self.value, c.text, theme.type_scale.title);
 
         let mut row_items = vec![val];
@@ -210,12 +238,14 @@ impl<'a> StatTile<'a> {
 
         let value_row = div()
             .row()
+            .w_full()
             .items_center()
+            .justify_between()
             .gap(theme.space.sm)
             .children(row_items)
             .build(arena);
 
-        div()
+        let mut root = div()
             .col()
             .gap(theme.space.sm)
             .p(s.padding)
@@ -224,7 +254,10 @@ impl<'a> StatTile<'a> {
             .border(s.border_width, s.border)
             .rounded(s.radius)
             .child(lbl)
-            .child(value_row)
-            .build(arena)
+            .child(value_row);
+        if let Some(deco) = self.decoration {
+            root = root.decoration(deco);
+        }
+        root.build(arena)
     }
 }

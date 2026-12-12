@@ -437,6 +437,15 @@ pub(super) fn build_ui_glyph(
                 stroke * 0.5,
             ));
         }
+        IconKind::GitHub => {
+            // Crisp Octocat silhouette: ears, rounded head, shoulders, and curled tail
+            parts.push(bar(arena, s * 0.22, s * 0.10, s * 0.17, s * 0.22, s * 0.05));
+            parts.push(bar(arena, s * 0.61, s * 0.10, s * 0.17, s * 0.22, s * 0.05));
+            parts.push(bar(arena, s * 0.16, s * 0.19, s * 0.68, s * 0.44, s * 0.22));
+            parts.push(bar(arena, s * 0.33, s * 0.58, s * 0.34, s * 0.32, s * 0.10));
+            parts.push(bar(arena, s * 0.12, s * 0.67, s * 0.13, s * 0.09, s * 0.045));
+            parts.push(bar(arena, s * 0.19, s * 0.73, s * 0.18, s * 0.09, s * 0.045));
+        }
         _ => {}
     }
     parts

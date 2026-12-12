@@ -26,22 +26,6 @@ const CHAT_QUICK_PROMPTS: [(&str, &str); 3] = [
     ),
 ];
 
-const BLOCK_SNIPPETS: [&str; 13] = [
-    "// dashboard-01: Collapsible Sidebar + KPI Tiles + Area Chart + DataTable\nAppShell::new(sidebar, navbar, div().col().gap(16.0).children([kpi_grid, area_chart, data_table]).build(arena))\n    .build(arena, theme)",
-    "// sidebar-07: Collapsible Icon Rail + Nested Playground + Breadcrumb\nAppShell::new(\n    Sidebar::new(groups).collapsed(collapsed).header(workspace_tile).footer(user_tile).build(arena, theme),\n    Navbar::new().on_toggle_sidebar(ACT_TOGGLE).left([breadcrumb]).build(arena, theme),\n    workspace_canvas,\n).build(arena, theme)",
-    "// login-04: Split-Screen Auth Suite (Sign In / Sign Up / 2FA OTP)\ndiv().row().children([auth_form_panel, branded_visual_panel]).build(arena)",
-    "// chat-01: Multi-Thread AI Workspace + Live Quick Replies\nAppShell::new(thread_sidebar, status_navbar, div().col().children([messages, quick_chips, composer]).build(arena))\n    .build(arena, theme)",
-    "// settings-01: Multi-Tab Workspace Settings (Profile / GPU / Shortcuts / Alerts)\ndiv().row().gap(20.0).children([settings_sidebar, active_settings_panel]).build(arena)",
-    "// kanban-01: Interactive Sprint Kanban Board with Column Transitions\nLayoutGrid::responsive(avail_w, 260.0, 3, [backlog_col, wip_col, done_col]).build(arena, theme)",
-    "// pricing-01: SaaS Pricing Matrix with Spring Monthly/Annual Interpolation\ndiv().col().children([billing_switch, tier_cards_grid, summary_bar]).build(arena)",
-    "// booking-01: Interactive Calendar + Time-Slot Meeting Scheduler\ndiv().row().gap(20.0).children([Calendar::new(2026, 12).selected_day(Some(day)).build(arena, theme), slots_panel]).build(arena)",
-    "// footer-01: Multi-Column Responsive SaaS Application Footer\nLayoutGrid::responsive(avail_w, 200.0, 4, [brand_col, docs_col, engine_col, ecosystem_col]).build(arena, theme)",
-    "// media-feed-01: SliverAppBar + MasonryGrid + Stack & Positioned\nSliverAppBar::new(\"Discover GPU UI\", SCROLL_FEED, [filter_row, MasonryGrid::new(3, items).build(arena, theme)]).build(arena, theme)",
-    "// inbox-01: RefreshIndicator + Dismissible + FloatingPill BottomNavigationBar\ndiv().col().children([RefreshIndicator::new(1, state, rows).build(arena, theme), BottomNavigationBar::new(tabs, active).style(BottomNavStyle::FloatingPill).build(arena, theme)]).build(arena)",
-    "// onboarding-01: Snap PageView + TagInput + Speed Dial FloatingActionButton\ndiv().col().children([PageView::new(steps, idx, prev, next).build(arena, theme), FloatingActionButton::extended(IconKind::Sparkles, \"Quick Jump\", act).build(arena, theme)]).build(arena)",
-    "// priority-01: Adaptive NavigationRail + ReorderableListView + ExpansionTile\ndiv().row().children([NavigationRail::new(dests, sel).extended(ext).build(arena, theme), ReorderableListView::new(items).build(arena, theme)]).build(arena)",
-];
-
 impl DocsApp {
     /// Handles all interactive actions originating from `/blocks`.
     pub(crate) fn handle_blocks_actions(&mut self, action_id: ActionId) -> bool {
@@ -67,9 +51,8 @@ impl DocsApp {
             id if (ACT_BLOCKS_COPY_BASE..ACT_BLOCKS_COPY_BASE + 13).contains(&id) => {
                 let idx = (id - ACT_BLOCKS_COPY_BASE) as usize;
                 b.copied_block = Some(idx);
-                if let Some(snippet) = BLOCK_SNIPPETS.get(idx) {
-                    copy_to_clipboard(snippet);
-                }
+                let snippet = super::snippets::block_snippet(idx, self.code_syntax);
+                copy_to_clipboard(snippet);
             }
             id if (ACT_BLOCKS_DASH_NAV_BASE..ACT_BLOCKS_DASH_NAV_BASE + 7).contains(&id) => {
                 b.dash_nav = (id - ACT_BLOCKS_DASH_NAV_BASE) as usize;

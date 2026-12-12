@@ -80,8 +80,8 @@ impl DocsApp {
                     on_click: ACT_BLOCKS_DASH_QUICK_CREATE,
                 ),
                 footer: UserTile(
-                    "shadcn",
-                    subtitle: "m@example.com",
+                    "nannndev",
+                    subtitle: "github.com/Eay-Core/eayui",
                     status: AvatarStatus::Online,
                     compact: collapsed,
                     on_click: ACT_BLOCKS_DASH_NAV_BASE,

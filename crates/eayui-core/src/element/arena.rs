@@ -1,4 +1,6 @@
-use super::{ActionId, NodeId, PointerTracker, Rect, ScrollId, UiNode, div, step_spring};
+use super::{
+    ActionId, ImageRegistry, NodeId, PointerTracker, Rect, ScrollId, UiNode, div, step_spring,
+};
 use std::collections::HashMap;
 
 /// Flat per-frame arena storing all [`UiNode`]s, z-sorted paint order, and persistent scroll state.
@@ -49,6 +51,8 @@ pub struct UiArena {
     pub pointer: PointerTracker,
     /// Global toggle controlling whether interactive chart hover tooltips are enabled.
     pub chart_tooltips_enabled: bool,
+    /// Persistent GPU-synced image registry for [`crate::DecorationImage`] textures.
+    pub images: ImageRegistry,
 }
 
 impl Default for UiArena {
@@ -77,6 +81,7 @@ impl Default for UiArena {
             active_scrollbar: None,
             pointer: PointerTracker::default(),
             chart_tooltips_enabled: true,
+            images: ImageRegistry::default(),
         }
     }
 }

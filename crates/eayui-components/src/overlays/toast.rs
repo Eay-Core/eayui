@@ -1,8 +1,10 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{
+    ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold,
+};
 
-use crate::{BORDER_W, Button, ButtonVariant, ControlSize, TINT_BANNER, TINT_BANNER_BORDER};
+use crate::{BORDER_W, Icon, IconKind, TINT_BANNER, TINT_BANNER_BORDER};
 
 /// Semantic severity tone for [`Toast`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -91,6 +93,7 @@ pub struct Toast<'a> {
     on_dismiss: Option<ActionId>,
     width: Option<f32>,
     style: ToastStyle,
+    decoration: Option<BoxDecoration>,
 }
 
 impl<'a> Toast<'a> {
@@ -104,6 +107,7 @@ impl<'a> Toast<'a> {
             on_dismiss: None,
             width: None,
             style: ToastStyle::default(),
+            decoration: None,
         }
     }
 
@@ -135,46 +139,81 @@ impl<'a> Toast<'a> {
         self
     }
 
+    /// Applies a CSS/Flutter-style [`BoxDecoration`] on top of the toast surface.
+    #[must_use]
+    pub fn decoration(mut self, decoration: BoxDecoration) -> Self {
+        self.decoration = Some(decoration);
+        self
+    }
+
     /// Emits the toast notification into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_toast_style(theme, self.tone, self.style);
-        let indicator = div()
-            .w(3.0)
-            .h(32.0)
-            .bg(s.accent)
+        let icon_kind = match self.tone {
+            ToastTone::Info => IconKind::Info,
+            ToastTone::Success => IconKind::Check,
+            ToastTone::Warning | ToastTone::Danger => IconKind::AlertTriangle,
+        };
+        let icon_badge = div()
+            .row()
+            .items_center()
+            .justify_center()
+            .shrink_0()
+            .w(24.0)
+            .h(24.0)
+            .bg(s.accent.with_alpha(0.14))
             .rounded(theme.radius.full)
+            .child(Icon::new(icon_kind).size(13.0).color(s.accent).build(arena, theme))
             .build(arena);
 
-        let title_node = text(arena, self.title, s.accent, theme.type_scale.body);
+        let title_node = text_semibold(arena, self.title, s.accent, theme.type_scale.body);
         let msg_node = text(arena, self.message, s.fg, theme.type_scale.small);
         let copy = div()
             .col()
             .grow(1.0)
+            .min_w(0.0)
             .gap(2.0)
             .children([title_node, msg_node])
             .build(arena);
 
-        let mut row_children = vec![indicator, copy];
+        let mut row_children = vec![icon_badge, copy];
         if let Some(dismiss_act) = self.on_dismiss {
-            let dismiss_btn = Button::new("Dismiss")
-                .variant(ButtonVariant::Ghost)
-                .size(ControlSize::Sm)
+            let dismiss_btn = div()
+                .row()
+                .items_center()
+                .justify_center()
+                .shrink_0()
+                .w(26.0)
+                .h(26.0)
+                .rounded(theme.radius.sm)
+                .hover_bg(theme.colors.hover)
                 .on_click(dismiss_act)
-                .build(arena, theme);
+                .child(
+                    Icon::new(IconKind::Close)
+                        .size(12.0)
+                        .color(theme.colors.text_muted)
+                        .build(arena, theme),
+                )
+                .build(arena);
             row_children.push(dismiss_btn);
         }
 
         let mut root = div()
             .row()
-            .gap(theme.space.sm)
+            .items_center()
+            .gap(theme.space.sm + 2.0)
             .p(s.padding)
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
+            .shadow_md()
             .children(row_children);
 
         if let Some(w) = self.width {
             root = root.w(w);
+        }
+        if let Some(deco) = self.decoration {
+            root = root.decoration(deco);
         }
 
         root.build(arena)

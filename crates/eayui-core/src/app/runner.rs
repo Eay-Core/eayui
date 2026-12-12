@@ -8,6 +8,7 @@ use crate::layout::compute_layout;
 use crate::renderer::{FrameDrawList, collect_instances};
 use crate::text::TextEngine;
 use std::sync::Arc;
+#[cfg(not(target_arch = "wasm32"))]
 use winit::application::ApplicationHandler;
 use winit::event::{
     ElementState, KeyEvent, MouseButton, MouseScrollDelta, TouchPhase, WindowEvent,
@@ -16,7 +17,9 @@ use winit::event_loop::ActiveEventLoop;
 #[cfg(target_arch = "wasm32")]
 use winit::event_loop::EventLoopProxy;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
-use winit::window::{Window, WindowId};
+use winit::window::Window;
+#[cfg(not(target_arch = "wasm32"))]
+use winit::window::WindowId;
 
 pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) app: A,
@@ -108,103 +111,12 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
     }
 }
 
-#[cfg(target_arch = "wasm32")]
-impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
-    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        if self.window.is_none() {
-            use wasm_bindgen::JsCast;
-            use winit::platform::web::WindowAttributesExtWebSys;
-
-            let web_win = web_sys::window();
-            let canvas = web_win
-                .as_ref()
-                .and_then(|w| w.document())
-                .and_then(|d| d.get_element_by_id("eayui-canvas"))
-                .and_then(|el| el.dyn_into::<web_sys::HtmlCanvasElement>().ok());
-
-            let (logical_w, logical_h) = web_win
-                .as_ref()
-                .map(|w| {
-                    let vw = w
-                        .inner_width()
-                        .ok()
-                        .and_then(|v| v.as_f64())
-                        .unwrap_or(1280.0);
-                    let vh = w
-                        .inner_height()
-                        .ok()
-                        .and_then(|v| v.as_f64())
-                        .unwrap_or(800.0);
-                    (vw.max(320.0), vh.max(240.0))
-                })
-                .unwrap_or((1280.0, 800.0));
-
-            let mut attrs = Window::default_attributes()
-                .with_title(self.app.title())
-                .with_inner_size(winit::dpi::LogicalSize::new(logical_w, logical_h));
-            if let Some(canvas) = canvas {
-                attrs = attrs.with_canvas(Some(canvas));
-            }
-
-            match event_loop.create_window(attrs) {
-                Ok(win) => {
-                    let window = Arc::new(win);
-                    self.window = Some(window.clone());
-                    if let Some(proxy) = self.proxy.clone() {
-                        wasm_bindgen_futures::spawn_local(async move {
-                            let res = GpuContext::new_async(window.clone())
-                                .await
-                                .map(|gpu| (window, gpu));
-                            let _ = proxy.send_event(UserEvent::GpuReady(res));
-                        });
-                    }
-                }
-                Err(err) => {
-                    self.startup_error = Some(EayError::WindowCreation(err));
-                    event_loop.exit();
-                }
-            }
-        }
-    }
-
-    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
-        match event {
-            UserEvent::GpuReady(Ok((window, mut gpu))) => {
-                let scale = (window.scale_factor() as f32).max(0.1);
-                gpu.set_scale_factor(scale);
-                let size = window.inner_size();
-                if size.width > 0 && size.height > 0 {
-                    gpu.resize(size.width, size.height);
-                }
-                self.scale_factor = scale;
-                self.gpu = Some(gpu);
-                window.request_redraw();
-            }
-            UserEvent::GpuReady(Err(err)) => {
-                let msg = format!("eayui GPU init failed: {err}");
-                web_sys::console::error_1(&msg.clone().into());
-                if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
-                    if let Some(overlay) = doc.get_element_by_id("boot-overlay") {
-                        let _ = overlay.set_attribute("class", "");
-                    }
-                    if let Some(err_el) = doc.get_element_by_id("boot-error") {
-                        let _ = err_el.set_attribute("style", "display: block");
-                        err_el.set_text_content(Some(&msg));
-                    }
-                }
-                self.startup_error = Some(err);
-                event_loop.exit();
-            }
-        }
-    }
-
-    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
-        self.handle_window_event(event_loop, event);
-    }
-}
-
 impl<A: EayApp> EayWindowRunner<A> {
-    fn handle_window_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
+    pub(super) fn handle_window_event(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        event: WindowEvent,
+    ) {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::ModifiersChanged(new_mods) => {
@@ -221,10 +133,13 @@ impl<A: EayApp> EayWindowRunner<A> {
                 }
             }
             WindowEvent::Resized(size) => {
-                if let Some(gpu) = &mut self.gpu {
-                    gpu.resize(size.width, size.height);
-                }
                 if let Some(win) = &self.window {
+                    let scale = (win.scale_factor() as f32).max(0.1);
+                    self.scale_factor = scale;
+                    if let Some(gpu) = &mut self.gpu {
+                        gpu.set_scale_factor(scale);
+                        gpu.resize(size.width, size.height);
+                    }
                     win.request_redraw();
                 }
             }
@@ -546,6 +461,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                         theme.colors.canvas.to_wgpu_color(),
                         &self.draw_list,
                         &mut self.text_engine.atlas,
+                        &self.arena.images,
                     );
                     let has_pending_anim = self
                         .arena

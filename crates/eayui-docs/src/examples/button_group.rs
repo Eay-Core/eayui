@@ -70,7 +70,7 @@ impl DocsApp {
         let txt_addon = ButtonGroupText::custom(custom_lbl)
             .size(ControlSize::Sm)
             .build(arena, t);
-        let url_in = TextInput::new("eayui.dev")
+        let url_in = TextInput::new("github.com/Eay-Core/eayui")
             .placeholder("Type something here...")
             .size(ControlSize::Sm)
             .build(arena, t);

@@ -1,0 +1,207 @@
+use super::{BorderRadius, BorderSides, BoxShadow, Gradient, Outline};
+use crate::theme::Rgba;
+use std::collections::HashMap;
+
+/// Stable identifier referencing a GPU-uploaded RGBA8 texture in [`ImageRegistry`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ImageId(pub u64);
+
+/// Aspect-ratio sizing behaviour for [`DecorationImage`] (mirrors CSS `object-fit` / Flutter `BoxFit`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ImageFit {
+    /// Scales uniformly to fill the entire container, cropping overflow evenly.
+    #[default]
+    Cover,
+    /// Scales uniformly so the entire image fits inside the container without cropping.
+    Contain,
+    /// Stretches independently in X and Y to fill the exact container bounds.
+    Fill,
+}
+
+/// CPU-side RGBA8 pixel buffer registered for GPU texture rendering.
+#[derive(Debug, Clone)]
+pub struct ImageData {
+    /// Texture width in pixels (`>= 1`).
+    pub width: u32,
+    /// Texture height in pixels (`>= 1`).
+    pub height: u32,
+    /// Tightly packed `width * height * 4` RGBA8 bytes.
+    pub pixels: Vec<u8>,
+    /// Monotonic revision counter bumped when image pixels change.
+    pub generation: u64,
+}
+
+impl ImageData {
+    /// Creates an [`ImageData`] buffer from tightly packed RGBA8 bytes (`width * height * 4`).
+    #[must_use]
+    pub fn from_rgba(width: u32, height: u32, pixels: Vec<u8>) -> Self {
+        let w = width.max(1);
+        let h = height.max(1);
+        let expected = (w as usize) * (h as usize) * 4;
+        let mut buf = pixels;
+        buf.resize(expected, 255);
+        Self {
+            width: w,
+            height: h,
+            pixels: buf,
+            generation: 1,
+        }
+    }
+}
+
+/// Persistent image store owned by [`crate::UiArena`] and synced lazily to GPU textures.
+#[derive(Debug, Default)]
+pub struct ImageRegistry {
+    /// Registered textures keyed by [`ImageId`].
+    pub entries: HashMap<ImageId, ImageData>,
+    next_gen: u64,
+}
+
+impl ImageRegistry {
+    /// Registers or replaces an RGBA8 texture under `id`.
+    pub fn insert(&mut self, id: ImageId, width: u32, height: u32, pixels: Vec<u8>) {
+        self.next_gen = self.next_gen.wrapping_add(1).max(1);
+        let mut data = ImageData::from_rgba(width, height, pixels);
+        data.generation = self.next_gen;
+        self.entries.insert(id, data);
+    }
+
+    /// Registers `id` only if not already present (ideal for calling inside `view()`).
+    pub fn ensure_with<F>(&mut self, id: ImageId, build: F)
+    where
+        F: FnOnce() -> (u32, u32, Vec<u8>),
+    {
+        if !self.entries.contains_key(&id) {
+            let (w, h, px) = build();
+            self.insert(id, w, h, px);
+        }
+    }
+
+    /// Looks up registered [`ImageData`] by `id`.
+    #[must_use]
+    pub fn get(&self, id: ImageId) -> Option<&ImageData> {
+        self.entries.get(&id)
+    }
+}
+
+/// Background image decoration rendered with per-corner rounded masking and [`ImageFit`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DecorationImage {
+    /// Identifier of a registered texture in [`ImageRegistry`].
+    pub id: ImageId,
+    /// How the image fits within the container's bounds.
+    pub fit: ImageFit,
+    /// Image opacity multiplier (`0.0..=1.0`).
+    pub opacity: f32,
+}
+
+impl DecorationImage {
+    /// Creates a full-opacity background image decoration with `fit`.
+    #[must_use]
+    pub const fn new(id: ImageId, fit: ImageFit) -> Self {
+        Self {
+            id,
+            fit,
+            opacity: 1.0,
+        }
+    }
+
+    /// Sets the image opacity multiplier (`0.0..=1.0`).
+    #[must_use]
+    pub fn with_opacity(mut self, opacity: f32) -> Self {
+        self.opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+}
+
+/// Flutter-inspired unified container decoration bundle usable with [`crate::DivBuilder::decoration`].
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct BoxDecoration {
+    /// Optional solid background fill colour.
+    pub color: Option<Rgba>,
+    /// Optional GPU linear, radial, or conic gradient (overrides solid `color` fill).
+    pub gradient: Option<Gradient>,
+    /// Optional GPU texture background image (`DecorationImage`).
+    pub image: Option<DecorationImage>,
+    /// Optional per-side solid, dashed, or dotted border.
+    pub border: Option<BorderSides>,
+    /// Optional per-corner border radii.
+    pub border_radius: Option<BorderRadius>,
+    /// Zero or more drop and/or inset shadows.
+    pub shadows: Vec<BoxShadow>,
+    /// Optional outer focus ring / CSS outline.
+    pub outline: Option<Outline>,
+    /// Optional frosted-glass backdrop blur radius in logical pixels.
+    pub backdrop_blur: Option<f32>,
+}
+
+impl BoxDecoration {
+    /// Creates an empty [`BoxDecoration`].
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Sets the solid background fill colour.
+    #[must_use]
+    pub fn color(mut self, color: Rgba) -> Self {
+        self.color = Some(color);
+        self
+    }
+
+    /// Sets a GPU gradient fill.
+    #[must_use]
+    pub fn gradient(mut self, gradient: Gradient) -> Self {
+        self.gradient = Some(gradient);
+        self
+    }
+
+    /// Sets a GPU background image.
+    #[must_use]
+    pub fn image(mut self, image: DecorationImage) -> Self {
+        self.image = Some(image);
+        self
+    }
+
+    /// Sets the border configuration.
+    #[must_use]
+    pub fn border(mut self, border: BorderSides) -> Self {
+        self.border = Some(border);
+        self
+    }
+
+    /// Sets per-corner border radii.
+    #[must_use]
+    pub fn border_radius(mut self, radius: BorderRadius) -> Self {
+        self.border_radius = Some(radius);
+        self
+    }
+
+    /// Appends a single [`BoxShadow`].
+    #[must_use]
+    pub fn shadow(mut self, shadow: BoxShadow) -> Self {
+        self.shadows.push(shadow);
+        self
+    }
+
+    /// Appends multiple [`BoxShadow`] layers.
+    #[must_use]
+    pub fn shadows(mut self, shadows: impl IntoIterator<Item = BoxShadow>) -> Self {
+        self.shadows.extend(shadows);
+        self
+    }
+
+    /// Sets an outer focus ring / outline.
+    #[must_use]
+    pub fn outline(mut self, outline: Outline) -> Self {
+        self.outline = Some(outline);
+        self
+    }
+
+    /// Sets a frosted-glass backdrop blur radius in logical pixels.
+    #[must_use]
+    pub fn backdrop_blur(mut self, blur: f32) -> Self {
+        self.backdrop_blur = Some(blur.max(0.0));
+        self
+    }
+}

@@ -2,18 +2,19 @@ use std::borrow::Cow;
 
 use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium};
 
-use crate::BORDER_W;
+use crate::{BORDER_W, TableCell};
 
-/// Lightweight semantic [`Table`] primitive with optional caption, headers, and rows.
+/// Lightweight semantic [`Table`] primitive supporting both plain strings and rich
+/// [`TableCell::Node`] widget cells (e.g. avatar + name/role objects, badges, inline actions).
 #[derive(Debug, Clone)]
 pub struct Table<'a> {
     headers: Vec<Cow<'a, str>>,
-    rows: Vec<Vec<Cow<'a, str>>>,
+    rows: Vec<Vec<TableCell<'a>>>,
     caption: Option<Cow<'a, str>>,
 }
 
 impl<'a> Table<'a> {
-    /// Creates a lightweight [`Table`] with column `headers` and string `rows`.
+    /// Creates a lightweight [`Table`] with column `headers` and `rows` of strings or [`TableCell`]s.
     #[must_use]
     pub fn new<H, R, C>(
         headers: impl IntoIterator<Item = H>,
@@ -22,7 +23,7 @@ impl<'a> Table<'a> {
     where
         H: Into<Cow<'a, str>>,
         R: IntoIterator<Item = C>,
-        C: Into<Cow<'a, str>>,
+        C: Into<TableCell<'a>>,
     {
         Self {
             headers: headers.into_iter().map(Into::into).collect(),
@@ -54,6 +55,7 @@ impl<'a> Table<'a> {
                     .grow(1.0)
                     .basis_0()
                     .min_w(0.0)
+                    .clip()
                     .px(theme.space.md)
                     .py(theme.space.sm)
                     .child(text_medium(
@@ -78,16 +80,24 @@ impl<'a> Table<'a> {
         for r in self.rows {
             let cells: Vec<NodeId> = (0..self.headers.len())
                 .map(|i| {
-                    let s = r.get(i).map(Cow::as_ref).unwrap_or("");
+                    let content = match r.get(i) {
+                        Some(TableCell::Node { node, .. }) => *node,
+                        Some(TableCell::Text(s)) => {
+                            text(arena, s.as_ref(), c.text, theme.type_scale.small)
+                        }
+                        None => text(arena, "", c.text, theme.type_scale.small),
+                    };
                     div()
                         .col()
                         .items_start()
+                        .justify_center()
                         .grow(1.0)
                         .basis_0()
                         .min_w(0.0)
+                        .clip()
                         .px(theme.space.md)
                         .py(theme.space.sm)
-                        .child(text(arena, s, c.text, theme.type_scale.small))
+                        .child(content)
                         .build(arena)
                 })
                 .collect();
@@ -95,7 +105,7 @@ impl<'a> Table<'a> {
                 div()
                     .row()
                     .w_full()
-                    .items_start()
+                    .items_center()
                     .bg(c.surface)
                     .hover_bg(c.hover)
                     .border(BORDER_W, c.border)

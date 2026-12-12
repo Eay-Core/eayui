@@ -45,7 +45,7 @@ impl DocsApp {
             .child(self.example_frame(
                 arena,
                 "Composition",
-                "Structured shadcn/ui Card anatomy composed natively in Rust via Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent, and CardFooter.",
+                "Structured Card anatomy composed natively in Rust via Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent, and CardFooter.",
                 comp_tree,
             ))
             .build(arena);
@@ -339,7 +339,7 @@ impl DocsApp {
         let sec_empty = self.example_frame(
             arena,
             "Empty State Card (Empty)",
-            "Structured shadcn Empty state with icon emblem, description, and CTA buttons.",
+            "Structured Empty state with icon emblem, description, and CTA buttons.",
             empty,
         );
 

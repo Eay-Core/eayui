@@ -36,8 +36,8 @@ fn sort_and_paginate_should_order_and_clamp_pages() {
         TableRow::new(["INV-002", "$990.00"]),
     ];
     sort_table_rows(&mut rows, 1, SortDirection::Desc);
-    assert_eq!(rows[0].cells[0], "INV-002");
-    assert_eq!(rows[2].cells[0], "INV-001");
+    assert_eq!(rows[0].cells[0].as_sort_key(), "INV-002");
+    assert_eq!(rows[2].cells[0].as_sort_key(), "INV-001");
 
     assert_eq!(paginate_slice(7, 1, 3), (0, 3, 3));
     assert_eq!(paginate_slice(7, 3, 3), (6, 7, 3));

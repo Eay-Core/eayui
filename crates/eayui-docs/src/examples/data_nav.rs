@@ -18,7 +18,7 @@ impl DocsApp {
         )])
         .collapsed(true)
         .footer(
-            UserTile::new("shadcn")
+            UserTile::new("nannndev")
                 .compact(true)
                 .status(AvatarStatus::Online)
                 .build(arena, t),

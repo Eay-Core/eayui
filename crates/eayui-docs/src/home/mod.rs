@@ -1,231 +1,145 @@
-//! Interactive, GPU-animated Home Landing Page (`/`) with a 5-column bento showcase.
+//! Interactive, GPU-lit Home Landing Page (`/`) with atmospheric studio backdrop
+//! and asymmetric 3-row architectural bento showcase.
 
-mod col_comms;
+mod col_charts;
 mod col_controls;
-mod col_finance;
-mod col_forms;
-mod col_metrics;
+mod col_live;
+mod col_studio;
+mod stage;
 mod state;
 
 pub(crate) use state::{ACT_HOME_GOAL_CREATE, HomeState};
 
-use self::state::{ACT_HOME_HERO_ACCENT_BASE, ACT_HOME_REPLAY_MOTION};
-use crate::{
-    ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_COMPONENTS,
-    ACT_NAV_DOCS, ACT_NAV_THEMES, DocsApp, SCROLL_HOME,
-};
+use crate::{ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_THEMES, ACT_OPEN_GITHUB, DocsApp, SCROLL_HOME};
 use eayui_components::{
-    Animate, AnimatePreset, Button, ButtonSize, ButtonVariant, ControlSize, IconKind, Separator,
+    Animate, AnimatePreset, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,
+    ButtonSize, ButtonVariant, Gradient, IconKind, Separator, decorate_node,
 };
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_medium};
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text};
 
-const ACCENT_SWATCHES: [(&str, Rgba); 6] = [
-    ("Mono", Rgba::hex(0xFAFAFA)),
-    ("Blue", Rgba::hex(0x3B82F6)),
-    ("Violet", Rgba::hex(0x8B5CF6)),
-    ("Emerald", Rgba::hex(0x10B981)),
-    ("Rose", Rgba::hex(0xF43F5E)),
-    ("Amber", Rgba::hex(0xF59E0B)),
+/// Accent presets mapped to `themes::ACCENT_PRESETS` indices `[0, 1, 2, 3, 4, 5, 7]`.
+pub(super) const HERO_ACCENT_MAP: [(&str, usize, Rgba); 7] = [
+    ("Mono", 0, Rgba::hex(0x3B82F6)),
+    ("Blue", 1, Rgba::hex(0x3B82F6)),
+    ("Violet", 2, Rgba::hex(0x8B5CF6)),
+    ("Emerald", 3, Rgba::hex(0x10B981)),
+    ("Rose", 4, Rgba::hex(0xF43F5E)),
+    ("Amber", 5, Rgba::hex(0xF59E0B)),
+    ("Cyan", 7, Rgba::hex(0x06B6D4)),
 ];
 
-/// Shared surface shell for bento cards on the Home showcase.
-pub(super) fn card_shell(arena: &mut UiArena, t: &EayTheme, children: Vec<NodeId>) -> NodeId {
+/// Returns the ambient spotlight tint colour derived from the active theme accent.
+pub(super) fn active_ambient_tint(theme: &EayTheme, accent_idx: usize) -> Rgba {
+    if accent_idx == 0 {
+        Rgba::hex(0x3B66F6)
+    } else {
+        theme.colors.accent
+    }
+}
+
+/// Sculpted GPU studio card shell with subtle directional gradient, top-edge specular rim,
+/// soft elevation shadow, and subtle accent-reactive ambient sheen (zero flat boxes).
+pub(super) fn studio_card(
+    arena: &mut UiArena,
+    t: &EayTheme,
+    accent_tint: Rgba,
+    highlight_top: bool,
+    children: Vec<NodeId>,
+) -> NodeId {
     let c = &t.colors;
-    div()
+    let is_dark = t.is_dark();
+    let top_bg = if is_dark {
+        c.elevated.with_alpha(0.92)
+    } else {
+        c.surface
+    };
+    let bot_bg = if is_dark {
+        c.surface.with_alpha(0.96)
+    } else {
+        c.canvas
+    };
+    let rim = if is_dark {
+        Rgba::rgba8(255, 255, 255, if highlight_top { 36 } else { 22 })
+    } else {
+        Rgba::rgba8(255, 255, 255, 210)
+    };
+    let drop_col = if is_dark {
+        Rgba::rgba8(0, 0, 0, 108)
+    } else {
+        Rgba::rgba8(15, 23, 42, 22)
+    };
+    let sheen_alpha = if is_dark {
+        if highlight_top { 0.14 } else { 0.06 }
+    } else if highlight_top {
+        0.07
+    } else {
+        0.03
+    };
+
+    let mut dec = BoxDecoration::new()
+        .gradient(Gradient::linear(180.0, top_bg, bot_bg))
+        .border_radius(BorderRadius::circular(t.radius.lg.max(12.0)))
+        .border(BorderSides::all(1.0, c.border))
+        .shadow(BoxShadow::new(0.0, 14.0, 32.0, -6.0, drop_col))
+        .shadow(BoxShadow::inset(0.0, 1.0, 0.0, 0.0, rim));
+
+    if sheen_alpha > 0.0 {
+        dec = dec.shadow(BoxShadow::inset(
+            0.0,
+            24.0,
+            40.0,
+            -22.0,
+            accent_tint.with_alpha(sheen_alpha),
+        ));
+    }
+
+    let raw = div()
         .col()
         .w_full()
-        .gap(t.space.sm)
-        .p(t.space.lg)
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .rounded(t.radius.lg)
+        .min_w(0.0)
+        .clip()
+        .gap(12.0)
+        .p(18.0)
         .children(children)
-        .build(arena)
+        .build(arena);
+    decorate_node(arena, raw, dec)
 }
 
 impl DocsApp {
-    /// Renders the centered Hero header and animated multi-column interactive bento showcase.
+    /// Renders the atmospheric GPU Home Landing Page (`/`) with radial lighting,
+    /// architectural drafting grid, hero stage, live accent + proof strip, and asymmetric bento.
     pub(crate) fn render_home_landing(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
-        let c = &t.colors;
         let vw = arena.viewport_width;
         let anim_gen = self.home.anim_generation;
+        let tint = active_ambient_tint(t, self.theme_studio.accent_idx);
 
-        // --- Centered Hero Header (with staggered GPU entrance) ---
-        let kicker = Button::new("105 Pure Rust GPU Components")
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::Xs)
-            .trailing_icon(IconKind::ArrowRight)
-            .on_click(ACT_NAV_COMPONENTS)
-            .build(arena, t);
+        let backdrop = self.render_home_backdrop(arena, vw, tint);
+        let hero = self.render_home_hero(arena, vw, anim_gen);
+        let proof_bar = self.render_home_accent_proof_bar(arena, vw, tint);
 
-        let headline_size = if vw < 720.0 { 28.0 } else { 40.0 };
-        let hero_title = text_bold(
-            arena,
-            "The Foundation for your Design System",
-            c.text,
-            headline_size,
-        );
-        let hero_sub = div()
-            .col()
-            .max_w(620.0)
-            .items_center()
-            .child(text(
-                arena,
-                "Composable, accessible Rust GPU components with thoughtful defaults. Powered by wgpu, taffy Flexbox, and cosmic-text on native & WebAssembly.",
-                c.text_muted,
-                t.type_scale.label,
-            ))
-            .build(arena);
-
-        let cta_start = Button::new("Get Started")
-            .variant(ButtonVariant::Primary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_DOCS)
-            .build(arena, t);
-        let cta_components = Button::new("View Components")
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_COMPONENTS)
-            .build(arena, t);
-        let cta_row = div()
-            .row()
-            .items_center()
-            .justify_center()
-            .gap(t.space.sm)
-            .children([cta_start, cta_components])
-            .build(arena);
-
-        let hero_inner = div()
-            .col()
-            .w_full()
-            .items_center()
-            .py(t.space.xl)
-            .gap(t.space.md)
-            .children([kicker, hero_title, hero_sub, cta_row])
-            .build(arena);
-        let hero = Animate::new(0x484F_4D45_0001 ^ (anim_gen << 16), hero_inner)
-            .preset(AnimatePreset::SlideUp)
-            .duration_ms(340)
-            .distance(14.0)
-            .w_full(true)
-            .build(arena);
-
-        // --- Live Interactive Accent & Motion Strip ---
-        let toolbar = self.render_home_live_toolbar(arena, vw);
-
-        // --- Build all 5 bento columns with staggered card entrance ---
-        let raw_cols: [Vec<NodeId>; 5] = [
-            self.render_home_col_controls(arena),
-            self.render_home_col_finance(arena),
-            self.render_home_col_forms(arena),
-            self.render_home_col_comms(arena),
-            self.render_home_col_metrics(arena),
-        ];
-
-        let mut anim_cols = Vec::with_capacity(5);
-        for (col_idx, cards) in raw_cols.into_iter().enumerate() {
-            let mut wrapped = Vec::with_capacity(cards.len());
-            for (row_idx, card) in cards.into_iter().enumerate() {
-                let slot_id =
-                    0x484F_4245_0000 ^ (anim_gen << 16) ^ ((col_idx as u64) << 4) ^ row_idx as u64;
-                let delay = 70 + (col_idx as u32) * 55 + (row_idx as u32) * 75;
-                wrapped.push(
-                    Animate::new(slot_id, card)
-                        .preset(AnimatePreset::SlideUp)
-                        .delay_ms(delay)
-                        .duration_ms(360)
-                        .distance(18.0)
-                        .w_full(true)
-                        .build(arena),
-                );
-            }
-            anim_cols.push(
-                div()
-                    .col()
-                    .grow(1.0)
-                    .basis_0()
-                    .min_w(0.0)
-                    .gap(t.space.md)
-                    .children(wrapped)
-                    .build(arena),
-            );
-        }
-
-        let [c0, c1, c2, c3, c4]: [NodeId; 5] =
-            anim_cols.try_into().unwrap_or_else(|_| unreachable!());
-
-        let bento_grid = if vw >= 1260.0 {
-            div()
-                .row()
-                .w_full()
-                .items_start()
-                .gap(t.space.md)
-                .children([c0, c1, c2, c3, c4])
-                .build(arena)
-        } else if vw >= 920.0 {
-            let row1 = div()
-                .row()
-                .w_full()
-                .items_start()
-                .gap(t.space.md)
-                .children([c0, c1, c2])
-                .build(arena);
-            let row2 = div()
-                .row()
-                .w_full()
-                .items_start()
-                .gap(t.space.md)
-                .children([c3, c4])
-                .build(arena);
-            div()
-                .col()
-                .w_full()
-                .gap(t.space.md)
-                .children([row1, row2])
-                .build(arena)
-        } else if vw >= 620.0 {
-            let row1 = div()
-                .row()
-                .w_full()
-                .items_start()
-                .gap(t.space.md)
-                .children([c0, c1])
-                .build(arena);
-            let row2 = div()
-                .row()
-                .w_full()
-                .items_start()
-                .gap(t.space.md)
-                .children([c2, c3])
-                .build(arena);
-            div()
-                .col()
-                .w_full()
-                .gap(t.space.md)
-                .children([row1, row2, c4])
-                .build(arena)
-        } else {
-            div()
-                .col()
-                .w_full()
-                .gap(t.space.md)
-                .children([c0, c1, c2, c3, c4])
-                .build(arena)
-        };
-
-        // --- Quiet Footer ---
+        let content_w = (vw - if vw < 760.0 { 32.0 } else { 80.0 }).clamp(300.0, 1280.0);
+        let bento = self.render_home_bento_rows(arena, vw, content_w, anim_gen, tint);
         let footer = self.render_home_footer(arena);
 
-        let page_px = if vw < 760.0 { t.space.md } else { t.space.xl };
-        let container = div()
+        let page_px = if vw < 760.0 { 16.0 } else { 40.0 };
+        let foreground = div()
             .col()
             .w_full()
-            .max_w(1420.0)
-            .gap(t.space.lg)
+            .max_w(1360.0)
+            .min_w(0.0)
+            .z_index(2)
+            .gap(20.0)
             .px(page_px)
-            .py(t.space.lg)
-            .children([hero, toolbar, bento_grid, footer])
+            .py(18.0)
+            .children([hero, proof_bar, bento, footer])
+            .build(arena);
+
+        let stage = div()
+            .col()
+            .w_full()
+            .items_center()
+            .children([backdrop, foreground])
             .build(arena);
 
         let body_h = (arena.viewport_height - 56.0).max(120.0);
@@ -236,129 +150,168 @@ impl DocsApp {
             .min_h(0.0)
             .items_center()
             .scroll_y(SCROLL_HOME)
-            .child(container)
+            .child(stage)
             .build(arena)
     }
 
-    fn render_home_live_toolbar(&self, arena: &mut UiArena, vw: f32) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
+    fn render_home_bento_rows(
+        &self,
+        arena: &mut UiArena,
+        vw: f32,
+        content_w: f32,
+        anim_gen: u64,
+        tint: Rgba,
+    ) -> NodeId {
+        let wide = vw >= 1020.0;
+        let medium = vw >= 720.0;
 
-        let mut swatch_nodes = Vec::with_capacity(ACCENT_SWATCHES.len() + 1);
-        swatch_nodes.push(text_medium(
-            arena,
-            "Accent",
-            c.text_muted,
-            t.type_scale.caption,
-        ));
-        for (idx, &(_name, col)) in ACCENT_SWATCHES.iter().enumerate() {
-            let act = ACT_HOME_HERO_ACCENT_BASE + idx as ActionId;
-            let active = self.accent_idx == idx;
-            let hover = arena.hover_factor(act);
-            let dot = div()
-                .w(12.0)
-                .h(12.0)
-                .bg(col)
-                .rounded(t.radius.full)
-                .build(arena);
-            let ring = div()
-                .row()
-                .w(22.0)
-                .h(22.0)
-                .items_center()
-                .justify_center()
-                .rounded(t.radius.full)
-                .border(
-                    if active { 1.5 } else { 1.0 },
-                    if active { c.text } else { c.border },
-                )
-                .hover_bg(c.hover)
-                .translate(0.0, -1.5 * hover)
-                .on_click(act)
-                .child(dot)
-                .build(arena);
-            swatch_nodes.push(ring);
-        }
-        let swatches = div()
-            .row()
-            .items_center()
-            .gap(6.0)
-            .children(swatch_nodes)
-            .build(arena);
+        let anim = |arena: &mut UiArena, slot: u64, delay: u32, node: NodeId| {
+            Animate::new(0x484F_4245_0000 ^ (anim_gen << 16) ^ slot, node)
+                .preset(AnimatePreset::SlideUp)
+                .delay_ms(delay)
+                .duration_ms(340)
+                .distance(14.0)
+                .w_full(true)
+                .build(arena)
+        };
 
-        let replay_btn = Button::new("Replay Motion")
-            .leading_icon(IconKind::Sparkles)
-            .variant(ButtonVariant::Outline)
-            .size(ButtonSize::Xs)
-            .on_click(ACT_HOME_REPLAY_MOTION)
-            .build(arena, t);
-        let theme_btn = Button::new(format!("Mode: {}", self.preset.label()))
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::Xs)
-            .on_click(ACT_CYCLE_THEME)
-            .build(arena, t);
+        // Row 1: Marquee 58/42 asymmetric split (Area Chart + Interactive Shader/Controls)
+        let area_w = if wide {
+            (content_w * 0.54 - 44.0).clamp(320.0, 640.0)
+        } else {
+            (content_w - 44.0).clamp(240.0, 620.0)
+        };
+        let r1_left = self.render_home_area_chart_card(arena, tint, area_w);
+        let r1_left = anim(arena, 1, 60, r1_left);
+        let r1_right = self.render_home_controls_shader_card(arena, tint);
+        let r1_right = anim(arena, 2, 120, r1_right);
 
-        let right_actions = div()
-            .row()
-            .items_center()
-            .gap(6.0)
-            .children([theme_btn, replay_btn])
-            .build(arena);
-
-        let quick_links = div()
-            .row()
-            .items_center()
-            .gap(4.0)
-            .children([
-                Button::new("Blocks")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::Xs)
-                    .on_click(ACT_NAV_BLOCKS)
-                    .build(arena, t),
-                Button::new("Charts")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::Xs)
-                    .on_click(ACT_NAV_CHARTS)
-                    .build(arena, t),
-                Button::new("Themes")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::Xs)
-                    .on_click(ACT_NAV_THEMES)
-                    .build(arena, t),
-                Button::new("Benchmarks")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::Xs)
-                    .on_click(ACT_NAV_BENCHMARKS)
-                    .build(arena, t),
-            ])
-            .build(arena);
-
-        if vw < 760.0 {
-            div()
+        let row1 = if wide {
+            let left_wrap = div()
                 .col()
+                .grow(1.38)
+                .basis_0()
+                .min_w(0.0)
+                .child(r1_left)
+                .build(arena);
+            let right_wrap = div()
+                .col()
+                .grow(1.0)
+                .basis_0()
+                .min_w(0.0)
+                .child(r1_right)
+                .build(arena);
+            div()
+                .row()
                 .w_full()
-                .gap(8.0)
-                .px(12.0)
-                .py(10.0)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.lg)
-                .children([swatches, right_actions])
+                .items_stretch()
+                .gap(16.0)
+                .children([left_wrap, right_wrap])
                 .build(arena)
         } else {
             div()
+                .col()
+                .w_full()
+                .gap(16.0)
+                .children([r1_left, r1_right])
+                .build(arena)
+        };
+
+        // Row 2: Tri-Column 1:1:1 rhythm (Donut Coverage + Rich Object Rows + Daily Focus Tasks)
+        let donut_w = if wide {
+            (content_w / 3.0 - 48.0).clamp(220.0, 360.0)
+        } else if medium {
+            (content_w / 2.0 - 48.0).clamp(220.0, 380.0)
+        } else {
+            (content_w - 44.0).clamp(220.0, 380.0)
+        };
+        let r2_a = self.render_home_donut_chart_card(arena, tint, donut_w);
+        let r2_a = anim(arena, 3, 160, r2_a);
+        let r2_b = self.render_home_object_orders_card(arena, tint);
+        let r2_b = anim(arena, 4, 210, r2_b);
+        let r2_c = self.render_home_focus_tasks_card(arena, tint, donut_w);
+        let r2_c = anim(arena, 5, 260, r2_c);
+
+        let row2 = if wide {
+            let ca = div().col().grow(1.0).basis_0().min_w(0.0).child(r2_a).build(arena);
+            let cb = div().col().grow(1.0).basis_0().min_w(0.0).child(r2_b).build(arena);
+            let cc = div().col().grow(1.0).basis_0().min_w(0.0).child(r2_c).build(arena);
+            div()
                 .row()
                 .w_full()
-                .items_center()
-                .justify_between()
-                .px(14.0)
-                .py(8.0)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.lg)
-                .children([swatches, quick_links, right_actions])
+                .items_stretch()
+                .gap(16.0)
+                .children([ca, cb, cc])
                 .build(arena)
-        }
+        } else if medium {
+            let top = div()
+                .row()
+                .w_full()
+                .items_stretch()
+                .gap(16.0)
+                .children([
+                    div().col().grow(1.0).basis_0().min_w(0.0).child(r2_a).build(arena),
+                    div().col().grow(1.0).basis_0().min_w(0.0).child(r2_b).build(arena),
+                ])
+                .build(arena);
+            div().col().w_full().gap(16.0).children([top, r2_c]).build(arena)
+        } else {
+            div()
+                .col()
+                .w_full()
+                .gap(16.0)
+                .children([r2_a, r2_b, r2_c])
+                .build(arena)
+        };
+
+        // Row 3: Duo Spotlight 44/56 (Ambient Media + Workspace Nav | WASM Bar Chart + Live Guide)
+        let bar_w = if wide {
+            (content_w * 0.52 - 44.0).clamp(260.0, 580.0)
+        } else {
+            (content_w - 44.0).clamp(240.0, 560.0)
+        };
+        let r3_left = self.render_home_media_nav_card(arena, tint);
+        let r3_left = anim(arena, 6, 300, r3_left);
+        let r3_right = self.render_home_builds_guide_card(arena, tint, bar_w);
+        let r3_right = anim(arena, 7, 350, r3_right);
+
+        let row3 = if wide {
+            let lw = div()
+                .col()
+                .grow(0.88)
+                .basis_0()
+                .min_w(0.0)
+                .child(r3_left)
+                .build(arena);
+            let rw = div()
+                .col()
+                .grow(1.12)
+                .basis_0()
+                .min_w(0.0)
+                .child(r3_right)
+                .build(arena);
+            div()
+                .row()
+                .w_full()
+                .items_stretch()
+                .gap(16.0)
+                .children([lw, rw])
+                .build(arena)
+        } else {
+            div()
+                .col()
+                .w_full()
+                .gap(16.0)
+                .children([r3_left, r3_right])
+                .build(arena)
+        };
+
+        div()
+            .col()
+            .w_full()
+            .gap(16.0)
+            .children([row1, row2, row3])
+            .build(arena)
     }
 
     fn render_home_footer(&self, arena: &mut UiArena) -> NodeId {
@@ -366,7 +319,7 @@ impl DocsApp {
         let c = &t.colors;
         let left = text(
             arena,
-            "eayui · Pure Rust GPU UI built with wgpu, taffy & cosmic-text",
+            "eayui · Pure Rust GPU UI framework — crafted by nannndev",
             c.text_muted,
             t.type_scale.caption,
         );
@@ -390,20 +343,29 @@ impl DocsApp {
                     .size(ButtonSize::Xs)
                     .on_click(ACT_NAV_THEMES)
                     .build(arena, t),
+                Button::new("GitHub")
+                    .leading_icon(IconKind::GitHub)
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_OPEN_GITHUB)
+                    .build(arena, t),
             ])
             .build(arena);
         div()
             .col()
             .w_full()
             .gap(t.space.md)
-            .py(t.space.lg)
+            .pt(12.0)
+            .pb(20.0)
             .children([
                 Separator::horizontal().build(arena, t),
                 div()
                     .row()
+                    .wrap()
                     .w_full()
                     .items_center()
                     .justify_between()
+                    .gap(8.0)
                     .children([left, links])
                     .build(arena),
             ])

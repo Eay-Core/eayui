@@ -1,9 +1,10 @@
 use std::borrow::Cow;
 
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
 
 use crate::{
-    BORDER_W, BadgeTone, PROGRESS_HEIGHT, PROGRESS_MIN_FILL, TINT_BANNER, TINT_BANNER_BORDER,
+    BORDER_W, BadgeTone, Icon, IconKind, PROGRESS_HEIGHT, PROGRESS_MIN_FILL, TINT_BANNER,
+    TINT_BANNER_BORDER,
 };
 
 /// Per-instance style overrides for [`AlertBanner`].
@@ -77,6 +78,7 @@ pub struct AlertBanner<'a> {
     message: Cow<'a, str>,
     tone: BadgeTone,
     style: AlertBannerStyle,
+    decoration: Option<BoxDecoration>,
 }
 
 impl<'a> AlertBanner<'a> {
@@ -88,6 +90,7 @@ impl<'a> AlertBanner<'a> {
             message: message.into(),
             tone: BadgeTone::Neutral,
             style: AlertBannerStyle::default(),
+            decoration: None,
         }
     }
 
@@ -105,27 +108,55 @@ impl<'a> AlertBanner<'a> {
         self
     }
 
+    /// Applies a CSS/Flutter-style [`BoxDecoration`] on top of the alert banner container.
+    #[must_use]
+    pub fn decoration(mut self, decoration: BoxDecoration) -> Self {
+        self.decoration = Some(decoration);
+        self
+    }
+
     /// Emits the alert banner into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_alert_banner_style(theme, self.tone, self.style);
-        let t_node = text(arena, self.title, s.accent, theme.type_scale.body);
+        let icon_kind = match self.tone {
+            BadgeTone::Neutral | BadgeTone::Accent => IconKind::Info,
+            BadgeTone::Success => IconKind::Check,
+            BadgeTone::Warning | BadgeTone::Danger => IconKind::AlertTriangle,
+        };
+        let icon_slot = div()
+            .py(2.0)
+            .shrink_0()
+            .child(Icon::new(icon_kind).size(15.0).color(s.accent).build(arena, theme))
+            .build(arena);
+
+        let t_node = text_semibold(arena, self.title, s.accent, theme.type_scale.body);
         let m_node = text(
             arena,
             self.message,
             theme.colors.text_secondary,
             theme.type_scale.small,
         );
-
-        div()
+        let copy = div()
             .col()
+            .grow(1.0)
+            .min_w(0.0)
             .gap(theme.space.xs)
+            .children([t_node, m_node])
+            .build(arena);
+
+        let mut root = div()
+            .row()
+            .items_start()
+            .gap(10.0)
             .p(s.padding)
             .bg(s.bg)
             .border(s.border_width, s.border)
             .rounded(s.radius)
-            .child(t_node)
-            .child(m_node)
-            .build(arena)
+            .children([icon_slot, copy]);
+        if let Some(deco) = self.decoration {
+            root = root.decoration(deco);
+        }
+        root.build(arena)
     }
 }
 
@@ -169,7 +200,7 @@ pub fn resolve_progress_bar_style(
         track_bg: overrides.track_bg.unwrap_or(theme.colors.elevated),
         fill_bg: overrides.fill_bg.unwrap_or(theme.colors.accent),
         height: overrides.height.unwrap_or(PROGRESS_HEIGHT),
-        radius: overrides.radius.unwrap_or(theme.radius.sm),
+        radius: overrides.radius.unwrap_or(theme.radius.full),
     }
 }
 
@@ -202,22 +233,31 @@ impl ProgressBar {
     /// Emits the progress bar into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_progress_bar_style(theme, self.style);
-        let fill_w = (self.width * self.ratio.clamp(0.0, 1.0)).max(PROGRESS_MIN_FILL);
+        let clamped = self.ratio.clamp(0.0, 1.0);
+        let fill_w = if clamped <= 0.0 {
+            0.0
+        } else {
+            (self.width * clamped).max(PROGRESS_MIN_FILL)
+        };
 
-        let fill = div()
-            .h(s.height)
-            .w(fill_w)
-            .bg(s.fill_bg)
-            .rounded(s.radius)
-            .build(arena);
-
-        div()
+        let mut track = div()
             .row()
             .w(self.width)
             .h(s.height)
             .bg(s.track_bg)
             .rounded(s.radius)
-            .child(fill)
-            .build(arena)
+            .clip();
+
+        if fill_w > 0.0 {
+            let fill = div()
+                .h(s.height)
+                .w(fill_w)
+                .bg(s.fill_bg)
+                .rounded(s.radius)
+                .build(arena);
+            track = track.child(fill);
+        }
+
+        track.build(arena)
     }
 }

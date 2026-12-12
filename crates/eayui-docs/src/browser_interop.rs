@@ -24,6 +24,28 @@ pub(crate) fn copy_to_clipboard(text: &str) {
     let _ = text;
 }
 
+/// Opens an external HTTP(S) URL in a new browser tab (or OS default browser on native).
+pub(crate) fn open_external_url(url: &str) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        wasm_bridge::open_url(url);
+    }
+    #[cfg(all(not(target_arch = "wasm32"), target_os = "macos"))]
+    {
+        let _ = std::process::Command::new("open").arg(url).spawn();
+    }
+    #[cfg(all(not(target_arch = "wasm32"), target_os = "linux"))]
+    {
+        let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+    }
+    #[cfg(all(
+        not(target_arch = "wasm32"),
+        not(target_os = "macos"),
+        not(target_os = "linux")
+    ))]
+    let _ = url;
+}
+
 /// Persisted theme studio preferences stored in browser `localStorage`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct SavedThemePrefs {
@@ -225,6 +247,19 @@ export function take_pending_hash() {
     return undefined;
   }
 }
+
+export function open_url(url) {
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } catch (_) {}
+}
 "#)]
     extern "C" {
         pub(super) fn copy_text(text: &str);
@@ -233,6 +268,7 @@ export function take_pending_hash() {
         pub(super) fn set_hash_silent(hash: &str);
         pub(super) fn install_hash_listener();
         pub(super) fn take_pending_hash() -> Option<String>;
+        pub(super) fn open_url(url: &str);
     }
 }
 

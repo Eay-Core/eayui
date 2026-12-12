@@ -9,6 +9,7 @@ mod charts_state;
 mod context_menu_state;
 mod data_table_preview;
 mod date_picker_actions;
+pub(crate) mod decoration_preview;
 mod extended;
 mod form_nav;
 mod forms_demo_state;
@@ -61,5 +62,6 @@ pub fn build_preview(
         .or_else(|| scroll_gestures_preview::build_scroll_gestures_preview(arena, theme, id, state))
         .or_else(|| app_chrome_preview::build_app_chrome_preview(arena, theme, id, state))
         .or_else(|| pro_widgets_preview::build_pro_widgets_preview(arena, theme, id, state))
+        .or_else(|| decoration_preview::build_decoration_preview(arena, theme, id))
         .expect("every ComponentId has a preview builder")
 }

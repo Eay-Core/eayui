@@ -1,7 +1,7 @@
 //! Customizable single-line text input with focus ring, caret indicator, and validation state.
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
 use std::borrow::Cow;
 
 /// Caret bar width in logical pixels.
@@ -51,6 +51,8 @@ pub struct ResolvedTextInputStyle {
     pub pad_y: f32,
     /// Font size in logical pixels.
     pub font_size: f32,
+    /// Minimum control height in logical pixels (`30/36/42`) matching [`crate::Button`].
+    pub min_h: f32,
 }
 
 /// Pure style resolution for [`TextInput`].
@@ -63,10 +65,10 @@ pub fn resolve_text_input_style(
     overrides: TextInputStyle,
 ) -> ResolvedTextInputStyle {
     let c = &theme.colors;
-    let (pad_x, pad_y, font_size) = match size {
-        ControlSize::Sm => (theme.space.sm, theme.space.xs, theme.type_scale.small),
-        ControlSize::Md => (theme.space.md, theme.space.sm, theme.type_scale.body),
-        ControlSize::Lg => (theme.space.lg, theme.space.md, theme.type_scale.label),
+    let (pad_x, pad_y, font_size, min_h) = match size {
+        ControlSize::Sm => (10.0, 5.0, theme.type_scale.small, 30.0),
+        ControlSize::Md => (12.0, 7.0, theme.type_scale.body, 36.0),
+        ControlSize::Lg => (14.0, 9.0, theme.type_scale.label, 42.0),
     };
 
     let bg = if state.disabled {
@@ -106,6 +108,7 @@ pub fn resolve_text_input_style(
         pad_x: overrides.pad_x.unwrap_or(pad_x),
         pad_y: overrides.pad_y.unwrap_or(pad_y),
         font_size: overrides.font_size.unwrap_or(font_size),
+        min_h,
     }
 }
 
@@ -120,6 +123,7 @@ pub struct TextInput<'a> {
     state: ControlState,
     invalid: bool,
     style: TextInputStyle,
+    decoration: Option<BoxDecoration>,
     on_click: Option<ActionId>,
 }
 
@@ -136,6 +140,7 @@ impl<'a> TextInput<'a> {
             state: ControlState::default(),
             invalid: false,
             style: TextInputStyle::default(),
+            decoration: None,
             on_click: None,
         }
     }
@@ -194,6 +199,13 @@ impl<'a> TextInput<'a> {
         self
     }
 
+    /// Applies a CSS/Flutter-style [`BoxDecoration`] to the input field box (for example,
+    /// inset shadow, gradient border/surface, focus outline ring, or glass backdrop blur).
+    pub fn decoration(mut self, decoration: BoxDecoration) -> Self {
+        self.decoration = Some(decoration);
+        self
+    }
+
     /// Register the click action used to focus the input.
     pub fn on_click(mut self, action_id: ActionId) -> Self {
         self.on_click = Some(action_id);
@@ -222,6 +234,8 @@ impl<'a> TextInput<'a> {
 
         let mut field_builder = div()
             .row()
+            .items_center()
+            .min_h(resolved.min_h)
             .gap(theme.space.xs)
             .px(resolved.pad_x)
             .py(resolved.pad_y)
@@ -232,7 +246,7 @@ impl<'a> TextInput<'a> {
         if let Some(w) = self.width {
             field_builder = field_builder.w(w);
         } else {
-            field_builder = field_builder.grow(1.0);
+            field_builder = field_builder.w_full().grow(1.0);
         }
         if let Some(hbg) = resolved.hover_bg {
             field_builder = field_builder.hover_bg(hbg);
@@ -247,6 +261,7 @@ impl<'a> TextInput<'a> {
             let caret = div()
                 .w(CARET_W)
                 .h(resolved.font_size + 2.0)
+                .shrink_0()
                 .bg(theme.colors.focus_ring)
                 .rounded(1.0)
                 .build(arena);
@@ -259,15 +274,22 @@ impl<'a> TextInput<'a> {
             field_builder = field_builder.child(txt_node);
         }
 
+        if let Some(deco) = self.decoration {
+            field_builder = field_builder.decoration(deco);
+        }
+
         let field = field_builder.build(arena);
 
         if self.label.is_none() && self.hint.is_none() {
             return field;
         }
 
-        let mut wrapper = div().col().gap(theme.space.xs);
+        let mut wrapper = div().col().gap(6.0);
+        if self.width.is_none() {
+            wrapper = wrapper.w_full();
+        }
         if let Some(lbl) = self.label {
-            wrapper = wrapper.child(text(
+            wrapper = wrapper.child(text_medium(
                 arena,
                 lbl,
                 theme.colors.text_secondary,

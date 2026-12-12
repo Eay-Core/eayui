@@ -41,7 +41,7 @@ impl DocsApp {
                     .rounded(self.theme.radius.sm)
                     .child(text_mono(
                         arena,
-                        "https://eayui.dev/docs/components/dialog",
+                        "https://github.com/Eay-Core/eayui",
                         c.text,
                         self.theme.type_scale.caption,
                     ))

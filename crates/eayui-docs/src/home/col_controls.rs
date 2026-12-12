@@ -1,424 +1,372 @@
-//! Column 1 of the Home bento showcase: Controls Playground, Workspace Menus, and Savings Targets.
+//! Home Bento Controls: Interactive Shader & Spring Controls (Row 1 Right)
+//! plus Ambient Audio Deck & Quick Navigation (Row 3 Left).
 
-use super::card_shell;
 use super::state::{
-    ACT_HOME_CTRL_BADGE_BASE, ACT_HOME_CTRL_BTN_BASE, ACT_HOME_CTRL_MSG_FOCUS,
-    ACT_HOME_CTRL_NAME_FOCUS, ACT_HOME_CTRL_SPINNER_TOGGLE, ACT_HOME_NAV_ACCT_BASE,
-    ACT_HOME_NAV_PLAN_BASE, ACT_HOME_SAVINGS_REAL_DEC, ACT_HOME_SAVINGS_REAL_INC,
-    ACT_HOME_SAVINGS_RET_DEC, ACT_HOME_SAVINGS_RET_INC,
+    ACT_HOME_CTRL_SLIDER, ACT_HOME_CTRL_SPIN_TOGGLE, ACT_HOME_CTRL_TAB_BASE,
+    ACT_HOME_PLAYER_TOGGLE, ACT_HOME_PLAYER_TRACK_BASE, ACT_HOME_PREF_TOGGLE_BASE,
+    ACT_HOME_SURFACE_GLOW_TOGGLE, ACT_HOME_SURFACE_PRESET_BASE, AMBIENT_TRACKS,
 };
-use crate::previews::{ACT_PREVIEW_MDIALOG_OPEN, ACT_PREVIEW_OPEN_ALERT_DIALOG};
-use crate::{DocsApp, FocusedField};
+use super::studio_card;
+use crate::{
+    ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_THEMES, DocsApp,
+};
 use eayui_components::{
-    Button, ButtonSize, ButtonVariant, ControlSize, Icon, IconKind, Separator, Spinner, TextInput,
+    BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button, ButtonSize, ButtonVariant,
+    Gradient, Icon, IconKind, ProgressBar, Separator, Slider, Spinner, Switch, decorate_node,
 };
 use eayui_core::{
-    ActionId, NodeId, UiArena, div, text, text_bold, text_medium, text_mono, text_semibold,
+    ActionId, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
 };
 
 impl DocsApp {
-    /// Builds Column 1 cards: quick controls, compact nav menus, and spring savings progress.
-    pub(super) fn render_home_col_controls(&self, arena: &mut UiArena) -> Vec<NodeId> {
-        vec![
-            self.render_card_controls_playground(arena),
-            self.render_card_nav_menus(arena),
-            self.render_card_savings_targets(arena),
-        ]
-    }
-
-    fn render_card_controls_playground(&self, arena: &mut UiArena) -> NodeId {
+    /// Row 1 Right: Interactive Shader & Spring Controls (clean single-value slider,
+    /// live BoxDecoration gradient preset strip, working toggles).
+    pub(super) fn render_home_controls_shader_card(
+        &self,
+        arena: &mut UiArena,
+        tint: Rgba,
+    ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
+        let h = &self.home;
 
-        let btn_specs = [
-            ("Button", ButtonVariant::Primary, Some(IconKind::ArrowRight)),
-            ("Secondary", ButtonVariant::Secondary, None),
-            ("Outline", ButtonVariant::Outline, None),
-        ];
-        let mut btn_nodes = Vec::with_capacity(3);
-        for (idx, (label, var, icon)) in btn_specs.into_iter().enumerate() {
-            let act = ACT_HOME_CTRL_BTN_BASE + idx as ActionId;
-            let active = self.home.ctrl_active_btn == idx;
-            let mut b = Button::new(label)
-                .variant(if active && idx == 0 {
-                    ButtonVariant::Primary
-                } else {
-                    var
-                })
-                .size(ButtonSize::Xs)
-                .on_click(act);
-            if let Some(ic) = icon {
-                b = b.trailing_icon(ic);
-            }
-            let hover = arena.hover_factor(act);
-            let node = b.build(arena, t);
-            btn_nodes.push(div().translate(0.0, -1.5 * hover).child(node).build(arena));
-        }
-        let btn_row = div()
-            .row()
-            .w_full()
-            .items_center()
-            .gap(6.0)
-            .children(btn_nodes)
-            .build(arena);
-
-        let name_focused = self.focused_field == Some(FocusedField::HomeCtrlName);
-        let name_field = TextInput::new(&self.home.ctrl_name)
-            .placeholder("Name")
-            .size(ControlSize::Sm)
-            .focused(name_focused)
-            .on_click(ACT_HOME_CTRL_NAME_FOCUS)
-            .build(arena, t);
-        let search_ic = Icon::new(IconKind::Search)
-            .size(13.0)
-            .color(c.text_muted)
-            .build(arena, t);
-        let name_row = div()
-            .row()
-            .w_full()
-            .items_center()
-            .gap(6.0)
-            .children([name_field, search_ic])
-            .build(arena);
-
-        let msg_focused = self.focused_field == Some(FocusedField::HomeCtrlMsg);
-        let msg_text = if self.home.ctrl_message.is_empty() {
-            "Message..."
-        } else {
-            self.home.ctrl_message.as_str()
-        };
-        let msg_color = if self.home.ctrl_message.is_empty() {
-            c.text_muted
-        } else {
-            c.text
-        };
-        let msg_border = if msg_focused { c.focus_ring } else { c.border };
-        let msg_box = div()
-            .col()
-            .w_full()
-            .h(56.0)
-            .px(t.space.sm)
-            .py(t.space.xs)
-            .bg(c.elevated)
-            .hover_bg(c.hover)
-            .border(if msg_focused { 1.5 } else { 1.0 }, msg_border)
-            .rounded(t.radius.md)
-            .on_click(ACT_HOME_CTRL_MSG_FOCUS)
-            .child(text(arena, msg_text, msg_color, t.type_scale.small))
-            .build(arena);
-
-        let mode_labels = ["Default", "Secondary", "Outline"];
-        let mut mode_items = Vec::with_capacity(4);
-        for (i, lbl) in mode_labels.into_iter().enumerate() {
-            let act = ACT_HOME_CTRL_BADGE_BASE + i as ActionId;
-            let active = self.home.ctrl_active_badge == i;
-            let item = Button::new(lbl)
-                .variant(if active {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Outline
-                })
-                .size(ButtonSize::Xs)
-                .rounded_full(true)
-                .on_click(act)
-                .build(arena, t);
-            mode_items.push(item);
-        }
-        let spin_icon: NodeId = if self.home.ctrl_spinning {
-            Spinner::new()
-                .size(14.0)
-                .color(c.text_secondary)
-                .build(arena, t)
-        } else {
-            Icon::new(IconKind::Clock)
-                .size(13.0)
-                .color(c.text_muted)
-                .build(arena, t)
-        };
-        let spin_btn = div()
-            .row()
-            .items_center()
-            .justify_center()
-            .w(24.0)
-            .h(24.0)
-            .rounded(t.radius.full)
-            .bg(c.elevated)
-            .hover_bg(c.hover)
-            .border(1.0, c.border)
-            .on_click(ACT_HOME_CTRL_SPINNER_TOGGLE)
-            .child(spin_icon)
-            .build(arena);
-        mode_items.push(spin_btn);
-        let mode_row = div()
-            .row()
-            .w_full()
-            .items_center()
-            .gap(6.0)
-            .children(mode_items)
-            .build(arena);
-
-        let alert_btn = Button::new("Alert Dialog")
-            .variant(ButtonVariant::Outline)
-            .size(ButtonSize::Xs)
-            .on_click(ACT_PREVIEW_OPEN_ALERT_DIALOG)
-            .build(arena, t);
-        let modal_btn = Button::new("Modal Dialog")
-            .variant(ButtonVariant::Outline)
-            .size(ButtonSize::Xs)
-            .on_click(ACT_PREVIEW_MDIALOG_OPEN)
-            .build(arena, t);
-        let clicks_note = text_mono(
-            arena,
-            if self.home.ctrl_clicks > 0 {
-                format!("{} taps", self.home.ctrl_clicks)
-            } else {
-                "Live".to_string()
-            },
-            c.text_muted,
-            t.type_scale.caption,
-        );
-        let footer_row = div()
+        let hdr = div()
             .row()
             .w_full()
             .items_center()
             .justify_between()
-            .gap(6.0)
-            .children([alert_btn, modal_btn, clicks_note])
+            .children([
+                text_semibold(arena, "Interactive Shader & Motion", c.text, 14.0),
+                text_mono(arena, "BoxDecoration", c.text_muted, 11.0),
+            ])
             .build(arena);
 
-        card_shell(
+        let segs: Vec<NodeId> = ["Design", "Shaders", "Motion"]
+            .into_iter()
+            .enumerate()
+            .map(|(i, lbl)| {
+                Button::new(lbl)
+                    .variant(if h.ctrl_tab == i {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Ghost
+                    })
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_HOME_CTRL_TAB_BASE + i as ActionId)
+                    .build(arena, t)
+            })
+            .collect();
+        let seg_bar = div()
+            .row()
+            .w_full()
+            .items_center()
+            .gap(4.0)
+            .p(3.0)
+            .bg(c.canvas.with_alpha(0.65))
+            .border(1.0, c.border)
+            .rounded(t.radius.md)
+            .children(segs)
+            .build(arena);
+
+        // Live BoxDecoration gradient banner
+        let presets = [
+            ("Cobalt", Rgba::hex(0x2563EB), Rgba::hex(0x4F46E5)),
+            ("Emerald", Rgba::hex(0x059669), Rgba::hex(0x0D9488)),
+            ("Solar", Rgba::hex(0xEA580C), Rgba::hex(0xE11D48)),
+            ("Violet", Rgba::hex(0x7C3AED), Rgba::hex(0x2563EB)),
+        ];
+        let (p_name, ga, gb) = presets[h.surface_preset % presets.len()];
+        let mut p_dec = BoxDecoration::new()
+            .gradient(Gradient::linear(135.0, ga, gb))
+            .border_radius(BorderRadius::circular(10.0))
+            .border(BorderSides::all(1.0, Rgba::rgba8(255, 255, 255, 58)));
+        if h.surface_glow {
+            p_dec = p_dec.shadow(BoxShadow::new(0.0, 8.0, 20.0, -2.0, ga.with_alpha(0.42)));
+        }
+
+        let spin_node = if h.ctrl_spinning {
+            Spinner::new()
+                .size(13.0)
+                .color(Rgba::hex(0xFFFFFF))
+                .build(arena, t)
+        } else {
+            Icon::new(IconKind::Check)
+                .size(13.0)
+                .color(Rgba::hex(0xFFFFFF))
+                .build(arena, t)
+        };
+        let banner_raw = div()
+            .row()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .px(12.0)
+            .py(10.0)
+            .on_click(ACT_HOME_CTRL_SPIN_TOGGLE)
+            .children([
+                div()
+                    .row()
+                    .items_center()
+                    .gap(8.0)
+                    .children([
+                        spin_node,
+                        text_semibold(
+                            arena,
+                            format!("SDF Surface · {p_name}"),
+                            Rgba::hex(0xFFFFFF),
+                            12.5,
+                        ),
+                    ])
+                    .build(arena),
+                text_mono(
+                    arena,
+                    if h.ctrl_spinning { "60-120 Hz" } else { "Cached" },
+                    Rgba::rgba8(255, 255, 255, 215),
+                    10.5,
+                ),
+            ])
+            .build(arena);
+        let banner = decorate_node(arena, banner_raw, p_dec);
+
+        let preset_btns: Vec<NodeId> = presets
+            .iter()
+            .enumerate()
+            .map(|(i, (lbl, _, _))| {
+                Button::new(*lbl)
+                    .variant(if h.surface_preset == i {
+                        ButtonVariant::Secondary
+                    } else {
+                        ButtonVariant::Ghost
+                    })
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_HOME_SURFACE_PRESET_BASE + i as ActionId)
+                    .build(arena, t)
+            })
+            .collect();
+        let preset_row = div()
+            .row()
+            .wrap()
+            .items_center()
+            .gap(4.0)
+            .children(preset_btns)
+            .build(arena);
+
+        // Single-readout Slider (show_value(false) eliminates duplicate floating number)
+        let slider_hdr = div()
+            .row()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .children([
+                text(arena, "Spring Stiffness", c.text_secondary, 12.0),
+                text_mono(
+                    arena,
+                    format!("{}%", h.ctrl_slider.round() as i32),
+                    c.text,
+                    12.0,
+                ),
+            ])
+            .build(arena);
+        let slider = Slider::new(h.ctrl_slider, 0.0, 100.0)
+            .show_value(false)
+            .on_click(ACT_HOME_CTRL_SLIDER)
+            .build(arena, t);
+        let slider_block = div()
+            .col()
+            .w_full()
+            .gap(4.0)
+            .children([slider_hdr, slider])
+            .build(arena);
+
+        let sw_glow = Switch::new("Ambient Glow Shadow", h.surface_glow)
+            .on_click(ACT_HOME_SURFACE_GLOW_TOGGLE)
+            .build(arena, t);
+        let sw_aa = Switch::new("Hardware 4x SDF Antialiasing", h.prefs[0])
+            .on_click(ACT_HOME_PREF_TOGGLE_BASE)
+            .build(arena, t);
+        let switches = div()
+            .col()
+            .w_full()
+            .gap(8.0)
+            .children([sw_glow, sw_aa])
+            .build(arena);
+
+        studio_card(
             arena,
             t,
-            vec![btn_row, name_row, msg_box, mode_row, footer_row],
+            tint,
+            true,
+            vec![hdr, seg_bar, banner, preset_row, slider_block, switches],
         )
     }
 
-    fn render_card_nav_menus(&self, arena: &mut UiArena) -> NodeId {
+    /// Row 3 Left: Ambient Audio Deck with conic GPU disc artwork + Quick Navigation links.
+    pub(super) fn render_home_media_nav_card(&self, arena: &mut UiArena, tint: Rgba) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
+        let h = &self.home;
+        let (title, artist, clock, progress) = AMBIENT_TRACKS[h.player_track];
 
-        let build_menu = |arena: &mut UiArena,
-                          heading: &str,
-                          items: &[(&str, IconKind)],
-                          active_idx: usize,
-                          base_act: ActionId|
-         -> NodeId {
-            let mut rows = Vec::with_capacity(items.len() + 1);
-            rows.push(text_medium(
-                arena,
-                heading,
-                c.text_muted,
-                t.type_scale.caption,
-            ));
-            for (i, &(label, kind)) in items.iter().enumerate() {
-                let act = base_act + i as ActionId;
-                let selected = i == active_idx;
-                let hover = arena.hover_factor(act);
-                let slide_x =
-                    arena.animate_spring(0x484D_4E55_0000 ^ act, if selected { 3.0 } else { 0.0 });
-                let ic = Icon::new(kind)
-                    .size(12.0)
-                    .color(if selected { c.text } else { c.text_muted })
-                    .build(arena, t);
-                let lbl = if selected {
-                    text_medium(arena, label, c.text, t.type_scale.small)
-                } else {
-                    text(arena, label, c.text_secondary, t.type_scale.small)
-                };
-                let mut row = div()
+        let (g_a, g_b, g_c) = match h.player_track {
+            1 => (Rgba::hex(0xD97706), Rgba::hex(0x9A3412), Rgba::hex(0xF59E0B)),
+            2 => (Rgba::hex(0x4F46E5), Rgba::hex(0x1E1B4B), Rgba::hex(0x38BDF8)),
+            _ => (Rgba::hex(0x0D9488), Rgba::hex(0x0F172A), Rgba::hex(0x38BDF8)),
+        };
+        let disc_dec = BoxDecoration::new()
+            .gradient(Gradient::conic_3(25.0, g_a, g_b, g_c))
+            .border_radius(BorderRadius::circular(999.0))
+            .border(BorderSides::all(1.5, Rgba::rgba8(255, 255, 255, 75)))
+            .shadow(BoxShadow::new(0.0, 6.0, 16.0, 0.0, g_a.with_alpha(0.35)));
+        let spindle = div()
+            .w(12.0)
+            .h(12.0)
+            .bg(c.surface)
+            .border(1.5, Rgba::rgba8(255, 255, 255, 180))
+            .rounded(t.radius.full)
+            .build(arena);
+        let disc_raw = div()
+            .row()
+            .w(44.0)
+            .h(44.0)
+            .shrink_0()
+            .items_center()
+            .justify_center()
+            .child(spindle)
+            .build(arena);
+        let cover = decorate_node(arena, disc_raw, disc_dec);
+
+        let play_btn = Button::new(if h.player_playing { "Pause" } else { "Play" })
+            .variant(if h.player_playing {
+                ButtonVariant::Outline
+            } else {
+                ButtonVariant::Primary
+            })
+            .size(ButtonSize::Xs)
+            .on_click(ACT_HOME_PLAYER_TOGGLE)
+            .build(arena, t);
+
+        let top = div()
+            .row()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .gap(10.0)
+            .children([
+                div()
+                    .row()
+                    .items_center()
+                    .gap(10.0)
+                    .min_w(0.0)
+                    .children([
+                        cover,
+                        div()
+                            .col()
+                            .min_w(0.0)
+                            .gap(2.0)
+                            .children([
+                                text_semibold(arena, title, c.text, 13.5),
+                                text(arena, artist, c.text_muted, 11.5),
+                            ])
+                            .build(arena),
+                    ])
+                    .build(arena),
+                play_btn,
+            ])
+            .build(arena);
+
+        let bar_w = if arena.viewport_width < 720.0 {
+            240.0
+        } else {
+            340.0
+        };
+        let prog = div()
+            .col()
+            .w_full()
+            .gap(4.0)
+            .children([
+                ProgressBar::new(bar_w, progress).build(arena, t),
+                div()
                     .row()
                     .w_full()
                     .items_center()
-                    .gap(7.0)
+                    .justify_between()
+                    .children([
+                        text(
+                            arena,
+                            if h.player_playing {
+                                "Audio Deck · Playing"
+                            } else {
+                                "Audio Deck · Paused"
+                            },
+                            c.text_muted,
+                            11.0,
+                        ),
+                        text_mono(arena, clock, c.text_muted, 11.0),
+                    ])
+                    .build(arena),
+            ])
+            .build(arena);
+
+        let moods: Vec<NodeId> = ["Rain", "Espresso", "Synth"]
+            .into_iter()
+            .enumerate()
+            .map(|(i, lbl)| {
+                Button::new(lbl)
+                    .variant(if h.player_track == i {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Ghost
+                    })
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_HOME_PLAYER_TRACK_BASE + i as ActionId)
+                    .build(arena, t)
+            })
+            .collect();
+        let mood_row = div()
+            .row()
+            .items_center()
+            .gap(4.0)
+            .children(moods)
+            .build(arena);
+
+        let sep = Separator::horizontal().build(arena, t);
+
+        let nav_items = [
+            (IconKind::Grid, "UI Blocks", "13 interactive screens", ACT_NAV_BLOCKS),
+            (IconKind::Sparkles, "Charts Library", "10 native GPU charts", ACT_NAV_CHARTS),
+            (IconKind::Settings, "Theme Studio", "7 palettes & live tokens", ACT_NAV_THEMES),
+            (IconKind::Command, "Benchmarks", "10k virtual rows @ 120 FPS", ACT_NAV_BENCHMARKS),
+        ];
+        let mut nav_rows = Vec::with_capacity(nav_items.len());
+        for (ic, label, meta, act) in nav_items {
+            let icon = Icon::new(ic).size(13.0).color(tint).build(arena, t);
+            let txt = text_medium(arena, label, c.text, 12.5);
+            let right = text_mono(arena, meta, c.text_muted, 10.5);
+            nav_rows.push(
+                div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .justify_between()
                     .px(8.0)
-                    .py(5.0)
+                    .py(6.0)
                     .rounded(t.radius.sm)
                     .hover_bg(c.hover)
-                    .translate(slide_x + hover * 1.5, 0.0)
                     .on_click(act)
-                    .children([ic, lbl]);
-                if selected {
-                    row = row.bg(c.elevated);
-                }
-                rows.push(row.build(arena));
-            }
-            div()
-                .col()
-                .grow(1.0)
-                .basis_0()
-                .gap(3.0)
-                .p(t.space.md)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.lg)
-                .children(rows)
-                .build(arena)
-        };
-
-        let left_menu = build_menu(
-            arena,
-            "Planning",
-            &[
-                ("Documents", IconKind::File),
-                ("Budget", IconKind::Grid),
-                ("Reports", IconKind::Folder),
-                ("Goals", IconKind::Star),
-                ("Calendar", IconKind::Calendar),
-            ],
-            self.home.plan_selected,
-            ACT_HOME_NAV_PLAN_BASE,
-        );
-        let right_menu = build_menu(
-            arena,
-            "Account",
-            &[
-                ("Profile", IconKind::Eye),
-                ("Billing", IconKind::Check),
-                ("Alerts", IconKind::Info),
-                ("Security", IconKind::Settings),
-                ("Theme", IconKind::Sparkles),
-            ],
-            self.home.acct_selected,
-            ACT_HOME_NAV_ACCT_BASE,
-        );
-
-        div()
-            .row()
-            .w_full()
-            .gap(t.space.sm)
-            .children([left_menu, right_menu])
-            .build(arena)
-    }
-
-    fn render_card_savings_targets(&self, arena: &mut UiArena) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-
-        let hdr = text_semibold(arena, "Savings Targets", c.text, t.type_scale.label);
-        let sub = text(
-            arena,
-            "Active milestones for 2026 across your portfolio.",
-            c.text_muted,
-            t.type_scale.caption,
-        );
-
-        let build_target = |arena: &mut UiArena,
-                            key: u64,
-                            kicker: &str,
-                            goal_total: f32,
-                            saved: f32,
-                            dec_act: ActionId,
-                            inc_act: ActionId|
-         -> NodeId {
-            let target_ratio = (saved / goal_total).clamp(0.0, 1.0);
-            let anim_ratio = arena.animate_spring(key, target_ratio).clamp(0.0, 1.0);
-            let anim_saved = anim_ratio * goal_total;
-            let pct = (anim_ratio * 100.0).round() as u32;
-
-            let dec = Button::new("-")
-                .variant(ButtonVariant::Ghost)
-                .size(ButtonSize::Xs)
-                .on_click(dec_act)
-                .build(arena, t);
-            let inc = Button::new("+")
-                .variant(ButtonVariant::Ghost)
-                .size(ButtonSize::Xs)
-                .on_click(inc_act)
-                .build(arena, t);
-            let top_row = div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .children([
-                    text_medium(arena, kicker, c.text_muted, t.type_scale.caption),
-                    div().row().gap(2.0).children([dec, inc]).build(arena),
-                ])
-                .build(arena);
-
-            let amount = text_bold(arena, format_usd_whole(goal_total), c.text, 20.0);
-
-            let fill_w = (anim_ratio * 184.0).clamp(6.0, 184.0);
-            let fill = div()
-                .w(fill_w)
-                .h(6.0)
-                .bg(c.accent)
-                .rounded(t.radius.full)
-                .build(arena);
-            let bar = div()
-                .row()
-                .w_full()
-                .h(6.0)
-                .bg(c.elevated)
-                .rounded(t.radius.full)
-                .clip()
-                .child(fill)
-                .build(arena);
-
-            let meta_row = div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .children([
-                    text_mono(
-                        arena,
-                        format!("{pct}% achieved"),
-                        c.text_muted,
-                        t.type_scale.caption,
-                    ),
-                    text_mono(
-                        arena,
-                        format_usd_whole(anim_saved),
-                        c.text_secondary,
-                        t.type_scale.caption,
-                    ),
-                ])
-                .build(arena);
-
-            div()
-                .col()
-                .w_full()
-                .gap(6.0)
-                .children([top_row, amount, bar, meta_row])
-                .build(arena)
-        };
-
-        let ret = build_target(
-            arena,
-            0x484F_4D45_5301,
-            "Retirement",
-            420_000.0,
-            self.home.retirement_saved,
-            ACT_HOME_SAVINGS_RET_DEC,
-            ACT_HOME_SAVINGS_RET_INC,
-        );
-        let sep = Separator::horizontal().build(arena, t);
-        let real = build_target(
-            arena,
-            0x484F_4D45_5302,
-            "Real Estate",
-            85_000.0,
-            self.home.real_estate_saved,
-            ACT_HOME_SAVINGS_REAL_DEC,
-            ACT_HOME_SAVINGS_REAL_INC,
-        );
-
-        card_shell(arena, t, vec![hdr, sub, ret, sep, real])
-    }
-}
-
-/// Formats a whole USD value with comma grouping (e.g. `$420,000`).
-pub(super) fn format_usd_whole(val: f32) -> String {
-    let n = val.round().max(0.0) as u64;
-    let s = n.to_string();
-    let mut out = String::with_capacity(s.len() + 4);
-    out.push('$');
-    for (i, ch) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i).is_multiple_of(3) {
-            out.push(',');
+                    .children([
+                        div()
+                            .row()
+                            .items_center()
+                            .gap(8.0)
+                            .children([icon, txt])
+                            .build(arena),
+                        right,
+                    ])
+                    .build(arena),
+            );
         }
-        out.push(ch);
+        let nav_col = div().col().w_full().gap(2.0).children(nav_rows).build(arena);
+
+        studio_card(arena, t, tint, false, vec![top, prog, mood_row, sep, nav_col])
     }
-    out
 }

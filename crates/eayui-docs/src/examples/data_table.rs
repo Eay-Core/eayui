@@ -172,26 +172,79 @@ impl DocsApp {
             ))
             .build(arena);
 
-        // 3. Column Visibility & Row Actions
+        // 3. Rich Object Cells, Column Visibility & Inline Row Actions
+        let build_member_obj = |arena: &mut UiArena, name: &str, handle: &str| {
+            let av = eayui_components::Avatar::new(name)
+                .size(eayui_components::ControlSize::Sm)
+                .build(arena, t);
+            let meta = div()
+                .col()
+                .children([
+                    eayui_core::text_medium(arena, name, c.text, t.type_scale.small),
+                    text(arena, handle, c.text_muted, 11.0),
+                ])
+                .build(arena);
+            div().row().items_center().gap(8.0).children([av, meta]).build(arena)
+        };
+        let build_inline_act = |arena: &mut UiArena, row_idx: u64| {
+            eayui_components::Button::new("Inspect")
+                .variant(eayui_components::ButtonVariant::Outline)
+                .size(eayui_components::ControlSize::Sm)
+                .on_click(ACT_PREVIEW_TABLE_ROW_ACTION_BASE + row_idx)
+                .build(arena, t)
+        };
+        let m0 = build_member_obj(arena, "Nadia Kusuma", "@nadia");
+        let b0 = eayui_components::Badge::new("Paid")
+            .tone(eayui_components::BadgeTone::Success)
+            .build(arena, t);
+        let a0 = build_inline_act(arena, 0);
+        let m1 = build_member_obj(arena, "Raka Pratama", "@raka");
+        let b1 = eayui_components::Badge::new("Pending")
+            .tone(eayui_components::BadgeTone::Warning)
+            .build(arena, t);
+        let a1 = build_inline_act(arena, 1);
+        let m2 = build_member_obj(arena, "Clara Lindqvist", "@clara");
+        let b2 = eayui_components::Badge::new("Paid")
+            .tone(eayui_components::BadgeTone::Success)
+            .build(arena, t);
+        let a2 = build_inline_act(arena, 2);
+
         let vis_table = DataTable::new(
             [
-                TableColumn::new("Payment ID").width(104.0),
+                TableColumn::new("Member"),
                 TableColumn::new("Gateway").width(96.0).visible(false),
-                TableColumn::new("Email"),
+                TableColumn::new("Status")
+                    .width(96.0)
+                    .align(ColumnAlign::Center),
                 TableColumn::new("Amount")
                     .width(96.0)
                     .align(ColumnAlign::Right),
             ],
             [
-                TableRow::new(["m5gr84i9", "Stripe", "ken99@example.com", "$316.00"])
-                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE),
-                TableRow::new(["3u1reuv4", "Stripe", "abe45@example.com", "$242.00"])
-                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE + 1),
-                TableRow::new(["derv1ws0", "Adyen", "monserrat44@example.com", "$837.00"])
-                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE + 2),
+                TableRow::new([
+                    eayui_components::TableCell::node(m0, "Nadia Kusuma"),
+                    eayui_components::TableCell::text("Stripe"),
+                    eayui_components::TableCell::node(b0, "Paid"),
+                    eayui_components::TableCell::text("$316.00"),
+                ])
+                .action_node(a0),
+                TableRow::new([
+                    eayui_components::TableCell::node(m1, "Raka Pratama"),
+                    eayui_components::TableCell::text("Stripe"),
+                    eayui_components::TableCell::node(b1, "Pending"),
+                    eayui_components::TableCell::text("$242.00"),
+                ])
+                .action_node(a1),
+                TableRow::new([
+                    eayui_components::TableCell::node(m2, "Clara Lindqvist"),
+                    eayui_components::TableCell::text("Adyen"),
+                    eayui_components::TableCell::node(b2, "Paid"),
+                    eayui_components::TableCell::text("$837.00"),
+                ])
+                .action_node(a2),
             ],
         )
-        .compact(true)
+        .action_col_width(104.0)
         .build(arena, t);
         let vis_wrap = div().w_full().child(vis_table).build(arena);
         let sec_vis = div()
@@ -200,8 +253,8 @@ impl DocsApp {
             .anchor(ANCHOR_DT_VISIBILITY)
             .child(self.example_frame(
                 arena,
-                "Column Visibility & Row Actions",
-                "Columns with .visible(false) (like Gateway above) are omitted without reshaping row arrays, and .row_action(...) adds a crisp GPU 3-dot trigger.",
+                "Rich Object Cells, Column Visibility & Inline Actions",
+                "Pass TableCell::node(widget, sort_key) to render structured objects (avatars, badges, meters) while preserving sorting/filtering, hide columns with .visible(false), and attach clear inline buttons via .action_node(...).",
                 vis_wrap,
             ))
             .build(arena);

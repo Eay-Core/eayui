@@ -233,7 +233,7 @@ impl DocsApp {
                 .html_for(rtl_email_act)
                 .build(arena, t),
             TextInput::new(&fd.label_inputs[LABEL_FIELD_RTL_EMAIL as usize])
-                .placeholder("user@eayui.dev")
+                .placeholder("user@example.com")
                 .focused(rtl_email_focused)
                 .width(card_w)
                 .on_click(rtl_email_act)

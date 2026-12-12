@@ -125,9 +125,9 @@ impl DocsApp {
         let w = 400.0;
 
         let people = [
-            ("shadcn", "shadcn@vercel.com", "CN"),
-            ("maxleiter", "maxleiter@vercel.com", "ML"),
-            ("evilrabbit", "evilrabbit@vercel.com", "ER"),
+            ("nannndev", "github.com/Eay-Core/eayui", "ND"),
+            ("maxleiter", "@maxleiter", "ML"),
+            ("evilrabbit", "@evilrabbit", "ER"),
         ];
 
         let mut children = Vec::new();
@@ -355,9 +355,9 @@ impl DocsApp {
         let c = &t.colors;
         let s = &self.preview.ig_item;
         let people = [
-            ("shadcn", "shadcn@vercel.com", "CN"),
-            ("maxleiter", "maxleiter@vercel.com", "ML"),
-            ("evilrabbit", "evilrabbit@vercel.com", "ER"),
+            ("nannndev", "github.com/Eay-Core/eayui", "ND"),
+            ("maxleiter", "@maxleiter", "ML"),
+            ("evilrabbit", "@evilrabbit", "ER"),
         ];
         let active_name = people[s.item_dropdown_selected.min(people.len() - 1)].0;
 

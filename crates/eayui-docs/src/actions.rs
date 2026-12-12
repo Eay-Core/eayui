@@ -37,13 +37,31 @@ impl DocsApp {
                 self.detail_tab = DetailTab::Playground;
                 self.playground.copied = false;
             }
+            ACT_CODE_SYNTAX_UI => {
+                self.code_syntax = crate::code_syntax::CodeSyntax::UiMacro;
+                self.code_copied = false;
+                self.playground.copied = false;
+                self.blocks.copied_block = None;
+            }
+            ACT_CODE_SYNTAX_BUILDER => {
+                self.code_syntax = crate::code_syntax::CodeSyntax::Builder;
+                self.code_copied = false;
+                self.playground.copied = false;
+                self.blocks.copied_block = None;
+            }
             ACT_COPY_CODE => {
                 self.code_copied = true;
                 if let Route::ComponentDetail(id) = self.route {
-                    let doc = find_by_id(id);
-                    let snippet = format!("{}\n\n{}", doc.import_path, doc.code_example);
+                    let snippet = self.component_code_snippet(id);
                     copy_to_clipboard(&snippet);
                 }
+            }
+            ACT_COPY_AGENT_SKILL => {
+                self.skill_copied = true;
+                copy_to_clipboard("npx skills add eay-core/eayui --skill eayui");
+            }
+            ACT_OPEN_GITHUB => {
+                crate::browser_interop::open_external_url("https://github.com/Eay-Core/eayui");
             }
             ACT_CYCLE_THEME => {
                 self.theme_studio.mode = self.theme_studio.mode.toggle();
@@ -504,16 +522,7 @@ impl DocsApp {
                     self.preview.dp_nat_text.push_str(text_str);
                     self.sync_date_picker_text_field(field);
                 }
-                FocusedField::HomeCtrlName => self.home.ctrl_name.push_str(text_str),
-                FocusedField::HomeCtrlMsg => self.home.ctrl_message.push_str(text_str),
-                FocusedField::HomeGoalName => {
-                    self.home.goal_name.push_str(text_str);
-                    self.home.goal_created_msg = None;
-                }
-                FocusedField::HomePayoutNotes => {
-                    self.home.payout_notes.push_str(text_str);
-                    self.home.payout_saved = false;
-                }
+                FocusedField::HomeGoalName => self.home.goal_name.push_str(text_str),
                 FocusedField::HomeChatInput => self.home.chat_input.push_str(text_str),
                 FocusedField::Combobox(slot) => self.handle_combo_text_input(slot, text_str),
                 FocusedField::LabelField(slot) => self.handle_label_text_input(slot, text_str),

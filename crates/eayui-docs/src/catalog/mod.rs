@@ -263,6 +263,8 @@ pub enum ComponentId {
     DateRangePicker,
     /// `KanbanBoard` reusable multi-column GPU Kanban board with WIP limits and priorities.
     KanbanBoard,
+    /// `BoxDecoration` full CSS & Flutter-grade GPU container decoration showcase.
+    BoxDecoration,
 }
 
 /// Static specification for a component documentation page.
@@ -288,8 +290,9 @@ pub struct ComponentDoc {
     pub props: &'static [(&'static str, &'static str, &'static str)],
 }
 
-/// Complete catalog of all 105 `eayui-components` builders.
+/// Complete catalog of all 106 `eayui-components` & core decoration builders.
 mod data_display;
+mod decoration;
 mod extended;
 mod form;
 mod layout_views;
@@ -298,8 +301,8 @@ mod pro_widgets;
 mod visuals_a;
 mod visuals_b;
 
-const fn build_components() -> [ComponentDoc; 105] {
-    let groups: [&[ComponentDoc]; 8] = [
+const fn build_components() -> [ComponentDoc; 106] {
+    let groups: [&[ComponentDoc]; 9] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
@@ -308,8 +311,9 @@ const fn build_components() -> [ComponentDoc; 105] {
         visuals_b::DOCS,
         layout_views::DOCS,
         pro_widgets::DOCS,
+        decoration::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 105];
+    let mut out = [form::DOCS[0]; 106];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -321,12 +325,12 @@ const fn build_components() -> [ComponentDoc; 105] {
         }
         g += 1;
     }
-    assert!(dst == 105, "COMPONENTS count mismatch");
+    assert!(dst == 106, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 105 documented `eayui-components`.
-pub const COMPONENTS: [ComponentDoc; 105] = build_components();
+/// Complete ordered catalog of all 106 documented `eayui` builders.
+pub const COMPONENTS: [ComponentDoc; 106] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -354,11 +358,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_105_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 105);
+    fn catalog_should_cover_all_106_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 106);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 105);
+        assert_eq!(slugs.len(), 106);
     }
 }

@@ -63,7 +63,6 @@ impl DocsApp {
                 self.preview.dialog_demo_open = false;
                 self.preview.shadcn_drawer_nested_open = false;
                 self.preview.shadcn_drawer_open = false;
-                self.home.payout_curr_open = false;
                 self.preview.ig_item.ig_focused_slot = None;
                 self.preview.ig_item.ig_mode_open = false;
                 self.preview.ig_item.ig_dropdown_open = false;
@@ -99,19 +98,8 @@ impl DocsApp {
                             self.preview.dp_nat_text.pop();
                             self.sync_date_picker_text_field(field);
                         }
-                        FocusedField::HomeCtrlName => {
-                            self.home.ctrl_name.pop();
-                        }
-                        FocusedField::HomeCtrlMsg => {
-                            self.home.ctrl_message.pop();
-                        }
                         FocusedField::HomeGoalName => {
                             self.home.goal_name.pop();
-                            self.home.goal_created_msg = None;
-                        }
-                        FocusedField::HomePayoutNotes => {
-                            self.home.payout_notes.pop();
-                            self.home.payout_saved = false;
                         }
                         FocusedField::HomeChatInput => {
                             self.home.chat_input.pop();

@@ -536,8 +536,8 @@ mod tests {
         let mut arena = UiArena::default();
         let t = EayTheme::dark();
 
-        let user = UserTile::new("shadcn")
-            .subtitle("m@example.com")
+        let user = UserTile::new("nannndev")
+            .subtitle("github.com/Eay-Core/eayui")
             .status(AvatarStatus::Online)
             .on_click(1)
             .build(&mut arena, &t);
