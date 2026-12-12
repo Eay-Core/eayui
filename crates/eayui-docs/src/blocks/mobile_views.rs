@@ -81,7 +81,11 @@ impl DocsApp {
 
             let top_badge = Badge::new(cat).tone(BadgeTone::Neutral).build(arena, t);
             let save_btn = Button::new(if saved { "Saved" } else { "Save" })
-                .leading_icon(if saved { IconKind::Star } else { IconKind::Plus })
+                .leading_icon(if saved {
+                    IconKind::Star
+                } else {
+                    IconKind::Plus
+                })
                 .variant(if saved {
                     ButtonVariant::Primary
                 } else {
@@ -145,10 +149,22 @@ impl DocsApp {
         };
 
         let messages = [
-            ("v0.46.0 Release Ready", "CI passed 100 components with 0 warnings"),
-            ("WebGPU Frame Budget", "Average pass time dropped to 0.34 ms"),
-            ("Design Tokens Synced", "7 base color families updated for Dark/Light"),
-            ("Keyboard Audit", "Focus rings verified across detail tabs & inputs"),
+            (
+                "v0.46.0 Release Ready",
+                "CI passed 100 components with 0 warnings",
+            ),
+            (
+                "WebGPU Frame Budget",
+                "Average pass time dropped to 0.34 ms",
+            ),
+            (
+                "Design Tokens Synced",
+                "7 base color families updated for Dark/Light",
+            ),
+            (
+                "Keyboard Audit",
+                "Focus rings verified across detail tabs & inputs",
+            ),
         ];
 
         let mut rows = Vec::new();
@@ -208,8 +224,16 @@ impl DocsApp {
             rows.push(
                 Dismissible::new(100 + idx as u64, card)
                     .direction(DismissDirection::Horizontal)
-                    .start_background(DismissAction::new("Archive", IconKind::Check, BadgeTone::Success))
-                    .end_background(DismissAction::new("Delete", IconKind::Close, BadgeTone::Danger))
+                    .start_background(DismissAction::new(
+                        "Archive",
+                        IconKind::Check,
+                        BadgeTone::Success,
+                    ))
+                    .end_background(DismissAction::new(
+                        "Delete",
+                        IconKind::Close,
+                        BadgeTone::Danger,
+                    ))
                     .build(arena, t),
             );
         }
@@ -223,7 +247,12 @@ impl DocsApp {
                     .py(28.0)
                     .gap(8.0)
                     .children([
-                        text_medium(arena, "Inbox zero — all threads triaged.", c.text_muted, t.type_scale.small),
+                        text_medium(
+                            arena,
+                            "Inbox zero — all threads triaged.",
+                            c.text_muted,
+                            t.type_scale.small,
+                        ),
                         Button::new("Restore Messages")
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Xs)
@@ -267,7 +296,12 @@ impl DocsApp {
             .children([feed, nav])
             .build(arena);
 
-        let body = div().row().w_full().justify_center().child(shell).build(arena);
+        let body = div()
+            .row()
+            .w_full()
+            .justify_center()
+            .child(shell)
+            .build(arena);
         self.block_frame(
             arena,
             BlockMeta {
@@ -342,7 +376,9 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.md)
             .children([
-                Badge::new("Step 2 of 3 · Select Capabilities").tone(BadgeTone::Accent).build(arena, t),
+                Badge::new("Step 2 of 3 · Select Capabilities")
+                    .tone(BadgeTone::Accent)
+                    .build(arena, t),
                 tag_field,
             ])
             .build(arena);
@@ -358,10 +394,15 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.md)
             .children([
-                Badge::new("Step 3 of 3 · Ready").tone(BadgeTone::Success).build(arena, t),
+                Badge::new("Step 3 of 3 · Ready")
+                    .tone(BadgeTone::Success)
+                    .build(arena, t),
                 text_semibold(
                     arena,
-                    format!("Workspace configured with {} tags", self.blocks.onboard_tags.len()),
+                    format!(
+                        "Workspace configured with {} tags",
+                        self.blocks.onboard_tags.len()
+                    ),
                     c.text,
                     t.type_scale.label,
                 ),
@@ -387,13 +428,29 @@ impl DocsApp {
 
         let fab = FloatingActionButton::new(IconKind::Sparkles, ACT_BLOCKS_ONBOARD_FAB)
             .size(FabSize::Extended)
-            .label(if self.blocks.onboard_fab_open { "Close Menu" } else { "Quick Jump" })
+            .label(if self.blocks.onboard_fab_open {
+                "Close Menu"
+            } else {
+                "Quick Jump"
+            })
             .speed_dial(
                 self.blocks.onboard_fab_open,
                 [
-                    FabDialItem::new("Step 1 · Intro", IconKind::Grid, ACT_BLOCKS_ONBOARD_DOT_BASE),
-                    FabDialItem::new("Step 2 · Tags", IconKind::Plus, ACT_BLOCKS_ONBOARD_DOT_BASE + 1),
-                    FabDialItem::new("Step 3 · Launch", IconKind::Check, ACT_BLOCKS_ONBOARD_DOT_BASE + 2),
+                    FabDialItem::new(
+                        "Step 1 · Intro",
+                        IconKind::Grid,
+                        ACT_BLOCKS_ONBOARD_DOT_BASE,
+                    ),
+                    FabDialItem::new(
+                        "Step 2 · Tags",
+                        IconKind::Plus,
+                        ACT_BLOCKS_ONBOARD_DOT_BASE + 1,
+                    ),
+                    FabDialItem::new(
+                        "Step 3 · Launch",
+                        IconKind::Check,
+                        ACT_BLOCKS_ONBOARD_DOT_BASE + 2,
+                    ),
                 ],
             )
             .build(arena, t);
@@ -403,7 +460,10 @@ impl DocsApp {
             .w_full()
             .items_center()
             .gap(12.0)
-            .children([pager, div().row().w(page_w).justify_end().child(fab).build(arena)])
+            .children([
+                pager,
+                div().row().w(page_w).justify_end().child(fab).build(arena),
+            ])
             .build(arena);
 
         self.block_frame(
@@ -435,8 +495,13 @@ impl DocsApp {
 
         let rail = NavigationRail::new(
             [
-                NavRailDestination::new("Queue", IconKind::Grid, ACT_BLOCKS_PRIO_RAIL_BASE).badge("4"),
-                NavRailDestination::new("Active", IconKind::Sparkles, ACT_BLOCKS_PRIO_RAIL_BASE + 1),
+                NavRailDestination::new("Queue", IconKind::Grid, ACT_BLOCKS_PRIO_RAIL_BASE)
+                    .badge("4"),
+                NavRailDestination::new(
+                    "Active",
+                    IconKind::Sparkles,
+                    ACT_BLOCKS_PRIO_RAIL_BASE + 1,
+                ),
                 NavRailDestination::new("Shipped", IconKind::Check, ACT_BLOCKS_PRIO_RAIL_BASE + 2),
             ],
             self.blocks.prio_rail_sel,
@@ -454,10 +519,26 @@ impl DocsApp {
         .build(arena, t);
 
         let tasks = [
-            ("P0 · Instanced SDF Shadows", "0.14 ms budget · Shader crate", "GPU"),
-            ("P1 · 100 Component Catalog", "All previews + variants verified", "Docs"),
-            ("P2 · Live Props Playground", "Auto-generated Rust builder code", "DX"),
-            ("P3 · Keyboard Focus Rings", "Tab, Esc, and Arrow key parity", "A11y"),
+            (
+                "P0 · Instanced SDF Shadows",
+                "0.14 ms budget · Shader crate",
+                "GPU",
+            ),
+            (
+                "P1 · 100 Component Catalog",
+                "All previews + variants verified",
+                "Docs",
+            ),
+            (
+                "P2 · Live Props Playground",
+                "Auto-generated Rust builder code",
+                "DX",
+            ),
+            (
+                "P3 · Keyboard Focus Rings",
+                "Tab, Esc, and Arrow key parity",
+                "A11y",
+            ),
         ];
 
         let mut reord_items = Vec::with_capacity(4);
@@ -465,7 +546,10 @@ impl DocsApp {
             let (title, sub, tag) = tasks[task_id];
             let body = text(
                 arena,
-                format!("Rank #{} in sprint queue — click arrows to reprioritize.", vis_idx + 1),
+                format!(
+                    "Rank #{} in sprint queue — click arrows to reprioritize.",
+                    vis_idx + 1
+                ),
                 c.text_secondary,
                 t.type_scale.caption,
             );
@@ -482,11 +566,10 @@ impl DocsApp {
             .build(arena, t);
 
             reord_items.push(
-                ReorderableItem::new(task_id as u64, tile)
-                    .with_step_actions(
-                        ACT_BLOCKS_PRIO_UP_BASE + vis_idx as u64,
-                        ACT_BLOCKS_PRIO_DOWN_BASE + vis_idx as u64,
-                    ),
+                ReorderableItem::new(task_id as u64, tile).with_step_actions(
+                    ACT_BLOCKS_PRIO_UP_BASE + vis_idx as u64,
+                    ACT_BLOCKS_PRIO_DOWN_BASE + vis_idx as u64,
+                ),
             );
         }
 

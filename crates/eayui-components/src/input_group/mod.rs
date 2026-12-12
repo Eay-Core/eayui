@@ -275,13 +275,8 @@ impl<'a> InputGroup<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let rtl = self.direction == InputGroupDirection::Rtl;
-        let resolved = resolve_input_group_style(
-            theme,
-            self.focused,
-            self.invalid,
-            self.disabled,
-            self.style,
-        );
+        let resolved =
+            resolve_input_group_style(theme, self.focused, self.invalid, self.disabled, self.style);
 
         let mut block_start: Vec<NodeId> = Vec::new();
         let mut inline_start: Vec<NodeId> = Vec::new();
@@ -380,7 +375,12 @@ impl<'a> InputGroup<'a> {
             inline_end.push(tr);
         }
 
-        let control_wrap = div().col().grow(1.0).min_w(0.0).child(self.input).build(arena);
+        let control_wrap = div()
+            .col()
+            .grow(1.0)
+            .min_w(0.0)
+            .child(self.input)
+            .build(arena);
         let mut middle_parts = Vec::with_capacity(inline_start.len() + inline_end.len() + 1);
         if rtl {
             middle_parts.extend(inline_end);

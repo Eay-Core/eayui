@@ -175,11 +175,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldOrientation, FieldSeparator, FieldSet, FieldTitle};",
         code_example: "FieldSet::new([\n    FieldLegend::new(\"Profile\").build(arena, theme),\n    FieldGroup::new([\n        Field::new([\n            FieldLabel::new(\"Full name\").required(true).build(arena, theme),\n            TextInput::new(name).build(arena, theme),\n            FieldDescription::new(\"Shown on invoices and emails.\").build(arena, theme),\n        ]).build(arena, theme),\n    ]).build(arena, theme),\n]).build(arena, theme)",
         props: &[
-            ("Field::orientation", "FieldOrientation", "Vertical, Horizontal, or container-aware Responsive layout"),
-            ("FieldLabel::choice_card", "(NodeId, bool, ActionId)", "Wraps an entire Field into a clickable Choice Card"),
-            ("FieldLegend::variant", "FieldLegendVariant", "Legend section heading or compact Label sizing"),
-            ("FieldSeparator", "new() | with_label(str)", "Hairline divider with optional centered inline text"),
-            ("FieldError", "new(str) | list(iter)", "Single validation message or deduplicated multi-error list"),
+            (
+                "Field::orientation",
+                "FieldOrientation",
+                "Vertical, Horizontal, or container-aware Responsive layout",
+            ),
+            (
+                "FieldLabel::choice_card",
+                "(NodeId, bool, ActionId)",
+                "Wraps an entire Field into a clickable Choice Card",
+            ),
+            (
+                "FieldLegend::variant",
+                "FieldLegendVariant",
+                "Legend section heading or compact Label sizing",
+            ),
+            (
+                "FieldSeparator",
+                "new() | with_label(str)",
+                "Hairline divider with optional centered inline text",
+            ),
+            (
+                "FieldError",
+                "new(str) | list(iter)",
+                "Single validation message or deduplicated multi-error list",
+            ),
         ],
     },
     ComponentDoc {
@@ -383,10 +403,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{NavMenuItem, NavigationMenu, NavigationMenuContent, NavigationMenuDirection, NavigationMenuLink, navigation_menu_trigger_style};",
         code_example: "NavigationMenu::new(items, active)\n    .panel(content_node)\n    .anim_id(1)\n    .panel_width(480.0)\n    .build(arena, theme)",
         props: &[
-            ("items / active", "IntoIterator<NavMenuItem> / Option<usize>", "Triggers/links and currently expanded dropdown"),
-            ("panel / anim_id", "NodeId / u64", "Floating dropdown content & 120 FPS spring animation key"),
-            ("direction", "NavigationMenuDirection", "Ltr (default) or mirrored Rtl flow"),
-            ("NavigationMenuLink", "title, description, icon, active", "Rich interactive link tiles inside dropdown panels"),
+            (
+                "items / active",
+                "IntoIterator<NavMenuItem> / Option<usize>",
+                "Triggers/links and currently expanded dropdown",
+            ),
+            (
+                "panel / anim_id",
+                "NodeId / u64",
+                "Floating dropdown content & 120 FPS spring animation key",
+            ),
+            (
+                "direction",
+                "NavigationMenuDirection",
+                "Ltr (default) or mirrored Rtl flow",
+            ),
+            (
+                "NavigationMenuLink",
+                "title, description, icon, active",
+                "Rich interactive link tiles inside dropdown panels",
+            ),
         ],
     },
     ComponentDoc {
@@ -399,10 +435,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{Popover, PopoverAlign, PopoverContent, PopoverDescription, PopoverDirection, PopoverHeader, PopoverSide, PopoverTitle, PopoverTrigger};",
         code_example: "Popover::new(trigger, content)\n    .open(is_open)\n    .align(PopoverAlign::Center)\n    .anim_id(1)\n    .on_dismiss(ACT_DISMISS)\n    .build(arena, theme)",
         props: &[
-            ("open / anim_id", "bool / u64", "Visibility state and smooth 120 FPS spring motion key"),
-            ("align / side", "PopoverAlign / PopoverSide", "Start/Center/End alignment and Bottom/Top/Left/Right edge"),
-            ("direction", "PopoverDirection", "Ltr (default) or mirrored Rtl alignment and header flow"),
-            ("PopoverHeader / Content", "Title, Description, body", "Composable Base-Nova header and form content wrappers"),
+            (
+                "open / anim_id",
+                "bool / u64",
+                "Visibility state and smooth 120 FPS spring motion key",
+            ),
+            (
+                "align / side",
+                "PopoverAlign / PopoverSide",
+                "Start/Center/End alignment and Bottom/Top/Left/Right edge",
+            ),
+            (
+                "direction",
+                "PopoverDirection",
+                "Ltr (default) or mirrored Rtl alignment and header flow",
+            ),
+            (
+                "PopoverHeader / Content",
+                "Title, Description, body",
+                "Composable Base-Nova header and form content wrappers",
+            ),
         ],
     },
     // --- Extended Layout & Navigation ---

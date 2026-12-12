@@ -456,13 +456,10 @@ impl MasonryGrid {
             .children(col_nodes)
             .build(arena);
 
-        let mut root = div()
-            .col()
-            .p(self.padding.unwrap_or(if self.bordered {
-                theme.space.sm
-            } else {
-                0.0
-            }));
+        let mut root =
+            div().col().p(self
+                .padding
+                .unwrap_or(if self.bordered { theme.space.sm } else { 0.0 }));
         if let Some(w) = self.width {
             root = root.w(w);
         } else {

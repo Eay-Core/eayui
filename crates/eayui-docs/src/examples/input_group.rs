@@ -56,7 +56,9 @@ pub(crate) fn build_input_group_hero_preview(
         .focused(s.ig_focused_slot == Some(1))
         .width(w)
         .addon(InputGroupAddon::single(
-            InputGroupText::new("https://").mono(true).build(arena, theme),
+            InputGroupText::new("https://")
+                .mono(true)
+                .build(arena, theme),
         ))
         .addon(
             InputGroupAddon::single(
@@ -283,41 +285,37 @@ impl DocsApp {
         )
         .build(arena, t);
 
-        let g_block_start = InputGroup::new(
-            InputGroupInput::new("hello-world.rs").build(arena, t),
-        )
-        .width(w)
-        .addon(
-            InputGroupAddon::new([
-                InputGroupText::new("File path")
-                    .icon(IconKind::File)
-                    .build(arena, t),
-                Badge::new("block-start")
-                    .tone(BadgeTone::Neutral)
-                    .build(arena, t),
-            ])
-            .align(InputGroupAlign::BlockStart)
-            .bordered(true)
-            .space_between(true),
-        )
-        .build(arena, t);
+        let g_block_start = InputGroup::new(InputGroupInput::new("hello-world.rs").build(arena, t))
+            .width(w)
+            .addon(
+                InputGroupAddon::new([
+                    InputGroupText::new("File path")
+                        .icon(IconKind::File)
+                        .build(arena, t),
+                    Badge::new("block-start")
+                        .tone(BadgeTone::Neutral)
+                        .build(arena, t),
+                ])
+                .align(InputGroupAlign::BlockStart)
+                .bordered(true)
+                .space_between(true),
+            )
+            .build(arena, t);
 
-        let g_block_end = InputGroup::new(
-            InputGroupInput::new("280.00").build(arena, t),
-        )
-        .width(w)
-        .addon(
-            InputGroupAddon::new([
-                InputGroupText::new("USD · billed monthly").build(arena, t),
-                Badge::new("block-end")
-                    .tone(BadgeTone::Neutral)
-                    .build(arena, t),
-            ])
-            .align(InputGroupAlign::BlockEnd)
-            .bordered(true)
-            .space_between(true),
-        )
-        .build(arena, t);
+        let g_block_end = InputGroup::new(InputGroupInput::new("280.00").build(arena, t))
+            .width(w)
+            .addon(
+                InputGroupAddon::new([
+                    InputGroupText::new("USD · billed monthly").build(arena, t),
+                    Badge::new("block-end")
+                        .tone(BadgeTone::Neutral)
+                        .build(arena, t),
+                ])
+                .align(InputGroupAlign::BlockEnd)
+                .bordered(true)
+                .space_between(true),
+            )
+            .build(arena, t);
 
         let body = div()
             .col()
@@ -449,20 +447,17 @@ impl DocsApp {
         let t = &self.theme;
         let w = 360.0;
 
-        let g_currency = InputGroup::new(
-            InputGroupInput::new("")
-                .placeholder("0.00")
-                .build(arena, t),
-        )
-        .width(w)
-        .addon(InputGroupAddon::single(
-            InputGroupText::new("$").build(arena, t),
-        ))
-        .addon(
-            InputGroupAddon::single(InputGroupText::new("USD").mono(true).build(arena, t))
-                .align(InputGroupAlign::InlineEnd),
-        )
-        .build(arena, t);
+        let g_currency =
+            InputGroup::new(InputGroupInput::new("").placeholder("0.00").build(arena, t))
+                .width(w)
+                .addon(InputGroupAddon::single(
+                    InputGroupText::new("$").build(arena, t),
+                ))
+                .addon(
+                    InputGroupAddon::single(InputGroupText::new("USD").mono(true).build(arena, t))
+                        .align(InputGroupAlign::InlineEnd),
+                )
+                .build(arena, t);
 
         let g_domain = InputGroup::new(
             InputGroupInput::new("")

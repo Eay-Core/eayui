@@ -11,12 +11,36 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{ListAxis, ListView};",
         code_example: "ListView::separated(rows)\n    .height(220.0)\n    .scroll_id(SCROLL_LIST)\n    .build(arena, theme)",
         props: &[
-            ("new(children)", "IntoIterator<Item = NodeId>", "Standard stacked list in vertical or horizontal flow"),
-            ("separated(children)", "IntoIterator<Item = NodeId>", "Automatically inserts 1px theme dividers between items"),
-            ("builder(count, extent, h, scroll_id, f)", "ListViewBuilder", "O(visible) lazy virtualized list for large datasets"),
-            ("axis(axis)", "ListAxis", "Vertical (default) or Horizontal flow direction"),
-            ("reverse(bool)", "bool", "Reverses visual item order for chat feeds & logs"),
-            ("scroll_id(id)", "ScrollId", "Enables persistent wheel-scrollable GPU viewport"),
+            (
+                "new(children)",
+                "IntoIterator<Item = NodeId>",
+                "Standard stacked list in vertical or horizontal flow",
+            ),
+            (
+                "separated(children)",
+                "IntoIterator<Item = NodeId>",
+                "Automatically inserts 1px theme dividers between items",
+            ),
+            (
+                "builder(count, extent, h, scroll_id, f)",
+                "ListViewBuilder",
+                "O(visible) lazy virtualized list for large datasets",
+            ),
+            (
+                "axis(axis)",
+                "ListAxis",
+                "Vertical (default) or Horizontal flow direction",
+            ),
+            (
+                "reverse(bool)",
+                "bool",
+                "Reverses visual item order for chat feeds & logs",
+            ),
+            (
+                "scroll_id(id)",
+                "ScrollId",
+                "Enables persistent wheel-scrollable GPU viewport",
+            ),
         ],
     },
     ComponentDoc {
@@ -29,11 +53,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{GridDelegate, GridView};",
         code_example: "GridView::extent(140.0, tiles)\n    .width(460.0)\n    .height(220.0)\n    .spacing(10.0)\n    .scroll_id(SCROLL_GRID)\n    .build(arena, theme)",
         props: &[
-            ("count(columns, children)", "usize, iter", "Fixed equal-width column grid (Flutter GridView.count)"),
-            ("extent(max_w, children)", "f32, iter", "Responsive auto-column grid capped by max tile width"),
-            ("spacing(px)", "f32", "Uniform horizontal and vertical spacing between tiles"),
-            ("main_axis_spacing / cross_axis_spacing", "f32", "Independent row and column spacing in logical pixels"),
-            ("height(px) + scroll_id(id)", "f32, ScrollId", "Scrollable 2D grid viewport with GPU clipping"),
+            (
+                "count(columns, children)",
+                "usize, iter",
+                "Fixed equal-width column grid (Flutter GridView.count)",
+            ),
+            (
+                "extent(max_w, children)",
+                "f32, iter",
+                "Responsive auto-column grid capped by max tile width",
+            ),
+            (
+                "spacing(px)",
+                "f32",
+                "Uniform horizontal and vertical spacing between tiles",
+            ),
+            (
+                "main_axis_spacing / cross_axis_spacing",
+                "f32",
+                "Independent row and column spacing in logical pixels",
+            ),
+            (
+                "height(px) + scroll_id(id)",
+                "f32, ScrollId",
+                "Scrollable 2D grid viewport with GPU clipping",
+            ),
         ],
     },
     ComponentDoc {
@@ -46,11 +90,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{Wrap, WrapAlignment, WrapCrossAlignment};",
         code_example: "Wrap::new(tag_nodes)\n    .spacing(8.0)\n    .alignment(WrapAlignment::Start)\n    .width(420.0)\n    .build(arena, theme)",
         props: &[
-            ("new(children)", "IntoIterator<Item = NodeId>", "Children laid out left-to-right and wrapped across runs"),
-            ("spacing(px)", "f32", "Gap between adjacent wrapped items and lines"),
-            ("alignment(align)", "WrapAlignment", "Start, Center, End, or SpaceBetween main-axis alignment"),
-            ("cross_alignment(align)", "WrapCrossAlignment", "Start, Center, or End vertical run alignment"),
-            ("width(px)", "f32", "Optional max width where items wrap onto the next line"),
+            (
+                "new(children)",
+                "IntoIterator<Item = NodeId>",
+                "Children laid out left-to-right and wrapped across runs",
+            ),
+            (
+                "spacing(px)",
+                "f32",
+                "Gap between adjacent wrapped items and lines",
+            ),
+            (
+                "alignment(align)",
+                "WrapAlignment",
+                "Start, Center, End, or SpaceBetween main-axis alignment",
+            ),
+            (
+                "cross_alignment(align)",
+                "WrapCrossAlignment",
+                "Start, Center, or End vertical run alignment",
+            ),
+            (
+                "width(px)",
+                "f32",
+                "Optional max width where items wrap onto the next line",
+            ),
         ],
     },
     ComponentDoc {
@@ -63,11 +127,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{Positioned, Stack, StackAlignment};",
         code_example: "Stack::new(media_card)\n    .layer(Positioned::align(live_badge, StackAlignment::TopLeft, 10.0))\n    .layer(Positioned::align(play_btn, StackAlignment::Center, 0.0))\n    .layer(Positioned::align(caption, StackAlignment::BottomRight, 10.0))\n    .build(arena, theme)",
         props: &[
-            ("Stack::new(base)", "NodeId", "Base content node that determines natural stack bounds"),
-            ("layer(Positioned)", "Positioned", "Adds a z-indexed overlay positioned relative to the stack"),
-            ("Positioned::align(node, align, inset)", "StackAlignment, f32", "TopLeft, TopRight, BottomLeft, BottomRight, Center, Fill"),
-            ("top / right / bottom / left", "f32", "Explicit pixel edge insets for custom placement"),
-            ("z_index(i32)", "i32", "Explicit stacking order across sibling overlay layers"),
+            (
+                "Stack::new(base)",
+                "NodeId",
+                "Base content node that determines natural stack bounds",
+            ),
+            (
+                "layer(Positioned)",
+                "Positioned",
+                "Adds a z-indexed overlay positioned relative to the stack",
+            ),
+            (
+                "Positioned::align(node, align, inset)",
+                "StackAlignment, f32",
+                "TopLeft, TopRight, BottomLeft, BottomRight, Center, Fill",
+            ),
+            (
+                "top / right / bottom / left",
+                "f32",
+                "Explicit pixel edge insets for custom placement",
+            ),
+            (
+                "z_index(i32)",
+                "i32",
+                "Explicit stacking order across sibling overlay layers",
+            ),
         ],
     },
     ComponentDoc {
@@ -80,11 +164,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{PageAxis, PageView};",
         code_example: "PageView::new(pages, current, ACT_PREV, ACT_NEXT)\n    .axis(PageAxis::Horizontal)\n    .size(400.0, 190.0)\n    .viewport_fraction(0.86)\n    .on_select_page(ACT_DOT_BASE)\n    .build(arena, theme)",
         props: &[
-            ("new(pages, current, prev, next)", "iter, usize, ActionId", "Snap-paging viewport driven by current 0-based index"),
-            ("axis(axis)", "PageAxis", "Horizontal (default) or Vertical paging direction"),
-            ("viewport_fraction(f)", "f32", "0.6..=1.0 page fraction (e.g. 0.85 to peek adjacent pages)"),
-            ("show_controls / show_dots", "bool", "Toggle navigation buttons and clickable pill indicators"),
-            ("id(u64)", "u64", "Unique animation key for independent spring motion"),
+            (
+                "new(pages, current, prev, next)",
+                "iter, usize, ActionId",
+                "Snap-paging viewport driven by current 0-based index",
+            ),
+            (
+                "axis(axis)",
+                "PageAxis",
+                "Horizontal (default) or Vertical paging direction",
+            ),
+            (
+                "viewport_fraction(f)",
+                "f32",
+                "0.6..=1.0 page fraction (e.g. 0.85 to peek adjacent pages)",
+            ),
+            (
+                "show_controls / show_dots",
+                "bool",
+                "Toggle navigation buttons and clickable pill indicators",
+            ),
+            (
+                "id(u64)",
+                "u64",
+                "Unique animation key for independent spring motion",
+            ),
         ],
     },
     ComponentDoc {
@@ -97,11 +201,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{MasonryGrid, MasonryItem};",
         code_example: "MasonryGrid::new(3, items)\n    .width(480.0)\n    .spacing(10.0)\n    .build(arena, theme)",
         props: &[
-            ("new(columns, items)", "usize, iter<MasonryItem>", "Greedily balances items into the shortest vertical column"),
-            ("from_nodes(columns, nodes)", "usize, iter<NodeId>", "Shorthand uniform-weight masonry column distribution"),
-            ("spacing(px)", "f32", "Horizontal column gap and vertical card gap"),
-            ("height(px) + scroll_id(id)", "f32, ScrollId", "Optional scrollable staggered gallery viewport"),
-            ("bordered(bool)", "bool", "Toggle outer container surface and border chrome"),
+            (
+                "new(columns, items)",
+                "usize, iter<MasonryItem>",
+                "Greedily balances items into the shortest vertical column",
+            ),
+            (
+                "from_nodes(columns, nodes)",
+                "usize, iter<NodeId>",
+                "Shorthand uniform-weight masonry column distribution",
+            ),
+            (
+                "spacing(px)",
+                "f32",
+                "Horizontal column gap and vertical card gap",
+            ),
+            (
+                "height(px) + scroll_id(id)",
+                "f32, ScrollId",
+                "Optional scrollable staggered gallery viewport",
+            ),
+            (
+                "bordered(bool)",
+                "bool",
+                "Toggle outer container surface and border chrome",
+            ),
         ],
     },
     ComponentDoc {
@@ -114,11 +238,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{ReorderableItem, ReorderableListView, reorder_slice};",
         code_example: "ReorderableListView::new(items)\n    .on_drag(ACT_REORDER_DRAG)\n    .dragging_index(state.drag_visual)\n    .show_handles(true)\n    .build(arena, theme)",
         props: &[
-            ("new(items)", "IntoIterator<Item = ReorderableItem>", "Ordered rows paired with stable keys and optional step actions"),
-            ("on_drag(action_id)", "ActionId", "Enables live vertical pointer drag-to-reorder gestures"),
-            ("dragging_index(Option<usize>)", "Option<usize>", "Elevates the active dragged row with accent border & GPU spring lift"),
-            ("show_handles(bool)", "bool", "Toggles the 6-dot leading drag handle grip"),
-            ("show_step_buttons(bool)", "bool", "Toggles accessible up/down chevron reorder controls"),
+            (
+                "new(items)",
+                "IntoIterator<Item = ReorderableItem>",
+                "Ordered rows paired with stable keys and optional step actions",
+            ),
+            (
+                "on_drag(action_id)",
+                "ActionId",
+                "Enables live vertical pointer drag-to-reorder gestures",
+            ),
+            (
+                "dragging_index(Option<usize>)",
+                "Option<usize>",
+                "Elevates the active dragged row with accent border & GPU spring lift",
+            ),
+            (
+                "show_handles(bool)",
+                "bool",
+                "Toggles the 6-dot leading drag handle grip",
+            ),
+            (
+                "show_step_buttons(bool)",
+                "bool",
+                "Toggles accessible up/down chevron reorder controls",
+            ),
         ],
     },
     ComponentDoc {
@@ -131,11 +275,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{SliverAppBar, SliverAppBarMode};",
         code_example: "SliverAppBar::new(\"Release Notes\", SCROLL_SLIVER, cards)\n    .subtitle(\"Pure Rust GPU scroll physics\")\n    .mode(SliverAppBarMode::Pinned)\n    .expanded_height(136.0)\n    .collapsed_height(48.0)\n    .viewport_height(300.0)\n    .build(arena, theme)",
         props: &[
-            ("new(title, scroll_id, children)", "String, ScrollId, iter", "Pairs a flexible collapsing header with a scrollable body"),
-            ("mode(mode)", "SliverAppBarMode", "Pinned (default), Floating, or Stretch hero collapse style"),
-            ("expanded_height / collapsed_height", "f32", "Header height bounds interpolated smoothly by scroll offset"),
-            ("leading / actions", "NodeId", "Persistent top toolbar leading icon and trailing action buttons"),
-            ("accent_banner(bool)", "bool", "Subtle tinted flexible hero wash that dissolves into surface"),
+            (
+                "new(title, scroll_id, children)",
+                "String, ScrollId, iter",
+                "Pairs a flexible collapsing header with a scrollable body",
+            ),
+            (
+                "mode(mode)",
+                "SliverAppBarMode",
+                "Pinned (default), Floating, or Stretch hero collapse style",
+            ),
+            (
+                "expanded_height / collapsed_height",
+                "f32",
+                "Header height bounds interpolated smoothly by scroll offset",
+            ),
+            (
+                "leading / actions",
+                "NodeId",
+                "Persistent top toolbar leading icon and trailing action buttons",
+            ),
+            (
+                "accent_banner(bool)",
+                "bool",
+                "Subtle tinted flexible hero wash that dissolves into surface",
+            ),
         ],
     },
     ComponentDoc {
@@ -148,11 +312,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{BadgeTone, DismissAction, DismissDirection, Dismissible};",
         code_example: "Dismissible::new(row_id, card)\n    .direction(DismissDirection::Horizontal)\n    .offset(state.offset)\n    .on_drag(ACT_SWIPE_DRAG)\n    .start_background(DismissAction::new(\"Archive\", IconKind::Check, BadgeTone::Success))\n    .end_background(DismissAction::new(\"Delete\", IconKind::Close, BadgeTone::Danger))\n    .build(arena, theme)",
         props: &[
-            ("new(id, child)", "u64, NodeId", "Wraps a foreground row with a spring-keyed swipe track"),
-            ("direction(dir)", "DismissDirection", "Horizontal (both), StartToEnd (right only), or EndToStart (left only)"),
-            ("offset(f32)", "f32", "Normalized swipe offset in -1.0..=1.0 smoothed via GPU spring"),
-            ("threshold(f32)", "f32", "Swipe fraction (0.15..=0.85) required to arm dismiss confirmation"),
-            ("start_background / end_background", "DismissAction", "Semantic icon, label, and BadgeTone for revealed action rails"),
+            (
+                "new(id, child)",
+                "u64, NodeId",
+                "Wraps a foreground row with a spring-keyed swipe track",
+            ),
+            (
+                "direction(dir)",
+                "DismissDirection",
+                "Horizontal (both), StartToEnd (right only), or EndToStart (left only)",
+            ),
+            (
+                "offset(f32)",
+                "f32",
+                "Normalized swipe offset in -1.0..=1.0 smoothed via GPU spring",
+            ),
+            (
+                "threshold(f32)",
+                "f32",
+                "Swipe fraction (0.15..=0.85) required to arm dismiss confirmation",
+            ),
+            (
+                "start_background / end_background",
+                "DismissAction",
+                "Semantic icon, label, and BadgeTone for revealed action rails",
+            ),
         ],
     },
     ComponentDoc {
@@ -165,11 +349,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{RefreshIndicator, RefreshState};",
         code_example: "RefreshIndicator::new(1, state.refresh_state, feed)\n    .on_pull_drag(ACT_PULL_DRAG)\n    .on_refresh(ACT_REFRESH)\n    .height(260.0)\n    .scroll_id(SCROLL_FEED)\n    .build(arena, theme)",
         props: &[
-            ("new(id, state, child)", "u64, RefreshState, NodeId", "Spring-animated top tray driven by Idle, Pulling(f32), Refreshing, Done"),
-            ("on_pull_drag(action_id)", "ActionId", "Enables interactive vertical pull-down drag gesture on the header strip"),
-            ("on_refresh(action_id)", "ActionId", "Direct click trigger for desktop refresh button parity"),
-            ("pull_distance(px)", "f32", "Expanded tray height in logical pixels (36..=96)"),
-            ("label(str)", "String", "Custom status copy shown while refreshing or completed"),
+            (
+                "new(id, state, child)",
+                "u64, RefreshState, NodeId",
+                "Spring-animated top tray driven by Idle, Pulling(f32), Refreshing, Done",
+            ),
+            (
+                "on_pull_drag(action_id)",
+                "ActionId",
+                "Enables interactive vertical pull-down drag gesture on the header strip",
+            ),
+            (
+                "on_refresh(action_id)",
+                "ActionId",
+                "Direct click trigger for desktop refresh button parity",
+            ),
+            (
+                "pull_distance(px)",
+                "f32",
+                "Expanded tray height in logical pixels (36..=96)",
+            ),
+            (
+                "label(str)",
+                "String",
+                "Custom status copy shown while refreshing or completed",
+            ),
         ],
     },
     ComponentDoc {
@@ -182,11 +386,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{BadgeTone, ExpansionTile, IconKind};",
         code_example: "ExpansionTile::new(1, \"GPU Shader Pipeline\", expanded, ACT_TOGGLE, body)\n    .subtitle(\"wgpu WGSL SDF & MSAA instancing\")\n    .leading_icon(IconKind::Sparkles)\n    .badge(\"Active\", BadgeTone::Success)\n    .build(arena, theme)",
         props: &[
-            ("new(id, title, expanded, on_toggle, body)", "u64, String, bool, ActionId, NodeId", "Spring-keyed collapsible tile with custom body node"),
-            ("subtitle(str)", "String", "Muted secondary description rendered below title"),
-            ("leading_icon(icon)", "IconKind", "Square tinted icon container on the leading edge"),
-            ("badge(label, tone)", "String, BadgeTone", "Compact status pill shown beside the chevron"),
-            ("bordered(bool)", "bool", "Toggle card border and surface framing"),
+            (
+                "new(id, title, expanded, on_toggle, body)",
+                "u64, String, bool, ActionId, NodeId",
+                "Spring-keyed collapsible tile with custom body node",
+            ),
+            (
+                "subtitle(str)",
+                "String",
+                "Muted secondary description rendered below title",
+            ),
+            (
+                "leading_icon(icon)",
+                "IconKind",
+                "Square tinted icon container on the leading edge",
+            ),
+            (
+                "badge(label, tone)",
+                "String, BadgeTone",
+                "Compact status pill shown beside the chevron",
+            ),
+            (
+                "bordered(bool)",
+                "bool",
+                "Toggle card border and surface framing",
+            ),
         ],
     },
     ComponentDoc {
@@ -199,11 +423,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{BottomNavItem, BottomNavStyle, BottomNavigationBar, IconKind};",
         code_example: "BottomNavigationBar::new(\n    [\n        BottomNavItem::new(\"Feed\", IconKind::Grid, ACT_TAB_0),\n        BottomNavItem::new(\"Inbox\", IconKind::File, ACT_TAB_1).badge(\"4\"),\n        BottomNavItem::new(\"Settings\", IconKind::Settings, ACT_TAB_2),\n    ],\n    active_tab,\n)\n.style(BottomNavStyle::FloatingPill)\n.build(arena, theme)",
         props: &[
-            ("new(items, active)", "iter<BottomNavItem>, usize", "Destination tabs and 0-based active index"),
-            ("style(style)", "BottomNavStyle", "Fixed (top bar), Shifting (accent pill), or FloatingPill dock"),
-            ("show_labels(bool)", "bool", "Toggle destination text labels beneath icons"),
-            ("BottomNavItem::badge(str)", "String", "Optional unread count or alert pill on any tab"),
-            ("width(px)", "f32", "Explicit logical width for mobile frame previews"),
+            (
+                "new(items, active)",
+                "iter<BottomNavItem>, usize",
+                "Destination tabs and 0-based active index",
+            ),
+            (
+                "style(style)",
+                "BottomNavStyle",
+                "Fixed (top bar), Shifting (accent pill), or FloatingPill dock",
+            ),
+            (
+                "show_labels(bool)",
+                "bool",
+                "Toggle destination text labels beneath icons",
+            ),
+            (
+                "BottomNavItem::badge(str)",
+                "String",
+                "Optional unread count or alert pill on any tab",
+            ),
+            (
+                "width(px)",
+                "f32",
+                "Explicit logical width for mobile frame previews",
+            ),
         ],
     },
     ComponentDoc {
@@ -216,11 +460,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{FabDialItem, FabSize, FabTone, FloatingActionButton, IconKind};",
         code_example: "FloatingActionButton::new(IconKind::Plus, ACT_FAB)\n    .size(FabSize::Regular)\n    .tone(FabTone::Accent)\n    .speed_dial(open, [\n        FabDialItem::new(\"New File\", IconKind::File, ACT_DIAL_0),\n        FabDialItem::new(\"New Folder\", IconKind::Folder, ACT_DIAL_1),\n    ])\n    .build(arena, theme)",
         props: &[
-            ("new(icon, on_click)", "IconKind, ActionId", "Circular or squircle floating primary action button"),
-            ("extended(icon, label, on_click)", "IconKind, String, ActionId", "Pill-shaped extended FAB with icon and text label"),
-            ("size(size)", "FabSize", "Small (38px), Regular (48px), Large (56px), or Extended"),
-            ("tone(tone)", "FabTone", "Accent, Surface, or Danger emphasis palette"),
-            ("speed_dial(open, items)", "bool, iter<FabDialItem>", "Spring-animated vertical stack of secondary quick actions"),
+            (
+                "new(icon, on_click)",
+                "IconKind, ActionId",
+                "Circular or squircle floating primary action button",
+            ),
+            (
+                "extended(icon, label, on_click)",
+                "IconKind, String, ActionId",
+                "Pill-shaped extended FAB with icon and text label",
+            ),
+            (
+                "size(size)",
+                "FabSize",
+                "Small (38px), Regular (48px), Large (56px), or Extended",
+            ),
+            (
+                "tone(tone)",
+                "FabTone",
+                "Accent, Surface, or Danger emphasis palette",
+            ),
+            (
+                "speed_dial(open, items)",
+                "bool, iter<FabDialItem>",
+                "Spring-animated vertical stack of secondary quick actions",
+            ),
         ],
     },
     ComponentDoc {
@@ -233,11 +497,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{IconKind, NavRailDestination, NavigationRail};",
         code_example: "NavigationRail::new(destinations, selected)\n    .extended(is_extended)\n    .leading(toggle_btn)\n    .trailing(settings_btn)\n    .height(300.0)\n    .build(arena, theme)",
         props: &[
-            ("new(destinations, selected)", "iter<NavRailDestination>, usize", "Vertical rail items and 0-based active index"),
-            ("extended(bool)", "bool", "Smoothly animates between compact icon rail and wide sidebar"),
-            ("leading / trailing", "NodeId", "Optional header action (e.g. FAB/toggle) and footer slot"),
-            ("height(px)", "f32", "Explicit rail height for docked sidebars"),
-            ("id(u64)", "u64", "Unique spring animation key for independent width motion"),
+            (
+                "new(destinations, selected)",
+                "iter<NavRailDestination>, usize",
+                "Vertical rail items and 0-based active index",
+            ),
+            (
+                "extended(bool)",
+                "bool",
+                "Smoothly animates between compact icon rail and wide sidebar",
+            ),
+            (
+                "leading / trailing",
+                "NodeId",
+                "Optional header action (e.g. FAB/toggle) and footer slot",
+            ),
+            (
+                "height(px)",
+                "f32",
+                "Explicit rail height for docked sidebars",
+            ),
+            (
+                "id(u64)",
+                "u64",
+                "Unique spring animation key for independent width motion",
+            ),
         ],
     },
     ComponentDoc {
@@ -250,11 +534,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{TagInput, add_unique_tag};",
         code_example: "TagInput::new(&state.tags, &state.draft, ACT_FOCUS, ACT_REMOVE_BASE)\n    .focused(is_focused)\n    .max_tags(8)\n    .suggestions([(\"taffy\", ACT_SUG_0), (\"sdf\", ACT_SUG_1)])\n    .build(arena, theme)",
         props: &[
-            ("new(tags, draft, on_focus, on_remove_base)", "&[String], &str, ActionId, ActionId", "Binds tag list, active draft buffer, focus click, and per-tag remove IDs"),
-            ("focused(bool)", "bool", "Renders live caret and theme focus_ring outline"),
-            ("max_tags(usize)", "usize", "Displays live count / limit and caps unique additions"),
-            ("suggestions(iter)", "iter<(&str, ActionId)>", "Clickable quick-add tag pills filtered against existing tags"),
-            ("add_unique_tag(tags, str, max)", "fn -> bool", "Case-insensitive deduplicating helper for Enter/click commits"),
+            (
+                "new(tags, draft, on_focus, on_remove_base)",
+                "&[String], &str, ActionId, ActionId",
+                "Binds tag list, active draft buffer, focus click, and per-tag remove IDs",
+            ),
+            (
+                "focused(bool)",
+                "bool",
+                "Renders live caret and theme focus_ring outline",
+            ),
+            (
+                "max_tags(usize)",
+                "usize",
+                "Displays live count / limit and caps unique additions",
+            ),
+            (
+                "suggestions(iter)",
+                "iter<(&str, ActionId)>",
+                "Clickable quick-add tag pills filtered against existing tags",
+            ),
+            (
+                "add_unique_tag(tags, str, max)",
+                "fn -> bool",
+                "Case-insensitive deduplicating helper for Enter/click commits",
+            ),
         ],
     },
 ];

@@ -46,7 +46,12 @@ pub(crate) fn build_tabs_hero_preview(
             .build(arena, theme);
         let f2 = Field::new([l2, i2]).build(arena, theme);
 
-        let fields = div().col().w_full().gap(theme.space.md).children([f1, f2]).build(arena);
+        let fields = div()
+            .col()
+            .w_full()
+            .gap(theme.space.md)
+            .children([f1, f2])
+            .build(arena);
         let mut footer_items = vec![
             Button::new("Save changes")
                 .variant(ButtonVariant::Primary)
@@ -89,7 +94,12 @@ pub(crate) fn build_tabs_hero_preview(
             .build(arena, theme);
         let f2 = Field::new([l2, i2]).build(arena, theme);
 
-        let fields = div().col().w_full().gap(theme.space.md).children([f1, f2]).build(arena);
+        let fields = div()
+            .col()
+            .w_full()
+            .gap(theme.space.md)
+            .children([f1, f2])
+            .build(arena);
         let mut footer_items = vec![
             Button::new("Save password")
                 .variant(ButtonVariant::Primary)
@@ -164,7 +174,12 @@ impl DocsApp {
             "Compose TabsRoot, TabsList, TabsTrigger, and TabsContent—or use Tabs::new(...) for a quick strip.",
             box_node,
         );
-        div().col().w_full().anchor(ANCHOR_TABS_COMPOSITION).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_TABS_COMPOSITION)
+            .child(framed)
+            .build(arena)
     }
 
     fn tabs_sec_line(&self, arena: &mut UiArena) -> NodeId {
@@ -181,10 +196,14 @@ impl DocsApp {
             .iter()
             .enumerate()
             .map(|(i, lbl)| {
-                TabsTrigger::new(*lbl, ft.tabs_line_idx == i, ACT_FT_TABS_LINE_BASE + i as u64)
-                    .variant(TabsVariant::Line)
-                    .anim_id(7100 + i as u64)
-                    .build(arena, t)
+                TabsTrigger::new(
+                    *lbl,
+                    ft.tabs_line_idx == i,
+                    ACT_FT_TABS_LINE_BASE + i as u64,
+                )
+                .variant(TabsVariant::Line)
+                .anim_id(7100 + i as u64)
+                .build(arena, t)
             })
             .collect();
         let list = TabsList::new(triggers)
@@ -201,7 +220,12 @@ impl DocsApp {
             .gap(4.0)
             .children([
                 text_medium(arena, labels[ft.tabs_line_idx], c.text, t.type_scale.small),
-                text(arena, copies[ft.tabs_line_idx], c.text_muted, t.type_scale.caption),
+                text(
+                    arena,
+                    copies[ft.tabs_line_idx],
+                    c.text_muted,
+                    t.type_scale.caption,
+                ),
             ])
             .build(arena);
         let content = TabsContent::new(panel)
@@ -215,7 +239,12 @@ impl DocsApp {
             "Use TabsVariant::Line on TabsList and TabsTrigger for a minimal underline indicator.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_TABS_LINE).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_TABS_LINE)
+            .child(framed)
+            .build(arena)
     }
 
     fn tabs_sec_vertical(&self, arena: &mut UiArena) -> NodeId {
@@ -223,19 +252,32 @@ impl DocsApp {
         let c = &t.colors;
         let ft = &self.preview.ft;
         let items = [
-            ("Account", "Manage profile identity, display handle, and avatar."),
-            ("Password", "Rotate credentials, hardware keys, and active sessions."),
-            ("Notifications", "Configure desktop push, mentions, and weekly digest alerts."),
+            (
+                "Account",
+                "Manage profile identity, display handle, and avatar.",
+            ),
+            (
+                "Password",
+                "Rotate credentials, hardware keys, and active sessions.",
+            ),
+            (
+                "Notifications",
+                "Configure desktop push, mentions, and weekly digest alerts.",
+            ),
         ];
         let triggers: Vec<NodeId> = items
             .iter()
             .enumerate()
             .map(|(i, (lbl, _))| {
-                TabsTrigger::new(*lbl, ft.tabs_vert_idx == i, ACT_FT_TABS_VERT_BASE + i as u64)
-                    .orientation(TabsOrientation::Vertical)
-                    .variant(TabsVariant::Line)
-                    .anim_id(7200 + i as u64)
-                    .build(arena, t)
+                TabsTrigger::new(
+                    *lbl,
+                    ft.tabs_vert_idx == i,
+                    ACT_FT_TABS_VERT_BASE + i as u64,
+                )
+                .orientation(TabsOrientation::Vertical)
+                .variant(TabsVariant::Line)
+                .anim_id(7200 + i as u64)
+                .build(arena, t)
             })
             .collect();
         let list = TabsList::new(triggers)
@@ -270,7 +312,12 @@ impl DocsApp {
             "Set TabsOrientation::Vertical on TabsRoot, TabsList, and TabsTrigger for a side-by-side rail.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_TABS_VERTICAL).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_TABS_VERTICAL)
+            .child(framed)
+            .build(arena)
     }
 
     fn tabs_sec_disabled(&self, arena: &mut UiArena) -> NodeId {
@@ -312,7 +359,12 @@ impl DocsApp {
             "Call .disabled(true) on any TabsTrigger to dim it and prevent pointer activation.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_TABS_DISABLED).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_TABS_DISABLED)
+            .child(framed)
+            .build(arena)
     }
 
     fn tabs_sec_icons(&self, arena: &mut UiArena) -> NodeId {
@@ -320,18 +372,34 @@ impl DocsApp {
         let c = &t.colors;
         let ft = &self.preview.ft;
         let specs = [
-            ("Preview", IconKind::Eye, "Live interactive GPU preview rendered at 120 FPS."),
-            ("Code", IconKind::File, "Zero-runtime Pure Rust builder syntax with full type safety."),
-            ("Settings", IconKind::Settings, "Theme tokens, radius scale, and accessibility preferences."),
+            (
+                "Preview",
+                IconKind::Eye,
+                "Live interactive GPU preview rendered at 120 FPS.",
+            ),
+            (
+                "Code",
+                IconKind::File,
+                "Zero-runtime Pure Rust builder syntax with full type safety.",
+            ),
+            (
+                "Settings",
+                IconKind::Settings,
+                "Theme tokens, radius scale, and accessibility preferences.",
+            ),
         ];
         let triggers: Vec<NodeId> = specs
             .iter()
             .enumerate()
             .map(|(i, (lbl, icon, _))| {
-                TabsTrigger::new(*lbl, ft.tabs_icon_idx == i, ACT_FT_TABS_ICON_BASE + i as u64)
-                    .icon(*icon)
-                    .anim_id(7400 + i as u64)
-                    .build(arena, t)
+                TabsTrigger::new(
+                    *lbl,
+                    ft.tabs_icon_idx == i,
+                    ACT_FT_TABS_ICON_BASE + i as u64,
+                )
+                .icon(*icon)
+                .anim_id(7400 + i as u64)
+                .build(arena, t)
             })
             .collect();
         let list = TabsList::new(triggers).build(arena, t);
@@ -342,7 +410,12 @@ impl DocsApp {
             .bg(c.surface)
             .border(1.0, c.border)
             .rounded(t.radius.md)
-            .child(text(arena, specs[ft.tabs_icon_idx].2, c.text_muted, t.type_scale.caption))
+            .child(text(
+                arena,
+                specs[ft.tabs_icon_idx].2,
+                c.text_muted,
+                t.type_scale.caption,
+            ))
             .build(arena);
         let content = TabsContent::new(panel)
             .anim_id(7410, ft.tabs_icon_idx)
@@ -355,7 +428,12 @@ impl DocsApp {
             "Pair TabsTrigger::icon(IconKind) with crisp SDF GPU glyphs that automatically mirror in RTL.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_TABS_ICONS).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_TABS_ICONS)
+            .child(framed)
+            .build(arena)
     }
 
     fn tabs_sec_rtl(&self, arena: &mut UiArena) -> NodeId {
@@ -363,9 +441,18 @@ impl DocsApp {
         let c = &t.colors;
         let ft = &self.preview.ft;
         let specs = [
-            ("الحساب", "قم بتحديث معلومات حسابك وتفضيلات الملف الشخصي من هنا."),
-            ("كلمة المرور", "قم بتغيير كلمة المرور الخاصة بك للحفاظ على أمان حسابك."),
-            ("الإشعارات", "تحكم في تنبيهات البريد الإلكتروني والإشعارات الفورية."),
+            (
+                "الحساب",
+                "قم بتحديث معلومات حسابك وتفضيلات الملف الشخصي من هنا.",
+            ),
+            (
+                "كلمة المرور",
+                "قم بتغيير كلمة المرور الخاصة بك للحفاظ على أمان حسابك.",
+            ),
+            (
+                "الإشعارات",
+                "تحكم في تنبيهات البريد الإلكتروني والإشعارات الفورية.",
+            ),
         ];
         let triggers: Vec<NodeId> = specs
             .iter()
@@ -411,6 +498,11 @@ impl DocsApp {
             "Right-to-left Arabic Tabs mirroring strip order, alignment, and slide transitions.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_TABS_RTL).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_TABS_RTL)
+            .child(framed)
+            .build(arena)
     }
 }

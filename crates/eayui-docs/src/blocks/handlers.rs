@@ -232,7 +232,9 @@ impl DocsApp {
             ACT_BLOCKS_BOOK_CONFIRM => {
                 b.booking_confirmed = !b.booking_confirmed;
             }
-            id if (ACT_BLOCKS_MEDIA_FILTER_BASE..ACT_BLOCKS_MEDIA_FILTER_BASE + 4).contains(&id) => {
+            id if (ACT_BLOCKS_MEDIA_FILTER_BASE..ACT_BLOCKS_MEDIA_FILTER_BASE + 4)
+                .contains(&id) =>
+            {
                 b.media_filter = (id - ACT_BLOCKS_MEDIA_FILTER_BASE) as usize;
             }
             id if (ACT_BLOCKS_MEDIA_LIKE_BASE..ACT_BLOCKS_MEDIA_LIKE_BASE + 6).contains(&id) => {
@@ -250,7 +252,9 @@ impl DocsApp {
             {
                 b.inbox_status[(id - ACT_BLOCKS_INBOX_ARCHIVE_BASE) as usize] = 1;
             }
-            id if (ACT_BLOCKS_INBOX_DELETE_BASE..ACT_BLOCKS_INBOX_DELETE_BASE + 4).contains(&id) => {
+            id if (ACT_BLOCKS_INBOX_DELETE_BASE..ACT_BLOCKS_INBOX_DELETE_BASE + 4)
+                .contains(&id) =>
+            {
                 b.inbox_status[(id - ACT_BLOCKS_INBOX_DELETE_BASE) as usize] = 2;
             }
             ACT_BLOCKS_INBOX_RESET => {

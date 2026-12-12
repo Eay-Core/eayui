@@ -157,7 +157,11 @@ impl DocsApp {
                 "Reset",
             )
         } else {
-            let opts = ["Fastest build speed", "Smallest binary size", "Maximum GPU FPS"];
+            let opts = [
+                "Fastest build speed",
+                "Smallest binary size",
+                "Maximum GPU FPS",
+            ];
             let choices: Vec<NodeId> = opts
                 .iter()
                 .enumerate()
@@ -218,7 +222,10 @@ impl DocsApp {
             submitted_banner(
                 arena,
                 t,
-                &format!("Validated handle \"{}\" cleanly!", q.q_val.freeform_answers[0]),
+                &format!(
+                    "Validated handle \"{}\" cleanly!",
+                    q.q_val.freeform_answers[0]
+                ),
                 ACT_Q_VAL_RESET,
                 "Reset (with invalid \"hi\")",
             )

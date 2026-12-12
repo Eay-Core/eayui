@@ -100,11 +100,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{Tabs, TabsContent, TabsDirection, TabsList, TabsOrientation, TabsRoot, TabsTrigger, TabsVariant};",
         code_example: "let list = TabsList::new([\n    TabsTrigger::new(\"Account\", active == 0, ACT_0).anim_id(1).build(arena, theme),\n    TabsTrigger::new(\"Password\", active == 1, ACT_1).anim_id(2).build(arena, theme),\n]).variant(TabsVariant::Line).build(arena, theme);\nlet content = TabsContent::new(panel).anim_id(10, active).build(arena);\nTabsRoot::new(list, content).build(arena, theme)",
         props: &[
-            ("variant", "TabsVariant", "Default pill surface or Line underline/rail indicator"),
-            ("orientation", "TabsOrientation", "Horizontal strip above panel or Vertical side rail"),
-            ("direction", "TabsDirection", "Ltr or mirrored Rtl strip, icon, and slide layout"),
-            ("TabsTrigger::icon / disabled", "IconKind / bool", "GPU SDF icon glyph and non-interactive disabled state"),
-            ("anim_id", "u64", "Enables 120 FPS GPU spring indicator & panel transitions"),
+            (
+                "variant",
+                "TabsVariant",
+                "Default pill surface or Line underline/rail indicator",
+            ),
+            (
+                "orientation",
+                "TabsOrientation",
+                "Horizontal strip above panel or Vertical side rail",
+            ),
+            (
+                "direction",
+                "TabsDirection",
+                "Ltr or mirrored Rtl strip, icon, and slide layout",
+            ),
+            (
+                "TabsTrigger::icon / disabled",
+                "IconKind / bool",
+                "GPU SDF icon glyph and non-interactive disabled state",
+            ),
+            (
+                "anim_id",
+                "u64",
+                "Enables 120 FPS GPU spring indicator & panel transitions",
+            ),
         ],
     },
     // --- Overlays & Feedback ---

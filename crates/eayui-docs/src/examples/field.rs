@@ -14,7 +14,13 @@ use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium};
 
 const MONTHS: [&str; 6] = ["01", "03", "06", "09", "11", "12"];
 const YEARS: [&str; 5] = ["2026", "2027", "2028", "2029", "2030"];
-const DEPTS: [&str; 5] = ["Engineering", "Design", "Marketing", "Sales", "Customer Support"];
+const DEPTS: [&str; 5] = [
+    "Engineering",
+    "Design",
+    "Marketing",
+    "Sales",
+    "Customer Support",
+];
 
 /// Builds the Base-Nova Payment Method / Billing Address / Comments hero form preview.
 pub(crate) fn build_field_hero_preview(
@@ -26,8 +32,8 @@ pub(crate) fn build_field_hero_preview(
     let c = &theme.colors;
 
     let pay_legend = FieldLegend::new("Payment Method").build(arena, theme);
-    let pay_desc = FieldDescription::new("All transactions are secure and encrypted")
-        .build(arena, theme);
+    let pay_desc =
+        FieldDescription::new("All transactions are secure and encrypted").build(arena, theme);
 
     let name_lbl = FieldLabel::new("Name on Card")
         .html_for(ACT_FT_FOCUS_BASE)
@@ -120,10 +126,9 @@ pub(crate) fn build_field_hero_preview(
     let sep1 = FieldSeparator::new().build(arena, theme);
 
     let bill_legend = FieldLegend::new("Billing Address").build(arena, theme);
-    let bill_desc = FieldDescription::new(
-        "The billing address associated with your payment method",
-    )
-    .build(arena, theme);
+    let bill_desc =
+        FieldDescription::new("The billing address associated with your payment method")
+            .build(arena, theme);
     let same_cb = Checkbox::from_bool(ft.hero_billing_same)
         .label("Same as shipping address")
         .on_click(ACT_FT_HERO_BILLING_SAME)
@@ -172,8 +177,8 @@ pub(crate) fn build_field_hero_preview(
         .children(actions)
         .build(arena);
 
-    let form = FieldGroup::new([pay_set, sep1, bill_set, sep2, comm_field, btn_row])
-        .build(arena, theme);
+    let form =
+        FieldGroup::new([pay_set, sep1, bill_set, sep2, comm_field, btn_row]).build(arena, theme);
 
     div()
         .col()
@@ -243,7 +248,12 @@ impl DocsApp {
             "Field is designed to compose cleanly with every input primitive in eayui-components.",
             box_node,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_COMPOSITION).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_COMPOSITION)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_input(&self, arena: &mut UiArena) -> NodeId {
@@ -257,7 +267,8 @@ impl DocsApp {
             .focused(ft.focused_slot == Some(4))
             .on_click(ACT_FT_FOCUS_BASE + 4)
             .build(arena, t);
-        let desc = FieldDescription::new("Choose a unique username for your account.").build(arena, t);
+        let desc =
+            FieldDescription::new("Choose a unique username for your account.").build(arena, t);
         let field = Field::new([lbl, inp, desc]).build(arena, t);
         let stage = div().col().w_full().max_w(380.0).child(field).build(arena);
         let framed = self.example_frame(
@@ -266,7 +277,12 @@ impl DocsApp {
             "Standard vertical Field with clickable FieldLabel, live TextInput, and FieldDescription.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_INPUT).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_INPUT)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_textarea(&self, arena: &mut UiArena) -> NodeId {
@@ -293,7 +309,12 @@ impl DocsApp {
             "Multi-line TextArea wrapped in a Field with label focus activation and helper text.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_TEXTAREA).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_TEXTAREA)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_select(&self, arena: &mut UiArena) -> NodeId {
@@ -319,7 +340,12 @@ impl DocsApp {
             "Field composed with an interactive Select dropdown and contextual helper copy.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_SELECT).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_SELECT)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_slider(&self, arena: &mut UiArena) -> NodeId {
@@ -344,14 +370,20 @@ impl DocsApp {
             "Continuous GPU Slider paired with live FieldDescription value formatting.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_SLIDER).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_SLIDER)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_fieldset(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let ft = &self.preview.ft;
         let legend = FieldLegend::new("Address Information").build(arena, t);
-        let desc = FieldDescription::new("We need your address to deliver your order.").build(arena, t);
+        let desc =
+            FieldDescription::new("We need your address to deliver your order.").build(arena, t);
 
         let st_lbl = FieldLabel::new("Street Address")
             .html_for(ACT_FT_FOCUS_BASE + 6)
@@ -407,6 +439,11 @@ impl DocsApp {
             "Group related inputs inside FieldSet with FieldLegend and multi-column FieldGroup rows.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_FIELDSET).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_FIELDSET)
+            .child(framed)
+            .build(arena)
     }
 }

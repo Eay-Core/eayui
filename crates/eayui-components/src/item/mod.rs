@@ -366,8 +366,7 @@ impl Item {
     /// Emits the composed [`Item`] into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let rtl = self.direction == ItemDirection::Rtl;
-        let resolved =
-            resolve_item_style(theme, self.variant, self.size, self.focused, self.style);
+        let resolved = resolve_item_style(theme, self.variant, self.size, self.focused, self.style);
 
         let mut row_parts = Vec::with_capacity(3);
         if rtl {
@@ -482,7 +481,9 @@ mod tests {
         let t = EayTheme::dark();
         let i1 = Item::new().as_link(10).build(&mut arena, &t);
         let sep = ItemSeparator::new().build(&mut arena, &t);
-        let i2 = Item::new().variant(ItemVariant::Muted).build(&mut arena, &t);
+        let i2 = Item::new()
+            .variant(ItemVariant::Muted)
+            .build(&mut arena, &t);
         let grp = ItemGroup::new([i1, sep, i2])
             .bordered(true)
             .gap(0.0)

@@ -107,12 +107,16 @@ impl DocsApp {
             .size(ControlSize::Sm)
             .on_click(ACT_PREVIEW_METER_SEGMENTS)
             .build(arena, t);
-        let seg_meter = Meter::new("Segmented GPU Frame Budget", self.preview.meter_value, 100.0)
-            .unit("%")
-            .width(360.0)
-            .tone(MeterTone::Auto)
-            .segments(12)
-            .build(arena, t);
+        let seg_meter = Meter::new(
+            "Segmented GPU Frame Budget",
+            self.preview.meter_value,
+            100.0,
+        )
+        .unit("%")
+        .width(360.0)
+        .tone(MeterTone::Auto)
+        .segments(12)
+        .build(arena, t);
         let seg_box = div()
             .col()
             .gap(t.space.sm)
@@ -196,8 +200,18 @@ impl DocsApp {
         let crates_tbl = Table::new(
             ["Crate", "Role", "Target", "Status"],
             [
-                ["eayui-core", "GPU Engine & Arena", "Native + WASM", "Stable"],
-                ["eayui-components", "85 UI Primitives", "Native + WASM", "Stable"],
+                [
+                    "eayui-core",
+                    "GPU Engine & Arena",
+                    "Native + WASM",
+                    "Stable",
+                ],
+                [
+                    "eayui-components",
+                    "85 UI Primitives",
+                    "Native + WASM",
+                    "Stable",
+                ],
                 ["eayui-docs", "Interactive Docs", "wasm32", "Live"],
             ],
         )

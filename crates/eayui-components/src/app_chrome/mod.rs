@@ -9,7 +9,9 @@ pub use fab::{FabDialItem, FabSize, FabTone, FloatingActionButton};
 pub use rail_tags::{NavRailDestination, NavigationRail, TagInput, add_unique_tag};
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold,
+};
 
 // ---------------------------------------------------------------------------
 // ExpansionTile
@@ -97,7 +99,11 @@ impl ExpansionTile {
         if let Some(icon) = self.leading_icon {
             let ic = Icon::new(icon)
                 .size(14.0)
-                .color(if self.expanded { c.accent } else { c.text_secondary })
+                .color(if self.expanded {
+                    c.accent
+                } else {
+                    c.text_secondary
+                })
                 .build(arena, theme);
             left_parts.push(
                 div()
@@ -194,11 +200,7 @@ impl ExpansionTile {
                     .bg(c.canvas.with_alpha(0.6))
                     .child(body)
                     .build(arena);
-                div()
-                    .col()
-                    .w_full()
-                    .children([divider, inner])
-                    .build(arena)
+                div().col().w_full().children([divider, inner]).build(arena)
             })
         {
             children.push(collapsible);
@@ -335,7 +337,10 @@ impl BottomNavigationBar {
         for (idx, item) in self.items.into_iter().enumerate() {
             let is_active = idx == active;
             let fg = if is_active { c.accent } else { c.text_muted };
-            let icon_node = Icon::new(item.icon).size(15.0).color(fg).build(arena, theme);
+            let icon_node = Icon::new(item.icon)
+                .size(15.0)
+                .color(fg)
+                .build(arena, theme);
 
             let mut icon_row_kids = vec![icon_node];
             if let Some(b) = item.badge {

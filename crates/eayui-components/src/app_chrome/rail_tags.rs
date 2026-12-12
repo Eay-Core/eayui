@@ -55,7 +55,10 @@ pub struct NavigationRail {
 impl NavigationRail {
     /// Creates a [`NavigationRail`] over `destinations` with active index `selected`.
     #[must_use]
-    pub fn new(destinations: impl IntoIterator<Item = NavRailDestination>, selected: usize) -> Self {
+    pub fn new(
+        destinations: impl IntoIterator<Item = NavRailDestination>,
+        selected: usize,
+    ) -> Self {
         Self {
             destinations: destinations.into_iter().collect(),
             selected,
@@ -107,7 +110,9 @@ impl NavigationRail {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let target_w = if self.extended { 184.0 } else { 72.0 };
-        let w = arena.animate_spring(self.anim_id, target_w).clamp(68.0, 196.0);
+        let w = arena
+            .animate_spring(self.anim_id, target_w)
+            .clamp(68.0, 196.0);
         let is_wide = w > 120.0;
 
         let count = self.destinations.len();
@@ -121,7 +126,10 @@ impl NavigationRail {
         for (idx, dest) in self.destinations.into_iter().enumerate() {
             let is_active = idx == active;
             let fg = if is_active { c.accent } else { c.text_muted };
-            let ic = Icon::new(dest.icon).size(15.0).color(fg).build(arena, theme);
+            let ic = Icon::new(dest.icon)
+                .size(15.0)
+                .color(fg)
+                .build(arena, theme);
 
             let badge_node = dest.badge.map(|b| {
                 let raw = text(
@@ -392,7 +400,12 @@ impl<'a> TagInput<'a> {
             if self.focused {
                 text(arena, "|", c.accent, theme.type_scale.small)
             } else {
-                text(arena, self.placeholder, c.text_muted, theme.type_scale.small)
+                text(
+                    arena,
+                    self.placeholder,
+                    c.text_muted,
+                    theme.type_scale.small,
+                )
             }
         } else if self.focused {
             text(
@@ -486,7 +499,15 @@ impl<'a> TagInput<'a> {
                     );
                 }
             }
-            parts.push(div().row().wrap().items_center().gap(6.0).children(sug_nodes).build(arena));
+            parts.push(
+                div()
+                    .row()
+                    .wrap()
+                    .items_center()
+                    .gap(6.0)
+                    .children(sug_nodes)
+                    .build(arena),
+            );
         }
 
         let mut root = div().col().gap(6.0);

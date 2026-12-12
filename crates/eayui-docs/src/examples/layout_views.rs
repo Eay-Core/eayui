@@ -11,7 +11,9 @@ use eayui_components::{
     ListAxis, ListView, MasonryGrid, MasonryItem, PageAxis, PageView, Positioned, Stack,
     StackAlignment, Wrap, WrapAlignment, step_page_index,
 };
-use eayui_core::{ActionId, NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_semibold};
+use eayui_core::{
+    ActionId, NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_semibold,
+};
 
 impl DocsApp {
     pub(crate) fn handle_layout_views_actions(&mut self, action_id: ActionId) -> bool {
@@ -356,7 +358,9 @@ impl DocsApp {
             .rounded(t.radius.lg)
             .build(arena, t);
 
-        let av = Avatar::new("Eay Core").size(ControlSize::Lg).build(arena, t);
+        let av = Avatar::new("Eay Core")
+            .size(ControlSize::Lg)
+            .build(arena, t);
         let counter_dot = div()
             .row()
             .px(5.0)
@@ -367,7 +371,12 @@ impl DocsApp {
             .build(arena);
         let av_stack = Stack::new(av)
             .clip(false)
-            .layer(Positioned::new(counter_dot).top(-4.0).right(-6.0).z_index(2))
+            .layer(
+                Positioned::new(counter_dot)
+                    .top(-4.0)
+                    .right(-6.0)
+                    .z_index(2),
+            )
             .build(arena, t);
 
         vec![

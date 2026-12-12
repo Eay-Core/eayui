@@ -362,9 +362,7 @@ impl DocsApp {
                     .justify_between()
                     .children([
                         text_semibold(arena, "Node Inspector", c.text, t.type_scale.body),
-                        Badge::new("380px")
-                            .tone(BadgeTone::Neutral)
-                            .build(arena, t),
+                        Badge::new("380px").tone(BadgeTone::Neutral).build(arena, t),
                     ])
                     .build(arena),
                 Separator::horizontal().build(arena, t),
@@ -407,9 +405,12 @@ impl DocsApp {
                 Toast::new("Update Available", "eayui v0.10.0 is ready to install.")
                     .tone(ToastTone::Info)
                     .build(arena, t),
-                Toast::new("Slow Shader Warmup", "WebGL2 fallback took 14ms on cold boot.")
-                    .tone(ToastTone::Warning)
-                    .build(arena, t),
+                Toast::new(
+                    "Slow Shader Warmup",
+                    "WebGL2 fallback took 14ms on cold boot.",
+                )
+                .tone(ToastTone::Warning)
+                .build(arena, t),
                 Toast::new("Connection Lost", "Retrying telemetry stream in 5s...")
                     .tone(ToastTone::Danger)
                     .build(arena, t),

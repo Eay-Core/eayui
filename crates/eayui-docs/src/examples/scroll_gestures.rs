@@ -282,7 +282,12 @@ impl DocsApp {
                         .border(1.0, c.border)
                         .rounded(t.radius.md)
                         .children([
-                            text_medium(arena, format!("{prefix} #{i}"), c.text, t.type_scale.small),
+                            text_medium(
+                                arena,
+                                format!("{prefix} #{i}"),
+                                c.text,
+                                t.type_scale.small,
+                            ),
                             text(arena, "Ready", c.text_muted, t.type_scale.caption),
                         ])
                         .build(arena)
@@ -350,30 +355,54 @@ impl DocsApp {
                 .build(arena)
         };
 
-        let archive_card = make_card(arena, "Invoice #2049 Paid", "Swiped right (+48%) — Archive armed");
+        let archive_card = make_card(
+            arena,
+            "Invoice #2049 Paid",
+            "Swiped right (+48%) — Archive armed",
+        );
         let right_armed = Dismissible::new(501, archive_card)
             .direction(DismissDirection::StartToEnd)
             .offset(0.48)
-            .start_background(DismissAction::new("Archive", IconKind::Check, BadgeTone::Success))
+            .start_background(DismissAction::new(
+                "Archive",
+                IconKind::Check,
+                BadgeTone::Success,
+            ))
             .width(420.0)
             .height(56.0)
             .build(arena, t);
 
-        let delete_card = make_card(arena, "Stale Preview Branch", "Swiped left (-52%) — Delete armed");
+        let delete_card = make_card(
+            arena,
+            "Stale Preview Branch",
+            "Swiped left (-52%) — Delete armed",
+        );
         let left_armed = Dismissible::new(502, delete_card)
             .direction(DismissDirection::EndToStart)
             .offset(-0.52)
-            .end_background(DismissAction::new("Delete", IconKind::Close, BadgeTone::Danger))
+            .end_background(DismissAction::new(
+                "Delete",
+                IconKind::Close,
+                BadgeTone::Danger,
+            ))
             .width(420.0)
             .height(56.0)
             .build(arena, t);
 
-        let snooze_card = make_card(arena, "Standup Reminder", "Custom Warning & Accent action rails");
+        let snooze_card = make_card(
+            arena,
+            "Standup Reminder",
+            "Custom Warning & Accent action rails",
+        );
         let custom_rail = Dismissible::new(503, snooze_card)
             .direction(DismissDirection::Horizontal)
             .offset(-0.42)
             .start_background(DismissAction::new("Pin", IconKind::Star, BadgeTone::Accent))
-            .end_background(DismissAction::new("Snooze", IconKind::Clock, BadgeTone::Warning))
+            .end_background(DismissAction::new(
+                "Snooze",
+                IconKind::Clock,
+                BadgeTone::Warning,
+            ))
             .width(420.0)
             .height(56.0)
             .build(arena, t);
@@ -429,7 +458,10 @@ impl DocsApp {
             .height(126.0)
             .build(arena, t);
 
-        let b3 = mini_body(arena, "Green confirmation tray settles smoothly back to Idle");
+        let b3 = mini_body(
+            arena,
+            "Green confirmation tray settles smoothly back to Idle",
+        );
         let done = RefreshIndicator::new(603, RefreshState::Done, b3)
             .label("Up to date · 0 new items")
             .width(420.0)

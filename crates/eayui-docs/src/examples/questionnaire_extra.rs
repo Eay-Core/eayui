@@ -123,7 +123,10 @@ impl DocsApp {
                 0 => (
                     "Account type",
                     "Pick \"Team / Organization\" to unlock the conditional Step 2 (Team Size).",
-                    &["Solo developer (skips Step 2)", "Team / Organization (unlocks Step 2)"],
+                    &[
+                        "Solo developer (skips Step 2)",
+                        "Team / Organization (unlocks Step 2)",
+                    ],
                 ),
                 1 => (
                     "Team size (Conditional Step)",
@@ -207,7 +210,11 @@ impl DocsApp {
                     .build(arena, t),
                 Badge::new(format!(
                     "dir: {}",
-                    if q.q_navst.direction >= 0 { "forward" } else { "backward" }
+                    if q.q_navst.direction >= 0 {
+                        "forward"
+                    } else {
+                        "backward"
+                    }
                 ))
                 .tone(BadgeTone::Neutral)
                 .build(arena, t),
@@ -416,18 +423,19 @@ impl DocsApp {
         );
 
         // 13. Card Composition
-        let card_choices: Vec<NodeId> = ["Design Systems", "Developer Tools", "Realtime Dashboards"]
-            .iter()
-            .enumerate()
-            .map(|(i, lbl)| {
-                QuestionnaireChoice::new(
-                    *lbl,
-                    q.q_card.single_answers[q.q_card.step] == Some(i),
-                    ACT_Q_CARD_CHOICE_BASE + i as u64,
-                )
-                .build(arena, t)
-            })
-            .collect();
+        let card_choices: Vec<NodeId> =
+            ["Design Systems", "Developer Tools", "Realtime Dashboards"]
+                .iter()
+                .enumerate()
+                .map(|(i, lbl)| {
+                    QuestionnaireChoice::new(
+                        *lbl,
+                        q.q_card.single_answers[q.q_card.step] == Some(i),
+                        ACT_Q_CARD_CHOICE_BASE + i as u64,
+                    )
+                    .build(arena, t)
+                })
+                .collect();
         let card_q_body = Questionnaire::new([
             QuestionnaireProgress::new(q.q_card.step, 3)
                 .show_label(false)

@@ -84,7 +84,9 @@ fn build_hero_dropdown_panel(
                 .gap(4.0)
                 .children([
                     NavigationMenuLink::new("Alert Dialog", ACT_NAVM_LINK_BASE + 4)
-                        .description("A modal dialog that interrupts the user with important content.")
+                        .description(
+                            "A modal dialog that interrupts the user with important content.",
+                        )
                         .build(arena, theme),
                     NavigationMenuLink::new("Hover Card", ACT_NAVM_LINK_BASE + 5)
                         .description("Preview content available behind a trigger on hover.")

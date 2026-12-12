@@ -1,5 +1,7 @@
 use crate::{BORDER_W, Icon, IconKind};
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold,
+};
 
 /// Size preset for [`FloatingActionButton`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -110,11 +112,7 @@ impl FloatingActionButton {
 
     /// Configures an expandable Speed Dial stack of mini actions above the FAB.
     #[must_use]
-    pub fn speed_dial(
-        mut self,
-        open: bool,
-        items: impl IntoIterator<Item = FabDialItem>,
-    ) -> Self {
+    pub fn speed_dial(mut self, open: bool, items: impl IntoIterator<Item = FabDialItem>) -> Self {
         self.dial_open = open;
         self.dial_items = items.into_iter().collect();
         self

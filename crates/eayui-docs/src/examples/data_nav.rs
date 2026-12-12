@@ -6,7 +6,6 @@ use eayui_components::{
 use eayui_core::{NodeId, UiArena, div};
 
 impl DocsApp {
-
     pub(super) fn examples_sidebar(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
         let collapsed = Sidebar::new([SidebarGroup::new(

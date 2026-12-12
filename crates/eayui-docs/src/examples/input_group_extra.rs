@@ -38,12 +38,10 @@ impl DocsApp {
         })
         .on_click(ACT_IG_COPY_TOGGLE)
         .build(arena, t);
-        let g_copy = InputGroup::new(
-            InputGroupInput::new("https://x.com/shadcn").build(arena, t),
-        )
-        .width(w)
-        .addon(InputGroupAddon::single(copy_btn).align(InputGroupAlign::InlineEnd))
-        .build(arena, t);
+        let g_copy = InputGroup::new(InputGroupInput::new("https://x.com/shadcn").build(arena, t))
+            .width(w)
+            .addon(InputGroupAddon::single(copy_btn).align(InputGroupAlign::InlineEnd))
+            .build(arena, t);
 
         // 2. Favorite star toggle button
         let star_btn = InputGroupButton::new(if s.ig_starred { "Starred" } else { "Star" })
@@ -55,15 +53,13 @@ impl DocsApp {
             })
             .on_click(ACT_IG_STAR_TOGGLE)
             .build(arena, t);
-        let g_star = InputGroup::new(
-            InputGroupInput::new("eayui/components").build(arena, t),
-        )
-        .width(w)
-        .addon(InputGroupAddon::single(
-            InputGroupText::new("https://").mono(true).build(arena, t),
-        ))
-        .addon(InputGroupAddon::single(star_btn).align(InputGroupAlign::InlineEnd))
-        .build(arena, t);
+        let g_star = InputGroup::new(InputGroupInput::new("eayui/components").build(arena, t))
+            .width(w)
+            .addon(InputGroupAddon::single(
+                InputGroupText::new("https://").mono(true).build(arena, t),
+            ))
+            .addon(InputGroupAddon::single(star_btn).align(InputGroupAlign::InlineEnd))
+            .build(arena, t);
 
         // 3. Inline Search button
         let search_btn = InputGroupButton::new("Search")
@@ -456,21 +452,18 @@ impl DocsApp {
             )
             .build(arena, t);
 
-        let g_rtl_currency = InputGroup::new(
-            InputGroupInput::new("250.00")
-                .rtl(true)
-                .build(arena, t),
-        )
-        .direction(InputGroupDirection::Rtl)
-        .width(w)
-        .addon(InputGroupAddon::single(
-            InputGroupText::new("ر.س").build(arena, t),
-        ))
-        .addon(
-            InputGroupAddon::single(InputGroupText::new("SAR").mono(true).build(arena, t))
-                .align(InputGroupAlign::InlineEnd),
-        )
-        .build(arena, t);
+        let g_rtl_currency =
+            InputGroup::new(InputGroupInput::new("250.00").rtl(true).build(arena, t))
+                .direction(InputGroupDirection::Rtl)
+                .width(w)
+                .addon(InputGroupAddon::single(
+                    InputGroupText::new("ر.س").build(arena, t),
+                ))
+                .addon(
+                    InputGroupAddon::single(InputGroupText::new("SAR").mono(true).build(arena, t))
+                        .align(InputGroupAlign::InlineEnd),
+                )
+                .build(arena, t);
 
         let body = div()
             .col()

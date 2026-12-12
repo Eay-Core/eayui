@@ -5,9 +5,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap,
-};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap};
 
 use crate::{BORDER_W, Icon, IconKind, POPOVER_Z_INDEX};
 
@@ -123,7 +121,11 @@ impl<'a> NavigationMenuTrigger<'a> {
     /// Emits the trigger pill into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
-        let fg = if self.active { c.text } else { c.text_secondary };
+        let fg = if self.active {
+            c.text
+        } else {
+            c.text_secondary
+        };
         let raw_lbl = if self.active {
             text_medium(arena, self.label, fg, theme.type_scale.small)
         } else {

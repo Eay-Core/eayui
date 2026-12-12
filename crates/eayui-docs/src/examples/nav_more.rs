@@ -328,7 +328,10 @@ impl DocsApp {
         .build(arena, t);
         let caption = text(
             arena,
-            format!("Showing page {} of 10 (100 total items)", self.preview.current_page),
+            format!(
+                "Showing page {} of 10 (100 total items)",
+                self.preview.current_page
+            ),
             c.text_muted,
             t.type_scale.caption,
         );

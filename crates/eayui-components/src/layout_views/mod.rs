@@ -326,7 +326,13 @@ where
         }
         for (offset, idx) in win.visible_range.enumerate() {
             if self.separated && offset > 0 {
-                children.push(div().w_full().h(BORDER_W).bg(theme.colors.border).build(arena));
+                children.push(
+                    div()
+                        .w_full()
+                        .h(BORDER_W)
+                        .bg(theme.colors.border)
+                        .build(arena),
+                );
             }
             children.push((self.render_item)(arena, theme, idx));
         }

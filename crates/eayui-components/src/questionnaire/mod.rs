@@ -492,10 +492,7 @@ impl Questionnaire {
     /// Emits the questionnaire container into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_questionnaire_style(theme, self.style);
-        let mut col = div()
-            .col()
-            .gap(theme.space.lg)
-            .children(self.children);
+        let mut col = div().col().gap(theme.space.lg).children(self.children);
         col = if let Some(w) = s.width {
             col.w(w)
         } else {

@@ -183,7 +183,11 @@ impl DocsApp {
 
         let mut theme_lines = format!(
             "let theme = EayTheme::{}().to_builder()\n    .radius(RadiusScale::from_base({base_px:.1})) // {rad_lbl}",
-            if self.theme_studio.mode.is_dark() { "dark" } else { "light" },
+            if self.theme_studio.mode.is_dark() {
+                "dark"
+            } else {
+                "light"
+            },
         );
         if let Some((acc, on_acc)) = accent_ov {
             theme_lines.push_str(&format!(
@@ -300,31 +304,41 @@ impl DocsApp {
                     div()
                         .w(68.0)
                         .shrink_0()
-                        .child(text_medium(arena, label, c.text_muted, t.type_scale.caption))
+                        .child(text_medium(
+                            arena,
+                            label,
+                            c.text_muted,
+                            t.type_scale.caption,
+                        ))
                         .build(arena),
                     div().row().wrap().gap(5.0).children(buttons).build(arena),
                 ])
                 .build(arena)
         };
 
-        let size_btns: Vec<NodeId> = [("Sm", ControlSize::Sm), ("Md", ControlSize::Md), ("Lg", ControlSize::Lg)]
-            .into_iter()
-            .enumerate()
-            .map(|(i, (lbl, sz))| {
-                Button::new(lbl)
-                    .variant(if self.preview.size == sz {
-                        ButtonVariant::Primary
-                    } else {
-                        ButtonVariant::Outline
-                    })
-                    .size(ButtonSize::Xs)
-                    .on_click(ACT_PG_SIZE_BASE + i as u64)
-                    .build(arena, t)
-            })
-            .collect();
+        let size_btns: Vec<NodeId> = [
+            ("Sm", ControlSize::Sm),
+            ("Md", ControlSize::Md),
+            ("Lg", ControlSize::Lg),
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (lbl, sz))| {
+            Button::new(lbl)
+                .variant(if self.preview.size == sz {
+                    ButtonVariant::Primary
+                } else {
+                    ButtonVariant::Outline
+                })
+                .size(ButtonSize::Xs)
+                .on_click(ACT_PG_SIZE_BASE + i as u64)
+                .build(arena, t)
+        })
+        .collect();
 
-        let is_default_st =
-            !self.preview.control_state.focused && !self.preview.control_state.disabled && !self.preview.input_invalid;
+        let is_default_st = !self.preview.control_state.focused
+            && !self.preview.control_state.disabled
+            && !self.preview.input_invalid;
         let state_btns: Vec<NodeId> = [
             ("Default", is_default_st),
             ("Focused", self.preview.control_state.focused),
@@ -336,7 +350,11 @@ impl DocsApp {
         .map(|(i, (lbl, active))| {
             Button::new(lbl)
                 .variant(if active {
-                    if i == 3 { ButtonVariant::Danger } else { ButtonVariant::Secondary }
+                    if i == 3 {
+                        ButtonVariant::Danger
+                    } else {
+                        ButtonVariant::Secondary
+                    }
                 } else {
                     ButtonVariant::Ghost
                 })
@@ -428,7 +446,11 @@ impl DocsApp {
                             .on_click(ACT_PG_RESET)
                             .build(arena, t),
                         Button::new(if pg.copied { "Copied!" } else { "Copy Snippet" })
-                            .leading_icon(if pg.copied { IconKind::Check } else { IconKind::Copy })
+                            .leading_icon(if pg.copied {
+                                IconKind::Check
+                            } else {
+                                IconKind::Copy
+                            })
                             .variant(if pg.copied {
                                 ButtonVariant::Primary
                             } else {

@@ -63,9 +63,18 @@ pub(crate) fn build_questionnaire_hero_preview(
     let q = &state.qpn;
     let st = &q.q_hero;
     let step0_opts = [
-        ("New to Rust UI", "Exploring native GPU components for the first time"),
-        ("Shipping a prototype", "Building an interactive app or internal tool"),
-        ("Production engineering", "Scaling a design system across desktop and WASM"),
+        (
+            "New to Rust UI",
+            "Exploring native GPU components for the first time",
+        ),
+        (
+            "Shipping a prototype",
+            "Building an interactive app or internal tool",
+        ),
+        (
+            "Production engineering",
+            "Scaling a design system across desktop and WASM",
+        ),
     ];
     let step2_opts = [
         ("Daily", "Active daily workflow"),
@@ -138,9 +147,8 @@ pub(crate) fn build_questionnaire_hero_preview(
             item_kids.push(QuestionnaireChoices::new(choices).build(arena));
         }
         1 => {
-            item_kids.push(
-                QuestionnaireTitle::new("What are you building next?").build(arena, theme),
-            );
+            item_kids
+                .push(QuestionnaireTitle::new("What are you building next?").build(arena, theme));
             item_kids.push(
                 QuestionnaireDescription::new(
                     "Click the input below and type a short description of your project.",

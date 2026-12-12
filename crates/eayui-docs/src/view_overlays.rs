@@ -417,7 +417,11 @@ impl DocsApp {
                 0 => (
                     "What brings you here today?",
                     "We tailor your starter templates based on your primary goal.",
-                    &["Build a desktop app", "Ship a WASM web app", "Explore UI primitives"],
+                    &[
+                        "Build a desktop app",
+                        "Ship a WASM web app",
+                        "Explore UI primitives",
+                    ],
                 ),
                 1 => (
                     "Preferred theme base?",

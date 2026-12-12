@@ -4,7 +4,9 @@ use eayui_components::{
     MasonryGrid, MasonryItem, PageAxis, PageView, Positioned, Stack, StackAlignment, Wrap,
     WrapAlignment,
 };
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_semibold};
+use eayui_core::{
+    EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_semibold,
+};
 
 use super::actions::ACT_PREVIEW_PRIMARY;
 use super::layout_views_state::*;
@@ -150,7 +152,12 @@ pub(super) fn build_layout_views_preview(
                                                 c.text,
                                                 theme.type_scale.small,
                                             ),
-                                            text(arena, *sub, c.text_muted, theme.type_scale.caption),
+                                            text(
+                                                arena,
+                                                *sub,
+                                                c.text_muted,
+                                                theme.type_scale.caption,
+                                            ),
                                         ])
                                         .build(arena),
                                     Badge::new(*tag)
@@ -401,10 +408,30 @@ pub(super) fn build_layout_views_preview(
             .build(arena, theme);
 
             let specs = [
-                ("01", "Onboarding", "Spring-driven GPU snap paging", Rgba::hex(0x3B82F6)),
-                ("02", "Layout & Views", "Flutter-grade ergonomics in Rust", Rgba::hex(0x10B981)),
-                ("03", "Peek Fraction", "Preview adjacent cards seamlessly", Rgba::hex(0x8B5CF6)),
-                ("04", "Zero WebView", "100% wgpu + taffy + cosmic-text", Rgba::hex(0xF59E0B)),
+                (
+                    "01",
+                    "Onboarding",
+                    "Spring-driven GPU snap paging",
+                    Rgba::hex(0x3B82F6),
+                ),
+                (
+                    "02",
+                    "Layout & Views",
+                    "Flutter-grade ergonomics in Rust",
+                    Rgba::hex(0x10B981),
+                ),
+                (
+                    "03",
+                    "Peek Fraction",
+                    "Preview adjacent cards seamlessly",
+                    Rgba::hex(0x8B5CF6),
+                ),
+                (
+                    "04",
+                    "Zero WebView",
+                    "100% wgpu + taffy + cosmic-text",
+                    Rgba::hex(0xF59E0B),
+                ),
             ];
             let pages: Vec<NodeId> = specs
                 .into_iter()
@@ -491,9 +518,7 @@ pub(super) fn build_layout_views_preview(
                         .rounded(theme.radius.md)
                         .children([
                             text_semibold(arena, title, c.text, theme.type_scale.small),
-                            Badge::new(tag)
-                                .tone(BadgeTone::Neutral)
-                                .build(arena, theme),
+                            Badge::new(tag).tone(BadgeTone::Neutral).build(arena, theme),
                         ])
                         .build(arena);
                     MasonryItem::new(card, h)
@@ -509,7 +534,10 @@ pub(super) fn build_layout_views_preview(
                 .col()
                 .items_center()
                 .gap(theme.space.sm)
-                .children([div().row().gap(6.0).children(col_btns).build(arena), masonry])
+                .children([
+                    div().row().gap(6.0).children(col_btns).build(arena),
+                    masonry,
+                ])
                 .build(arena)
         }
         _ => return None,

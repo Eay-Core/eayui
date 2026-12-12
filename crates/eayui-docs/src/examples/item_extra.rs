@@ -65,9 +65,17 @@ impl DocsApp {
                     .items_center()
                     .justify_center()
                     .bg(tint)
-                    .child(text_semibold(arena, mono, Rgba::rgba8(255, 255, 255, 255), 12.0))
+                    .child(text_semibold(
+                        arena,
+                        mono,
+                        Rgba::rgba8(255, 255, 255, 255),
+                        12.0,
+                    ))
                     .build(arena);
-                let media = ItemMedia::image(cover).size(40.0).tint(tint).build(arena, t);
+                let media = ItemMedia::image(cover)
+                    .size(40.0)
+                    .tint(tint)
+                    .build(arena, t);
                 let ct = ItemContent::new([
                     ItemTitle::new(title).semibold(active).build(arena, t),
                     ItemDescription::new(sub).build(arena, t),
@@ -127,9 +135,7 @@ impl DocsApp {
             if idx > 0 {
                 children.push(ItemSeparator::new().build(arena, t));
             }
-            let av = Avatar::new(initials)
-                .size(ControlSize::Md)
-                .build(arena, t);
+            let av = Avatar::new(initials).size(ControlSize::Md).build(arena, t);
             let ct = ItemContent::new([
                 ItemTitle::new(name).build(arena, t),
                 ItemDescription::new(email).build(arena, t),
@@ -239,9 +245,7 @@ impl DocsApp {
                         .justify_between()
                         .children([
                             text_mono(arena, lat, c.text_muted, t.type_scale.caption),
-                            Badge::new("Ready")
-                                .tone(BadgeTone::Neutral)
-                                .build(arena, t),
+                            Badge::new("Ready").tone(BadgeTone::Neutral).build(arena, t),
                         ])
                         .build(arena),
                 )
@@ -371,9 +375,7 @@ impl DocsApp {
                 .enumerate()
                 .map(|(idx, (name, email, initials))| {
                     let selected = s.item_dropdown_selected == idx;
-                    let av = Avatar::new(initials)
-                        .size(ControlSize::Sm)
-                        .build(arena, t);
+                    let av = Avatar::new(initials).size(ControlSize::Sm).build(arena, t);
                     let ct = ItemContent::new([
                         ItemTitle::new(name).build(arena, t),
                         ItemDescription::new(email).build(arena, t),

@@ -56,7 +56,12 @@ impl DocsApp {
             "Group checkboxes inside FieldSet + FieldLegend(Label) with horizontal Field rows.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_CHECKBOX).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_CHECKBOX)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_radio(&self, arena: &mut UiArena) -> NodeId {
@@ -65,10 +70,8 @@ impl DocsApp {
         let legend = FieldLegend::new("Subscription Plan")
             .variant(FieldLegendVariant::Label)
             .build(arena, t);
-        let desc = FieldDescription::new(
-            "Yearly and lifetime plans offer significant savings.",
-        )
-        .build(arena, t);
+        let desc = FieldDescription::new("Yearly and lifetime plans offer significant savings.")
+            .build(arena, t);
         let rg = RadioGroup::new(
             [
                 RadioItem::new("Monthly ($9.99/month)", ACT_FT_RADIO_BASE),
@@ -87,7 +90,12 @@ impl DocsApp {
             "Semantic FieldSet wrapping a RadioGroup with accessible legend and description.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_RADIO).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_RADIO)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_switch(&self, arena: &mut UiArena) -> NodeId {
@@ -114,7 +122,12 @@ impl DocsApp {
             "Horizontal Field pairing FieldContent (label + description) with a trailing Switch.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_SWITCH).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_SWITCH)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_choice_card(&self, arena: &mut UiArena) -> NodeId {
@@ -122,10 +135,8 @@ impl DocsApp {
         let c = &t.colors;
         let ft = &self.preview.ft;
         let legend = FieldLegend::new("Compute Environment").build(arena, t);
-        let desc = FieldDescription::new(
-            "Select the compute environment for your cluster.",
-        )
-        .build(arena, t);
+        let desc = FieldDescription::new("Select the compute environment for your cluster.")
+            .build(arena, t);
 
         let options = [
             (
@@ -173,7 +184,12 @@ impl DocsApp {
             "Wrap a horizontal Field inside FieldLabel::choice_card for clickable card-style radio selection.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_CHOICE_CARD).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_CHOICE_CARD)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_group(&self, arena: &mut UiArena) -> NodeId {
@@ -206,7 +222,12 @@ impl DocsApp {
             "Stack related fields inside FieldGroup and divide sections with inline FieldSeparator labels.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_GROUP).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_GROUP)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_rtl(&self, arena: &mut UiArena) -> NodeId {
@@ -227,7 +248,8 @@ impl DocsApp {
             .build(arena, t);
 
         let sw_title = FieldTitle::new("تنبيهات البريد الإلكتروني").build(arena, t);
-        let sw_desc = FieldDescription::new("استلم إشعارات فورية عند تحديث الطلبات.").build(arena, t);
+        let sw_desc =
+            FieldDescription::new("استلم إشعارات فورية عند تحديث الطلبات.").build(arena, t);
         let sw_content = FieldContent::new([sw_title, sw_desc])
             .direction(LabelDirection::Rtl)
             .build(arena, t);
@@ -250,7 +272,12 @@ impl DocsApp {
             "Right-to-left Arabic FieldSet mirroring inline alignment, required asterisks, and switch placement.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_RTL).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_RTL)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_responsive(&self, arena: &mut UiArena) -> NodeId {
@@ -288,7 +315,12 @@ impl DocsApp {
             .on_click(ACT_FT_RESP_WIDTH_TOGGLE)
             .build(arena, t),
         );
-        let bar = div().row().wrap().gap(t.space.xs).children(ctrls).build(arena);
+        let bar = div()
+            .row()
+            .wrap()
+            .gap(t.space.xs)
+            .children(ctrls)
+            .build(arena);
 
         let lbl = FieldLabel::new("Display Name")
             .html_for(ACT_FT_FOCUS_BASE + 11)
@@ -327,7 +359,12 @@ impl DocsApp {
             "Toggle Vertical, Horizontal, and container-aware Responsive orientations live.",
             body,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_RESPONSIVE).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_RESPONSIVE)
+            .child(framed)
+            .build(arena)
     }
 
     fn field_sec_validation(&self, arena: &mut UiArena) -> NodeId {
@@ -390,6 +427,11 @@ impl DocsApp {
             "FieldError renders either a single error string or a deduplicated multi-error list.",
             stage,
         );
-        div().col().w_full().anchor(ANCHOR_FIELD_VALIDATION).child(framed).build(arena)
+        div()
+            .col()
+            .w_full()
+            .anchor(ANCHOR_FIELD_VALIDATION)
+            .child(framed)
+            .build(arena)
     }
 }

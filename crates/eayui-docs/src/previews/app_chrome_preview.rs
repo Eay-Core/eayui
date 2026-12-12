@@ -26,11 +26,7 @@ pub(super) fn build_app_chrome_preview(
     Some(node)
 }
 
-fn preview_expansion_tile(
-    arena: &mut UiArena,
-    t: &EayTheme,
-    ac: &AppChromeDemoState,
-) -> NodeId {
+fn preview_expansion_tile(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) -> NodeId {
     let c = &t.colors;
     let controls = div()
         .row()
@@ -162,13 +158,30 @@ fn preview_bottom_nav(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState
         .on_click(ACT_AC_BNAV_LABELS)
         .build(arena, t),
     );
-    let toolbar = div().row().wrap().gap(6.0).children(style_btns).build(arena);
+    let toolbar = div()
+        .row()
+        .wrap()
+        .gap(6.0)
+        .children(style_btns)
+        .build(arena);
 
     let pages = [
-        ("Feed", "Explore 100 GPU-native Rust widgets and full-app blocks."),
-        ("Inbox", "4 unread notifications awaiting quick swipe triage."),
-        ("Files", "Browse workspace crates, shaders, and design token files."),
-        ("Settings", "Customize accent palette, corner radius, and density."),
+        (
+            "Feed",
+            "Explore 100 GPU-native Rust widgets and full-app blocks.",
+        ),
+        (
+            "Inbox",
+            "4 unread notifications awaiting quick swipe triage.",
+        ),
+        (
+            "Files",
+            "Browse workspace crates, shaders, and design token files.",
+        ),
+        (
+            "Settings",
+            "Customize accent palette, corner radius, and density.",
+        ),
     ];
     let (page_title, page_desc) = pages[ac.bnav_active.min(pages.len() - 1)];
 
@@ -286,7 +299,11 @@ fn preview_fab(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) -> No
             [
                 FabDialItem::new("New Document", IconKind::File, ACT_AC_FAB_DIAL_BASE),
                 FabDialItem::new("New Folder", IconKind::Folder, ACT_AC_FAB_DIAL_BASE + 1),
-                FabDialItem::new("Run Benchmark", IconKind::Sparkles, ACT_AC_FAB_DIAL_BASE + 2),
+                FabDialItem::new(
+                    "Run Benchmark",
+                    IconKind::Sparkles,
+                    ACT_AC_FAB_DIAL_BASE + 2,
+                ),
             ],
         )
         .build(arena, t);
@@ -310,7 +327,12 @@ fn preview_fab(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) -> No
                     Badge::new("Speed Dial Interactive")
                         .tone(BadgeTone::Accent)
                         .build(arena, t),
-                    text(arena, ac.fab_last_action, c.text_secondary, t.type_scale.small),
+                    text(
+                        arena,
+                        ac.fab_last_action,
+                        c.text_secondary,
+                        t.type_scale.small,
+                    ),
                 ])
                 .build(arena),
             fab,
@@ -327,12 +349,16 @@ fn preview_fab(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) -> No
 
 fn preview_nav_rail(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) -> NodeId {
     let c = &t.colors;
-    let toggle = Button::new(if ac.rail_extended { "Collapse" } else { "Expand" })
-        .leading_icon(IconKind::Menu)
-        .variant(ButtonVariant::Outline)
-        .size(ButtonSize::Xs)
-        .on_click(ACT_AC_RAIL_EXTENDED)
-        .build(arena, t);
+    let toggle = Button::new(if ac.rail_extended {
+        "Collapse"
+    } else {
+        "Expand"
+    })
+    .leading_icon(IconKind::Menu)
+    .variant(ButtonVariant::Outline)
+    .size(ButtonSize::Xs)
+    .on_click(ACT_AC_RAIL_EXTENDED)
+    .build(arena, t);
 
     let rail = NavigationRail::new(
         [
@@ -367,10 +393,22 @@ fn preview_nav_rail(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) 
     .build(arena, t);
 
     let views = [
-        ("Overview", "System health, active GPU frame time, and release metrics."),
-        ("Projects", "6 active crates compiling cleanly to native & WebAssembly."),
-        ("Releases", "v0.46.0 ships 100 pure-Rust components and 13 showcase blocks."),
-        ("Settings", "Theme tokens, font scale, and keyboard focus-ring preferences."),
+        (
+            "Overview",
+            "System health, active GPU frame time, and release metrics.",
+        ),
+        (
+            "Projects",
+            "6 active crates compiling cleanly to native & WebAssembly.",
+        ),
+        (
+            "Releases",
+            "v0.46.0 ships 100 pure-Rust components and 13 showcase blocks.",
+        ),
+        (
+            "Settings",
+            "Theme tokens, font scale, and keyboard focus-ring preferences.",
+        ),
     ];
     let (v_title, v_desc) = views[ac.rail_selected.min(views.len() - 1)];
 
@@ -441,6 +479,9 @@ fn preview_tag_input(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState)
         .col()
         .w(440.0)
         .gap(10.0)
-        .children([field, div().row().justify_end().w_full().child(reset).build(arena)])
+        .children([
+            field,
+            div().row().justify_end().w_full().child(reset).build(arena),
+        ])
         .build(arena)
 }

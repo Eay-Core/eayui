@@ -438,9 +438,7 @@ pub(super) fn build_visuals_shadcn_preview(
         ComponentId::InputGroup => {
             crate::examples::input_group::build_input_group_hero_preview(arena, theme, state)
         }
-        ComponentId::Item => {
-            crate::examples::item::build_item_hero_preview(arena, theme, state)
-        }
+        ComponentId::Item => crate::examples::item::build_item_hero_preview(arena, theme, state),
         ComponentId::Kbd => div()
             .row()
             .items_center()

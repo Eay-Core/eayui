@@ -271,7 +271,12 @@ impl DocsApp {
             .collect();
         let form_body = PopoverContent::new([
             form_hdr,
-            div().col().w_full().gap(6.0).children(form_rows).build(arena),
+            div()
+                .col()
+                .w_full()
+                .gap(6.0)
+                .children(form_rows)
+                .build(arena),
         ])
         .build(arena);
         let form_pop = Popover::new(form_trig, form_body)
@@ -314,7 +319,9 @@ impl DocsApp {
         .rtl(true)
         .build(arena);
         let rtl_row = dim_input_row(arena, t, "Width", "100%", false, ACT_POP_RTL_TOGGLE, true);
-        let rtl_body = PopoverContent::new([rtl_hdr, rtl_row]).rtl(true).build(arena);
+        let rtl_body = PopoverContent::new([rtl_hdr, rtl_row])
+            .rtl(true)
+            .build(arena);
         let rtl_pop = Popover::new(rtl_trig, rtl_body)
             .open(q.pop_rtl_open)
             .align(PopoverAlign::Start)

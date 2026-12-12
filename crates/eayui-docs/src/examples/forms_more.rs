@@ -222,7 +222,10 @@ impl DocsApp {
         .build(arena, t);
 
         let disabled = Select::new(
-            [SelectOption::new("Production (Locked)", ACT_PREVIEW_SECONDARY)],
+            [SelectOption::new(
+                "Production (Locked)",
+                ACT_PREVIEW_SECONDARY,
+            )],
             Some(0),
         )
         .label("Environment")

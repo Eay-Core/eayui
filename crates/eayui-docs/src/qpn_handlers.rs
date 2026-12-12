@@ -127,7 +127,8 @@ impl DocsApp {
             // --- Questionnaire: Hero (3 steps: single, freeform, optional single) ---
             id if (ACT_Q_HERO_CHOICE_BASE..ACT_Q_HERO_CHOICE_BASE + 4).contains(&id) => {
                 let step = q.q_hero.step;
-                q.q_hero.select_single(step, (id - ACT_Q_HERO_CHOICE_BASE) as usize);
+                q.q_hero
+                    .select_single(step, (id - ACT_Q_HERO_CHOICE_BASE) as usize);
             }
             ACT_Q_HERO_INPUT_FOCUS => {
                 q.focused_slot = Some(8);
@@ -163,7 +164,8 @@ impl DocsApp {
             // --- Questionnaire: Multiple Selection ---
             id if (ACT_Q_MULTI_CHOICE_BASE..ACT_Q_MULTI_CHOICE_BASE + 5).contains(&id) => {
                 let step = q.q_multi.step;
-                q.q_multi.toggle_multi(step, (id - ACT_Q_MULTI_CHOICE_BASE) as usize);
+                q.q_multi
+                    .toggle_multi(step, (id - ACT_Q_MULTI_CHOICE_BASE) as usize);
             }
             ACT_Q_MULTI_PREV => {
                 q.q_multi.go_prev();
@@ -200,7 +202,8 @@ impl DocsApp {
             // --- Questionnaire: Explicit Skip ---
             id if (ACT_Q_SKIP_CHOICE_BASE..ACT_Q_SKIP_CHOICE_BASE + 3).contains(&id) => {
                 let step = q.q_skip.step;
-                q.q_skip.select_single(step, (id - ACT_Q_SKIP_CHOICE_BASE) as usize);
+                q.q_skip
+                    .select_single(step, (id - ACT_Q_SKIP_CHOICE_BASE) as usize);
             }
             ACT_Q_SKIP_DO => q.q_skip.skip_current(),
             ACT_Q_SKIP_PREV => {
@@ -225,7 +228,8 @@ impl DocsApp {
             }
             id if (ACT_Q_SHORTCUT_CHOICE_BASE..ACT_Q_SHORTCUT_CHOICE_BASE + 4).contains(&id) => {
                 let step = q.q_shortcut.step;
-                q.q_shortcut.select_single(step, (id - ACT_Q_SHORTCUT_CHOICE_BASE) as usize);
+                q.q_shortcut
+                    .select_single(step, (id - ACT_Q_SHORTCUT_CHOICE_BASE) as usize);
             }
             ACT_Q_SHORTCUT_PREV => {
                 q.q_shortcut.go_prev();
@@ -243,7 +247,8 @@ impl DocsApp {
             // --- Questionnaire: Custom Validation (jumps back to invalid step on submit!) ---
             id if (ACT_Q_VAL_CHOICE_BASE..ACT_Q_VAL_CHOICE_BASE + 3).contains(&id) => {
                 let step = q.q_val.step;
-                q.q_val.select_single(step, (id - ACT_Q_VAL_CHOICE_BASE) as usize);
+                q.q_val
+                    .select_single(step, (id - ACT_Q_VAL_CHOICE_BASE) as usize);
             }
             ACT_Q_VAL_FOCUS => {
                 q.focused_slot = Some(11);
@@ -284,7 +289,8 @@ impl DocsApp {
             }
             id if (ACT_Q_CTRL_CHOICE_BASE..ACT_Q_CTRL_CHOICE_BASE + 3).contains(&id) => {
                 let step = q.q_ctrl.step;
-                q.q_ctrl.select_single(step, (id - ACT_Q_CTRL_CHOICE_BASE) as usize);
+                q.q_ctrl
+                    .select_single(step, (id - ACT_Q_CTRL_CHOICE_BASE) as usize);
             }
             ACT_Q_CTRL_PREV => {
                 q.q_ctrl.go_prev();
@@ -298,7 +304,8 @@ impl DocsApp {
             // --- Questionnaire: Resume & Reset ---
             id if (ACT_Q_RESUME_CHOICE_BASE..ACT_Q_RESUME_CHOICE_BASE + 3).contains(&id) => {
                 let step = q.q_resume.step;
-                q.q_resume.select_single(step, (id - ACT_Q_RESUME_CHOICE_BASE) as usize);
+                q.q_resume
+                    .select_single(step, (id - ACT_Q_RESUME_CHOICE_BASE) as usize);
             }
             ACT_Q_RESUME_PREV => {
                 q.q_resume.go_prev();
@@ -345,7 +352,8 @@ impl DocsApp {
             // --- Questionnaire: Navigation State ---
             id if (ACT_Q_NAVST_CHOICE_BASE..ACT_Q_NAVST_CHOICE_BASE + 3).contains(&id) => {
                 let step = q.q_navst.step;
-                q.q_navst.select_single(step, (id - ACT_Q_NAVST_CHOICE_BASE) as usize);
+                q.q_navst
+                    .select_single(step, (id - ACT_Q_NAVST_CHOICE_BASE) as usize);
             }
             ACT_Q_NAVST_PREV => {
                 q.q_navst.go_prev();
@@ -360,7 +368,8 @@ impl DocsApp {
             // --- Questionnaire: Custom Progress ---
             id if (ACT_Q_PROG_CHOICE_BASE..ACT_Q_PROG_CHOICE_BASE + 3).contains(&id) => {
                 let step = q.q_prog.step;
-                q.q_prog.select_single(step, (id - ACT_Q_PROG_CHOICE_BASE) as usize);
+                q.q_prog
+                    .select_single(step, (id - ACT_Q_PROG_CHOICE_BASE) as usize);
             }
             ACT_Q_PROG_PREV => {
                 q.q_prog.go_prev();
@@ -375,7 +384,8 @@ impl DocsApp {
             // --- Questionnaire: Animated Items ---
             id if (ACT_Q_ANIM_CHOICE_BASE..ACT_Q_ANIM_CHOICE_BASE + 3).contains(&id) => {
                 let step = q.q_anim.step;
-                q.q_anim.select_single(step, (id - ACT_Q_ANIM_CHOICE_BASE) as usize);
+                q.q_anim
+                    .select_single(step, (id - ACT_Q_ANIM_CHOICE_BASE) as usize);
             }
             ACT_Q_ANIM_PREV => {
                 q.q_anim.go_prev();
@@ -390,7 +400,8 @@ impl DocsApp {
             // --- Questionnaire: Card ---
             id if (ACT_Q_CARD_CHOICE_BASE..ACT_Q_CARD_CHOICE_BASE + 3).contains(&id) => {
                 let step = q.q_card.step;
-                q.q_card.select_single(step, (id - ACT_Q_CARD_CHOICE_BASE) as usize);
+                q.q_card
+                    .select_single(step, (id - ACT_Q_CARD_CHOICE_BASE) as usize);
             }
             ACT_Q_CARD_PREV => {
                 q.q_card.go_prev();
@@ -407,7 +418,8 @@ impl DocsApp {
             ACT_Q_DLG_CLOSE => q.q_dialog_open = false,
             id if (ACT_Q_DLG_CHOICE_BASE..ACT_Q_DLG_CHOICE_BASE + 3).contains(&id) => {
                 let step = q.q_dialog.step;
-                q.q_dialog.select_single(step, (id - ACT_Q_DLG_CHOICE_BASE) as usize);
+                q.q_dialog
+                    .select_single(step, (id - ACT_Q_DLG_CHOICE_BASE) as usize);
             }
             ACT_Q_DLG_PREV => {
                 q.q_dialog.go_prev();

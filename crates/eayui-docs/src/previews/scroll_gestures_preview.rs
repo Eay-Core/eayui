@@ -56,11 +56,7 @@ pub(super) fn build_scroll_gestures_preview(
     }
 }
 
-fn preview_reorderable(
-    arena: &mut UiArena,
-    t: &EayTheme,
-    sg: &ScrollGesturesDemoState,
-) -> NodeId {
+fn preview_reorderable(arena: &mut UiArena, t: &EayTheme, sg: &ScrollGesturesDemoState) -> NodeId {
     let c = &t.colors;
     let handles_btn = Button::new(if sg.reorder_show_handles {
         "Handles: On"
@@ -213,14 +209,38 @@ fn preview_sliver_app_bar(
     };
 
     let releases = [
-        ("v0.45 · Scroll & Gestures", "Added ReorderableListView, SliverAppBar, Dismissible & RefreshIndicator."),
-        ("v0.44 · Layout & Views", "Added ListView, GridView, Wrap, Stack, PageView & MasonryGrid."),
-        ("v0.43 · Examples Audit", "Completed dedicated Examples & Variants across the entire catalog."),
-        ("v0.42 · Field & Tabs", "Compositional FieldSet, FieldError, and line-variant Tabs."),
-        ("v0.41 · Questionnaire", "Multi-step single/multi-choice & freeform wizard primitive."),
-        ("v0.40 · Item & InputGroup", "Flexible media list rows and inline/block input addons."),
-        ("v0.39 · Theme Studio", "7 monochrome base palettes with live GPU contrast checking."),
-        ("v0.38 · Instanced SDF", "120 FPS WebGPU & native Metal/Vulkan rendering pipeline."),
+        (
+            "v0.45 · Scroll & Gestures",
+            "Added ReorderableListView, SliverAppBar, Dismissible & RefreshIndicator.",
+        ),
+        (
+            "v0.44 · Layout & Views",
+            "Added ListView, GridView, Wrap, Stack, PageView & MasonryGrid.",
+        ),
+        (
+            "v0.43 · Examples Audit",
+            "Completed dedicated Examples & Variants across the entire catalog.",
+        ),
+        (
+            "v0.42 · Field & Tabs",
+            "Compositional FieldSet, FieldError, and line-variant Tabs.",
+        ),
+        (
+            "v0.41 · Questionnaire",
+            "Multi-step single/multi-choice & freeform wizard primitive.",
+        ),
+        (
+            "v0.40 · Item & InputGroup",
+            "Flexible media list rows and inline/block input addons.",
+        ),
+        (
+            "v0.39 · Theme Studio",
+            "7 monochrome base palettes with live GPU contrast checking.",
+        ),
+        (
+            "v0.38 · Instanced SDF",
+            "120 FPS WebGPU & native Metal/Vulkan rendering pipeline.",
+        ),
     ];
     let cards: Vec<NodeId> = releases
         .into_iter()
@@ -268,11 +288,7 @@ fn preview_sliver_app_bar(
         .build(arena)
 }
 
-fn preview_dismissible(
-    arena: &mut UiArena,
-    t: &EayTheme,
-    sg: &ScrollGesturesDemoState,
-) -> NodeId {
+fn preview_dismissible(arena: &mut UiArena, t: &EayTheme, sg: &ScrollGesturesDemoState) -> NodeId {
     let c = &t.colors;
     let dirs = [
         ("Both Sides", DismissDirection::Horizontal),
@@ -307,7 +323,9 @@ fn preview_dismissible(
     for (idx, &(title, meta, snippet)) in INBOX_ITEMS.iter().enumerate() {
         if let Some(dir) = sg.dismiss_removed[idx] {
             let (lbl, tone) = match dir {
-                DismissDirection::StartToEnd => (format!("Archived \"{title}\""), BadgeTone::Success),
+                DismissDirection::StartToEnd => {
+                    (format!("Archived \"{title}\""), BadgeTone::Success)
+                }
                 _ => (format!("Deleted \"{title}\""), BadgeTone::Danger),
             };
             rows.push(
@@ -381,8 +399,16 @@ fn preview_dismissible(
                 .direction(sg.dismiss_dir)
                 .offset(sg.dismiss_offsets[idx])
                 .on_drag(ACT_SG_DISMISS_DRAG_BASE + idx as ActionId)
-                .start_background(DismissAction::new("Archive", IconKind::Check, BadgeTone::Success))
-                .end_background(DismissAction::new("Delete", IconKind::Close, BadgeTone::Danger))
+                .start_background(DismissAction::new(
+                    "Archive",
+                    IconKind::Check,
+                    BadgeTone::Success,
+                ))
+                .end_background(DismissAction::new(
+                    "Delete",
+                    IconKind::Close,
+                    BadgeTone::Danger,
+                ))
                 .width(430.0)
                 .height(58.0)
                 .build(arena, t),

@@ -190,7 +190,12 @@ impl<'a> FieldSeparator<'a> {
             return div().w_full().h(BORDER_W).bg(line_color).build(arena);
         };
         let left = div().grow(1.0).h(BORDER_W).bg(line_color).build(arena);
-        let raw_mid = text(arena, lbl, theme.colors.text_muted, theme.type_scale.caption);
+        let raw_mid = text(
+            arena,
+            lbl,
+            theme.colors.text_muted,
+            theme.type_scale.caption,
+        );
         let mid = text_no_wrap(arena, raw_mid);
         let right = div().grow(1.0).h(BORDER_W).bg(line_color).build(arena);
         div()

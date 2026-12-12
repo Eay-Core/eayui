@@ -1,9 +1,9 @@
 use crate::previews::app_chrome_state::*;
 use crate::{DocsApp, FocusedField};
 use eayui_components::{
-    Badge, BadgeTone, BottomNavItem, BottomNavStyle, BottomNavigationBar, ExpansionTile,
-    FabSize, FabTone, FloatingActionButton, IconKind, NavRailDestination,
-    NavigationRail, TagInput, add_unique_tag,
+    Badge, BadgeTone, BottomNavItem, BottomNavStyle, BottomNavigationBar, ExpansionTile, FabSize,
+    FabTone, FloatingActionButton, IconKind, NavRailDestination, NavigationRail, TagInput,
+    add_unique_tag,
 };
 use eayui_core::{ActionId, NodeId, UiArena, div, text};
 
@@ -99,29 +99,55 @@ impl DocsApp {
             c.text_secondary,
             t.type_scale.small,
         );
-        let borderless = ExpansionTile::new(91, "Borderless Disclosure Row", ac.exp_open[0], ACT_AC_EXP_TOGGLE_BASE, b1)
-            .subtitle("Minimal chrome without outer card border")
-            .bordered(false)
-            .width(420.0)
-            .build(arena, t);
+        let borderless = ExpansionTile::new(
+            91,
+            "Borderless Disclosure Row",
+            ac.exp_open[0],
+            ACT_AC_EXP_TOGGLE_BASE,
+            b1,
+        )
+        .subtitle("Minimal chrome without outer card border")
+        .bordered(false)
+        .width(420.0)
+        .build(arena, t);
 
         let b2 = div()
             .row()
             .gap(8.0)
             .children([
-                Badge::new("Zero Alloc").tone(BadgeTone::Success).build(arena, t),
-                Badge::new("WGSL SDF").tone(BadgeTone::Accent).build(arena, t),
+                Badge::new("Zero Alloc")
+                    .tone(BadgeTone::Success)
+                    .build(arena, t),
+                Badge::new("WGSL SDF")
+                    .tone(BadgeTone::Accent)
+                    .build(arena, t),
             ])
             .build(arena);
-        let badged = ExpansionTile::new(92, "Status & Leading Icon", true, ACT_AC_EXP_TOGGLE_BASE + 1, b2)
-            .leading_icon(IconKind::Check)
-            .badge("Verified", BadgeTone::Success)
-            .width(420.0)
-            .build(arena, t);
+        let badged = ExpansionTile::new(
+            92,
+            "Status & Leading Icon",
+            true,
+            ACT_AC_EXP_TOGGLE_BASE + 1,
+            b2,
+        )
+        .leading_icon(IconKind::Check)
+        .badge("Verified", BadgeTone::Success)
+        .width(420.0)
+        .build(arena, t);
 
         vec![
-            self.example_frame(arena, "Borderless Variant", "Clean disclosure tile inside nested lists.", borderless),
-            self.example_frame(arena, "Icon + Semantic Badge", "Combines leading geometric icon with status pill.", badged),
+            self.example_frame(
+                arena,
+                "Borderless Variant",
+                "Clean disclosure tile inside nested lists.",
+                borderless,
+            ),
+            self.example_frame(
+                arena,
+                "Icon + Semantic Badge",
+                "Combines leading geometric icon with status pill.",
+                badged,
+            ),
         ]
     }
 
@@ -149,8 +175,18 @@ impl DocsApp {
             .build(arena, t);
 
         vec![
-            self.example_frame(arena, "Floating Pill Dock", "Detached capsule bar with soft shadow elevation.", floating),
-            self.example_frame(arena, "Shifting Icon-Only Mode", "Expands only the active destination label cleanly.", shifting),
+            self.example_frame(
+                arena,
+                "Floating Pill Dock",
+                "Detached capsule bar with soft shadow elevation.",
+                floating,
+            ),
+            self.example_frame(
+                arena,
+                "Shifting Icon-Only Mode",
+                "Expands only the active destination label cleanly.",
+                shifting,
+            ),
         ]
     }
 
@@ -195,8 +231,18 @@ impl DocsApp {
             .build(arena);
 
         vec![
-            self.example_frame(arena, "Size Presets", "Small (38px), Regular (48px), Large (56px), and Extended pill.", sizes),
-            self.example_frame(arena, "Semantic Tones", "Accent, neutral elevated Surface, and destructive Danger variants.", tones),
+            self.example_frame(
+                arena,
+                "Size Presets",
+                "Small (38px), Regular (48px), Large (56px), and Extended pill.",
+                sizes,
+            ),
+            self.example_frame(
+                arena,
+                "Semantic Tones",
+                "Accent, neutral elevated Surface, and destructive Danger variants.",
+                tones,
+            ),
         ]
     }
 
@@ -206,7 +252,8 @@ impl DocsApp {
         let mk_dests = || {
             [
                 NavRailDestination::new("Feed", IconKind::Grid, ACT_AC_RAIL_SELECT_BASE),
-                NavRailDestination::new("Tasks", IconKind::Check, ACT_AC_RAIL_SELECT_BASE + 1).badge("9"),
+                NavRailDestination::new("Tasks", IconKind::Check, ACT_AC_RAIL_SELECT_BASE + 1)
+                    .badge("9"),
                 NavRailDestination::new("Docs", IconKind::File, ACT_AC_RAIL_SELECT_BASE + 2),
             ]
         };
@@ -222,7 +269,11 @@ impl DocsApp {
             .height(210.0)
             .build(arena, t);
 
-        let side_by_side = div().row().gap(20.0).children([compact, extended]).build(arena);
+        let side_by_side = div()
+            .row()
+            .gap(20.0)
+            .children([compact, extended])
+            .build(arena);
         vec![self.example_frame(
             arena,
             "Compact vs Extended Rail",
@@ -233,12 +284,21 @@ impl DocsApp {
 
     pub(super) fn examples_tag_input(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let static_tags = vec!["design-system".to_string(), "gpu".to_string(), "accessibility".to_string()];
-        let focused_demo = TagInput::new(&static_tags, "keyboard", ACT_AC_TAG_FOCUS, ACT_AC_TAG_REMOVE_BASE)
-            .focused(true)
-            .max_tags(5)
-            .width(420.0)
-            .build(arena, t);
+        let static_tags = vec![
+            "design-system".to_string(),
+            "gpu".to_string(),
+            "accessibility".to_string(),
+        ];
+        let focused_demo = TagInput::new(
+            &static_tags,
+            "keyboard",
+            ACT_AC_TAG_FOCUS,
+            ACT_AC_TAG_REMOVE_BASE,
+        )
+        .focused(true)
+        .max_tags(5)
+        .width(420.0)
+        .build(arena, t);
 
         vec![self.example_frame(
             arena,
