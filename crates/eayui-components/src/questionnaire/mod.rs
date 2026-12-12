@@ -338,18 +338,14 @@ impl QuestionnaireState {
         self.step = (0..self.total_steps)
             .find(|i| !self.disabled_steps.contains(i))
             .unwrap_or(0);
-        for slot in &mut self.single_answers {
-            *slot = None;
-        }
+        self.single_answers.fill(None);
         for set in &mut self.multi_answers {
             set.clear();
         }
         for s in &mut self.freeform_answers {
             s.clear();
         }
-        for fl in &mut self.skipped {
-            *fl = false;
-        }
+        self.skipped.fill(false);
         self.error = None;
         self.submitted = false;
         self.direction = -1;
