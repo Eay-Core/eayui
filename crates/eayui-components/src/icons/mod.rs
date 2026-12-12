@@ -68,6 +68,10 @@ pub enum IconKind {
     Clock,
     /// GitHub Octocat repository glyph.
     GitHub,
+    /// Trash can glyph (delete / move to trash).
+    Trash,
+    /// Hard drive / disk volume glyph.
+    HardDrive,
 }
 
 /// Builder for a crisp GPU-rendered [`Icon`].

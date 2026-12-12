@@ -45,6 +45,8 @@ fn all_icon_kinds_should_render_non_empty_geometry() {
         IconKind::Calendar,
         IconKind::Clock,
         IconKind::GitHub,
+        IconKind::Trash,
+        IconKind::HardDrive,
     ];
     for kind in all {
         let id = Icon::new(kind).size(16.0).build(&mut arena, &t);
