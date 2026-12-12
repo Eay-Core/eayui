@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-12
+
+### Added
+- Pro widgets in `eayui-components`, with expanded component docs, examples and previews.
+
 ### Changed
+- Form fields and tabs components split into modules.
+- Faster WASM loading, better error handling and a faster local dev server.
 - Native runner caps redraws requested only by `wants_continuous_frame` (spinners, skeleton shimmer) at ~30 fps instead of the display refresh rate, so an idle spinner no longer pins a CPU core. Springs, scroll, and transitions stay vsync-paced; the web build is unchanged.
 
 ## [0.12.0] - 2026-12-11
