@@ -54,6 +54,8 @@ and is mounted via `UiMount::mount(widget, arena, theme)`.
 - Positional arguments **must** appear before named props.
 - Nested widgets in positional args, named props (`action: Badge(...)`, `header: Button(...)`), or widget lists (`left: [Text("Home")]`) are automatically hoisted and mounted in order before their parent.
 - Plain data arrays (e.g. `[SidebarItem::new(...)]`, `["A", "B"]`) remain ordinary Rust expressions.
+- Tuple splatting needs a **literal** tuple: `tag: (label, tone)` becomes `.tag(label, tone)`, but `tag: some_tuple` or `tag: if x { (a, b) } else { (c, d) }` is passed as one argument and fails to compile. Bind the parts first: `let (label, tone) = if x { .. } else { .. };` then `tag: (label, tone)`.
+- Widget-list props (`left: [...]`, `right: [...]`) take widgets and expressions only; `if` / `for` / `let` live in `children: [...]`. Build a conditional node beforehand (`let action = if busy { ui!(..) } else { ui!(..) };`) and pass the `NodeId`.
 
 ## Control Flow Inside `children: [...]`
 
@@ -112,6 +114,11 @@ ui!(arena, theme =>
 
 ## Flexbox Sizing Cheatsheet (Taffy)
 
-- Scrollable panes inside flex columns **must** include `min_h: 0.0` alongside `grow: 1.0` so Taffy constrains the viewport instead of expanding infinitely.
+- **Scrolling page body:** `Column(grow: 1.0, min_h: 0.0, clip, scroll_y: SCROLL_ID, children: [...])`. Without `min_h: 0.0` the pane grows to its content and never scrolls; without `clip` content paints past it.
+- **Full-height sidebar:** a `Sidebar` sizes to its content; wrap it as `Row(h_full, items_stretch, child: sidebar)` beside the main column.
+- **Children stretch across a `Column`** (default cross-axis stretch): a lone `Button` becomes full width. Wrap it in `Row(children: [button])` or give the column `items_start`.
+- **Shrinkable text in a row:** a `grow: 1.0` child holding `no_wrap` text needs `min_w: 0.0` (plus `clip`) to shrink and truncate instead of pushing siblings out.
+- **Too-tall auto-width boxes:** an auto-width container of wrapping text placed beside a sibling can be measured at its min-content width and end up far taller than its content (a `Card` header subtitle does this). Give it a definite width: `Card(.., width: w)` or `Container(w: w, child: Text(..))`.
+- **Fixed-pixel widgets** (`ProgressBar::new(width, ratio)`, `TreemapCanvas::new(items, w, h)`, `VirtualList` height) need widths you compute from `arena.viewport_width` minus the surrounding chrome. `Card` insets its content by 16 px (`CardSize::Default`; 12 for `CardSize::Sm`).
 - Prevent buttons/badges from squishing inside tight rows with `shrink_0` and `no_wrap` on text labels.
-- Use `basis_0` with `grow: 1.0` for equal-width split columns regardless of intrinsic content width.
+- Use `basis_0` with `grow: 1.0` for equal-width split columns regardless of intrinsic content width; add `min_w:` to make them wrap (with `wrap` on the row) instead of crushing.
