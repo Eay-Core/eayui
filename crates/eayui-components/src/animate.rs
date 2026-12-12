@@ -1,9 +1,10 @@
 //! GPU entrance & staggered motion wrappers: [`Animate`] and [`AnimateGroup`],
 //! inspired by `rust-ui.com/docs/components/animate-group` in 100% Pure Rust GPU.
 
-use eayui_core::{NodeId, UiArena, div};
+use eayui_core::{DivBuilder, Easing, NodeId, UiArena, div};
 
-/// Motion preset applied by [`Animate`] and [`AnimateGroup`].
+/// Motion preset applied by [`Animate`], [`AnimateGroup`], and the
+/// [`crate::motion`] wrappers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum AnimatePreset {
     /// Pure opacity fade-in (`0.0 -> 1.0`).
@@ -17,17 +18,43 @@ pub enum AnimatePreset {
     SlideLeft,
     /// Smooth left-to-right slide + fade-in.
     SlideRight,
-    /// Snappy micro-pop upward glide with subtle overshoot feel.
+    /// Snappy micro-pop: small upward glide + scale-up with `EaseOutBack` overshoot.
     Pop,
+    /// Zoom in from 90% scale + fade-in.
+    Scale,
 }
 
-/// Computes visual `(dx, dy)` pixel offset for `preset`, `distance`, and eased `progress` (`0..=1`).
+impl AnimatePreset {
+    /// Every preset, in declaration order.
+    pub const ALL: [Self; 7] = [
+        Self::Fade,
+        Self::SlideUp,
+        Self::SlideDown,
+        Self::SlideLeft,
+        Self::SlideRight,
+        Self::Pop,
+        Self::Scale,
+    ];
+
+    /// Curve used when no explicit `.easing(...)` is set (`Pop` overshoots).
+    #[must_use]
+    pub const fn default_easing(self) -> Easing {
+        match self {
+            Self::Pop => Easing::EaseOutBack,
+            _ => Easing::EaseOut,
+        }
+    }
+}
+
+/// Computes visual `(dx, dy)` pixel offset for `preset`, `distance`, and eased `progress`.
+///
+/// `progress` above `1.0` (overshooting easings) pushes slightly past the resting position.
 #[must_use]
 pub fn compute_animate_offset(preset: AnimatePreset, distance: f32, progress: f32) -> (f32, f32) {
-    let rem = (1.0 - progress.clamp(0.0, 1.0)).max(0.0);
+    let rem = 1.0 - progress.max(0.0);
     let d = distance.max(0.0);
     match preset {
-        AnimatePreset::Fade => (0.0, 0.0),
+        AnimatePreset::Fade | AnimatePreset::Scale => (0.0, 0.0),
         AnimatePreset::SlideUp => (0.0, d * rem),
         AnimatePreset::SlideDown => (0.0, -d * rem),
         AnimatePreset::SlideLeft => (d * rem, 0.0),
@@ -36,12 +63,34 @@ pub fn compute_animate_offset(preset: AnimatePreset, distance: f32, progress: f3
     }
 }
 
-/// Single-child GPU entrance animation wrapper with cubic ease-out opacity & translation.
+/// Computes the visual scale factor for `preset` at eased `progress` (`1.0` = resting size).
+#[must_use]
+pub fn compute_animate_scale(preset: AnimatePreset, progress: f32) -> f32 {
+    let rem = 1.0 - progress.max(0.0);
+    match preset {
+        AnimatePreset::Pop => 1.0 - 0.15 * rem,
+        AnimatePreset::Scale => 1.0 - 0.1 * rem,
+        _ => 1.0,
+    }
+}
+
+/// Column wrapper carrying opacity, offset, and scale for `preset` at eased `progress`.
+pub(crate) fn motion_wrapper(preset: AnimatePreset, distance: f32, progress: f32) -> DivBuilder {
+    let (dx, dy) = compute_animate_offset(preset, distance, progress);
+    div()
+        .col()
+        .opacity(progress)
+        .translate(dx, dy)
+        .scale(compute_animate_scale(preset, progress))
+}
+
+/// Single-child GPU entrance animation wrapper (eased opacity, translation, and scale).
 #[derive(Debug, Clone, Copy)]
 pub struct Animate {
     child: NodeId,
     id: u64,
     preset: AnimatePreset,
+    easing: Option<Easing>,
     delay_ms: u32,
     duration_ms: u32,
     distance: f32,
@@ -57,6 +106,7 @@ impl Animate {
             child,
             id,
             preset: AnimatePreset::SlideUp,
+            easing: None,
             delay_ms: 0,
             duration_ms: 320,
             distance: 16.0,
@@ -65,10 +115,17 @@ impl Animate {
         }
     }
 
-    /// Sets the motion preset (`Fade`, `SlideUp`, `SlideDown`, `SlideLeft`, `SlideRight`, `Pop`).
+    /// Sets the motion preset (see [`AnimatePreset::ALL`]).
     #[must_use]
     pub const fn preset(mut self, preset: AnimatePreset) -> Self {
         self.preset = preset;
+        self
+    }
+
+    /// Overrides the timing curve (default: [`AnimatePreset::default_easing`]).
+    #[must_use]
+    pub const fn easing(mut self, easing: Easing) -> Self {
+        self.easing = Some(easing);
         self
     }
 
@@ -110,13 +167,14 @@ impl Animate {
     /// Emits the animated wrapper node into `arena`.
     pub fn build(self, arena: &mut UiArena) -> NodeId {
         let key = 0x414E_494D_0000_0000 ^ self.id;
-        let t = arena.animate_stagger(
+        let linear = arena.stagger_progress(
             key,
             self.delay_ms as f32 / 1000.0,
             self.duration_ms.max(16) as f32 / 1000.0,
         );
-        let (dx, dy) = compute_animate_offset(self.preset, self.distance, t);
-        let mut b = div().col().opacity(t).translate(dx, dy).child(self.child);
+        let easing = self.easing.unwrap_or(self.preset.default_easing());
+        let mut b =
+            motion_wrapper(self.preset, self.distance, easing.apply(linear)).child(self.child);
         if self.grow {
             b = b.grow(1.0);
         }
@@ -134,6 +192,7 @@ pub struct AnimateGroup {
     id: u64,
     children: Vec<NodeId>,
     preset: AnimatePreset,
+    easing: Option<Easing>,
     base_delay_ms: u32,
     stagger_ms: u32,
     duration_ms: u32,
@@ -151,6 +210,7 @@ impl AnimateGroup {
             id,
             children: children.into_iter().collect(),
             preset: AnimatePreset::SlideUp,
+            easing: None,
             base_delay_ms: 0,
             stagger_ms: 55,
             duration_ms: 320,
@@ -165,6 +225,13 @@ impl AnimateGroup {
     #[must_use]
     pub const fn preset(mut self, preset: AnimatePreset) -> Self {
         self.preset = preset;
+        self
+    }
+
+    /// Overrides the timing curve applied to every child.
+    #[must_use]
+    pub const fn easing(mut self, easing: Easing) -> Self {
+        self.easing = Some(easing);
         self
     }
 
@@ -228,9 +295,11 @@ impl AnimateGroup {
                 let delay = self
                     .base_delay_ms
                     .saturating_add(self.stagger_ms * i as u32);
-                Animate::new(item_key, child)
-                    .preset(self.preset)
-                    .delay_ms(delay)
+                let mut item = Animate::new(item_key, child).preset(self.preset);
+                if let Some(easing) = self.easing {
+                    item = item.easing(easing);
+                }
+                item.delay_ms(delay)
                     .duration_ms(self.duration_ms)
                     .distance(self.distance)
                     .grow(self.horizontal)

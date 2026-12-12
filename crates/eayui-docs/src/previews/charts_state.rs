@@ -34,12 +34,50 @@ pub const ACT_CHART_DOC_SERIES_BASE: ActionId = 3150;
 pub const ACT_CHART_DOC_RTL_TOGGLE: ActionId = 3155;
 /// Global ON/OFF switch for interactive spring hover tooltips across all charts.
 pub const ACT_CHARTS_TOGGLE_TOOLTIPS: ActionId = 3156;
+/// Gallery category filter on `/charts` (`0` = all types, `1..=7` = category).
+pub const ACT_CHARTS_GALLERY_FILTER_BASE: ActionId = 3260;
+/// Previous gallery page on `/charts`.
+pub const ACT_CHARTS_GALLERY_PREV: ActionId = 3270;
+/// Next gallery page on `/charts`.
+pub const ACT_CHARTS_GALLERY_NEXT: ActionId = 3271;
+/// Open a gallery entry's detail view on `/charts` (`3280..3344`, entry index).
+pub const ACT_CHARTS_GALLERY_OPEN_BASE: ActionId = 3280;
+/// Close the gallery detail view on `/charts`.
+pub const ACT_CHARTS_GALLERY_CLOSE: ActionId = 3350;
+/// Pick a variant in the gallery detail view (`3360..3376`, variant index).
+pub const ACT_CHARTS_GALLERY_VARIANT_BASE: ActionId = 3360;
+/// Toggle a live prop in the gallery detail view (`3380..3385`: grid, labels, tooltip, legend, animate).
+pub const ACT_CHARTS_GALLERY_FLAG_BASE: ActionId = 3380;
+/// Replay the entrance animation in the gallery detail view.
+pub const ACT_CHARTS_GALLERY_REPLAY: ActionId = 3390;
+/// Toggle a legend series in the gallery detail view (`3392..3394`: Desktop, Mobile).
+pub const ACT_CHARTS_GALLERY_SERIES_BASE: ActionId = 3392;
+/// Click-select a data point in the gallery detail view (`3400..3432`, point index).
+pub const ACT_CHARTS_GALLERY_SELECT_BASE: ActionId = 3400;
+/// Jump to a section in the gallery detail article (`3440..3455`; 15 is the API reference).
+pub const ACT_CHARTS_GALLERY_TOC_BASE: ActionId = 3440;
 
 /// Interactive state for the `/charts` gallery and `/docs/components/chart` doc page.
 #[derive(Debug, Clone)]
 pub struct ChartsShowcaseState {
-    /// Active `/charts` category tab (`0=Area, 1=Bar, 2=Line, 3=Pie, 4=Radar, 5=Radial, 6=Tooltips`).
+    /// Active `/charts` tab (`0=Gallery, 1=Area, 2=Bar, 3=Line, 4=Pie, 5=Radar, 6=Radial, 7=Tooltips`).
     pub active_tab: usize,
+    /// Gallery category filter (`0` = all types).
+    pub gallery_filter: usize,
+    /// Zero-based gallery page.
+    pub gallery_page: usize,
+    /// Gallery entry shown in the detail view, if any.
+    pub gallery_open: Option<usize>,
+    /// Variant shown in the gallery detail view.
+    pub gallery_variant: usize,
+    /// Live props switched *off* in the detail view (bit per `ACT_CHARTS_GALLERY_FLAG_BASE` offset).
+    pub gallery_flags_off: u8,
+    /// Bumped to replay the detail view's entrance animations.
+    pub gallery_replay: u64,
+    /// Hidden legend series in the detail view (bit 0 = Desktop, bit 1 = Mobile).
+    pub gallery_hidden: u8,
+    /// Click-selected data point in the detail view.
+    pub gallery_selected: Option<usize>,
     /// Active range filter on `Area Chart - Interactive` (`0=Last 3 months, 1=Last 30 days, 2=Last 7 days`).
     pub area_range_idx: usize,
     /// Active KPI series on `Bar Chart - Interactive` (`0=Desktop, 1=Mobile`).
@@ -74,6 +112,14 @@ impl Default for ChartsShowcaseState {
     fn default() -> Self {
         Self {
             active_tab: 0,
+            gallery_filter: 0,
+            gallery_page: 0,
+            gallery_open: None,
+            gallery_variant: 0,
+            gallery_flags_off: 0,
+            gallery_replay: 0,
+            gallery_hidden: 0,
+            gallery_selected: None,
             area_range_idx: 0,
             bar_interactive_kpi: 0,
             line_interactive_kpi: 0,

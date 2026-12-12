@@ -414,6 +414,7 @@ impl Rect {
 }
 
 mod arena;
+mod arena_motion;
 mod builder;
 mod builder_decoration;
 mod decorate_node;

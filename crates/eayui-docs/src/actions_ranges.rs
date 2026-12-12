@@ -28,6 +28,7 @@ impl DocsApp {
             || self.handle_app_chrome_actions(action_id)
             || self.handle_pro_widgets_actions(action_id)
             || self.handle_benchmarks_actions(action_id)
+            || self.handle_motion_actions(action_id)
         {
             return true;
         }

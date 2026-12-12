@@ -429,6 +429,17 @@ impl DocsApp {
                 ("Adding Tokens", ANCHOR_THEMES_NEW_TOKENS),
                 ("Theme Scaffold", ANCHOR_THEMES_SCAFFOLD),
             ],
+            Route::Motion => vec![
+                ("Overview", ANCHOR_MOTION_OVERVIEW),
+                ("Easing Curves", ANCHOR_MOTION_EASING),
+                ("Tween Transitions", ANCHOR_MOTION_TWEENS),
+                ("Spring Physics", ANCHOR_MOTION_SPRINGS),
+                ("Entrance", ANCHOR_MOTION_ENTRANCE),
+                ("Presence", ANCHOR_MOTION_PRESENCE),
+                ("Animated Switcher", ANCHOR_MOTION_SWITCHER),
+                ("Ambient Loops", ANCHOR_MOTION_LOOPS),
+                ("Guidelines", ANCHOR_MOTION_GUIDE),
+            ],
             Route::Docs => vec![
                 ("Overview", ANCHOR_DOCS_OVERVIEW),
                 ("Native Rust Engine", ANCHOR_DOCS_ENGINE),

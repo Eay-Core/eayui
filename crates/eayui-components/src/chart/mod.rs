@@ -9,7 +9,7 @@ mod config;
 mod hover;
 mod hover_hit;
 mod pie_radial;
-mod primitives;
+pub(crate) mod primitives;
 mod radar;
 #[cfg(test)]
 mod tests;

@@ -27,6 +27,7 @@ pub mod item;
 pub mod layout_nav;
 pub mod layout_views;
 pub mod menus_overlays;
+pub mod motion;
 mod mount;
 pub mod navigation;
 pub mod numeric_inputs;
@@ -45,13 +46,16 @@ pub mod treemap_canvas;
 pub mod typeset;
 pub mod virtual_list;
 pub mod visuals;
+pub mod viz;
 pub mod widgets;
 pub mod workspace_primitives;
 
 pub use action_primitives::{
     ChipItem, Chips, Dropzone, MultiSelect, MultiSelectOption, Status, StatusKind, Toolbar,
 };
-pub use animate::{Animate, AnimateGroup, AnimatePreset, compute_animate_offset};
+pub use animate::{
+    Animate, AnimateGroup, AnimatePreset, compute_animate_offset, compute_animate_scale,
+};
 pub use app_chrome::{
     BottomNavItem, BottomNavStyle, BottomNavigationBar, ExpansionTile, FabDialItem, FabSize,
     FabTone, FloatingActionButton, NavRailDestination, NavigationRail, TagInput, add_unique_tag,
@@ -97,8 +101,8 @@ pub use display::{
 };
 pub use eayui_core::{
     BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow, DecorateNode, DecoratedBox,
-    DecorationImage, EdgeInsets, Gradient, GradientStop, ImageData, ImageFit, ImageId,
-    ImageRegistry, Outline, decorate_node,
+    DecorationImage, Easing, EdgeInsets, Gradient, GradientStop, ImageData, ImageFit, ImageId,
+    ImageRegistry, Outline, Spring, decorate_node,
 };
 #[cfg(feature = "macros")]
 pub use eayui_macros::ui;
@@ -158,6 +162,7 @@ pub use menus_overlays::{
     PopoverTrigger, ResolvedAlertDialogStyle, ResolvedPopoverStyle, navigation_menu_trigger_style,
     resolve_alert_dialog_style, resolve_popover_style,
 };
+pub use motion::{AnimateLoop, AnimatedSwitcher, LoopPreset, Presence};
 pub use navigation::{
     Accordion, AccordionItem, AccordionStyle, Breadcrumb, BreadcrumbItem, BreadcrumbStyle,
     ResolvedAccordionStyle, ResolvedBreadcrumbStyle, ResolvedSelectStyle, SELECT_Z_INDEX, Select,
@@ -210,6 +215,14 @@ pub use visuals::{
     chart_dark_palette, chart_light_palette, compute_y_ticks, format_chart_value,
     gpu_trending_up_icon, interpolate_wave_samples, normalize_chart_heights, resolve_chart_style,
     step_slide_index, wrap_slide_index,
+};
+pub use viz::{
+    BeeswarmChart, BoxPlot, BumpChart, CalendarHeatmap, CandlestickChart, ComposedChart,
+    DensityChart, DivergingBarChart, DumbbellChart, EcdfChart, ErrorBarChart, FunnelChart,
+    GanttChart, GaugeChart, HeatmapChart, HexbinChart, HistogramChart, LollipopChart,
+    MarimekkoChart, NetworkChart, RidgelinePlot, SankeyChart, ScatterChart, SlopeChart,
+    StreamChart, SunburstChart, TreeChart, VectorFieldChart, ViolinPlot, WaffleChart,
+    WaterfallChart, Weekday,
 };
 pub use widgets::{
     DialogDirection, DialogSize, DialogTone, InteractiveTabItem, InteractiveTabs,

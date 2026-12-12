@@ -12,6 +12,7 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 - **Surfaces & Metrics:** `Card` (`CardHeader`, `CardContent`, `CardFooter`, `CardAction`), `StatTile`, `Badge`, `Avatar` (`AvatarGroup`, `AvatarBadge`), `UserTile`, `Item` (`ItemMedia`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`)
 - **Tables & Lists:** `DataTable`, `Table`, `Timeline`, `Empty`, `Skeleton`
 - **Charts & Visuals:** `Chart` (Area, Bar, GroupedBar, StackedBar, Line, Pie, Donut, Radar, Radial), `TreemapCanvas`, `Carousel`, `KanbanBoard`
+- **Viz charts (`eayui_components::viz`):** `ScatterChart`, `ComposedChart`, `HistogramChart`, `EcdfChart`, `WaterfallChart`, `LollipopChart`, `DumbbellChart`, `SlopeChart`, `BumpChart`, `DivergingBarChart`, `ErrorBarChart`, `BoxPlot`, `ViolinPlot`, `RidgelinePlot`, `BeeswarmChart`, `HeatmapChart`, `CalendarHeatmap`, `HexbinChart`, `DensityChart`, `VectorFieldChart`, `CandlestickChart`, `GanttChart`, `GaugeChart`, `FunnelChart`, `SunburstChart`, `MarimekkoChart`, `WaffleChart`, `SankeyChart`, `StreamChart`, `TreeChart`, `NetworkChart`. All follow `X::new(data).size(w, h).colors(..).show_labels(bool).build(arena, theme)`, plus `.id(u64)` (stable entrance key; change it to replay), `.animate(bool)`, and `.show_tooltip(bool)`; live examples in `/charts` → Gallery.
 - **Progress, Code & Prose:** `ProgressBar`, `Meter`, `CodeBlock`, `Kbd`, `ChatBubble` / `ChatMessage`, `Typeset` (Markdown prose typography)
 
 ## Layout & Views (19)

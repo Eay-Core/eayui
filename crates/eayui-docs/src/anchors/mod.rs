@@ -32,6 +32,7 @@ pub(crate) const ACT_CODE_SYNTAX_UI: ActionId = 29;
 pub(crate) const ACT_CODE_SYNTAX_BUILDER: ActionId = 30;
 pub(crate) const ACT_COPY_AGENT_SKILL: ActionId = 31;
 pub(crate) const ACT_OPEN_GITHUB: ActionId = 32;
+pub(crate) const ACT_NAV_MOTION: ActionId = 33;
 pub(crate) const ACT_SIDEBAR_SECTION_BASE: ActionId = 40;
 
 pub(crate) const ACT_SELECT_COMPONENT_BASE: ActionId = 100;
@@ -342,5 +343,15 @@ pub(crate) const ANCHOR_THEMES_SCAFFOLD: u64 = 0xA400_0008;
 pub(crate) const ANCHOR_DOCS_OVERVIEW: u64 = 0xA500_0001;
 pub(crate) const ANCHOR_DOCS_ENGINE: u64 = 0xA500_0002;
 pub(crate) const ANCHOR_DOCS_AGENT_SKILL: u64 = 0xA500_0003;
+
+pub(crate) const ANCHOR_MOTION_OVERVIEW: u64 = 0xA600_0001;
+pub(crate) const ANCHOR_MOTION_EASING: u64 = 0xA600_0002;
+pub(crate) const ANCHOR_MOTION_TWEENS: u64 = 0xA600_0003;
+pub(crate) const ANCHOR_MOTION_SPRINGS: u64 = 0xA600_0004;
+pub(crate) const ANCHOR_MOTION_ENTRANCE: u64 = 0xA600_0005;
+pub(crate) const ANCHOR_MOTION_PRESENCE: u64 = 0xA600_0006;
+pub(crate) const ANCHOR_MOTION_SWITCHER: u64 = 0xA600_0007;
+pub(crate) const ANCHOR_MOTION_LOOPS: u64 = 0xA600_0008;
+pub(crate) const ANCHOR_MOTION_GUIDE: u64 = 0xA600_0009;
 
 pub(crate) const ACT_PALETTE_ITEM_BASE: ActionId = 1000;

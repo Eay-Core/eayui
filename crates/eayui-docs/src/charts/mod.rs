@@ -1,9 +1,12 @@
-//! Full shadcn-inspired Pure-GPU Charts Library (`/charts`) showcasing Area,
-//! Bar, Line, Pie, Radar, Radial, and Tooltip charts.
+//! Full shadcn-inspired Pure-GPU Charts Library (`/charts`): a gallery of every
+//! chart type plus Area, Bar, Line, Pie, Radar, Radial, and Tooltip showcases.
 
 mod area_bar;
+mod gallery;
 mod line_pie;
 mod radar_radial_tooltips;
+
+pub(crate) use gallery::{gallery_page_count, gallery_section_anchor};
 
 use crate::previews::{
     ACT_CHARTS_CODE_TOGGLE_BASE, ACT_CHARTS_OPEN_DOCS, ACT_CHARTS_TAB_BASE,
@@ -16,7 +19,8 @@ use eayui_components::{
 };
 use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap, text_semibold};
 
-const CHART_TABS: [&str; 7] = [
+const CHART_TABS: [&str; 8] = [
+    "Gallery",
     "Area Charts",
     "Bar Charts",
     "Line Charts",
@@ -160,12 +164,13 @@ impl DocsApp {
             .build(arena);
 
         let body_section = match active_tab {
-            0 => self.charts_tab_area(arena, hero_inner_w, card_inner_w, cols),
-            1 => self.charts_tab_bar(arena, hero_inner_w, card_inner_w, cols),
-            2 => self.charts_tab_line(arena, hero_inner_w, card_inner_w, cols),
-            3 => self.charts_tab_pie(arena, card_inner_w, cols),
-            4 => self.charts_tab_radar(arena, card_inner_w, cols),
-            5 => self.charts_tab_radial(arena, card_inner_w, cols),
+            0 => self.charts_tab_gallery(arena, vw.min(1220.0) - page_px * 2.0),
+            1 => self.charts_tab_area(arena, hero_inner_w, card_inner_w, cols),
+            2 => self.charts_tab_bar(arena, hero_inner_w, card_inner_w, cols),
+            3 => self.charts_tab_line(arena, hero_inner_w, card_inner_w, cols),
+            4 => self.charts_tab_pie(arena, card_inner_w, cols),
+            5 => self.charts_tab_radar(arena, card_inner_w, cols),
+            6 => self.charts_tab_radial(arena, card_inner_w, cols),
             _ => self.charts_tab_tooltips(arena, card_inner_w, cols),
         };
 

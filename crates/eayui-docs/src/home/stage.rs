@@ -6,7 +6,7 @@ use super::state::{ACT_HOME_HERO_ACCENT_BASE, ACT_HOME_REPLAY_MOTION};
 use crate::{ACT_CYCLE_THEME, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, DocsApp};
 use eayui_components::{
     Animate, AnimatePreset, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,
-    ButtonSize, ButtonVariant, ControlSize, Gradient, IconKind, decorate_node,
+    ButtonSize, ButtonVariant, ControlSize, Easing, Gradient, IconKind, decorate_node,
 };
 use eayui_core::{
     ActionId, NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_mono, text_no_wrap,
@@ -214,18 +214,27 @@ impl DocsApp {
             .build(arena);
 
         let metrics = [
-            ("120", "FPS"),
-            ("106", "Widgets"),
-            ("0", "DOM Nodes"),
-            ("6", "SDF Modes"),
+            (120.0, "FPS"),
+            (106.0, "Widgets"),
+            (0.0, "DOM Nodes"),
+            (6.0, "SDF Modes"),
         ];
+        let count_key = 0x484F_5052_0000_0000 ^ (self.home.anim_generation << 8);
         let mut metric_nodes = Vec::with_capacity(metrics.len() * 2);
         for (idx, (val, lbl)) in metrics.into_iter().enumerate() {
             if idx > 0 {
                 metric_nodes.push(div().w(1.0).h(14.0).bg(c.border).build(arena));
             }
-            let raw_v = text_mono(arena, val, c.text, 12.5);
+            let shown =
+                arena.animate_tween_from(count_key ^ idx as u64, 0.0, val, 0.9, Easing::EaseOut);
+            let raw_v = text_mono(arena, format!("{shown:.0}"), c.text, 12.5);
             let v_node = text_no_wrap(arena, raw_v);
+            let v_node = div()
+                .row()
+                .min_w(24.0)
+                .justify_end()
+                .child(v_node)
+                .build(arena);
             let raw_l = text(arena, lbl, c.text_muted, 12.0);
             let l_node = text_no_wrap(arena, raw_l);
             metric_nodes.push(
