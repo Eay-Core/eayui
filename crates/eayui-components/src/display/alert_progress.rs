@@ -126,7 +126,12 @@ impl<'a> AlertBanner<'a> {
         let icon_slot = div()
             .py(2.0)
             .shrink_0()
-            .child(Icon::new(icon_kind).size(15.0).color(s.accent).build(arena, theme))
+            .child(
+                Icon::new(icon_kind)
+                    .size(15.0)
+                    .color(s.accent)
+                    .build(arena, theme),
+            )
             .build(arena);
 
         let t_node = text_semibold(arena, self.title, s.accent, theme.type_scale.body);

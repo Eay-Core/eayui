@@ -112,11 +112,7 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
 }
 
 impl<A: EayApp> EayWindowRunner<A> {
-    pub(super) fn handle_window_event(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        event: WindowEvent,
-    ) {
+    pub(super) fn handle_window_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::ModifiersChanged(new_mods) => {

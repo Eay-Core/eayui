@@ -26,7 +26,12 @@ fn size_sm_should_map_to_sm_xs_space_and_small_type() {
         ButtonStyle::default(),
     );
     assert_eq!(
-        (resolved.pad_x, resolved.pad_y, resolved.font_size, resolved.min_h),
+        (
+            resolved.pad_x,
+            resolved.pad_y,
+            resolved.font_size,
+            resolved.min_h
+        ),
         (12.0, 5.0, theme.type_scale.small, 30.0)
     );
 }
@@ -42,7 +47,12 @@ fn size_lg_should_map_to_lg_md_space_and_label_type() {
         ButtonStyle::default(),
     );
     assert_eq!(
-        (resolved.pad_x, resolved.pad_y, resolved.font_size, resolved.min_h),
+        (
+            resolved.pad_x,
+            resolved.pad_y,
+            resolved.font_size,
+            resolved.min_h
+        ),
         (20.0, 9.0, theme.type_scale.label, 42.0)
     );
 }

@@ -5,7 +5,7 @@ use crate::{
     ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS,
     ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_THEMES, ACT_NAV_TYPESET,
     ACT_OPEN_GITHUB, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE, ACT_SELECT_COMPONENT_BASE,
-    ACT_SIDEBAR_SECTION_BASE, ACT_TOC_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
+    ACT_SIDEBAR_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
 };
 use eayui_components::{
     Button, ButtonVariant, CommandItem, ControlSize, Icon, IconKind, Separator,
@@ -154,14 +154,37 @@ impl DocsApp {
         let is_tight = vw < 1060.0;
         let is_narrow = vw < 840.0;
 
-        let mark_dot = div().w(7.0).h(7.0).bg(c.on_accent).rounded(t.radius.full).build(arena);
-        let brand_mark = div().row().w(20.0).h(20.0).shrink_0().items_center().justify_center()
-            .bg(c.accent).rounded(6.0).child(mark_dot).build(arena);
+        let mark_dot = div()
+            .w(7.0)
+            .h(7.0)
+            .bg(c.on_accent)
+            .rounded(t.radius.full)
+            .build(arena);
+        let brand_mark = div()
+            .row()
+            .w(20.0)
+            .h(20.0)
+            .shrink_0()
+            .items_center()
+            .justify_center()
+            .bg(c.accent)
+            .rounded(6.0)
+            .child(mark_dot)
+            .build(arena);
         let brand_word = text_semibold(arena, "eayui", c.text, 15.0);
         let brand_word = text_no_wrap(arena, brand_word);
-        let brand = div().row().shrink_0().items_center().gap(8.0).px(6.0).py(4.0)
-            .rounded(t.radius.md).hover_bg(c.hover).on_click(ACT_NAV_HOME)
-            .children([brand_mark, brand_word]).build(arena);
+        let brand = div()
+            .row()
+            .shrink_0()
+            .items_center()
+            .gap(8.0)
+            .px(6.0)
+            .py(4.0)
+            .rounded(t.radius.md)
+            .hover_bg(c.hover)
+            .on_click(ACT_NAV_HOME)
+            .children([brand_mark, brand_word])
+            .build(arena);
 
         let nav_div = div().w(1.0).h(16.0).shrink_0().bg(c.border).build(arena);
         let link_px = if is_tight { 7.0 } else { 10.0 };
@@ -172,15 +195,26 @@ impl DocsApp {
                 text(arena, label, c.text_muted, 13.0)
             };
             let lbl = text_no_wrap(arena, lbl);
-            let mut item = div().row().shrink_0().items_center().px(link_px).py(5.0)
-                .rounded(t.radius.md).hover_bg(c.hover).on_click(action).child(lbl);
+            let mut item = div()
+                .row()
+                .shrink_0()
+                .items_center()
+                .px(link_px)
+                .py(5.0)
+                .rounded(t.radius.md)
+                .hover_bg(c.hover)
+                .on_click(action)
+                .child(lbl);
             if active {
                 item = item.bg(c.elevated);
             }
             item.build(arena)
         };
 
-        let in_comp = matches!(self.route, Route::ComponentsIndex | Route::ComponentDetail(_));
+        let in_comp = matches!(
+            self.route,
+            Route::ComponentsIndex | Route::ComponentDetail(_)
+        );
         let mut nav_items = vec![
             nav_link(arena, "Docs", self.route == Route::Docs, ACT_NAV_DOCS),
             nav_link(arena, "Components", in_comp, ACT_NAV_COMPONENTS),
@@ -189,21 +223,60 @@ impl DocsApp {
             nav_link(arena, "Themes", self.route == Route::Themes, ACT_NAV_THEMES),
         ];
         if !is_narrow {
-            nav_items.insert(4, nav_link(arena, "Typeset", self.route == Route::Typeset, ACT_NAV_TYPESET));
-            nav_items.push(nav_link(arena, "Benchmarks", self.route == Route::Benchmarks, ACT_NAV_BENCHMARKS));
+            nav_items.insert(
+                4,
+                nav_link(
+                    arena,
+                    "Typeset",
+                    self.route == Route::Typeset,
+                    ACT_NAV_TYPESET,
+                ),
+            );
+            nav_items.push(nav_link(
+                arena,
+                "Benchmarks",
+                self.route == Route::Benchmarks,
+                ACT_NAV_BENCHMARKS,
+            ));
         }
-        let nav_strip = div().row().shrink_0().items_center()
-            .gap(if is_tight { 2.0 } else { 4.0 }).children(nav_items).build(arena);
-        let left = div().row().shrink_0().items_center()
-            .gap(if is_tight { 8.0 } else { 12.0 }).children([brand, nav_div, nav_strip]).build(arena);
+        let nav_strip = div()
+            .row()
+            .shrink_0()
+            .items_center()
+            .gap(if is_tight { 2.0 } else { 4.0 })
+            .children(nav_items)
+            .build(arena);
+        let left = div()
+            .row()
+            .shrink_0()
+            .items_center()
+            .gap(if is_tight { 8.0 } else { 12.0 })
+            .children([brand, nav_div, nav_strip])
+            .build(arena);
 
-        let search_icon = Icon::new(IconKind::Search).size(13.0).color(c.text_muted).build(arena, t);
-        let cmd_icon = Icon::new(IconKind::Command).size(10.0).color(c.text_muted).build(arena, t);
+        let search_icon = Icon::new(IconKind::Search)
+            .size(13.0)
+            .color(c.text_muted)
+            .build(arena, t);
+        let cmd_icon = Icon::new(IconKind::Command)
+            .size(10.0)
+            .color(c.text_muted)
+            .build(arena, t);
         let k_txt = text_mono(arena, "K", c.text_muted, 10.5);
         let k_txt = text_no_wrap(arena, k_txt);
-        let kbd_cap = div().row().items_center().justify_center().shrink_0().gap(1.5)
-            .px(4.5).py(1.5).bg(c.surface).border(1.0, c.border).rounded(4.0)
-            .children([cmd_icon, k_txt]).build(arena);
+        let kbd_cap = div()
+            .row()
+            .items_center()
+            .justify_center()
+            .shrink_0()
+            .gap(1.5)
+            .px(4.5)
+            .py(1.5)
+            .bg(c.surface)
+            .border(1.0, c.border)
+            .rounded(4.0)
+            .children([cmd_icon, k_txt])
+            .build(arena);
 
         let mut search_parts = vec![search_icon];
         if vw >= 1120.0 {
@@ -212,25 +285,87 @@ impl DocsApp {
         }
         search_parts.push(kbd_cap);
 
-        let search_btn = div().row().items_center().shrink_0().h(30.0).gap(7.0).px(9.0)
-            .bg(c.canvas).hover_bg(c.hover).border(1.0, c.border).rounded(t.radius.md)
-            .on_click(ACT_OPEN_PALETTE).children(search_parts).build(arena);
+        let search_btn = div()
+            .row()
+            .items_center()
+            .shrink_0()
+            .h(30.0)
+            .gap(7.0)
+            .px(9.0)
+            .bg(c.canvas)
+            .hover_bg(c.hover)
+            .border(1.0, c.border)
+            .rounded(t.radius.md)
+            .on_click(ACT_OPEN_PALETTE)
+            .children(search_parts)
+            .build(arena);
         let right_div = div().w(1.0).h(16.0).shrink_0().bg(c.border).build(arena);
-        let gh_icon = Icon::new(IconKind::GitHub).size(15.0).color(c.text_secondary).build(arena, t);
-        let github_btn = div().row().w(30.0).h(30.0).shrink_0().items_center().justify_center()
-            .rounded(t.radius.md).hover_bg(c.hover).on_click(ACT_OPEN_GITHUB).child(gh_icon).build(arena);
-        let theme_icon = Icon::new(if self.theme_studio.mode.is_dark() { IconKind::Moon } else { IconKind::Sun })
-            .size(14.0).color(c.text_secondary).build(arena, t);
-        let theme_btn = div().row().w(30.0).h(30.0).shrink_0().items_center().justify_center()
-            .rounded(t.radius.md).hover_bg(c.hover).on_click(ACT_CYCLE_THEME).child(theme_icon).build(arena);
-        let right = div().row().shrink_0().items_center().gap(6.0)
-            .children([search_btn, right_div, github_btn, theme_btn]).build(arena);
+        let gh_icon = Icon::new(IconKind::GitHub)
+            .size(15.0)
+            .color(c.text_secondary)
+            .build(arena, t);
+        let github_btn = div()
+            .row()
+            .w(30.0)
+            .h(30.0)
+            .shrink_0()
+            .items_center()
+            .justify_center()
+            .rounded(t.radius.md)
+            .hover_bg(c.hover)
+            .on_click(ACT_OPEN_GITHUB)
+            .child(gh_icon)
+            .build(arena);
+        let theme_icon = Icon::new(if self.theme_studio.mode.is_dark() {
+            IconKind::Moon
+        } else {
+            IconKind::Sun
+        })
+        .size(14.0)
+        .color(c.text_secondary)
+        .build(arena, t);
+        let theme_btn = div()
+            .row()
+            .w(30.0)
+            .h(30.0)
+            .shrink_0()
+            .items_center()
+            .justify_center()
+            .rounded(t.radius.md)
+            .hover_bg(c.hover)
+            .on_click(ACT_CYCLE_THEME)
+            .child(theme_icon)
+            .build(arena);
+        let right = div()
+            .row()
+            .shrink_0()
+            .items_center()
+            .gap(6.0)
+            .children([search_btn, right_div, github_btn, theme_btn])
+            .build(arena);
 
         let nav_px = if is_tight { t.space.md } else { t.space.xl };
-        let inner = div().row().w_full().max_w(1440.0).items_center().justify_between()
-            .gap(12.0).px(nav_px).children([left, right]).build(arena);
-        div().row().w_full().h(56.0).shrink_0().items_center().justify_center()
-            .bg(c.surface).border(1.0, c.border).child(inner).build(arena)
+        let inner = div()
+            .row()
+            .w_full()
+            .max_w(1440.0)
+            .items_center()
+            .justify_between()
+            .gap(12.0)
+            .px(nav_px)
+            .children([left, right])
+            .build(arena);
+        div()
+            .row()
+            .w_full()
+            .h(56.0)
+            .shrink_0()
+            .items_center()
+            .justify_center()
+            .bg(c.surface)
+            .border(1.0, c.border)
+            .child(inner)
+            .build(arena)
     }
 
     /// Renders the left documentation sidebar with collapsible category groups.
@@ -384,91 +519,6 @@ impl DocsApp {
             .bg(c.canvas)
             .scroll_y(SCROLL_SIDEBAR)
             .children(nodes)
-            .build(arena)
-    }
-
-    pub(crate) fn render_right_sidebar(&self, arena: &mut UiArena) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-
-        let hdr = text_semibold(arena, "On This Page", c.text, t.type_scale.caption);
-
-        let entries = self.current_toc_entries();
-        let keys: Vec<u64> = entries.iter().map(|&(_, k)| k).collect();
-        let active_idx = arena.active_anchor(self.current_main_scroll_id(), &keys);
-
-        let mut links = Vec::with_capacity(entries.len() + 1);
-        links.push(div().row().w_full().py(4.0).px(6.0).child(hdr).build(arena));
-
-        for (idx, &(label, _)) in entries.iter().enumerate() {
-            let is_active = idx == active_idx;
-            let rail = div()
-                .w(2.0)
-                .min_w(2.0)
-                .h(16.0)
-                .shrink_0()
-                .rounded(1.0)
-                .bg(if is_active { c.text } else { c.border })
-                .build(arena);
-            let txt = if is_active {
-                text_medium(arena, label, c.text, t.type_scale.caption)
-            } else {
-                text(arena, label, c.text_muted, t.type_scale.caption)
-            };
-            let item = div()
-                .row()
-                .w_full()
-                .items_center()
-                .gap(t.space.sm)
-                .px(6.0)
-                .py(5.0)
-                .rounded(t.radius.sm)
-                .hover_bg(c.elevated)
-                .on_click(ACT_TOC_SECTION_BASE + idx as u64)
-                .children([rail, txt])
-                .build(arena);
-            links.push(item);
-        }
-
-        // Feature highlight card in right rail
-        let promo_title = text_semibold(arena, "Pure Rust GPU UI", c.text, t.type_scale.small);
-        let promo_desc = text(
-            arena,
-            "Zero WebView. 120 FPS instanced SDF rendering across macOS, Windows, Linux & WASM.",
-            c.text_muted,
-            t.type_scale.caption,
-        );
-        let promo_cta = Button::new("Explore Themes")
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(ACT_NAV_THEMES)
-            .build(arena, t);
-        let promo_card = div()
-            .col()
-            .w_full()
-            .gap(t.space.sm)
-            .p(t.space.md)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([promo_title, promo_desc, promo_cta])
-            .build(arena);
-
-        let toc_col = div().col().w_full().gap(2.0).children(links).build(arena);
-
-        div()
-            .col()
-            .w(208.0)
-            .min_w(208.0)
-            .max_w(208.0)
-            .shrink_0()
-            .h_full()
-            .min_h(0.0)
-            .clip()
-            .px(t.space.md)
-            .py(t.space.lg)
-            .gap(t.space.lg)
-            .children([toc_col, promo_card])
             .build(arena)
     }
 }

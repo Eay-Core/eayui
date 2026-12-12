@@ -23,7 +23,11 @@ pub(crate) fn ensure_demo_texture(arena: &mut UiArena) {
                 let wave = ((u * 5.0 + v * 3.0).sin() * 0.5 + 0.5) * 0.28;
                 let orb1 = (1.0 - ((u - 0.25).hypot(v - 0.30) * 1.9).min(1.0)).powi(2);
                 let orb2 = (1.0 - ((u - 0.78).hypot(v - 0.72) * 1.7).min(1.0)).powi(2);
-                let grid = if x % 24 == 0 || y % 24 == 0 { 0.10 } else { 0.0 };
+                let grid = if x % 24 == 0 || y % 24 == 0 {
+                    0.10
+                } else {
+                    0.0
+                };
                 let r = (0.10 + orb1 * 0.58 + orb2 * 0.14 + wave * 0.22 + grid).clamp(0.0, 1.0);
                 let g = (0.12 + orb1 * 0.24 + orb2 * 0.62 + wave * 0.18 + grid).clamp(0.0, 1.0);
                 let b = (0.24 + orb1 * 0.72 + orb2 * 0.55 + wave * 0.35 + grid).clamp(0.0, 1.0);
@@ -96,8 +100,20 @@ pub(super) fn build_decoration_preview(
                 .color(Rgba::rgba8(24, 24, 32, 118))
                 .border_radius(BorderRadius::all(14.0))
                 .border(BorderSides::all(1.0, Rgba::rgba8(255, 255, 255, 68)))
-                .shadow(BoxShadow::new(0.0, 14.0, 28.0, -6.0, Rgba::rgba8(0, 0, 0, 140)))
-                .shadow(BoxShadow::inset(0.0, 1.0, 8.0, 0.0, Rgba::rgba8(255, 255, 255, 36))),
+                .shadow(BoxShadow::new(
+                    0.0,
+                    14.0,
+                    28.0,
+                    -6.0,
+                    Rgba::rgba8(0, 0, 0, 140),
+                ))
+                .shadow(BoxShadow::inset(
+                    0.0,
+                    1.0,
+                    8.0,
+                    0.0,
+                    Rgba::rgba8(255, 255, 255, 36),
+                )),
         )
         .children([glass_tag, glass_title, glass_desc])
         .build(arena);
@@ -110,7 +126,11 @@ pub(super) fn build_decoration_preview(
         .justify_center()
         .rounded(12.0)
         .clip()
-        .bg_linear(135.0, Rgba::rgba8(15, 23, 42, 255), Rgba::rgba8(30, 27, 75, 255))
+        .bg_linear(
+            135.0,
+            Rgba::rgba8(15, 23, 42, 255),
+            Rgba::rgba8(30, 27, 75, 255),
+        )
         .border(1.0, c.border)
         .children([orb_a, orb_b, orb_c, glass_card])
         .build(arena);

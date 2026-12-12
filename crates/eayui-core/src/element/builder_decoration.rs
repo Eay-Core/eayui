@@ -153,11 +153,7 @@ impl DivBuilder {
     /// Applies full per-side border widths, colour, and stroke pattern via [`BorderSides`].
     pub fn border_sides(mut self, sides: BorderSides) -> Self {
         self.style.border_sides = sides.widths_array();
-        self.style.border_width = sides
-            .top
-            .max(sides.right)
-            .max(sides.bottom)
-            .max(sides.left);
+        self.style.border_width = sides.top.max(sides.right).max(sides.bottom).max(sides.left);
         self.style.border_color = Some(sides.color);
         self.style.border_style = sides.style;
         self
@@ -276,19 +272,31 @@ impl DivBuilder {
     /// Adds a subtle tight contact shadow suited for inputs, buttons, and cards.
     pub fn shadow_sm(self) -> Self {
         self.box_shadow(BoxShadow::new(0.0, 1.0, 3.0, 0.0, Rgba::rgba8(0, 0, 0, 70)))
-            .box_shadow(BoxShadow::new(0.0, 2.0, 6.0, -1.0, Rgba::rgba8(0, 0, 0, 48)))
+            .box_shadow(BoxShadow::new(
+                0.0,
+                2.0,
+                6.0,
+                -1.0,
+                Rgba::rgba8(0, 0, 0, 48),
+            ))
     }
 
     /// Adds a realistic 2-layer ambient + key elevation shadow.
     pub fn shadow_layered(self) -> Self {
-        self.box_shadow(BoxShadow::new(0.0, 2.0, 6.0, -1.0, Rgba::rgba8(0, 0, 0, 95)))
-            .box_shadow(BoxShadow::new(
-                0.0,
-                14.0,
-                32.0,
-                -4.0,
-                Rgba::rgba8(0, 0, 0, 145),
-            ))
+        self.box_shadow(BoxShadow::new(
+            0.0,
+            2.0,
+            6.0,
+            -1.0,
+            Rgba::rgba8(0, 0, 0, 95),
+        ))
+        .box_shadow(BoxShadow::new(
+            0.0,
+            14.0,
+            32.0,
+            -4.0,
+            Rgba::rgba8(0, 0, 0, 145),
+        ))
     }
 
     /// Sets uniform 2D visual scale around the container's center (`1.0` = identity).

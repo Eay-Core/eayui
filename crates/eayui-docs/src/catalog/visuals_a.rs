@@ -232,8 +232,16 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         code_example: "let member = ui!(arena, theme =>\n    Row(items_center, gap: 8.0, children: [\n        Avatar(\"Nadia Kusuma\", size: AvatarSize::Sm),\n        Column(children: [Text(\"Nadia Kusuma\", weight: Medium), Text(\"@nadia\", color: c.text_muted)]),\n    ])\n);\nlet status = Badge::new(\"Active\").tone(BadgeTone::Success).build(arena, theme);\n\nTable::new(\n    [\"Member\", \"Role\", \"Status\", \"Amount\"],\n    [[\n        TableCell::node(member, \"Nadia\"),\n        TableCell::text(\"Design Lead\"),\n        TableCell::node(status, \"Active\"),\n        TableCell::text(\"$250.00\"),\n    ]],\n)\n.caption(\"Recent studio members & billing\")\n.build(arena, theme)",
         props: &[
             ("headers", "IntoIterator", "Column header strings"),
-            ("rows", "IntoIterator<Item = Into<TableCell>>", "Row cells: plain strings or rich TableCell::node widgets"),
-            ("caption", "Into<Cow<str>>", "Optional muted caption beneath the table"),
+            (
+                "rows",
+                "IntoIterator<Item = Into<TableCell>>",
+                "Row cells: plain strings or rich TableCell::node widgets",
+            ),
+            (
+                "caption",
+                "Into<Cow<str>>",
+                "Optional muted caption beneath the table",
+            ),
         ],
     },
     ComponentDoc {

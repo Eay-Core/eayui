@@ -371,8 +371,16 @@ pub fn compare_cell_values(a: &str, b: &str) -> Ordering {
 /// Stably sorts `rows` in place by column `col_idx` in `dir` order.
 pub fn sort_table_rows(rows: &mut [TableRow<'_>], col_idx: usize, dir: SortDirection) {
     rows.sort_by(|a, b| {
-        let sa = a.cells.get(col_idx).map(TableCell::as_sort_key).unwrap_or("");
-        let sb = b.cells.get(col_idx).map(TableCell::as_sort_key).unwrap_or("");
+        let sa = a
+            .cells
+            .get(col_idx)
+            .map(TableCell::as_sort_key)
+            .unwrap_or("");
+        let sb = b
+            .cells
+            .get(col_idx)
+            .map(TableCell::as_sort_key)
+            .unwrap_or("");
         let ord = compare_cell_values(sa, sb);
         match dir {
             SortDirection::Asc => ord,

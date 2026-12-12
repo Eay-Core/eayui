@@ -1,8 +1,8 @@
 //! Atmospheric GPU studio backdrop, Hero stage, and live Accent + Proof bar
 //! for the Home landing page (`/`).
 
-use super::state::{ACT_HOME_HERO_ACCENT_BASE, ACT_HOME_REPLAY_MOTION};
 use super::HERO_ACCENT_MAP;
+use super::state::{ACT_HOME_HERO_ACCENT_BASE, ACT_HOME_REPLAY_MOTION};
 use crate::{ACT_CYCLE_THEME, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, DocsApp};
 use eayui_components::{
     Animate, AnimatePreset, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,

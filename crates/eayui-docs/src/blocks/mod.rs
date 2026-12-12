@@ -8,6 +8,7 @@ mod commerce_booking;
 mod dashboard;
 mod footer;
 mod handlers;
+mod mobile_priority;
 mod mobile_views;
 mod settings;
 mod sidebar_block;

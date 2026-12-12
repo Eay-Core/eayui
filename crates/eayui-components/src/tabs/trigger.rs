@@ -224,10 +224,7 @@ impl<'a> TabsTrigger<'a> {
                         .rounded(theme.radius.full)
                         .bg(ind_color)
                         .build(arena);
-                    div()
-                        .col()
-                        .items_center()
-                        .children([content_wrap, bar])
+                    div().col().items_center().children([content_wrap, bar])
                 }
             }
         };

@@ -44,17 +44,28 @@ pub(crate) const ACT_HOME_PREF_SAVE: ActionId = 4095;
 
 /// Ambient lo-fi focus tracks rendered in the Studio Player card.
 pub(crate) const AMBIENT_TRACKS: [(&str, &str, &str, f32); 3] = [
-    ("Midnight Rain", "Lo-Fi Studio · 84 BPM", "02:14 / 03:45", 0.62),
-    ("Kyoto Espresso", "Warm Tape · 92 BPM", "01:38 / 04:10", 0.41),
-    ("Twilight Shaders", "Ambient Synth · 76 BPM", "03:05 / 04:50", 0.74),
+    (
+        "Midnight Rain",
+        "Lo-Fi Studio · 84 BPM",
+        "02:14 / 03:45",
+        0.62,
+    ),
+    (
+        "Kyoto Espresso",
+        "Warm Tape · 92 BPM",
+        "01:38 / 04:10",
+        0.41,
+    ),
+    (
+        "Twilight Shaders",
+        "Ambient Synth · 76 BPM",
+        "03:05 / 04:50",
+        0.74,
+    ),
 ];
 
 /// Quick prompts for the interactive Studio Guide card.
-pub(crate) const QUICK_CHAT_PROMPTS: [&str; 3] = [
-    "ui! macro",
-    "BoxDecoration",
-    "Rich DataTable",
-];
+pub(crate) const QUICK_CHAT_PROMPTS: [&str; 3] = ["ui! macro", "BoxDecoration", "Rich DataTable"];
 
 /// Persistent interactive state for all 12 showcase cards on the Home page.
 #[derive(Debug, Clone)]
@@ -197,7 +208,9 @@ impl DocsApp {
                 self.home.goal_name.clear();
                 self.focused_field = None;
             }
-            id if (ACT_HOME_SURFACE_PRESET_BASE..ACT_HOME_SURFACE_PRESET_BASE + 4).contains(&id) => {
+            id if (ACT_HOME_SURFACE_PRESET_BASE..ACT_HOME_SURFACE_PRESET_BASE + 4)
+                .contains(&id) =>
+            {
                 self.home.surface_preset = (id - ACT_HOME_SURFACE_PRESET_BASE) as usize;
             }
             ACT_HOME_SURFACE_GLOW_TOGGLE => {

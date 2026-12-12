@@ -184,7 +184,12 @@ impl DocsApp {
                     text(arena, handle, c.text_muted, 11.0),
                 ])
                 .build(arena);
-            div().row().items_center().gap(8.0).children([av, meta]).build(arena)
+            div()
+                .row()
+                .items_center()
+                .gap(8.0)
+                .children([av, meta])
+                .build(arena)
         };
         let build_inline_act = |arena: &mut UiArena, row_idx: u64| {
             eayui_components::Button::new("Inspect")

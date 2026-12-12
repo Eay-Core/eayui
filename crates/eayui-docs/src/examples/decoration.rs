@@ -72,7 +72,12 @@ impl DocsApp {
                 text_mono(arena, "0..360deg", sub, 10.5),
             ])
             .build(arena);
-        let grad_row = div().row().wrap().gap(12.0).children([g1, g2, g3]).build(arena);
+        let grad_row = div()
+            .row()
+            .wrap()
+            .gap(12.0)
+            .children([g1, g2, g3])
+            .build(arena);
 
         // Example 2: Per-Corner Radius + Per-Side, Dashed, Dotted Borders + Outline Ring
         let b1 = div()
@@ -118,7 +123,12 @@ impl DocsApp {
                 text_mono(arena, "ring_offset(2,3)", c.text_muted, 10.0),
             ])
             .build(arena);
-        let border_row = div().row().wrap().gap(14.0).children([b1, b2, b3]).build(arena);
+        let border_row = div()
+            .row()
+            .wrap()
+            .gap(14.0)
+            .children([b1, b2, b3])
+            .build(arena);
 
         // Example 3: Shadows (Layered Drop, Offset-X/Spread, Inset) + ClipRRect + Transform
         let s1 = div()
@@ -157,7 +167,11 @@ impl DocsApp {
         let clip_bar = div()
             .w_full()
             .h(22.0)
-            .bg_linear(90.0, Rgba::rgba8(245, 158, 11, 255), Rgba::rgba8(239, 68, 68, 255))
+            .bg_linear(
+                90.0,
+                Rgba::rgba8(245, 158, 11, 255),
+                Rgba::rgba8(239, 68, 68, 255),
+            )
             .build(arena);
         let s3 = div()
             .col()
@@ -176,7 +190,12 @@ impl DocsApp {
                     .build(arena),
             ])
             .build(arena);
-        let shadow_row = div().row().wrap().gap(14.0).children([s1, s2, s3]).build(arena);
+        let shadow_row = div()
+            .row()
+            .wrap()
+            .gap(14.0)
+            .children([s1, s2, s3])
+            .build(arena);
 
         // Example 4: GPU DecorationImage Fit Modes (Cover, Contain, Fill)
         let mk_fit = |arena: &mut UiArena, label: &str, fit: ImageFit| {
@@ -221,7 +240,13 @@ impl DocsApp {
                         Rgba::rgba8(217, 70, 239, 255),
                     ))
                     .border_radius(BorderRadius::all(999.0))
-                    .shadow(BoxShadow::new(0.0, 8.0, 20.0, -4.0, Rgba::rgba8(99, 102, 241, 130))),
+                    .shadow(BoxShadow::new(
+                        0.0,
+                        8.0,
+                        20.0,
+                        -4.0,
+                        Rgba::rgba8(99, 102, 241, 130),
+                    )),
             )
             .build(arena, &self.theme);
 
@@ -229,7 +254,10 @@ impl DocsApp {
             .variant(ButtonVariant::Outline)
             .build(arena, &self.theme)
             .with_ring(arena, 2.0, 3.0, Rgba::rgba8(16, 185, 129, 220))
-            .with_shadow(arena, BoxShadow::new(0.0, 4.0, 12.0, 0.0, Rgba::rgba8(16, 185, 129, 55)));
+            .with_shadow(
+                arena,
+                BoxShadow::new(0.0, 4.0, 12.0, 0.0, Rgba::rgba8(16, 185, 129, 55)),
+            );
 
         let deco_badge = Badge::new("GPU Glass")
             .tone(BadgeTone::Accent)
@@ -271,8 +299,20 @@ impl DocsApp {
                         c.elevated,
                         Rgba::rgba8(99, 102, 241, 32),
                     ))
-                    .border(BorderSides::only(2.0, 1.0, 1.0, 1.0, Rgba::rgba8(99, 102, 241, 170)))
-                    .shadow(BoxShadow::new(0.0, 10.0, 24.0, -6.0, Rgba::rgba8(0, 0, 0, 95))),
+                    .border(BorderSides::only(
+                        2.0,
+                        1.0,
+                        1.0,
+                        1.0,
+                        Rgba::rgba8(99, 102, 241, 170),
+                    ))
+                    .shadow(BoxShadow::new(
+                        0.0,
+                        10.0,
+                        24.0,
+                        -6.0,
+                        Rgba::rgba8(0, 0, 0, 95),
+                    )),
             )
             .build(arena, &self.theme);
 
@@ -315,7 +355,13 @@ impl DocsApp {
             BoxDecoration::new()
                 .border(BorderSides::only(1.0, 1.0, 1.0, 4.0, c.accent))
                 .border_radius(BorderRadius::only(4.0, 12.0, 12.0, 4.0))
-                .shadow(BoxShadow::new(0.0, 6.0, 16.0, -4.0, Rgba::rgba8(0, 0, 0, 75))),
+                .shadow(BoxShadow::new(
+                    0.0,
+                    6.0,
+                    16.0,
+                    -4.0,
+                    Rgba::rgba8(0, 0, 0, 75),
+                )),
         )
         .build(arena, &self.theme);
 
@@ -325,7 +371,13 @@ impl DocsApp {
             .decoration(
                 BoxDecoration::new()
                     .border_radius(BorderRadius::all(10.0))
-                    .shadow(BoxShadow::inset(0.0, 2.0, 8.0, 0.0, Rgba::rgba8(0, 0, 0, 110)))
+                    .shadow(BoxShadow::inset(
+                        0.0,
+                        2.0,
+                        8.0,
+                        0.0,
+                        Rgba::rgba8(0, 0, 0, 110),
+                    ))
                     .outline(Outline::new(1.5, 2.0, c.accent.with_alpha(0.65))),
             )
             .build(arena, &self.theme);
