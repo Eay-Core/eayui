@@ -141,7 +141,12 @@ impl DocsApp {
             .row()
             .w_full()
             .anchor(ANCHOR_DOCS_OVERVIEW)
-            .child(text_bold(arena, "eayui Documentation", c.text, t.type_scale.title))
+            .child(text_bold(
+                arena,
+                "eayui Documentation",
+                c.text,
+                t.type_scale.title,
+            ))
             .build(arena);
         let lead = text(
             arena,
@@ -188,7 +193,9 @@ impl DocsApp {
             .items_center()
             .gap(t.space.xs)
             .children([
-                Badge::new("Open Agent Skill").tone(BadgeTone::Accent).build(arena, t),
+                Badge::new("Open Agent Skill")
+                    .tone(BadgeTone::Accent)
+                    .build(arena, t),
                 Badge::new("Claude Code · Cursor · Codex · Gemini CLI")
                     .tone(BadgeTone::Neutral)
                     .build(arena, t),
@@ -248,11 +255,26 @@ impl DocsApp {
         );
 
         let skill_files = [
-            ("skills/eayui/SKILL.md", "Core mental model, minimal ui! counter app, theme tokens, and pitfalls"),
-            ("skills/eayui/references/ui-macro.md", "Complete ui! macro grammar, shorthands, if/for/match, and Flexbox sizing"),
-            ("skills/eayui/references/box-decoration.md", "Gradients, multi-shadows, borders, rings, EdgeInsets, blur, DecorateNode"),
-            ("skills/eayui/references/components.md", "Indexed catalog of all 106 components across 5 categories & 13 blocks"),
-            ("skills/eayui/references/contributing.md", "Workspace architecture, <= 600 LOC rule, #![deny(missing_docs)], WGSL parity"),
+            (
+                "skills/eayui/SKILL.md",
+                "Core mental model, minimal ui! counter app, theme tokens, and pitfalls",
+            ),
+            (
+                "skills/eayui/references/ui-macro.md",
+                "Complete ui! macro grammar, shorthands, if/for/match, and Flexbox sizing",
+            ),
+            (
+                "skills/eayui/references/box-decoration.md",
+                "Gradients, multi-shadows, borders, rings, EdgeInsets, blur, DecorateNode",
+            ),
+            (
+                "skills/eayui/references/components.md",
+                "Indexed catalog of all 106 components across 5 categories & 13 blocks",
+            ),
+            (
+                "skills/eayui/references/contributing.md",
+                "Workspace architecture, <= 600 LOC rule, #![deny(missing_docs)], WGSL parity",
+            ),
         ];
 
         let mut file_rows = Vec::with_capacity(skill_files.len());

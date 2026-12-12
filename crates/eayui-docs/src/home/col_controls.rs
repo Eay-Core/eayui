@@ -7,9 +7,7 @@ use super::state::{
     ACT_HOME_SURFACE_GLOW_TOGGLE, ACT_HOME_SURFACE_PRESET_BASE, AMBIENT_TRACKS,
 };
 use super::studio_card;
-use crate::{
-    ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_THEMES, DocsApp,
-};
+use crate::{ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_THEMES, DocsApp};
 use eayui_components::{
     BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button, ButtonSize, ButtonVariant,
     Gradient, Icon, IconKind, ProgressBar, Separator, Slider, Spinner, Switch, decorate_node,
@@ -120,7 +118,11 @@ impl DocsApp {
                     .build(arena),
                 text_mono(
                     arena,
-                    if h.ctrl_spinning { "60-120 Hz" } else { "Cached" },
+                    if h.ctrl_spinning {
+                        "60-120 Hz"
+                    } else {
+                        "Cached"
+                    },
                     Rgba::rgba8(255, 255, 255, 215),
                     10.5,
                 ),
@@ -208,9 +210,21 @@ impl DocsApp {
         let (title, artist, clock, progress) = AMBIENT_TRACKS[h.player_track];
 
         let (g_a, g_b, g_c) = match h.player_track {
-            1 => (Rgba::hex(0xD97706), Rgba::hex(0x9A3412), Rgba::hex(0xF59E0B)),
-            2 => (Rgba::hex(0x4F46E5), Rgba::hex(0x1E1B4B), Rgba::hex(0x38BDF8)),
-            _ => (Rgba::hex(0x0D9488), Rgba::hex(0x0F172A), Rgba::hex(0x38BDF8)),
+            1 => (
+                Rgba::hex(0xD97706),
+                Rgba::hex(0x9A3412),
+                Rgba::hex(0xF59E0B),
+            ),
+            2 => (
+                Rgba::hex(0x4F46E5),
+                Rgba::hex(0x1E1B4B),
+                Rgba::hex(0x38BDF8),
+            ),
+            _ => (
+                Rgba::hex(0x0D9488),
+                Rgba::hex(0x0F172A),
+                Rgba::hex(0x38BDF8),
+            ),
         };
         let disc_dec = BoxDecoration::new()
             .gradient(Gradient::conic_3(25.0, g_a, g_b, g_c))
@@ -332,10 +346,30 @@ impl DocsApp {
         let sep = Separator::horizontal().build(arena, t);
 
         let nav_items = [
-            (IconKind::Grid, "UI Blocks", "13 interactive screens", ACT_NAV_BLOCKS),
-            (IconKind::Sparkles, "Charts Library", "10 native GPU charts", ACT_NAV_CHARTS),
-            (IconKind::Settings, "Theme Studio", "7 palettes & live tokens", ACT_NAV_THEMES),
-            (IconKind::Command, "Benchmarks", "10k virtual rows @ 120 FPS", ACT_NAV_BENCHMARKS),
+            (
+                IconKind::Grid,
+                "UI Blocks",
+                "13 interactive screens",
+                ACT_NAV_BLOCKS,
+            ),
+            (
+                IconKind::Sparkles,
+                "Charts Library",
+                "10 native GPU charts",
+                ACT_NAV_CHARTS,
+            ),
+            (
+                IconKind::Settings,
+                "Theme Studio",
+                "7 palettes & live tokens",
+                ACT_NAV_THEMES,
+            ),
+            (
+                IconKind::Command,
+                "Benchmarks",
+                "10k virtual rows @ 120 FPS",
+                ACT_NAV_BENCHMARKS,
+            ),
         ];
         let mut nav_rows = Vec::with_capacity(nav_items.len());
         for (ic, label, meta, act) in nav_items {
@@ -365,8 +399,19 @@ impl DocsApp {
                     .build(arena),
             );
         }
-        let nav_col = div().col().w_full().gap(2.0).children(nav_rows).build(arena);
+        let nav_col = div()
+            .col()
+            .w_full()
+            .gap(2.0)
+            .children(nav_rows)
+            .build(arena);
 
-        studio_card(arena, t, tint, false, vec![top, prog, mood_row, sep, nav_col])
+        studio_card(
+            arena,
+            t,
+            tint,
+            false,
+            vec![top, prog, mood_row, sep, nav_col],
+        )
     }
 }

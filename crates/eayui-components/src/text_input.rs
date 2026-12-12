@@ -1,7 +1,9 @@
 //! Customizable single-line text input with focus ring, caret indicator, and validation state.
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
-use eayui_core::{ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
+use eayui_core::{
+    ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
+};
 use std::borrow::Cow;
 
 /// Caret bar width in logical pixels.

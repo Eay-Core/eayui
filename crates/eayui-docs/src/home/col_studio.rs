@@ -1,8 +1,6 @@
 //! Home Bento Row 2 Right: Interactive Daily Focus Checklist with live TextInput.
 
-use super::state::{
-    ACT_HOME_GOAL_CREATE, ACT_HOME_GOAL_NAME_FOCUS, ACT_HOME_TASK_TOGGLE_BASE,
-};
+use super::state::{ACT_HOME_GOAL_CREATE, ACT_HOME_GOAL_NAME_FOCUS, ACT_HOME_TASK_TOGGLE_BASE};
 use super::studio_card;
 use crate::{DocsApp, FocusedField};
 use eayui_components::{

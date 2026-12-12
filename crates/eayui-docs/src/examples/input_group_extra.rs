@@ -38,10 +38,12 @@ impl DocsApp {
         })
         .on_click(ACT_IG_COPY_TOGGLE)
         .build(arena, t);
-        let g_copy = InputGroup::new(InputGroupInput::new("https://github.com/Eay-Core/eayui").build(arena, t))
-            .width(w)
-            .addon(InputGroupAddon::single(copy_btn).align(InputGroupAlign::InlineEnd))
-            .build(arena, t);
+        let g_copy = InputGroup::new(
+            InputGroupInput::new("https://github.com/Eay-Core/eayui").build(arena, t),
+        )
+        .width(w)
+        .addon(InputGroupAddon::single(copy_btn).align(InputGroupAlign::InlineEnd))
+        .build(arena, t);
 
         // 2. Favorite star toggle button
         let star_btn = InputGroupButton::new(if s.ig_starred { "Starred" } else { "Star" })

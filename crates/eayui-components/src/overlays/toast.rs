@@ -163,7 +163,12 @@ impl<'a> Toast<'a> {
             .h(24.0)
             .bg(s.accent.with_alpha(0.14))
             .rounded(theme.radius.full)
-            .child(Icon::new(icon_kind).size(13.0).color(s.accent).build(arena, theme))
+            .child(
+                Icon::new(icon_kind)
+                    .size(13.0)
+                    .color(s.accent)
+                    .build(arena, theme),
+            )
             .build(arena);
 
         let title_node = text_semibold(arena, self.title, s.accent, theme.type_scale.body);

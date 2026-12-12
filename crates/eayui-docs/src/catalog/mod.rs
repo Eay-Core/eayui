@@ -294,6 +294,7 @@ pub struct ComponentDoc {
 mod data_display;
 mod decoration;
 mod extended;
+mod extended_b;
 mod form;
 mod layout_views;
 mod nav_overlays;
@@ -302,11 +303,12 @@ mod visuals_a;
 mod visuals_b;
 
 const fn build_components() -> [ComponentDoc; 106] {
-    let groups: [&[ComponentDoc]; 9] = [
+    let groups: [&[ComponentDoc]; 10] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
         extended::DOCS,
+        extended_b::DOCS,
         visuals_a::DOCS,
         visuals_b::DOCS,
         layout_views::DOCS,

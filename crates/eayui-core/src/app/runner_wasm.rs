@@ -58,8 +58,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                             let on_resize =
                                 wasm_bindgen::closure::Closure::<dyn FnMut()>::new(move || {
                                     let (vw, vh) = read_web_viewport(&win_ref);
-                                    let _ = resize_proxy
-                                        .send_event(UserEvent::ViewportResized(vw, vh));
+                                    let _ =
+                                        resize_proxy.send_event(UserEvent::ViewportResized(vw, vh));
                                 });
                             if let Some(w) = web_win.as_ref() {
                                 let _ = w.add_event_listener_with_callback(

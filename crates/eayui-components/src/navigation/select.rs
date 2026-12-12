@@ -434,10 +434,6 @@ impl<'a> Select<'a> {
             root_children.push(menu);
         }
 
-        div()
-            .col()
-            .gap(6.0)
-            .children(root_children)
-            .build(arena)
+        div().col().gap(6.0).children(root_children).build(arena)
     }
 }

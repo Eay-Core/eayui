@@ -34,7 +34,12 @@ impl DocsApp {
                     .col()
                     .gap(3.0)
                     .children([
-                        text(arena, "Frame Throughput · WebGPU Pipeline", c.text_muted, 11.5),
+                        text(
+                            arena,
+                            "Frame Throughput · WebGPU Pipeline",
+                            c.text_muted,
+                            11.5,
+                        ),
                         div()
                             .row()
                             .items_center()
@@ -48,7 +53,11 @@ impl DocsApp {
                                 ),
                                 text_mono(
                                     arena,
-                                    if h.area_30d { "0.84 ms avg" } else { "0.78 ms avg" },
+                                    if h.area_30d {
+                                        "0.84 ms avg"
+                                    } else {
+                                        "0.78 ms avg"
+                                    },
                                     c.success,
                                     11.5,
                                 ),
@@ -216,6 +225,11 @@ impl DocsApp {
         .id(903)
         .build(arena, t);
 
-        div().col().w_full().gap(6.0).children([hdr, bars]).build(arena)
+        div()
+            .col()
+            .w_full()
+            .gap(6.0)
+            .children([hdr, bars])
+            .build(arena)
     }
 }

@@ -345,13 +345,12 @@ fn apply_bounds(
     } else {
         ctx.active_clip
     };
-    let child_rounded_clip = if arena.nodes[node_id].style.clip
-        && arena.nodes[node_id].style.radii.is_rounded()
-    {
-        Some((bounds, arena.nodes[node_id].style.radii))
-    } else {
-        ctx.active_rounded_clip
-    };
+    let child_rounded_clip =
+        if arena.nodes[node_id].style.clip && arena.nodes[node_id].style.radii.is_rounded() {
+            Some((bounds, arena.nodes[node_id].style.radii))
+        } else {
+            ctx.active_rounded_clip
+        };
 
     let children = arena.nodes[node_id].children.clone();
     let mut scroll_offset_y = 0.0_f32;

@@ -295,7 +295,8 @@ impl<'a> DataTable<'a> {
 
         let has_row_reorder = self.row_drag.is_some();
         let has_custom_actions = visible_rows.iter().any(|r| r.action_node.is_some());
-        let has_row_actions = has_custom_actions || visible_rows.iter().any(|r| r.on_action.is_some());
+        let has_row_actions =
+            has_custom_actions || visible_rows.iter().any(|r| r.on_action.is_some());
         let action_col_w = self.action_col_width.unwrap_or(if has_custom_actions {
             ACTION_NODE_COL_W
         } else {
@@ -324,7 +325,13 @@ impl<'a> DataTable<'a> {
         if !is_rtl {
             push_leading_header(&mut header_cells, arena);
         } else if has_row_actions {
-            header_cells.push(build_action_header_cell(arena, theme, s, action_col_w, is_rtl));
+            header_cells.push(build_action_header_cell(
+                arena,
+                theme,
+                s,
+                action_col_w,
+                is_rtl,
+            ));
         }
 
         let mut data_header_cells: Vec<NodeId> = Vec::with_capacity(visible_col_indices.len());
@@ -361,7 +368,13 @@ impl<'a> DataTable<'a> {
         if is_rtl {
             push_leading_header(&mut header_cells, arena);
         } else if has_row_actions {
-            header_cells.push(build_action_header_cell(arena, theme, s, action_col_w, is_rtl));
+            header_cells.push(build_action_header_cell(
+                arena,
+                theme,
+                s,
+                action_col_w,
+                is_rtl,
+            ));
         }
 
         let header_row = div()

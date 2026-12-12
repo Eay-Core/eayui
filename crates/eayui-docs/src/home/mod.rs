@@ -10,7 +10,9 @@ mod state;
 
 pub(crate) use state::{ACT_HOME_GOAL_CREATE, HomeState};
 
-use crate::{ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_THEMES, ACT_OPEN_GITHUB, DocsApp, SCROLL_HOME};
+use crate::{
+    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_THEMES, ACT_OPEN_GITHUB, DocsApp, SCROLL_HOME,
+};
 use eayui_components::{
     Animate, AnimatePreset, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,
     ButtonSize, ButtonVariant, Gradient, IconKind, Separator, decorate_node,
@@ -233,9 +235,27 @@ impl DocsApp {
         let r2_c = anim(arena, 5, 260, r2_c);
 
         let row2 = if wide {
-            let ca = div().col().grow(1.0).basis_0().min_w(0.0).child(r2_a).build(arena);
-            let cb = div().col().grow(1.0).basis_0().min_w(0.0).child(r2_b).build(arena);
-            let cc = div().col().grow(1.0).basis_0().min_w(0.0).child(r2_c).build(arena);
+            let ca = div()
+                .col()
+                .grow(1.0)
+                .basis_0()
+                .min_w(0.0)
+                .child(r2_a)
+                .build(arena);
+            let cb = div()
+                .col()
+                .grow(1.0)
+                .basis_0()
+                .min_w(0.0)
+                .child(r2_b)
+                .build(arena);
+            let cc = div()
+                .col()
+                .grow(1.0)
+                .basis_0()
+                .min_w(0.0)
+                .child(r2_c)
+                .build(arena);
             div()
                 .row()
                 .w_full()
@@ -250,11 +270,28 @@ impl DocsApp {
                 .items_stretch()
                 .gap(16.0)
                 .children([
-                    div().col().grow(1.0).basis_0().min_w(0.0).child(r2_a).build(arena),
-                    div().col().grow(1.0).basis_0().min_w(0.0).child(r2_b).build(arena),
+                    div()
+                        .col()
+                        .grow(1.0)
+                        .basis_0()
+                        .min_w(0.0)
+                        .child(r2_a)
+                        .build(arena),
+                    div()
+                        .col()
+                        .grow(1.0)
+                        .basis_0()
+                        .min_w(0.0)
+                        .child(r2_b)
+                        .build(arena),
                 ])
                 .build(arena);
-            div().col().w_full().gap(16.0).children([top, r2_c]).build(arena)
+            div()
+                .col()
+                .w_full()
+                .gap(16.0)
+                .children([top, r2_c])
+                .build(arena)
         } else {
             div()
                 .col()

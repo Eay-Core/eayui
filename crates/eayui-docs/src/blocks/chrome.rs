@@ -211,12 +211,7 @@ impl DocsApp {
                 ACT_BLOCKS_COPY_BASE + idx as u64,
                 is_copied,
             );
-            div()
-                .col()
-                .w_full()
-                .p(16.0)
-                .child(code_card)
-                .build(arena)
+            div().col().w_full().p(16.0).child(code_card).build(arena)
         } else {
             let is_constrained = vp_mode > 0 && preview_w < max_w - 6.0;
             let mut inner_wrap = div()

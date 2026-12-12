@@ -432,5 +432,7 @@ pub use decorate_node::{DecorateNode, DecoratedBox, decorate_node};
 pub use decoration::{
     BorderRadius, BorderSides, BorderStyle, BoxShadow, EdgeInsets, Gradient, GradientStop, Outline,
 };
-pub use decoration_media::{BoxDecoration, DecorationImage, ImageData, ImageFit, ImageId, ImageRegistry};
+pub use decoration_media::{
+    BoxDecoration, DecorationImage, ImageData, ImageFit, ImageId, ImageRegistry,
+};
 pub use pointer::PointerTracker;

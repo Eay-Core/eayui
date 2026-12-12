@@ -321,8 +321,7 @@ impl DocsApp {
             .build(arena);
         let usage_sep = Separator::horizontal().build(arena, t);
         let formatted_import = format_import_for_syntax(doc.import_path, self.code_syntax);
-        let import_box =
-            self.render_code_block(arena, "Rust Import", &formatted_import, false);
+        let import_box = self.render_code_block(arena, "Rust Import", &formatted_import, false);
         children.extend([usage_hdr, usage_sep, import_box]);
 
         let examples_section = div()

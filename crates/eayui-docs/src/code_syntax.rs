@@ -3,9 +3,7 @@
 use crate::catalog::{ComponentId, find_by_id};
 use crate::{ACT_CODE_SYNTAX_BUILDER, ACT_CODE_SYNTAX_UI, DocsApp};
 use eayui_components::{Button, ButtonVariant, ControlSize, IconKind, Separator};
-use eayui_core::{
-    ActionId, NodeId, UiArena, div, text_medium, text_mono, text_no_wrap,
-};
+use eayui_core::{ActionId, NodeId, UiArena, div, text_medium, text_mono, text_no_wrap};
 
 /// Active Rust syntax style displayed and copied across Components, Playground, and Blocks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -151,11 +149,13 @@ fn split_prelude_and_final_expr(src: &str) -> (&str, &str) {
             ']' => depth_brack = depth_brack.saturating_sub(1),
             '{' => depth_brace += 1,
             '}' => depth_brace = depth_brace.saturating_sub(1),
-            ';' if depth_paren == 0 && depth_brack == 0 && depth_brace == 0 => {
-                // Only treat as prelude terminator if something non-whitespace follows.
-                if !src[idx + 1..].trim().is_empty() {
-                    last_top_semi = Some(idx);
-                }
+            // Only treat as prelude terminator if something non-whitespace follows.
+            ';' if depth_paren == 0
+                && depth_brack == 0
+                && depth_brace == 0
+                && !src[idx + 1..].trim().is_empty() =>
+            {
+                last_top_semi = Some(idx);
             }
             _ => {}
         }

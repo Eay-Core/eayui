@@ -25,10 +25,7 @@ fn rounded_clip_arrays(rc: Option<(Rect, BorderRadius)>) -> ([f32; 4], [f32; 4])
     }
 }
 
-fn encode_gradient(
-    grad: Gradient,
-    opacity: f32,
-) -> ([f32; 4], [f32; 4], [f32; 4], [f32; 4]) {
+fn encode_gradient(grad: Gradient, opacity: f32) -> ([f32; 4], [f32; 4], [f32; 4], [f32; 4]) {
     let rgba = |c: crate::theme::Rgba| c.with_alpha(c.a * opacity).to_array();
     match grad {
         Gradient::Linear {
@@ -83,6 +80,7 @@ fn border_pattern_params(style: BorderStyle) -> (f32, f32) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn emit_drop_shadow(
     draw_list: &mut FrameDrawList,
     clip_rect: Option<Rect>,
@@ -119,6 +117,7 @@ fn emit_drop_shadow(
     );
 }
 
+#[allow(clippy::too_many_arguments)]
 fn emit_inset_shadow(
     draw_list: &mut FrameDrawList,
     clip_rect: Option<Rect>,
@@ -231,13 +230,27 @@ pub(super) fn emit_single_node(
             radii,
             xform,
             rc,
-            BoxShadow::drop(0.0, node.style.shadow_offset_y, node.style.shadow_blur, shadow_color),
+            BoxShadow::drop(
+                0.0,
+                node.style.shadow_offset_y,
+                node.style.shadow_blur,
+                shadow_color,
+            ),
             node_opacity,
         );
     }
     for &sh in &node.style.shadows {
         if !sh.inset {
-            emit_drop_shadow(draw_list, node.clip_rect, bounds, radii, xform, rc, sh, node_opacity);
+            emit_drop_shadow(
+                draw_list,
+                node.clip_rect,
+                bounds,
+                radii,
+                xform,
+                rc,
+                sh,
+                node_opacity,
+            );
         }
     }
 
@@ -280,7 +293,9 @@ pub(super) fn emit_single_node(
                     y1,
                     bottom_color,
                 } => (
-                    bottom_color.with_alpha(bottom_color.a * node_opacity).to_array(),
+                    bottom_color
+                        .with_alpha(bottom_color.a * node_opacity)
+                        .to_array(),
                     [y0, y1, 0.0, 3.0],
                 ),
                 GpuShape::Triangle { p0, p1, p2 } => {
@@ -357,7 +372,11 @@ pub(super) fn emit_single_node(
                 RectInstance {
                     rect: [bounds.x, bounds.y, bounds.width, bounds.height],
                     fill_color: fill,
-                    border_color: if separate_border { [0.0; 4] } else { border_rgba },
+                    border_color: if separate_border {
+                        [0.0; 4]
+                    } else {
+                        border_rgba
+                    },
                     params: if separate_border {
                         [0.0; 4]
                     } else {
@@ -387,7 +406,12 @@ pub(super) fn emit_single_node(
                     rect: img_rect,
                     uv_rect,
                     radii: radii.to_array(),
-                    tint: [1.0, 1.0, 1.0, (dec_img.opacity * node_opacity).clamp(0.0, 1.0)],
+                    tint: [
+                        1.0,
+                        1.0,
+                        1.0,
+                        (dec_img.opacity * node_opacity).clamp(0.0, 1.0),
+                    ],
                     transform: xform,
                     clip_rect: rc.0,
                     clip_radii: rc.1,

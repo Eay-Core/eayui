@@ -17,11 +17,7 @@ use eayui_core::{
 impl DocsApp {
     /// Row 2 Center: Rich object rows (Avatar + Name + Plan + Tabular Price + Status)
     /// with zero inner card boxing and a clean overlapping AvatarGroup crew footer.
-    pub(super) fn render_home_object_orders_card(
-        &self,
-        arena: &mut UiArena,
-        tint: Rgba,
-    ) -> NodeId {
+    pub(super) fn render_home_object_orders_card(&self, arena: &mut UiArena, tint: Rgba) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
         let h = &self.home;
@@ -38,9 +34,27 @@ impl DocsApp {
             .build(arena);
 
         let items = [
-            ("Nadia Kusuma", "Pro Studio · Visa ••42", "$316.00", "Paid", c.success),
-            ("Clara Lindqvist", "Enterprise · SEPA", "$837.00", "Pending", c.warning),
-            ("Kenji Sato", "Team GPU · Amex ••09", "$242.00", "Paid", c.success),
+            (
+                "Nadia Kusuma",
+                "Pro Studio · Visa ••42",
+                "$316.00",
+                "Paid",
+                c.success,
+            ),
+            (
+                "Clara Lindqvist",
+                "Enterprise · SEPA",
+                "$837.00",
+                "Pending",
+                c.warning,
+            ),
+            (
+                "Kenji Sato",
+                "Team GPU · Amex ••09",
+                "$242.00",
+                "Paid",
+                c.success,
+            ),
         ];
         let mut rows = Vec::with_capacity(items.len() * 2);
         for (i, (name, meta, amt, st, st_col)) in items.into_iter().enumerate() {
@@ -98,9 +112,15 @@ impl DocsApp {
         let rows_col = div().col().w_full().gap(2.0).children(rows).build(arena);
 
         // Compact overlapping Studio Crew footer row
-        let av1 = Avatar::new("Nadia Kusuma").size(ControlSize::Sm).build(arena, t);
-        let av2 = Avatar::new("Raka Pratama").size(ControlSize::Sm).build(arena, t);
-        let av3 = Avatar::new("Clara Lindqvist").size(ControlSize::Sm).build(arena, t);
+        let av1 = Avatar::new("Nadia Kusuma")
+            .size(ControlSize::Sm)
+            .build(arena, t);
+        let av2 = Avatar::new("Raka Pratama")
+            .size(ControlSize::Sm)
+            .build(arena, t);
+        let av3 = Avatar::new("Clara Lindqvist")
+            .size(ControlSize::Sm)
+            .build(arena, t);
         let group = AvatarGroup::new([av1, av2, av3])
             .item_size(24.0)
             .overlap(7.0)
@@ -126,10 +146,7 @@ impl DocsApp {
                     .row()
                     .items_center()
                     .gap(8.0)
-                    .children([
-                        group,
-                        text(arena, "3 online", c.text_muted, 11.0),
-                    ])
+                    .children([group, text(arena, "3 online", c.text_muted, 11.0)])
                     .build(arena),
                 ping_btn,
             ])

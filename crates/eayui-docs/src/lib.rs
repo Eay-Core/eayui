@@ -21,6 +21,7 @@ mod calendar_handlers;
 mod charts;
 mod charts_handlers;
 mod chrome;
+mod chrome_toc;
 mod code_syntax;
 mod code_syntax_curated;
 mod context_menu_handlers;
