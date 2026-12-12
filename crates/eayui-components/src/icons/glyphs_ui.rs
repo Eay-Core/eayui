@@ -460,6 +460,64 @@ pub(super) fn build_ui_glyph(
                 s * 0.045,
             ));
         }
+        IconKind::Trash => {
+            // Handle, lid, and a can with two ribs
+            parts.push(
+                div()
+                    .absolute()
+                    .inset(Some(s * 0.10), None, None, Some(s * 0.38))
+                    .w(s * 0.24)
+                    .h(s * 0.18)
+                    .border(stroke, fg)
+                    .rounded(1.5)
+                    .build(arena),
+            );
+            parts.push(bar(
+                arena,
+                s * 0.12,
+                s * 0.24,
+                s * 0.76,
+                stroke,
+                stroke * 0.5,
+            ));
+            parts.push(
+                div()
+                    .absolute()
+                    .inset(Some(s * 0.32), None, None, Some(s * 0.22))
+                    .w(s * 0.56)
+                    .h(s * 0.58)
+                    .border(stroke, fg)
+                    .rounded(2.5)
+                    .build(arena),
+            );
+            for x in [0.41_f32, 0.59] {
+                let w = stroke * 0.85;
+                parts.push(bar(arena, s * x - w * 0.5, s * 0.44, w, s * 0.32, w * 0.5));
+            }
+        }
+        IconKind::HardDrive => {
+            // Drive case split by a seam, status light bottom-right
+            parts.push(
+                div()
+                    .absolute()
+                    .inset(Some(s * 0.22), None, None, Some(s * 0.10))
+                    .w(s * 0.80)
+                    .h(s * 0.56)
+                    .border(stroke, fg)
+                    .rounded(3.0)
+                    .build(arena),
+            );
+            parts.push(bar(
+                arena,
+                s * 0.10,
+                s * 0.50 - stroke * 0.4,
+                s * 0.80,
+                stroke * 0.8,
+                0.0,
+            ));
+            parts.push(dot(arena, s * 0.72, s * 0.64, stroke * 1.3));
+            parts.push(dot(arena, s * 0.58, s * 0.64, stroke * 1.3));
+        }
         _ => {}
     }
     parts
