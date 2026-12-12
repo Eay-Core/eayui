@@ -1,5 +1,6 @@
 //! Dedicated `/themes` Visual Theme Studio & shadcn-grade Theming Documentation.
 
+mod contrast;
 mod docs_sections;
 mod export;
 mod handlers;
@@ -48,7 +49,7 @@ impl DocsApp {
 
         let lead = text(
             arena,
-            "Semantic design tokens, 7 official base colour families, single-source derived corner radii, and instant Dark / Light switching across all 100 native Rust components.",
+            "Semantic design tokens, 7 official base colour families, single-source derived corner radii, and instant Dark / Light switching across all 105 native Rust components.",
             c.text_muted,
             t.type_scale.body,
         );
@@ -94,6 +95,8 @@ impl DocsApp {
         let s_preview = self.render_theme_live_preview(arena);
         let s_preview = anchor_wrap(arena, ANCHOR_THEMES_PREVIEW, s_preview);
 
+        let s_wcag = self.render_wcag_contrast_checker(arena);
+
         let s_convention = self.render_token_convention(arena);
         let s_convention = anchor_wrap(arena, ANCHOR_THEMES_CONVENTION, s_convention);
 
@@ -127,6 +130,7 @@ impl DocsApp {
                 hero_callout,
                 s_customizer,
                 s_preview,
+                s_wcag,
                 sep1,
                 s_convention,
                 s_tokens,

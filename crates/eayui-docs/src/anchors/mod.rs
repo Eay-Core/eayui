@@ -27,6 +27,7 @@ pub(crate) const ACT_CLOSE_SHEET: ActionId = 24;
 pub(crate) const ACT_CLOSE_MODAL_DIALOG: ActionId = 25;
 pub(crate) const ACT_NAV_TYPESET: ActionId = 26;
 pub(crate) const ACT_DETAIL_TAB_PLAYGROUND: ActionId = 27;
+pub(crate) const ACT_NAV_BENCHMARKS: ActionId = 28;
 pub(crate) const ACT_SIDEBAR_SECTION_BASE: ActionId = 40;
 
 pub(crate) const ACT_SELECT_COMPONENT_BASE: ActionId = 100;

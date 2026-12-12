@@ -40,6 +40,7 @@ mod nav_more;
 pub(crate) mod navigation_menu;
 mod overlays_more;
 pub(crate) mod popover;
+mod pro_widgets;
 pub(crate) mod questionnaire;
 mod questionnaire_extra;
 mod questionnaire_mid;
@@ -165,6 +166,11 @@ impl DocsApp {
             ComponentId::FloatingActionButton => self.examples_floating_action_button(arena),
             ComponentId::NavigationRail => self.examples_navigation_rail(arena),
             ComponentId::TagInput => self.examples_tag_input(arena),
+            ComponentId::SegmentedControl => self.examples_segmented_control(arena),
+            ComponentId::DockPanel => self.examples_dock_panel(arena),
+            ComponentId::MarkdownEditor => self.examples_markdown_editor(arena),
+            ComponentId::DateRangePicker => self.examples_date_range_picker(arena),
+            ComponentId::KanbanBoard => self.examples_kanban_board(arena),
         };
 
         let mut children = Vec::with_capacity(cards.len() + 2);

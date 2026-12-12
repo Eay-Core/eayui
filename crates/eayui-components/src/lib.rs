@@ -31,6 +31,7 @@ mod mount;
 pub mod navigation;
 pub mod numeric_inputs;
 pub mod overlays;
+pub mod pro_widgets;
 pub mod questionnaire;
 pub mod resizable;
 pub mod shadcn_complete;
@@ -169,6 +170,11 @@ pub use overlays::{
     ResolvedTooltipStyle, TOOLTIP_Z_INDEX, Toast, ToastStyle, ToastTone, Tooltip, TooltipContent,
     TooltipDirection, TooltipPlacement, TooltipProvider, TooltipStyle, TooltipTrigger,
     resolve_modal_style, resolve_toast_style, resolve_tooltip_style,
+};
+pub use pro_widgets::{
+    DateRangePicker, DateRangePreset, DockPane, DockPanel, DockRegion, KanbanBoard, KanbanCard,
+    KanbanColumn, KanbanPriority, MarkdownEditor, MarkdownEditorMode, SegmentOption,
+    SegmentedControl, SegmentedSize, format_date_range,
 };
 pub use questionnaire::{
     Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceSpec,

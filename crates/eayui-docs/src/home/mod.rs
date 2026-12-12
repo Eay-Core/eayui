@@ -11,8 +11,8 @@ pub(crate) use state::{ACT_HOME_GOAL_CREATE, HomeState};
 
 use self::state::{ACT_HOME_HERO_ACCENT_BASE, ACT_HOME_REPLAY_MOTION};
 use crate::{
-    ACT_CYCLE_THEME, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_COMPONENTS, ACT_NAV_DOCS,
-    ACT_NAV_THEMES, DocsApp, SCROLL_HOME,
+    ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_COMPONENTS,
+    ACT_NAV_DOCS, ACT_NAV_THEMES, DocsApp, SCROLL_HOME,
 };
 use eayui_components::{
     Animate, AnimatePreset, Button, ButtonSize, ButtonVariant, ControlSize, IconKind, Separator,
@@ -52,7 +52,7 @@ impl DocsApp {
         let anim_gen = self.home.anim_generation;
 
         // --- Centered Hero Header (with staggered GPU entrance) ---
-        let kicker = Button::new("100 Pure Rust GPU Components")
+        let kicker = Button::new("105 Pure Rust GPU Components")
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Xs)
             .trailing_icon(IconKind::ArrowRight)
@@ -324,6 +324,11 @@ impl DocsApp {
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
                     .on_click(ACT_NAV_THEMES)
+                    .build(arena, t),
+                Button::new("Benchmarks")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_NAV_BENCHMARKS)
                     .build(arena, t),
             ])
             .build(arena);

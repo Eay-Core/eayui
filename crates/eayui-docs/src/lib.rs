@@ -14,7 +14,9 @@ mod actions;
 mod actions_keys;
 mod actions_ranges;
 mod anchors;
+mod benchmarks;
 mod blocks;
+mod browser_interop;
 mod calendar_handlers;
 mod charts;
 mod charts_handlers;
@@ -37,11 +39,13 @@ mod view_host;
 mod view_overlays;
 
 pub(crate) use anchors::*;
+pub(crate) use browser_interop::copy_to_clipboard;
 
 use catalog::{ComponentId, find_by_id, find_by_slug};
 use eayui_components::{TypesetConfig, TypesetPreset};
 use eayui_core::{
-    ActionId, ColorRole, EayApp, EayTheme, NodeId, RadiusScale, Result, ScrollId, UiArena, run_app,
+    ActionId, BaseColor, ColorRole, EayApp, EayTheme, NodeId, RadiusScale, Result, ScrollId,
+    ThemeMode, UiArena, run_app,
 };
 use previews::PreviewState;
 use std::cell::Cell;
@@ -66,6 +70,8 @@ pub enum Route {
     Typeset,
     /// `/themes` monochrome preset & design token reference.
     Themes,
+    /// `/benchmarks` interactive GPU stress test & live FPS benchmark page.
+    Benchmarks,
 }
 
 /// Active tab inside a component detail page (`Preview`, `Code`, or `Playground`).
@@ -96,6 +102,7 @@ pub(crate) enum FocusedField {
     QpnField(u8),
     FtField(u8),
     TagInput,
+    MarkdownEditor,
 }
 
 /// Theme preset options cycled by the top-right theme switcher.
@@ -170,6 +177,7 @@ pub struct DocsApp {
     playground: playground::PlaygroundState,
     home: home::HomeState,
     blocks: blocks::BlocksState,
+    benchmarks: benchmarks::BenchmarksState,
     theme_studio: themes::ThemeStudioState,
 }
 
@@ -183,15 +191,34 @@ impl DocsApp {
     /// Creates a new [`DocsApp`] starting at `initial_route`.
     #[must_use]
     pub fn new(initial_route: Route) -> Self {
-        let preset = ThemePreset::Dark;
+        let mut theme_studio = themes::ThemeStudioState::default();
+        let mut preset = ThemePreset::Dark;
+        if let Some(saved) = browser_interop::load_theme_prefs() {
+            theme_studio.mode = if saved.is_dark {
+                ThemeMode::Dark
+            } else {
+                ThemeMode::Light
+            };
+            preset = if saved.is_dark {
+                ThemePreset::Dark
+            } else {
+                ThemePreset::Light
+            };
+            if let Some(&bc) = BaseColor::ALL.get(saved.base_idx) {
+                theme_studio.base_color = bc;
+            }
+            theme_studio.accent_idx = saved.accent_idx.min(themes::ACCENT_PRESETS.len() - 1);
+            theme_studio.radius_idx = saved.radius_idx.min(themes::RADIUS_PRESETS.len() - 1);
+        }
+
         let built = preset.build_theme();
-        Self {
+        let mut app = Self {
             route: initial_route,
             detail_tab: DetailTab::Preview,
             code_copied: false,
             preset,
-            accent_idx: 0,
-            radius_idx: 3,
+            accent_idx: theme_studio.accent_idx,
+            radius_idx: theme_studio.radius_idx,
             theme_copied: false,
             prev_theme: built,
             theme: built,
@@ -213,8 +240,11 @@ impl DocsApp {
             playground: playground::PlaygroundState::default(),
             home: home::HomeState::default(),
             blocks: blocks::BlocksState::default(),
-            theme_studio: themes::ThemeStudioState::default(),
-        }
+            benchmarks: benchmarks::BenchmarksState::default(),
+            theme_studio,
+        };
+        app.apply_theme_from_studio(false);
+        app
     }
 
     pub(crate) fn current_main_scroll_id(&self) -> ScrollId {
@@ -228,7 +258,7 @@ impl DocsApp {
         }
     }
 
-    pub(crate) fn rebuild_theme(&mut self) {
+    fn apply_theme_from_studio(&mut self, persist: bool) {
         self.prev_theme = self.theme;
         let ts = &self.theme_studio;
         let base = EayTheme::from_base_color(ts.base_color, ts.mode);
@@ -245,10 +275,26 @@ impl DocsApp {
                 .color_hex(ColorRole::FocusRing, acc);
         }
         self.theme = builder.build().unwrap_or(base);
-        self.theme_transition = 0.0;
+        self.theme_transition = if persist { 0.0 } else { 1.0 };
         self.theme_copied = false;
         self.theme_studio.copied_export = false;
         self.theme_studio.copied_scaffold = false;
+        if persist {
+            let base_idx = BaseColor::ALL
+                .iter()
+                .position(|&bc| bc == self.theme_studio.base_color)
+                .unwrap_or(0);
+            browser_interop::save_theme_prefs(browser_interop::SavedThemePrefs {
+                is_dark: self.theme_studio.mode.is_dark(),
+                base_idx,
+                accent_idx: self.theme_studio.accent_idx,
+                radius_idx: self.theme_studio.radius_idx,
+            });
+        }
+    }
+
+    pub(crate) fn rebuild_theme(&mut self) {
+        self.apply_theme_from_studio(true);
     }
 
     /// Generates copy-ready Rust code reproducing the active customized [`EayTheme`].
@@ -281,6 +327,9 @@ impl DocsApp {
         if trimmed == "themes" {
             return Route::Themes;
         }
+        if trimmed == "benchmarks" {
+            return Route::Benchmarks;
+        }
         if let Some(slug) = trimmed.strip_prefix("docs/components/") {
             if slug == "field" {
                 return Route::ComponentDetail(ComponentId::FormField);
@@ -304,21 +353,28 @@ impl DocsApp {
             Route::Charts => "#/charts".to_string(),
             Route::Typeset => "#/typeset".to_string(),
             Route::Themes => "#/themes".to_string(),
+            Route::Benchmarks => "#/benchmarks".to_string(),
         }
     }
 
     pub(crate) fn sync_browser_hash(&self) {
-        #[cfg(target_arch = "wasm32")]
-        if let Some(win) = web_sys::window() {
-            let _ = win.location().set_hash(&self.route_hash());
-        }
+        browser_interop::push_browser_hash(&self.route_hash());
     }
 
     pub(crate) fn navigate_to(&mut self, route: Route) {
+        self.navigate_internal(route, true);
+    }
+
+    pub(crate) fn navigate_from_external_hash(&mut self, route: Route) {
+        self.navigate_internal(route, false);
+    }
+
+    fn navigate_internal(&mut self, route: Route, push_hash: bool) {
         self.route = route;
         self.detail_tab = DetailTab::Preview;
         self.code_copied = false;
         self.focused_field = None;
+        self.preview.md_editor_focused = false;
         self.preview.app_chrome.tag_focused = false;
         self.preview.select_open = false;
         self.preview.avatar_popup_open = false;
@@ -334,7 +390,9 @@ impl DocsApp {
         self.close_qpn_overlays();
         self.close_ft_overlays();
         self.close_all_comboboxes();
-        self.sync_browser_hash();
+        if push_hash {
+            self.sync_browser_hash();
+        }
     }
 }
 
@@ -372,28 +430,12 @@ impl EayApp for DocsApp {
     }
 }
 
-/// Copies `text` to the OS clipboard on macOS (`pbcopy`).
-pub(crate) fn copy_to_clipboard(text: &str) {
-    #[cfg(target_os = "macos")]
-    {
-        use std::io::Write;
-        use std::process::{Command, Stdio};
-        if let Ok(mut child) = Command::new("pbcopy").stdin(Stdio::piped()).spawn() {
-            if let Some(mut stdin) = child.stdin.take() {
-                let _ = stdin.write_all(text.as_bytes());
-            }
-            let _ = child.wait();
-        }
-    }
-    #[cfg(not(target_os = "macos"))]
-    let _ = text;
-}
-
 /// Runs `eayui-docs` on native desktop or browser WASM canvas.
 ///
 /// # Errors
 /// Returns an [`eayui_core::EayError`] if the window or GPU backend cannot start.
 pub fn run() -> Result<()> {
+    browser_interop::install_hashchange_listener();
     #[allow(unused_mut)]
     let mut initial = Route::Home;
     #[cfg(target_arch = "wasm32")]
@@ -451,16 +493,23 @@ mod tests {
         assert_eq!(DocsApp::parse_hash("#/blocks"), Route::Blocks);
         assert_eq!(DocsApp::parse_hash("#/charts"), Route::Charts);
         assert_eq!(DocsApp::parse_hash("#/themes"), Route::Themes);
+        assert_eq!(DocsApp::parse_hash("#/benchmarks"), Route::Benchmarks);
     }
 
     #[test]
-    fn docs_app_should_render_home_and_all_100_component_pages_without_panic() {
+    fn docs_app_should_render_home_and_all_105_component_pages_without_panic() {
         let mut app = DocsApp::default();
         let mut arena = UiArena::default();
         let theme = *app.theme();
         let _home = app.view(&mut arena, &theme);
 
-        for nav_action in [ACT_NAV_DOCS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_THEMES] {
+        for nav_action in [
+            ACT_NAV_DOCS,
+            ACT_NAV_BLOCKS,
+            ACT_NAV_CHARTS,
+            ACT_NAV_THEMES,
+            ACT_NAV_BENCHMARKS,
+        ] {
             app.on_action(nav_action);
             arena.clear();
             let _page = app.view(&mut arena, &theme);

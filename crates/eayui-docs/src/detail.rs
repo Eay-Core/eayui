@@ -225,11 +225,19 @@ impl DocsApp {
                     .gap(t.space.xs)
                     .children(toolbar_left)
                     .build(arena);
+                let vp_switcher = self.render_viewport_switcher(arena);
                 let theme_switch = Button::new(format!("Preset: {}", self.preset.label()))
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
                     .on_click(ACT_CYCLE_THEME)
                     .build(arena, t);
+                let right_grp = div()
+                    .row()
+                    .wrap()
+                    .items_center()
+                    .gap(t.space.xs)
+                    .children([vp_switcher, theme_switch])
+                    .build(arena);
                 let stage_toolbar = div()
                     .row()
                     .wrap()
@@ -237,10 +245,11 @@ impl DocsApp {
                     .items_center()
                     .justify_between()
                     .gap(t.space.sm)
-                    .children([left_grp, theme_switch])
+                    .children([left_grp, right_grp])
                     .build(arena);
 
                 let preview_body = build_preview(arena, t, id, &self.preview);
+                let framed_preview = self.wrap_stage_viewport(arena, t, preview_body);
                 let preview_center = div()
                     .col()
                     .w_full()
@@ -249,7 +258,7 @@ impl DocsApp {
                     .items_center()
                     .justify_center()
                     .py(t.space.xl)
-                    .child(preview_body)
+                    .child(framed_preview)
                     .build(arena);
 
                 let stage = div()

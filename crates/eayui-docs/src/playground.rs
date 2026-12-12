@@ -28,6 +28,8 @@ pub const ACT_PG_SURFACE_BASE: ActionId = 7277;
 pub const ACT_PG_COPY: ActionId = 7280;
 /// Reset all Playground overrides back to defaults.
 pub const ACT_PG_RESET: ActionId = 7281;
+/// Base action ID for stage Viewport Switcher (`0 = Desktop, 1 = Tablet, 2 = Mobile`).
+pub const ACT_PG_VIEWPORT_BASE: ActionId = 7282;
 
 const PG_RADIUS_OPTIONS: [(&str, f32); 5] = [
     ("0px", 0.0),
@@ -46,6 +48,11 @@ const PG_ACCENT_OPTIONS: [(&str, Option<(&str, &str)>); 5] = [
 ];
 
 const PG_SURFACE_OPTIONS: [&str; 3] = ["Canvas", "Elevated", "Bordered"];
+const PG_VIEWPORT_OPTIONS: [(&str, Option<f32>, &str); 3] = [
+    ("Desktop", None, "100%"),
+    ("Tablet", Some(620.0), "620px"),
+    ("Mobile", Some(375.0), "375px"),
+];
 
 /// Persistent live configuration for the component Detail Playground tab.
 #[derive(Debug, Clone)]
@@ -53,6 +60,7 @@ pub(crate) struct PlaygroundState {
     pub radius_idx: usize,
     pub accent_idx: usize,
     pub surface_idx: usize,
+    pub viewport_idx: usize,
     pub copied: bool,
 }
 
@@ -62,6 +70,7 @@ impl Default for PlaygroundState {
             radius_idx: 2,
             accent_idx: 0,
             surface_idx: 0,
+            viewport_idx: 0,
             copied: false,
         }
     }
@@ -114,6 +123,9 @@ impl DocsApp {
             id if (ACT_PG_SURFACE_BASE..ACT_PG_SURFACE_BASE + 3).contains(&id) => {
                 self.playground.surface_idx = (id - ACT_PG_SURFACE_BASE) as usize;
                 self.playground.copied = false;
+            }
+            id if (ACT_PG_VIEWPORT_BASE..ACT_PG_VIEWPORT_BASE + 3).contains(&id) => {
+                self.playground.viewport_idx = (id - ACT_PG_VIEWPORT_BASE) as usize;
             }
             ACT_PG_COPY => {
                 if let crate::Route::ComponentDetail(id) = self.route {
@@ -184,6 +196,90 @@ impl DocsApp {
             "{}\nuse eayui_core::{{ColorRole, EayTheme, RadiusScale}};\n\n// Live Playground config: size = {size_expr}, {state_comment}\n{theme_lines}\n\n{}",
             doc.import_path, doc.code_example
         )
+    }
+
+    /// Renders a compact Desktop / Tablet / Mobile viewport toggle strip.
+    pub(crate) fn render_viewport_switcher(&self, arena: &mut UiArena) -> NodeId {
+        let t = &self.theme;
+        let vp_idx = self.playground.viewport_idx.min(2);
+        let btns: Vec<NodeId> = PG_VIEWPORT_OPTIONS
+            .iter()
+            .enumerate()
+            .map(|(i, &(lbl, _, _))| {
+                Button::new(lbl)
+                    .variant(if vp_idx == i {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Ghost
+                    })
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_PG_VIEWPORT_BASE + i as u64)
+                    .build(arena, t)
+            })
+            .collect();
+        div()
+            .row()
+            .items_center()
+            .gap(2.0)
+            .p(2.0)
+            .bg(t.colors.surface)
+            .border(1.0, t.colors.border)
+            .rounded(t.radius.md)
+            .children(btns)
+            .build(arena)
+    }
+
+    /// Wraps a component preview node in the active Desktop / Tablet / Mobile frame.
+    pub(crate) fn wrap_stage_viewport(
+        &self,
+        arena: &mut UiArena,
+        stage_theme: &EayTheme,
+        inner: NodeId,
+    ) -> NodeId {
+        let vp_idx = self.playground.viewport_idx.min(2);
+        let (lbl, max_w_opt, dim_lbl) = PG_VIEWPORT_OPTIONS[vp_idx];
+        let Some(max_w) = max_w_opt else {
+            return inner;
+        };
+        let frame_bar = div()
+            .row()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .px(10.0)
+            .py(6.0)
+            .bg(stage_theme.colors.elevated)
+            .children([
+                text_medium(
+                    arena,
+                    format!("{lbl} Frame"),
+                    stage_theme.colors.text_secondary,
+                    11.0,
+                ),
+                Badge::new(dim_lbl)
+                    .tone(BadgeTone::Neutral)
+                    .build(arena, stage_theme),
+            ])
+            .build(arena);
+        let sep = Separator::horizontal().build(arena, stage_theme);
+        let body = div()
+            .col()
+            .w_full()
+            .items_center()
+            .justify_center()
+            .p(stage_theme.space.md)
+            .child(inner)
+            .build(arena);
+        div()
+            .col()
+            .w_full()
+            .max_w(max_w)
+            .clip()
+            .bg(stage_theme.colors.canvas)
+            .border(1.5, stage_theme.colors.border_strong)
+            .rounded(stage_theme.radius.lg)
+            .children([frame_bar, sep, body])
+            .build(arena)
     }
 
     /// Renders the interactive Props Playground panel inside `DetailTab::Playground`.
@@ -346,6 +442,9 @@ impl DocsApp {
             ])
             .build(arena);
 
+        let vp_switcher = self.render_viewport_switcher(arena);
+        let vp_row = make_row(arena, "Viewport", vec![vp_switcher]);
+
         let controls_panel = div()
             .col()
             .w_full()
@@ -362,10 +461,12 @@ impl DocsApp {
                 make_row(arena, "Radius", radius_btns),
                 make_row(arena, "Accent", accent_btns),
                 make_row(arena, "Surface", surface_btns),
+                vp_row,
             ])
             .build(arena);
 
         let preview_node = build_preview(arena, &pg_theme, id, &self.preview);
+        let framed_preview = self.wrap_stage_viewport(arena, &pg_theme, preview_node);
         let stage_bg = match pg.surface_idx {
             1 => pg_theme.colors.elevated,
             2 => pg_theme.colors.surface,
@@ -387,7 +488,7 @@ impl DocsApp {
             .bg(stage_bg)
             .border(if pg.surface_idx == 2 { 1.5 } else { 1.0 }, stage_border)
             .rounded(pg_theme.radius.lg)
-            .child(preview_node)
+            .child(framed_preview)
             .build(arena);
 
         let snippet = self.playground_rust_snippet(id);

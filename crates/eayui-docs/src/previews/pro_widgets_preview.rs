@@ -1,0 +1,258 @@
+//! Live interactive GPU previews for `SegmentedControl`, `DockPanel`,
+//! `MarkdownEditor`, `DateRangePicker`, and `KanbanBoard`.
+
+use super::PreviewState;
+use super::pro_widgets_state::*;
+use crate::catalog::ComponentId;
+use eayui_components::{
+    Badge, BadgeTone, Button, ButtonSize, ButtonVariant, DateRangePicker, DateRangePreset,
+    DockPane, DockPanel, IconKind, KanbanBoard, KanbanCard, KanbanColumn, MarkdownEditor,
+    SegmentOption, SegmentedControl, SegmentedSize,
+};
+use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium, text_mono};
+
+pub(super) fn build_pro_widgets_preview(
+    arena: &mut UiArena,
+    t: &EayTheme,
+    id: ComponentId,
+    state: &PreviewState,
+) -> Option<NodeId> {
+    let c = &t.colors;
+    let p = &state.pro;
+
+    let node = match id {
+        ComponentId::SegmentedControl => {
+            let sz = match p.seg_size {
+                0 => SegmentedSize::Sm,
+                2 => SegmentedSize::Lg,
+                _ => SegmentedSize::Md,
+            };
+            let ctrl = SegmentedControl::new(
+                [
+                    SegmentOption::new("Overview", ACT_PRO_SEG_BASE).icon(IconKind::Grid),
+                    SegmentOption::new("Metrics", ACT_PRO_SEG_BASE + 1).badge("120fps"),
+                    SegmentOption::new("Shaders", ACT_PRO_SEG_BASE + 2).icon(IconKind::Sparkles),
+                    SegmentOption::new("Export", ACT_PRO_SEG_BASE + 3),
+                ],
+                p.seg_active,
+            )
+            .size(sz)
+            .full_width(p.seg_full_width)
+            .disabled(state.control_state.disabled)
+            .build(arena, t);
+
+            let controls = div()
+                .row()
+                .wrap()
+                .items_center()
+                .gap(6.0)
+                .children([
+                    Button::new("Sm")
+                        .variant(if p.seg_size == 0 { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                        .size(ButtonSize::Xs)
+                        .on_click(ACT_PRO_SEG_SIZE_BASE)
+                        .build(arena, t),
+                    Button::new("Md")
+                        .variant(if p.seg_size == 1 { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                        .size(ButtonSize::Xs)
+                        .on_click(ACT_PRO_SEG_SIZE_BASE + 1)
+                        .build(arena, t),
+                    Button::new("Lg")
+                        .variant(if p.seg_size == 2 { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                        .size(ButtonSize::Xs)
+                        .on_click(ACT_PRO_SEG_SIZE_BASE + 2)
+                        .build(arena, t),
+                    Button::new(if p.seg_full_width { "Full Width: On" } else { "Full Width: Off" })
+                        .variant(ButtonVariant::Secondary)
+                        .size(ButtonSize::Xs)
+                        .on_click(ACT_PRO_SEG_FULL_W)
+                        .build(arena, t),
+                ])
+                .build(arena);
+
+            let labels = ["Overview", "Metrics", "Shaders", "Export"];
+            let status = text(
+                arena,
+                format!("Active segment: {}", labels[p.seg_active.min(3)]),
+                c.text_muted,
+                t.type_scale.caption,
+            );
+            div()
+                .col()
+                .w_full()
+                .max_w(540.0)
+                .items_center()
+                .gap(14.0)
+                .children([controls, ctrl, status])
+                .build(arena)
+        }
+        ComponentId::DockPanel => {
+            let files = ["main.rs", "shader.wgsl", "theme.toml"];
+            let active_file = files[p.dock_active_file.min(2)];
+            let explorer_items: Vec<NodeId> = files
+                .iter()
+                .enumerate()
+                .map(|(i, &fname)| {
+                    Button::new(fname)
+                        .variant(if p.dock_active_file == i {
+                            ButtonVariant::Secondary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ButtonSize::Xs)
+                        .on_click(ACT_PRO_DOCK_FILE_BASE + i as u64)
+                        .build(arena, t)
+                })
+                .collect();
+            let left_body = div().col().w_full().gap(4.0).children(explorer_items).build(arena);
+
+            let center_lines = match p.dock_active_file {
+                1 => "// WGSL SDF rounded-rect pipeline\n@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {\n    let d = sdf_round_rect(in.local, in.half, in.radius);\n    return vec4<f32>(in.color.rgb, in.color.a * aa(d));\n}",
+                2 => "[theme]\nbase = \"zinc\"\nmode = \"dark\"\nradius_px = 10.0\naccent = \"#3B82F6\"",
+                _ => "fn main() -> eayui_core::Result<()> {\n    eayui_core::run_app(StudioApp::default())\n}",
+            };
+            let center_body = div()
+                .col()
+                .w_full()
+                .gap(6.0)
+                .children([
+                    Badge::new(format!("Editing {active_file}"))
+                        .tone(BadgeTone::Accent)
+                        .build(arena, t),
+                    text_mono(arena, center_lines, c.text_secondary, 11.5),
+                ])
+                .build(arena);
+
+            let right_body = div()
+                .col()
+                .w_full()
+                .gap(6.0)
+                .children([
+                    text_medium(arena, "Target: wasm32", c.text, 11.5),
+                    text(arena, "Backend: WebGPU / WebGL2", c.text_muted, 11.0),
+                    text(arena, "Draw calls: 2 instanced", c.text_muted, 11.0),
+                ])
+                .build(arena);
+
+            let bottom_body = div()
+                .col()
+                .w_full()
+                .gap(3.0)
+                .children([
+                    text_mono(arena, "[ok] Compiled eayui-docs (wasm32-unknown-unknown)", c.accent, 11.0),
+                    text_mono(arena, "[ok] 105 pure Rust GPU components ready", c.text_muted, 11.0),
+                ])
+                .build(arena);
+
+            let dock = DockPanel::new("eayui IDE Workspace", active_file, center_body)
+                .left_pane(DockPane::new("Explorer", p.dock_left_open, 140.0, left_body, ACT_PRO_DOCK_LEFT))
+                .right_pane(DockPane::new("Inspector", p.dock_right_open, 156.0, right_body, ACT_PRO_DOCK_RIGHT))
+                .bottom_pane(DockPane::new("Console", p.dock_bottom_open, 74.0, bottom_body, ACT_PRO_DOCK_BOTTOM))
+                .height(310.0)
+                .build(arena, t);
+
+            div().col().w_full().max_w(680.0).child(dock).build(arena)
+        }
+        ComponentId::MarkdownEditor => {
+            let editor = MarkdownEditor::new(
+                &p.md_source,
+                p.md_mode,
+                ACT_PRO_MD_FOCUS,
+                ACT_PRO_MD_MODE_BASE,
+                ACT_PRO_MD_INSERT_BASE,
+            )
+            .focused(state.md_editor_focused)
+            .min_height(210.0)
+            .build(arena, t);
+
+            let reset = Button::new("Reset Sample Markdown")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Xs)
+                .on_click(ACT_PRO_MD_RESET)
+                .build(arena, t);
+
+            div()
+                .col()
+                .w_full()
+                .max_w(680.0)
+                .items_end()
+                .gap(8.0)
+                .children([editor, reset])
+                .build(arena)
+        }
+        ComponentId::DateRangePicker => {
+            let picker = DateRangePicker::new(
+                p.dr_year,
+                p.dr_month,
+                ACT_PRO_DR_DAY_BASE,
+                ACT_PRO_DR_PREV,
+                ACT_PRO_DR_NEXT,
+            )
+            .range(p.dr_start, p.dr_end)
+            .presets([
+                DateRangePreset::new("7-Day Window", ACT_PRO_DR_PRESET_BASE),
+                DateRangePreset::new("Sprint (14d)", ACT_PRO_DR_PRESET_BASE + 1),
+                DateRangePreset::new("4-Week Cycle", ACT_PRO_DR_PRESET_BASE + 2),
+            ])
+            .on_clear(ACT_PRO_DR_CLEAR)
+            .build(arena, t);
+
+            div().col().items_center().child(picker).build(arena)
+        }
+        ComponentId::KanbanBoard => {
+            let make_cards = |col_idx: usize| -> Vec<KanbanCard<'_>> {
+                p.kb_cards
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, item)| item.col == col_idx)
+                    .map(|(idx, item)| {
+                        let left = (col_idx > 0).then_some(ACT_PRO_KB_LEFT_BASE + idx as u64);
+                        let right = (col_idx < 2).then_some(ACT_PRO_KB_RIGHT_BASE + idx as u64);
+                        KanbanCard::new(item.title, item.tag, item.assignee)
+                            .priority(item.priority)
+                            .progress(item.progress)
+                            .move_actions(left, right)
+                    })
+                    .collect()
+            };
+
+            let board = KanbanBoard::new([
+                KanbanColumn::new("Backlog", make_cards(0)).on_add(ACT_PRO_KB_ADD),
+                KanbanColumn::new("In Progress", make_cards(1)).wip_limit(2),
+                KanbanColumn::new("Done", make_cards(2)),
+            ])
+            .compact(p.kb_compact)
+            .build(arena, t);
+
+            let top = div()
+                .row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .children([
+                    text(
+                        arena,
+                        "Click ← / → to move cards across columns (In Progress WIP cap = 2)",
+                        c.text_muted,
+                        11.5,
+                    ),
+                    Button::new(if p.kb_compact { "Density: Compact" } else { "Density: Comfortable" })
+                        .variant(ButtonVariant::Outline)
+                        .size(ButtonSize::Xs)
+                        .on_click(ACT_PRO_KB_COMPACT)
+                        .build(arena, t),
+                ])
+                .build(arena);
+
+            div()
+                .col()
+                .w_full()
+                .max_w(720.0)
+                .gap(10.0)
+                .children([top, board])
+                .build(arena)
+        }
+        _ => return None,
+    };
+    Some(node)
+}

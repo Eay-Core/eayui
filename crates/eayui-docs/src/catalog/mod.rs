@@ -1,4 +1,4 @@
-//! Metadata and documentation specs for all 100 `eayui-components` builders.
+//! Metadata and documentation specs for all 105 `eayui-components` builders.
 
 /// Category grouping for the left sidebar and `/docs/components` index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,7 +50,7 @@ impl Category {
     }
 }
 
-/// Identifier for one of the 100 documented `eayui-components` builders.
+/// Identifier for one of the 105 documented `eayui-components` builders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ComponentId {
     /// `Accordion` collapsible sections builder.
@@ -253,6 +253,16 @@ pub enum ComponentId {
     NavigationRail,
     /// `TagInput` interactive multi-tag chip input with live typing and quick-add suggestions.
     TagInput,
+    /// `SegmentedControl` iOS/Linear-style sliding segmented control with icons and badges.
+    SegmentedControl,
+    /// `DockPanel` multi-pane dockable IDE/workspace frame with collapsible panes.
+    DockPanel,
+    /// `MarkdownEditor` split live Markdown editor powered by `Typeset` GPU rendering.
+    MarkdownEditor,
+    /// `DateRangePicker` dual-end calendar date range picker with quick presets.
+    DateRangePicker,
+    /// `KanbanBoard` reusable multi-column GPU Kanban board with WIP limits and priorities.
+    KanbanBoard,
 }
 
 /// Static specification for a component documentation page.
@@ -278,17 +288,18 @@ pub struct ComponentDoc {
     pub props: &'static [(&'static str, &'static str, &'static str)],
 }
 
-/// Complete catalog of all 100 `eayui-components` builders.
+/// Complete catalog of all 105 `eayui-components` builders.
 mod data_display;
 mod extended;
 mod form;
 mod layout_views;
 mod nav_overlays;
+mod pro_widgets;
 mod visuals_a;
 mod visuals_b;
 
-const fn build_components() -> [ComponentDoc; 100] {
-    let groups: [&[ComponentDoc]; 7] = [
+const fn build_components() -> [ComponentDoc; 105] {
+    let groups: [&[ComponentDoc]; 8] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
@@ -296,8 +307,9 @@ const fn build_components() -> [ComponentDoc; 100] {
         visuals_a::DOCS,
         visuals_b::DOCS,
         layout_views::DOCS,
+        pro_widgets::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 100];
+    let mut out = [form::DOCS[0]; 105];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -309,12 +321,12 @@ const fn build_components() -> [ComponentDoc; 100] {
         }
         g += 1;
     }
-    assert!(dst == 100, "COMPONENTS count mismatch");
+    assert!(dst == 105, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 100 documented `eayui-components`.
-pub const COMPONENTS: [ComponentDoc; 100] = build_components();
+/// Complete ordered catalog of all 105 documented `eayui-components`.
+pub const COMPONENTS: [ComponentDoc; 105] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -342,11 +354,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_100_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 100);
+    fn catalog_should_cover_all_105_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 105);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 100);
+        assert_eq!(slugs.len(), 105);
     }
 }

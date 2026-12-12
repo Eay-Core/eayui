@@ -16,6 +16,11 @@ impl DocsApp {
                 self.palette_query.clear();
                 self.palette_selected = 0;
             }
+            NamedKey::F9 => {
+                if let Some(hash) = crate::browser_interop::take_external_hash() {
+                    self.navigate_from_external_hash(DocsApp::parse_hash(&hash));
+                }
+            }
             NamedKey::Tab => {
                 if !self.palette_open
                     && self.focused_field.is_none()
@@ -64,6 +69,7 @@ impl DocsApp {
                 self.preview.ig_item.ig_dropdown_open = false;
                 self.preview.ig_item.item_dropdown_open = false;
                 self.preview.app_chrome.tag_focused = false;
+                self.preview.md_editor_focused = false;
                 self.close_qpn_overlays();
                 self.close_ft_overlays();
                 self.focused_field = None;
@@ -133,6 +139,9 @@ impl DocsApp {
                                 ac.tag_draft.pop();
                             }
                         }
+                        FocusedField::MarkdownEditor => {
+                            self.preview.pro.md_source.pop();
+                        }
                     }
                 }
             }
@@ -145,6 +154,8 @@ impl DocsApp {
                     }
                 } else if self.focused_field == Some(FocusedField::TextArea) {
                     self.preview.textarea_value.push('\n');
+                } else if self.focused_field == Some(FocusedField::MarkdownEditor) {
+                    self.preview.pro.md_source.push('\n');
                 } else if self.focused_field == Some(FocusedField::HomeChatInput) {
                     self.submit_home_chat_message();
                 } else if self.focused_field == Some(FocusedField::HomeGoalName) {
@@ -238,6 +249,10 @@ impl DocsApp {
             ComponentId::Pagination => {
                 self.preview.current_page =
                     (self.preview.current_page as isize + delta).clamp(1, 10) as usize;
+            }
+            ComponentId::SegmentedControl => {
+                self.preview.pro.seg_active =
+                    ((self.preview.pro.seg_active as isize + delta + 4) % 4) as usize;
             }
             _ => {}
         }

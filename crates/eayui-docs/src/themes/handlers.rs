@@ -84,6 +84,12 @@ impl DocsApp {
             id if (ACT_TH_PREVIEW_SIDEBAR_BASE..ACT_TH_PREVIEW_SIDEBAR_BASE + 4).contains(&id) => {
                 self.theme_studio.preview_sidebar_idx = (id - ACT_TH_PREVIEW_SIDEBAR_BASE) as usize;
             }
+            id if (ACT_TH_WCAG_FG_BASE..ACT_TH_WCAG_FG_BASE + 6).contains(&id) => {
+                self.theme_studio.wcag_fg_idx = (id - ACT_TH_WCAG_FG_BASE) as usize;
+            }
+            id if (ACT_TH_WCAG_BG_BASE..ACT_TH_WCAG_BG_BASE + 5).contains(&id) => {
+                self.theme_studio.wcag_bg_idx = (id - ACT_TH_WCAG_BG_BASE) as usize;
+            }
             _ => return false,
         }
         true

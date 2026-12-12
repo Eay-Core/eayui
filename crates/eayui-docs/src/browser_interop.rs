@@ -1,0 +1,253 @@
+//! Browser integration bridge for WASM (and native fallbacks):
+//! - Real Clipboard API (`navigator.clipboard.writeText` with `<textarea>` fallback)
+//! - Persistent Theme preferences in `localStorage` (`eayui.theme.v1`)
+//! - Browser Back/Forward (`hashchange`) synchronization without echoing programmatic hash updates.
+
+/// Copies `text` to the system/browser clipboard.
+pub(crate) fn copy_to_clipboard(text: &str) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        wasm_bridge::copy_text(text);
+    }
+    #[cfg(all(not(target_arch = "wasm32"), target_os = "macos"))]
+    {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        if let Ok(mut child) = Command::new("pbcopy").stdin(Stdio::piped()).spawn() {
+            if let Some(mut stdin) = child.stdin.take() {
+                let _ = stdin.write_all(text.as_bytes());
+            }
+            let _ = child.wait();
+        }
+    }
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "macos")))]
+    let _ = text;
+}
+
+/// Persisted theme studio preferences stored in browser `localStorage`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct SavedThemePrefs {
+    pub is_dark: bool,
+    pub base_idx: usize,
+    pub accent_idx: usize,
+    pub radius_idx: usize,
+}
+
+/// Encodes theme preferences into a compact string (`"dark:0:1:3"`).
+pub(crate) fn encode_theme_prefs(prefs: SavedThemePrefs) -> String {
+    format!(
+        "{}:{}:{}:{}",
+        if prefs.is_dark { "dark" } else { "light" },
+        prefs.base_idx,
+        prefs.accent_idx,
+        prefs.radius_idx
+    )
+}
+
+/// Decodes a compact theme preference string back into [`SavedThemePrefs`].
+pub(crate) fn decode_theme_prefs(raw: &str) -> Option<SavedThemePrefs> {
+    let mut parts = raw.trim().split(':');
+    let mode = parts.next()?;
+    let is_dark = match mode {
+        "dark" => true,
+        "light" => false,
+        _ => return None,
+    };
+    let base_idx = parts.next()?.parse::<usize>().ok()?;
+    let accent_idx = parts.next()?.parse::<usize>().ok()?;
+    let radius_idx = parts.next()?.parse::<usize>().ok()?;
+    Some(SavedThemePrefs {
+        is_dark,
+        base_idx,
+        accent_idx,
+        radius_idx,
+    })
+}
+
+/// Saves the user's active theme settings to browser `localStorage` (no-op on native).
+pub(crate) fn save_theme_prefs(prefs: SavedThemePrefs) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let encoded = encode_theme_prefs(prefs);
+        wasm_bridge::storage_set("eayui.theme.v1", &encoded);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = prefs;
+}
+
+/// Loads previously saved theme settings from browser `localStorage` (`None` on native).
+pub(crate) fn load_theme_prefs() -> Option<SavedThemePrefs> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let raw = wasm_bridge::storage_get("eayui.theme.v1")?;
+        decode_theme_prefs(&raw)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        None
+    }
+}
+
+/// Updates the browser URL hash programmatically without triggering a Back/Forward echo.
+pub(crate) fn push_browser_hash(hash: &str) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        wasm_bridge::set_hash_silent(hash);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = hash;
+}
+
+/// Registers the browser `hashchange` listener once so Back/Forward navigation wakes the app.
+pub(crate) fn install_hashchange_listener() {
+    #[cfg(target_arch = "wasm32")]
+    {
+        wasm_bridge::install_hash_listener();
+    }
+}
+
+/// Takes any pending external URL hash produced by browser Back/Forward buttons.
+pub(crate) fn take_external_hash() -> Option<String> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        wasm_bridge::take_pending_hash()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        None
+    }
+}
+
+/// Returns a monotonic millisecond timestamp suitable for FPS and frame-time benchmarking.
+pub(crate) fn now_ms() -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        web_sys::window()
+            .and_then(|w| w.performance())
+            .map(|p| p.now())
+            .unwrap_or(0.0)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use std::sync::OnceLock;
+        use std::time::Instant;
+        static START: OnceLock<Instant> = OnceLock::new();
+        let origin = START.get_or_init(Instant::now);
+        origin.elapsed().as_secs_f64() * 1000.0
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+mod wasm_bridge {
+    use wasm_bindgen::prelude::*;
+
+    #[wasm_bindgen(inline_js = r#"
+export function copy_text(text) {
+  try {
+    if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).catch(() => fallback_copy(text));
+      return;
+    }
+  } catch (_) {}
+  fallback_copy(text);
+}
+
+function fallback_copy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    ta.style.pointerEvents = 'none';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (_) {}
+}
+
+export function storage_set(key, val) {
+  try {
+    if (window && window.localStorage) {
+      window.localStorage.setItem(key, val);
+    }
+  } catch (_) {}
+}
+
+export function storage_get(key) {
+  try {
+    if (window && window.localStorage) {
+      const v = window.localStorage.getItem(key);
+      return v === null ? undefined : v;
+    }
+  } catch (_) {}
+  return undefined;
+}
+
+export function set_hash_silent(hash) {
+  try {
+    if (!window || !window.location) return;
+    if (window.location.hash === hash) return;
+    window.__eayuiIgnoreHash = hash;
+    window.location.hash = hash;
+  } catch (_) {}
+}
+
+export function install_hash_listener() {
+  try {
+    if (!window || window.__eayuiHashListenerInstalled) return;
+    window.__eayuiHashListenerInstalled = true;
+    window.addEventListener('hashchange', () => {
+      const next = window.location.hash || '#/';
+      if (window.__eayuiIgnoreHash === next) {
+        window.__eayuiIgnoreHash = null;
+        return;
+      }
+      window.__eayuiPendingHash = next;
+      const canvas = document.getElementById('eayui-canvas');
+      if (canvas) {
+        canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'F9', code: 'F9', bubbles: true }));
+      }
+    });
+  } catch (_) {}
+}
+
+export function take_pending_hash() {
+  try {
+    if (!window || !window.__eayuiPendingHash) return undefined;
+    const h = window.__eayuiPendingHash;
+    window.__eayuiPendingHash = null;
+    return h;
+  } catch (_) {
+    return undefined;
+  }
+}
+"#)]
+    extern "C" {
+        pub(super) fn copy_text(text: &str);
+        pub(super) fn storage_set(key: &str, val: &str);
+        pub(super) fn storage_get(key: &str) -> Option<String>;
+        pub(super) fn set_hash_silent(hash: &str);
+        pub(super) fn install_hash_listener();
+        pub(super) fn take_pending_hash() -> Option<String>;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn theme_prefs_roundtrip() {
+        let p = SavedThemePrefs {
+            is_dark: false,
+            base_idx: 2,
+            accent_idx: 4,
+            radius_idx: 1,
+        };
+        let s = encode_theme_prefs(p);
+        assert_eq!(s, "light:2:4:1");
+        assert_eq!(decode_theme_prefs(&s), Some(p));
+    }
+}

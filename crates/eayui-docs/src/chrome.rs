@@ -2,9 +2,9 @@
 
 use crate::catalog::{COMPONENTS, Category};
 use crate::{
-    ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_COMPONENTS,
-    ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_THEMES, ACT_NAV_TYPESET, ACT_OPEN_PALETTE,
-    ACT_PALETTE_ITEM_BASE, ACT_SELECT_COMPONENT_BASE, ACT_SIDEBAR_SECTION_BASE,
+    ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS,
+    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_THEMES, ACT_NAV_TYPESET,
+    ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE, ACT_SELECT_COMPONENT_BASE, ACT_SIDEBAR_SECTION_BASE,
     ACT_TOC_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
 };
 use eayui_components::{
@@ -115,7 +115,7 @@ impl DocsApp {
                 "Components Directory",
                 ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64,
             )
-            .detail("Browse all 100 eayui-components")
+            .detail("Browse all 105 eayui-components")
             .shortcut("/docs/components"),
         );
         items.push(
@@ -125,6 +125,14 @@ impl DocsApp {
             )
             .detail("Pure Rust typographic rhythm & Markdown builder")
             .shortcut("/typeset"),
+        );
+        items.push(
+            CommandItem::new(
+                "GPU Stress Benchmarks",
+                ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 3,
+            )
+            .detail("10K VirtualList, 500 SDF Cards & Spring Storm")
+            .shortcut("/benchmarks"),
         );
         items.push(
             CommandItem::new(
@@ -206,6 +214,15 @@ impl DocsApp {
             .size(ControlSize::Sm)
             .on_click(ACT_NAV_THEMES)
             .build(arena, &self.theme);
+        let nav_bench = Button::new("Benchmarks")
+            .variant(if self.route == Route::Benchmarks {
+                ButtonVariant::Secondary
+            } else {
+                ButtonVariant::Ghost
+            })
+            .size(ControlSize::Sm)
+            .on_click(ACT_NAV_BENCHMARKS)
+            .build(arena, &self.theme);
 
         let vw = arena.viewport_width;
         let is_compact = vw < 960.0;
@@ -223,6 +240,7 @@ impl DocsApp {
             nav_charts,
             nav_typeset,
             nav_themes,
+            nav_bench,
         ]);
         let left = div()
             .row()
@@ -363,7 +381,7 @@ impl DocsApp {
                 ),
                 sidebar_link(
                     arena,
-                    "All Components (100)",
+                    "All Components (105)",
                     self.route == Route::ComponentsIndex,
                     ACT_NAV_COMPONENTS,
                 ),
@@ -378,6 +396,12 @@ impl DocsApp {
                     "Theming",
                     self.route == Route::Themes,
                     ACT_NAV_THEMES,
+                ),
+                sidebar_link(
+                    arena,
+                    "Benchmarks",
+                    self.route == Route::Benchmarks,
+                    ACT_NAV_BENCHMARKS,
                 ),
             ];
             div().col().w_full().gap(2.0).children(items).build(arena)

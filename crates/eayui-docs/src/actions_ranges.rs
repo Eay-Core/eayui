@@ -2,7 +2,7 @@
 use crate::anchors::*;
 use crate::catalog::COMPONENTS;
 use crate::previews::*;
-use crate::{DocsApp, Route};
+use crate::{DocsApp, Route, copy_to_clipboard};
 use eayui_components::{
     ControlSize, ControlState, DialogSize, DialogTone, SheetSide, SortDirection, TabVariant,
     TypesetConfig, TypesetPreset, filter_commands,
@@ -26,6 +26,8 @@ impl DocsApp {
             || self.handle_layout_views_actions(action_id)
             || self.handle_scroll_gestures_actions(action_id)
             || self.handle_app_chrome_actions(action_id)
+            || self.handle_pro_widgets_actions(action_id)
+            || self.handle_benchmarks_actions(action_id)
         {
             return true;
         }
@@ -186,6 +188,7 @@ impl DocsApp {
                         "7w2c9v1n", "4q8z6b3t",
                     ];
                     let pid = ids.get(row_id).copied().unwrap_or("m5gr84i9");
+                    copy_to_clipboard(pid);
                     self.preview.table_last_action_msg =
                         format!("Copied payment ID \"{pid}\" to clipboard.");
                 }
@@ -434,6 +437,12 @@ impl DocsApp {
                 self.typeset_stream_count = 1;
             }
             ACT_TYPESET_COPY_CODE => {
+                let fn_name = match self.typeset_preset {
+                    Some(p) => format!("typeset_{}", p.slug()),
+                    None => "typeset_custom".to_string(),
+                };
+                let snippet = self.typeset_config.rust_preset_code(&fn_name);
+                copy_to_clipboard(&snippet);
                 self.typeset_code_copied = true;
             }
             ACT_PREVIEW_TYPESET_OPEN_BUILDER => {
@@ -490,6 +499,8 @@ impl DocsApp {
                     self.rebuild_theme();
                 } else if idx == COMPONENTS.len() + 2 {
                     self.navigate_to(Route::Typeset);
+                } else if idx == COMPONENTS.len() + 3 {
+                    self.navigate_to(Route::Benchmarks);
                 }
                 self.palette_open = false;
             }

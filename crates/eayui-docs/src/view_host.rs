@@ -27,6 +27,7 @@ impl DocsApp {
             Route::Home => self.render_home_landing(arena),
             Route::Blocks => self.render_blocks_page(arena),
             Route::Charts => self.render_charts_page(arena),
+            Route::Benchmarks => self.render_benchmarks_page(arena),
             _ => {
                 let vw = arena.viewport_width;
                 let show_left = vw >= 820.0;
@@ -40,7 +41,9 @@ impl DocsApp {
                 let route_scroll_id = self.current_main_scroll_id();
                 let body_h = (arena.viewport_height - 56.0).max(120.0);
                 let main_content = match self.route {
-                    Route::Home | Route::Blocks | Route::Charts => unreachable!(),
+                    Route::Home | Route::Blocks | Route::Charts | Route::Benchmarks => {
+                        unreachable!()
+                    }
                     Route::Docs => self.render_docs_intro(arena),
                     Route::ComponentsIndex => self.render_components_index(arena),
                     Route::ComponentDetail(id) => self.render_component_detail(arena, id),

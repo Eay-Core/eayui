@@ -6,6 +6,7 @@ use super::forms_demo_state::FormsDemoState;
 use super::ft_state::FtDemoState;
 use super::input_group_item_state::InputGroupItemDemoState;
 use super::layout_views_state::LayoutViewsDemoState;
+use super::pro_widgets_state::ProWidgetsDemoState;
 use super::qpn_state::QpnDemoState;
 use super::scroll_gestures_state::ScrollGesturesDemoState;
 use eayui_components::{
@@ -366,6 +367,10 @@ pub struct PreviewState {
     pub avatar_dropdown_open: bool,
     /// Last selected action from the `Avatar` Dropdown demo menu.
     pub avatar_dropdown_selected: &'static str,
+    /// Interactive state for the 5 Pro productivity & workspace components.
+    pub pro: ProWidgetsDemoState,
+    /// Whether the `MarkdownEditor` source pane owns keyboard focus.
+    pub md_editor_focused: bool,
 }
 
 impl Default for PreviewState {
@@ -547,6 +552,8 @@ impl Default for PreviewState {
             layout_views: LayoutViewsDemoState::default(),
             scroll_gestures: ScrollGesturesDemoState::default(),
             app_chrome: AppChromeDemoState::default(),
+            pro: ProWidgetsDemoState::default(),
+            md_editor_focused: false,
         }
     }
 }

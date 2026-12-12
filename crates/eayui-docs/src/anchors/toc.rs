@@ -429,7 +429,7 @@ impl DocsApp {
                 ("Adding Tokens", ANCHOR_THEMES_NEW_TOKENS),
                 ("Theme Scaffold", ANCHOR_THEMES_SCAFFOLD),
             ],
-            Route::Docs | Route::Home | Route::Blocks | Route::Charts => vec![
+            Route::Docs | Route::Home | Route::Blocks | Route::Charts | Route::Benchmarks => vec![
                 ("Overview", ANCHOR_DOCS_OVERVIEW),
                 ("Native Rust Engine", ANCHOR_DOCS_ENGINE),
             ],

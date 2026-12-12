@@ -34,6 +34,10 @@ pub(crate) const ACT_TH_PREVIEW_TAB_BASE: ActionId = 5462;
 pub(crate) const ACT_TH_PREVIEW_BTN_CLICK: ActionId = 5466;
 /// Base action for the mini sidebar token preview items (`5470..5474`).
 pub(crate) const ACT_TH_PREVIEW_SIDEBAR_BASE: ActionId = 5470;
+/// Base action for WCAG contrast inspector foreground token picker (`5475..5481`).
+pub(crate) const ACT_TH_WCAG_FG_BASE: ActionId = 5475;
+/// Base action for WCAG contrast inspector background token picker (`5482..5487`).
+pub(crate) const ACT_TH_WCAG_BG_BASE: ActionId = 5482;
 
 /// Metadata for an accent preset selectable in the Theme Studio.
 #[derive(Debug, Clone, Copy)]
@@ -147,6 +151,8 @@ pub(crate) struct ThemeStudioState {
     pub(crate) preview_tab: usize,
     pub(crate) preview_clicks: usize,
     pub(crate) preview_sidebar_idx: usize,
+    pub(crate) wcag_fg_idx: usize,
+    pub(crate) wcag_bg_idx: usize,
 }
 
 impl Default for ThemeStudioState {
@@ -166,6 +172,8 @@ impl Default for ThemeStudioState {
             preview_tab: 0,
             preview_clicks: 0,
             preview_sidebar_idx: 0,
+            wcag_fg_idx: 0,
+            wcag_bg_idx: 1,
         }
     }
 }

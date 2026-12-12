@@ -24,6 +24,7 @@ impl DocsApp {
             ACT_NAV_BLOCKS => self.navigate_to(Route::Blocks),
             ACT_NAV_CHARTS => self.navigate_to(Route::Charts),
             ACT_NAV_THEMES => self.navigate_to(Route::Themes),
+            ACT_NAV_BENCHMARKS => self.navigate_to(Route::Benchmarks),
             ACT_DETAIL_TAB_PREVIEW => {
                 self.detail_tab = DetailTab::Preview;
                 self.code_copied = false;
@@ -100,6 +101,9 @@ impl DocsApp {
             }
             ACT_PREVIEW_CODE_COPY => {
                 self.preview.code_block_copied = !self.preview.code_block_copied;
+                if self.preview.code_block_copied {
+                    copy_to_clipboard("use eayui_components::CodeBlock;\nlet block = CodeBlock::new(src).language(\"rust\").build(arena, &theme);");
+                }
             }
             ACT_PREVIEW_STEPS_ORIENT => {
                 self.preview.steps_vertical = !self.preview.steps_vertical;
@@ -522,6 +526,9 @@ impl DocsApp {
                     } else if self.preview.app_chrome.tag_draft.len() < 24 {
                         self.preview.app_chrome.tag_draft.push_str(text_str);
                     }
+                }
+                FocusedField::MarkdownEditor => {
+                    self.preview.pro.md_source.push_str(text_str);
                 }
             }
         } else {
