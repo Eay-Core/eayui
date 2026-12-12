@@ -2,6 +2,7 @@
 name = "eayui-showcase"
 version.workspace = true
 edition.workspace = true
+publish = false
 
 [dependencies]
 eayui-core = { path = "../eayui-core" }

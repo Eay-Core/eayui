@@ -9,12 +9,13 @@ members = [
 ]
 
 [workspace.package]
-version = "0.13.0"
+version = "0.13.1"
 edition = "2024"
 authors = ["EAY Corp"]
 license = "MIT"
 repository = "https://github.com/Eay-Core/eayui"
 homepage = "https://eay-core.github.io/eayui/"
+readme = "README.md"
 keywords = ["gui", "ui", "wgpu", "sdf", "wasm"]
 categories = ["gui", "graphics", "wasm"]
 
