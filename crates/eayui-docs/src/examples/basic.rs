@@ -1,7 +1,7 @@
 use crate::DocsApp;
 use eayui_components::{
-    AlertBanner, Badge, BadgeTone, Button, ButtonVariant, ControlSize, FormField, IconKind,
-    InputGroup, Kbd, TextInput,
+    AlertBanner, Badge, BadgeTone, BadgeVariant, Button, ButtonVariant, ControlSize, FormField,
+    IconKind, InputGroup, Kbd, TextInput,
 };
 use eayui_core::{NodeId, UiArena, div};
 
@@ -27,6 +27,34 @@ impl DocsApp {
             ])
             .build(arena);
 
+        let variants = div()
+            .row()
+            .items_center()
+            .gap(t.space.sm)
+            .children([
+                Badge::new("Solid")
+                    .tone(BadgeTone::Accent)
+                    .variant(BadgeVariant::Solid)
+                    .build(arena, t),
+                Badge::new("Soft")
+                    .tone(BadgeTone::Accent)
+                    .variant(BadgeVariant::Soft)
+                    .build(arena, t),
+                Badge::new("Outline")
+                    .tone(BadgeTone::Accent)
+                    .variant(BadgeVariant::Outline)
+                    .build(arena, t),
+                Badge::new("Soft")
+                    .tone(BadgeTone::Success)
+                    .variant(BadgeVariant::Soft)
+                    .build(arena, t),
+                Badge::new("Outline")
+                    .tone(BadgeTone::Danger)
+                    .variant(BadgeVariant::Outline)
+                    .build(arena, t),
+            ])
+            .build(arena);
+
         let kbds = div()
             .row()
             .items_center()
@@ -45,6 +73,12 @@ impl DocsApp {
                 "Semantic Tones",
                 "Status badges derived from theme semantic color roles.",
                 tones,
+            ),
+            self.example_frame(
+                arena,
+                "Solid / Soft / Outline",
+                "BadgeVariant controls fill treatment while BadgeTone keeps the color role.",
+                variants,
             ),
             self.example_frame(
                 arena,

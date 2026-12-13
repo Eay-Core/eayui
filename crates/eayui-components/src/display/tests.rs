@@ -5,7 +5,12 @@ use eayui_core::{EayTheme, Rgba};
 #[test]
 fn badge_style_should_use_elevated_for_neutral_and_allow_override() {
     let t = EayTheme::dark();
-    let neutral = resolve_badge_style(&t, BadgeTone::Neutral, BadgeStyle::default());
+    let neutral = resolve_badge_style(
+        &t,
+        BadgeTone::Neutral,
+        BadgeVariant::Solid,
+        BadgeStyle::default(),
+    );
     assert_eq!(neutral.bg, t.colors.elevated);
     assert_eq!(neutral.fg, t.colors.text_secondary);
 
@@ -13,12 +18,23 @@ fn badge_style_should_use_elevated_for_neutral_and_allow_override() {
     let overridden = resolve_badge_style(
         &t,
         BadgeTone::Neutral,
+        BadgeVariant::Solid,
         BadgeStyle {
             bg: Some(custom),
             ..Default::default()
         },
     );
     assert_eq!(overridden.bg, custom);
+
+    let outline = resolve_badge_style(
+        &t,
+        BadgeTone::Accent,
+        BadgeVariant::Outline,
+        BadgeStyle::default(),
+    );
+    assert_eq!(outline.fg, t.colors.accent);
+    assert_eq!(outline.border, t.colors.accent);
+    assert!(outline.bg.a < 0.01);
 }
 
 #[test]

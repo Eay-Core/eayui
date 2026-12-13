@@ -55,6 +55,33 @@ impl DocsApp {
             ])
             .build(arena);
 
+        let det = ProgressBar::new(340.0, 0.55).build(arena, t);
+        let indet = ProgressBar::new(340.0, 0.0)
+            .indeterminate(true)
+            .build(arena, t);
+        let modes = div()
+            .col()
+            .gap(t.space.md)
+            .children([
+                div()
+                    .col()
+                    .gap(6.0)
+                    .children([
+                        text_medium(arena, "Determinate (55%)", c.text, t.type_scale.small),
+                        det,
+                    ])
+                    .build(arena),
+                div()
+                    .col()
+                    .gap(6.0)
+                    .children([
+                        text_medium(arena, "Indeterminate", c.text, t.type_scale.small),
+                        indet,
+                    ])
+                    .build(arena),
+            ])
+            .build(arena);
+
         vec![
             self.example_frame(
                 arena,
@@ -67,6 +94,12 @@ impl DocsApp {
                 "Responsive Track Widths",
                 "Scales cleanly from compact inline bars to wide status meters.",
                 widths,
+            ),
+            self.example_frame(
+                arena,
+                "Indeterminate",
+                "Slide a short segment with arena.loop_phase when ratio is unknown.",
+                modes,
             ),
         ]
     }

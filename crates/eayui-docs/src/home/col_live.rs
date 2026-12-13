@@ -8,7 +8,8 @@ use super::state::{
 use super::studio_card;
 use crate::{DocsApp, FocusedField};
 use eayui_components::{
-    Avatar, AvatarGroup, Button, ButtonSize, ButtonVariant, ControlSize, Separator, TextInput,
+    Animate, AnimateLoop, AnimatePreset, Avatar, AvatarGroup, Button, ButtonSize, ButtonVariant,
+    ControlSize, Icon, IconKind, LoopPreset, Separator, TextInput,
 };
 use eayui_core::{
     ActionId, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
@@ -40,6 +41,7 @@ impl DocsApp {
                 "$316.00",
                 "Paid",
                 c.success,
+                "INV-2041 · Dec 12, 09:14 · 4 seats",
             ),
             (
                 "Clara Lindqvist",
@@ -47,6 +49,7 @@ impl DocsApp {
                 "$837.00",
                 "Pending",
                 c.warning,
+                "INV-2040 · awaiting bank transfer",
             ),
             (
                 "Kenji Sato",
@@ -54,14 +57,22 @@ impl DocsApp {
                 "$242.00",
                 "Paid",
                 c.success,
+                "INV-2039 · Dec 11, 17:52 · 2 seats",
             ),
         ];
         let mut rows = Vec::with_capacity(items.len() * 2);
-        for (i, (name, meta, amt, st, st_col)) in items.into_iter().enumerate() {
+        for (i, (name, meta, amt, st, st_col, detail)) in items.into_iter().enumerate() {
             if i > 0 {
                 rows.push(Separator::horizontal().build(arena, t));
             }
             let active = h.order_active == Some(i);
+            let key = 0x484F_4F52_0000_0000 ^ i as u64;
+            let turn = arena.animate_spring(key ^ 0x10, if active { 1.0 } else { 0.0 });
+            let chevron = Icon::new(IconKind::ChevronRight)
+                .size(11.0)
+                .color(c.text_muted)
+                .build(arena, t);
+            let chevron = div().rotate(turn * 90.0).child(chevron).build(arena);
             let av = Avatar::new(name).size(ControlSize::Sm).build(arena, t);
             let mut row = div()
                 .row()
@@ -94,13 +105,21 @@ impl DocsApp {
                         ])
                         .build(arena),
                     div()
-                        .col()
-                        .items_end()
+                        .row()
+                        .items_center()
                         .shrink_0()
-                        .gap(1.0)
+                        .gap(8.0)
                         .children([
-                            text_mono(arena, amt, c.text, 12.0),
-                            text_mono(arena, st, st_col, 10.5),
+                            div()
+                                .col()
+                                .items_end()
+                                .gap(1.0)
+                                .children([
+                                    text_mono(arena, amt, c.text, 12.0),
+                                    text_mono(arena, st, st_col, 10.5),
+                                ])
+                                .build(arena),
+                            chevron,
                         ])
                         .build(arena),
                 ]);
@@ -108,6 +127,25 @@ impl DocsApp {
                 row = row.bg(c.hover.with_alpha(0.65));
             }
             rows.push(row.build(arena));
+            if let Some(d) = arena.collapsible_box(key, active, |a| {
+                let receipt = Button::new("Receipt")
+                    .variant(ButtonVariant::Outline)
+                    .size(ButtonSize::Xs)
+                    .build(a, t);
+                div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .justify_between()
+                    .gap(8.0)
+                    .pl(49.0)
+                    .pr(8.0)
+                    .py(6.0)
+                    .children([text_mono(a, detail, c.text_muted, 10.5), receipt])
+                    .build(a)
+            }) {
+                rows.push(d);
+            }
         }
         let rows_col = div().col().w_full().gap(2.0).children(rows).build(arena);
 
@@ -126,6 +164,11 @@ impl DocsApp {
             .overlap(7.0)
             .build(arena);
         let pinged = h.team_pinged.is_some();
+        let group = AnimateLoop::new(group)
+            .preset(LoopPreset::Pulse)
+            .period_ms(1200)
+            .paused(!pinged)
+            .build(arena);
         let ping_btn = Button::new(if pinged { "Pinged" } else { "Ping Crew" })
             .variant(if pinged {
                 ButtonVariant::Primary
@@ -205,20 +248,29 @@ impl DocsApp {
                 11.5,
             )
         } else {
+            let first_seq = h.chat_seq - h.chat_messages.len() as u64;
             let mut lines = Vec::with_capacity(h.chat_messages.len());
-            for (is_user, body) in &h.chat_messages {
+            for (i, (is_user, body)) in h.chat_messages.iter().enumerate() {
                 let prefix = if *is_user { "You · " } else { "eayui · " };
+                let line = div()
+                    .row()
+                    .w_full()
+                    .py(3.0)
+                    .child(text(
+                        arena,
+                        format!("{prefix}{body}"),
+                        if *is_user { c.text } else { c.text_secondary },
+                        11.5,
+                    ))
+                    .build(arena);
+                let seq = first_seq + i as u64;
                 lines.push(
-                    div()
-                        .row()
-                        .w_full()
-                        .py(3.0)
-                        .child(text(
-                            arena,
-                            format!("{prefix}{body}"),
-                            if *is_user { c.text } else { c.text_secondary },
-                            11.5,
-                        ))
+                    Animate::new(0x484F_4348_0000_0000 ^ seq, line)
+                        .preset(AnimatePreset::SlideUp)
+                        .delay_ms(if *is_user { 0 } else { 140 })
+                        .duration_ms(260)
+                        .distance(6.0)
+                        .w_full(true)
                         .build(arena),
                 );
             }

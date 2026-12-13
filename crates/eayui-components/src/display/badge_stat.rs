@@ -6,6 +6,21 @@ use eayui_core::{
 
 use crate::{BORDER_W, BadgeTone, TINT_BADGE};
 
+/// Fill / outline treatment for [`Badge`] (independent of [`BadgeTone`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BadgeVariant {
+    /// Filled surface wash (default / current look).
+    #[default]
+    Solid,
+    /// Soft tone wash on the theme surface.
+    Soft,
+    /// Transparent fill with tone border and tone label.
+    Outline,
+}
+
+/// Soft wash alpha for [`BadgeVariant::Soft`].
+const TINT_BADGE_SOFT: f32 = 0.08;
+
 /// Per-instance style overrides for [`Badge`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct BadgeStyle {
@@ -30,6 +45,8 @@ pub struct ResolvedBadgeStyle {
     pub bg: Rgba,
     /// Label foreground colour.
     pub fg: Rgba,
+    /// Border colour.
+    pub border: Rgba,
     /// Corner radius in logical pixels.
     pub radius: f32,
     /// Horizontal padding in logical pixels.
@@ -40,25 +57,59 @@ pub struct ResolvedBadgeStyle {
     pub font_size: f32,
 }
 
-/// Resolves a [`Badge`]'s visual properties from `theme`, `tone`, and `overrides`.
-#[must_use]
-pub fn resolve_badge_style(
-    theme: &EayTheme,
-    tone: BadgeTone,
-    overrides: BadgeStyle,
-) -> ResolvedBadgeStyle {
+fn badge_tone_colors(theme: &EayTheme, tone: BadgeTone) -> (Rgba, Rgba) {
     let c = &theme.colors;
-    let (default_bg, default_fg) = match tone {
+    match tone {
         BadgeTone::Neutral => (c.elevated, c.text_secondary),
         BadgeTone::Accent => (c.accent_subtle, c.accent),
         BadgeTone::Success => (c.success.with_alpha(TINT_BADGE), c.success),
         BadgeTone::Warning => (c.warning.with_alpha(TINT_BADGE), c.warning),
         BadgeTone::Danger => (c.danger.with_alpha(TINT_BADGE), c.danger),
+    }
+}
+
+/// Resolves a [`Badge`]'s visual properties from `theme`, `tone`, `variant`, and `overrides`.
+#[must_use]
+pub fn resolve_badge_style(
+    theme: &EayTheme,
+    tone: BadgeTone,
+    variant: BadgeVariant,
+    overrides: BadgeStyle,
+) -> ResolvedBadgeStyle {
+    let c = &theme.colors;
+    let (solid_bg, tone_fg) = badge_tone_colors(theme, tone);
+    let (default_bg, default_fg, default_border) = match variant {
+        BadgeVariant::Solid => {
+            let border = match tone {
+                BadgeTone::Neutral => c.border,
+                _ => tone_fg.with_alpha(0.22),
+            };
+            (solid_bg, tone_fg, border)
+        }
+        BadgeVariant::Soft => {
+            let bg = match tone {
+                BadgeTone::Neutral => c.surface,
+                BadgeTone::Accent => c.accent.with_alpha(TINT_BADGE_SOFT),
+                BadgeTone::Success => c.success.with_alpha(TINT_BADGE_SOFT),
+                BadgeTone::Warning => c.warning.with_alpha(TINT_BADGE_SOFT),
+                BadgeTone::Danger => c.danger.with_alpha(TINT_BADGE_SOFT),
+            };
+            (bg, tone_fg, c.border.with_alpha(0.0))
+        }
+        BadgeVariant::Outline => (
+            c.surface.with_alpha(0.0),
+            tone_fg,
+            match tone {
+                BadgeTone::Neutral => c.border,
+                _ => tone_fg,
+            },
+        ),
     };
 
     ResolvedBadgeStyle {
         bg: overrides.bg.unwrap_or(default_bg),
         fg: overrides.fg.unwrap_or(default_fg),
+        border: default_border,
         radius: overrides.radius.unwrap_or(theme.radius.sm),
         pad_x: overrides.pad_x.unwrap_or(8.0),
         pad_y: overrides.pad_y.unwrap_or(3.0),
@@ -71,6 +122,7 @@ pub fn resolve_badge_style(
 pub struct Badge<'a> {
     label: Cow<'a, str>,
     tone: BadgeTone,
+    variant: BadgeVariant,
     style: BadgeStyle,
     decoration: Option<BoxDecoration>,
 }
@@ -82,6 +134,7 @@ impl<'a> Badge<'a> {
         Self {
             label: label.into(),
             tone: BadgeTone::Neutral,
+            variant: BadgeVariant::Solid,
             style: BadgeStyle::default(),
             decoration: None,
         }
@@ -91,6 +144,13 @@ impl<'a> Badge<'a> {
     #[must_use]
     pub fn tone(mut self, tone: BadgeTone) -> Self {
         self.tone = tone;
+        self
+    }
+
+    /// Sets the fill / outline variant (`Solid`, `Soft`, `Outline`).
+    #[must_use]
+    pub fn variant(mut self, variant: BadgeVariant) -> Self {
+        self.variant = variant;
         self
     }
 
@@ -110,13 +170,9 @@ impl<'a> Badge<'a> {
 
     /// Emits the badge into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let s = resolve_badge_style(theme, self.tone, self.style);
+        let s = resolve_badge_style(theme, self.tone, self.variant, self.style);
         let raw_txt = text_medium(arena, self.label, s.fg, s.font_size);
         let txt = text_no_wrap(arena, raw_txt);
-        let border_col = match self.tone {
-            BadgeTone::Neutral => theme.colors.border,
-            _ => s.fg.with_alpha(0.22),
-        };
         let mut root = div()
             .row()
             .items_center()
@@ -125,7 +181,7 @@ impl<'a> Badge<'a> {
             .px(s.pad_x)
             .py(s.pad_y)
             .bg(s.bg)
-            .border(BORDER_W, border_col)
+            .border(BORDER_W, s.border)
             .rounded(s.radius)
             .child(txt);
         if let Some(deco) = self.decoration {

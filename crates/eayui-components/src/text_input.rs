@@ -124,6 +124,8 @@ pub struct TextInput<'a> {
     size: ControlSize,
     state: ControlState,
     invalid: bool,
+    password: bool,
+    read_only: bool,
     style: TextInputStyle,
     decoration: Option<BoxDecoration>,
     on_click: Option<ActionId>,
@@ -141,6 +143,8 @@ impl<'a> TextInput<'a> {
             size: ControlSize::Md,
             state: ControlState::default(),
             invalid: false,
+            password: false,
+            read_only: false,
             style: TextInputStyle::default(),
             decoration: None,
             on_click: None,
@@ -195,6 +199,20 @@ impl<'a> TextInput<'a> {
         self
     }
 
+    /// Mask the displayed value with bullet glyphs (the real string stays in app state).
+    #[must_use]
+    pub fn password(mut self, password: bool) -> Self {
+        self.password = password;
+        self
+    }
+
+    /// Show the value but block focus and click (muted, no caret).
+    #[must_use]
+    pub fn read_only(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
+        self
+    }
+
     /// Apply per-instance style overrides.
     pub fn style(mut self, style: TextInputStyle) -> Self {
         self.style = style;
@@ -217,17 +235,19 @@ impl<'a> TextInput<'a> {
     /// Build the text input node into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let is_empty = self.value.is_empty();
-        let resolved = resolve_text_input_style(
-            theme,
-            self.size,
-            self.state,
-            self.invalid,
-            is_empty,
-            self.style,
-        );
+        let locked = self.state.disabled || self.read_only;
+        let mut state = self.state;
+        if self.read_only {
+            state.focused = false;
+            state.disabled = true; // muted colours via resolve
+        }
+        let resolved =
+            resolve_text_input_style(theme, self.size, state, self.invalid, is_empty, self.style);
 
         let display_str = if is_empty {
             self.placeholder.into_owned()
+        } else if self.password {
+            "•".repeat(self.value.chars().count())
         } else {
             self.value.into_owned()
         };
@@ -250,16 +270,14 @@ impl<'a> TextInput<'a> {
         } else {
             field_builder = field_builder.w_full().grow(1.0);
         }
-        if let Some(hbg) = resolved.hover_bg {
+        if let Some(hbg) = resolved.hover_bg.filter(|_| !self.read_only) {
             field_builder = field_builder.hover_bg(hbg);
         }
-        if !self.state.disabled
-            && let Some(action) = self.on_click
-        {
+        if !locked && let Some(action) = self.on_click {
             field_builder = field_builder.on_click(action);
         }
 
-        if self.state.focused && !self.state.disabled {
+        if self.state.focused && !locked {
             let caret = div()
                 .w(CARET_W)
                 .h(resolved.font_size + 2.0)
@@ -366,5 +384,31 @@ mod tests {
         assert_eq!(arena.nodes[id].children.len(), 2);
         let caret = arena.nodes[id].children[1];
         assert_eq!(arena.nodes[caret].style.width, Some(CARET_W));
+    }
+
+    #[test]
+    fn password_text_input_should_mask_glyphs() {
+        use eayui_core::element::NodeKind;
+        let mut arena = UiArena::default();
+        let t = EayTheme::default();
+        let id = TextInput::new("secret")
+            .password(true)
+            .build(&mut arena, &t);
+        let text_id = arena.nodes[id].children[0];
+        match &arena.nodes[text_id].kind {
+            NodeKind::Text { content, .. } => assert_eq!(content, "••••••"),
+            NodeKind::Container => panic!("expected masked text node"),
+        }
+    }
+
+    #[test]
+    fn read_only_text_input_should_not_register_click_action() {
+        let mut arena = UiArena::default();
+        let t = EayTheme::default();
+        let id = TextInput::new("locked")
+            .read_only(true)
+            .on_click(99)
+            .build(&mut arena, &t);
+        assert_eq!(arena.nodes[id].on_click, None);
     }
 }

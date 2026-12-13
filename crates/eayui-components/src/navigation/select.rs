@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W, Icon, IconKind};
 
@@ -8,6 +8,10 @@ use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W, Icon, IconKind};
 pub const SELECT_Z_INDEX: i32 = 150;
 /// Default width of a [`Select`] trigger and menu in logical pixels.
 const SELECT_DEFAULT_WIDTH: f32 = 240.0;
+/// Cap open menu height so long option lists scroll.
+const SELECT_MENU_MAX_H: f32 = 240.0;
+/// Persistent scroll id for the open option menu.
+const SELECT_MENU_SCROLL: ScrollId = 0x5345_4C45_4354_0001;
 
 /// A single selectable option inside a [`Select`] dropdown menu.
 #[derive(Debug, Clone)]
@@ -131,6 +135,7 @@ pub fn resolve_select_style(
     size: ControlSize,
     state: ControlState,
     open: bool,
+    invalid: bool,
     overrides: SelectStyle,
 ) -> ResolvedSelectStyle {
     let c = &theme.colors;
@@ -146,7 +151,16 @@ pub fn resolve_select_style(
         (c.elevated, Some(c.hover), c.text)
     };
 
-    let (default_border, default_border_w) = if (state.focused || open) && !state.disabled {
+    let (default_border, default_border_w) = if invalid {
+        (
+            c.danger,
+            if (state.focused || open) && !state.disabled {
+                FOCUS_RING_W
+            } else {
+                BORDER_W
+            },
+        )
+    } else if (state.focused || open) && !state.disabled {
         (c.focus_ring, FOCUS_RING_W)
     } else {
         (c.border, BORDER_W)
@@ -180,6 +194,7 @@ pub struct Select<'a> {
     width: f32,
     size: ControlSize,
     state: ControlState,
+    invalid: bool,
     on_toggle: Option<ActionId>,
     on_dismiss: Option<ActionId>,
     style: SelectStyle,
@@ -201,6 +216,7 @@ impl<'a> Select<'a> {
             width: SELECT_DEFAULT_WIDTH,
             size: ControlSize::Md,
             state: ControlState::default(),
+            invalid: false,
             on_toggle: None,
             on_dismiss: None,
             style: SelectStyle::default(),
@@ -263,6 +279,13 @@ impl<'a> Select<'a> {
         self
     }
 
+    /// Marks the trigger as invalid (renders a `danger` border).
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+
     /// Action dispatched when clicking the trigger button to open/close the menu.
     #[must_use]
     pub fn on_toggle(mut self, action: ActionId) -> Self {
@@ -287,7 +310,14 @@ impl<'a> Select<'a> {
     /// Emits the select trigger (and z-layered dropdown menu when `open`) into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let is_open = self.open && !self.state.disabled;
-        let s = resolve_select_style(theme, self.size, self.state, is_open, self.style);
+        let s = resolve_select_style(
+            theme,
+            self.size,
+            self.state,
+            is_open,
+            self.invalid,
+            self.style,
+        );
         let (display_text, is_placeholder) =
             resolve_select_label(&self.options, self.selected, self.placeholder.as_ref());
 
@@ -422,6 +452,7 @@ impl<'a> Select<'a> {
             let menu = div()
                 .col()
                 .w(self.width)
+                .max_h(SELECT_MENU_MAX_H)
                 .gap(2.0)
                 .p(menu_pad)
                 .bg(s.menu_bg)
@@ -429,6 +460,7 @@ impl<'a> Select<'a> {
                 .rounded(s.radius)
                 .shadow_md()
                 .z_index(SELECT_Z_INDEX + 1)
+                .scroll_y(SELECT_MENU_SCROLL)
                 .children(menu_rows)
                 .build(arena);
             root_children.push(menu);

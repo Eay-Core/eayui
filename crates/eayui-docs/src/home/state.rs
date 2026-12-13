@@ -42,6 +42,11 @@ pub(crate) const ACT_HOME_CHAT_PROMPT_BASE: ActionId = 4085; // 4085..4088
 pub(crate) const ACT_HOME_PREF_TOGGLE_BASE: ActionId = 4090; // 4090..4094
 pub(crate) const ACT_HOME_PREF_SAVE: ActionId = 4095;
 
+// Row 4: Motion Lab, Notifications, Pricing
+pub(crate) const ACT_HOME_NOTIF_DISMISS_BASE: ActionId = 4100; // 4100..4103
+pub(crate) const ACT_HOME_NOTIF_RESTORE: ActionId = 4104;
+pub(crate) const ACT_HOME_BILLING_BASE: ActionId = 4105; // 4105..4107
+
 /// Ambient lo-fi focus tracks rendered in the Studio Player card.
 pub(crate) const AMBIENT_TRACKS: [(&str, &str, &str, f32); 3] = [
     (
@@ -93,8 +98,13 @@ pub(crate) struct HomeState {
     // Col 4
     pub(crate) order_active: Option<usize>,
     pub(crate) chat_messages: Vec<(bool, String)>,
+    /// Total messages ever pushed; gives each visible message a stable animation key.
+    pub(crate) chat_seq: u64,
     pub(crate) prefs: [bool; 4],
     pub(crate) prefs_saved: bool,
+    // Row 4
+    pub(crate) notif_visible: [bool; 3],
+    pub(crate) billing_yearly: bool,
 }
 
 impl Default for HomeState {
@@ -124,8 +134,11 @@ impl Default for HomeState {
             team_pinged: None,
             order_active: Some(0),
             chat_messages: Vec::new(),
+            chat_seq: 0,
             prefs: [true, true, false, true],
             prefs_saved: false,
+            notif_visible: [true; 3],
+            billing_yearly: false,
         }
     }
 }
@@ -254,6 +267,15 @@ impl DocsApp {
             ACT_HOME_PREF_SAVE => {
                 self.home.prefs_saved = true;
             }
+            id if (ACT_HOME_NOTIF_DISMISS_BASE..ACT_HOME_NOTIF_DISMISS_BASE + 3).contains(&id) => {
+                self.home.notif_visible[(id - ACT_HOME_NOTIF_DISMISS_BASE) as usize] = false;
+            }
+            ACT_HOME_NOTIF_RESTORE => {
+                self.home.notif_visible = [true; 3];
+            }
+            id if (ACT_HOME_BILLING_BASE..ACT_HOME_BILLING_BASE + 2).contains(&id) => {
+                self.home.billing_yearly = id == ACT_HOME_BILLING_BASE + 1;
+            }
             _ => return false,
         }
         true
@@ -301,6 +323,7 @@ impl DocsApp {
         };
         self.home.chat_messages.push((true, prompt.to_string()));
         self.home.chat_messages.push((false, reply.to_string()));
+        self.home.chat_seq += 2;
         if self.home.chat_messages.len() > 4 {
             let excess = self.home.chat_messages.len() - 4;
             self.home.chat_messages.drain(0..excess);

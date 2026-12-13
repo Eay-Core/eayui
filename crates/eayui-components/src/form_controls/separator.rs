@@ -122,7 +122,8 @@ impl Separator {
         let mut line = div().bg(s.color);
         match self.orientation {
             SeparatorOrientation::Horizontal => {
-                line = line.h(s.thickness);
+                // `grow` fills a row; inside a column it would grow vertically, so cap the height.
+                line = line.h(s.thickness).max_h(s.thickness).shrink_0();
                 if let Some(len) = s.length {
                     line = line.w(len);
                 } else {

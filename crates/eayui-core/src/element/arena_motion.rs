@@ -1,0 +1,323 @@
+use super::{NodeId, UiArena, div, step_spring};
+use crate::motion::{Easing, Spring, Tween};
+
+impl UiArena {
+    /// Registers or updates a smoothly animated scalar value keyed by `key`.
+    ///
+    /// Returns the current interpolated value; on the first call for `key` it
+    /// initializes immediately to `target` without a startup jump.
+    pub fn animate_value(&mut self, key: u64, target: f32) -> f32 {
+        let entry = self.animated_values.entry(key).or_insert((target, target));
+        entry.1 = target;
+        entry.0
+    }
+
+    /// Registers or updates a spawn-animated scalar value keyed by `key`.
+    ///
+    /// Unlike [`Self::animate_value`], the first call for `key` starts at
+    /// `initial` and smoothly animates toward `target` (ideal for chart/card
+    /// spawn entrance transitions).
+    pub fn animate_from(&mut self, key: u64, initial: f32, target: f32) -> f32 {
+        let entry = self.animated_values.entry(key).or_insert((initial, target));
+        entry.1 = target;
+        entry.0
+    }
+
+    /// Registers or updates a critically-damped spring scalar value keyed by `key`.
+    ///
+    /// Returns the current spring position; on the first call for `key` it
+    /// initializes immediately to `target` with zero velocity to avoid a startup jump.
+    pub fn animate_spring(&mut self, key: u64, target: f32) -> f32 {
+        let entry = self
+            .spring_values
+            .entry(key)
+            .or_insert((target, 0.0, target));
+        entry.2 = target;
+        entry.0
+    }
+
+    /// Like [`Self::animate_spring`] but driven by custom [`Spring`] physics
+    /// (e.g. [`Spring::BOUNCY`]). Velocity is preserved when the target changes mid-flight.
+    pub fn animate_spring_with(&mut self, key: u64, target: f32, spring: Spring) -> f32 {
+        self.spring_configs.insert(key, spring);
+        self.animate_spring(key, target)
+    }
+
+    /// CSS-style `transition`: eases toward `target` over `duration_secs` with `easing`.
+    ///
+    /// The first call for `key` snaps to `target`. Whenever `target` changes, a new
+    /// tween starts from the *current* visual value, so interruptions never jump.
+    pub fn animate_tween(
+        &mut self,
+        key: u64,
+        target: f32,
+        duration_secs: f32,
+        easing: Easing,
+    ) -> f32 {
+        self.animate_tween_from(key, target, target, duration_secs, easing)
+    }
+
+    /// Like [`Self::animate_tween`], but the first call for `key` starts at `initial`
+    /// (an entrance transition) instead of snapping to `target`.
+    pub fn animate_tween_from(
+        &mut self,
+        key: u64,
+        initial: f32,
+        target: f32,
+        duration_secs: f32,
+        easing: Easing,
+    ) -> f32 {
+        let now = self.elapsed_secs;
+        let tween = Tween {
+            from: initial,
+            to: target,
+            start_secs: now,
+            duration_secs,
+            easing,
+        };
+        let tw = self.tweens.entry(key).or_insert(tween);
+        if (tw.to - target).abs() > f32::EPSILON {
+            *tw = Tween {
+                from: tw.value_at(now),
+                ..tween
+            };
+        }
+        tw.value_at(now)
+    }
+
+    /// Returns `true` while any [`Self::animate_tween`] transition is still running.
+    #[must_use]
+    pub fn has_active_tweens(&self) -> bool {
+        self.tweens
+            .values()
+            .any(|tw| tw.is_active(self.elapsed_secs))
+    }
+
+    /// Repeating phase `0..1` with the given period, for ambient loops (spin, pulse, float).
+    ///
+    /// Requests continuous frames for as long as it is called each frame.
+    pub fn loop_phase(&mut self, period_secs: f32) -> f32 {
+        self.wants_continuous_frame = true;
+        (self.elapsed_secs / period_secs.max(0.01)).fract()
+    }
+
+    /// Wraps `build_content` inside a smoothly spring-animated collapsible container.
+    ///
+    /// Returns `None` when fully collapsed (`!open` and settled near `0.0`) so no
+    /// hidden nodes are allocated. While expanding or collapsing, animates
+    /// container height (measured automatically by layout), opacity, and a gentle
+    /// vertical reveal slide.
+    pub fn collapsible_box(
+        &mut self,
+        key: u64,
+        open: bool,
+        build_content: impl FnOnce(&mut UiArena) -> NodeId,
+    ) -> Option<NodeId> {
+        let progress = self.animate_spring(key, if open { 1.0 } else { 0.0 });
+        if !open && progress <= 0.005 {
+            return None;
+        }
+        let content = build_content(self);
+        if open && progress >= 0.995 {
+            return Some(
+                div()
+                    .col()
+                    .w_full()
+                    .measure_height(key)
+                    .child(content)
+                    .build(self),
+            );
+        }
+        let measured = self.measured_heights.get(&key).copied();
+        let max_h = measured.map(|h| (h * progress).max(0.0)).unwrap_or(0.0);
+        let alpha = if measured.is_some() {
+            progress.clamp(0.0, 1.0).powf(0.75)
+        } else {
+            0.0
+        };
+        let slide_y = (1.0 - progress.clamp(0.0, 1.0)) * -6.0;
+        Some(
+            div()
+                .col()
+                .w_full()
+                .clip()
+                .max_h(max_h)
+                .measure_height(key)
+                .opacity(alpha)
+                .translate(0.0, slide_y)
+                .child(content)
+                .build(self),
+        )
+    }
+
+    /// Linear `0..=1` progress of a timed entrance keyed by `key`.
+    ///
+    /// On the first call for `key`, records the current `elapsed_secs` as the start
+    /// timestamp, waits `delay_secs`, then advances over `duration_secs` while
+    /// requesting continuous frames. Map it through an [`Easing`] for the final curve.
+    pub fn stagger_progress(&mut self, key: u64, delay_secs: f32, duration_secs: f32) -> f32 {
+        let start = *self.stagger_starts.entry(key).or_insert(self.elapsed_secs);
+        let elapsed = (self.elapsed_secs - start - delay_secs.max(0.0)).max(0.0);
+        let linear = (elapsed / duration_secs.max(0.01)).clamp(0.0, 1.0);
+        if linear < 1.0 {
+            self.wants_continuous_frame = true;
+        }
+        linear
+    }
+
+    /// [`Self::stagger_progress`] mapped through [`Easing::EaseOut`] (cubic ease-out).
+    pub fn animate_stagger(&mut self, key: u64, delay_secs: f32, duration_secs: f32) -> f32 {
+        Easing::EaseOut.apply(self.stagger_progress(key, delay_secs, duration_secs))
+    }
+
+    /// Resets any timed stagger animation whose key matches `predicate` so it replays.
+    pub fn reset_stagger_animations(&mut self, mut predicate: impl FnMut(u64) -> bool) {
+        self.stagger_starts.retain(|&k, _| !predicate(k));
+    }
+
+    /// Advances smooth hover, spring scalar, and inertial scroll transitions over `dt` seconds.
+    ///
+    /// Returns `true` while any transition is still animating so the
+    /// window loop can schedule another frame.
+    pub fn step_animations(&mut self, dt_secs: f32) -> bool {
+        let dt = dt_secs.clamp(0.001, 0.05);
+        let hover_step = (dt * 9.5).clamp(0.04, 1.0);
+        let smooth_alpha = 1.0 - (-18.0 * dt).exp();
+        self.elapsed_secs += dt;
+        if let Some(hovered) = self.hovered_action {
+            self.hover_progress.entry(hovered).or_insert(0.0);
+        }
+        if let Some(hovered_n) = self.hovered_node {
+            self.node_hover_progress.entry(hovered_n).or_insert(0.0);
+        }
+        let mut animating = self.has_active_tweens();
+        self.hover_progress.retain(|&action, progress| {
+            let target = if self.hovered_action == Some(action) {
+                1.0
+            } else {
+                0.0
+            };
+            let diff = target - *progress;
+            if diff.abs() <= hover_step {
+                *progress = target;
+            } else {
+                *progress += diff.signum() * hover_step;
+                animating = true;
+            }
+            *progress > 0.0 || self.hovered_action == Some(action)
+        });
+        self.node_hover_progress.retain(|&nid, progress| {
+            let target = if self.hovered_node == Some(nid) {
+                1.0
+            } else {
+                0.0
+            };
+            let diff = target - *progress;
+            if diff.abs() <= hover_step {
+                *progress = target;
+            } else {
+                *progress += diff.signum() * hover_step;
+                animating = true;
+            }
+            *progress > 0.0 || self.hovered_node == Some(nid)
+        });
+        for (current, target) in self.animated_values.values_mut() {
+            let diff = *target - *current;
+            if diff.abs() <= 0.004 {
+                *current = *target;
+            } else {
+                *current += diff * smooth_alpha;
+                animating = true;
+            }
+        }
+        let spring_substeps = if dt > 0.012 { 2 } else { 1 };
+        let sub_dt = dt / spring_substeps as f32;
+        for (key, (current, velocity, target)) in self.spring_values.iter_mut() {
+            if (*target - *current).abs() <= 0.0015 && velocity.abs() <= 0.005 {
+                *current = *target;
+                *velocity = 0.0;
+                continue;
+            }
+            let spring = self.spring_configs.get(key).copied().unwrap_or_default();
+            for _ in 0..spring_substeps {
+                let (next_val, next_vel) = step_spring(
+                    *current,
+                    *velocity,
+                    *target,
+                    spring.stiffness,
+                    spring.damping,
+                    sub_dt,
+                );
+                *current = next_val;
+                *velocity = next_vel;
+            }
+            if (*target - *current).abs() <= 0.0015 && velocity.abs() <= 0.005 {
+                *current = *target;
+                *velocity = 0.0;
+            } else {
+                animating = true;
+            }
+        }
+        for (&scroll_id, &target) in &self.scroll_offsets {
+            let current = self
+                .visual_scroll_offsets
+                .entry(scroll_id)
+                .or_insert(target);
+            let diff = target - *current;
+            if diff.abs() <= 0.35 {
+                *current = target;
+            } else {
+                *current += diff * smooth_alpha;
+                animating = true;
+            }
+        }
+        animating
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn animate_tween_should_snap_first_then_retarget_from_current_value() {
+        let mut arena = UiArena::default();
+        assert_eq!(arena.animate_tween(1, 0.0, 1.0, Easing::Linear), 0.0);
+        assert!(!arena.has_active_tweens());
+        arena.animate_tween(1, 100.0, 1.0, Easing::Linear);
+        arena.step_animations(0.05);
+        arena.elapsed_secs += 0.45;
+        let mid = arena.animate_tween(1, 100.0, 1.0, Easing::Linear);
+        assert!((mid - 50.0).abs() < 0.5, "mid = {mid}");
+        let back = arena.animate_tween(1, 0.0, 1.0, Easing::Linear);
+        assert!((back - mid).abs() < 1e-3, "retarget must not jump");
+        arena.elapsed_secs += 2.0;
+        assert_eq!(arena.animate_tween(1, 0.0, 1.0, Easing::Linear), 0.0);
+        assert!(!arena.has_active_tweens());
+    }
+
+    #[test]
+    fn animate_spring_with_should_overshoot_for_bouncy_but_not_default() {
+        let peak = |spring: Spring| {
+            let mut arena = UiArena::default();
+            arena.animate_spring_with(7, 0.0, spring);
+            arena.animate_spring_with(7, 1.0, spring);
+            (0..120).fold(0.0_f32, |max, _| {
+                arena.step_animations(1.0 / 60.0);
+                max.max(arena.animate_spring_with(7, 1.0, spring))
+            })
+        };
+        assert!(peak(Spring::BOUNCY) > 1.05);
+        assert!(peak(Spring::DEFAULT) <= 1.01);
+    }
+
+    #[test]
+    fn loop_phase_should_wrap_and_request_frames() {
+        let mut arena = UiArena {
+            elapsed_secs: 2.5,
+            ..UiArena::default()
+        };
+        assert!((arena.loop_phase(2.0) - 0.25).abs() < 1e-5);
+        assert!(arena.wants_continuous_frame);
+    }
+}

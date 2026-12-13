@@ -1,4 +1,4 @@
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div};
 
 use super::Chart;
 use super::tooltip::{ChartTooltip, ChartTooltipEntry, ChartTooltipIndicator};
@@ -37,14 +37,33 @@ impl<'a> Chart<'a> {
             .map(|id| 0x4856_0000_0000_0000 ^ id)
             .unwrap_or_else(|| 0x4857_0000_0000_0000 ^ arena.next_auto_key());
 
+        // Slice arcs overlap as boxes, so pie clicks resolve by angle on the tracked wrapper.
+        let slice_base = self
+            .on_select_base
+            .filter(|_| matches!(self.kind, ChartKind::Pie | ChartKind::Donut));
+        let live_hit = if enabled || slice_base.is_some() {
+            arena
+                .pointer_in(hover_key)
+                .and_then(|(lx, ly, rect)| self.hit_test_plot(theme, fill, spawn_t, lx, ly, rect))
+        } else {
+            None
+        };
+        let wrap = |arena: &mut UiArena, hit: Option<usize>, layers: Vec<NodeId>| {
+            let w = div().col().track_bounds(hover_key).children(layers);
+            match (slice_base, hit) {
+                (Some(base), Some(i)) => w.on_click(base + i as ActionId),
+                _ => w,
+            }
+            .build(arena)
+        };
+
         if !enabled {
             let _ = arena.animate_spring(hover_key ^ 0x11, 0.0);
-            return plot_node;
+            return match slice_base {
+                Some(_) => wrap(arena, live_hit.map(|h| h.index), vec![plot_node]),
+                None => plot_node,
+            };
         }
-
-        let live_hit = arena
-            .pointer_in(hover_key)
-            .and_then(|(lx, ly, rect)| self.hit_test_plot(theme, fill, spawn_t, lx, ly, rect));
 
         let is_hovered = live_hit.is_some();
         if let Some(ref hit) = live_hit {
@@ -64,6 +83,7 @@ impl<'a> Chart<'a> {
         }
 
         let mut layers = vec![plot_node];
+        let clicked = live_hit.as_ref().map(|h| h.index);
 
         let active_hit = live_hit.or_else(|| {
             if vis <= 0.015 {
@@ -163,11 +183,7 @@ impl<'a> Chart<'a> {
             );
         }
 
-        div()
-            .col()
-            .track_bounds(hover_key)
-            .children(layers)
-            .build(arena)
+        wrap(arena, clicked, layers)
     }
 
     /// Builds the floating shadcn [`ChartTooltip`] node and its estimated `(width, height)`.

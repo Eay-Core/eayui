@@ -4,6 +4,8 @@
 mod col_charts;
 mod col_controls;
 mod col_live;
+mod col_media;
+mod col_motion;
 mod col_studio;
 mod stage;
 mod state;
@@ -343,11 +345,47 @@ impl DocsApp {
                 .build(arena)
         };
 
+        // Row 4: Motion showcase 1:1:1 (Motion Lab + Notifications + Pricing)
+        let r4_a = self.render_home_motion_lab_card(arena, tint);
+        let r4_a = anim(arena, 8, 380, r4_a);
+        let r4_b = self.render_home_notifications_card(arena, tint);
+        let r4_b = anim(arena, 9, 420, r4_b);
+        let r4_c = self.render_home_pricing_card(arena, tint);
+        let r4_c = anim(arena, 10, 460, r4_c);
+        let row4 = if wide {
+            let cols: Vec<NodeId> = [r4_a, r4_b, r4_c]
+                .into_iter()
+                .map(|n| {
+                    div()
+                        .col()
+                        .grow(1.0)
+                        .basis_0()
+                        .min_w(0.0)
+                        .child(n)
+                        .build(arena)
+                })
+                .collect();
+            div()
+                .row()
+                .w_full()
+                .items_stretch()
+                .gap(16.0)
+                .children(cols)
+                .build(arena)
+        } else {
+            div()
+                .col()
+                .w_full()
+                .gap(16.0)
+                .children([r4_a, r4_b, r4_c])
+                .build(arena)
+        };
+
         div()
             .col()
             .w_full()
             .gap(16.0)
-            .children([row1, row2, row3])
+            .children([row1, row2, row3, row4])
             .build(arena)
     }
 

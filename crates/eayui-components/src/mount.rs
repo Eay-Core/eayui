@@ -22,7 +22,7 @@ macro_rules! impl_ui_mount {
     )*};
 }
 
-impl_ui_mount!(plain: Animate, AnimateGroup, AvatarGroup);
+impl_ui_mount!(plain: Animate, AnimateGroup, AnimateLoop, AnimatedSwitcher, AvatarGroup);
 
 impl_ui_mount!(themed:
     Accordion<'_>, AlertBanner<'_>, AlertDialog<'_>, AppShell, AspectRatio, Attachment<'_>,
@@ -41,6 +41,15 @@ impl_ui_mount!(themed:
     Status<'_>, Stepper<'_>, Steps<'_>, Switch<'_>, Table<'_>, Tabs<'_>, TextArea<'_>,
     TextInput<'_>, Timeline<'_>, Toast<'_>, Toggle<'_>, ToggleGroup<'_>, Toolbar, Tooltip<'_>,
     TreeView<'_>, TreemapCanvas<'_>, Typeset, UserTile<'_>,
+);
+
+impl_ui_mount!(themed:
+    BeeswarmChart<'_>, BoxPlot<'_>, BumpChart<'_>, CandlestickChart<'_>, ComposedChart<'_>,
+    DensityChart, DivergingBarChart<'_>, DumbbellChart<'_>, EcdfChart, ErrorBarChart<'_>,
+    CalendarHeatmap, FunnelChart<'_>, GanttChart<'_>, GaugeChart<'_>, HeatmapChart<'_>, HexbinChart,
+    HistogramChart, LollipopChart<'_>, MarimekkoChart<'_>, NetworkChart<'_>, RidgelinePlot<'_>,
+    SankeyChart<'_>, ScatterChart, SlopeChart<'_>, StreamChart<'_>, SunburstChart<'_>,
+    TreeChart<'_>, VectorFieldChart, ViolinPlot<'_>, WaffleChart<'_>, WaterfallChart<'_>,
 );
 
 impl<F> UiMount for VirtualList<F>

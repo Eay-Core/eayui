@@ -70,7 +70,7 @@ impl<'a> Chart<'a> {
                 self.pie_gap,
                 false,
                 col,
-                self.on_select_base.map(|b| b + i as u64),
+                None,
             ));
 
             // Outer translucent highlight ring on active exploded slice (shadcn Donut Active / Interactive)

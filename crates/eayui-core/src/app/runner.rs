@@ -473,6 +473,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                         (*tgt - cur).abs() > 0.35
                     });
                     if animating
+                        || self.arena.has_active_tweens()
                         || has_pending_anim
                         || has_pending_spring
                         || has_pending_scroll

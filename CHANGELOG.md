@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `TextInput`: `.password(bool)` masks glyphs; `.read_only(bool)` shows value without focus/click.
+- `BadgeVariant::{Solid, Soft, Outline}` on `Badge` (tone still picks the color role).
+- `ProgressBar::indeterminate` slides a short fill segment with `arena.loop_phase`.
+- `Select::invalid` (danger border); open menus cap at 240px and scroll.
+- Motion system. `eayui-core` adds a `motion` module with `Easing` (7 named curves + CSS `CubicBezier`, `Easing::STANDARD`), `Spring` presets (`DEFAULT`, `GENTLE`, `SNAPPY`, `BOUNCY`, `WOBBLY`), and `Tween`. New `UiArena` methods: `animate_tween` / `animate_tween_from` (CSS-style transitions that retarget from the current value), `animate_spring_with`, `loop_phase`, `stagger_progress`, and `has_active_tweens`. Running tweens redraw at full refresh rate.
+- `eayui-components`: `Presence` (spring enter **and** exit, unmounts when hidden), `AnimatedSwitcher` (re-animates when its content key changes), and `AnimateLoop` with `LoopPreset::{Pulse, Spin, Float, Wiggle, Breathe}`. `Animate` and `AnimateGroup` gain `.easing(...)`, plus a new `AnimatePreset::Scale` and `AnimatePreset::ALL`.
+- `eayui-docs`: new `/motion` page (navbar + sidebar) with live demos for easing curves, tweens, springs, entrance presets, presence, switcher, and loops.
+- Home bento gains a fourth row: Motion Lab, Notifications (animated dismiss + restore), and Pricing (tweened price, `Presence` badge). Existing cards now animate: Controls tabs swap panels and the stiffness slider drives a live spring, surface presets cross-fade, the audio disc spins with an equalizer, orders expand, chat lines slide in, and the chart header, task progress, and proof-bar numbers tween.
+- `eayui-components::viz`: 30 new chart builders, all with `.size(w, h)`, `.colors(..)`, `.show_labels(..)` and `ui!` mounting. Cartesian: `ScatterChart`, `ComposedChart`, `HistogramChart`, `EcdfChart`, `WaterfallChart`. Comparison: `LollipopChart`, `DumbbellChart`, `SlopeChart`, `BumpChart`, `DivergingBarChart`, `ErrorBarChart`. Distribution: `BoxPlot`, `ViolinPlot`, `RidgelinePlot`, `BeeswarmChart`. Density: `HeatmapChart`, `HexbinChart`, `DensityChart`, `VectorFieldChart`. Business: `CandlestickChart`, `GanttChart`, `GaugeChart`, `FunnelChart`. Hierarchy: `SunburstChart`, `MarimekkoChart`, `WaffleChart`. Flow: `SankeyChart`, `StreamChart`, `TreeChart`, `NetworkChart`.
+- Every `viz` chart now has an entrance animation (wipe, rise, or chart-specific: gauge sweep, sunburst unfold, waffle fill, funnel grow, heatmap fade) and a hover tooltip with a highlight band/ring, via `.id(u64)`, `.animate(bool)`, and `.show_tooltip(bool)` (defaults to `arena.chart_tooltips_enabled`).
+- `/charts` opens on a new **Gallery** tab: 43 chart types as preview cards with a category filter, pagination, and a detail view (large chart + builder code).
+- Gallery detail pages for Line, Area, Bar, Pie, Ring, Radar, Live line, Gauge, Heatmap, Funnel, Candlestick, and Sankey read as an article: prev/next chart, an on-this-page list that scrolls to each example, a live playground (prop toggles, Replay, legend, click-select), then one section per example with its chart and the matching code, and an API reference table.
+- `CalendarHeatmap`: one cell per day, one column per week. The Heatmap article uses it for seven layouts (year, hatched levels, Monday with faded weekends, quarter gaps, linked legend, fixed cell size that pans, loading skeleton). Sideways scroll is a pan because the engine has no horizontal scroll.
+- Bar gallery article: Rtl and Sparkline replace the striped/gradient fill examples, so every section is a different layout.
+- Line and Area gallery articles drop near-duplicate curve/fill examples; Line adds Wave and Rtl, Area adds overlapping Multiple and Wave.
+- Pie, Ring, and Radar gallery articles cull label/marker duplicates; Pie adds a three-slice layout, Ring keeps nested/KPI/interactive, Radar keeps circle/lines/multi.
+- Gauge, Funnel, Sankey, and Live line gallery articles drop colour-only examples; Gauge uses empty/full needles, Funnel adds seven stages, Sankey adds a mesh topology, Live adds Wave.
+
+### Fixed
+- Pie/Donut `Chart` clicks with `on_select_base` now pick the slice under the pointer by angle; previously the overlapping slice boxes made the last slice win.
+- `Separator::horizontal()` no longer grows vertically and turns into a thick block when its column is stretched taller than its content.
+
+### Changed
+- `AnimatePreset::Pop` now scales up with `EaseOutBack` overshoot, as its docs always described.
+- `UiArena` animation methods moved to `element/arena_motion.rs`; the public API is unchanged.
+
 ## [0.13.1] - 2026-12-12
 
 ### Added

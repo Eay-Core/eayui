@@ -33,6 +33,7 @@ mod forms_demo_handlers;
 mod ft_handlers;
 mod home;
 mod input_group_item_handlers;
+mod motion_page;
 mod pages;
 mod playground;
 mod qpn_handlers;
@@ -71,6 +72,8 @@ pub enum Route {
     Charts,
     /// `/typeset` pure Rust typographic rhythm documentation & interactive builder.
     Typeset,
+    /// `/motion` easing, tween, spring, presence, and loop animation documentation.
+    Motion,
     /// `/themes` monochrome preset & design token reference.
     Themes,
     /// `/benchmarks` interactive GPU stress test & live FPS benchmark page.
@@ -96,6 +99,8 @@ pub(crate) enum FocusedField {
     DateNaturalInput,
     HomeGoalName,
     HomeChatInput,
+    /// Search box on the `/charts` Gallery toolbar.
+    ChartsGallerySearch,
     Combobox(u8),
     LabelField(u8),
     InputGroupField(u8),
@@ -181,6 +186,7 @@ pub struct DocsApp {
     blocks: blocks::BlocksState,
     benchmarks: benchmarks::BenchmarksState,
     theme_studio: themes::ThemeStudioState,
+    motion: motion_page::MotionState,
 }
 
 impl Default for DocsApp {
@@ -246,6 +252,7 @@ impl DocsApp {
             blocks: blocks::BlocksState::default(),
             benchmarks: benchmarks::BenchmarksState::default(),
             theme_studio,
+            motion: motion_page::MotionState::default(),
         };
         app.apply_theme_from_studio(false);
         app
@@ -257,6 +264,7 @@ impl DocsApp {
             Route::ComponentsIndex => SCROLL_MAIN + 100,
             Route::Themes => SCROLL_MAIN + 101,
             Route::Typeset => SCROLL_MAIN + 102,
+            Route::Motion => SCROLL_MAIN + 103,
             Route::ComponentDetail(id) => SCROLL_MAIN + 200 + id as ScrollId,
             _ => SCROLL_MAIN,
         }
@@ -328,6 +336,9 @@ impl DocsApp {
         if trimmed == "typeset" || trimmed == "docs/typeset" {
             return Route::Typeset;
         }
+        if trimmed == "motion" {
+            return Route::Motion;
+        }
         if trimmed == "themes" {
             return Route::Themes;
         }
@@ -356,6 +367,7 @@ impl DocsApp {
             Route::Blocks => "#/blocks".to_string(),
             Route::Charts => "#/charts".to_string(),
             Route::Typeset => "#/typeset".to_string(),
+            Route::Motion => "#/motion".to_string(),
             Route::Themes => "#/themes".to_string(),
             Route::Benchmarks => "#/benchmarks".to_string(),
         }
@@ -498,6 +510,7 @@ mod tests {
         assert_eq!(DocsApp::parse_hash("#/blocks"), Route::Blocks);
         assert_eq!(DocsApp::parse_hash("#/charts"), Route::Charts);
         assert_eq!(DocsApp::parse_hash("#/themes"), Route::Themes);
+        assert_eq!(DocsApp::parse_hash("#/motion"), Route::Motion);
         assert_eq!(DocsApp::parse_hash("#/benchmarks"), Route::Benchmarks);
     }
 
@@ -514,6 +527,7 @@ mod tests {
             ACT_NAV_CHARTS,
             ACT_NAV_THEMES,
             ACT_NAV_BENCHMARKS,
+            ACT_NAV_MOTION,
         ] {
             app.on_action(nav_action);
             arena.clear();

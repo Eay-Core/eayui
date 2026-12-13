@@ -48,6 +48,7 @@ impl DocsApp {
                     Route::ComponentsIndex => self.render_components_index(arena),
                     Route::ComponentDetail(id) => self.render_component_detail(arena, id),
                     Route::Typeset => self.render_typeset_page(arena),
+                    Route::Motion => self.render_motion_page(arena),
                     Route::Themes => self.render_themes_page(arena),
                 };
                 let main_scroll = div()

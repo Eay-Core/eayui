@@ -10,6 +10,8 @@ pub mod element;
 pub mod error;
 /// Taffy Flexbox layout integration and text intrinsic sizing.
 pub mod layout;
+/// Easing curves, spring presets, and tweens for motion & transitions.
+pub mod motion;
 /// Instanced SDF rectangle and glyph draw-list collection.
 pub mod renderer;
 /// `cosmic-text` glyph shaping and `R8Unorm` shelf-packed GPU texture atlas.
@@ -27,6 +29,7 @@ pub use element::{
     text_weighted, text_with_family,
 };
 pub use error::{EayError, Result};
+pub use motion::{Easing, Spring, Tween};
 pub use theme::{
     BaseColor, ColorRole, ColorTokens, EayTheme, EayThemeBuilder, RadiusScale, Rgba, SpaceScale,
     ThemeMode, TypeScale,

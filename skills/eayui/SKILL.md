@@ -21,6 +21,7 @@ WebGL2 fallback) with **zero HTML, zero CSS, and zero WebView**.
 - **Declarative `ui!` macro & layout rules** → read `references/ui-macro.md`
 - **`BoxDecoration`, gradients, shadows, glass blur, `DecorateNode`, `DecoratedBox`** → read `references/box-decoration.md`
 - **All 106 components & 13 blocks directory** → read `references/components.md`
+- **Motion: easing, tweens, springs, `Presence`, `AnimatedSwitcher`, `AnimateLoop`** → read `references/motion.md`
 - **Workspace architecture, WGSL shader rules & CI guardrails** → read `references/contributing.md`
 
 ---

@@ -524,6 +524,10 @@ impl DocsApp {
                 }
                 FocusedField::HomeGoalName => self.home.goal_name.push_str(text_str),
                 FocusedField::HomeChatInput => self.home.chat_input.push_str(text_str),
+                FocusedField::ChartsGallerySearch => {
+                    self.preview.charts.gallery_query.push_str(text_str);
+                    self.preview.charts.gallery_page = 0;
+                }
                 FocusedField::Combobox(slot) => self.handle_combo_text_input(slot, text_str),
                 FocusedField::LabelField(slot) => self.handle_label_text_input(slot, text_str),
                 FocusedField::InputGroupField(slot) => self.handle_ig_text_input(slot, text_str),

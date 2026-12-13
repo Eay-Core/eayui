@@ -3,9 +3,9 @@
 use crate::catalog::{COMPONENTS, Category};
 use crate::{
     ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS,
-    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_THEMES, ACT_NAV_TYPESET,
-    ACT_OPEN_GITHUB, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE, ACT_SELECT_COMPONENT_BASE,
-    ACT_SIDEBAR_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
+    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_MOTION, ACT_NAV_THEMES,
+    ACT_NAV_TYPESET, ACT_OPEN_GITHUB, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE,
+    ACT_SELECT_COMPONENT_BASE, ACT_SIDEBAR_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
 };
 use eayui_components::{
     Button, ButtonVariant, CommandItem, ControlSize, Icon, IconKind, Separator,
@@ -232,6 +232,10 @@ impl DocsApp {
                     ACT_NAV_TYPESET,
                 ),
             );
+            nav_items.insert(
+                5,
+                nav_link(arena, "Motion", self.route == Route::Motion, ACT_NAV_MOTION),
+            );
             nav_items.push(nav_link(
                 arena,
                 "Benchmarks",
@@ -450,6 +454,12 @@ impl DocsApp {
                     "Typeset",
                     self.route == Route::Typeset,
                     ACT_NAV_TYPESET,
+                ),
+                sidebar_link(
+                    arena,
+                    "Motion & Transitions",
+                    self.route == Route::Motion,
+                    ACT_NAV_MOTION,
                 ),
                 sidebar_link(
                     arena,

@@ -181,7 +181,6 @@ impl DocsApp {
         )
         .label("Deployment Region (Sm)")
         .size(ControlSize::Sm)
-        .open(false)
         .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
         .on_dismiss(ACT_PREVIEW_SELECT_DISMISS)
         .build(arena, t);
@@ -196,7 +195,6 @@ impl DocsApp {
         )
         .label("Graphics Backend (Lg)")
         .size(ControlSize::Lg)
-        .open(false)
         .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
         .on_dismiss(ACT_PREVIEW_SELECT_DISMISS)
         .build(arena, t);
@@ -217,7 +215,6 @@ impl DocsApp {
         )
         .label("Font Family (Empty Placeholder)")
         .placeholder("Select a typeface...")
-        .open(false)
         .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
         .build(arena, t);
 
@@ -229,17 +226,37 @@ impl DocsApp {
             Some(0),
         )
         .label("Environment")
-        .state(ControlState {
-            focused: false,
-            disabled: true,
-        })
+        .disabled(true)
         .build(arena, t);
+
+        let invalid = Select::new(
+            [SelectOption::new("us-east-1", ACT_PREVIEW_SELECT_OPT_BASE)],
+            None,
+        )
+        .label("Required Region")
+        .placeholder("Pick a region…")
+        .invalid(true)
+        .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
+        .build(arena, t);
+
+        let scroll_opts = (0..12).map(|i| {
+            SelectOption::new(
+                format!("region-{i:02}"),
+                ACT_PREVIEW_SELECT_OPT_BASE + (i % 3),
+            )
+        });
+        let scrollable = Select::new(scroll_opts, self.preview.select_selected)
+            .label("Long Region List (scroll)")
+            .open(self.preview.select_open)
+            .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
+            .on_dismiss(ACT_PREVIEW_SELECT_DISMISS)
+            .build(arena, t);
 
         let states = div()
             .row()
             .items_start()
             .gap(t.space.lg)
-            .children([placeholder, disabled])
+            .children([placeholder, disabled, invalid, scrollable])
             .build(arena);
 
         vec![
@@ -251,8 +268,8 @@ impl DocsApp {
             ),
             self.example_frame(
                 arena,
-                "Placeholder & Disabled States",
-                "Unselected placeholder styling alongside a locked read-only trigger.",
+                "Placeholder, Disabled, Invalid & Scroll",
+                "Locked / empty triggers, danger invalid border, and a 240px scrollable menu.",
                 states,
             ),
         ]

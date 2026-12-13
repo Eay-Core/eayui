@@ -7,7 +7,7 @@ use super::studio_card;
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonSize, ButtonVariant, Chart, ChartCurve, ChartKind, ChartPoint, ChartSeries,
-    chart_dark_palette, chart_light_palette,
+    Easing, chart_dark_palette, chart_light_palette,
 };
 use eayui_core::{NodeId, Rgba, UiArena, div, text, text_bold, text_mono, text_semibold};
 
@@ -22,6 +22,13 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let h = &self.home;
+        let (fps_to, ms_to) = if h.area_30d {
+            (119.4, 0.84)
+        } else {
+            (120.0, 0.78)
+        };
+        let fps = arena.animate_tween(0x484F_4650_5300_0000, fps_to, 0.5, Easing::EaseInOut);
+        let ms = arena.animate_tween(0x484F_4650_5300_0001, ms_to, 0.5, Easing::EaseInOut);
 
         let hdr = div()
             .row()
@@ -45,22 +52,8 @@ impl DocsApp {
                             .items_center()
                             .gap(10.0)
                             .children([
-                                text_bold(
-                                    arena,
-                                    if h.area_30d { "119.4 FPS" } else { "120.0 FPS" },
-                                    c.text,
-                                    24.0,
-                                ),
-                                text_mono(
-                                    arena,
-                                    if h.area_30d {
-                                        "0.84 ms avg"
-                                    } else {
-                                        "0.78 ms avg"
-                                    },
-                                    c.success,
-                                    11.5,
-                                ),
+                                text_bold(arena, format!("{fps:.1} FPS"), c.text, 24.0),
+                                text_mono(arena, format!("{ms:.2} ms avg"), c.success, 11.5),
                             ])
                             .build(arena),
                     ])

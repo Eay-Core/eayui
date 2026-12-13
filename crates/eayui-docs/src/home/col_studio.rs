@@ -4,7 +4,7 @@ use super::state::{ACT_HOME_GOAL_CREATE, ACT_HOME_GOAL_NAME_FOCUS, ACT_HOME_TASK
 use super::studio_card;
 use crate::{DocsApp, FocusedField};
 use eayui_components::{
-    Button, ButtonSize, ButtonVariant, Checkbox, CheckboxState, ProgressBar, TextInput,
+    Button, ButtonSize, ButtonVariant, Checkbox, CheckboxState, Easing, ProgressBar, TextInput,
 };
 use eayui_core::{ActionId, NodeId, Rgba, UiArena, div, text_mono, text_semibold};
 
@@ -35,6 +35,7 @@ impl DocsApp {
             ])
             .build(arena);
 
+        let pct = arena.animate_tween(0x484F_5441_534B_0000, pct, 0.35, Easing::EaseOut);
         let meter = ProgressBar::new(bar_w.clamp(200.0, 340.0), pct).build(arena, t);
 
         let mut rows = Vec::with_capacity(h.tasks.len());

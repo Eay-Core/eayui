@@ -73,3 +73,41 @@ fn pie_donut_wave_and_patterned_bar_charts_should_build_without_panic() {
         .build(&mut arena, &t);
     assert!(!arena.nodes[pie].children.is_empty());
 }
+
+#[test]
+fn pie_clicks_should_resolve_the_slice_under_the_pointer_by_angle() {
+    let t = EayTheme::dark();
+    let clicked = |(x, y): (f32, f32), tooltip: bool| {
+        let mut a = UiArena::default();
+        let bounds = eayui_core::Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 300.0,
+            height: 200.0,
+        };
+        a.pointer
+            .tracked_rects
+            .insert(0x4856_0000_0000_0000 ^ 5, (bounds, None));
+        a.pointer.pos = Some((x, y));
+        Chart::new((0..4).map(|i| ChartPoint::new(format!("s{i}"), 1.0)))
+            .kind(ChartKind::Pie)
+            .size(300.0, 200.0)
+            .id(5)
+            .show_tooltip(tooltip)
+            .on_select_base(900)
+            .build(&mut a, &t);
+        a.nodes
+            .iter()
+            .filter_map(|n| n.on_click)
+            .collect::<Vec<_>>()
+    };
+    // Four equal slices clockwise from 12 o'clock around (150, 100).
+    for tooltip in [true, false] {
+        assert_eq!(clicked((190.0, 120.0), tooltip), [901]);
+        assert_eq!(clicked((110.0, 80.0), tooltip), [903]);
+        assert!(
+            clicked((290.0, 100.0), tooltip).is_empty(),
+            "outside the pie"
+        );
+    }
+}
