@@ -1,0 +1,18 @@
+[package]
+name = "eayui-dashboard"
+description = "Analytics dashboard example showcasing AppShell, GPU Charts, searchable/sortable DataTable, and CalendarHeatmap."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "eayui-dashboard"
+path = "src/main.rs"
+
+[dependencies]
+eayui-core = { path = "../../crates/eayui-core" }
+eayui-components = { path = "../../crates/eayui-components" }
+winit.workspace = true
+
+[lints]
+workspace = true

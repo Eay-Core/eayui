@@ -21,6 +21,7 @@ WebGL2 fallback) with **zero HTML, zero CSS, and zero WebView**.
 - **Declarative `ui!` macro & layout rules** → read `references/ui-macro.md`
 - **`BoxDecoration`, gradients, shadows, glass blur, `DecorateNode`, `DecoratedBox`** → read `references/box-decoration.md`
 - **All 106 components & 13 blocks directory** → read `references/components.md`
+- **Adding a component (required pattern)** → read `references/component-cookbook.md`
 - **Motion: easing, tweens, springs, `Presence`, `AnimatedSwitcher`, `AnimateLoop`** → read `references/motion.md`
 - **Workspace architecture, WGSL shader rules & CI guardrails** → read `references/contributing.md`
 
@@ -37,92 +38,17 @@ WebGL2 fallback) with **zero HTML, zero CSS, and zero WebView**.
 
 ---
 
-## Minimal Complete App (`ui!` Macro)
+## Complete Starter App
 
-```rust
-use eayui_components::{
-    Badge, BadgeTone, BoxDecoration, BoxShadow, Button, ButtonVariant, Card, ControlSize,
-    Gradient, ui,
-};
-use eayui_core::{ActionId, EayApp, EayTheme, NodeId, Rgba, UiArena, run_app};
+Runnable AppShell demo (sidebar routes, account form, password input, select scroll, theme toggle):
 
-const ACT_INCREMENT: ActionId = 1;
-const ACT_TOGGLE_THEME: ActionId = 2;
-
-struct CounterApp {
-    count: i32,
-    dark: bool,
-    theme: EayTheme,
-}
-
-impl EayApp for CounterApp {
-    fn title(&self) -> &str { "eayui Counter" }
-    fn theme(&self) -> &EayTheme { &self.theme }
-
-    fn on_action(&mut self, action_id: ActionId) {
-        match action_id {
-            ACT_INCREMENT => self.count += 1,
-            ACT_TOGGLE_THEME => {
-                self.dark = !self.dark;
-                self.theme = if self.dark { EayTheme::dark() } else { EayTheme::light() };
-            }
-            _ => {}
-        }
-    }
-
-    fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let c = &theme.colors;
-        ui!(arena, theme =>
-            Column(
-                w_full,
-                h_full,
-                items_center,
-                justify_center,
-                p: 24.0,
-                bg: c.canvas,
-                children: [
-                    Card(
-                        "GPU Counter",
-                        subtitle: "120 FPS pure Rust SDF rendering",
-                        action: Badge(format!("Count: {}", self.count), tone: BadgeTone::Accent),
-                        width: 360.0,
-                        children: [
-                            Row(
-                                gap: 8.0,
-                                items_center,
-                                children: [
-                                    Button(
-                                        "Increment",
-                                        variant: ButtonVariant::Primary,
-                                        decoration: BoxDecoration::new()
-                                            .gradient(Gradient::linear(
-                                                125.0,
-                                                Rgba::rgba8(14, 165, 233, 255),
-                                                Rgba::rgba8(99, 102, 241, 255),
-                                            ))
-                                            .shadow(BoxShadow::new(0.0, 8.0, 20.0, -4.0, Rgba::rgba8(99, 102, 241, 110))),
-                                        on_click: ACT_INCREMENT,
-                                    ),
-                                    Button(
-                                        if self.dark { "Light" } else { "Dark" },
-                                        variant: ButtonVariant::Outline,
-                                        size: ControlSize::Md,
-                                        on_click: ACT_TOGGLE_THEME,
-                                    ),
-                                ],
-                            ),
-                        ],
-                    ),
-                ],
-            )
-        )
-    }
-}
-
-fn main() -> eayui_core::Result<()> {
-    run_app(CounterApp { count: 0, dark: true, theme: EayTheme::dark() })
-}
+```bash
+cargo run -p eayui-minimal
 ```
+
+Source: [`examples/minimal/`](../../examples/minimal/) (`main.rs` + `pages.rs`) — `ui!`-first (Builder only for option lists / data).
+Copy that crate for new products — keep `EayApp` + `ActionId` + `ui!` + theme-token seams.
+Tab / Shift+Tab cycles clickables; Enter activates (see `examples/README.md`).
 
 ---
 

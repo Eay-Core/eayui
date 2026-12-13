@@ -2,7 +2,7 @@
 
 use crate::catalog::{COMPONENTS, Category};
 use crate::{
-    ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS,
+    ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_AI, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS,
     ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_MOTION, ACT_NAV_THEMES,
     ACT_NAV_TYPESET, ACT_OPEN_GITHUB, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE,
     ACT_SELECT_COMPONENT_BASE, ACT_SIDEBAR_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
@@ -138,6 +138,14 @@ impl DocsApp {
         );
         items.push(
             CommandItem::new(
+                "AI Components",
+                ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 4,
+            )
+            .detail("Agent thread patterns composed from eayui widgets")
+            .shortcut("/ai"),
+        );
+        items.push(
+            CommandItem::new(
                 "Switch Theme Preset",
                 ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 1,
             )
@@ -219,6 +227,7 @@ impl DocsApp {
             nav_link(arena, "Docs", self.route == Route::Docs, ACT_NAV_DOCS),
             nav_link(arena, "Components", in_comp, ACT_NAV_COMPONENTS),
             nav_link(arena, "Blocks", self.route == Route::Blocks, ACT_NAV_BLOCKS),
+            nav_link(arena, "AI", self.route == Route::Ai, ACT_NAV_AI),
             nav_link(arena, "Charts", self.route == Route::Charts, ACT_NAV_CHARTS),
             nav_link(arena, "Themes", self.route == Route::Themes, ACT_NAV_THEMES),
         ];
@@ -513,6 +522,22 @@ impl DocsApp {
             {
                 nodes.push(cat_box);
             }
+        }
+
+        let ai_sec_idx = Category::ALL.len() + 1;
+        let ai_open = self.sidebar_sections_open[ai_sec_idx];
+        nodes.push(section_header(
+            arena,
+            "AI Components",
+            ai_open,
+            ACT_SIDEBAR_SECTION_BASE + ai_sec_idx as u64,
+        ));
+        if let Some(ai_box) = arena.collapsible_box(
+            0xD0C5_5EC0_0000_0000 + ai_sec_idx as u64,
+            ai_open,
+            |arena| self.render_ai_sidebar_links(arena),
+        ) {
+            nodes.push(ai_box);
         }
 
         div()

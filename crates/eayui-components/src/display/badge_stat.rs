@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text_bold, text_medium, text_no_wrap,
+    BoxDecoration, EayTheme, GpuShape, NodeId, Rgba, UiArena, div, text_bold, text_medium,
+    text_no_wrap,
 };
 
 use crate::{BORDER_W, BadgeTone, TINT_BADGE};
@@ -242,6 +243,7 @@ pub struct StatTile<'a> {
     label: Cow<'a, str>,
     value: Cow<'a, str>,
     tag: Option<(Cow<'a, str>, BadgeTone)>,
+    sparkline: Vec<f32>,
     style: StatTileStyle,
     decoration: Option<BoxDecoration>,
 }
@@ -254,9 +256,17 @@ impl<'a> StatTile<'a> {
             label: label.into(),
             value: value.into(),
             tag: None,
+            sparkline: Vec::new(),
             style: StatTileStyle::default(),
             decoration: None,
         }
+    }
+
+    /// Draws a mini trendline under the value (normalized across the series).
+    #[must_use]
+    pub fn sparkline(mut self, points: impl IntoIterator<Item = f32>) -> Self {
+        self.sparkline = points.into_iter().filter(|v| v.is_finite()).collect();
+        self
     }
 
     /// Attaches a status badge beside the metric value.
@@ -311,9 +321,43 @@ impl<'a> StatTile<'a> {
             .rounded(s.radius)
             .child(lbl)
             .child(value_row);
+        if self.sparkline.len() >= 2 {
+            root = root.child(sparkline_node(arena, theme, &self.sparkline));
+        }
         if let Some(deco) = self.decoration {
             root = root.decoration(deco);
         }
         root.build(arena)
     }
+}
+
+fn sparkline_node(arena: &mut UiArena, theme: &EayTheme, points: &[f32]) -> NodeId {
+    let w = 120.0;
+    let h = 28.0;
+    let min = points.iter().copied().fold(f32::MAX, f32::min);
+    let max = points.iter().copied().fold(f32::MIN, f32::max);
+    let span = (max - min).max(1e-3);
+    let n = (points.len() - 1) as f32;
+    let segs: Vec<NodeId> = (0..points.len() - 1)
+        .map(|i| {
+            let x0 = i as f32 / n;
+            let x1 = (i + 1) as f32 / n;
+            let y0 = 1.0 - (points[i] - min) / span;
+            let y1 = 1.0 - (points[i + 1] - min) / span;
+            div()
+                .absolute()
+                .inset_all(0.0)
+                .w(w)
+                .h(h)
+                .bg(theme.colors.accent)
+                .gpu_shape(GpuShape::Line {
+                    p0: [x0, y0],
+                    p1: [x1, y1],
+                    thickness: 1.5,
+                    dash: 0.0,
+                })
+                .build(arena)
+        })
+        .collect();
+    div().w(w).h(h).children(segs).build(arena)
 }

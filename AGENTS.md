@@ -30,8 +30,8 @@ Progressive-disclosure reference files (read on demand):
 ## Verification
 
 ```bash
-npm run build        # Release WASM build (eayui-docs)
-npm run lint         # <= 600 LOC guardrail + WASM check
-cargo clippy --all-targets --all-features --locked -- -D warnings
-cargo test --workspace --all-features --locked
+cargo xtask check          # fmt + clippy + tests + 600 LOC
+cargo xtask check --full   # also rustdoc + wasm32
+npm run build              # Release WASM build (eayui-docs)
+npm run lint               # <= 600 LOC + WASM check
 ```

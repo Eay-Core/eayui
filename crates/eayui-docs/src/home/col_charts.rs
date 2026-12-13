@@ -154,7 +154,7 @@ impl DocsApp {
         .kind(ChartKind::Donut)
         .framed(false)
         .active_index(Some(h.donut_active))
-        .center_metric("106", "Widgets")
+        .center_metric("118", "Widgets")
         .show_legend(true)
         .size(chart_w, 174.0)
         .on_select_base(ACT_HOME_DONUT_SLICE_BASE)

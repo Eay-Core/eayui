@@ -326,6 +326,9 @@ impl<'a> TextArea<'a> {
         }
 
         let field = box_builder.build(arena);
+        if self.state.focused && !self.state.disabled {
+            arena.set_text_capture(true);
+        }
 
         if self.label.is_none() && self.hint.is_none() {
             return field;

@@ -206,68 +206,85 @@ impl<'a> Avatar<'a> {
             s.border
         };
 
-        // Inner visual disc (clipped to circle/rounded-square so portrait silhouette stays crisp).
+        // Inner visual disc: real GPU texture when registered, else procedural silhouette.
         let inner_node = if let Some(img) = self.image.filter(|i| i.loaded) {
-            let seed = if img.src.is_empty() {
-                self.name.as_ref()
+            if let Some(tex) = img.texture {
+                use eayui_core::{BoxDecoration, DecorationImage, ImageFit};
+                div()
+                    .row()
+                    .w(s.size)
+                    .h(s.size)
+                    .border(border_w, border_col)
+                    .rounded(s.radius)
+                    .clip()
+                    .decoration(
+                        BoxDecoration::new()
+                            .image(DecorationImage::new(tex, ImageFit::Cover))
+                            .border_radius(eayui_core::BorderRadius::all(s.radius)),
+                    )
+                    .build(arena)
             } else {
-                img.src.as_ref()
-            };
-            let accent = img
-                .tint
-                .or(self.style.bg)
-                .unwrap_or_else(|| portrait_seed_tint(seed, theme));
-            let bg_fill = Rgba {
-                r: theme.colors.surface.r * 0.65 + accent.r * 0.35,
-                g: theme.colors.surface.g * 0.65 + accent.g * 0.35,
-                b: theme.colors.surface.b * 0.65 + accent.b * 0.35,
-                a: 1.0,
-            };
-            let head_d = (s.size * 0.34).max(7.0);
-            let head_top = s.size * 0.20;
-            let head_left = (s.size - head_d) * 0.5;
-            let body_w = (s.size * 0.68).max(14.0);
-            let body_h = (s.size * 0.42).max(9.0);
-            let body_left = (s.size - body_w) * 0.5;
-            let body_top = s.size * 0.59;
-            let figure_col = accent.with_alpha(0.88);
-            let highlight_col = Rgba::rgba8(255, 255, 255, 255).with_alpha(0.22);
+                let seed = if img.src.is_empty() {
+                    self.name.as_ref()
+                } else {
+                    img.src.as_ref()
+                };
+                let accent = img
+                    .tint
+                    .or(self.style.bg)
+                    .unwrap_or_else(|| portrait_seed_tint(seed, theme));
+                let bg_fill = Rgba {
+                    r: theme.colors.surface.r * 0.65 + accent.r * 0.35,
+                    g: theme.colors.surface.g * 0.65 + accent.g * 0.35,
+                    b: theme.colors.surface.b * 0.65 + accent.b * 0.35,
+                    a: 1.0,
+                };
+                let head_d = (s.size * 0.34).max(7.0);
+                let head_top = s.size * 0.20;
+                let head_left = (s.size - head_d) * 0.5;
+                let body_w = (s.size * 0.68).max(14.0);
+                let body_h = (s.size * 0.42).max(9.0);
+                let body_left = (s.size - body_w) * 0.5;
+                let body_top = s.size * 0.59;
+                let figure_col = accent.with_alpha(0.88);
+                let highlight_col = Rgba::rgba8(255, 255, 255, 255).with_alpha(0.22);
 
-            let sheen = div()
-                .absolute()
-                .inset(Some(-s.size * 0.22), None, None, Some(-s.size * 0.14))
-                .w(s.size * 0.72)
-                .h(s.size * 0.72)
-                .bg(highlight_col)
-                .rounded(theme.radius.full)
-                .build(arena);
-            let head = div()
-                .absolute()
-                .inset(Some(head_top), None, None, Some(head_left))
-                .w(head_d)
-                .h(head_d)
-                .bg(figure_col)
-                .rounded(theme.radius.full)
-                .build(arena);
-            let shoulders = div()
-                .absolute()
-                .inset(Some(body_top), None, None, Some(body_left))
-                .w(body_w)
-                .h(body_h)
-                .bg(figure_col)
-                .rounded(theme.radius.full)
-                .build(arena);
+                let sheen = div()
+                    .absolute()
+                    .inset(Some(-s.size * 0.22), None, None, Some(-s.size * 0.14))
+                    .w(s.size * 0.72)
+                    .h(s.size * 0.72)
+                    .bg(highlight_col)
+                    .rounded(theme.radius.full)
+                    .build(arena);
+                let head = div()
+                    .absolute()
+                    .inset(Some(head_top), None, None, Some(head_left))
+                    .w(head_d)
+                    .h(head_d)
+                    .bg(figure_col)
+                    .rounded(theme.radius.full)
+                    .build(arena);
+                let shoulders = div()
+                    .absolute()
+                    .inset(Some(body_top), None, None, Some(body_left))
+                    .w(body_w)
+                    .h(body_h)
+                    .bg(figure_col)
+                    .rounded(theme.radius.full)
+                    .build(arena);
 
-            div()
-                .row()
-                .w(s.size)
-                .h(s.size)
-                .bg(bg_fill)
-                .border(border_w, border_col)
-                .rounded(s.radius)
-                .clip()
-                .children([sheen, shoulders, head])
-                .build(arena)
+                div()
+                    .row()
+                    .w(s.size)
+                    .h(s.size)
+                    .bg(bg_fill)
+                    .border(border_w, border_col)
+                    .rounded(s.radius)
+                    .clip()
+                    .children([sheen, shoulders, head])
+                    .build(arena)
+            }
         } else {
             let (fb_text, fb_bg, fb_fg) = if let Some(fb) = self.fallback {
                 (

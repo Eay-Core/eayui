@@ -19,6 +19,8 @@ mod layout_views_preview;
 mod layout_views_state;
 mod pro_widgets_preview;
 pub(crate) mod pro_widgets_state;
+mod productivity_preview;
+mod productivity_state;
 mod qpn_state;
 mod scroll_gestures_preview;
 mod scroll_gestures_state;
@@ -38,6 +40,8 @@ pub use ft_state::*;
 pub use input_group_item_state::*;
 pub use layout_views_state::*;
 pub use pro_widgets_state::*;
+pub use productivity_preview::build_productivity_preview;
+pub use productivity_state::ProductivityDemoState;
 pub use qpn_state::*;
 pub use scroll_gestures_state::*;
 pub use state::PreviewState;
@@ -63,5 +67,6 @@ pub fn build_preview(
         .or_else(|| app_chrome_preview::build_app_chrome_preview(arena, theme, id, state))
         .or_else(|| pro_widgets_preview::build_pro_widgets_preview(arena, theme, id, state))
         .or_else(|| decoration_preview::build_decoration_preview(arena, theme, id))
+        .or_else(|| productivity_preview::build_productivity_preview(arena, theme, id, state))
         .expect("every ComponentId has a preview builder")
 }

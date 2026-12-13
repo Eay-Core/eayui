@@ -42,6 +42,7 @@ pub(crate) mod navigation_menu;
 mod overlays_more;
 pub(crate) mod popover;
 mod pro_widgets;
+mod productivity;
 pub(crate) mod questionnaire;
 mod questionnaire_extra;
 mod questionnaire_mid;
@@ -173,6 +174,18 @@ impl DocsApp {
             ComponentId::DateRangePicker => self.examples_date_range_picker(arena),
             ComponentId::KanbanBoard => self.examples_kanban_board(arena),
             ComponentId::BoxDecoration => self.examples_box_decoration(arena),
+            ComponentId::RangeSlider
+            | ComponentId::NumberInput
+            | ComponentId::TimePicker
+            | ComponentId::Image
+            | ComponentId::CircularProgress
+            | ComponentId::StatusBar
+            | ComponentId::LogViewer
+            | ComponentId::DiffViewer
+            | ComponentId::SplitButton
+            | ComponentId::PropertyInspector
+            | ComponentId::CopyButton
+            | ComponentId::NotificationCenter => self.examples_productivity(arena, id),
         };
 
         let mut children = Vec::with_capacity(cards.len() + 2);

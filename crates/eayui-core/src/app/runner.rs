@@ -275,6 +275,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 self.arena.active_node = None;
                 self.arena.active_action = None;
                 if let Some(action) = self.hit_test(self.cursor_pos.0, self.cursor_pos.1) {
+                    self.arena.set_keyboard_focus_action(Some(action));
                     self.app.on_action(action);
                 }
                 if let Some(win) = &self.window {
@@ -347,6 +348,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             } => {
                 match logical_key {
                     Key::Named(named) => {
+                        let mut consumed = false;
                         match named {
                             NamedKey::PageDown => {
                                 let step = (self.arena.viewport_height * 0.7).max(240.0);
@@ -364,9 +366,43 @@ impl<A: EayApp> EayWindowRunner<A> {
                                     step,
                                 );
                             }
+                            NamedKey::Tab => {
+                                // Focus list is from the previous frame; rebuild uses leftover
+                                // nodes only after view — so cycle using last frame's order via
+                                // persisted ActionId after a redraw rebuilds nodes.
+                                if self.modifiers.shift_key() {
+                                    self.arena.focus_prev();
+                                } else {
+                                    self.arena.focus_next();
+                                }
+                                consumed = true;
+                            }
+                            NamedKey::Enter => {
+                                if let Some(action) = self.arena.focused_action() {
+                                    self.app.on_action(action);
+                                    consumed = true;
+                                }
+                            }
+                            // Space activates focus unless a text field owns capture.
+                            NamedKey::Space => {
+                                if !self.arena.text_capture
+                                    && let Some(action) = self.arena.focused_action()
+                                {
+                                    self.app.on_action(action);
+                                    consumed = true;
+                                }
+                            }
+                            NamedKey::Escape => {
+                                if let Some(action) = self.arena.modal_dismiss_action {
+                                    self.app.on_action(action);
+                                    consumed = true;
+                                }
+                            }
                             _ => {}
                         }
-                        self.app.on_key_named(named, self.modifiers);
+                        if !consumed {
+                            self.app.on_key_named(named, self.modifiers);
+                        }
                     }
                     Key::Character(ref ch) => {
                         if self.modifiers.super_key() || self.modifiers.control_key() {
@@ -445,6 +481,8 @@ impl<A: EayApp> EayWindowRunner<A> {
                         event_loop.exit();
                         return;
                     }
+                    self.arena
+                        .apply_keyboard_focus_ring(theme.colors.focus_ring);
                     collect_instances(
                         &self.arena,
                         root,

@@ -211,63 +211,17 @@ impl Typeset {
                     div().col().w_full().py(lead_pad).child(txt).build(arena)
                 }
                 TypesetBlock::CodeBlock { lang, code } => {
-                    let code_size = (base_size * 0.87).clamp(11.0, 20.0);
-                    let mut block_children = Vec::new();
+                    let mut block = crate::CodeBlock::new(code).line_numbers(true);
                     if let Some(lang_tag) = lang {
-                        let hdr = div()
-                            .row()
-                            .w_full()
-                            .items_center()
-                            .px(theme.space.md)
-                            .py(6.0)
-                            .bg(theme.colors.elevated)
-                            .child(text_mono(
-                                arena,
-                                lang_tag,
-                                s.muted_fg,
-                                (code_size - 1.5).max(10.0),
-                            ))
-                            .build(arena);
-                        let sep = div().w_full().h(BORDER_W).bg(s.border).build(arena);
-                        block_children.push(hdr);
-                        block_children.push(sep);
+                        block = block.language(lang_tag);
                     }
-                    let mut line_nodes = Vec::new();
-                    for raw_line in code.lines() {
-                        let display = if raw_line.is_empty() { " " } else { raw_line };
-                        let trimmed = raw_line.trim_start();
-                        let col = if trimmed.starts_with("//") || trimmed.starts_with("/*") {
-                            s.muted_fg
-                        } else {
-                            s.heading_fg
-                        };
-                        line_nodes.push(text_with_family(
-                            arena,
-                            display,
-                            col,
-                            code_size,
-                            FontWeight::Regular,
-                            cfg.mono_family,
-                        ));
-                    }
-                    let code_body = div()
-                        .col()
-                        .w_full()
-                        .gap((lead_pad * 0.6).max(3.0))
-                        .p(theme.space.md)
-                        .children(line_nodes)
-                        .build(arena);
-                    block_children.push(code_body);
-
-                    div()
-                        .col()
-                        .w_full()
-                        .bg(s.code_bg)
-                        .border(BORDER_W, s.border)
-                        .rounded(theme.radius.lg)
-                        .clip()
-                        .children(block_children)
-                        .build(arena)
+                    block
+                        .style(crate::CodeBlockStyle {
+                            bg: Some(s.code_bg),
+                            border: Some(s.border),
+                            ..Default::default()
+                        })
+                        .build(arena, theme)
                 }
                 TypesetBlock::UnorderedList(items) => {
                     let indent = cfg.list_indent();

@@ -84,36 +84,49 @@ impl DocsApp {
     pub(super) fn examples_code_block(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
 
-        let rust_src = "let theme = EayTheme::monochrome_dark();\nlet btn = Button::new(\"Ship Release\")\n    .variant(ButtonVariant::Primary)\n    .build(arena, &theme);";
+        let rust_src = "use eayui_core::EayTheme;\n\n/// Ship the release build.\npub fn ship(arena: &mut UiArena, theme: &EayTheme) -> NodeId {\n    let btn = Button::new(\"Ship Release\")\n        .variant(ButtonVariant::Primary)\n        .build(arena, theme);\n    btn\n}";
         let rust_cb = CodeBlock::new(rust_src)
             .filename("src/main.rs")
             .language("rust")
             .copied(self.preview.code_block_copied)
             .on_copy(ACT_PREVIEW_CODE_COPY)
             .build(arena, t);
-        let rust_wrap = div().col().w(480.0).child(rust_cb).build(arena);
+        let rust_wrap = div().col().w(520.0).child(rust_cb).build(arena);
 
-        let cli_src = "cargo build --target wasm32-unknown-unknown --release\nwasm-bindgen --target web --out-dir landing/pkg target/wasm32-unknown-unknown/release/eayui_docs.wasm";
+        let cli_src = "cargo build --target wasm32-unknown-unknown --release\nwasm-bindgen --target web --out-dir landing/pkg \\\n  target/wasm32-unknown-unknown/release/eayui_docs.wasm";
         let cli_cb = CodeBlock::new(cli_src)
             .filename("Terminal")
             .language("bash")
             .copied(false)
             .on_copy(ACT_PREVIEW_CODE_COPY)
             .build(arena, t);
-        let cli_wrap = div().col().w(480.0).child(cli_cb).build(arena);
+        let cli_wrap = div().col().w(520.0).child(cli_cb).build(arena);
+
+        let plain = CodeBlock::new("install    41s\ncompile    38s\nimages   3m 52s")
+            .language("text")
+            .line_numbers(false)
+            .highlight(false)
+            .build(arena, t);
+        let plain_wrap = div().col().w(320.0).child(plain).build(arena);
 
         vec![
             self.example_frame(
                 arena,
-                "Rust Source with Interactive Copy Button",
-                "Click Copy in the top-right header to toggle copied feedback.",
+                "Highlighted Rust + copy",
+                "Keywords, strings, comments, and numbers are token-coloured. Click Copy for feedback.",
                 rust_wrap,
             ),
             self.example_frame(
                 arena,
-                "Terminal Command Snippet",
-                "Monospace shell block styled for installation and release guides.",
+                "Shell commands",
+                "Bash keywords and paths stay readable for install guides.",
                 cli_wrap,
+            ),
+            self.example_frame(
+                arena,
+                "Plain log dump",
+                "Disable highlight and line numbers for raw agent output.",
+                plain_wrap,
             ),
         ]
     }

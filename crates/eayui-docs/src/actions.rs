@@ -14,7 +14,11 @@ use winit::keyboard::{ModifiersState, NamedKey};
 impl DocsApp {
     pub(crate) fn handle_action(&mut self, action_id: ActionId) {
         self.kbd_focus_ring_active = false;
-        if self.handle_playground_actions(action_id) || self.handle_action_ranges(action_id) {
+        if self.handle_ai_action(action_id)
+            || self.handle_playground_actions(action_id)
+            || self.handle_action_ranges(action_id)
+            || self.handle_pack_action(action_id)
+        {
             return;
         }
         match action_id {
@@ -22,6 +26,7 @@ impl DocsApp {
             ACT_NAV_DOCS => self.navigate_to(Route::Docs),
             ACT_NAV_COMPONENTS => self.navigate_to(Route::ComponentsIndex),
             ACT_NAV_BLOCKS => self.navigate_to(Route::Blocks),
+            ACT_NAV_AI => self.navigate_to(Route::Ai),
             ACT_NAV_CHARTS => self.navigate_to(Route::Charts),
             ACT_NAV_THEMES => self.navigate_to(Route::Themes),
             ACT_NAV_BENCHMARKS => self.navigate_to(Route::Benchmarks),
@@ -453,6 +458,7 @@ impl DocsApp {
             || self.handle_resizable_drag(action_id, ratio_x, ratio_y)
             || self.handle_ft_drag(action_id, ratio_x)
             || self.handle_scroll_gestures_drag(action_id, ratio_x, ratio_y)
+            || self.handle_pack_drag(action_id, ratio_x)
         {
             return;
         }

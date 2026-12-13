@@ -1,0 +1,28 @@
+[package]
+name = "eayui"
+description = "Pure Rust GPU-accelerated UI framework, industrial monochrome design system, and 118+ component library for native desktop and WebAssembly."
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = ["components", "macros"]
+# Re-exports the full `eayui-components` widget & chart library.
+components = ["dep:eayui-components"]
+# Re-exports the Flutter-style `ui!` declarative widget macro.
+macros = ["components", "eayui-components?/macros"]
+# Enables TOML theme loading via `EayTheme::from_toml_str`.
+theme-file = ["eayui-core/theme-file"]
+
+[dependencies]
+eayui-core = { path = "../eayui-core", version = "0.14.0" }
+eayui-components = { path = "../eayui-components", version = "0.14.0", default-features = false, optional = true }
+
+[lints]
+workspace = true

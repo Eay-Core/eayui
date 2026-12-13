@@ -1,0 +1,4 @@
+# Pinned Clippy thresholds for eayui. Severity lives in [workspace.lints.clippy].
+cognitive-complexity-threshold = 40
+too-many-arguments-threshold = 10
+type-complexity-threshold = 250

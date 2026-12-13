@@ -88,8 +88,8 @@ pub enum AvatarStatus {
     Offline,
 }
 
-/// Image descriptor (`AvatarImage`) supporting pure-Rust GPU portrait rendering
-/// with automatic fallback to [`AvatarFallback`] when `loaded` is `false`.
+/// Image descriptor (`AvatarImage`) supporting GPU texture portraits or procedural
+/// silhouettes, with automatic fallback to [`AvatarFallback`] when `loaded` is `false`.
 #[derive(Debug, Clone)]
 pub struct AvatarImage<'a> {
     /// Source identifier or URL (used as semantic seed for procedural portrait tone).
@@ -100,6 +100,8 @@ pub struct AvatarImage<'a> {
     pub loaded: bool,
     /// Optional custom accent tint behind the procedural GPU portrait.
     pub tint: Option<Rgba>,
+    /// Optional registered [`ImageId`] (PNG/JPEG decoded via [`eayui_core::decode_rgba8`]).
+    pub texture: Option<eayui_core::ImageId>,
 }
 
 impl<'a> AvatarImage<'a> {
@@ -111,6 +113,7 @@ impl<'a> AvatarImage<'a> {
             alt: alt.into(),
             loaded: true,
             tint: None,
+            texture: None,
         }
     }
 
@@ -126,6 +129,31 @@ impl<'a> AvatarImage<'a> {
     pub const fn tint(mut self, tint: Rgba) -> Self {
         self.tint = Some(tint);
         self
+    }
+
+    /// Binds a GPU texture already registered in [`eayui_core::UiArena::images`].
+    #[must_use]
+    pub const fn texture(mut self, id: eayui_core::ImageId) -> Self {
+        self.texture = Some(id);
+        self
+    }
+
+    /// Decodes `bytes` (PNG/JPEG), registers under `id`, and returns a textured avatar image.
+    pub fn from_encoded(
+        arena: &mut eayui_core::UiArena,
+        id: eayui_core::ImageId,
+        bytes: &[u8],
+        alt: impl Into<Cow<'a, str>>,
+    ) -> Result<Self, eayui_core::ImageDecodeError> {
+        let (w, h, pixels) = eayui_core::decode_rgba8(bytes)?;
+        arena.images.insert(id, w, h, pixels);
+        Ok(Self {
+            src: Cow::Borrowed(""),
+            alt: alt.into(),
+            loaded: true,
+            tint: None,
+            texture: Some(id),
+        })
     }
 }
 

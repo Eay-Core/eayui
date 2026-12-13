@@ -36,7 +36,7 @@ fn code_block_tree_view_steps_timeline_rating_color_picker_and_meter_should_buil
         .language("rust")
         .on_copy(10)
         .build(&mut arena, &t);
-    assert_eq!(arena.nodes[cb].children.len(), 2);
+    assert_eq!(arena.nodes[cb].children.len(), 3);
 
     let tv = TreeView::new([TreeNode::branch(
         "crates",

@@ -445,6 +445,10 @@ impl DocsApp {
                 ("Native Rust Engine", ANCHOR_DOCS_ENGINE),
                 ("AI Agent Skill", ANCHOR_DOCS_AGENT_SKILL),
             ],
+            Route::Ai => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Usage", ANCHOR_COMP_USAGE),
+            ],
             Route::Home | Route::Blocks | Route::Charts | Route::Benchmarks => vec![
                 ("Overview", ANCHOR_DOCS_OVERVIEW),
                 ("Native Rust Engine", ANCHOR_DOCS_ENGINE),

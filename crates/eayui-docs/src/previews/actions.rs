@@ -328,6 +328,43 @@ pub const ACT_PREVIEW_SHADCN_DRAWER_GOAL_INC: ActionId = 966;
 /// Open the `Drawer` configured with a live nested child trigger.
 pub const ACT_PREVIEW_SHADCN_DRAWER_OPEN_NESTED_DEMO: ActionId = 967;
 
+/// Drag the live `RangeSlider` track.
+pub const ACT_PACK_RANGE: ActionId = 970;
+/// Drag the stepped `RangeSlider` example (snaps to 10).
+pub const ACT_PACK_RANGE_STEP: ActionId = 989;
+/// Decrement the live `NumberInput`.
+pub const ACT_PACK_NUM_DEC: ActionId = 971;
+/// Increment the live `NumberInput`.
+pub const ACT_PACK_NUM_INC: ActionId = 972;
+/// Step the `TimePicker` hour down.
+pub const ACT_PACK_HOUR_DN: ActionId = 973;
+/// Step the `TimePicker` hour up.
+pub const ACT_PACK_HOUR_UP: ActionId = 974;
+/// Step the `TimePicker` minute down.
+pub const ACT_PACK_MIN_DN: ActionId = 975;
+/// Step the `TimePicker` minute up.
+pub const ACT_PACK_MIN_UP: ActionId = 976;
+/// Toggle AM/PM on the `TimePicker`.
+pub const ACT_PACK_PERIOD: ActionId = 977;
+/// Cycle the `Image` phase.
+pub const ACT_PACK_IMAGE: ActionId = 978;
+/// Decrease `CircularProgress`.
+pub const ACT_PACK_PROG_DEC: ActionId = 979;
+/// Increase `CircularProgress`.
+pub const ACT_PACK_PROG_INC: ActionId = 980;
+/// Toggle the `SplitButton` menu.
+pub const ACT_PACK_SPLIT: ActionId = 981;
+/// First `SplitButton` menu item (`982..985`).
+pub const ACT_PACK_SPLIT_ITEM: ActionId = 982;
+/// Toggle `CopyButton`.
+pub const ACT_PACK_COPY: ActionId = 985;
+/// Cycle `LogViewer` level filter.
+pub const ACT_PACK_LOG: ActionId = 986;
+/// Toggle the first `NotificationCenter` row.
+pub const ACT_PACK_NOTICE: ActionId = 987;
+/// Cycle the `StatusBar` trailing status.
+pub const ACT_PACK_STATUS: ActionId = 988;
+
 /// Static user profile displayed across Avatar previews and the smooth detail popup.
 #[derive(Debug, Clone, Copy)]
 pub struct AvatarProfile {

@@ -13,6 +13,7 @@ pub mod previews;
 mod actions;
 mod actions_keys;
 mod actions_ranges;
+mod ai;
 mod anchors;
 mod benchmarks;
 mod blocks;
@@ -78,6 +79,8 @@ pub enum Route {
     Themes,
     /// `/benchmarks` interactive GPU stress test & live FPS benchmark page.
     Benchmarks,
+    /// `/ai` agent-interface patterns composed from existing widgets.
+    Ai,
 }
 
 /// Active tab inside a component detail page (`Preview`, `Code`, or `Playground`).
@@ -172,7 +175,7 @@ pub struct DocsApp {
     palette_selected: usize,
     focused_field: Option<FocusedField>,
     kbd_focus_ring_active: bool,
-    sidebar_sections_open: [bool; 6],
+    sidebar_sections_open: [bool; 7],
     typeset_builder_mode: bool,
     typeset_preset: Option<TypesetPreset>,
     typeset_config: TypesetConfig,
@@ -187,6 +190,16 @@ pub struct DocsApp {
     benchmarks: benchmarks::BenchmarksState,
     theme_studio: themes::ThemeStudioState,
     motion: motion_page::MotionState,
+    ai_pattern: u8,
+    ai_open: bool,
+    ai_choice: Option<bool>,
+    ai_code: bool,
+    ai_step_open: u8,
+    ai_replay_gen: u64,
+    ai_chat_turns: u8,
+    ai_checkpoint_restored: bool,
+    ai_context_open: bool,
+    ai_context_step: u8,
 }
 
 impl Default for DocsApp {
@@ -238,7 +251,7 @@ impl DocsApp {
             palette_selected: 0,
             focused_field: None,
             kbd_focus_ring_active: false,
-            sidebar_sections_open: [true; 6],
+            sidebar_sections_open: [true; 7],
             typeset_builder_mode: false,
             typeset_preset: Some(TypesetPreset::Docs),
             typeset_config: TypesetConfig::docs(),
@@ -253,6 +266,16 @@ impl DocsApp {
             benchmarks: benchmarks::BenchmarksState::default(),
             theme_studio,
             motion: motion_page::MotionState::default(),
+            ai_pattern: 0,
+            ai_open: true,
+            ai_choice: None,
+            ai_code: false,
+            ai_step_open: 1,
+            ai_replay_gen: 1,
+            ai_chat_turns: 1,
+            ai_checkpoint_restored: false,
+            ai_context_open: true,
+            ai_context_step: 1,
         };
         app.apply_theme_from_studio(false);
         app
@@ -265,6 +288,7 @@ impl DocsApp {
             Route::Themes => SCROLL_MAIN + 101,
             Route::Typeset => SCROLL_MAIN + 102,
             Route::Motion => SCROLL_MAIN + 103,
+            Route::Ai => SCROLL_MAIN + 106,
             Route::ComponentDetail(id) => SCROLL_MAIN + 200 + id as ScrollId,
             _ => SCROLL_MAIN,
         }
@@ -345,6 +369,9 @@ impl DocsApp {
         if trimmed == "benchmarks" {
             return Route::Benchmarks;
         }
+        if trimmed == "ai" {
+            return Route::Ai;
+        }
         if let Some(slug) = trimmed.strip_prefix("docs/components/") {
             if slug == "field" {
                 return Route::ComponentDetail(ComponentId::FormField);
@@ -370,6 +397,7 @@ impl DocsApp {
             Route::Motion => "#/motion".to_string(),
             Route::Themes => "#/themes".to_string(),
             Route::Benchmarks => "#/benchmarks".to_string(),
+            Route::Ai => "#/ai".to_string(),
         }
     }
 
@@ -512,6 +540,7 @@ mod tests {
         assert_eq!(DocsApp::parse_hash("#/themes"), Route::Themes);
         assert_eq!(DocsApp::parse_hash("#/motion"), Route::Motion);
         assert_eq!(DocsApp::parse_hash("#/benchmarks"), Route::Benchmarks);
+        assert_eq!(DocsApp::parse_hash("#/ai"), Route::Ai);
     }
 
     #[test]
@@ -528,6 +557,7 @@ mod tests {
             ACT_NAV_THEMES,
             ACT_NAV_BENCHMARKS,
             ACT_NAV_MOTION,
+            ACT_NAV_AI,
         ] {
             app.on_action(nav_action);
             arena.clear();

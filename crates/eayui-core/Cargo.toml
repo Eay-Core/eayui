@@ -22,6 +22,7 @@ bytemuck.workspace = true
 pollster.workspace = true
 thiserror.workspace = true
 cosmic-text.workspace = true
+image.workspace = true
 serde = { workspace = true, optional = true }
 toml = { workspace = true, optional = true }
 

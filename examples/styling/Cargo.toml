@@ -1,0 +1,17 @@
+[package]
+name = "eayui-styling"
+description = "Interactive BoxDecoration, GPU gradients/shadows/blur, and EayTheme builder + TOML loader studio."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "eayui-styling"
+path = "src/main.rs"
+
+[dependencies]
+eayui-core = { path = "../../crates/eayui-core", features = ["theme-file"] }
+eayui-components = { path = "../../crates/eayui-components" }
+
+[lints]
+workspace = true

@@ -211,6 +211,21 @@ impl DocsApp {
             ])
             .build(arena);
 
+        let trends = div()
+            .row()
+            .gap(t.space.md)
+            .children([
+                StatTile::new("Requests", "12.4k")
+                    .tag("+6%", BadgeTone::Success)
+                    .sparkline([4.0, 6.0, 5.0, 8.0, 7.0, 11.0, 12.0])
+                    .build(arena, t),
+                StatTile::new("Error rate", "0.8%")
+                    .tag("Rising", BadgeTone::Danger)
+                    .sparkline([1.0, 1.2, 1.1, 2.4, 3.1, 2.8, 4.0])
+                    .build(arena, t),
+            ])
+            .build(arena);
+
         vec![
             self.example_frame(
                 arena,
@@ -223,6 +238,12 @@ impl DocsApp {
                 "Operational Alert Tiles",
                 "Warning and Danger badge tones highlight degraded telemetry immediately.",
                 alerts,
+            ),
+            self.example_frame(
+                arena,
+                "Sparklines",
+                "Up and down series drawn under the value.",
+                trends,
             ),
         ]
     }

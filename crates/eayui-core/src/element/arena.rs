@@ -58,6 +58,16 @@ pub struct UiArena {
     pub chart_tooltips_enabled: bool,
     /// Persistent GPU-synced image registry for [`crate::DecorationImage`] textures.
     pub images: ImageRegistry,
+    /// Keyboard focus keyed by click [`ActionId`] (survives per-frame `clear`).
+    pub keyboard_focus_action: Option<ActionId>,
+    /// Clickable [`NodeId`]s for the current frame (rebuilt by [`Self::rebuild_focus_order`]).
+    pub focus_order: Vec<NodeId>,
+    /// When set, Tab cycles only among clickable descendants of this root (modal focus trap).
+    pub focus_trap_root: Option<NodeId>,
+    /// Escape dismisses this action while a modal (or similar) is open.
+    pub modal_dismiss_action: Option<ActionId>,
+    /// When `true`, Space is reserved for text entry instead of activating focus.
+    pub text_capture: bool,
 }
 
 impl Default for UiArena {
@@ -90,15 +100,25 @@ impl Default for UiArena {
             pointer: PointerTracker::default(),
             chart_tooltips_enabled: true,
             images: ImageRegistry::default(),
+            keyboard_focus_action: None,
+            focus_order: Vec::new(),
+            focus_trap_root: None,
+            modal_dismiss_action: None,
+            text_capture: false,
         }
     }
 }
 
 impl UiArena {
-    /// Clears per-frame nodes and paint order while preserving `scroll_offsets`.
+    /// Clears per-frame nodes and paint order while preserving `scroll_offsets`
+    /// and [`Self::keyboard_focus_action`].
     pub fn clear(&mut self) {
         self.nodes.clear();
         self.paint_order.clear();
+        self.focus_order.clear();
+        self.focus_trap_root = None;
+        self.modal_dismiss_action = None;
+        self.text_capture = false;
         self.wants_continuous_frame = false;
         self.pointer.begin_frame();
     }

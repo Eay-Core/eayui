@@ -2,6 +2,7 @@
 //! [`TreeView`], [`Steps`], [`Timeline`], [`Rating`], [`ColorPicker`], and [`Meter`].
 
 mod code_block;
+mod code_highlight;
 mod color_picker;
 mod meter;
 mod rating;
@@ -13,6 +14,7 @@ mod timeline;
 mod tree_view;
 
 pub use code_block::{CodeBlock, CodeBlockStyle, ResolvedCodeBlockStyle, resolve_code_block_style};
+pub use code_highlight::{CodeSpan, CodeTokenKind, highlight_code};
 pub use color_picker::{
     ColorPicker, ColorPickerStyle, ColorSwatch, ResolvedColorPickerStyle, format_rgba_hex,
     resolve_color_picker_style,

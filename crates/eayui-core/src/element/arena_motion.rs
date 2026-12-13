@@ -118,13 +118,14 @@ impl UiArena {
             return None;
         }
         let content = build_content(self);
+        let unshrunk = div().col().w_full().shrink_0().child(content).build(self);
         if open && progress >= 0.995 {
             return Some(
                 div()
                     .col()
                     .w_full()
                     .measure_height(key)
-                    .child(content)
+                    .child(unshrunk)
                     .build(self),
             );
         }
@@ -145,7 +146,7 @@ impl UiArena {
                 .measure_height(key)
                 .opacity(alpha)
                 .translate(0.0, slide_y)
-                .child(content)
+                .child(unshrunk)
                 .build(self),
         )
     }
@@ -319,5 +320,35 @@ mod tests {
         };
         assert!((arena.loop_phase(2.0) - 0.25).abs() < 1e-5);
         assert!(arena.wants_continuous_frame);
+    }
+
+    #[test]
+    fn collapsible_box_should_measure_full_content_height_while_opening_from_closed() {
+        use crate::layout::compute_layout;
+        use crate::text::TextEngine;
+
+        let mut arena = UiArena::default();
+        let mut engine = TextEngine::new();
+        let key = 0xACC0_1234;
+
+        // Frame 0: closed — nothing allocated, no measured height yet.
+        assert!(
+            arena
+                .collapsible_box(key, false, |a| div().h(80.0).build(a))
+                .is_none()
+        );
+
+        // Frame 1: user clicks open — max_h starts at 0.0, inner child must NOT shrink.
+        let box_id = arena
+            .collapsible_box(key, true, |a| div().w_full().h(80.0).build(a))
+            .expect("opening collapsible_box should emit node");
+        let root = div().col().w(300.0).child(box_id).build(&mut arena);
+        compute_layout(&mut arena, root, 300.0, 400.0, &mut engine).expect("layout");
+
+        let measured = arena.measured_heights.get(&key).copied().unwrap_or(0.0);
+        assert!(
+            (measured - 80.0).abs() < 1.0,
+            "expected natural height ~80.0, got {measured}"
+        );
     }
 }

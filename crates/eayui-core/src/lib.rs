@@ -14,6 +14,8 @@ pub mod layout;
 pub mod motion;
 /// Instanced SDF rectangle and glyph draw-list collection.
 pub mod renderer;
+/// CPU draw-list fingerprints for visual regression tests.
+pub mod snapshot;
 /// `cosmic-text` glyph shaping and `R8Unorm` shelf-packed GPU texture atlas.
 pub mod text;
 /// Monochrome design tokens, WCAG contrast helpers, and theme builders.
@@ -23,13 +25,14 @@ pub use app::{EayApp, UiContext, run_app};
 pub use element::{
     ActionId, Align, BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow, BoxStyle,
     DecorateNode, DecoratedBox, DecorationImage, DivBuilder, EdgeInsets, FlexDir, FontFamily,
-    FontWeight, GpuShape, Gradient, GradientStop, ImageData, ImageFit, ImageId, ImageRegistry,
-    Justify, NodeId, Outline, Rect, ScrollId, UiArena, UiMount, UiNode, decorate_node, div,
-    step_spring, text, text_bold, text_medium, text_mono, text_no_wrap, text_semibold,
-    text_weighted, text_with_family,
+    FontWeight, GpuShape, Gradient, GradientStop, ImageData, ImageDecodeError, ImageFit, ImageId,
+    ImageRegistry, Justify, NodeId, Outline, Rect, ScrollId, UiArena, UiMount, UiNode,
+    decode_rgba8, decorate_node, div, step_spring, text, text_bold, text_medium, text_mono,
+    text_no_wrap, text_semibold, text_weighted, text_with_family,
 };
 pub use error::{EayError, Result};
 pub use motion::{Easing, Spring, Tween};
+pub use snapshot::draw_list_fingerprint;
 pub use theme::{
     BaseColor, ColorRole, ColorTokens, EayTheme, EayThemeBuilder, RadiusScale, Rgba, SpaceScale,
     ThemeMode, TypeScale,

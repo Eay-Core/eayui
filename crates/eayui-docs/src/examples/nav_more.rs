@@ -55,6 +55,7 @@ impl DocsApp {
                 t.type_scale.small,
             )),
         ])
+        .id(1)
         .build(arena, t);
         let faq_wrap = div().col().w(460.0).child(faq).build(arena);
 
@@ -93,6 +94,7 @@ impl DocsApp {
                 t.type_scale.small,
             )),
         ])
+        .id(2)
         .build(arena, t);
         let rich_wrap = div().col().w(460.0).child(rich).build(arena);
 

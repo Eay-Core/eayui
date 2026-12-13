@@ -98,7 +98,7 @@ impl DocsApp {
 
         let kicker = text_medium(
             arena,
-            "Pure Rust GPU UI  ·  106 Native Components  ·  Desktop & WebAssembly",
+            "Pure Rust GPU UI  ·  118 Native Components  ·  Desktop & WebAssembly",
             c.text_secondary,
             12.0,
         );
@@ -215,7 +215,7 @@ impl DocsApp {
 
         let metrics = [
             (120.0, "FPS"),
-            (106.0, "Widgets"),
+            (118.0, "Widgets"),
             (0.0, "DOM Nodes"),
             (6.0, "SDF Modes"),
         ];

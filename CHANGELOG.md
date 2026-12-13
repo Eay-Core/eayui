@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Keyboard a11y: Tab/Shift+Tab focus cycle, Enter/Space activate (Space skipped while text capture), focus ring; `Modal` traps Tab and Esc dismisses.
+- `decode_rgba8` + `AvatarImage::from_encoded` / `.texture(ImageId)` for real PNG/JPEG GPU avatars.
+- `RangeSlider` dual-thumb min/max control (`on_change_low` / `on_change_high`).
+- `draw_list_fingerprint` CPU visual-regression helper for `FrameDrawList`.
+- Productivity pack (118 widgets): `RangeSlider`, `NumberInput`/`currency`, `TimePicker`, `Image`, `CircularProgress`, `StatusBar`, `LogViewer`, `DiffViewer`, `SplitButton`, `PropertyInspector`, `CopyButton`, `NotificationCenter`, plus `StatTile::sparkline`.
+- Developer contract: pinned `rustfmt.toml` / `clippy.toml`, tighter workspace Clippy lints, and `cargo xtask check` (`--full` adds rustdoc + wasm32).
+- Component cookbook (`skills/eayui/references/component-cookbook.md`) and `cargo xtask lint-tokens` for theme-token-first core UI.
+- Git hooks: `cargo xtask install-hooks` → `.githooks/pre-commit` runs `cargo xtask pre-commit` (fmt + 600 LOC + tokens).
+- Canonical starter: `examples/minimal` (`cargo run -p eayui-minimal`) — AppShell, multi-page form demo, theme toggle.
+- Examples suite (`counter`, `styling`, `dashboard`, `financial-dashboard`, `chat`) — `ui!`-first.
+
 ## [0.14.0] - 2026-12-13
 
 ### Added

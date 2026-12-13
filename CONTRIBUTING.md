@@ -8,10 +8,13 @@ Thank you for contributing to `eayui`!
 - Optional (for local WASM bundle builds): Node.js + `wasm-bindgen-cli` matching the version in `Cargo.lock`.
 
 ```bash
-# Run native desktop docs portal
+# Canonical starter (copy examples/minimal for new apps)
+cargo run -p eayui-minimal
+
+# Native desktop docs portal
 cargo run -p eayui-docs
 
-# Run native desktop showcase
+# Native desktop showcase
 cargo run -p eayui-showcase
 
 # Serve local WASM docs portal
@@ -21,24 +24,34 @@ npm run dev
 
 ## Coding Standards
 
-1. **Builder + `*Style` Pattern:** All `eayui-components` builders follow `Component::new(...).prop(...).style(ComponentStyle { .. }).build(arena, theme) -> NodeId` with pure `resolve_*_style(&theme, ...)` helpers.
+1. **Builder + `*Style` Pattern:** Follow [`skills/eayui/references/component-cookbook.md`](skills/eayui/references/component-cookbook.md) (`resolve_*_style` → builder → `UiMount` → tests → docs).
 2. **Documentation Required:** `eayui-components` enables `#![deny(missing_docs)]`. Every public item must have doc comments with valid intra-doc links (`#[cfg(doc)] use ...` when referencing sibling modules).
-3. **File Length Guardrail:** Every `.rs` file under `crates/` must stay **<= 600 lines** (verified by `npm run lint`). Split large modules by responsibility.
-4. **Conventional Commits:** Use `feat(...)`, `fix(...)`, `refactor(...)`, `docs(...)`, `chore(...)`.
+3. **File Length Guardrail:** Every `.rs` file under `crates/` must stay **<= 600 lines**. Split large modules by responsibility.
+4. **Theme tokens first:** no `Rgba::hex` / `rgba8` in core UI production code (`cargo xtask lint-tokens`).
+5. **Conventional Commits:** Use `feat(...)`, `fix(...)`, `refactor(...)`, `docs(...)`, `chore(...)`.
+
+## Coding Contract
+
+- `rustfmt.toml` — pinned formatter (edition 2024, Unix newlines, field/try shorthand).
+- `clippy.toml` + `[workspace.lints.clippy]` — shared lint thresholds/severity.
+- Prefer `cargo xtask check` before opening a PR.
+
+### Git hooks (once per clone)
+
+```bash
+cargo xtask install-hooks   # sets core.hooksPath=.githooks
+```
+
+Pre-commit runs `cargo xtask pre-commit` (fmt + 600 LOC + token lint). Clippy/tests stay in `cargo xtask check`.
 
 ## Pre-PR Verification Checklist
 
-Run all 5 CI checks locally before opening a PR:
-
 ```bash
-cargo fmt --all -- --check
-cargo clippy --all-targets --all-features --locked -- -D warnings
-cargo test --workspace --all-features --locked
-RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
-cargo check -p eayui-docs --target wasm32-unknown-unknown --locked
+cargo xtask check          # fmt + clippy + tests + 600 LOC
+cargo xtask check --full   # also rustdoc (-D warnings) + wasm32 check
 ```
 
-And check the Rust file-length guardrail:
+CI still runs the full matrix; `--full` matches it locally. For WASM bundle / LOC-only:
 
 ```bash
 npm run lint

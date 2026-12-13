@@ -1,0 +1,18 @@
+[package]
+name = "eayui-financial-dashboard"
+description = "Financial dashboard example with net worth KPIs, multi-series revenue/expense charts, portfolio allocation donut, budget meters, ledger table, and quick transfer modal."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "eayui-financial-dashboard"
+path = "src/main.rs"
+
+[dependencies]
+eayui-core = { path = "../../crates/eayui-core" }
+eayui-components = { path = "../../crates/eayui-components" }
+winit.workspace = true
+
+[lints]
+workspace = true

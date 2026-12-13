@@ -414,6 +414,7 @@ impl Rect {
 }
 
 mod arena;
+mod arena_focus;
 mod arena_motion;
 mod builder;
 mod builder_decoration;
@@ -434,6 +435,7 @@ pub use decoration::{
     BorderRadius, BorderSides, BorderStyle, BoxShadow, EdgeInsets, Gradient, GradientStop, Outline,
 };
 pub use decoration_media::{
-    BoxDecoration, DecorationImage, ImageData, ImageFit, ImageId, ImageRegistry,
+    BoxDecoration, DecorationImage, ImageData, ImageDecodeError, ImageFit, ImageId, ImageRegistry,
+    decode_rgba8,
 };
 pub use pointer::PointerTracker;

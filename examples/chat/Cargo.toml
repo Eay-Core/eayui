@@ -1,0 +1,18 @@
+[package]
+name = "eayui-chat"
+description = "Pure Rust GPU AI chat workspace example using ChatMessage, ChatMarker, Attachment, InputPrompt, and Typeset."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "eayui-chat"
+path = "src/main.rs"
+
+[dependencies]
+eayui-core = { path = "../../crates/eayui-core" }
+eayui-components = { path = "../../crates/eayui-components" }
+winit.workspace = true
+
+[lints]
+workspace = true

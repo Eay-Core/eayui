@@ -1,0 +1,18 @@
+[package]
+name = "eayui-minimal"
+description = "Complete canonical eayui starter (AppShell, forms, theme) — copy this crate."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "eayui-minimal"
+path = "src/main.rs"
+
+[dependencies]
+eayui-core = { path = "../../crates/eayui-core" }
+eayui-components = { path = "../../crates/eayui-components" }
+winit.workspace = true
+
+[lints]
+workspace = true

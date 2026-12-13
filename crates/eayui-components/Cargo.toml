@@ -1,6 +1,6 @@
 [package]
 name = "eayui-components"
-description = "106 Pure Rust GPU UI components and industrial monochrome design system built on eayui-core."
+description = "118 Pure Rust GPU UI components and industrial monochrome design system built on eayui-core."
 version.workspace = true
 edition.workspace = true
 authors.workspace = true

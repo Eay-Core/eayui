@@ -299,6 +299,9 @@ impl<'a> TextInput<'a> {
         }
 
         let field = field_builder.build(arena);
+        if self.state.focused && !locked {
+            arena.set_text_capture(true);
+        }
 
         if self.label.is_none() && self.hint.is_none() {
             return field;

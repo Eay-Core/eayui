@@ -233,7 +233,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Monospace code viewer with filename/language header, line numbers, and copy confirmation state.",
         supports_control_matrix: false,
         import_path: "use eayui_components::CodeBlock;",
-        code_example: "CodeBlock::new(\"fn main() {\\n    eayui_docs::run().unwrap();\\n}\")\n    .filename(\"src/main.rs\")\n    .language(\"rust\")\n    .copied(is_copied)\n    .on_copy(ACT_COPY)\n    .build(arena, theme)",
+        code_example: "CodeBlock::new(\"fn main() {\\n    eayui_docs::run().unwrap();\\n}\")\n    .filename(\"src/main.rs\")\n    .language(\"rust\")\n    .highlight(true)\n    .copied(is_copied)\n    .on_copy(ACT_COPY)\n    .build(arena, theme)",
         props: &[
             (
                 "filename / language",

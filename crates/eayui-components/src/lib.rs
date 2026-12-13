@@ -7,6 +7,7 @@
 #![deny(missing_docs)]
 
 pub mod action_primitives;
+pub mod ai;
 pub mod animate;
 pub mod app_chrome;
 pub mod app_shell;
@@ -33,6 +34,7 @@ pub mod navigation;
 pub mod numeric_inputs;
 pub mod overlays;
 pub mod pro_widgets;
+pub mod productivity;
 pub mod questionnaire;
 pub mod resizable;
 pub mod shadcn_complete;
@@ -52,6 +54,10 @@ pub mod workspace_primitives;
 
 pub use action_primitives::{
     ChipItem, Chips, Dropzone, MultiSelect, MultiSelectOption, Status, StatusKind, Toolbar,
+};
+pub use ai::{
+    ChainOfThought, ChainOfThoughtStyle, ChainStep, ChainStepStatus, ResolvedChainOfThoughtStyle,
+    resolve_chain_of_thought_style,
 };
 pub use animate::{
     Animate, AnimateGroup, AnimatePreset, compute_animate_offset, compute_animate_scale,
@@ -170,9 +176,10 @@ pub use navigation::{
     resolve_breadcrumb_style, resolve_select_label, resolve_select_style,
 };
 pub use numeric_inputs::{
-    ResolvedSliderStyle, ResolvedStepperStyle, ResolvedTextAreaStyle, Slider, SliderStyle, Stepper,
-    StepperStyle, TextArea, TextAreaStyle, clamp_stepper_value, compute_text_area_height,
-    normalize_slider_ratio, resolve_slider_style, resolve_stepper_style, resolve_text_area_style,
+    RangeSlider, ResolvedSliderStyle, ResolvedStepperStyle, ResolvedTextAreaStyle, Slider,
+    SliderStyle, Stepper, StepperStyle, TextArea, TextAreaStyle, clamp_stepper_value,
+    compute_text_area_height, normalize_slider_ratio, range_high_from_ratio, range_low_from_ratio,
+    range_targets_high, resolve_slider_style, resolve_stepper_style, resolve_text_area_style,
     slider_value_from_ratio, step_slider_value,
 };
 pub use overlays::{
@@ -185,6 +192,21 @@ pub use pro_widgets::{
     DateRangePicker, DateRangePreset, DockPane, DockPanel, DockRegion, KanbanBoard, KanbanCard,
     KanbanColumn, KanbanPriority, MarkdownEditor, MarkdownEditorMode, SegmentOption,
     SegmentedControl, SegmentedSize, format_date_range,
+};
+pub use productivity::{
+    CircularProgress, CircularProgressStyle, CopyButton, CopyButtonStyle, DiffKind, DiffViewer,
+    DiffViewerStyle, Image, ImagePhase, ImageStyle, LogLevel, LogLine, LogViewer, LogViewerStyle,
+    Notice, NotificationCenter, NotificationCenterStyle, NumberInput, NumberInputStyle,
+    PropertyInspector, PropertyInspectorStyle, ResolvedCircularProgressStyle,
+    ResolvedCopyButtonStyle, ResolvedDiffViewerStyle, ResolvedImageStyle, ResolvedLogViewerStyle,
+    ResolvedNotificationCenterStyle, ResolvedNumberInputStyle, ResolvedPropertyInspectorStyle,
+    ResolvedSplitButtonStyle, ResolvedStatusBarStyle, ResolvedTimePickerStyle, SplitButton,
+    SplitButtonStyle, SplitItem, StatusBar, StatusBarStyle, TimePicker, TimePickerStyle,
+    clamp_number, format_number, format_time, line_diff, parse_number,
+    resolve_circular_progress_style, resolve_copy_button_style, resolve_diff_viewer_style,
+    resolve_image_style, resolve_log_viewer_style, resolve_notification_center_style,
+    resolve_number_input_style, resolve_property_inspector_style, resolve_split_button_style,
+    resolve_status_bar_style, resolve_time_picker_style, step_clock,
 };
 pub use questionnaire::{
     Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceSpec,
@@ -231,15 +253,15 @@ pub use widgets::{
     resolve_interactive_tabs_style, resolve_modal_dialog_style,
 };
 pub use workspace_primitives::{
-    CodeBlock, CodeBlockStyle, ColorPicker, ColorPickerStyle, ColorSwatch, Meter, MeterStyle,
-    MeterTone, Rating, RatingStyle, ResolvedCodeBlockStyle, ResolvedColorPickerStyle,
-    ResolvedMeterStyle, ResolvedRatingStyle, ResolvedSheetStyle, ResolvedStepsStyle,
-    ResolvedTimelineStyle, ResolvedTreeViewStyle, SHEET_DEFAULT_HEIGHT, SHEET_DEFAULT_WIDTH,
-    SHEET_Z_INDEX, Sheet, SheetSide, SheetStyle, StepItem, StepStatus, Steps, StepsOrientation,
-    StepsStyle, Timeline, TimelineItem, TimelineStatus, TimelineStyle, TreeNode, TreeView,
-    TreeViewStyle, format_rgba_hex, resolve_code_block_style, resolve_color_picker_style,
-    resolve_meter_style, resolve_meter_tone, resolve_rating_style, resolve_sheet_style,
-    resolve_steps_style, resolve_timeline_style, resolve_tree_view_style,
+    CodeBlock, CodeBlockStyle, CodeSpan, CodeTokenKind, ColorPicker, ColorPickerStyle, ColorSwatch,
+    Meter, MeterStyle, MeterTone, Rating, RatingStyle, ResolvedCodeBlockStyle,
+    ResolvedColorPickerStyle, ResolvedMeterStyle, ResolvedRatingStyle, ResolvedSheetStyle,
+    ResolvedStepsStyle, ResolvedTimelineStyle, ResolvedTreeViewStyle, SHEET_DEFAULT_HEIGHT,
+    SHEET_DEFAULT_WIDTH, SHEET_Z_INDEX, Sheet, SheetSide, SheetStyle, StepItem, StepStatus, Steps,
+    StepsOrientation, StepsStyle, Timeline, TimelineItem, TimelineStatus, TimelineStyle, TreeNode,
+    TreeView, TreeViewStyle, format_rgba_hex, highlight_code, resolve_code_block_style,
+    resolve_color_picker_style, resolve_meter_style, resolve_meter_tone, resolve_rating_style,
+    resolve_sheet_style, resolve_steps_style, resolve_timeline_style, resolve_tree_view_style,
 };
 
 /// Height of the progress bar track and fill.

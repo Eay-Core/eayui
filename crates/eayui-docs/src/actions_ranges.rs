@@ -378,7 +378,7 @@ impl DocsApp {
                 let idx = (id - ACT_PREVIEW_SONNER_DISMISS_BASE) as usize;
                 self.preview.sonner_dismissed[idx] = true;
             }
-            id if (ACT_SIDEBAR_SECTION_BASE..ACT_SIDEBAR_SECTION_BASE + 6).contains(&id) => {
+            id if (ACT_SIDEBAR_SECTION_BASE..ACT_SIDEBAR_SECTION_BASE + 7).contains(&id) => {
                 let idx = (id - ACT_SIDEBAR_SECTION_BASE) as usize;
                 self.sidebar_sections_open[idx] = !self.sidebar_sections_open[idx];
             }
@@ -517,6 +517,8 @@ impl DocsApp {
                     self.navigate_to(Route::Typeset);
                 } else if idx == COMPONENTS.len() + 3 {
                     self.navigate_to(Route::Benchmarks);
+                } else if idx == COMPONENTS.len() + 4 {
+                    self.navigate_to(Route::Ai);
                 }
                 self.palette_open = false;
             }

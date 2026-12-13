@@ -1,9 +1,13 @@
-//! Numeric and multi-line form controls: [`Slider`], [`Stepper`], and [`TextArea`].
+//! Numeric and multi-line form controls: [`Slider`], [`RangeSlider`], [`Stepper`], and [`TextArea`].
 
+mod range_slider;
 mod slider;
 mod stepper;
 mod text_area;
 
+pub use range_slider::{
+    RangeSlider, range_high_from_ratio, range_low_from_ratio, range_targets_high,
+};
 pub use slider::{
     ResolvedSliderStyle, Slider, SliderStyle, normalize_slider_ratio, resolve_slider_style,
     slider_value_from_ratio, step_slider_value,

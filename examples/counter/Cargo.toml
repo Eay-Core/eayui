@@ -1,0 +1,17 @@
+[package]
+name = "eayui-counter"
+description = "Minimal single-file eayui counter app with ui! macro, BoxDecoration, and Dark/Light theme toggle."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "eayui-counter"
+path = "src/main.rs"
+
+[dependencies]
+eayui-core = { path = "../../crates/eayui-core" }
+eayui-components = { path = "../../crates/eayui-components" }
+
+[lints]
+workspace = true

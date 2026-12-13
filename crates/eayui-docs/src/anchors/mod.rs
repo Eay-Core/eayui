@@ -33,6 +33,7 @@ pub(crate) const ACT_CODE_SYNTAX_BUILDER: ActionId = 30;
 pub(crate) const ACT_COPY_AGENT_SKILL: ActionId = 31;
 pub(crate) const ACT_OPEN_GITHUB: ActionId = 32;
 pub(crate) const ACT_NAV_MOTION: ActionId = 33;
+pub(crate) const ACT_NAV_AI: ActionId = 34;
 pub(crate) const ACT_SIDEBAR_SECTION_BASE: ActionId = 40;
 
 pub(crate) const ACT_SELECT_COMPONENT_BASE: ActionId = 100;

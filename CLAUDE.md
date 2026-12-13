@@ -12,6 +12,7 @@
 - `crates/eayui-components`: **106 themed Builder & `ui!` components** across 5 categories (`FormControls: 30`, `DataDisplay: 21`, `LayoutViews: 19`, `Navigation: 19`, `Overlays: 17`) + geometric GPU `Icon` glyphs (`#![deny(missing_docs)]`). Direct `.decoration(BoxDecoration)` support on key components (`Button`, `Card`, `Badge`, `StatTile`, `AlertBanner`, `Toast`, `Modal`, `TextInput`) plus universal `.decorate(arena, dec)` via `DecorateNode` on any `NodeId`.
 - `crates/eayui-docs`: Interactive docs portal (`Home`, `Docs`, `Components`, `Blocks` [13 templates], `Charts`, `Typeset`, `Themes`, `Benchmarks`) with dual-syntax **`ui! Macro | Builder`** code switcher across all 106 components and 13 blocks, deployed to GitHub Pages (`https://eay-core.github.io/eayui/`).
 - `crates/eayui-showcase`: Native desktop component kitchen sink (`cargo run -p eayui-showcase`).
+- `examples/minimal`: Canonical starter app (`cargo run -p eayui-minimal`) — copy for new products.
 
 ---
 
@@ -30,14 +31,14 @@
 ## Verification Commands
 
 ```bash
-cargo fmt --all -- --check
-cargo clippy --all-targets --all-features --locked -- -D warnings
-cargo test --workspace --all-features --locked
-RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
-cargo check -p eayui-docs --target wasm32-unknown-unknown --locked
+cargo xtask check          # fmt + clippy + tests + 600 LOC + token lint
+cargo xtask check --full   # also rustdoc + wasm32
+cargo xtask install-hooks  # once per clone → .githooks/pre-commit
 npm run build
 npm run lint
 ```
+
+New components: follow `skills/eayui/references/component-cookbook.md`.
 
 ---
 

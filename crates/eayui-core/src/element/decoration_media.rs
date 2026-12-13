@@ -1,6 +1,28 @@
 use super::{BorderRadius, BorderSides, BoxShadow, Gradient, Outline};
 use crate::theme::Rgba;
 use std::collections::HashMap;
+use thiserror::Error;
+
+/// Failure while decoding encoded image bytes into RGBA8.
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
+pub enum ImageDecodeError {
+    /// `image` crate could not decode the buffer (unsupported or corrupt).
+    #[error("image decode failed: {0}")]
+    Decode(String),
+}
+
+/// Decodes PNG/JPEG (and other `image`-supported) bytes into tightly packed RGBA8.
+///
+/// Use with [`ImageRegistry::insert`] / [`ImageRegistry::ensure_with`] then
+/// [`DecorationImage::new`].
+pub fn decode_rgba8(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), ImageDecodeError> {
+    let img = image::load_from_memory(bytes)
+        .map_err(|e| ImageDecodeError::Decode(e.to_string()))?
+        .to_rgba8();
+    let w = img.width().max(1);
+    let h = img.height().max(1);
+    Ok((w, h, img.into_raw()))
+}
 
 /// Stable identifier referencing a GPU-uploaded RGBA8 texture in [`ImageRegistry`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -203,5 +225,21 @@ impl BoxDecoration {
     pub fn backdrop_blur(mut self, blur: f32) -> Self {
         self.backdrop_blur = Some(blur.max(0.0));
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decode_rgba8_should_roundtrip_png() {
+        let img = image::RgbaImage::from_pixel(2, 2, image::Rgba([10, 20, 30, 255]));
+        let mut buf = Vec::new();
+        img.write_to(&mut std::io::Cursor::new(&mut buf), image::ImageFormat::Png)
+            .expect("encode png");
+        let (w, h, px) = decode_rgba8(&buf).expect("decode");
+        assert_eq!((w, h), (2, 2));
+        assert_eq!(&px[..4], &[10, 20, 30, 255]);
     }
 }

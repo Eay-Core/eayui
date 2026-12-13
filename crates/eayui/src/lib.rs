@@ -1,0 +1,111 @@
+//! `eayui` — Pure Rust GPU-accelerated UI framework and design system for native
+//! desktop (Metal / Vulkan / DX12) and WebAssembly (WebGPU / WebGL2).
+//!
+//! This umbrella crate re-exports [`core`] (`eayui-core`), [`components`]
+//! (`eayui-components`), and the declarative `ui!` macro from a single dependency:
+//!
+//! ```toml
+//! [dependencies]
+//! eayui = "0.14"
+//! ```
+//!
+//! Import the most commonly used engine types and widgets through [`prelude`]:
+//!
+//! ```rust,no_run
+//! use eayui::prelude::*;
+//!
+//! struct HelloApp {
+//!     theme: EayTheme,
+//! }
+//!
+//! impl EayApp for HelloApp {
+//!     fn title(&self) -> &str { "Hello eayui" }
+//!     fn theme(&self) -> &EayTheme { &self.theme }
+//!     fn on_action(&mut self, _: ActionId) {}
+//!
+//!     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+//!         ui!(arena, theme =>
+//!             Column(
+//!                 w_full,
+//!                 h_full,
+//!                 items_center,
+//!                 justify_center,
+//!                 bg: theme.colors.canvas,
+//!                 children: [
+//!                     Card(
+//!                         "Hello from eayui",
+//!                         subtitle: "Pure Rust GPU SDF rendering",
+//!                         children: [
+//!                             Button("Get Started", variant: ButtonVariant::Primary),
+//!                         ],
+//!                     ),
+//!                 ],
+//!             )
+//!         )
+//!     }
+//! }
+//!
+//! fn main() -> Result<()> {
+//!     run_app(HelloApp { theme: EayTheme::dark() })
+//! }
+//! ```
+//!
+//! ## Feature Flags
+//! - `components` *(default)*: includes the full `eayui-components` widget & viz library.
+//! - `macros` *(default)*: re-exports the Flutter-style `ui!` macro.
+//! - `theme-file`: enables TOML theme loading via `EayTheme::from_toml_str`.
+
+#![deny(missing_docs)]
+
+/// Low-level GPU UI engine (`eayui-core`).
+pub use eayui_core as core;
+
+/// Themed widget & chart library (`eayui-components`).
+#[cfg(feature = "components")]
+pub use eayui_components as components;
+
+#[cfg(feature = "components")]
+pub use eayui_components::*;
+pub use eayui_core::motion;
+pub use eayui_core::*;
+
+/// Common imports for building `eayui` applications.
+pub mod prelude {
+    #[cfg(feature = "components")]
+    pub use eayui_components::*;
+    pub use eayui_core::{
+        ActionId, Align, BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow,
+        ColorRole, DecorateNode, DecoratedBox, DecorationImage, DivBuilder, Easing, EayApp,
+        EayError, EayTheme, EdgeInsets, FlexDir, FontFamily, FontWeight, Gradient, GradientStop,
+        ImageData, ImageFit, ImageId, Justify, NodeId, Outline, RadiusScale, Rect, Result, Rgba,
+        ScrollId, Spring, UiArena, UiContext, UiMount, div, run_app, text, text_bold, text_medium,
+        text_mono, text_semibold,
+    };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::prelude::*;
+
+    #[test]
+    fn umbrella_prelude_should_mount_core_and_components() {
+        let mut arena = UiArena::default();
+        let theme = EayTheme::dark();
+        let root = div().col().w(200.0).build(&mut arena);
+        assert!(root < arena.nodes.len());
+
+        #[cfg(feature = "macros")]
+        {
+            let node = ui!(&mut arena, &theme =>
+                Column(
+                    gap: theme.space.sm,
+                    children: [
+                        Badge("eayui", tone: BadgeTone::Accent),
+                        Button("OK", variant: ButtonVariant::Primary),
+                    ],
+                )
+            );
+            assert!(node < arena.nodes.len());
+        }
+    }
+}

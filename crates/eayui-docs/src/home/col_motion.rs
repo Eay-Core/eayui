@@ -303,7 +303,7 @@ impl DocsApp {
             .build(arena);
 
         let features = [
-            "All 106 GPU components",
+            "All 118 GPU components",
             "Motion, charts & 13 blocks",
             "Native + WebAssembly builds",
             "Priority shader support",

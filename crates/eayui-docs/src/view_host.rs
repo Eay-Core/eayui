@@ -50,6 +50,7 @@ impl DocsApp {
                     Route::Typeset => self.render_typeset_page(arena),
                     Route::Motion => self.render_motion_page(arena),
                     Route::Themes => self.render_themes_page(arena),
+                    Route::Ai => self.render_ai_page(arena),
                 };
                 let main_scroll = div()
                     .col()

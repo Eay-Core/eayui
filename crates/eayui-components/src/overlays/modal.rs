@@ -272,6 +272,9 @@ impl<'a> Modal<'a> {
             dialog_builder = dialog_builder.decoration(deco);
         }
         let dialog = dialog_builder.build(arena);
+        // Trap Tab inside the panel (not the dismiss scrim); Esc → on_dismiss.
+        arena.set_focus_trap(dialog);
+        arena.set_modal_dismiss(self.on_dismiss);
 
         let centered = div()
             .row()

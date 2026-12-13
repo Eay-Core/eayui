@@ -108,6 +108,7 @@ pub fn resolve_accordion_style(
 #[derive(Debug, Clone)]
 pub struct Accordion<'a> {
     items: Vec<AccordionItem<'a>>,
+    anim_id: u64,
     style: AccordionStyle,
 }
 
@@ -117,8 +118,17 @@ impl<'a> Accordion<'a> {
     pub fn new(items: impl IntoIterator<Item = AccordionItem<'a>>) -> Self {
         Self {
             items: items.into_iter().collect(),
+            anim_id: 0,
             style: AccordionStyle::default(),
         }
+    }
+
+    /// Sets an explicit animation namespace ID so multiple accordions on the same
+    /// page never collide on collapsible height/spring state.
+    #[must_use]
+    pub fn id(mut self, id: u64) -> Self {
+        self.anim_id = id;
+        self
     }
 
     /// Applies per-instance style overrides.
@@ -131,19 +141,33 @@ impl<'a> Accordion<'a> {
     /// Emits the accordion node tree into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_accordion_style(theme, self.style);
+        let base_key = 0xACC0_0000_0000_0000 ^ (self.anim_id.wrapping_mul(0x9E37_79B9));
         let mut sections = Vec::with_capacity(self.items.len() * 2);
 
-        for item in self.items {
-            let title_node = text_medium(arena, item.title, s.header_fg, theme.type_scale.body);
-            let spacer = div().grow(1.0).build(arena);
-            let chev = Icon::new(if item.expanded {
-                IconKind::ChevronDown
-            } else {
-                IconKind::ChevronRight
-            })
-            .size(12.0)
-            .color(s.chevron_fg)
-            .build(arena, theme);
+        for (idx, item) in self.items.into_iter().enumerate() {
+            let title_node = div()
+                .grow(1.0)
+                .min_w(0.0)
+                .child(text_medium(
+                    arena,
+                    item.title,
+                    s.header_fg,
+                    theme.type_scale.body,
+                ))
+                .build(arena);
+            let chev = div()
+                .shrink_0()
+                .child(
+                    Icon::new(if item.expanded {
+                        IconKind::ChevronDown
+                    } else {
+                        IconKind::ChevronRight
+                    })
+                    .size(12.0)
+                    .color(s.chevron_fg)
+                    .build(arena, theme),
+                )
+                .build(arena);
 
             let header = div()
                 .row()
@@ -153,26 +177,23 @@ impl<'a> Accordion<'a> {
                 .px(theme.space.sm)
                 .py(s.padding)
                 .hover_bg(s.header_hover_bg)
-                .rounded(theme.radius.sm)
+                .rounded(s.radius)
                 .on_click(item.on_toggle)
-                .children([title_node, spacer, chev])
+                .children([title_node, chev])
                 .build(arena);
 
             let mut section_children = vec![header];
+            let item_key = base_key ^ item.on_toggle ^ ((idx as u64 + 1) << 24);
             if let Some(body_id) = item.body
-                && let Some(body_wrap) = arena.collapsible_box(
-                    0xACC0_0000_0000_0000 ^ item.on_toggle,
-                    item.expanded,
-                    |arena| {
-                        div()
-                            .col()
-                            .w_full()
-                            .px(theme.space.sm)
-                            .py(theme.space.sm)
-                            .child(body_id)
-                            .build(arena)
-                    },
-                )
+                && let Some(body_wrap) = arena.collapsible_box(item_key, item.expanded, |arena| {
+                    div()
+                        .col()
+                        .w_full()
+                        .px(theme.space.sm)
+                        .py(theme.space.sm)
+                        .child(body_id)
+                        .build(arena)
+                })
             {
                 section_children.push(body_wrap);
             }
@@ -184,6 +205,10 @@ impl<'a> Accordion<'a> {
             sections.push(section);
         }
 
-        div().col().w_full().children(sections).build(arena)
+        let mut root = div().col().w_full().children(sections);
+        if self.style.bg.is_some() {
+            root = root.bg(s.bg).rounded(s.radius);
+        }
+        root.build(arena)
     }
 }

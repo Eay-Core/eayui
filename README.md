@@ -38,6 +38,7 @@ Built from scratch on top of `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytem
   - **Workspace & Developer:** `CodeBlock`, `TreeView`, `Steps`, `Timeline`, `Rating`, `ColorPicker`, `Meter`
 - **`crates/eayui-docs`**: Interactive documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Themes`) compiled natively for desktop and to `wasm32-unknown-unknown` for GitHub Pages (`landing/`).
 - **`crates/eayui-showcase`**: Native Rust desktop component kitchen-sink (`cargo run -p eayui-showcase`).
+- **`examples/minimal`**: Canonical starter app (`cargo run -p eayui-minimal`) — copy this crate for new products.
 - **`landing/`**: WebAssembly host auto-deployed to GitHub Pages via `.github/workflows/pages.yml`.
 
 ---
@@ -55,10 +56,13 @@ Built from scratch on top of `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytem
 ## Quick Start
 
 ```bash
-# Run the interactive Pure Rust GPU documentation portal (native desktop)
+# Complete starter (AppShell + forms + theme) — copy examples/minimal
+cargo run -p eayui-minimal
+
+# Interactive Pure Rust GPU documentation portal (native desktop)
 cargo run -p eayui-docs
 
-# Run the native desktop component showcase
+# Native desktop component showcase
 cargo run -p eayui-showcase
 
 # Build & serve the WebAssembly documentation portal locally
@@ -69,11 +73,8 @@ npm run dev
 ### Verification & CI Checks
 
 ```bash
-cargo fmt --all -- --check
-cargo clippy --all-targets --all-features --locked -- -D warnings
-cargo test --workspace --all-features --locked
-RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
-cargo check -p eayui-docs --target wasm32-unknown-unknown --locked
+cargo xtask check          # fmt + clippy + tests + 600 LOC
+cargo xtask check --full   # also rustdoc + wasm32 (CI parity)
 ```
 
 ---

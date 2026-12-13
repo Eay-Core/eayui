@@ -265,6 +265,30 @@ pub enum ComponentId {
     KanbanBoard,
     /// `BoxDecoration` full CSS & Flutter-grade GPU container decoration showcase.
     BoxDecoration,
+    /// Dual-thumb `RangeSlider`.
+    RangeSlider,
+    /// Numeric field with prefix, grouping, and step buttons.
+    NumberInput,
+    /// Hour/minute `TimePicker`.
+    TimePicker,
+    /// GPU `Image` frame with loading and error states.
+    Image,
+    /// Determinate `CircularProgress` ring.
+    CircularProgress,
+    /// Thin `StatusBar` footer.
+    StatusBar,
+    /// Filterable `LogViewer`.
+    LogViewer,
+    /// Unified `DiffViewer`.
+    DiffViewer,
+    /// Primary action plus menu `SplitButton`.
+    SplitButton,
+    /// Label/control `PropertyInspector`.
+    PropertyInspector,
+    /// `CopyButton` that flips to a check.
+    CopyButton,
+    /// Persistent `NotificationCenter` inbox.
+    NotificationCenter,
 }
 
 /// Static specification for a component documentation page.
@@ -299,11 +323,12 @@ mod form;
 mod layout_views;
 mod nav_overlays;
 mod pro_widgets;
+mod productivity;
 mod visuals_a;
 mod visuals_b;
 
-const fn build_components() -> [ComponentDoc; 106] {
-    let groups: [&[ComponentDoc]; 10] = [
+const fn build_components() -> [ComponentDoc; 118] {
+    let groups: [&[ComponentDoc]; 11] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
@@ -314,8 +339,9 @@ const fn build_components() -> [ComponentDoc; 106] {
         layout_views::DOCS,
         pro_widgets::DOCS,
         decoration::DOCS,
+        productivity::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 106];
+    let mut out = [form::DOCS[0]; 118];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -327,12 +353,12 @@ const fn build_components() -> [ComponentDoc; 106] {
         }
         g += 1;
     }
-    assert!(dst == 106, "COMPONENTS count mismatch");
+    assert!(dst == 118, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 106 documented `eayui` builders.
-pub const COMPONENTS: [ComponentDoc; 106] = build_components();
+/// Complete ordered catalog of all 118 documented `eayui` builders.
+pub const COMPONENTS: [ComponentDoc; 118] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -361,10 +387,10 @@ mod tests {
 
     #[test]
     fn catalog_should_cover_all_106_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 106);
+        assert_eq!(COMPONENTS.len(), 118);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 106);
+        assert_eq!(slugs.len(), 118);
     }
 }

@@ -8,6 +8,7 @@ Use this reference when modifying the `eayui` workspace itself (`eayui-core`, `e
 - `crates/eayui-components` — 106 themed Builder + `ui!`-compatible components and 28+ geometric GPU icons (`#![deny(missing_docs)]`). Re-exports `ui!` behind the default `macros` feature and re-exports all `BoxDecoration` / `DecorateNode` / `DecoratedBox` primitives.
 - `crates/eayui-docs` — Full interactive documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Typeset`, `Themes`, `Benchmarks`) compiled to `wasm32-unknown-unknown` and served from `landing/`.
 - `crates/eayui-showcase` — Native desktop kitchen-sink demo.
+- `examples/minimal` — Canonical `ui!`-first starter (`cargo run -p eayui-minimal`); Tab focus demo; copy for new products.
 
 ---
 
@@ -34,10 +35,13 @@ node scripts/wasm-task.mjs lint    # checks <= 600 LOC guardrail + cargo check w
 
 ### Full CI Parity (native + wasm):
 ```bash
-cargo fmt --all -- --check
-cargo clippy --all-targets --all-features --locked -- -D warnings
-cargo test --workspace --all-features --locked
-RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked
-cargo check -p eayui-docs --target wasm32-unknown-unknown --locked
-npm run lint
+cargo xtask check          # fmt + clippy + tests + 600 LOC + token lint
+cargo xtask check --full   # also rustdoc + wasm32
+cargo xtask lint-tokens    # theme-token hardcode scan alone
+cargo xtask install-hooks  # enable .githooks/pre-commit once per clone
+npm run lint               # WASM-focused lint (LOC + wasm check)
 ```
+
+Pinned contracts: `rustfmt.toml`, `clippy.toml`, `[workspace.lints.clippy]`.
+New widgets: follow `references/component-cookbook.md`.
+Pre-commit (after `install-hooks`): fmt + 600 LOC + tokens only.
