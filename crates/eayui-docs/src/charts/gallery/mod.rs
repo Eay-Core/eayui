@@ -10,11 +10,12 @@ mod variant_render;
 mod variants;
 
 use crate::DocsApp;
+use crate::FocusedField;
 use crate::previews::{
     ACT_CHARTS_GALLERY_FILTER_BASE, ACT_CHARTS_GALLERY_NEXT, ACT_CHARTS_GALLERY_OPEN_BASE,
-    ACT_CHARTS_GALLERY_PREV,
+    ACT_CHARTS_GALLERY_PREV, ACT_CHARTS_GALLERY_SEARCH_FOCUS,
 };
-use eayui_components::{AnimatedSwitcher, Icon, IconKind};
+use eayui_components::{AnimatedSwitcher, ControlSize, Icon, IconKind, TextInput};
 use eayui_core::{ActionId, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold};
 use entries::{CATEGORIES, ENTRIES, filtered};
 use samples::sample_chart;
@@ -29,9 +30,9 @@ pub(crate) const fn gallery_section_anchor(slot: u64) -> u64 {
     0xC4A7_2000 + slot
 }
 
-/// Number of gallery pages for `filter` (always at least one).
-pub(crate) fn gallery_page_count(filter: usize) -> usize {
-    filtered(filter).len().div_ceil(PAGE_SIZE).max(1)
+/// Number of gallery pages for `filter` + `query` (always at least one).
+pub(crate) fn gallery_page_count(filter: usize, query: &str) -> usize {
+    filtered(filter, query).len().div_ceil(PAGE_SIZE).max(1)
 }
 
 impl DocsApp {
@@ -39,19 +40,21 @@ impl DocsApp {
     pub(super) fn charts_tab_gallery(&self, arena: &mut UiArena, width: f32) -> NodeId {
         let cs = &self.preview.charts;
         let filter = cs.gallery_filter.min(CATEGORIES.len());
-        let items = filtered(filter);
-        let pages = gallery_page_count(filter);
+        let items = filtered(filter, &cs.gallery_query);
+        let pages = gallery_page_count(filter, &cs.gallery_query);
         let page = cs.gallery_page.min(pages - 1);
 
-        let toolbar = self.gallery_toolbar(arena, filter, items.len());
-        let body = match cs.gallery_open.filter(|&i| i < ENTRIES.len()) {
+        match cs.gallery_open.filter(|&i| i < ENTRIES.len()) {
             Some(i) => self.gallery_detail(arena, i, width),
             None => {
                 let start = page * PAGE_SIZE;
                 let slice = &items[start..(start + PAGE_SIZE).min(items.len())];
                 let grid = self.gallery_grid(arena, slice, width);
-                let grid = AnimatedSwitcher::new(SWITCH_ID, (filter * 100 + page) as u64, grid)
-                    .build(arena);
+                let key = (filter as u64)
+                    .wrapping_mul(100)
+                    .wrapping_add(page as u64)
+                    .wrapping_add(cs.gallery_query.len() as u64 * 17);
+                let grid = AnimatedSwitcher::new(SWITCH_ID, key, grid).build(arena);
                 let pager = self.gallery_pager(arena, page, pages);
                 div()
                     .col()
@@ -60,18 +63,29 @@ impl DocsApp {
                     .children([grid, pager])
                     .build(arena)
             }
-        };
-        div()
-            .col()
-            .w_full()
-            .gap(self.theme.space.md)
-            .children([toolbar, body])
-            .build(arena)
+        }
     }
 
-    fn gallery_toolbar(&self, arena: &mut UiArena, filter: usize, count: usize) -> NodeId {
+    /// Gallery chrome: search + category chips + tooltips (no Area/Bar/… section tabs —
+    /// those showcases are covered by gallery cards).
+    pub(super) fn gallery_unified_chrome(
+        &self,
+        arena: &mut UiArena,
+        right_controls: NodeId,
+    ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
+        let cs = &self.preview.charts;
+        let filter = cs.gallery_filter.min(CATEGORIES.len());
+        let count = filtered(filter, &cs.gallery_query).len();
+        let focused = self.focused_field == Some(FocusedField::ChartsGallerySearch);
+        let search = TextInput::new(cs.gallery_query.as_str())
+            .placeholder("Search charts...")
+            .size(ControlSize::Sm)
+            .width(200.0)
+            .focused(focused)
+            .on_click(ACT_CHARTS_GALLERY_SEARCH_FOCUS)
+            .build(arena, t);
         let chips: Vec<NodeId> = std::iter::once("All types")
             .chain(CATEGORIES)
             .enumerate()
@@ -80,7 +94,7 @@ impl DocsApp {
                 self.gallery_chip(arena, name, i == filter, action)
             })
             .collect();
-        let summary = if filter == 0 {
+        let summary = if cs.gallery_query.trim().is_empty() && filter == 0 {
             format!("{count} chart types")
         } else {
             format!("{count} of {} chart types", ENTRIES.len())
@@ -98,9 +112,20 @@ impl DocsApp {
                     .wrap()
                     .items_center()
                     .gap(6.0)
-                    .children(chips)
+                    .grow(1.0)
+                    .basis_0()
+                    .children(std::iter::once(search).chain(chips))
                     .build(arena),
-                text(arena, summary, c.text_muted, t.type_scale.caption),
+                div()
+                    .row()
+                    .items_center()
+                    .shrink_0()
+                    .gap(t.space.md)
+                    .children([
+                        right_controls,
+                        text(arena, summary, c.text_muted, t.type_scale.caption),
+                    ])
+                    .build(arena),
             ])
             .build(arena)
     }
@@ -320,10 +345,12 @@ mod tests {
 
     #[test]
     fn filters_should_partition_entries_and_fit_open_actions() {
-        let per_cat: usize = (1..=CATEGORIES.len()).map(|f| filtered(f).len()).sum();
+        let per_cat: usize = (1..=CATEGORIES.len()).map(|f| filtered(f, "").len()).sum();
         assert_eq!(per_cat, ENTRIES.len());
         assert!(ENTRIES.len() <= 64);
-        assert_eq!(gallery_page_count(0), ENTRIES.len().div_ceil(PAGE_SIZE));
+        assert_eq!(gallery_page_count(0, ""), ENTRIES.len().div_ceil(PAGE_SIZE));
+        assert!(filtered(0, "heatmap").len() < ENTRIES.len());
+        assert!(!filtered(0, "heatmap").is_empty());
         let kinds: std::collections::HashSet<_> = ENTRIES.iter().map(|e| e.kind).collect();
         assert_eq!(kinds.len(), ENTRIES.len());
     }

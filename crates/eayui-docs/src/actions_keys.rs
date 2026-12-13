@@ -104,6 +104,10 @@ impl DocsApp {
                         FocusedField::HomeChatInput => {
                             self.home.chat_input.pop();
                         }
+                        FocusedField::ChartsGallerySearch => {
+                            self.preview.charts.gallery_query.pop();
+                            self.preview.charts.gallery_page = 0;
+                        }
                         FocusedField::Combobox(slot) => {
                             self.handle_combo_backspace(slot);
                         }

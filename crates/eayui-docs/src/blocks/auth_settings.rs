@@ -82,8 +82,9 @@ impl DocsApp {
                             FormField(
                                 "Password",
                                 TextInput(
-                                    if b.auth_show_pw { "wgpu-120fps!" } else { "••••••••••••" },
+                                    "wgpu-120fps!",
                                     placeholder: "Create password",
+                                    password: !b.auth_show_pw,
                                 ),
                                 required: true,
                             ),
@@ -107,8 +108,9 @@ impl DocsApp {
                                         Container(
                                             grow: 1.0,
                                             child: TextInput(
-                                                if b.auth_show_pw { "rust-sdf-2026" } else { "•••••••••••••" },
+                                                "rust-sdf-2026",
                                                 placeholder: "Password",
+                                                password: !b.auth_show_pw,
                                             ),
                                         ),
                                         Button(

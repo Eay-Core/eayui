@@ -12,8 +12,8 @@ pub use alert_progress::{
     ResolvedProgressBarStyle, resolve_alert_banner_style, resolve_progress_bar_style,
 };
 pub use badge_stat::{
-    Badge, BadgeStyle, ResolvedBadgeStyle, ResolvedStatTileStyle, StatTile, StatTileStyle,
-    resolve_badge_style, resolve_stat_tile_style,
+    Badge, BadgeStyle, BadgeVariant, ResolvedBadgeStyle, ResolvedStatTileStyle, StatTile,
+    StatTileStyle, resolve_badge_style, resolve_stat_tile_style,
 };
 pub use card::Card;
 pub use card_parts::{

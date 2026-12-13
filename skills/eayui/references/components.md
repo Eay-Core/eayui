@@ -4,16 +4,16 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 
 ## Form Controls (30)
 - **Buttons & Toggles:** `Button`, `ButtonGroup`, `Toggle`, `ToggleGroup`, `Switch`, `Checkbox`, `RadioGroup`, `SegmentedControl`
-- **Text & Inputs:** `TextInput`, `TextArea`, `InputGroup` (`InputGroupInput`, `InputGroupAddon`, `InputGroupText`, `InputGroupButton`), `InputOtp`, `InputPrompt`, `TagInput`, `MarkdownEditor`, `Label`, `Field` (`FieldSet`, `FieldGroup`, `FieldLabel`, `FieldDescription`, `FieldError`), `FormField`
-- **Pickers & Selection:** `Select`, `Combobox`, `MultiSelect`, `Chips`, `Slider`, `Stepper`, `Rating`, `ColorPicker`, `Calendar`, `DatePicker`, `DateRangePicker`
+- **Text & Inputs:** `TextInput` (`.password(bool)`, `.read_only(bool)`), `TextArea`, `InputGroup` (`InputGroupInput`, `InputGroupAddon`, `InputGroupText`, `InputGroupButton`), `InputOtp`, `InputPrompt`, `TagInput`, `MarkdownEditor`, `Label`, `Field` (`FieldSet`, `FieldGroup`, `FieldLabel`, `FieldDescription`, `FieldError`), `FormField`
+- **Pickers & Selection:** `Select` (`.invalid(bool)`; open menu max-height 240px + scroll), `Combobox`, `MultiSelect`, `Chips`, `Slider`, `Stepper`, `Rating`, `ColorPicker`, `Calendar`, `DatePicker`, `DateRangePicker`
 - **Uploads & Flows:** `Dropzone`, `Questionnaire`
 
 ## Data Display (21)
-- **Surfaces & Metrics:** `Card` (`CardHeader`, `CardContent`, `CardFooter`, `CardAction`), `StatTile`, `Badge`, `Avatar` (`AvatarGroup`, `AvatarBadge`), `UserTile`, `Item` (`ItemMedia`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`)
+- **Surfaces & Metrics:** `Card` (`CardHeader`, `CardContent`, `CardFooter`, `CardAction`), `StatTile`, `Badge` (`BadgeVariant::{Solid, Soft, Outline}`), `Avatar` (`AvatarGroup`, `AvatarBadge`), `UserTile`, `Item` (`ItemMedia`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`)
 - **Tables & Lists:** `DataTable`, `Table`, `Timeline`, `Empty`, `Skeleton`
 - **Charts & Visuals:** `Chart` (Area, Bar, GroupedBar, StackedBar, Line, Pie, Donut, Radar, Radial), `TreemapCanvas`, `Carousel`, `KanbanBoard`
 - **Viz charts (`eayui_components::viz`):** `ScatterChart`, `ComposedChart`, `HistogramChart`, `EcdfChart`, `WaterfallChart`, `LollipopChart`, `DumbbellChart`, `SlopeChart`, `BumpChart`, `DivergingBarChart`, `ErrorBarChart`, `BoxPlot`, `ViolinPlot`, `RidgelinePlot`, `BeeswarmChart`, `HeatmapChart`, `CalendarHeatmap`, `HexbinChart`, `DensityChart`, `VectorFieldChart`, `CandlestickChart`, `GanttChart`, `GaugeChart`, `FunnelChart`, `SunburstChart`, `MarimekkoChart`, `WaffleChart`, `SankeyChart`, `StreamChart`, `TreeChart`, `NetworkChart`. All follow `X::new(data).size(w, h).colors(..).show_labels(bool).build(arena, theme)`, plus `.id(u64)` (stable entrance key; change it to replay), `.animate(bool)`, and `.show_tooltip(bool)`; live examples in `/charts` → Gallery.
-- **Progress, Code & Prose:** `ProgressBar`, `Meter`, `CodeBlock`, `Kbd`, `ChatBubble` / `ChatMessage`, `Typeset` (Markdown prose typography)
+- **Progress, Code & Prose:** `ProgressBar` (`.indeterminate(bool)` via `loop_phase`), `Meter`, `CodeBlock`, `Kbd`, `ChatBubble` / `ChatMessage`, `Typeset` (Markdown prose typography)
 
 ## Layout & Views (19)
 - **Core Layout & Decoration:** `BoxDecoration` (`DecorateNode`, `DecoratedBox`), `Separator`, `AspectRatio`, `Stack`, `Positioned`, `Wrap`, `LayoutGrid`, `AppShell`, `DockPanel`, `Resizable`

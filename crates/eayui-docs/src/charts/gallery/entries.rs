@@ -389,12 +389,19 @@ pub(super) const ENTRIES: [Entry; 43] = [
     ),
 ];
 
-/// Indices into [`ENTRIES`] matching `filter` (`0` = all, `n` = `CATEGORIES[n - 1]`).
-pub(super) fn filtered(filter: usize) -> Vec<usize> {
+/// Indices into [`ENTRIES`] matching `filter` (`0` = all, `n` = `CATEGORIES[n - 1]`)
+/// and an optional case-insensitive `query` against name and blurb.
+pub(super) fn filtered(filter: usize, query: &str) -> Vec<usize> {
+    let q = query.trim().to_ascii_lowercase();
     ENTRIES
         .iter()
         .enumerate()
         .filter(|(_, e)| filter == 0 || e.cat + 1 == filter)
+        .filter(|(_, e)| {
+            q.is_empty()
+                || e.name.to_ascii_lowercase().contains(&q)
+                || e.blurb.to_ascii_lowercase().contains(&q)
+        })
         .map(|(i, _)| i)
         .collect()
 }

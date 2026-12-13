@@ -17,7 +17,7 @@ use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Switch,
     gpu_trending_up_icon,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap, text_semibold};
+use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_semibold};
 
 const CHART_TABS: [&str; 8] = [
     "Gallery",
@@ -89,38 +89,6 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let active_tab = self.preview.charts.active_tab % CHART_TABS.len();
-        let tab_nodes: Vec<NodeId> = CHART_TABS
-            .iter()
-            .enumerate()
-            .map(|(i, lbl)| {
-                let is_active = i == active_tab;
-                let lbl_node = text_medium(
-                    arena,
-                    *lbl,
-                    if is_active { c.text } else { c.text_muted },
-                    t.type_scale.small,
-                );
-                let lbl_node = text_no_wrap(arena, lbl_node);
-                div()
-                    .row()
-                    .items_center()
-                    .shrink_0()
-                    .px(12.0)
-                    .py(6.0)
-                    .rounded(t.radius.full)
-                    .bg(if is_active { c.elevated } else { c.canvas })
-                    .border(
-                        if is_active { 1.0 } else { 0.0 },
-                        if is_active { c.border_strong } else { c.canvas },
-                    )
-                    .hover_bg(c.hover)
-                    .on_click(ACT_CHARTS_TAB_BASE + i as u64)
-                    .child(lbl_node)
-                    .build(arena)
-            })
-            .collect();
-
         let tooltip_switch = Switch::new(
             if self.preview.charts.tooltips_enabled {
                 "Tooltips: On"
@@ -144,24 +112,21 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let tab_bar = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(t.space.sm)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .items_center()
-                    .gap(4.0)
-                    .children(tab_nodes)
-                    .build(arena),
-                right_controls,
-            ])
-            .build(arena);
+        // Section tabs (Area/Bar/Line/…) are gone — every type is a gallery card.
+        // Keep the match so old showcase pages still compile if `active_tab` is set.
+        let active_tab = self.preview.charts.active_tab % CHART_TABS.len();
+        let listing = active_tab == 0 && self.preview.charts.gallery_open.is_none();
+        let chrome = if listing {
+            self.gallery_unified_chrome(arena, right_controls)
+        } else {
+            div()
+                .row()
+                .w_full()
+                .items_center()
+                .justify_end()
+                .child(right_controls)
+                .build(arena)
+        };
 
         let body_section = match active_tab {
             0 => self.charts_tab_gallery(arena, vw.min(1220.0) - page_px * 2.0),
@@ -184,7 +149,7 @@ impl DocsApp {
             .children([
                 hero,
                 Separator::horizontal().build(arena, t),
-                tab_bar,
+                chrome,
                 body_section,
             ])
             .build(arena);

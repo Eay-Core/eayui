@@ -99,6 +99,8 @@ pub(crate) enum FocusedField {
     DateNaturalInput,
     HomeGoalName,
     HomeChatInput,
+    /// Search box on the `/charts` Gallery toolbar.
+    ChartsGallerySearch,
     Combobox(u8),
     LabelField(u8),
     InputGroupField(u8),

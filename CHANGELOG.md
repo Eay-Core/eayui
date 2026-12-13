@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `TextInput`: `.password(bool)` masks glyphs; `.read_only(bool)` shows value without focus/click.
+- `BadgeVariant::{Solid, Soft, Outline}` on `Badge` (tone still picks the color role).
+- `ProgressBar::indeterminate` slides a short fill segment with `arena.loop_phase`.
+- `Select::invalid` (danger border); open menus cap at 240px and scroll.
 - Motion system. `eayui-core` adds a `motion` module with `Easing` (7 named curves + CSS `CubicBezier`, `Easing::STANDARD`), `Spring` presets (`DEFAULT`, `GENTLE`, `SNAPPY`, `BOUNCY`, `WOBBLY`), and `Tween`. New `UiArena` methods: `animate_tween` / `animate_tween_from` (CSS-style transitions that retarget from the current value), `animate_spring_with`, `loop_phase`, `stagger_progress`, and `has_active_tweens`. Running tweens redraw at full refresh rate.
 - `eayui-components`: `Presence` (spring enter **and** exit, unmounts when hidden), `AnimatedSwitcher` (re-animates when its content key changes), and `AnimateLoop` with `LoopPreset::{Pulse, Spin, Float, Wiggle, Breathe}`. `Animate` and `AnimateGroup` gain `.easing(...)`, plus a new `AnimatePreset::Scale` and `AnimatePreset::ALL`.
 - `eayui-docs`: new `/motion` page (navbar + sidebar) with live demos for easing curves, tweens, springs, entrance presets, presence, switcher, and loops.

@@ -214,6 +214,7 @@ pub fn resolve_progress_bar_style(
 pub struct ProgressBar {
     width: f32,
     ratio: f32,
+    indeterminate: bool,
     style: ProgressBarStyle,
 }
 
@@ -224,8 +225,16 @@ impl ProgressBar {
         Self {
             width,
             ratio,
+            indeterminate: false,
             style: ProgressBarStyle::default(),
         }
+    }
+
+    /// When `true`, ignores `ratio` and slides a short fill segment via [`UiArena::loop_phase`].
+    #[must_use]
+    pub fn indeterminate(mut self, indeterminate: bool) -> Self {
+        self.indeterminate = indeterminate;
+        self
     }
 
     /// Applies per-instance style overrides.
@@ -238,12 +247,6 @@ impl ProgressBar {
     /// Emits the progress bar into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_progress_bar_style(theme, self.style);
-        let clamped = self.ratio.clamp(0.0, 1.0);
-        let fill_w = if clamped <= 0.0 {
-            0.0
-        } else {
-            (self.width * clamped).max(PROGRESS_MIN_FILL)
-        };
 
         let mut track = div()
             .row()
@@ -253,14 +256,36 @@ impl ProgressBar {
             .rounded(s.radius)
             .clip();
 
-        if fill_w > 0.0 {
+        if self.indeterminate {
+            let phase = arena.loop_phase(1.2);
+            let seg_w = (self.width * 0.28).max(PROGRESS_MIN_FILL);
+            let travel = (self.width - seg_w).max(0.0);
+            let offset = phase * travel;
+            let spacer = div().w(offset).h(s.height).shrink_0().build(arena);
             let fill = div()
                 .h(s.height)
-                .w(fill_w)
+                .w(seg_w)
+                .shrink_0()
                 .bg(s.fill_bg)
                 .rounded(s.radius)
                 .build(arena);
-            track = track.child(fill);
+            track = track.child(spacer).child(fill);
+        } else {
+            let clamped = self.ratio.clamp(0.0, 1.0);
+            let fill_w = if clamped <= 0.0 {
+                0.0
+            } else {
+                (self.width * clamped).max(PROGRESS_MIN_FILL)
+            };
+            if fill_w > 0.0 {
+                let fill = div()
+                    .h(s.height)
+                    .w(fill_w)
+                    .bg(s.fill_bg)
+                    .rounded(s.radius)
+                    .build(arena);
+                track = track.child(fill);
+            }
         }
 
         track.build(arena)

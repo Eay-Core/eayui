@@ -92,7 +92,7 @@ pub use data_display::{
     sort_table_rows,
 };
 pub use display::{
-    AlertBanner, AlertBannerStyle, Badge, BadgeStyle, Card, CardAction, CardContent,
+    AlertBanner, AlertBannerStyle, Badge, BadgeStyle, BadgeVariant, Card, CardAction, CardContent,
     CardDescription, CardDirection, CardFooter, CardHeader, CardSize, CardStyle, CardTitle,
     ProgressBar, ProgressBarStyle, ResolvedAlertBannerStyle, ResolvedBadgeStyle, ResolvedCardStyle,
     ResolvedProgressBarStyle, ResolvedStatTileStyle, StatTile, StatTileStyle,

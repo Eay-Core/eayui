@@ -6,20 +6,30 @@ use crate::previews::{
     ACT_CHARTS_BAR_KPI_BASE, ACT_CHARTS_CODE_TOGGLE_BASE, ACT_CHARTS_GALLERY_CLOSE,
     ACT_CHARTS_GALLERY_FILTER_BASE, ACT_CHARTS_GALLERY_FLAG_BASE, ACT_CHARTS_GALLERY_NEXT,
     ACT_CHARTS_GALLERY_OPEN_BASE, ACT_CHARTS_GALLERY_PREV, ACT_CHARTS_GALLERY_REPLAY,
-    ACT_CHARTS_GALLERY_SELECT_BASE, ACT_CHARTS_GALLERY_SERIES_BASE, ACT_CHARTS_GALLERY_TOC_BASE,
-    ACT_CHARTS_GALLERY_VARIANT_BASE, ACT_CHARTS_LINE_KPI_BASE, ACT_CHARTS_OPEN_DOCS,
-    ACT_CHARTS_OPEN_LIBRARY, ACT_CHARTS_PIE_MONTH_BASE, ACT_CHARTS_TAB_BASE,
-    ACT_CHARTS_TOGGLE_TOOLTIPS,
+    ACT_CHARTS_GALLERY_SEARCH_FOCUS, ACT_CHARTS_GALLERY_SELECT_BASE,
+    ACT_CHARTS_GALLERY_SERIES_BASE, ACT_CHARTS_GALLERY_TOC_BASE, ACT_CHARTS_GALLERY_VARIANT_BASE,
+    ACT_CHARTS_LINE_KPI_BASE, ACT_CHARTS_OPEN_DOCS, ACT_CHARTS_OPEN_LIBRARY,
+    ACT_CHARTS_PIE_MONTH_BASE, ACT_CHARTS_TAB_BASE, ACT_CHARTS_TOGGLE_TOOLTIPS,
 };
-use crate::{DocsApp, Route};
+use crate::{DocsApp, FocusedField, Route};
 use eayui_core::ActionId;
 
 impl DocsApp {
     pub(crate) fn handle_charts_actions(&mut self, action_id: ActionId) -> bool {
+        if action_id == ACT_CHARTS_GALLERY_SEARCH_FOCUS {
+            self.focused_field = if self.focused_field == Some(FocusedField::ChartsGallerySearch) {
+                None
+            } else {
+                Some(FocusedField::ChartsGallerySearch)
+            };
+            return true;
+        }
         let cs = &mut self.preview.charts;
         match action_id {
             id if (ACT_CHARTS_TAB_BASE..ACT_CHARTS_TAB_BASE + 8).contains(&id) => {
-                cs.active_tab = (id - ACT_CHARTS_TAB_BASE) as usize;
+                // Section tabs retired; every chart type is in the gallery.
+                let _ = id;
+                cs.active_tab = 0;
                 cs.expanded_code_card = None;
             }
             id if (ACT_CHARTS_GALLERY_FILTER_BASE..ACT_CHARTS_GALLERY_FILTER_BASE + 8)
@@ -34,7 +44,8 @@ impl DocsApp {
                 cs.gallery_open = None;
             }
             ACT_CHARTS_GALLERY_NEXT => {
-                let last = crate::charts::gallery_page_count(cs.gallery_filter) - 1;
+                let last =
+                    crate::charts::gallery_page_count(cs.gallery_filter, &cs.gallery_query) - 1;
                 cs.gallery_page = (cs.gallery_page + 1).min(last);
                 cs.gallery_open = None;
             }

@@ -327,7 +327,8 @@ pub(super) fn build_avatar_display_preview(
                 .gap(6.0)
                 .children([
                     pass_row,
-                    TextInput::new("••••••••••••")
+                    TextInput::new("wgpu-120fps!")
+                        .password(true)
                         .placeholder("Enter password")
                         .on_click(ACT_PREVIEW_INPUT)
                         .build(arena, theme),

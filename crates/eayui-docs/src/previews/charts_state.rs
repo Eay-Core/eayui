@@ -56,6 +56,8 @@ pub const ACT_CHARTS_GALLERY_SERIES_BASE: ActionId = 3392;
 pub const ACT_CHARTS_GALLERY_SELECT_BASE: ActionId = 3400;
 /// Jump to a section in the gallery detail article (`3440..3455`; 15 is the API reference).
 pub const ACT_CHARTS_GALLERY_TOC_BASE: ActionId = 3440;
+/// Focus the gallery search field.
+pub const ACT_CHARTS_GALLERY_SEARCH_FOCUS: ActionId = 3456;
 
 /// Interactive state for the `/charts` gallery and `/docs/components/chart` doc page.
 #[derive(Debug, Clone)]
@@ -64,6 +66,8 @@ pub struct ChartsShowcaseState {
     pub active_tab: usize,
     /// Gallery category filter (`0` = all types).
     pub gallery_filter: usize,
+    /// Case-insensitive substring filter on chart name / blurb.
+    pub gallery_query: String,
     /// Zero-based gallery page.
     pub gallery_page: usize,
     /// Gallery entry shown in the detail view, if any.
@@ -113,6 +117,7 @@ impl Default for ChartsShowcaseState {
         Self {
             active_tab: 0,
             gallery_filter: 0,
+            gallery_query: String::new(),
             gallery_page: 0,
             gallery_open: None,
             gallery_variant: 0,
