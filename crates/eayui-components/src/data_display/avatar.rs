@@ -100,7 +100,7 @@ pub struct AvatarImage<'a> {
     pub loaded: bool,
     /// Optional custom accent tint behind the procedural GPU portrait.
     pub tint: Option<Rgba>,
-    /// Optional registered [`ImageId`] (PNG/JPEG decoded via [`eayui_core::decode_rgba8`]).
+    /// Optional registered [`eayui_core::ImageId`] (PNG/JPEG decoded via [`eayui_core::decode_rgba8`]).
     pub texture: Option<eayui_core::ImageId>,
 }
 

@@ -1,4 +1,4 @@
-//! CPU-side visual regression fingerprints for [`FrameDrawList`].
+//! CPU-side visual regression fingerprints for [`crate::renderer::FrameDrawList`].
 //!
 //! These hashes catch layout/paint regressions without a GPU screenshot pipeline.
 //! Compare against committed golden values in unit tests.
