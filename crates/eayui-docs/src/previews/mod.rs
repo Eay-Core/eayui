@@ -3,9 +3,11 @@
 mod actions;
 mod app_chrome_preview;
 pub(crate) mod app_chrome_state;
+pub(crate) mod attachment_state;
 mod avatar_display;
 mod calendar_state;
 mod charts_state;
+pub(crate) mod code_editor_state;
 mod context_menu_state;
 mod data_table_preview;
 mod date_picker_actions;
@@ -14,9 +16,13 @@ mod extended;
 mod form_nav;
 mod forms_demo_state;
 pub(crate) mod ft_state;
+pub(crate) mod image_state;
+pub(crate) mod image_textures;
 mod input_group_item_state;
 mod layout_views_preview;
 mod layout_views_state;
+pub(crate) mod media_preview_state;
+mod media_preview_view;
 mod pro_widgets_preview;
 pub(crate) mod pro_widgets_state;
 mod productivity_preview;
@@ -24,6 +30,8 @@ mod productivity_state;
 mod qpn_state;
 mod scroll_gestures_preview;
 mod scroll_gestures_state;
+pub(crate) mod spatial_authoring_state;
+mod spatial_authoring_view;
 mod state;
 mod visuals_shadcn;
 mod workspace_a;
@@ -31,19 +39,26 @@ mod workspace_b;
 
 pub use actions::*;
 pub use app_chrome_state::*;
+pub use attachment_state::*;
 pub use calendar_state::*;
 pub use charts_state::*;
+pub use code_editor_state::*;
 pub use context_menu_state::*;
 pub use date_picker_actions::*;
 pub use forms_demo_state::*;
 pub use ft_state::*;
+pub use image_state::*;
+pub use image_textures::*;
 pub use input_group_item_state::*;
 pub use layout_views_state::*;
+pub(crate) use media_preview_state::*;
+pub(crate) use media_preview_view::sample_doc_pages;
 pub use pro_widgets_state::*;
 pub use productivity_preview::build_productivity_preview;
 pub use productivity_state::ProductivityDemoState;
 pub use qpn_state::*;
 pub use scroll_gestures_state::*;
+pub(crate) use spatial_authoring_state::*;
 pub use state::PreviewState;
 
 use crate::catalog::ComponentId;
@@ -56,6 +71,12 @@ pub fn build_preview(
     id: ComponentId,
     state: &PreviewState,
 ) -> NodeId {
+    if id == ComponentId::Attachment {
+        return attachment_state::build_attachment_preview(arena, theme, &state.attachment);
+    }
+    if id == ComponentId::Image {
+        return image_state::build_image_preview(arena, theme, &state.image_demo);
+    }
     form_nav::build_form_nav_preview(arena, theme, id, state)
         .or_else(|| avatar_display::build_avatar_display_preview(arena, theme, id, state))
         .or_else(|| extended::build_extended_preview(arena, theme, id, state))
@@ -68,5 +89,9 @@ pub fn build_preview(
         .or_else(|| pro_widgets_preview::build_pro_widgets_preview(arena, theme, id, state))
         .or_else(|| decoration_preview::build_decoration_preview(arena, theme, id))
         .or_else(|| productivity_preview::build_productivity_preview(arena, theme, id, state))
+        .or_else(|| media_preview_view::build_media_preview(arena, theme, id, state))
+        .or_else(|| {
+            spatial_authoring_view::build_spatial_authoring_preview(arena, theme, id, state)
+        })
         .expect("every ComponentId has a preview builder")
 }

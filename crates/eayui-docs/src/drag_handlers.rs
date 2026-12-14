@@ -207,7 +207,9 @@ impl DocsApp {
             self.preview.pack.range_high_thumb = None;
             return;
         }
-        if self.handle_scroll_gestures_drag_end(action_id) {
+        if self.handle_scroll_gestures_drag_end(action_id)
+            || self.handle_spatial_authoring_drag_end(action_id)
+        {
             return;
         }
         match action_id {

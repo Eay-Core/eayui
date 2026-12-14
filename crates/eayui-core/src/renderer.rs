@@ -278,9 +278,11 @@ pub fn collect_instances(
             }
             current_z = Some(z);
             emit::emit_single_node(arena, node_id, scale_factor, text_engine, draw_list);
-            if arena.nodes[node_id].style.scroll_id.is_some()
-                && arena.nodes[node_id].max_scroll_y > 0.5
-            {
+            let has_v = arena.nodes[node_id].style.scroll_id.is_some()
+                && arena.nodes[node_id].max_scroll_y > 0.5;
+            let has_h = arena.nodes[node_id].style.scroll_x_id.is_some()
+                && arena.nodes[node_id].max_scroll_x > 0.5;
+            if has_v || has_h {
                 pending_scrollbars.push(node_id);
             }
         }
@@ -296,40 +298,20 @@ pub fn collect_instances(
 
 fn emit_scrollbar(arena: &UiArena, node_id: NodeId, draw_list: &mut FrameDrawList) {
     let node = &arena.nodes[node_id];
-    let Some(scroll_id) = node.style.scroll_id else {
-        return;
-    };
-    let Some((track, thumb)) = UiArena::scrollbar_rects(
-        node.computed_bounds,
-        node.scroll_offset_y,
-        node.max_scroll_y,
-    ) else {
-        return;
-    };
     let opacity = node.effective_opacity;
     if opacity <= 0.001 {
         return;
     }
-    let is_active = arena.active_scrollbar == Some(scroll_id);
-    let is_hovered = arena.hovered_scrollbar == Some(scroll_id);
-    let track_alpha = if is_active || is_hovered { 0.16 } else { 0.08 } * opacity;
-    let thumb_alpha = if is_active {
-        0.78
-    } else if is_hovered {
-        0.58
-    } else {
-        0.36
-    } * opacity;
     let clip = Some(match node.clip_rect {
         Some(prev) => prev.intersect(&node.computed_bounds),
         None => node.computed_bounds,
     });
-    let mk_rect = |r: Rect, fill: [f32; 4]| RectInstance {
+    let mk_rect = |r: Rect, fill: [f32; 4], radius: f32| RectInstance {
         rect: [r.x, r.y, r.width, r.height],
         fill_color: fill,
         border_color: [0.0; 4],
         params: [0.0; 4],
-        radii: [r.width * 0.5; 4],
+        radii: [radius; 4],
         border_widths: [0.0; 4],
         transform: [0.0, 0.0, 1.0, 0.0],
         clip_rect: [0.0; 4],
@@ -338,8 +320,50 @@ fn emit_scrollbar(arena: &UiArena, node_id: NodeId, draw_list: &mut FrameDrawLis
         grad_color2: [0.0; 4],
         grad_params: [0.0; 4],
     };
-    draw_list.push_rect(clip, mk_rect(track, [0.52, 0.52, 0.56, track_alpha]));
-    draw_list.push_rect(clip, mk_rect(thumb, [0.55, 0.55, 0.60, thumb_alpha]));
+    if let Some(scroll_id) = node.style.scroll_id
+        && let Some((track, thumb)) = UiArena::scrollbar_rects(
+            node.computed_bounds,
+            node.scroll_offset_y,
+            node.max_scroll_y,
+        )
+    {
+        let is_active = arena.active_scrollbar == Some(scroll_id);
+        let is_hovered = arena.hovered_scrollbar == Some(scroll_id);
+        let track_alpha = if is_active || is_hovered { 0.16 } else { 0.08 } * opacity;
+        let thumb_alpha = if is_active {
+            0.78
+        } else if is_hovered {
+            0.58
+        } else {
+            0.36
+        } * opacity;
+        draw_list.push_rect(
+            clip,
+            mk_rect(track, [0.52, 0.52, 0.56, track_alpha], track.width * 0.5),
+        );
+        draw_list.push_rect(
+            clip,
+            mk_rect(thumb, [0.55, 0.55, 0.60, thumb_alpha], thumb.width * 0.5),
+        );
+    }
+    if node.style.scroll_x_id.is_some()
+        && let Some((track, thumb)) = UiArena::scrollbar_rects_x(
+            node.computed_bounds,
+            node.scroll_offset_x,
+            node.max_scroll_x,
+        )
+    {
+        let track_alpha = 0.08 * opacity;
+        let thumb_alpha = 0.38 * opacity;
+        draw_list.push_rect(
+            clip,
+            mk_rect(track, [0.52, 0.52, 0.56, track_alpha], track.height * 0.5),
+        );
+        draw_list.push_rect(
+            clip,
+            mk_rect(thumb, [0.55, 0.55, 0.60, thumb_alpha], thumb.height * 0.5),
+        );
+    }
 }
 
 #[cfg(test)]

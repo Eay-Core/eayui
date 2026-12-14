@@ -61,6 +61,8 @@ pub enum ComponentId {
     AlertDialog,
     /// `AspectRatio` fixed-ratio container builder.
     AspectRatio,
+    /// `Attachment` file or image attachment card with states, sizes, orientation, trigger, and group.
+    Attachment,
     /// `Avatar` initials badge builder.
     Avatar,
     /// `Badge` pill builder.
@@ -205,6 +207,8 @@ pub enum ComponentId {
     Sheet,
     /// `CodeBlock` monospace code viewer with header, line numbers, and copy action.
     CodeBlock,
+    /// `CodeEditor` interactive GPU code editor with file tabs, syntax highlighting, and caret.
+    CodeEditor,
     /// `TreeView` collapsible hierarchical workspace/file tree explorer.
     TreeView,
     /// `Steps` horizontal or vertical multi-step wizard progress indicator.
@@ -289,6 +293,46 @@ pub enum ComponentId {
     CopyButton,
     /// Persistent `NotificationCenter` inbox.
     NotificationCenter,
+    /// Interactive GPU `AudioPlayer` with waveform scrubber.
+    AudioPlayer,
+    /// 16:9 GPU `VideoPlayer` with chapters and closed captions.
+    VideoPlayer,
+    /// Interactive before/after `ImageCompare` split comparator.
+    ImageCompare,
+    /// Universal multi-format `FilePreview` frame.
+    FilePreview,
+    /// Pure-Rust RFC-4180 `CsvViewer` spreadsheet inspector.
+    CsvViewer,
+    /// Collapsible pure-Rust `JsonViewer` tree inspector.
+    JsonViewer,
+    /// PDF-style multi-page `DocumentViewer`.
+    DocumentViewer,
+    /// Interactive GPU CLI `Terminal` emulator.
+    Terminal,
+    /// Pure-Rust scannable GPU `QrCode` matrix generator.
+    QrCode,
+    /// Interactive GPU `ImageCropper` with aspect presets.
+    ImageCropper,
+    /// GPU node-graph & workflow pipeline `FlowEditor`.
+    FlowEditor,
+    /// Interactive GPU project timeline `GanttBoard`.
+    GanttBoard,
+    /// Editable GPU `Spreadsheet` with pure-Rust formula engine.
+    Spreadsheet,
+    /// GPU freehand vector ink `SignaturePad`.
+    SignaturePad,
+    /// Block-based WYSIWYG `RichTextEditor` with slash menu.
+    RichTextEditor,
+    /// Security-first `PasswordInput` with strength & entropy meter.
+    PasswordInput,
+    /// International `PhoneInput` with country code dropdown & mask.
+    PhoneInput,
+    /// Multi-currency `CurrencyInput` with thousands grouping & quick chips.
+    CurrencyInput,
+    /// Live `@user` / `#channel` autocomplete `MentionInput` composer.
+    MentionInput,
+    /// Categorized searchable GPU `EmojiPicker` with tone presets.
+    EmojiPicker,
 }
 
 /// Static specification for a component documentation page.
@@ -321,14 +365,16 @@ mod extended;
 mod extended_b;
 mod form;
 mod layout_views;
+mod media_preview;
 mod nav_overlays;
 mod pro_widgets;
 mod productivity;
+mod spatial_authoring;
 mod visuals_a;
 mod visuals_b;
 
-const fn build_components() -> [ComponentDoc; 118] {
-    let groups: [&[ComponentDoc]; 11] = [
+const fn build_components() -> [ComponentDoc; 140] {
+    let groups: [&[ComponentDoc]; 13] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
@@ -340,8 +386,10 @@ const fn build_components() -> [ComponentDoc; 118] {
         pro_widgets::DOCS,
         decoration::DOCS,
         productivity::DOCS,
+        media_preview::DOCS,
+        spatial_authoring::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 118];
+    let mut out = [form::DOCS[0]; 140];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -353,12 +401,12 @@ const fn build_components() -> [ComponentDoc; 118] {
         }
         g += 1;
     }
-    assert!(dst == 118, "COMPONENTS count mismatch");
+    assert!(dst == 140, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 118 documented `eayui` builders.
-pub const COMPONENTS: [ComponentDoc; 118] = build_components();
+/// Complete ordered catalog of all 140 documented `eayui` builders.
+pub const COMPONENTS: [ComponentDoc; 140] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -386,11 +434,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_106_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 118);
+    fn catalog_should_cover_all_140_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 140);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 118);
+        assert_eq!(slugs.len(), 140);
     }
 }

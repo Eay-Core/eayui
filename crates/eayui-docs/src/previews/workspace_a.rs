@@ -6,7 +6,8 @@ use eayui_components::{
     AvatarImage, AvatarShape, AvatarSize, AvatarStatus, Badge, BadgeTone, Breadcrumb,
     BreadcrumbItem, Button, ButtonGroup, ButtonSize, ButtonVariant, Calendar, Card, Carousel,
     CarouselItem, Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker,
-    ChatMessage, ChatRole, Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible,
+    ChatMessage, ChatRole, Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, CodeEditor,
+    CodeEditorTab, Collapsible,
     ColorPicker, ColorSwatch, ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize,
     ControlState, DataTable, DatePicker, DialogSize, DialogTone, Drawer, DropdownMenu, Dropzone,
     Empty, FormField, HoverCard, Icon, IconKind, InputGroup, InputOtp, InputPrompt,
@@ -27,6 +28,7 @@ use eayui_core::{
 };
 
 use super::actions::*;
+use super::code_editor_state::*;
 use super::state::PreviewState;
 
 pub(super) fn build_workspace_a_preview(
@@ -343,10 +345,51 @@ pub(super) fn build_workspace_a_preview(
             let cb = CodeBlock::new(sample)
                 .filename("src/actions.rs")
                 .language("rust")
+                .highlighted_lines([4, 5])
                 .copied(state.code_block_copied)
                 .on_copy(ACT_PREVIEW_CODE_COPY)
                 .build(arena, theme);
-            div().col().w(stage_w).child(cb).build(arena)
+            div().col().w_full().max_w(stage_w.max(580.0)).child(cb).build(arena)
+        }
+        ComponentId::CodeEditor => {
+            let ce = &state.code_editor;
+            let active_idx = ce.active_tab.min(2);
+            let buf = ce.active_buffer();
+            let tabs: Vec<CodeEditorTab<'_>> = CE_TAB_SPECS
+                .iter()
+                .enumerate()
+                .map(|(i, &(name, lang))| {
+                    CodeEditorTab::new(name, lang, ACT_CE_TAB_BASE + i as ActionId)
+                        .modified(ce.buffers[i].dirty)
+                })
+                .collect();
+            let editor = CodeEditor::new(&buf.source)
+                .tabs(tabs, active_idx)
+                .cursor(buf.cursor_line, buf.cursor_col)
+                .focused(ce.focused)
+                .line_numbers(ce.line_numbers)
+                .height(270.0)
+                .scroll_id(SCROLL_CE_MAIN)
+                .on_focus(ACT_CE_FOCUS)
+                .on_line_click_base(ACT_CE_LINE_BASE)
+                .on_copy(ACT_CE_COPY)
+                .copied(ce.copied)
+                .on_toggle_lines(ACT_CE_TOGGLE_LINES)
+                .on_reset(ACT_CE_RESET)
+                .build(arena, theme);
+            let hint = text(
+                arena,
+                "Click any line to type · Enter auto-indents · Tab / Shift+Tab indents · Arrows, Home, End & Esc supported",
+                theme.colors.text_muted,
+                11.0,
+            );
+            div()
+                .col()
+                .w_full()
+                .max_w(stage_w.max(640.0))
+                .gap(8.0)
+                .children([editor, hint])
+                .build(arena)
         }
         ComponentId::TreeView => {
             let tv = TreeView::new([

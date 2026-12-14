@@ -126,51 +126,78 @@ impl<'a> MarkdownEditor<'a> {
             .build(arena);
 
         let build_source_pane = |arena: &mut UiArena| {
-            let mut lines: Vec<NodeId> = self
+            let font: f32 = 12.0;
+            let line_h = (font * 1.38).ceil();
+            let raw_lines: Vec<&str> = self
                 .value
-                .lines()
+                .split('\n')
+                .map(|l| l.strip_suffix('\r').unwrap_or(l))
+                .collect();
+            let last_idx = raw_lines.len().saturating_sub(1);
+            let caret_alpha = if self.focused {
+                if arena.loop_phase(1.05) < 0.58 { 1.0 } else { 0.15 }
+            } else {
+                0.0
+            };
+            let lines: Vec<NodeId> = raw_lines
+                .iter()
                 .enumerate()
                 .map(|(idx, line)| {
+                    let is_active = idx == last_idx;
+                    let spans = crate::highlight_single_line(line, Some("md"));
+                    let caret = (is_active && self.focused).then_some(line.chars().count());
+                    let tokens =
+                        crate::render_code_line_nodes(arena, theme, &spans, font, caret, caret_alpha);
+                    let num_col = if is_active && self.focused { c.text } else { c.text_muted };
+                    let num_raw = text_mono(arena, format!("{}", idx + 1), num_col, 11.0);
+                    let num_lbl = eayui_core::text_no_wrap(arena, num_raw);
                     let num = div()
                         .row()
-                        .w(22.0)
+                        .w(28.0)
                         .shrink_0()
+                        .pr(8.0)
                         .justify_end()
-                        .child(text_mono(arena, format!("{}", idx + 1), c.text_muted, 11.0))
+                        .items_center()
+                        .child(num_lbl)
                         .build(arena);
-                    let display = if line.is_empty() { " " } else { line };
-                    let color = if line.starts_with('#') {
-                        c.accent
-                    } else if line.starts_with('>') || line.starts_with("```") {
-                        c.text_secondary
-                    } else {
-                        c.text
-                    };
-                    div()
+                    let sep = div()
+                        .w(1.0)
+                        .h(line_h)
+                        .shrink_0()
+                        .bg(c.border.with_alpha(0.55))
+                        .build(arena);
+                    let code = div()
+                        .row()
+                        .grow(1.0)
+                        .basis_0()
+                        .min_w(0.0)
+                        .pl(10.0)
+                        .pr(8.0)
+                        .items_center()
+                        .clip()
+                        .children(tokens)
+                        .build(arena);
+                    let mut row = div()
                         .row()
                         .w_full()
-                        .gap(10.0)
-                        .children([num, text_mono(arena, display, color, 12.0)])
-                        .build(arena)
+                        .items_center()
+                        .py(1.5)
+                        .children([num, sep, code]);
+                    if is_active && self.focused {
+                        row = row.bg(c.accent.with_alpha(0.09));
+                    }
+                    row.build(arena)
                 })
                 .collect();
-            if self.focused {
-                lines.push(text_mono(
-                    arena,
-                    "    ▋ typing enabled (Backspace / Enter supported)",
-                    c.accent,
-                    11.0,
-                ));
-            }
             let mut pane = div()
                 .col()
                 .grow(1.0)
                 .basis_0()
                 .min_w(0.0)
                 .min_h(self.min_height)
-                .gap(4.0)
-                .p(12.0)
+                .py(8.0)
                 .bg(c.canvas)
+                .clip()
                 .on_click(self.on_focus)
                 .children(lines);
             if self.focused {
@@ -191,6 +218,7 @@ impl<'a> MarkdownEditor<'a> {
                 .min_h(self.min_height)
                 .p(14.0)
                 .bg(c.surface)
+                .clip()
                 .child(rendered)
                 .build(arena)
         };
@@ -208,25 +236,44 @@ impl<'a> MarkdownEditor<'a> {
 
         let words = self.value.split_whitespace().count();
         let chars = self.value.chars().count();
+        let line_count = self.value.split('\n').count().max(1);
+        let last_col = self
+            .value
+            .split('\n')
+            .last()
+            .map_or(0, |l| l.chars().count())
+            + 1;
         let footer = div()
             .row()
+            .wrap()
             .w_full()
             .items_center()
             .justify_between()
+            .gap(8.0)
             .px(12.0)
             .py(6.0)
             .bg(c.elevated)
             .children([
-                text(
-                    arena,
-                    if self.focused {
-                        "Editing Markdown · Click Preview or type directly"
-                    } else {
-                        "Click editor pane to type · Toolbar buttons insert Markdown"
-                    },
-                    c.text_muted,
-                    11.0,
-                ),
+                div()
+                    .row()
+                    .items_center()
+                    .gap(8.0)
+                    .children([
+                        Badge::new(if self.focused { "INSERT" } else { "CLICK TO EDIT" })
+                            .tone(if self.focused {
+                                BadgeTone::Accent
+                            } else {
+                                BadgeTone::Neutral
+                            })
+                            .build(arena, theme),
+                        text_mono(
+                            arena,
+                            format!("Ln {line_count}, Col {last_col}"),
+                            c.text_muted,
+                            11.0,
+                        ),
+                    ])
+                    .build(arena),
                 Badge::new(format!("{words} words · {chars} chars"))
                     .tone(BadgeTone::Neutral)
                     .build(arena, theme),

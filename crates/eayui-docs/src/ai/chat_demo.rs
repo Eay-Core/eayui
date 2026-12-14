@@ -1,4 +1,4 @@
-//! Interactive streaming `Chat` demo mirroring shadcn's `chat-demo`
+//! Interactive streaming `Chat` demo
 //! (Message Scroller + scripted multi-turn Reasoning -> Tool -> Streaming Reply).
 
 use super::{ACT_AI_CHAT_SEND, ACT_AI_REPLAY};

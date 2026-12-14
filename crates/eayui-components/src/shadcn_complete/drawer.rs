@@ -357,6 +357,9 @@ impl<'a> Drawer<'a> {
             .shadow_lg()
             .z_index(z + 2)
             .children(sheet_children);
+        if open {
+            sheet_b = sheet_b.blocks_pointer();
+        }
 
         let anchored_panel = match dir {
             DrawerSwipeDirection::Down => {
@@ -428,20 +431,30 @@ impl<'a> Drawer<'a> {
         if !is_modal {
             return Some(anchored_panel);
         }
+        if open {
+            arena.set_modal_dismiss(on_dismiss);
+        }
 
         let mut scrim = div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .bg(c.canvas.with_alpha(0.56 * t))
             .z_index(z);
-        if !lock_dismiss {
-            scrim = scrim.on_click(on_dismiss);
+        if open {
+            scrim = scrim.blocks_pointer();
+            if !lock_dismiss {
+                scrim = scrim.on_click(on_dismiss);
+            }
         }
 
         Some(
             div()
                 .absolute()
                 .inset_all(0.0)
+                .w_full()
+                .h_full()
                 .z_index(z)
                 .children([scrim.build(arena), anchored_panel])
                 .build(arena),

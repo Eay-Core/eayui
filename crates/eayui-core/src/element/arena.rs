@@ -48,6 +48,10 @@ pub struct UiArena {
     pub scroll_offsets: HashMap<ScrollId, f32>,
     /// Smoothly damped visual scroll offsets keyed by [`ScrollId`].
     pub visual_scroll_offsets: HashMap<ScrollId, f32>,
+    /// Persistent target horizontal scroll offsets keyed by [`ScrollId`].
+    pub scroll_offsets_x: HashMap<ScrollId, f32>,
+    /// Smoothly damped visual horizontal scroll offsets keyed by [`ScrollId`].
+    pub visual_scroll_offsets_x: HashMap<ScrollId, f32>,
     /// Currently hovered vertical scrollbar [`ScrollId`], if any.
     pub hovered_scrollbar: Option<ScrollId>,
     /// Currently dragged vertical scrollbar [`ScrollId`], if any.
@@ -60,6 +64,10 @@ pub struct UiArena {
     pub images: ImageRegistry,
     /// Keyboard focus keyed by click [`ActionId`] (survives per-frame `clear`).
     pub keyboard_focus_action: Option<ActionId>,
+    /// Whether the global keyboard focus ring should be rendered (`:focus-visible`).
+    ///
+    /// Enabled by keyboard navigation (`Tab` / `Shift+Tab`) and cleared on pointer clicks.
+    pub keyboard_focus_visible: bool,
     /// Clickable [`NodeId`]s for the current frame (rebuilt by [`Self::rebuild_focus_order`]).
     pub focus_order: Vec<NodeId>,
     /// When set, Tab cycles only among clickable descendants of this root (modal focus trap).
@@ -95,12 +103,15 @@ impl Default for UiArena {
             viewport_height: 800.0,
             scroll_offsets: HashMap::new(),
             visual_scroll_offsets: HashMap::new(),
+            scroll_offsets_x: HashMap::new(),
+            visual_scroll_offsets_x: HashMap::new(),
             hovered_scrollbar: None,
             active_scrollbar: None,
             pointer: PointerTracker::default(),
             chart_tooltips_enabled: true,
             images: ImageRegistry::default(),
             keyboard_focus_action: None,
+            keyboard_focus_visible: false,
             focus_order: Vec::new(),
             focus_trap_root: None,
             modal_dismiss_action: None,
@@ -258,32 +269,32 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
-            let Some(scroll_id) = node.style.scroll_id else {
-                continue;
-            };
-            if let Some((track, thumb)) = Self::scrollbar_rects(
-                node.computed_bounds,
-                node.scroll_offset_y,
-                node.max_scroll_y,
-            ) {
+            let in_clip = node.clip_rect.is_none_or(|clip| clip.contains(x, y));
+            if let Some(scroll_id) = node.style.scroll_id
+                && let Some((track, thumb)) = Self::scrollbar_rects(
+                    node.computed_bounds,
+                    node.scroll_offset_y,
+                    node.max_scroll_y,
+                )
+            {
                 let hit_rect = Rect {
                     x: track.x - 6.0,
                     y: track.y,
                     width: track.width + 9.0,
                     height: track.height,
                 };
-                if hit_rect.contains(x, y) && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
-                {
+                if hit_rect.contains(x, y) && in_clip {
                     return Some((scroll_id, track, thumb, node.max_scroll_y));
                 }
+            }
+            if node.style.blocks_pointer && node.computed_bounds.contains(x, y) && in_clip {
+                return None;
             }
         }
         None
     }
 
-    /// Applies a vertical scroll `delta_y` to the topmost scrollable container under `(x, y)`
-    /// that can still scroll in that direction (chaining to outer scrollers when at bounds).
-    pub fn scroll_by(&mut self, x: f32, y: f32, delta_y: f32) -> bool {
+    fn scroll_by_outcome(&mut self, x: f32, y: f32, delta_y: f32) -> ScrollOutcome {
         let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
             Box::new((0..self.nodes.len()).rev())
         } else {
@@ -293,26 +304,44 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
-            if let Some(scroll_id) = node.style.scroll_id {
-                let in_bounds = node.computed_bounds.contains(x, y)
-                    && node.clip_rect.is_none_or(|clip| clip.contains(x, y));
-                if in_bounds && node.max_scroll_y > 0.5 {
-                    let current = self.scroll_offset(scroll_id);
-                    let next = (current - delta_y).clamp(0.0, node.max_scroll_y);
-                    if (next - current).abs() > f32::EPSILON {
-                        self.scroll_offsets.insert(scroll_id, next);
-                        return true;
-                    }
+            let in_bounds = node.computed_bounds.contains(x, y)
+                && node.clip_rect.is_none_or(|clip| clip.contains(x, y));
+            if !in_bounds {
+                continue;
+            }
+            if let Some(scroll_id) = node.style.scroll_id
+                && node.max_scroll_y > 0.5
+            {
+                let current = self.scroll_offset(scroll_id);
+                let next = (current - delta_y).clamp(0.0, node.max_scroll_y);
+                if (next - current).abs() > f32::EPSILON {
+                    self.scroll_offsets.insert(scroll_id, next);
+                    return ScrollOutcome::Scrolled;
                 }
             }
+            if node.style.blocks_pointer {
+                return ScrollOutcome::Blocked;
+            }
         }
-        false
+        ScrollOutcome::PassThrough
     }
 
-    /// Scrolls the container under `(x, y)` or falls back to the largest scrollable container.
+    /// Applies a vertical scroll `delta_y` to the topmost scrollable container under `(x, y)`
+    /// that can still scroll in that direction (stopping at any `blocks_pointer` barrier).
+    pub fn scroll_by(&mut self, x: f32, y: f32, delta_y: f32) -> bool {
+        matches!(
+            self.scroll_by_outcome(x, y, delta_y),
+            ScrollOutcome::Scrolled
+        )
+    }
+
+    /// Scrolls the container under `(x, y)` or falls back to the largest scrollable container
+    /// when no `blocks_pointer` barrier intercepts the pointer.
     pub fn scroll_page(&mut self, x: f32, y: f32, delta_y: f32) -> bool {
-        if self.scroll_by(x, y, delta_y) {
-            return true;
+        match self.scroll_by_outcome(x, y, delta_y) {
+            ScrollOutcome::Scrolled => return true,
+            ScrollOutcome::Blocked => return false,
+            ScrollOutcome::PassThrough => {}
         }
         let mut best: Option<(ScrollId, f32, f32)> = None;
         for node in &self.nodes {
@@ -347,11 +376,16 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
-            if let Some(action) = node.on_drag
-                && node.computed_bounds.contains(x, y)
-                && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            if !node.computed_bounds.contains(x, y)
+                || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
             {
+                continue;
+            }
+            if let Some(action) = node.on_drag {
                 return Some((id, action, node.computed_bounds));
+            }
+            if node.style.blocks_pointer {
+                return None;
             }
         }
         None
@@ -368,15 +402,20 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
+            if !node.computed_bounds.contains(x, y)
+                || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            {
+                continue;
+            }
             let is_interactive = node.on_click.is_some()
                 || node.on_context_menu.is_some()
                 || node.on_drag.is_some()
                 || node.style.hover_bg.is_some();
-            if is_interactive
-                && node.computed_bounds.contains(x, y)
-                && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
-            {
+            if is_interactive {
                 return Some((id, node.on_click.or(node.on_drag).or(node.on_context_menu)));
+            }
+            if node.style.blocks_pointer {
+                return None;
             }
         }
         None
@@ -393,11 +432,16 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
-            if let Some(action) = node.on_click
-                && node.computed_bounds.contains(x, y)
-                && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            if !node.computed_bounds.contains(x, y)
+                || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
             {
+                continue;
+            }
+            if let Some(action) = node.on_click {
                 return Some(action);
+            }
+            if node.style.blocks_pointer {
+                return None;
             }
         }
         None
@@ -414,13 +458,25 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
-            if let Some(action) = node.on_context_menu
-                && node.computed_bounds.contains(x, y)
-                && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            if !node.computed_bounds.contains(x, y)
+                || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
             {
+                continue;
+            }
+            if let Some(action) = node.on_context_menu {
                 return Some(action);
+            }
+            if node.style.blocks_pointer {
+                return None;
             }
         }
         None
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ScrollOutcome {
+    Scrolled,
+    Blocked,
+    PassThrough,
 }

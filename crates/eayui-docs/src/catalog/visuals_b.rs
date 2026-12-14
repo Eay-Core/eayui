@@ -254,6 +254,23 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         ],
     },
     ComponentDoc {
+        id: ComponentId::CodeEditor,
+        slug: "code-editor",
+        name: "Code Editor",
+        category: Category::FormControls,
+        summary: "Interactive GPU code editor with file tabs, live syntax highlighting, inline blinking caret, auto-indent, diagnostics, and IDE status bar.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{CodeEditor, CodeEditorBuffer, CodeEditorTab, CodeDiagnostic};",
+        code_example: "CodeEditor::new(&buf.source)\n    .filename(\"main.rs\")\n    .language(\"rust\")\n    .cursor(buf.cursor_line, buf.cursor_col)\n    .focused(is_focused)\n    .on_focus(ACT_FOCUS)\n    .on_line_click_base(ACT_LINE_BASE)\n    .on_copy(ACT_COPY)\n    .build(arena, theme)",
+        props: &[
+            ("tabs / filename", "CodeEditorTab / Cow<str>", "Multi-file IDE tab bar or single file header"),
+            ("cursor / focused", "(usize, usize) / bool", "Active line highlight & inline blinking caret"),
+            ("diagnostics", "IntoIterator<CodeDiagnostic>", "Gutter error/warning markers & diagnostic strip"),
+            ("on_line_click_base", "ActionId", "Click any line to move cursor directly"),
+            ("CodeEditorBuffer", "struct", "Pure UTF-8 buffer with auto-indent, Tab, & arrows"),
+        ],
+    },
+    ComponentDoc {
         id: ComponentId::TreeView,
         slug: "tree-view",
         name: "Tree View",

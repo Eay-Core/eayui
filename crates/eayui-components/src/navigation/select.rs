@@ -1,8 +1,11 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_medium};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_medium, text_mono,
+    text_no_wrap,
+};
 
-use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W, Icon, IconKind};
+use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W, Icon, IconKind, Separator};
 
 /// Default z-index for [`Select`] dropdown menus and dismissal scrims.
 pub const SELECT_Z_INDEX: i32 = 150;
@@ -10,7 +13,7 @@ pub const SELECT_Z_INDEX: i32 = 150;
 const SELECT_DEFAULT_WIDTH: f32 = 240.0;
 /// Cap open menu height so long option lists scroll.
 const SELECT_MENU_MAX_H: f32 = 240.0;
-/// Persistent scroll id for the open option menu.
+/// Persistent scroll id base for open option menus.
 const SELECT_MENU_SCROLL: ScrollId = 0x5345_4C45_4354_0001;
 
 /// A single selectable option inside a [`Select`] dropdown menu.
@@ -20,6 +23,8 @@ pub struct SelectOption<'a> {
     pub label: Cow<'a, str>,
     /// Optional secondary hint shown beside the option.
     pub detail: Option<Cow<'a, str>>,
+    /// Optional group heading; consecutive options sharing a group appear together under one label.
+    pub group: Option<Cow<'a, str>>,
     /// Action dispatched when this option is clicked.
     pub on_select: ActionId,
     /// Whether this option is disabled.
@@ -33,6 +38,7 @@ impl<'a> SelectOption<'a> {
         Self {
             label: label.into(),
             detail: None,
+            group: None,
             on_select,
             disabled: false,
         }
@@ -42,6 +48,13 @@ impl<'a> SelectOption<'a> {
     #[must_use]
     pub fn detail(mut self, detail: impl Into<Cow<'a, str>>) -> Self {
         self.detail = Some(detail.into());
+        self
+    }
+
+    /// Assigns this option to a named [`Select`] option group (renders a group heading & separator).
+    #[must_use]
+    pub fn group(mut self, group: impl Into<Cow<'a, str>>) -> Self {
+        self.group = Some(group.into());
         self
     }
 
@@ -183,18 +196,22 @@ pub fn resolve_select_style(
     }
 }
 
-/// Trigger button + z-layered dropdown option menu with optional scrim dismissal.
+/// Trigger button + floating z-layered dropdown option menu with groups, scroll, and RTL support.
 #[derive(Debug, Clone)]
 pub struct Select<'a> {
     options: Vec<SelectOption<'a>>,
     selected: Option<usize>,
     placeholder: Cow<'a, str>,
     label: Option<Cow<'a, str>>,
+    error_message: Option<Cow<'a, str>>,
     open: bool,
     width: f32,
+    max_menu_height: f32,
     size: ControlSize,
     state: ControlState,
     invalid: bool,
+    align_item_with_trigger: bool,
+    rtl: bool,
     on_toggle: Option<ActionId>,
     on_dismiss: Option<ActionId>,
     style: SelectStyle,
@@ -212,11 +229,15 @@ impl<'a> Select<'a> {
             selected,
             placeholder: Cow::Borrowed("Select an option..."),
             label: None,
+            error_message: None,
             open: false,
             width: SELECT_DEFAULT_WIDTH,
+            max_menu_height: SELECT_MENU_MAX_H,
             size: ControlSize::Md,
             state: ControlState::default(),
             invalid: false,
+            align_item_with_trigger: false,
+            rtl: false,
             on_toggle: None,
             on_dismiss: None,
             style: SelectStyle::default(),
@@ -237,6 +258,13 @@ impl<'a> Select<'a> {
         self
     }
 
+    /// Sets an optional error caption displayed below the trigger when `invalid` is true.
+    #[must_use]
+    pub fn error_message(mut self, msg: impl Into<Cow<'a, str>>) -> Self {
+        self.error_message = Some(msg.into());
+        self
+    }
+
     /// Sets whether the dropdown menu is currently open.
     #[must_use]
     pub fn open(mut self, open: bool) -> Self {
@@ -248,6 +276,13 @@ impl<'a> Select<'a> {
     #[must_use]
     pub fn width(mut self, width: f32) -> Self {
         self.width = width.max(120.0);
+        self
+    }
+
+    /// Sets the maximum dropdown menu height before vertical scrolling engages.
+    #[must_use]
+    pub fn max_menu_height(mut self, height: f32) -> Self {
+        self.max_menu_height = height.max(96.0);
         self
     }
 
@@ -286,6 +321,20 @@ impl<'a> Select<'a> {
         self
     }
 
+    /// Controls popup alignment: `true` overlays the menu onto the trigger; `false` anchors below its edge.
+    #[must_use]
+    pub fn align_item_with_trigger(mut self, align: bool) -> Self {
+        self.align_item_with_trigger = align;
+        self
+    }
+
+    /// Enables right-to-left layout for the trigger, chevron, checkmarks, and option rows.
+    #[must_use]
+    pub fn rtl(mut self, rtl: bool) -> Self {
+        self.rtl = rtl;
+        self
+    }
+
     /// Action dispatched when clicking the trigger button to open/close the menu.
     #[must_use]
     pub fn on_toggle(mut self, action: ActionId) -> Self {
@@ -307,9 +356,10 @@ impl<'a> Select<'a> {
         self
     }
 
-    /// Emits the select trigger (and z-layered dropdown menu when `open`) into `arena`.
+    /// Emits the select trigger (and floating z-layered dropdown menu when `open`) into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let is_open = self.open && !self.state.disabled;
+        let has_label = self.label.is_some();
         let s = resolve_select_style(
             theme,
             self.size,
@@ -321,22 +371,21 @@ impl<'a> Select<'a> {
         let (display_text, is_placeholder) =
             resolve_select_label(&self.options, self.selected, self.placeholder.as_ref());
 
-        let value_color = if is_placeholder {
-            s.placeholder_fg
-        } else {
-            s.fg
-        };
-        let value_node = text(arena, display_text, value_color, s.font_size);
+        let value_color = if is_placeholder { s.placeholder_fg } else { s.fg };
+        let value_raw = text(arena, display_text, value_color, s.font_size);
+        let value_node = text_no_wrap(arena, value_raw);
         let spacer = div().grow(1.0).build(arena);
-        let chevron = Icon::new(if is_open {
-            IconKind::ChevronUp
-        } else {
-            IconKind::ChevronDown
-        })
-        .size(12.0)
-        .color(theme.colors.text_muted)
-        .build(arena, theme);
+        let chev_kind = if is_open { IconKind::ChevronUp } else { IconKind::ChevronDown };
+        let chevron = Icon::new(chev_kind)
+            .size(12.0)
+            .color(theme.colors.text_muted)
+            .build(arena, theme);
 
+        let trigger_children = if self.rtl {
+            [chevron, spacer, value_node]
+        } else {
+            [value_node, spacer, chevron]
+        };
         let mut trigger = div()
             .row()
             .items_center()
@@ -348,7 +397,7 @@ impl<'a> Select<'a> {
             .bg(s.trigger_bg)
             .border(s.border_width, s.border)
             .rounded(s.radius)
-            .children([value_node, spacer, chevron]);
+            .children(trigger_children);
 
         if let Some(hbg) = s.hover_bg {
             trigger = trigger.hover_bg(hbg);
@@ -362,14 +411,34 @@ impl<'a> Select<'a> {
 
         let mut root_children = Vec::new();
         if let Some(lbl) = self.label {
-            root_children.push(text_medium(
+            let lbl_n = text_medium(
                 arena,
                 lbl,
-                theme.colors.text_secondary,
+                if self.invalid {
+                    theme.colors.danger
+                } else {
+                    theme.colors.text_secondary
+                },
                 theme.type_scale.small,
-            ));
+            );
+            if self.rtl {
+                root_children.push(div().row().w(self.width).justify_end().child(lbl_n).build(arena));
+            } else {
+                root_children.push(lbl_n);
+            }
         }
         root_children.push(trigger_node);
+
+        if self.invalid
+            && let Some(err) = self.error_message
+        {
+            let err_n = text(arena, err, theme.colors.danger, theme.type_scale.caption);
+            if self.rtl {
+                root_children.push(div().row().w(self.width).justify_end().child(err_n).build(arena));
+            } else {
+                root_children.push(err_n);
+            }
+        }
 
         if is_open {
             if let Some(dismiss_act) = self.on_dismiss {
@@ -384,19 +453,46 @@ impl<'a> Select<'a> {
 
             let menu_pad = theme.space.xs;
             let row_radius = (s.radius - menu_pad + 1.0).max(2.0);
-            let mut menu_rows = Vec::with_capacity(self.options.len());
+            let mut menu_rows = Vec::with_capacity(self.options.len() + 4);
+            let mut last_group: Option<Cow<'a, str>> = None;
+
             for (idx, opt) in self.options.into_iter().enumerate() {
+                if let Some(grp) = opt.group {
+                    let changed = last_group.as_deref() != Some(grp.as_ref());
+                    if changed {
+                        if !menu_rows.is_empty() {
+                            menu_rows.push(
+                                div()
+                                    .w_full()
+                                    .py(2.0)
+                                    .child(Separator::horizontal().build(arena, theme))
+                                    .build(arena),
+                            );
+                        }
+                        let grp_txt = text_mono(
+                            arena,
+                            grp.as_ref().to_uppercase(),
+                            theme.colors.text_muted,
+                            10.0,
+                        );
+                        let mut grp_row = div()
+                            .row()
+                            .w_full()
+                            .px(s.pad_x)
+                            .pt(4.0)
+                            .pb(2.0)
+                            .child(grp_txt);
+                        if self.rtl {
+                            grp_row = grp_row.justify_end();
+                        }
+                        menu_rows.push(grp_row.build(arena));
+                        last_group = Some(grp);
+                    }
+                }
+
                 let is_selected = self.selected == Some(idx);
-                let row_bg = if is_selected {
-                    s.active_option_bg
-                } else {
-                    s.menu_bg
-                };
-                let label_color = if opt.disabled {
-                    theme.colors.text_muted
-                } else {
-                    s.fg
-                };
+                let row_bg = if is_selected { s.active_option_bg } else { s.menu_bg };
+                let label_color = if opt.disabled { theme.colors.text_muted } else { s.fg };
                 let marker_slot = if is_selected {
                     div()
                         .row()
@@ -405,12 +501,7 @@ impl<'a> Select<'a> {
                         .w(14.0)
                         .h(14.0)
                         .shrink_0()
-                        .child(
-                            Icon::new(IconKind::Check)
-                                .size(12.0)
-                                .color(theme.colors.accent)
-                                .build(arena, theme),
-                        )
+                        .child(Icon::new(IconKind::Check).size(12.0).color(theme.colors.accent).build(arena, theme))
                         .build(arena)
                 } else {
                     div().w(14.0).h(14.0).shrink_0().build(arena)
@@ -421,16 +512,23 @@ impl<'a> Select<'a> {
                     text(arena, opt.label, label_color, s.font_size)
                 };
 
-                let mut row_children = vec![marker_slot, lbl];
-                if let Some(detail) = opt.detail {
-                    row_children.push(div().grow(1.0).build(arena));
-                    row_children.push(text(
-                        arena,
-                        detail,
-                        theme.colors.text_muted,
-                        theme.type_scale.caption,
-                    ));
-                }
+                let row_children = if self.rtl {
+                    let mut rc = Vec::with_capacity(4);
+                    if let Some(detail) = opt.detail {
+                        rc.push(text(arena, detail, theme.colors.text_muted, theme.type_scale.caption));
+                    }
+                    rc.push(div().grow(1.0).build(arena));
+                    rc.push(lbl);
+                    rc.push(marker_slot);
+                    rc
+                } else {
+                    let mut rc = vec![marker_slot, lbl];
+                    if let Some(detail) = opt.detail {
+                        rc.push(div().grow(1.0).build(arena));
+                        rc.push(text(arena, detail, theme.colors.text_muted, theme.type_scale.caption));
+                    }
+                    rc
+                };
 
                 let mut row = div()
                     .row()
@@ -449,10 +547,20 @@ impl<'a> Select<'a> {
                 menu_rows.push(row.build(arena));
             }
 
+            let trigger_top: f32 = if has_label { 24.0 } else { 0.0 };
+            let menu_top = if self.align_item_with_trigger {
+                (trigger_top - 4.0).max(0.0)
+            } else {
+                trigger_top + s.min_h + 4.0
+            };
+            let scroll_id = SELECT_MENU_SCROLL ^ self.on_toggle.unwrap_or(0);
+
             let menu = div()
+                .absolute()
+                .inset(Some(menu_top), None, None, Some(0.0))
                 .col()
                 .w(self.width)
-                .max_h(SELECT_MENU_MAX_H)
+                .max_h(self.max_menu_height)
                 .gap(2.0)
                 .p(menu_pad)
                 .bg(s.menu_bg)
@@ -460,7 +568,8 @@ impl<'a> Select<'a> {
                 .rounded(s.radius)
                 .shadow_md()
                 .z_index(SELECT_Z_INDEX + 1)
-                .scroll_y(SELECT_MENU_SCROLL)
+                .scroll_y(scroll_id)
+                .blocks_pointer()
                 .children(menu_rows)
                 .build(arena);
             root_children.push(menu);

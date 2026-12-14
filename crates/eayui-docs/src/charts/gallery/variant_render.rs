@@ -1,13 +1,18 @@
-//! Renders every variant of the twelve detail-page charts with live options.
+//! Renders every variant of all 43 gallery charts with live interactive options.
 
 use super::entries::G;
+use super::render_compare::render_compare_viz;
+use super::render_density::render_density_viz;
+use super::render_dist::render_dist_viz;
+use super::render_flow::render_flow_viz;
 use super::samples::{DESKTOP, MOBILE, MONTHS, Rng, month_points};
-use super::variants::{Opts, has_legend, is_viz};
+use super::variants::{Opts, has_legend, is_chart_widget};
 use crate::previews::{ACT_CHARTS_GALLERY_SELECT_BASE, ACT_CHARTS_GALLERY_SERIES_BASE};
 use eayui_components::{
     CalendarHeatmap, CandlestickChart, Chart, ChartCurve, ChartDirection, ChartDotStyle,
-    ChartFillPattern, ChartKind, ChartPieLabelMode, ChartPoint, ChartRadarGrid, ChartSeries,
-    FunnelChart, GaugeChart, SankeyChart, Weekday, chart_dark_palette, chart_light_palette,
+    ChartFillPattern, ChartKind, ChartPieLabelMode, ChartPoint, ChartRadarGrid, ChartRadialMode,
+    ChartSeries, FunnelChart, GaugeChart, SankeyChart, Weekday, chart_dark_palette,
+    chart_light_palette,
 };
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena};
 use std::f32::consts::TAU;
@@ -20,6 +25,7 @@ const BROWSERS: [(&str, f32); 5] = [
     ("Other", 90.0),
 ];
 const LAST_MONTH: [f32; 5] = [240.0, 180.0, 210.0, 120.0, 70.0];
+const TABLET: [f32; 6] = [44.0, 68.0, 52.0, 74.0, 58.0, 82.0];
 const NET: [f32; 6] = [186.0, -120.0, 237.0, -73.0, 209.0, -140.0];
 const RADAR_A: [f32; 6] = [86.0, 70.0, 92.0, 64.0, 78.0, 58.0];
 const RADAR_B: [f32; 6] = [60.0, 82.0, 55.0, 74.0, 50.0, 70.0];
@@ -41,13 +47,12 @@ fn slices(values: [f32; 5], pal: [Rgba; 5]) -> Vec<ChartPoint<'static>> {
         .collect()
 }
 
-/// Renders variant `o.variant` of `g` (one of the twelve detail-page charts).
+/// Renders variant `o.variant` of any gallery chart `g`.
 pub(super) fn variant_chart(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> NodeId {
-    if is_viz(g) {
-        return viz_variant(arena, theme, g, o);
+    if is_chart_widget(g) {
+        return chart_variant(arena, theme, g, o).build(arena, theme);
     }
-    let chart = chart_variant(arena, theme, g, o);
-    chart.build(arena, theme)
+    viz_variant(arena, theme, g, o)
 }
 
 fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart<'static> {
@@ -64,6 +69,20 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
                 ChartSeries::new("Mobile", pal[1], b)
                     .hidden(o.hidden & 2 != 0)
                     .on_toggle(ACT_CHARTS_GALLERY_SERIES_BASE + 1),
+            ],
+        )
+    };
+    let series3 = || {
+        Chart::multi_series(
+            MONTHS,
+            [
+                ChartSeries::new("Desktop", pal[0], DESKTOP)
+                    .hidden(o.hidden & 1 != 0)
+                    .on_toggle(ACT_CHARTS_GALLERY_SERIES_BASE),
+                ChartSeries::new("Mobile", pal[1], MOBILE)
+                    .hidden(o.hidden & 2 != 0)
+                    .on_toggle(ACT_CHARTS_GALLERY_SERIES_BASE + 1),
+                ChartSeries::new("Tablet", pal[2], TABLET),
             ],
         )
     };
@@ -119,7 +138,7 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
                     MONTHS
                         .iter()
                         .zip(NET)
-                        .map(|(m, v)| ChartPoint::signed(*m, v)),
+                        .map(|(m, val)| ChartPoint::signed(*m, val)),
                 )
                 .kind(ChartKind::NegativeBar),
                 8 => Chart::new(month_points(DESKTOP)).kind(ChartKind::Sparkline),
@@ -178,6 +197,79 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
                 _ => c,
             }
         }
+        G::Sparkline => {
+            let mut rng = Rng::new(G::Sparkline as u64 + 7 + v as u64 * 13);
+            let pts: Vec<ChartPoint<'static>> = (0..20)
+                .map(|i| ChartPoint::new("", 40.0 + rng.normal(0.0, 6.0) + i as f32))
+                .collect();
+            let c = Chart::new(pts).curve(ChartCurve::Smooth);
+            match v {
+                1 => c.kind(ChartKind::Line),
+                2 => c.kind(ChartKind::Area).pattern(ChartFillPattern::Gradient),
+                3 => c.kind(ChartKind::Sparkline),
+                _ => c.kind(ChartKind::Area),
+            }
+        }
+        G::Radial => {
+            let c = Chart::new(slices(browser_values, pal)).kind(ChartKind::Radial);
+            match v {
+                1 => c.radial_mode(ChartRadialMode::RingsLabel),
+                2 => c.radial_mode(ChartRadialMode::RingsGrid),
+                3 => c
+                    .radial_mode(ChartRadialMode::TextGauge)
+                    .center_metric("200", "Visitors"),
+                4 => c
+                    .radial_mode(ChartRadialMode::ShapeGauge)
+                    .center_metric("1,260", "Active"),
+                5 => c
+                    .radial_mode(ChartRadialMode::StackedHalf)
+                    .center_metric("1,260", "Total"),
+                _ => c.radial_mode(ChartRadialMode::Rings),
+            }
+        }
+        G::StackedArea => {
+            let c = if v == 3 {
+                series3()
+            } else {
+                series(DESKTOP, MOBILE)
+            }
+            .kind(ChartKind::StackedArea)
+            .curve(if v == 1 {
+                ChartCurve::Step
+            } else {
+                ChartCurve::Smooth
+            });
+            match v {
+                2 => c.pattern(ChartFillPattern::Gradient),
+                4 => c.direction(ChartDirection::Rtl),
+                _ => c,
+            }
+        }
+        G::GroupedBar => {
+            let c = if v == 1 {
+                series3()
+            } else {
+                series(DESKTOP, MOBILE)
+            }
+            .kind(ChartKind::GroupedBar)
+            .show_values(v == 2);
+            match v {
+                3 => c.pattern(ChartFillPattern::Gradient),
+                4 => c.direction(ChartDirection::Rtl),
+                _ => c,
+            }
+        }
+        G::HorizontalBar => {
+            let c = Chart::new(slices(browser_values, pal))
+                .kind(ChartKind::HorizontalBar)
+                .show_values(v == 1);
+            match v {
+                2 => c.pattern(ChartFillPattern::Gradient),
+                3 => c.pattern(ChartFillPattern::Striped),
+                4 => c.active_index(Some(o.selected.unwrap_or(0).min(BROWSERS.len() - 1))),
+                _ => c,
+            }
+        }
         _ => {
             // Live line: 0 Smooth, 1 Step, 2 Area, 3 Wave, 4 Fast.
             let phase = arena.loop_phase(if v == 4 { 2.0 } else { 6.0 }) * TAU;
@@ -197,12 +289,13 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
             }
         }
     };
+    let hide_axes = g == G::Sparkline;
     let mut chart = chart
         .framed(false)
         .size(o.w, o.h)
-        .show_grid(o.grid)
-        .show_x_axis(o.labels && g != G::LiveLine)
-        .show_y_axis(o.labels)
+        .show_grid(o.grid && !hide_axes)
+        .show_x_axis(o.labels && g != G::LiveLine && !hide_axes)
+        .show_y_axis(o.labels && !hide_axes)
         .show_tooltip(o.tooltip)
         .show_legend(o.legend && has_legend(g, v))
         .animate(o.animate);
@@ -249,7 +342,6 @@ fn viz_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> NodeId 
             })
         }
         G::Heatmap => {
-            // Saturday start: weekend rows are Sunday (0) and Saturday (6).
             let counts: Vec<f32> = (0..365)
                 .map(|i| {
                     let sun = (i + 6) % 7;
@@ -317,7 +409,7 @@ fn viz_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> NodeId 
                 .collect();
             finish!(CandlestickChart::new(rows))
         }
-        _ => {
+        G::Sankey => {
             let (nodes, links): (&[&str], &[(usize, usize, f32)]) = match v {
                 1 => (
                     &[
@@ -391,5 +483,21 @@ fn viz_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> NodeId 
                 links.iter().copied()
             ))
         }
+        G::Composed
+        | G::Gantt
+        | G::Waterfall
+        | G::Lollipop
+        | G::Dumbbell
+        | G::Uncertainty
+        | G::Bump
+        | G::Slope
+        | G::Diverging => render_compare_viz(arena, theme, g, o),
+        G::Histogram | G::Ridgeline | G::Ecdf | G::Beeswarm | G::Violin | G::BoxPlot => {
+            render_dist_viz(arena, theme, g, o, &mut rng)
+        }
+        G::Treemap | G::Scatter | G::Hexbin | G::Density | G::VectorField => {
+            render_density_viz(arena, theme, g, o, &mut rng)
+        }
+        _ => render_flow_viz(arena, theme, g, o, &mut rng),
     }
 }

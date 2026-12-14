@@ -66,6 +66,22 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                                     "resize",
                                     on_resize.as_ref().unchecked_ref(),
                                 );
+                                let paste_proxy = proxy.clone();
+                                let on_paste = wasm_bindgen::closure::Closure::<
+                                    dyn FnMut(wasm_bindgen::JsValue),
+                                >::new(move |ev: wasm_bindgen::JsValue| {
+                                    let txt = super::runner_input::extract_wasm_paste_text(&ev);
+                                    if !txt.is_empty() {
+                                        let _ = paste_proxy
+                                            .send_event(UserEvent::ClipboardPaste(txt));
+                                    }
+                                });
+                                let _ = w.add_event_listener_with_callback(
+                                    "paste",
+                                    on_paste.as_ref().unchecked_ref(),
+                                );
+                                on_paste.forget();
+                                self.wasm_paste_listener_ready = true;
                             }
                             on_resize.forget();
                         }
@@ -129,6 +145,13 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                         let phys_h = (vh.max(240.0) * f64::from(scale)).round() as u32;
                         gpu.resize(phys_w.max(1), phys_h.max(1));
                     }
+                    win.request_redraw();
+                }
+            }
+            UserEvent::ClipboardPaste(text) => {
+                self.clipboard_text = text.clone();
+                self.app.on_paste(&text);
+                if let Some(win) = &self.window {
                     win.request_redraw();
                 }
             }

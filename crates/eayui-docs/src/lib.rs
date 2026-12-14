@@ -23,6 +23,7 @@ mod charts;
 mod charts_handlers;
 mod chrome;
 mod chrome_toc;
+mod clipboard_handlers;
 mod code_syntax;
 mod code_syntax_curated;
 mod context_menu_handlers;
@@ -36,6 +37,7 @@ mod home;
 mod input_group_item_handlers;
 mod motion_page;
 mod pages;
+mod pages_components;
 mod playground;
 mod qpn_handlers;
 mod themes;
@@ -111,6 +113,16 @@ pub(crate) enum FocusedField {
     FtField(u8),
     TagInput,
     MarkdownEditor,
+    /// Interactive multi-file GPU `CodeEditor` showcase.
+    CodeEditor,
+    /// Prompt textarea on the `/ai` Prompt Input showcase.
+    AiPromptInput,
+    /// Interactive GPU `Terminal` command prompt.
+    TerminalInput,
+    /// Interactive Spatial Tools & Authoring Inputs focused slot.
+    SpatialAuthoring(u8),
+    /// Inline search input on the `/docs/components` directory page.
+    ComponentsSearch,
 }
 
 /// Theme preset options cycled by the top-right theme switcher.
@@ -173,7 +185,10 @@ pub struct DocsApp {
     palette_open: bool,
     palette_query: String,
     palette_selected: usize,
+    palette_scroll_sync: Cell<bool>,
     focused_field: Option<FocusedField>,
+    components_query: String,
+    components_category: Option<catalog::Category>,
     kbd_focus_ring_active: bool,
     sidebar_sections_open: [bool; 7],
     typeset_builder_mode: bool,
@@ -200,6 +215,7 @@ pub struct DocsApp {
     ai_checkpoint_restored: bool,
     ai_context_open: bool,
     ai_context_step: u8,
+    ai_demo: ai::AiDemoState,
 }
 
 impl Default for DocsApp {
@@ -249,7 +265,10 @@ impl DocsApp {
             palette_open: false,
             palette_query: String::new(),
             palette_selected: 0,
+            palette_scroll_sync: Cell::new(false),
             focused_field: None,
+            components_query: String::new(),
+            components_category: None,
             kbd_focus_ring_active: false,
             sidebar_sections_open: [true; 7],
             typeset_builder_mode: false,
@@ -276,6 +295,7 @@ impl DocsApp {
             ai_checkpoint_restored: false,
             ai_context_open: true,
             ai_context_step: 1,
+            ai_demo: ai::AiDemoState::default(),
         };
         app.apply_theme_from_studio(false);
         app
@@ -470,6 +490,22 @@ impl EayApp for DocsApp {
         self.handle_key_named(key, modifiers);
     }
 
+    fn on_select_all(&mut self) {
+        self.handle_select_all();
+    }
+
+    fn on_copy(&mut self) -> Option<String> {
+        self.handle_copy()
+    }
+
+    fn on_cut(&mut self) -> Option<String> {
+        self.handle_cut()
+    }
+
+    fn on_paste(&mut self, text: &str) {
+        self.handle_paste(text);
+    }
+
     fn view(&self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
         self.render_root_view(arena)
     }
@@ -514,69 +550,5 @@ pub fn wasm_start() {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::catalog::COMPONENTS;
-
-    #[test]
-    fn parse_hash_should_resolve_home_components_and_detail() {
-        assert_eq!(DocsApp::parse_hash(""), Route::Home);
-        assert_eq!(DocsApp::parse_hash("#/"), Route::Home);
-        assert_eq!(
-            DocsApp::parse_hash("#/docs/components"),
-            Route::ComponentsIndex
-        );
-        assert_eq!(
-            DocsApp::parse_hash("#/docs/components/button"),
-            Route::ComponentDetail(ComponentId::Button)
-        );
-        assert_eq!(
-            DocsApp::parse_hash("#/docs/components/data-table"),
-            Route::ComponentDetail(ComponentId::DataTable)
-        );
-        assert_eq!(DocsApp::parse_hash("#/docs"), Route::Docs);
-        assert_eq!(DocsApp::parse_hash("#/blocks"), Route::Blocks);
-        assert_eq!(DocsApp::parse_hash("#/charts"), Route::Charts);
-        assert_eq!(DocsApp::parse_hash("#/themes"), Route::Themes);
-        assert_eq!(DocsApp::parse_hash("#/motion"), Route::Motion);
-        assert_eq!(DocsApp::parse_hash("#/benchmarks"), Route::Benchmarks);
-        assert_eq!(DocsApp::parse_hash("#/ai"), Route::Ai);
-    }
-
-    #[test]
-    fn docs_app_should_render_home_and_all_105_component_pages_without_panic() {
-        let mut app = DocsApp::default();
-        let mut arena = UiArena::default();
-        let theme = *app.theme();
-        let _home = app.view(&mut arena, &theme);
-
-        for nav_action in [
-            ACT_NAV_DOCS,
-            ACT_NAV_BLOCKS,
-            ACT_NAV_CHARTS,
-            ACT_NAV_THEMES,
-            ACT_NAV_BENCHMARKS,
-            ACT_NAV_MOTION,
-            ACT_NAV_AI,
-        ] {
-            app.on_action(nav_action);
-            arena.clear();
-            let _page = app.view(&mut arena, &theme);
-        }
-
-        for (idx, doc) in COMPONENTS.iter().enumerate() {
-            app.on_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
-            assert_eq!(app.route, Route::ComponentDetail(doc.id));
-            arena.clear();
-            let _preview_root = app.view(&mut arena, &theme);
-
-            app.on_action(ACT_DETAIL_TAB_CODE);
-            arena.clear();
-            let _code_root = app.view(&mut arena, &theme);
-
-            app.on_action(ACT_DETAIL_TAB_PLAYGROUND);
-            arena.clear();
-            let _pg_root = app.view(&mut arena, &theme);
-        }
-    }
-}
+#[path = "lib_tests.rs"]
+mod tests;

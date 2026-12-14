@@ -272,6 +272,19 @@ impl UiArena {
                 animating = true;
             }
         }
+        for (&scroll_id, &target) in &self.scroll_offsets_x {
+            let current = self
+                .visual_scroll_offsets_x
+                .entry(scroll_id)
+                .or_insert(target);
+            let diff = target - *current;
+            if diff.abs() <= 0.35 {
+                *current = target;
+            } else {
+                *current += diff * smooth_alpha;
+                animating = true;
+            }
+        }
         animating
     }
 }

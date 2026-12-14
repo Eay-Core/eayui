@@ -282,6 +282,20 @@ impl DocsApp {
         self.render_animated_overlays(arena, &mut root_children);
 
         if self.palette_open {
+            if self.palette_scroll_sync.replace(false) {
+                let row_h = 50.0_f32;
+                let row_top = self.palette_selected as f32 * row_h;
+                let row_bottom = row_top + row_h;
+                let cur = arena.scroll_offset(SCROLL_COMMAND_PALETTE);
+                let view_h = 300.0_f32;
+                if self.palette_selected == 0 {
+                    arena.set_scroll_offset(SCROLL_COMMAND_PALETTE, 0.0);
+                } else if row_top < cur {
+                    arena.set_scroll_offset(SCROLL_COMMAND_PALETTE, row_top);
+                } else if row_bottom > cur + view_h {
+                    arena.set_scroll_offset(SCROLL_COMMAND_PALETTE, (row_bottom - view_h).max(0.0));
+                }
+            }
             let items = self.palette_items();
             let palette = CommandPalette::new(
                 &self.palette_query,
@@ -289,6 +303,7 @@ impl DocsApp {
                 self.palette_selected,
                 ACT_CLOSE_PALETTE,
             )
+            .scroll_y(SCROLL_COMMAND_PALETTE)
             .build(arena, &self.theme);
             root_children.push(palette);
         }
@@ -390,6 +405,10 @@ impl DocsApp {
             {
                 root_children.push(popup_node);
             }
+        }
+
+        if let Some(lightbox) = self.build_image_lightbox_overlay(arena) {
+            root_children.push(lightbox);
         }
 
         div()

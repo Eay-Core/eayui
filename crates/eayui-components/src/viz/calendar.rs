@@ -1,6 +1,6 @@
 //! GitHub-style contribution calendar: one cell per day, one column per week.
 
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena};
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div};
 
 use super::{Align, Hit, Reveal, VizBase, label, line, rect};
 
@@ -130,7 +130,7 @@ impl CalendarHeatmap {
     }
 
     /// Emits the chart into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let fx = self.base.begin(arena, Reveal::Custom);
         let primary = self.base.primary(theme);
@@ -154,6 +154,9 @@ impl CalendarHeatmap {
             .unwrap_or(by_w.min(by_h).max(2.0))
             .clamp(2.0, by_h.max(2.0));
         let row_step = cell + 2.0;
+        // Fit the canvas to the 7-row grid so taller `.size(w, h)` bounds never leave empty space.
+        let content_h = (pad_t + 7.0 * row_step + pad_b).ceil();
+        self.base.h = self.base.h.min(content_h).max(24.0);
         let step = row_step;
         let mut cursor = 0.0_f32;
         let mut week_x = vec![0.0; weeks];
@@ -164,12 +167,10 @@ impl CalendarHeatmap {
             week_x[w] = cursor;
             cursor += step;
         }
-        let overflow = (cursor - view_w).max(0.0);
-        // shortcut: pan stands in for sideways scroll until the engine has scroll_x.
+        let overflow = (cursor - 2.0 - view_w).max(0.0);
+        // Smooth eased ping-pong pan when fixed cells exceed the available width.
         let pan = if self.cell.is_some() && overflow > 1.0 {
-            let p = arena.loop_phase(16.0);
-            let tri = if p < 0.5 { p * 2.0 } else { (1.0 - p) * 2.0 };
-            tri * overflow
+            smooth_pan(arena.loop_phase(20.0)) * overflow
         } else {
             0.0
         };
@@ -177,6 +178,7 @@ impl CalendarHeatmap {
         let pointer = arena.pointer_in(fx.key).map(|(x, y, _)| (x, y));
         let legend_level = self.legend_level(pointer, cell);
         let mut out = Vec::new();
+        let mut grid_out = Vec::new();
         let mut hits = Vec::new();
         self.draw_days(
             arena,
@@ -193,7 +195,7 @@ impl CalendarHeatmap {
             max,
             legend_level,
             pointer,
-            &mut out,
+            &mut grid_out,
             &mut hits,
         );
         if self.base.labels {
@@ -208,13 +210,25 @@ impl CalendarHeatmap {
                 row_step,
                 &gap_before,
                 &mut out,
+                &mut grid_out,
                 &mut hits,
             );
         }
+        let viewport_h = (pad_t + 7.0 * row_step + 2.0).min(self.base.h);
+        out.push(
+            div()
+                .absolute()
+                .inset(Some(0.0), None, None, Some(pad_l))
+                .w(view_w)
+                .h(viewport_h)
+                .clip()
+                .children(grid_out)
+                .build(arena),
+        );
         if self.loading {
             out.push(label(
                 arena,
-                self.base.w * 0.5,
+                pad_l + view_w * 0.5,
                 pad_t + row_step * 3.5,
                 "Loading contributions",
                 c.text_muted,
@@ -251,8 +265,8 @@ impl CalendarHeatmap {
             let week = abs / 7;
             let sun_row = abs % 7;
             let row = if monday { (sun_row + 6) % 7 } else { sun_row };
-            let x = pad_l + week_x[week] - pan;
-            if x + cell < pad_l || x > pad_l + view_w {
+            let local_x = week_x[week] - pan;
+            if local_x + cell <= 0.0 || local_x >= view_w {
                 continue;
             }
             let y = pad_t + row as f32 * row_step;
@@ -273,12 +287,15 @@ impl CalendarHeatmap {
             let phase = week as f32 / weeks;
             let show = ((reveal * 1.4 - phase) / 0.35).clamp(0.0, 1.0);
             col = col.with_alpha(col.a * show);
+            let vx0 = (pad_l + local_x).max(pad_l);
+            let vx1 = (pad_l + local_x + cell).min(pad_l + view_w);
+            let vw = vx1 - vx0;
             let lift = pointer
-                .is_some_and(|(px, py)| px >= x && px <= x + cell && py >= y && py <= y + cell);
+                .is_some_and(|(px, py)| vw > 0.0 && px >= vx0 && px <= vx1 && py >= y && py <= y + cell);
             let grow = if lift && self.link_legend { 1.6 } else { 0.0 };
             out.push(rect(
                 arena,
-                x - grow,
+                local_x - grow,
                 y - grow,
                 cell + grow * 2.0,
                 cell + grow * 2.0,
@@ -289,26 +306,26 @@ impl CalendarHeatmap {
                 let ink = theme.colors.canvas.with_alpha(0.55 * show);
                 out.push(line(
                     arena,
-                    (x + 1.0, y + cell * 0.7),
-                    (x + cell * 0.7, y + 1.0),
+                    (local_x + 1.0, y + cell * 0.7),
+                    (local_x + cell * 0.7, y + 1.0),
                     1.0,
                     ink,
                 ));
                 out.push(line(
                     arena,
-                    (x + cell * 0.35, y + cell - 1.0),
-                    (x + cell - 1.0, y + cell * 0.35),
+                    (local_x + cell * 0.35, y + cell - 1.0),
+                    (local_x + cell - 1.0, y + cell * 0.35),
                     1.0,
                     ink,
                 ));
             }
-            if !self.loading {
+            if !self.loading && vw > 1.0 {
                 let (month, day) = month_day(self.month0, i);
                 hits.push(
                     Hit::rect(
-                        x,
+                        vx0,
                         y,
-                        cell,
+                        vw,
                         cell,
                         format!("{} {}", MONTH_NAME[month], day + 1),
                     )
@@ -332,6 +349,7 @@ impl CalendarHeatmap {
         row_step: f32,
         gap_before: &[bool],
         out: &mut Vec<NodeId>,
+        grid_out: &mut Vec<NodeId>,
         hits: &mut Vec<Hit>,
     ) {
         let c = &theme.colors;
@@ -368,7 +386,7 @@ impl CalendarHeatmap {
         }
         if !self.loading {
             self.month_labels(
-                arena, theme, week_x, row_step, pad_l, pan, view_w, gap_before, out,
+                arena, theme, week_x, row_step, pan, view_w, gap_before, grid_out,
             );
             let total: f32 = self.counts.iter().sum();
             out.push(label(
@@ -390,7 +408,6 @@ impl CalendarHeatmap {
         theme: &EayTheme,
         week_x: &[f32],
         row_step: f32,
-        pad_l: f32,
         pan: f32,
         view_w: f32,
         gap_before: &[bool],
@@ -398,7 +415,7 @@ impl CalendarHeatmap {
     ) {
         let c = &theme.colors;
         let mut last_month = usize::MAX;
-        let mut last_x = -100.0;
+        let mut last_wx = -100.0;
         for i in 0..self.counts.len() {
             let (month, day) = month_day(self.month0, i);
             if day != 0 || month == last_month {
@@ -406,11 +423,15 @@ impl CalendarHeatmap {
             }
             last_month = month;
             let week = (i + self.first as usize) / 7;
-            let x = pad_l + week_x[week] - pan;
-            if x < last_x + 26.0 || x > pad_l + view_w - 8.0 {
+            let wx = week_x[week];
+            if wx < last_wx + 26.0 {
                 continue;
             }
-            last_x = x;
+            last_wx = wx;
+            let x = wx - pan;
+            if x + 36.0 <= 0.0 || x - 20.0 >= view_w {
+                continue;
+            }
             out.push(label(
                 arena,
                 x,
@@ -487,6 +508,21 @@ impl CalendarHeatmap {
     fn foot_y(&self, cell: f32) -> f32 {
         (16.0 + 7.0 * (cell + 2.0) + 6.0).min(self.base.h - 8.0)
     }
+}
+
+fn smooth_pan(p: f32) -> f32 {
+    let dwell = 0.08;
+    let span = 0.5 - dwell;
+    let u = if p < dwell {
+        0.0
+    } else if p < 0.5 {
+        (p - dwell) / span
+    } else if p < 0.5 + dwell {
+        1.0
+    } else {
+        1.0 - (p - 0.5 - dwell) / span
+    };
+    0.5 - 0.5 * (std::f32::consts::PI * u.clamp(0.0, 1.0)).cos()
 }
 
 fn arena_wave(arena: &mut UiArena, weeks: f32) -> f32 {

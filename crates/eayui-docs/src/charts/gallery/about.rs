@@ -1,8 +1,9 @@
-//! One-line description of each documented example, in variant order.
+//! One-line description of each documented example across all 43 gallery charts,
+//! in variant order.
 
 use super::entries::G;
 
-/// Sentence for example `i` of `g`. Empty when the chart has no detail page.
+/// Sentence for example `i` of `g`.
 pub(super) fn about(g: G, i: usize) -> &'static str {
     let lines: &[&str] = match g {
         G::Line => &[
@@ -98,7 +99,199 @@ pub(super) fn about(g: G, i: usize) -> &'static str {
             "Three channels splitting straight into two plans.",
             "Many-to-many links — every source feeds every sink.",
         ],
-        _ => &[],
+        G::Sparkline => &[
+            "Compact filled trend without axes or grid — sized for KPI tiles.",
+            "Pure crisp line stroke with zero chrome.",
+            "Vertical luminance gradient fading cleanly to the baseline.",
+            "Thin vertical stems with dot caps via ChartKind::Sparkline.",
+        ],
+        G::Radial => &[
+            "Concentric partial arcs layered over subtle circular tracks.",
+            "Inline category labels aligned cleanly beside each arc.",
+            "Concentric arcs framed by polar circles and radial spokes.",
+            "Single full-circle ring gauge with bold centered KPI metric.",
+            "Thick partial shape arc surrounding a centered readout.",
+            "180° semi-circle dual-segment gauge with a centered total.",
+        ],
+        G::StackedArea => &[
+            "Two cumulative series stacked smoothly; top edge is the total.",
+            "Discrete step transitions stacked from the baseline.",
+            "Vertical gradient fills softening each stacked band.",
+            "Three stacked channels — Desktop, Mobile, and Tablet.",
+            "Category axis mirrored right-to-left via ChartDirection::Rtl.",
+        ],
+        G::GroupedBar => &[
+            "Desktop and mobile columns side by side for each month.",
+            "Three series clustered side by side across six months.",
+            "Exact numeric values printed above every column.",
+            "Luminance gradient fill across grouped bars.",
+            "Right-to-left mirrored category order.",
+        ],
+        G::HorizontalBar => &[
+            "Ranked horizontal bars with inline category labels on the left.",
+            "Numeric values printed directly beside each bar.",
+            "Horizontal gradient sheen across each ranked bar.",
+            "Segmented stripe pattern via ChartFillPattern::Striped.",
+            "One row highlighted while peers dim; click any row to move focus.",
+        ],
+        G::Treemap => &[
+            "Proportional nested rectangles sized by department weight.",
+            "Build artifact footprint across target, node_modules, and source.",
+            "All five semantic TreemapTone tints shown side by side.",
+            "Focused cell highlighted with a 2px accent border; click any tile.",
+        ],
+        G::Composed => &[
+            "Monthly bars paired with a smooth comparison line on one axis.",
+            "Quarterly revenue columns overlaid with operating margin trend.",
+            "Seven-day request volume bars against a target SLA curve.",
+            "Custom amber and cyan palette passed via .colors(...).",
+        ],
+        G::Scatter => &[
+            "Two distinct Gaussian clusters plotted across numeric x/y axes.",
+            "Sequential points joined into a path with .connect(true).",
+            "Larger 6.5px markers for sparse executive datasets.",
+            "Three overlapping clusters added by chaining .series(...).",
+            "High-density 180-point cloud with compact 2.8px dots.",
+        ],
+        G::Sunburst => &[
+            "Product surface hierarchy split into Web, App, and API rings.",
+            "Departmental budget radiating from divisions into sub-teams.",
+            "Clean two-level hierarchy for fast part-to-whole reading.",
+            "Three-level crate and module tree showing nested weights.",
+        ],
+        G::Gantt => &[
+            "Five launch milestones with a vertical today line at day 8.",
+            "Overlapping 2-week sprint tracks across backend, UI, and QA.",
+            "Clean schedule timeline without a today reference marker.",
+            "Eight parallel workstreams across a 24-day release train.",
+        ],
+        G::Waterfall => &[
+            "Profit-and-loss bridge accumulating gains and costs into Net.",
+            "SaaS MRR movement from starting base through churn to End MRR.",
+            "Step-by-step deltas rendered without a final total summary bar.",
+            "Operating, CapEx, Financing, and FX cash bridge.",
+        ],
+        G::Lollipop => &[
+            "Daily uptime scores across Monday through Sunday.",
+            "Eight runtimes sorted descending for clean ranking comparison.",
+            "Six-month release velocity with crisp stems and dot caps.",
+            "Single emerald accent applied via .colors(...).",
+        ],
+        G::Dumbbell => &[
+            "Before-and-after conversion lift per product area.",
+            "p95 API latency reduction before and after edge caching.",
+            "Mixed shifts showing both positive gains and regressions.",
+            "Custom violet and emerald endpoint pair via .colors(...).",
+        ],
+        G::Uncertainty => &[
+            "Five model accuracies with symmetric 95% confidence whiskers.",
+            "Narrow error intervals from a larger validation sample.",
+            "Asymmetric upper tails reflecting skewed p95 latency bounds.",
+            "Custom cobalt styling applied via .colors(...).",
+        ],
+        G::Bump => &[
+            "Language rank trajectories across six consecutive years.",
+            "Four UI frameworks trading ranks over five quarters.",
+            "Tight six-team race with frequent rank crossovers.",
+            "Custom high-contrast palette passed via .colors(...).",
+        ],
+        G::Slope => &[
+            "Platform traffic share shifts between 2023 and 2024.",
+            "Regional sales mix movement from Q1 to Q4.",
+            "Feature adoption lift before and after onboarding redesign.",
+            "Custom accent palette passed via .colors(...).",
+        ],
+        G::Tree => &[
+            "Engineering org hierarchy expanding left to right.",
+            "Four-level module dependency chain showing deep nesting.",
+            "API gateway fanning out across eight downstream services.",
+            "Balanced 15-node binary decision structure.",
+        ],
+        G::Network => &[
+            "Twelve microservices positioned by force layout and coloured by group.",
+            "Central broker hub radiating links to ten edge workers.",
+            "Two dense clusters joined by a narrow cross-domain bridge.",
+            "Uniform node styling without calling .groups(...).",
+        ],
+        G::Waffle => &[
+            "100-cell percentage grid breaking down five browser shares.",
+            "Headline binary pass/fail split — 78% vs 22%.",
+            "Three-way device mix across Desktop, Mobile, and Tablet.",
+            "Custom semantic palette passed via .colors(...).",
+        ],
+        G::Marimekko => &[
+            "Regional columns scaled by volume and split into three segments.",
+            "Two-segment New vs Expansion mix across five quarters.",
+            "Four product lines with uneven market weights.",
+            "Custom segment colours via .colors(...).",
+        ],
+        G::Stream => &[
+            "Five music genres flowing smoothly around a centred baseline.",
+            "Three-stream traffic mix with low visual complexity.",
+            "Pronounced seasonal surges across six stacked waves.",
+            "Custom stream hues passed via .colors(...).",
+        ],
+        G::Diverging => &[
+            "Five-point Likert engagement survey centred on neutral.",
+            "Product satisfaction breakdown from strongly disagree to agree.",
+            "Polarized responses splitting sharply left and right.",
+            "High-consensus survey leaning overwhelmingly positive.",
+        ],
+        G::Histogram => &[
+            "Normal sample distribution grouped into 18 balanced bins.",
+            "Coarse 8-bin overview smoothing away local noise.",
+            "Fine 32-bin histogram exposing granular bucket peaks.",
+            "Two-peak bimodal mixture distribution across 22 bins.",
+            "Right-skewed log-normal latency tail across 20 bins.",
+        ],
+        G::Ridgeline => &[
+            "Six monthly distributions stacked as overlapping density ridges.",
+            "Four service tiers showing progressively wider latency tails.",
+            "Eight seasonal cohorts drifting smoothly across the axis.",
+            "Multi-peak bimodal ridges across five experimental groups.",
+        ],
+        G::Ecdf => &[
+            "Current vs baseline latency cumulative curves — read any percentile directly.",
+            "Single-series empirical cumulative distribution function.",
+            "Three consecutive releases compared via chained .series(...).",
+            "Contrasting a symmetric normal curve against a heavy-tailed skew.",
+        ],
+        G::Beeswarm => &[
+            "Four service teams with 28 collision-packed observations each.",
+            "Dense 48-point swarms highlighting cluster concentration.",
+            "Tight core clusters paired with clear upper tail outliers.",
+            "Focused two-group A/B test comparison.",
+        ],
+        G::Violin => &[
+            "Four browser timings including a bimodal Firefox shape.",
+            "Low-variance and high-variance groups placed side by side.",
+            "Right-skewed regional response distributions with long tails.",
+            "Two-group control vs treatment violin comparison.",
+        ],
+        G::BoxPlot => &[
+            "Latency percentiles p50–p99 showing quartiles, whiskers, and outliers.",
+            "Clean interquartile boxes with zero extreme outliers.",
+            "Wide regional variance across five deployment zones.",
+            "Compact six-cohort benchmark summary.",
+        ],
+        G::Hexbin => &[
+            "500 correlated points aggregated into default hexagonal cells.",
+            "Fine 6px hexes revealing tight local density ridges.",
+            "Coarse 14px hexes summarising macro distribution trends.",
+            "Two separated hotspots binned at 9px hex radius.",
+        ],
+        G::Density => &[
+            "2D kernel density heatmap overlaid with raw scatter points.",
+            "Pure continuous density wash with .show_points(false).",
+            "Tight single Gaussian peak with raw point overlay.",
+            "Three distinct 2D density hotspots across the canvas.",
+        ],
+        G::VectorField => &[
+            "Rotational vortex velocity field across a 16×9 grid.",
+            "Dipole flow radiating out from a source toward a sink.",
+            "Sinusoidal laminar wave stream across an 18×10 grid.",
+            "Coarse 10×6 grid with bold, easy-to-scan directional arrows.",
+        ],
     };
     lines.get(i).copied().unwrap_or("")
 }

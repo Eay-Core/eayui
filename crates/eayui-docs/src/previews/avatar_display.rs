@@ -404,38 +404,60 @@ pub(super) fn build_avatar_display_preview(
         }
         ComponentId::TreemapCanvas => {
             let items = [
-                TreemapItem::new("eayui-core", 44.0)
+                TreemapItem::new("eayui-core", 440.0)
+                    .subtitle("WGPU SDF pipeline & layout")
+                    .value_label("440 KB")
+                    .delta("-6.2%")
                     .tone(TreemapTone::Accent)
                     .on_click(ACT_PREVIEW_TREEMAP_BASE),
-                TreemapItem::new("wgpu-hal", 26.0)
-                    .tone(TreemapTone::Neutral)
+                TreemapItem::new("wgpu-hal", 265.0)
+                    .subtitle("WebGPU & Metal backend")
+                    .value_label("265 KB")
+                    .delta("+1.8%")
+                    .tone(TreemapTone::Violet)
                     .on_click(ACT_PREVIEW_TREEMAP_BASE + 1),
-                TreemapItem::new("cosmic-text", 18.0)
-                    .tone(TreemapTone::Success)
+                TreemapItem::new("cosmic-text", 195.0)
+                    .subtitle("Shaping & glyph atlas")
+                    .value_label("195 KB")
+                    .delta("-2.4%")
+                    .tone(TreemapTone::Info)
                     .on_click(ACT_PREVIEW_TREEMAP_BASE + 2),
-                TreemapItem::new("taffy", 12.0)
-                    .tone(TreemapTone::Warning)
+                TreemapItem::new("eayui-widgets", 148.0)
+                    .subtitle("140 GPU components")
+                    .value_label("148 KB")
+                    .delta("+4.1%")
+                    .tone(TreemapTone::Success)
                     .on_click(ACT_PREVIEW_TREEMAP_BASE + 3),
+                TreemapItem::new("taffy", 96.0)
+                    .subtitle("Flexbox & Grid engine")
+                    .value_label("96 KB")
+                    .tone(TreemapTone::Warning)
+                    .on_click(ACT_PREVIEW_TREEMAP_BASE + 4),
+                TreemapItem::new("shaders.wgsl", 68.0)
+                    .subtitle("SDF & blur kernels")
+                    .value_label("68 KB")
+                    .delta("-1.1%")
+                    .tone(TreemapTone::Danger)
+                    .on_click(ACT_PREVIEW_TREEMAP_BASE + 5),
+                TreemapItem::new("assets", 48.0)
+                    .subtitle("Icons & tokens")
+                    .value_label("48 KB")
+                    .tone(TreemapTone::Neutral)
+                    .on_click(ACT_PREVIEW_TREEMAP_BASE + 6),
             ];
-            let canvas = TreemapCanvas::new(&items, stage_w, 180.0)
+            let canvas_w = stage_w.max(520.0);
+            TreemapCanvas::new(&items, canvas_w, 260.0)
+                .title("WASM Release Bundle Profiler")
+                .subtitle("Mode arsir GPU + staggered entrance · switch texture or replay")
+                .unit("KB")
+                .pattern(state.treemap_pattern)
+                .animation_key(0x7E3E_0000_u64.wrapping_add(state.treemap_epoch.wrapping_mul(97)))
                 .selected(state.treemap_selected)
-                .build(arena, theme);
-            let selected_lbl = state
-                .treemap_selected
-                .and_then(|i| items.get(i))
-                .map(|it| format!("Selected cell: {} ({:.0}%)", it.label, it.weight))
-                .unwrap_or_else(|| "Click any treemap cell to inspect".to_string());
-            let caption = text(
-                arena,
-                selected_lbl,
-                theme.colors.text_muted,
-                theme.type_scale.small,
-            );
-            div()
-                .col()
-                .gap(theme.space.sm)
-                .children([canvas, caption])
-                .build(arena)
+                .on_pattern_base(ACT_PREVIEW_TREEMAP_PATTERN_BASE)
+                .on_replay(ACT_PREVIEW_TREEMAP_REPLAY)
+                .show_legend(true)
+                .show_inspector(true)
+                .build(arena, theme)
         }
         ComponentId::VirtualList => {
             let hdr = text(

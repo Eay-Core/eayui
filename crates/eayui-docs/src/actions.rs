@@ -15,6 +15,12 @@ impl DocsApp {
     pub(crate) fn handle_action(&mut self, action_id: ActionId) {
         self.kbd_focus_ring_active = false;
         if self.handle_ai_action(action_id)
+            || self.handle_attachment_action(action_id)
+            || self.handle_image_action(action_id)
+            || self.handle_media_preview_action(action_id)
+            || self.handle_spatial_authoring_action(action_id)
+            || self.handle_code_editor_action(action_id)
+            || self.handle_select_example_action(action_id)
             || self.handle_playground_actions(action_id)
             || self.handle_action_ranges(action_id)
             || self.handle_pack_action(action_id)
@@ -81,6 +87,7 @@ impl DocsApp {
                 self.palette_open = true;
                 self.palette_query.clear();
                 self.palette_selected = 0;
+                self.palette_scroll_sync.set(true);
             }
             ACT_CLOSE_PALETTE => {
                 self.palette_open = false;
@@ -438,9 +445,11 @@ impl DocsApp {
             }
             ACT_PREVIEW_SELECT_TOGGLE => {
                 self.preview.select_open = !self.preview.select_open;
+                self.preview.select_ex_open = None;
             }
             ACT_PREVIEW_SELECT_DISMISS => {
                 self.preview.select_open = false;
+                self.preview.select_ex_open = None;
             }
             ACT_PREVIEW_TOAST_TOGGLE => {
                 self.preview.toast_visible = !self.preview.toast_visible;
@@ -459,6 +468,11 @@ impl DocsApp {
             || self.handle_ft_drag(action_id, ratio_x)
             || self.handle_scroll_gestures_drag(action_id, ratio_x, ratio_y)
             || self.handle_pack_drag(action_id, ratio_x)
+        {
+            return;
+        }
+        if self.handle_media_preview_drag(action_id, ratio_x, ratio_y)
+            || self.handle_spatial_authoring_drag(action_id, ratio_x, ratio_y)
         {
             return;
         }
@@ -512,6 +526,7 @@ impl DocsApp {
         if self.palette_open {
             self.palette_query.push_str(text_str);
             self.palette_selected = 0;
+            self.palette_scroll_sync.set(true);
         } else if let Some(field) = self.focused_field {
             match field {
                 FocusedField::TextInput => self.preview.input_value.push_str(text_str),
@@ -550,6 +565,24 @@ impl DocsApp {
                 }
                 FocusedField::MarkdownEditor => {
                     self.preview.pro.md_source.push_str(text_str);
+                }
+                FocusedField::AiPromptInput => {
+                    self.ai_demo.prompt_text.push_str(text_str);
+                }
+                FocusedField::CodeEditor => {
+                    self.preview.code_editor.active_buffer_mut().insert_str(text_str);
+                    self.preview.code_editor.copied = false;
+                }
+                FocusedField::TerminalInput => {
+                    self.preview.media_preview.term_input.push_str(text_str);
+                }
+                FocusedField::SpatialAuthoring(slot) => {
+                    self.handle_spatial_authoring_text(slot, text_str);
+                }
+                FocusedField::ComponentsSearch => {
+                    if self.components_query.len() < 64 {
+                        self.components_query.push_str(text_str);
+                    }
                 }
             }
         } else {

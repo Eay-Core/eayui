@@ -1,14 +1,13 @@
 use crate::DocsApp;
 use crate::previews::{
     ACT_PREVIEW_PRIMARY, ACT_PREVIEW_RADIO_BASE, ACT_PREVIEW_RATING_BASE, ACT_PREVIEW_SECONDARY,
-    ACT_PREVIEW_SELECT_DISMISS, ACT_PREVIEW_SELECT_OPT_BASE, ACT_PREVIEW_SELECT_TOGGLE,
     ACT_PREVIEW_SLIDER_OPACITY, ACT_PREVIEW_SLIDER_STEP, ACT_PREVIEW_STEPPER_DEC,
     ACT_PREVIEW_STEPPER_INC, ACT_PREVIEW_SWITCH, ACT_PREVIEW_TABS_BASE,
 };
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, ControlState, IconKind, InputOtp,
-    RadioGroup, RadioItem, RadioOrientation, Rating, Select, SelectOption, Slider, Stepper, Toggle,
-    ToggleGroup, ToggleGroupItem, ToggleVariant,
+    RadioGroup, RadioItem, RadioOrientation, Rating, Slider, Stepper, Toggle, ToggleGroup,
+    ToggleGroupItem, ToggleVariant,
 };
 use eayui_core::{NodeId, UiArena, div, text, text_medium};
 
@@ -162,115 +161,6 @@ impl DocsApp {
                 "Disabled Group",
                 "Preserves selection visibility while preventing user changes.",
                 disabled,
-            ),
-        ]
-    }
-
-    pub(super) fn examples_select(&self, arena: &mut UiArena) -> Vec<NodeId> {
-        let t = &self.theme;
-
-        let sm = Select::new(
-            [
-                SelectOption::new("us-east-1", ACT_PREVIEW_SELECT_OPT_BASE).detail("Virginia"),
-                SelectOption::new("eu-central-1", ACT_PREVIEW_SELECT_OPT_BASE + 1)
-                    .detail("Frankfurt"),
-                SelectOption::new("ap-southeast-1", ACT_PREVIEW_SELECT_OPT_BASE + 2)
-                    .detail("Singapore"),
-            ],
-            self.preview.select_selected,
-        )
-        .label("Deployment Region (Sm)")
-        .size(ControlSize::Sm)
-        .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
-        .on_dismiss(ACT_PREVIEW_SELECT_DISMISS)
-        .build(arena, t);
-
-        let lg = Select::new(
-            [
-                SelectOption::new("Metal", ACT_PREVIEW_SELECT_OPT_BASE).detail("macOS"),
-                SelectOption::new("Vulkan", ACT_PREVIEW_SELECT_OPT_BASE + 1).detail("Linux/Win"),
-                SelectOption::new("WebGPU", ACT_PREVIEW_SELECT_OPT_BASE + 2).detail("Browser"),
-            ],
-            self.preview.select_selected,
-        )
-        .label("Graphics Backend (Lg)")
-        .size(ControlSize::Lg)
-        .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
-        .on_dismiss(ACT_PREVIEW_SELECT_DISMISS)
-        .build(arena, t);
-
-        let sizes = div()
-            .row()
-            .items_start()
-            .gap(t.space.lg)
-            .children([sm, lg])
-            .build(arena);
-
-        let placeholder = Select::new(
-            [
-                SelectOption::new("Inter", ACT_PREVIEW_SELECT_OPT_BASE).detail("Sans"),
-                SelectOption::new("JetBrains Mono", ACT_PREVIEW_SELECT_OPT_BASE + 1).detail("Mono"),
-            ],
-            None,
-        )
-        .label("Font Family (Empty Placeholder)")
-        .placeholder("Select a typeface...")
-        .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
-        .build(arena, t);
-
-        let disabled = Select::new(
-            [SelectOption::new(
-                "Production (Locked)",
-                ACT_PREVIEW_SECONDARY,
-            )],
-            Some(0),
-        )
-        .label("Environment")
-        .disabled(true)
-        .build(arena, t);
-
-        let invalid = Select::new(
-            [SelectOption::new("us-east-1", ACT_PREVIEW_SELECT_OPT_BASE)],
-            None,
-        )
-        .label("Required Region")
-        .placeholder("Pick a region…")
-        .invalid(true)
-        .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
-        .build(arena, t);
-
-        let scroll_opts = (0..12).map(|i| {
-            SelectOption::new(
-                format!("region-{i:02}"),
-                ACT_PREVIEW_SELECT_OPT_BASE + (i % 3),
-            )
-        });
-        let scrollable = Select::new(scroll_opts, self.preview.select_selected)
-            .label("Long Region List (scroll)")
-            .open(self.preview.select_open)
-            .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
-            .on_dismiss(ACT_PREVIEW_SELECT_DISMISS)
-            .build(arena, t);
-
-        let states = div()
-            .row()
-            .items_start()
-            .gap(t.space.lg)
-            .children([placeholder, disabled, invalid, scrollable])
-            .build(arena);
-
-        vec![
-            self.example_frame(
-                arena,
-                "Control Sizes & Option Details",
-                "Small and Large triggers displaying right-aligned metadata details.",
-                sizes,
-            ),
-            self.example_frame(
-                arena,
-                "Placeholder, Disabled, Invalid & Scroll",
-                "Locked / empty triggers, danger invalid border, and a 240px scrollable menu.",
-                states,
             ),
         ]
     }

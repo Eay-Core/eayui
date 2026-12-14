@@ -205,8 +205,11 @@ pub(super) fn props(g: G) -> Vec<[&'static str; 4]> {
             "-",
             "Links by node index; layers come from the graph.",
         ]],
-        _ => &[],
+        other => super::props_more::more_own_props(other),
     };
+    if g == G::Treemap {
+        return own.to_vec();
+    }
     let common: &[[&str; 4]] = if is_viz(g) {
         &[
             [

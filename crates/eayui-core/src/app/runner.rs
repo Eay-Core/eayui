@@ -2,7 +2,7 @@ use super::EayApp;
 #[cfg(target_arch = "wasm32")]
 use super::UserEvent;
 use super::gpu::GpuContext;
-use crate::element::{ActionId, Rect, ScrollId, UiArena};
+use crate::element::{ActionId, CursorStyle, Rect, ScrollId, UiArena};
 use crate::error::EayError;
 use crate::layout::compute_layout;
 use crate::renderer::{FrameDrawList, collect_instances};
@@ -10,9 +10,7 @@ use crate::text::TextEngine;
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use winit::application::ApplicationHandler;
-use winit::event::{
-    ElementState, KeyEvent, MouseButton, MouseScrollDelta, TouchPhase, WindowEvent,
-};
+use winit::event::{ElementState, KeyEvent, MouseButton, TouchPhase, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 #[cfg(target_arch = "wasm32")]
 use winit::event_loop::EventLoopProxy;
@@ -36,6 +34,10 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) drag_target: Option<(ActionId, Rect)>,
     pub(super) scrollbar_drag: Option<(ScrollId, Rect, f32, f32, f32)>, // (scroll_id, track, thumb_h, max_scroll_y, grab_offset_y)
     pub(super) touch_scroll: Option<(u64, f32)>,
+    pub(super) last_cursor: CursorStyle,
+    pub(super) clipboard_text: String,
+    #[cfg(target_arch = "wasm32")]
+    pub(super) wasm_paste_listener_ready: bool,
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) last_frame: std::time::Instant,
     #[cfg(target_arch = "wasm32")]
@@ -186,6 +188,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                         win.request_redraw();
                     }
                 }
+                self.sync_cursor();
             }
             WindowEvent::CursorLeft { .. } => {
                 let had_hover = self.arena.pointer.pos.is_some()
@@ -237,6 +240,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
                     let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
                     self.app.on_drag(action_id, rx, ry);
+                    self.sync_cursor();
                     if let Some(win) = &self.window {
                         win.request_redraw();
                     }
@@ -267,6 +271,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     self.arena.active_node = None;
                     self.arena.active_action = None;
                     self.app.on_drag_end(action_id);
+                    self.sync_cursor();
                     if let Some(win) = &self.window {
                         win.request_redraw();
                     }
@@ -275,8 +280,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                 self.arena.active_node = None;
                 self.arena.active_action = None;
                 if let Some(action) = self.hit_test(self.cursor_pos.0, self.cursor_pos.1) {
-                    self.arena.set_keyboard_focus_action(Some(action));
+                    self.arena.set_pointer_focus_action(Some(action));
                     self.app.on_action(action);
+                } else {
+                    self.arena.set_keyboard_focus_visible(false);
                 }
                 if let Some(win) = &self.window {
                     win.request_redraw();
@@ -298,13 +305,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 }
             }
             WindowEvent::MouseWheel { delta, .. } => {
-                let delta_y = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y * 42.0,
-                    MouseScrollDelta::PixelDelta(pos) => pos.y as f32 / self.scale_factor.max(0.1),
-                };
-                if self
-                    .arena
-                    .scroll_page(self.cursor_pos.0, self.cursor_pos.1, delta_y)
+                if self.handle_wheel(delta)
                     && let Some(win) = &self.window
                 {
                     win.request_redraw();
@@ -378,14 +379,18 @@ impl<A: EayApp> EayWindowRunner<A> {
                                 consumed = true;
                             }
                             NamedKey::Enter => {
-                                if let Some(action) = self.arena.focused_action() {
+                                if !self.arena.text_capture
+                                    && self.arena.is_keyboard_focus_visible()
+                                    && let Some(action) = self.arena.focused_action()
+                                {
                                     self.app.on_action(action);
                                     consumed = true;
                                 }
                             }
-                            // Space activates focus unless a text field owns capture.
+                            // Space activates keyboard focus unless a text field owns capture.
                             NamedKey::Space => {
                                 if !self.arena.text_capture
+                                    && self.arena.is_keyboard_focus_visible()
                                     && let Some(action) = self.arena.focused_action()
                                 {
                                     self.app.on_action(action);
@@ -406,9 +411,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     }
                     Key::Character(ref ch) => {
                         if self.modifiers.super_key() || self.modifiers.control_key() {
-                            if ch.eq_ignore_ascii_case("k") {
-                                self.app.on_key_named(NamedKey::F1, self.modifiers);
-                            }
+                            self.handle_shortcut(ch);
                         } else if let Some(txt) = text {
                             self.app.on_text_input(txt.as_str());
                         }
@@ -508,6 +511,9 @@ impl<A: EayApp> EayWindowRunner<A> {
                         });
                     let has_pending_scroll = self.arena.scroll_offsets.iter().any(|(id, tgt)| {
                         let cur = self.arena.visual_scroll_offset(*id);
+                        (*tgt - cur).abs() > 0.35
+                    }) || self.arena.scroll_offsets_x.iter().any(|(id, tgt)| {
+                        let cur = self.arena.visual_scroll_offset_x(*id);
                         (*tgt - cur).abs() > 0.35
                     });
                     if animating

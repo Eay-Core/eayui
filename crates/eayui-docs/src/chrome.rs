@@ -45,56 +45,82 @@ impl DocsApp {
 
         let divider = Separator::horizontal().build(arena, t);
 
-        let mut line_nodes = Vec::new();
-        for (idx, raw_line) in code.lines().enumerate() {
-            let trimmed = raw_line.trim_start();
-            let line_color = if trimmed.starts_with("//") {
-                c.text_muted
-            } else if trimmed.starts_with("use ") || trimmed.starts_with("cargo ") {
-                c.text_secondary
-            } else {
-                c.text
-            };
-            let display = if raw_line.is_empty() { " " } else { raw_line };
-            let code_txt = text_mono(arena, display, line_color, t.type_scale.small);
-
-            if show_line_numbers {
-                let num = div()
+        let lang = if title.ends_with(".toml") {
+            Some("toml")
+        } else if title.contains("Terminal") || title.ends_with(".sh") {
+            Some("bash")
+        } else {
+            Some("rust")
+        };
+        let font = t.type_scale.small;
+        let line_h = (font * 1.38).ceil();
+        let line_nodes: Vec<NodeId> = eayui_components::highlight_code(code, lang)
+            .into_iter()
+            .enumerate()
+            .map(|(idx, spans)| {
+                let tokens =
+                    eayui_components::render_code_line_nodes(arena, t, &spans, font, None, 0.0);
+                let code_row = div()
                     .row()
-                    .w(24.0)
-                    .justify_end()
-                    .child(text_mono(
-                        arena,
-                        format!("{}", idx + 1),
-                        c.text_muted,
-                        t.type_scale.caption,
-                    ))
-                    .build(arena);
-                let row = div()
-                    .row()
-                    .w_full()
+                    .grow(1.0)
+                    .basis_0()
+                    .min_w(0.0)
+                    .pl(if show_line_numbers { 10.0 } else { 0.0 })
                     .items_center()
-                    .gap(t.space.md)
-                    .children([num, code_txt])
+                    .clip()
+                    .children(tokens)
                     .build(arena);
-                line_nodes.push(row);
-            } else {
-                line_nodes.push(code_txt);
-            }
-        }
+                if show_line_numbers {
+                    let num_raw = text_mono(arena, format!("{}", idx + 1), c.text_muted, t.type_scale.caption);
+                    let num_lbl = text_no_wrap(arena, num_raw);
+                    let num = div()
+                        .row()
+                        .w(28.0)
+                        .shrink_0()
+                        .pr(8.0)
+                        .justify_end()
+                        .items_center()
+                        .child(num_lbl)
+                        .build(arena);
+                    let sep = div()
+                        .w(1.0)
+                        .h(line_h)
+                        .shrink_0()
+                        .bg(c.border.with_alpha(0.55))
+                        .build(arena);
+                    div()
+                        .row()
+                        .w_full()
+                        .items_center()
+                        .py(1.0)
+                        .children([num, sep, code_row])
+                        .build(arena)
+                } else {
+                    div()
+                        .row()
+                        .w_full()
+                        .items_center()
+                        .py(1.0)
+                        .child(code_row)
+                        .build(arena)
+                }
+            })
+            .collect();
 
         let body = div()
             .col()
             .w_full()
-            .gap(4.0)
-            .p(t.space.md)
+            .py(t.space.sm)
+            .px(t.space.sm)
+            .bg(c.canvas)
+            .clip()
             .children(line_nodes)
             .build(arena);
 
         div()
             .col()
             .w_full()
-            .bg(c.surface)
+            .bg(c.canvas)
             .border(1.0, c.border)
             .rounded(t.radius.lg)
             .clip()

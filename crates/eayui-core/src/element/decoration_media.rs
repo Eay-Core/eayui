@@ -104,6 +104,17 @@ impl ImageRegistry {
     pub fn get(&self, id: ImageId) -> Option<&ImageData> {
         self.entries.get(&id)
     }
+
+    /// Returns `true` if `id` is currently registered in the texture store.
+    #[must_use]
+    pub fn contains(&self, id: ImageId) -> bool {
+        self.entries.contains_key(&id)
+    }
+
+    /// Removes `id` from the texture store, returning `true` if it was present.
+    pub fn remove(&mut self, id: ImageId) -> bool {
+        self.entries.remove(&id).is_some()
+    }
 }
 
 /// Background image decoration rendered with per-corner rounded masking and [`ImageFit`].

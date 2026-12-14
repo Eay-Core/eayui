@@ -93,3 +93,37 @@ export function open_url(url) {
     document.body.removeChild(a);
   } catch (_) {}
 }
+
+export function set_demo_audio(playing, volume, speed) {
+  try {
+    const st = window.__eayuiAudio || (window.__eayuiAudio = { timer: null, ctx: null, step: 0 });
+    if (st.timer) { clearInterval(st.timer); st.timer = null; }
+    if (!playing || volume <= 0.01) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!st.ctx) st.ctx = new AC();
+    if (st.ctx.state === 'suspended') st.ctx.resume().catch(() => {});
+    const notes = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63];
+    const playNote = () => {
+      try {
+        const now = st.ctx.currentTime;
+        const osc = st.ctx.createOscillator();
+        const gain = st.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(notes[st.step % notes.length], now);
+        st.step++;
+        const v = Math.min(0.14, Math.max(0.01, volume * 0.14));
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(v, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+        osc.connect(gain);
+        gain.connect(st.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      } catch (_) {}
+    };
+    playNote();
+    const interval = Math.max(140, Math.round(420 / Math.max(0.5, speed)));
+    st.timer = setInterval(playNote, interval);
+  } catch (_) {}
+}

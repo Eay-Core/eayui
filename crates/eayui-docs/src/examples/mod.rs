@@ -3,6 +3,7 @@
 
 mod app_chrome;
 pub(crate) mod aspect_ratio;
+mod attachment;
 mod avatar;
 mod avatar_extra;
 mod basic;
@@ -16,6 +17,7 @@ mod carousel;
 mod chart;
 mod chart_extra;
 pub(crate) mod checkbox;
+pub(crate) mod code_editor;
 mod combobox;
 mod combobox_extra;
 pub(crate) mod context_menu;
@@ -31,12 +33,14 @@ pub(crate) mod field;
 mod field_extra;
 mod forms_extra;
 mod forms_more;
+mod image;
 pub(crate) mod input_group;
 mod input_group_extra;
 pub(crate) mod item;
 mod item_extra;
 pub(crate) mod label;
 mod layout_views;
+mod media_preview;
 mod nav_more;
 pub(crate) mod navigation_menu;
 mod overlays_more;
@@ -48,8 +52,10 @@ mod questionnaire_extra;
 mod questionnaire_mid;
 pub(crate) mod resizable;
 mod scroll_gestures;
+mod select;
 mod shell_chat;
 mod skeleton;
+mod spatial_authoring;
 pub(crate) mod switch;
 pub(crate) mod tabs;
 mod tooltip;
@@ -79,6 +85,7 @@ impl DocsApp {
             ComponentId::AnimateGroup => self.examples_animate_group(arena),
             ComponentId::AppShell => self.examples_app_shell(arena),
             ComponentId::AspectRatio => self.examples_aspect_ratio(arena),
+            ComponentId::Attachment => self.examples_attachment(arena),
             ComponentId::Avatar => self.examples_avatar(arena),
             ComponentId::Accordion => self.examples_accordion(arena),
             ComponentId::Breadcrumb => self.examples_breadcrumb(arena),
@@ -87,6 +94,7 @@ impl DocsApp {
             ComponentId::Chips => self.examples_chips(arena),
             ComponentId::ChatMessage => self.examples_chat_message(arena),
             ComponentId::CodeBlock => self.examples_code_block(arena),
+            ComponentId::CodeEditor => self.examples_code_editor(arena),
             ComponentId::Collapsible => self.examples_collapsible(arena),
             ComponentId::ColorPicker => self.examples_color_picker(arena),
             ComponentId::Combobox => self.examples_combobox(arena),
@@ -174,10 +182,10 @@ impl DocsApp {
             ComponentId::DateRangePicker => self.examples_date_range_picker(arena),
             ComponentId::KanbanBoard => self.examples_kanban_board(arena),
             ComponentId::BoxDecoration => self.examples_box_decoration(arena),
+            ComponentId::Image => self.examples_image(arena),
             ComponentId::RangeSlider
             | ComponentId::NumberInput
             | ComponentId::TimePicker
-            | ComponentId::Image
             | ComponentId::CircularProgress
             | ComponentId::StatusBar
             | ComponentId::LogViewer
@@ -186,6 +194,26 @@ impl DocsApp {
             | ComponentId::PropertyInspector
             | ComponentId::CopyButton
             | ComponentId::NotificationCenter => self.examples_productivity(arena, id),
+            ComponentId::AudioPlayer
+            | ComponentId::VideoPlayer
+            | ComponentId::ImageCompare
+            | ComponentId::FilePreview
+            | ComponentId::CsvViewer
+            | ComponentId::JsonViewer
+            | ComponentId::DocumentViewer
+            | ComponentId::Terminal
+            | ComponentId::QrCode
+            | ComponentId::ImageCropper => self.examples_media_preview(arena, id),
+            ComponentId::FlowEditor
+            | ComponentId::GanttBoard
+            | ComponentId::Spreadsheet
+            | ComponentId::SignaturePad
+            | ComponentId::RichTextEditor
+            | ComponentId::PasswordInput
+            | ComponentId::PhoneInput
+            | ComponentId::CurrencyInput
+            | ComponentId::MentionInput
+            | ComponentId::EmojiPicker => self.examples_spatial_authoring(arena, id),
         };
 
         let mut children = Vec::with_capacity(cards.len() + 2);

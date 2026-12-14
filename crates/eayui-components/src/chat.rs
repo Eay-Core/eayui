@@ -9,89 +9,10 @@ use eayui_core::{
 
 use crate::{
     Avatar, AvatarShape, AvatarStatus, BORDER_W, Badge, BadgeTone, Button, ButtonVariant,
-    ControlSize, Icon, IconKind,
+    ControlSize, IconKind,
 };
 
-// ---------------------------------------------------------------------------
-// Attachment
-// ---------------------------------------------------------------------------
-
-/// File or image attachment chip for chat composers and message threads.
-#[derive(Debug, Clone)]
-pub struct Attachment<'a> {
-    name: Cow<'a, str>,
-    meta: Option<Cow<'a, str>>,
-    on_remove: Option<ActionId>,
-}
-
-impl<'a> Attachment<'a> {
-    /// Creates a new [`Attachment`] chip displaying `name` (e.g. `"shader.wgsl"`).
-    #[must_use]
-    pub fn new(name: impl Into<Cow<'a, str>>) -> Self {
-        Self {
-            name: name.into(),
-            meta: None,
-            on_remove: None,
-        }
-    }
-
-    /// Sets secondary metadata (e.g. `"14 KB"` or `"PNG"`).
-    #[must_use]
-    pub fn meta(mut self, meta: impl Into<Cow<'a, str>>) -> Self {
-        self.meta = Some(meta.into());
-        self
-    }
-
-    /// Adds a trailing remove (`X`) button dispatching `action`.
-    #[must_use]
-    pub fn on_remove(mut self, action: ActionId) -> Self {
-        self.on_remove = Some(action);
-        self
-    }
-
-    /// Emits the attachment chip into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let c = &theme.colors;
-        let ic = Icon::new(IconKind::Copy)
-            .size(12.0)
-            .color(c.text_secondary)
-            .build(arena, theme);
-        let mut parts = vec![
-            ic,
-            text_medium(arena, self.name, c.text, theme.type_scale.caption),
-        ];
-        if let Some(m) = self.meta {
-            parts.push(text_mono(arena, m, c.text_muted, 10.0));
-        }
-        if let Some(act) = self.on_remove {
-            let x = Icon::new(IconKind::Close)
-                .size(10.0)
-                .color(c.text_muted)
-                .build(arena, theme);
-            parts.push(
-                div()
-                    .row()
-                    .p(2.0)
-                    .rounded(theme.radius.sm)
-                    .hover_bg(c.hover)
-                    .on_click(act)
-                    .child(x)
-                    .build(arena),
-            );
-        }
-        div()
-            .row()
-            .items_center()
-            .gap(6.0)
-            .px(theme.space.sm)
-            .py(4.0)
-            .bg(c.elevated)
-            .border(BORDER_W, c.border)
-            .rounded(theme.radius.md)
-            .children(parts)
-            .build(arena)
-    }
-}
+pub use crate::attachment::Attachment;
 
 // ---------------------------------------------------------------------------
 // ChatMarker

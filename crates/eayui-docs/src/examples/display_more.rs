@@ -5,7 +5,8 @@ use crate::previews::{
 };
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Empty, IconKind, Kbd, Meter, MeterTone,
-    ProgressBar, Spinner, StatTile, Table, TreemapCanvas, TreemapItem, TreemapTone, VirtualList,
+    ProgressBar, Spinner, StatTile, Table, TreemapCanvas, TreemapItem, TreemapPattern, TreemapTone,
+    VirtualList,
 };
 use eayui_core::{NodeId, ScrollId, UiArena, div, text, text_medium};
 
@@ -302,43 +303,37 @@ impl DocsApp {
 
     pub(super) fn examples_treemap(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-
         let bundle_items = [
-            TreemapItem::new("eayui-components", 42.0)
-                .tone(TreemapTone::Accent)
-                .on_click(ACT_PREVIEW_TREEMAP_BASE),
-            TreemapItem::new("cosmic-text", 28.0)
-                .tone(TreemapTone::Neutral)
-                .on_click(ACT_PREVIEW_TREEMAP_BASE + 1),
-            TreemapItem::new("taffy", 16.0)
-                .tone(TreemapTone::Success)
-                .on_click(ACT_PREVIEW_TREEMAP_BASE + 2),
-            TreemapItem::new("wgpu-core", 14.0)
-                .tone(TreemapTone::Warning)
-                .on_click(ACT_PREVIEW_TREEMAP_BASE + 3),
+            TreemapItem::new("eayui-components", 420.0).subtitle("140 UI widgets").delta("+3.4%").tone(TreemapTone::Accent).on_click(ACT_PREVIEW_TREEMAP_BASE),
+            TreemapItem::new("cosmic-text", 280.0).subtitle("Shaping & atlas").delta("-1.8%").tone(TreemapTone::Info).on_click(ACT_PREVIEW_TREEMAP_BASE + 1),
+            TreemapItem::new("taffy", 160.0).subtitle("Flex/Grid layout").tone(TreemapTone::Success).on_click(ACT_PREVIEW_TREEMAP_BASE + 2),
+            TreemapItem::new("wgpu-core", 140.0).subtitle("GPU command encoder").delta("+0.9%").tone(TreemapTone::Violet).on_click(ACT_PREVIEW_TREEMAP_BASE + 3),
+            TreemapItem::new("shaders", 85.0).subtitle("SDF kernels").tone(TreemapTone::Warning).on_click(ACT_PREVIEW_TREEMAP_BASE + 4),
         ];
-        let bundle_map = TreemapCanvas::new(&bundle_items, 460.0, 170.0)
-            .selected(self.preview.treemap_selected)
-            .build(arena, t);
+        let bundle_map = TreemapCanvas::new(&bundle_items, 520.0, 210.0)
+            .title("WASM Bundle Footprint").unit("KB").pattern(TreemapPattern::Hatched)
+            .selected(self.preview.treemap_selected).show_inspector(true).build(arena, t);
 
         let disk_items = [
-            TreemapItem::new("Shaders (WGSL)", 52.0).tone(TreemapTone::Accent),
-            TreemapItem::new("Fonts (TTF)", 30.0).tone(TreemapTone::Success),
-            TreemapItem::new("Icons (SDF)", 18.0).tone(TreemapTone::Neutral),
+            TreemapItem::new("WGSL Shaders", 520.0).subtitle("Compiled pipelines").value_label("520 KB").tone(TreemapTone::Violet),
+            TreemapItem::new("Inter & Mono", 300.0).subtitle("Embedded TTF glyphs").value_label("300 KB").tone(TreemapTone::Info),
+            TreemapItem::new("SDF Icons", 180.0).subtitle("Vector atlas").value_label("180 KB").tone(TreemapTone::Success),
+            TreemapItem::new("Theme Presets", 90.0).subtitle("17 token palettes").value_label("90 KB").tone(TreemapTone::Warning),
         ];
-        let disk_map = TreemapCanvas::new(&disk_items, 460.0, 130.0).build(arena, t);
+        let disk_map = TreemapCanvas::new(&disk_items, 520.0, 160.0)
+            .pattern(TreemapPattern::Auto).show_legend(true).build(arena, t);
 
         vec![
             self.example_frame(
                 arena,
                 "Interactive WASM Bundle Breakdown",
-                "Click any cell to highlight selection state across weighted partitions.",
+                "Squarified tiles with directional gradients, delta badges, share bars, and live inspector.",
                 bundle_map,
             ),
             self.example_frame(
                 arena,
-                "Compact 3-Bucket Asset Allocation",
-                "Proportional squarified layout for storage and memory budgets.",
+                "Asset Allocation with Interactive Legend",
+                "Multi-tone proportional storage breakdown with compact colour-keyed legend strip.",
                 disk_map,
             ),
         ]

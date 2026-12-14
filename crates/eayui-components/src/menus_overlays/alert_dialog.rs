@@ -136,6 +136,7 @@ impl<'a> AlertDialog<'a> {
             .rounded(theme.radius.lg)
             .shadow_lg()
             .z_index(MODAL_Z_INDEX + 1)
+            .blocks_pointer()
             .children([
                 text_semibold(arena, self.title, c.text, theme.type_scale.heading),
                 text(
@@ -147,12 +148,19 @@ impl<'a> AlertDialog<'a> {
                 footer,
             ])
             .build(arena);
+        arena.set_focus_trap(dialog);
+        arena.set_modal_dismiss(self.on_cancel);
 
         let centered = div()
             .row()
             .absolute()
-            .inset(Some(140.0), Some(0.0), None, Some(0.0))
+            .inset_all(0.0)
+            .w_full()
+            .h_full()
+            .items_center()
             .justify_center()
+            .px(theme.space.xl)
+            .py(theme.space.lg)
             .z_index(MODAL_Z_INDEX + 1)
             .child(dialog)
             .build(arena);
@@ -160,13 +168,18 @@ impl<'a> AlertDialog<'a> {
         let scrim = div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .bg(c.canvas.with_alpha(0.62))
             .z_index(MODAL_Z_INDEX)
+            .blocks_pointer()
             .build(arena);
 
         div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .z_index(MODAL_Z_INDEX)
             .children([scrim, centered])
             .build(arena)

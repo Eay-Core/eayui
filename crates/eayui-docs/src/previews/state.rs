@@ -1,18 +1,24 @@
 use super::app_chrome_state::AppChromeDemoState;
+use super::attachment_state::AttachmentDemoState;
 use super::calendar_state::CalendarDemoState;
 use super::charts_state::ChartsShowcaseState;
+use super::code_editor_state::CodeEditorDemoState;
 use super::context_menu_state::ContextMenuDemoState;
 use super::forms_demo_state::FormsDemoState;
 use super::ft_state::FtDemoState;
+use super::image_state::ImageDemoState;
 use super::input_group_item_state::InputGroupItemDemoState;
 use super::layout_views_state::LayoutViewsDemoState;
+use super::media_preview_state::MediaPreviewDemoState;
 use super::pro_widgets_state::ProWidgetsDemoState;
 use super::productivity_state::ProductivityDemoState;
 use super::qpn_state::QpnDemoState;
 use super::scroll_gestures_state::ScrollGesturesDemoState;
+use super::spatial_authoring_state::SpatialAuthoringState;
 use eayui_components::{
     AvatarShape, AvatarSize, CheckboxState, ControlSize, ControlState, DialogSize, DialogTone,
-    DrawerSwipeDirection, SheetSide, SortDirection, TabVariant, TooltipPlacement, TypesetPreset,
+    DrawerSwipeDirection, SheetSide, SortDirection, TabVariant, TooltipPlacement, TreemapPattern,
+    TypesetPreset,
 };
 use eayui_core::ActionId;
 
@@ -34,8 +40,12 @@ pub struct PreviewState {
     pub textarea_value: String,
     /// Click counter for the `Button` preview.
     pub button_clicks: u32,
-    /// Selected treemap cell index.
+    /// Selected treemap cell index, surface pattern, and replay animation epoch.
     pub treemap_selected: Option<usize>,
+    /// Active `TreemapPattern` mode (`Hatched`, `CrossHatch`, `Dots`, `Auto`, `Solid`).
+    pub treemap_pattern: TreemapPattern,
+    /// Monotonic counter bumped to replay the treemap entrance cascade.
+    pub treemap_epoch: u64,
     /// Whether the `SplitDrawer` demo is open.
     pub drawer_open: bool,
     /// Tri-state value for the `Checkbox` preview.
@@ -52,6 +62,12 @@ pub struct PreviewState {
     pub select_open: bool,
     /// Selected option index for the `Select` preview.
     pub select_selected: Option<usize>,
+    /// Currently open `Select` example slot (`0..=6`), if any.
+    pub select_ex_open: Option<u8>,
+    /// Whether the "Align Item With Trigger" Select example overlays its trigger.
+    pub select_ex_align: bool,
+    /// Independent selected option indices for the 7 `Select` page examples.
+    pub select_ex_values: [Option<usize>; 7],
     /// Expanded flags for the 3 `Accordion` preview sections.
     pub accordion_open: [bool; 3],
     /// Whether the `Modal` demo is open.
@@ -374,6 +390,16 @@ pub struct PreviewState {
     pub md_editor_focused: bool,
     /// Live values for the productivity-pack pages.
     pub pack: ProductivityDemoState,
+    /// Interactive state for the `Attachment` documentation page.
+    pub attachment: AttachmentDemoState,
+    /// Interactive state for the `Image` documentation page and `ImageLightbox`.
+    pub image_demo: ImageDemoState,
+    /// Interactive state for the `CodeEditor` documentation page.
+    pub code_editor: CodeEditorDemoState,
+    /// Interactive state for the 10 Media, File Preview, Terminal, QR, and Cropper pages.
+    pub(crate) media_preview: MediaPreviewDemoState,
+    /// Interactive state for the 10 Spatial Tools & Authoring Inputs pages.
+    pub(crate) spatial_authoring: SpatialAuthoringState,
 }
 
 impl Default for PreviewState {
@@ -389,6 +415,8 @@ impl Default for PreviewState {
                 .to_string(),
             button_clicks: 0,
             treemap_selected: Some(0),
+            treemap_pattern: TreemapPattern::Hatched,
+            treemap_epoch: 1,
             drawer_open: false,
             checkbox_state: CheckboxState::Checked,
             radio_selected: 0,
@@ -397,6 +425,9 @@ impl Default for PreviewState {
             stepper_value: 4,
             select_open: false,
             select_selected: Some(0),
+            select_ex_open: None,
+            select_ex_align: true,
+            select_ex_values: [Some(0), Some(0), Some(1), Some(0), Some(1), None, Some(1)],
             accordion_open: [true, false, false],
             modal_open: false,
             toast_visible: true,
@@ -558,6 +589,11 @@ impl Default for PreviewState {
             pro: ProWidgetsDemoState::default(),
             md_editor_focused: false,
             pack: ProductivityDemoState::default(),
+            attachment: AttachmentDemoState::default(),
+            image_demo: ImageDemoState::default(),
+            code_editor: CodeEditorDemoState::default(),
+            media_preview: MediaPreviewDemoState::default(),
+            spatial_authoring: SpatialAuthoringState::default(),
         }
     }
 }

@@ -15,6 +15,7 @@ impl DocsApp {
                 self.palette_open = !self.palette_open;
                 self.palette_query.clear();
                 self.palette_selected = 0;
+                self.palette_scroll_sync.set(true);
             }
             NamedKey::F9 => {
                 if let Some(hash) = crate::browser_interop::take_external_hash() {
@@ -22,7 +23,12 @@ impl DocsApp {
                 }
             }
             NamedKey::Tab => {
-                if !self.palette_open
+                if self.focused_field == Some(FocusedField::CodeEditor) {
+                    self.preview
+                        .code_editor
+                        .active_buffer_mut()
+                        .insert_tab(modifiers.shift_key());
+                } else if !self.palette_open
                     && self.focused_field.is_none()
                     && matches!(self.route, Route::ComponentDetail(_))
                 {
@@ -51,6 +57,7 @@ impl DocsApp {
                 self.preview.sheet_open = false;
                 self.preview.mdialog_open = false;
                 self.preview.select_open = false;
+                self.preview.select_ex_open = None;
                 self.close_all_date_pickers();
                 self.close_all_comboboxes();
                 self.close_all_context_menus();
@@ -69,6 +76,12 @@ impl DocsApp {
                 self.preview.ig_item.item_dropdown_open = false;
                 self.preview.app_chrome.tag_focused = false;
                 self.preview.md_editor_focused = false;
+                self.preview.code_editor.focused = false;
+                self.preview.media_preview.term_focused = false;
+                self.preview.spatial_authoring.active_slot = None;
+                self.preview.spatial_authoring.phone_dropdown = false;
+                self.preview.spatial_authoring.rich_slash_open = false;
+                self.preview.image_demo.lightbox_open = false;
                 self.close_qpn_overlays();
                 self.close_ft_overlays();
                 self.focused_field = None;
@@ -78,6 +91,7 @@ impl DocsApp {
                 if self.palette_open {
                     self.palette_query.pop();
                     self.palette_selected = 0;
+                    self.palette_scroll_sync.set(true);
                 } else if let Some(field) = self.focused_field {
                     match field {
                         FocusedField::TextInput => {
@@ -134,7 +148,37 @@ impl DocsApp {
                         FocusedField::MarkdownEditor => {
                             self.preview.pro.md_source.pop();
                         }
+                        FocusedField::CodeEditor => {
+                            self.preview.code_editor.active_buffer_mut().backspace();
+                        }
+                        FocusedField::AiPromptInput => {
+                            self.ai_demo.prompt_text.pop();
+                        }
+                        FocusedField::TerminalInput => {
+                            self.preview.media_preview.term_input.pop();
+                        }
+                        FocusedField::SpatialAuthoring(slot) => {
+                            self.handle_spatial_authoring_backspace(slot);
+                        }
+                        FocusedField::ComponentsSearch => {
+                            self.components_query.pop();
+                        }
                     }
+                }
+            }
+            NamedKey::Delete => {
+                if self.focused_field == Some(FocusedField::CodeEditor) {
+                    self.preview.code_editor.active_buffer_mut().delete_forward();
+                }
+            }
+            NamedKey::Home => {
+                if self.focused_field == Some(FocusedField::CodeEditor) {
+                    self.preview.code_editor.active_buffer_mut().move_home();
+                }
+            }
+            NamedKey::End => {
+                if self.focused_field == Some(FocusedField::CodeEditor) {
+                    self.preview.code_editor.active_buffer_mut().move_end();
                 }
             }
             NamedKey::Enter => {
@@ -148,6 +192,8 @@ impl DocsApp {
                     self.preview.textarea_value.push('\n');
                 } else if self.focused_field == Some(FocusedField::MarkdownEditor) {
                     self.preview.pro.md_source.push('\n');
+                } else if self.focused_field == Some(FocusedField::CodeEditor) {
+                    self.preview.code_editor.active_buffer_mut().insert_newline();
                 } else if self.focused_field == Some(FocusedField::HomeChatInput) {
                     self.submit_home_chat_message();
                 } else if self.focused_field == Some(FocusedField::HomeGoalName) {
@@ -158,10 +204,34 @@ impl DocsApp {
                     let ac = &mut self.preview.app_chrome;
                     let candidate = std::mem::take(&mut ac.tag_draft);
                     let _ = add_unique_tag(&mut ac.tag_items, &candidate, 8);
+                } else if self.focused_field == Some(FocusedField::AiPromptInput) {
+                    if modifiers.shift_key() {
+                        self.ai_demo.prompt_text.push('\n');
+                    } else {
+                        self.ai_demo.submit_prompt();
+                    }
+                } else if self.focused_field == Some(FocusedField::TerminalInput) {
+                    let cmd = std::mem::take(&mut self.preview.media_preview.term_input);
+                    self.preview.media_preview.run_terminal_command(&cmd);
+                } else if let Some(FocusedField::SpatialAuthoring(slot)) = self.focused_field {
+                    self.handle_spatial_authoring_enter(slot);
+                } else if self.focused_field == Some(FocusedField::ComponentsSearch) {
+                    if let Some(idx) = self.first_filtered_component()
+                        && let Some(doc) = COMPONENTS.get(idx)
+                    {
+                        self.focused_field = None;
+                        self.navigate_to(Route::ComponentDetail(doc.id));
+                    }
                 }
             }
             NamedKey::ArrowLeft | NamedKey::ArrowRight => {
-                if !self.palette_open
+                if self.focused_field == Some(FocusedField::CodeEditor) {
+                    if key == NamedKey::ArrowLeft {
+                        self.preview.code_editor.active_buffer_mut().move_left();
+                    } else {
+                        self.preview.code_editor.active_buffer_mut().move_right();
+                    }
+                } else if !self.palette_open
                     && self.focused_field.is_none()
                     && let Route::ComponentDetail(id) = self.route
                 {
@@ -186,7 +256,12 @@ impl DocsApp {
                     let count = filter_commands(&items, &self.palette_query).len();
                     if count > 0 {
                         self.palette_selected = (self.palette_selected + 1) % count;
+                        self.palette_scroll_sync.set(true);
                     }
+                } else if self.focused_field == Some(FocusedField::CodeEditor) {
+                    self.preview.code_editor.active_buffer_mut().move_down();
+                } else if self.focused_field == Some(FocusedField::TerminalInput) {
+                    self.preview.media_preview.terminal_hist_next();
                 } else if let Some(FocusedField::Combobox(slot)) = self.focused_field {
                     self.handle_combo_arrow(slot, 1);
                 } else if let Route::ComponentDetail(ComponentId::NavigationRail) = self.route {
@@ -200,7 +275,12 @@ impl DocsApp {
                     let count = filter_commands(&items, &self.palette_query).len();
                     if count > 0 {
                         self.palette_selected = (self.palette_selected + count - 1) % count;
+                        self.palette_scroll_sync.set(true);
                     }
+                } else if self.focused_field == Some(FocusedField::CodeEditor) {
+                    self.preview.code_editor.active_buffer_mut().move_up();
+                } else if self.focused_field == Some(FocusedField::TerminalInput) {
+                    self.preview.media_preview.terminal_hist_prev();
                 } else if let Some(FocusedField::Combobox(slot)) = self.focused_field {
                     self.handle_combo_arrow(slot, -1);
                 } else if let Route::ComponentDetail(ComponentId::NavigationRail) = self.route {

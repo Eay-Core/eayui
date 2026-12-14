@@ -1,6 +1,6 @@
 use super::{
-    ActionId, Align, BoxStyle, FlexDir, FontFamily, FontWeight, GpuShape, Justify, NodeId,
-    NodeKind, Rect, ScrollId, UiArena, UiNode,
+    ActionId, Align, BoxStyle, CursorStyle, FlexDir, FontFamily, FontWeight, GpuShape, Justify,
+    NodeId, NodeKind, Rect, ScrollId, UiArena, UiNode,
 };
 use crate::theme::{EayTheme, Rgba};
 
@@ -276,6 +276,25 @@ impl DivBuilder {
         self
     }
 
+    /// Enables horizontal scrolling with persistent state keyed by `scroll_id`.
+    pub fn scroll_x(mut self, scroll_id: ScrollId) -> Self {
+        self.style.clip = true;
+        self.style.scroll_x_id = Some(scroll_id);
+        self
+    }
+
+    /// Sets an explicit mouse [`CursorStyle`] when hovered.
+    pub fn cursor(mut self, cursor: CursorStyle) -> Self {
+        self.style.cursor = Some(cursor);
+        self
+    }
+
+    /// Blocks pointer hit-testing, hover, drag, context-menu, and wheel scroll from passing through to lower layers.
+    pub fn blocks_pointer(mut self) -> Self {
+        self.style.blocks_pointer = true;
+        self
+    }
+
     /// Sets the relative stacking `z_index` for this container and its descendants.
     pub fn z_index(mut self, z: i32) -> Self {
         self.style.z_index = z;
@@ -371,6 +390,8 @@ impl DivBuilder {
             effective_opacity: 1.0,
             scroll_offset_y: 0.0,
             max_scroll_y: 0.0,
+            scroll_offset_x: 0.0,
+            max_scroll_x: 0.0,
         })
     }
 }
@@ -459,6 +480,8 @@ pub fn text_with_family(
         effective_opacity: 1.0,
         scroll_offset_y: 0.0,
         max_scroll_y: 0.0,
+        scroll_offset_x: 0.0,
+        max_scroll_x: 0.0,
     })
 }
 

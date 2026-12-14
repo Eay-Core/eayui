@@ -4,9 +4,11 @@ use super::{ActionId, NodeId, Outline, UiArena};
 use crate::theme::Rgba;
 
 /// Default focus-ring stroke width in logical pixels.
-const FOCUS_OUTLINE_W: f32 = 2.0;
+const FOCUS_OUTLINE_W: f32 = 1.5;
 /// Gap between node edge and focus ring.
-const FOCUS_OUTLINE_OFFSET: f32 = 2.0;
+const FOCUS_OUTLINE_OFFSET: f32 = 1.0;
+/// Opacity multiplier applied to the global keyboard focus ring so it stays crisp without glaring.
+const FOCUS_OUTLINE_ALPHA: f32 = 0.65;
 
 impl UiArena {
     /// Rebuilds [`Self::focus_order`] from nodes that currently have `on_click`.
@@ -35,6 +37,7 @@ impl UiArena {
                 .any(|&id| self.nodes[id].on_click == Some(act))
         {
             self.keyboard_focus_action = None;
+            self.keyboard_focus_visible = false;
         }
     }
 
@@ -53,23 +56,26 @@ impl UiArena {
         self.text_capture = capture;
     }
 
-    /// Moves keyboard focus to the next clickable control (wraps).
+    /// Moves keyboard focus to the next clickable control (wraps) and shows the focus ring.
     pub fn focus_next(&mut self) {
         self.rebuild_focus_order();
         if self.focus_order.is_empty() {
             self.keyboard_focus_action = None;
+            self.keyboard_focus_visible = false;
             return;
         }
         let idx = self.focus_index().map(|i| (i + 1) % self.focus_order.len());
         let next = idx.unwrap_or(0);
         self.keyboard_focus_action = self.nodes[self.focus_order[next]].on_click;
+        self.keyboard_focus_visible = self.keyboard_focus_action.is_some();
     }
 
-    /// Moves keyboard focus to the previous clickable control (wraps).
+    /// Moves keyboard focus to the previous clickable control (wraps) and shows the focus ring.
     pub fn focus_prev(&mut self) {
         self.rebuild_focus_order();
         if self.focus_order.is_empty() {
             self.keyboard_focus_action = None;
+            self.keyboard_focus_visible = false;
             return;
         }
         let len = self.focus_order.len();
@@ -78,29 +84,64 @@ impl UiArena {
             .map(|i| if i == 0 { len - 1 } else { i - 1 });
         let prev = idx.unwrap_or(len - 1);
         self.keyboard_focus_action = self.nodes[self.focus_order[prev]].on_click;
+        self.keyboard_focus_visible = self.keyboard_focus_action.is_some();
     }
 
-    /// Returns the `on_click` action of the keyboard-focused control, if any.
+    /// Returns the `on_click` action of the focused control, if any.
     #[must_use]
     pub fn focused_action(&self) -> Option<ActionId> {
         self.keyboard_focus_action
     }
 
-    /// Pins keyboard focus to a clickable [`ActionId`] (e.g. after pointer activation).
-    pub fn set_keyboard_focus_action(&mut self, action: Option<ActionId>) {
-        self.keyboard_focus_action = action;
+    /// Returns `true` when focus was entered via keyboard navigation (`:focus-visible`).
+    #[must_use]
+    pub fn is_keyboard_focus_visible(&self) -> bool {
+        self.keyboard_focus_visible && self.keyboard_focus_action.is_some()
     }
 
-    /// Applies a theme-coloured outline on the focused node for this frame.
+    /// Explicitly toggles whether the global focus ring should be drawn.
+    pub fn set_keyboard_focus_visible(&mut self, visible: bool) {
+        self.keyboard_focus_visible = visible && self.keyboard_focus_action.is_some();
+    }
+
+    /// Pins keyboard focus to a clickable [`ActionId`] (e.g. programmatic focus).
+    pub fn set_keyboard_focus_action(&mut self, action: Option<ActionId>) {
+        self.keyboard_focus_action = action;
+        if action.is_none() {
+            self.keyboard_focus_visible = false;
+        }
+    }
+
+    /// Updates focus position after a pointer click without drawing the keyboard focus ring
+    /// (matching CSS `:focus-visible` ergonomics).
+    pub fn set_pointer_focus_action(&mut self, action: Option<ActionId>) {
+        self.keyboard_focus_action = action;
+        self.keyboard_focus_visible = false;
+    }
+
+    /// Applies a subtle theme-coloured outline on the keyboard-focused node (`:focus-visible`).
+    ///
+    /// Skips drawing when focus came from a pointer click or when the node already defines
+    /// an explicit [`Outline`].
     pub fn apply_keyboard_focus_ring(&mut self, color: Rgba) {
+        let soft = color.with_alpha((color.a * FOCUS_OUTLINE_ALPHA).clamp(0.0, 1.0));
+        self.apply_keyboard_focus_ring_styled(FOCUS_OUTLINE_W, FOCUS_OUTLINE_OFFSET, soft);
+    }
+
+    /// Applies a custom-width/offset outline on the keyboard-focused node (`:focus-visible`).
+    pub fn apply_keyboard_focus_ring_styled(&mut self, width: f32, offset: f32, color: Rgba) {
         self.rebuild_focus_order();
+        if !self.keyboard_focus_visible || width <= 0.0 {
+            return;
+        }
         let Some(act) = self.keyboard_focus_action else {
             return;
         };
         for &id in &self.focus_order {
             if self.nodes[id].on_click == Some(act) {
-                self.nodes[id].style.outline =
-                    Some(Outline::new(FOCUS_OUTLINE_W, FOCUS_OUTLINE_OFFSET, color));
+                if self.nodes[id].style.outline.is_none() {
+                    self.nodes[id].style.outline = Some(Outline::new(width, offset, color));
+                }
                 break;
             }
         }
@@ -141,6 +182,7 @@ mod tests {
 
         arena.focus_next();
         assert_eq!(arena.focused_action(), Some(10));
+        assert!(arena.is_keyboard_focus_visible());
         arena.focus_next();
         assert_eq!(arena.focused_action(), Some(20));
         arena.focus_next();
@@ -159,6 +201,19 @@ mod tests {
             .find(|&id| arena.nodes[id].on_click == Some(30))
             .expect("focused node");
         assert!(arena.nodes[focused].style.outline.is_some());
+    }
+
+    #[test]
+    fn pointer_focus_should_suppress_keyboard_focus_ring() {
+        let mut arena = UiArena::default();
+        let btn = div().on_click(10).build(&mut arena);
+
+        arena.set_pointer_focus_action(Some(10));
+        assert_eq!(arena.focused_action(), Some(10));
+        assert!(!arena.is_keyboard_focus_visible());
+
+        arena.apply_keyboard_focus_ring(Rgba::hex(0xFFFFFF));
+        assert!(arena.nodes[btn].style.outline.is_none());
     }
 
     #[test]

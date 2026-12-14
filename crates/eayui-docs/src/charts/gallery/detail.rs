@@ -31,8 +31,12 @@ fn anim_id(entry: usize, variant: usize, replay: u64) -> u64 {
 
 fn hint(g: super::entries::G, variant: usize) -> &'static str {
     match g {
+        super::entries::G::Treemap => "Click any cell to highlight it",
         _ if has_legend(g, variant)
-            && !matches!(g, super::entries::G::Pie | super::entries::G::Ring) =>
+            && !matches!(
+                g,
+                super::entries::G::Pie | super::entries::G::Ring | super::entries::G::Radial
+            ) =>
         {
             "Hover for values · click legend items to hide a series"
         }
@@ -95,7 +99,7 @@ impl DocsApp {
             .col()
             .grow(1.0)
             .basis_0()
-            .gap(6.0)
+            .gap(3.0)
             .children([
                 text(
                     arena,
@@ -103,15 +107,8 @@ impl DocsApp {
                     c.text_muted,
                     t.type_scale.caption,
                 ),
-                text_semibold(arena, e.name, c.text, 28.0),
+                text_semibold(arena, e.name, c.text, 24.0),
                 text(arena, e.blurb, c.text_muted, t.type_scale.small),
-                div()
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .pt(4.0)
-                    .children([prev, next])
-                    .build(arena),
             ])
             .build(arena);
         let back = Button::new("Back to gallery")
@@ -119,13 +116,22 @@ impl DocsApp {
             .size(ControlSize::Sm)
             .on_click(ACT_CHARTS_GALLERY_CLOSE)
             .build(arena, t);
+        let actions = div()
+            .row()
+            .items_center()
+            .shrink_0()
+            .gap(6.0)
+            .children([prev, next, back])
+            .build(arena);
         let header = div()
             .row()
+            .wrap()
             .w_full()
             .items_start()
-            .gap(t.space.md)
+            .justify_between()
+            .gap(t.space.sm)
             .anchor(gallery_section_anchor(API_SLOT + 1))
-            .children([heading, back])
+            .children([heading, actions])
             .build(arena);
         let chart_w = (width - 74.0).clamp(240.0, 960.0);
         let mut children = vec![header];
@@ -139,8 +145,8 @@ impl DocsApp {
         let card = div()
             .col()
             .w_full()
-            .gap(t.space.lg)
-            .p(20.0)
+            .gap(t.space.md)
+            .p(18.0)
             .bg(c.surface)
             .border(1.0, c.border)
             .rounded(t.radius.lg)
@@ -149,7 +155,7 @@ impl DocsApp {
         AnimatedSwitcher::new(SWITCH_ID + 1, i as u64, card).build(arena)
     }
 
-    /// On-this-page list, live playground, one section per example, then the API table.
+    /// Compact horizontal jump bar, live playground, example sections, then the API table.
     fn variant_article(&self, arena: &mut UiArena, i: usize, chart_w: f32) -> Vec<NodeId> {
         let t = &self.theme;
         let g = ENTRIES[i].kind;
@@ -180,50 +186,68 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let vars = variants(g);
-        let mut rows: Vec<NodeId> = vars
+        let mut links: Vec<NodeId> = vars
             .iter()
             .enumerate()
             .map(|(k, v)| self.toc_row(arena, v.name, ACT_CHARTS_GALLERY_TOC_BASE + k as ActionId))
             .collect();
-        rows.push(self.toc_row(
+        links.push(self.toc_row(
             arena,
             "API reference",
             ACT_CHARTS_GALLERY_TOC_BASE + API_SLOT as ActionId,
         ));
-        let label = div()
+        let lbl = text(arena, "ON THIS PAGE", c.text_muted, t.type_scale.caption);
+        let lbl = text_no_wrap(arena, lbl);
+        let count = text_medium(
+            arena,
+            format!("{}", links.len()),
+            c.text,
+            t.type_scale.caption,
+        );
+        let count = text_no_wrap(arena, count);
+        let meta = div()
             .row()
             .items_center()
-            .gap(8.0)
+            .shrink_0()
+            .gap(6.0)
+            .pr(4.0)
             .children([
-                text(arena, "ON THIS PAGE", c.text_muted, t.type_scale.caption),
-                text_medium(
-                    arena,
-                    format!("{}", rows.len()),
-                    c.text,
-                    t.type_scale.caption,
-                ),
+                lbl,
+                count,
+                div().w(1.0).h(12.0).bg(c.border).build(arena),
             ])
+            .build(arena);
+        let strip = div()
+            .row()
+            .wrap()
+            .w_full()
+            .items_center()
+            .gap(4.0)
+            .children(std::iter::once(meta).chain(links))
             .build(arena);
         div()
             .col()
             .w_full()
-            .gap(2.0)
-            .children(std::iter::once(label).chain(rows))
+            .gap(10.0)
+            .children([strip, div().w_full().h(1.0).bg(c.border).build(arena)])
             .build(arena)
     }
 
     fn toc_row(&self, arena: &mut UiArena, label: &str, action: ActionId) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
+        let txt = text(arena, label, c.text_muted, t.type_scale.caption);
+        let txt = text_no_wrap(arena, txt);
         div()
             .row()
-            .w_full()
+            .items_center()
+            .shrink_0()
             .px(8.0)
-            .py(6.0)
+            .py(4.0)
             .rounded(t.radius.sm)
             .hover_bg(c.hover)
             .on_click(action)
-            .child(text(arena, label, c.text, t.type_scale.small))
+            .child(txt)
             .build(arena)
     }
 
@@ -251,7 +275,9 @@ impl DocsApp {
         o.hidden = cs.gallery_hidden;
         o.selected = cs.gallery_selected;
         let chart = variant_chart(arena, t, g, &o);
-        let mut controls: Vec<NodeId> = flags_for(g, variant)
+        let flags = flags_for(g, variant);
+        let has_animate = flags.contains(&Flag::Animate);
+        let mut controls: Vec<NodeId> = flags
             .into_iter()
             .map(|f| {
                 let on = match f {
@@ -269,13 +295,15 @@ impl DocsApp {
                 )
             })
             .collect();
-        controls.push(
-            Button::new("Replay")
-                .variant(ButtonVariant::Outline)
-                .size(ControlSize::Sm)
-                .on_click(ACT_CHARTS_GALLERY_REPLAY)
-                .build(arena, t),
-        );
+        if has_animate {
+            controls.push(
+                Button::new("Replay")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_CHARTS_GALLERY_REPLAY)
+                    .build(arena, t),
+            );
+        }
         let caption = div()
             .col()
             .gap(2.0)

@@ -82,7 +82,7 @@ impl<'a> SplitDrawer<'a> {
 
     /// Build the overlay node (backdrop scrim + anchored drawer panel) at full open progress.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        self.build_with_progress(arena, theme, 1.0)
+        self.build_with_progress(arena, theme, 1.0, true)
     }
 
     /// Build a spring-animated split drawer overlay that smoothly slides in and out.
@@ -98,10 +98,16 @@ impl<'a> SplitDrawer<'a> {
         if !open && progress <= 0.01 {
             return None;
         }
-        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.05)))
+        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.05), open))
     }
 
-    fn build_with_progress(self, arena: &mut UiArena, theme: &EayTheme, progress: f32) -> NodeId {
+    fn build_with_progress(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        progress: f32,
+        interactive: bool,
+    ) -> NodeId {
         let c = &theme.colors;
         let t = progress.clamp(0.0, 1.0);
         let travel = (self.width + 24.0) * (1.0 - progress).max(0.0);
@@ -157,22 +163,34 @@ impl<'a> SplitDrawer<'a> {
             DrawerSide::Left => panel_builder.inset(Some(0.0), None, Some(0.0), Some(-travel)),
         };
 
+        if interactive {
+            panel_builder = panel_builder.blocks_pointer();
+        }
         let panel = panel_builder.children([header, body]).build(arena);
+        if interactive {
+            arena.set_focus_trap(panel);
+            arena.set_modal_dismiss(self.on_close);
+        }
 
         // Full-viewport scrim that dismisses the drawer when clicked outside the panel.
-        let scrim = div()
+        let mut scrim = div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .bg(c.canvas.with_alpha(BACKDROP_ALPHA * t))
-            .z_index(DRAWER_Z_INDEX)
-            .on_click(self.on_close)
-            .build(arena);
+            .z_index(DRAWER_Z_INDEX);
+        if interactive {
+            scrim = scrim.blocks_pointer().on_click(self.on_close);
+        }
 
         div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .z_index(DRAWER_Z_INDEX)
-            .children([scrim, panel])
+            .children([scrim.build(arena), panel])
             .build(arena)
     }
 }

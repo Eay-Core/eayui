@@ -6,8 +6,6 @@ use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 
 /// Default z-index for [`ModalDialog`] overlays.
 pub const MODAL_DIALOG_Z_INDEX: i32 = 260;
-/// Top offset for the centered [`ModalDialog`] card in logical pixels.
-const MODAL_DIALOG_TOP_OFFSET: f32 = 88.0;
 /// Backdrop scrim opacity behind a [`ModalDialog`].
 const MODAL_DIALOG_SCRIM_ALPHA: f32 = 0.60;
 
@@ -288,7 +286,7 @@ impl<'a> ModalDialog<'a> {
 
     /// Emits the scrim and centered modal dialog into `arena` at full open progress (`1.0`).
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        self.build_with_progress(arena, theme, 1.0)
+        self.build_with_progress(arena, theme, 1.0, true)
     }
 
     /// Emits a spring-animated modal dialog that smoothly enters AND exits (`None` once settled closed).
@@ -304,15 +302,21 @@ impl<'a> ModalDialog<'a> {
         if !open && progress <= 0.01 {
             return None;
         }
-        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.05)))
+        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.05), open))
     }
 
-    fn build_with_progress(self, arena: &mut UiArena, theme: &EayTheme, progress: f32) -> NodeId {
+    fn build_with_progress(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        progress: f32,
+        interactive: bool,
+    ) -> NodeId {
         let s = resolve_modal_dialog_style(theme, self.size, self.tone, self.style);
         let c = &theme.colors;
         let is_rtl = self.direction == DialogDirection::Rtl;
         let t = progress.clamp(0.0, 1.0);
-        let top_offset = MODAL_DIALOG_TOP_OFFSET + (1.0 - progress) * 28.0;
+        let lift_y = (1.0 - progress) * 18.0;
 
         let badge_tone = match self.tone {
             DialogTone::Neutral => BadgeTone::Neutral,
@@ -471,7 +475,7 @@ impl<'a> ModalDialog<'a> {
             dialog_children.push(footer);
         }
 
-        let dialog_card = div()
+        let mut card_b = div()
             .col()
             .gap(theme.space.md)
             .p(s.padding)
@@ -480,33 +484,51 @@ impl<'a> ModalDialog<'a> {
             .border(BORDER_W, s.border.with_alpha(s.border.a * t))
             .rounded(s.radius)
             .shadow_lg()
+            .translate(0.0, lift_y)
             .z_index(s.z_index + 1)
-            .children(dialog_children)
-            .build(arena);
+            .children(dialog_children);
+        if interactive {
+            card_b = card_b.blocks_pointer();
+        }
+        let dialog_card = card_b.build(arena);
+        if interactive {
+            arena.set_focus_trap(dialog_card);
+            arena.set_modal_dismiss(self.on_dismiss);
+        }
 
         let centered = div()
             .row()
             .absolute()
-            .inset(Some(top_offset), Some(0.0), None, Some(0.0))
+            .inset_all(0.0)
+            .w_full()
+            .h_full()
+            .items_center()
+            .justify_center()
             .px(theme.space.xl)
+            .py(theme.space.lg)
             .z_index(s.z_index + 1)
-            .child(div().grow(1.0).build(arena))
             .child(dialog_card)
-            .child(div().grow(1.0).build(arena))
             .build(arena);
 
         let mut scrim = div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .bg(s.scrim_bg.with_alpha(s.scrim_bg.a * t))
             .z_index(s.z_index);
-        if self.dismiss_on_scrim {
-            scrim = scrim.on_click(self.on_dismiss);
+        if interactive {
+            scrim = scrim.blocks_pointer();
+            if self.dismiss_on_scrim {
+                scrim = scrim.on_click(self.on_dismiss);
+            }
         }
 
         div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .z_index(s.z_index)
             .children([scrim.build(arena), centered])
             .build(arena)

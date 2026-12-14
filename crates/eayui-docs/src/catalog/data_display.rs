@@ -3,6 +3,63 @@ use super::{Category, ComponentDoc, ComponentId};
 pub(super) const DOCS: &[ComponentDoc] = &[
     // --- Data & Display ---
     ComponentDoc {
+        id: ComponentId::Attachment,
+        slug: "attachment",
+        name: "Attachment",
+        category: Category::DataDisplay,
+        summary: "Displays a file or image attachment with media, metadata, upload state, title shimmer, full-card trigger, actions, and scrollable snapping AttachmentGroup.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentMediaVariant, AttachmentOrientation, AttachmentSize, AttachmentState, AttachmentTitle, AttachmentTrigger};",
+        code_example: "Attachment::compose()\n    .state(AttachmentState::Done)\n    .size(AttachmentSize::Default)\n    .media(AttachmentMedia::icon(IconKind::File).build(arena, theme))\n    .content(\n        AttachmentContent::new()\n            .children([\n                AttachmentTitle::new(\"sales-dashboard.pdf\").build(arena, theme),\n                AttachmentDescription::new(\"PDF · 2.4 MB\").build(arena, theme),\n            ])\n            .build(arena, theme),\n    )\n    .actions(\n        AttachmentActions::new([\n            AttachmentAction::icon(IconKind::Close, ACT_REMOVE)\n                .aria_label(\"Remove sales-dashboard.pdf\")\n                .build(arena, theme),\n        ])\n        .build(arena, theme),\n    )\n    .trigger(AttachmentTrigger::new(ACT_PREVIEW).aria_label(\"Preview sales-dashboard.pdf\"))\n    .build(arena, theme)",
+        props: &[
+            (
+                "state",
+                "AttachmentState",
+                "Idle, Uploading, Processing, Error, or Done (default). Shimmers title while loading and switches to destructive treatment on Error.",
+            ),
+            (
+                "size",
+                "AttachmentSize",
+                "Default, Sm, or Xs density and media sizing.",
+            ),
+            (
+                "orientation",
+                "AttachmentOrientation",
+                "Horizontal (default) lays media beside content; Vertical stacks media above content.",
+            ),
+            (
+                "AttachmentMedia",
+                "Icon / Image",
+                "Media slot supporting AttachmentMediaVariant::Icon, custom GPU nodes, or registered ImageId textures.",
+            ),
+            (
+                "AttachmentContent",
+                "Slot",
+                "Vertical container wrapping AttachmentTitle and AttachmentDescription with safe min_w(0.0) clipping.",
+            ),
+            (
+                "AttachmentTitle / Description",
+                "Text slots",
+                "Filename (shimmers automatically while Uploading/Processing) and metadata or error failure reason.",
+            ),
+            (
+                "AttachmentActions / Action",
+                "Buttons",
+                "End-aligned action strip with icon-xs ghost action buttons and accessible aria_label.",
+            ),
+            (
+                "AttachmentTrigger",
+                "Overlay action",
+                "Full-card click target that activates a link or preview dialog while keeping actions independently clickable.",
+            ),
+            (
+                "AttachmentGroup",
+                "Scrollable row",
+                "Horizontally snapping attachment row with smooth GPU spring scroll and left/right edge fades.",
+            ),
+        ],
+    },
+    ComponentDoc {
         id: ComponentId::Avatar,
         slug: "avatar",
         name: "Avatar",
@@ -304,18 +361,20 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         slug: "treemap-canvas",
         name: "TreemapCanvas",
         category: Category::DataDisplay,
-        summary: "Instanced slice-and-dice treemap visualizer with hover inspection and click selection.",
+        summary: "GPU squarified treemap with hatched/cross/dot patterns, staggered entrance animation, legend, and live inspector.",
         supports_control_matrix: false,
-        import_path: "use eayui_components::{TreemapCanvas, TreemapItem, TreemapTone};",
-        code_example: "TreemapCanvas::new(&items, 420.0, 180.0)\n    .selected(selected_idx)\n    .build(arena, theme)",
+        import_path: "use eayui_components::{TreemapCanvas, TreemapItem, TreemapPattern, TreemapTone};",
+        code_example: "TreemapCanvas::new(&items, 520.0, 260.0)\n    .title(\"Bundle Profiler\")\n    .pattern(TreemapPattern::Hatched)\n    .animate(true)\n    .selected(selected_idx)\n    .show_legend(true)\n    .show_inspector(true)\n    .build(arena, theme)",
         props: &[
             (
                 "items",
                 "&[TreemapItem]",
-                "Weighted items with label, weight, and tone",
+                "Weighted tiles with label, subtitle, value_label, delta, tone, or custom color",
             ),
-            ("width / height", "f32", "Logical canvas dimensions"),
-            ("selected", "Option<usize>", "Highlights the selected cell"),
+            ("pattern", "TreemapPattern", "GPU texture overlay: Hatched (45° arsir), CrossHatch, Dots, Auto, or Solid"),
+            ("animate / animation_key", "bool / u64", "Staggered GPU pop-in cascade; bump key to replay"),
+            ("selected", "Option<usize>", "Highlights the active tile with glow shadow & inspector focus"),
+            ("show_legend / show_inspector", "bool", "Toggles colour-keyed legend chips and live detail footer"),
         ],
     },
     ComponentDoc {

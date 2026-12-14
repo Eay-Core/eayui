@@ -4,8 +4,8 @@ use eayui_core::{EayTheme, Rgba};
 
 use crate::BORDER_W;
 
-/// Thickness of the keyboard focus ring in logical pixels.
-pub const FOCUS_RING_W: f32 = 2.0;
+/// Thickness of the focus border/ring in logical pixels.
+pub const FOCUS_RING_W: f32 = 1.5;
 
 /// Standard size tier for interactive controls (`Button`, `Switch`, `Tabs`, `TextInput`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

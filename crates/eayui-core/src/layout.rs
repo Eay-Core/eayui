@@ -1,3 +1,6 @@
+#[path = "layout_scroll.rs"]
+mod scroll;
+
 use crate::element::{Align, BorderRadius, FlexDir, Justify, NodeId, NodeKind, Rect, UiArena};
 use crate::error::{EayError, Result};
 use crate::text::TextEngine;
@@ -29,7 +32,10 @@ pub fn compute_layout(
 
     let mut is_non_shrinking_child = vec![false; arena.nodes.len()];
     for node in &arena.nodes {
-        if node.style.scroll_id.is_some() || node.style.measure_key.is_some() {
+        if node.style.scroll_id.is_some()
+            || node.style.scroll_x_id.is_some()
+            || node.style.measure_key.is_some()
+        {
             for &child in &node.children {
                 if child < is_non_shrinking_child.len() {
                     is_non_shrinking_child[child] = true;
@@ -81,7 +87,9 @@ pub fn compute_layout(
             width: if let Some(mw) = node.style.min_width {
                 length(mw)
             } else if node.style.flex_grow > 0.0
-                && (node.style.clip || node.style.scroll_id.is_some())
+                && (node.style.clip
+                    || node.style.scroll_id.is_some()
+                    || node.style.scroll_x_id.is_some())
             {
                 length(0.0_f32)
             } else {
@@ -170,18 +178,21 @@ pub fn compute_layout(
                     1.0
                 }),
             flex_basis,
-            overflow: if node.style.scroll_id.is_some() {
-                taffy::Point {
-                    x: Overflow::Hidden,
-                    y: Overflow::Scroll,
-                }
-            } else if node.style.clip {
-                taffy::Point {
-                    x: Overflow::Hidden,
-                    y: Overflow::Hidden,
-                }
-            } else {
-                taffy::Point::default()
+            overflow: taffy::Point {
+                x: if node.style.scroll_x_id.is_some() {
+                    Overflow::Scroll
+                } else if node.style.clip || node.style.scroll_id.is_some() {
+                    Overflow::Hidden
+                } else {
+                    Overflow::Visible
+                },
+                y: if node.style.scroll_id.is_some() {
+                    Overflow::Scroll
+                } else if node.style.clip || node.style.scroll_x_id.is_some() {
+                    Overflow::Hidden
+                } else {
+                    Overflow::Visible
+                },
             },
             ..Default::default()
         };
@@ -353,35 +364,8 @@ fn apply_bounds(
         };
 
     let children = arena.nodes[node_id].children.clone();
-    let mut scroll_offset_y = 0.0_f32;
-    let mut max_scroll_y = 0.0_f32;
-
-    if let Some(scroll_id) = arena.nodes[node_id].style.scroll_id {
-        let content_overflow = (layout.content_size.height - layout.size.height).max(0.0);
-        let padding_bottom = arena.nodes[node_id].style.padding.bottom;
-        let mut max_child_bottom = 0.0_f32;
-        for &child_id in &children {
-            let child_layout = taffy.layout(taffy_nodes[child_id])?;
-            max_child_bottom =
-                max_child_bottom.max(child_layout.location.y + child_layout.size.height);
-        }
-        let children_overflow = (max_child_bottom + padding_bottom - layout.size.height).max(0.0);
-        let raw_max_scroll = content_overflow.max(children_overflow);
-        max_scroll_y = if raw_max_scroll.is_finite() && raw_max_scroll > 0.0 {
-            raw_max_scroll
-        } else {
-            0.0
-        };
-
-        let raw_offset = arena.scroll_offset(scroll_id);
-        let clamped_target = raw_offset.clamp(0.0, max_scroll_y);
-        if (clamped_target - raw_offset).abs() > f32::EPSILON {
-            arena.set_scroll_offset(scroll_id, clamped_target);
-        }
-        scroll_offset_y = arena
-            .visual_scroll_offset(scroll_id)
-            .clamp(0.0, max_scroll_y);
-    }
+    let (scroll_offset_y, max_scroll_y, scroll_offset_x, max_scroll_x) =
+        scroll::compute_scroll_extents(arena, taffy, taffy_nodes, node_id, &children, layout)?;
 
     if let Some(measure_key) = arena.nodes[node_id].style.measure_key {
         let padding_bottom = arena.nodes[node_id].style.padding.bottom;
@@ -407,7 +391,10 @@ fn apply_bounds(
 
     arena.nodes[node_id].scroll_offset_y = scroll_offset_y;
     arena.nodes[node_id].max_scroll_y = max_scroll_y;
+    arena.nodes[node_id].scroll_offset_x = scroll_offset_x;
+    arena.nodes[node_id].max_scroll_x = max_scroll_x;
 
+    let child_origin_x = abs_x - scroll_offset_x;
     let child_origin_y = abs_y - scroll_offset_y;
     let next_scroll_origin = if arena.nodes[node_id].style.scroll_id.is_some() {
         Some(child_origin_y)
@@ -415,7 +402,7 @@ fn apply_bounds(
         ctx.scroll_origin_y
     };
     let child_ctx = ApplyCtx {
-        parent_x: abs_x,
+        parent_x: child_origin_x,
         parent_y: child_origin_y,
         active_clip: child_clip,
         active_rounded_clip: child_rounded_clip,

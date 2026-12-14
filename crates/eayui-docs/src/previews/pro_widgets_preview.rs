@@ -5,9 +5,9 @@ use super::PreviewState;
 use super::pro_widgets_state::*;
 use crate::catalog::ComponentId;
 use eayui_components::{
-    Badge, BadgeTone, Button, ButtonSize, ButtonVariant, DateRangePicker, DateRangePreset,
-    DockPane, DockPanel, IconKind, KanbanBoard, KanbanCard, KanbanColumn, MarkdownEditor,
-    SegmentOption, SegmentedControl, SegmentedSize,
+    Button, ButtonSize, ButtonVariant, CodeBlock, DateRangePicker, DateRangePreset, DockPane,
+    DockPanel, IconKind, KanbanBoard, KanbanCard, KanbanColumn, MarkdownEditor, SegmentOption,
+    SegmentedControl, SegmentedSize,
 };
 use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium, text_mono};
 
@@ -127,28 +127,25 @@ pub(super) fn build_pro_widgets_preview(
                 .children(explorer_items)
                 .build(arena);
 
-            let center_lines = match p.dock_active_file {
-                1 => {
-                    "// WGSL SDF rounded-rect pipeline\n@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {\n    let d = sdf_round_rect(in.local, in.half, in.radius);\n    return vec4<f32>(in.color.rgb, in.color.a * aa(d));\n}"
-                }
-                2 => {
-                    "[theme]\nbase = \"zinc\"\nmode = \"dark\"\nradius_px = 10.0\naccent = \"#3B82F6\""
-                }
-                _ => {
-                    "fn main() -> eayui_core::Result<()> {\n    eayui_core::run_app(StudioApp::default())\n}"
-                }
+            let (center_lines, lang) = match p.dock_active_file {
+                1 => (
+                    "// WGSL SDF rounded-rect pipeline\n@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {\n    let d = sdf_round_rect(in.local, in.half, in.radius);\n    return vec4<f32>(in.color.rgb, in.color.a * aa(d));\n}",
+                    "wgsl",
+                ),
+                2 => (
+                    "[theme]\nbase = \"zinc\"\nmode = \"dark\"\nradius_px = 10.0\naccent = \"#3B82F6\"",
+                    "toml",
+                ),
+                _ => (
+                    "fn main() -> eayui_core::Result<()> {\n    eayui_core::run_app(StudioApp::default())\n}",
+                    "rust",
+                ),
             };
-            let center_body = div()
-                .col()
-                .w_full()
-                .gap(6.0)
-                .children([
-                    Badge::new(format!("Editing {active_file}"))
-                        .tone(BadgeTone::Accent)
-                        .build(arena, t),
-                    text_mono(arena, center_lines, c.text_secondary, 11.5),
-                ])
-                .build(arena);
+            let center_body = CodeBlock::new(center_lines)
+                .language(lang)
+                .filename(active_file)
+                .highlighted_lines([2])
+                .build(arena, t);
 
             let right_body = div()
                 .col()

@@ -24,10 +24,10 @@ pub mod theme;
 pub use app::{EayApp, UiContext, run_app};
 pub use element::{
     ActionId, Align, BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow, BoxStyle,
-    DecorateNode, DecoratedBox, DecorationImage, DivBuilder, EdgeInsets, FlexDir, FontFamily,
-    FontWeight, GpuShape, Gradient, GradientStop, ImageData, ImageDecodeError, ImageFit, ImageId,
-    ImageRegistry, Justify, NodeId, Outline, Rect, ScrollId, UiArena, UiMount, UiNode,
-    decode_rgba8, decorate_node, div, step_spring, text, text_bold, text_medium, text_mono,
+    CursorStyle, DecorateNode, DecoratedBox, DecorationImage, DivBuilder, EdgeInsets, FlexDir,
+    FontFamily, FontWeight, GpuShape, Gradient, GradientStop, ImageData, ImageDecodeError,
+    ImageFit, ImageId, ImageRegistry, Justify, NodeId, Outline, Rect, ScrollId, UiArena, UiMount,
+    UiNode, decode_rgba8, decorate_node, div, step_spring, text, text_bold, text_medium, text_mono,
     text_no_wrap, text_semibold, text_weighted, text_with_family,
 };
 pub use error::{EayError, Result};

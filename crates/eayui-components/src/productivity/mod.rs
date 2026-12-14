@@ -4,6 +4,9 @@
 mod circular_progress;
 mod desktop;
 mod dev_views;
+mod image_fallbacks;
+mod image_lightbox;
+mod image_source;
 mod image_widget;
 mod number_input;
 mod time_picker;
@@ -25,7 +28,17 @@ pub use dev_views::{
     ResolvedNotificationCenterStyle, line_diff, resolve_diff_viewer_style,
     resolve_log_viewer_style, resolve_notification_center_style,
 };
-pub use image_widget::{Image, ImagePhase, ImageStyle, ResolvedImageStyle, resolve_image_style};
+pub use image_lightbox::{
+    IMAGE_LIGHTBOX_MAX_ZOOM, IMAGE_LIGHTBOX_MIN_ZOOM, IMAGE_LIGHTBOX_Z_INDEX, ImageLightbox,
+    clamp_zoom,
+};
+pub use image_source::{
+    ImageCache, ImageCachePolicy, ImageCacheStats, ImageCacheStatus, ImageError,
+    ImageLoadProgress, ImageLoadingPreset, ImageSource, image_id_for_bytes, image_id_for_key,
+};
+pub use image_widget::{
+    Image, ImagePhase, ImageShape, ImageStyle, ResolvedImageStyle, resolve_image_style,
+};
 pub use number_input::{
     NumberInput, NumberInputStyle, ResolvedNumberInputStyle, clamp_number, format_number,
     parse_number, resolve_number_input_style,

@@ -64,6 +64,30 @@ pub enum Justify {
     SpaceBetween,
 }
 
+/// Mouse cursor glyph hint rendered when the pointer hovers over a node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum CursorStyle {
+    /// Standard OS arrow pointer.
+    #[default]
+    Default,
+    /// Interactive hand pointer (links, buttons, tabs).
+    Pointer,
+    /// Text I-beam cursor (inputs, editors, selectable text).
+    Text,
+    /// Open-hand grab cursor (draggable nodes, canvases).
+    Grab,
+    /// Closed-hand grabbing cursor while dragging.
+    Grabbing,
+    /// Horizontal column resize double-arrow cursor.
+    ColResize,
+    /// Vertical row resize double-arrow cursor.
+    RowResize,
+    /// Precision crosshair cursor (drawing pads, crop tools).
+    Crosshair,
+    /// Disabled / forbidden cursor.
+    NotAllowed,
+}
+
 /// Specialized GPU SDF vector shape rendered through the instanced rect pipeline.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum GpuShape {
@@ -198,6 +222,12 @@ pub struct BoxStyle {
     pub clip: bool,
     /// Optional vertical scroll identifier for retaining scroll position.
     pub scroll_id: Option<ScrollId>,
+    /// Optional horizontal scroll identifier for retaining horizontal scroll position.
+    pub scroll_x_id: Option<ScrollId>,
+    /// Optional explicit mouse cursor style when the pointer hovers over this node.
+    pub cursor: Option<CursorStyle>,
+    /// When `true`, stops pointer hit-testing, hover, drag, context-menu, and wheel scroll from passing through to lower layers.
+    pub blocks_pointer: bool,
     /// Stacking order relative to siblings/overlays.
     pub z_index: i32,
     /// Whether this node is positioned absolutely within its parent.
@@ -263,6 +293,9 @@ impl Default for BoxStyle {
             backdrop_blur: 0.0,
             clip: false,
             scroll_id: None,
+            scroll_x_id: None,
+            cursor: None,
+            blocks_pointer: false,
             z_index: 0,
             position_absolute: false,
             inset: [None; 4],
@@ -351,6 +384,10 @@ pub struct UiNode {
     pub scroll_offset_y: f32,
     /// Maximum vertical scroll extent in logical pixels.
     pub max_scroll_y: f32,
+    /// Current horizontal scroll offset in logical pixels.
+    pub scroll_offset_x: f32,
+    /// Maximum horizontal scroll extent in logical pixels.
+    pub max_scroll_x: f32,
 }
 
 /// Axis-aligned rectangle in logical pixels.
@@ -416,6 +453,7 @@ impl Rect {
 mod arena;
 mod arena_focus;
 mod arena_motion;
+mod arena_scroll;
 mod builder;
 mod builder_decoration;
 mod decorate_node;

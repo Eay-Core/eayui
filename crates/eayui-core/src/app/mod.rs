@@ -1,12 +1,13 @@
 mod gpu;
 mod gpu_effects;
 mod runner;
+mod runner_input;
 #[cfg(target_arch = "wasm32")]
 mod runner_wasm;
 #[cfg(test)]
 mod tests;
 
-use crate::element::{ActionId, NodeId, UiArena};
+use crate::element::{ActionId, CursorStyle, NodeId, UiArena};
 #[cfg(doc)]
 use crate::error::EayError;
 use crate::error::Result;
@@ -30,6 +31,7 @@ pub(super) use runner::{logical_viewport_size, physical_to_logical};
 enum UserEvent {
     GpuReady(Result<(Arc<Window>, GpuContext)>),
     ViewportResized(f64, f64),
+    ClipboardPaste(String),
 }
 
 /// Per-frame UI context passed to application callbacks.
@@ -65,6 +67,22 @@ pub trait EayApp {
     /// Dispatched on named key presses (arrows, Enter, Escape, shortcuts).
     fn on_key_named(&mut self, _key: NamedKey, _modifiers: ModifiersState) {}
 
+    /// Dispatched on `Cmd/Ctrl + A` to select all text in the active input/editor.
+    fn on_select_all(&mut self) {}
+
+    /// Dispatched on `Cmd/Ctrl + C`; return `Some(text)` to copy to the clipboard.
+    fn on_copy(&mut self) -> Option<String> {
+        None
+    }
+
+    /// Dispatched on `Cmd/Ctrl + X`; return `Some(text)` to cut to the clipboard.
+    fn on_cut(&mut self) -> Option<String> {
+        None
+    }
+
+    /// Dispatched on `Cmd/Ctrl + V` or browser `paste` event with the pasted text.
+    fn on_paste(&mut self, _text: &str) {}
+
     /// Builds the declarative UI tree for the current frame and returns the root [`NodeId`].
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId;
 }
@@ -91,6 +109,8 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             drag_target: None,
             scrollbar_drag: None,
             touch_scroll: None,
+            last_cursor: CursorStyle::Default,
+            clipboard_text: String::new(),
             #[cfg(not(target_arch = "wasm32"))]
             last_frame: std::time::Instant::now(),
             startup_error: None,
@@ -121,6 +141,10 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             drag_target: None,
             scrollbar_drag: None,
             touch_scroll: None,
+            last_cursor: CursorStyle::Default,
+            clipboard_text: String::new(),
+            #[cfg(target_arch = "wasm32")]
+            wasm_paste_listener_ready: false,
             #[cfg(not(target_arch = "wasm32"))]
             last_frame: std::time::Instant::now(),
             #[cfg(target_arch = "wasm32")]

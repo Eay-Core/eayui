@@ -88,10 +88,22 @@ impl DocsApp {
         let rust_cb = CodeBlock::new(rust_src)
             .filename("src/main.rs")
             .language("rust")
+            .highlighted_lines([4, 5, 6])
             .copied(self.preview.code_block_copied)
             .on_copy(ACT_PREVIEW_CODE_COPY)
             .build(arena, t);
-        let rust_wrap = div().col().w(520.0).child(rust_cb).build(arena);
+        let rust_wrap = div().col().w_full().max_w(640.0).child(rust_cb).build(arena);
+
+        let ts_src = "import { createPipeline } from \"@eayui/gpu\";\n\nexport async function bootRenderer(canvas: HTMLCanvasElement) {\n    const gpu = await createPipeline(canvas, { antialias: true });\n    const fps = 120;\n    gpu.renderFrame(fps);\n    return gpu;\n}";
+        let ts_cb = CodeBlock::new(ts_src)
+            .filename("web/boot.ts")
+            .language("ts")
+            .highlighted_lines([4])
+            .max_height(180.0)
+            .scroll_id(crate::previews::SCROLL_CB_LONG)
+            .on_copy(ACT_PREVIEW_CODE_COPY)
+            .build(arena, t);
+        let ts_wrap = div().col().w_full().max_w(640.0).child(ts_cb).build(arena);
 
         let cli_src = "cargo build --target wasm32-unknown-unknown --release\nwasm-bindgen --target web --out-dir landing/pkg \\\n  target/wasm32-unknown-unknown/release/eayui_docs.wasm";
         let cli_cb = CodeBlock::new(cli_src)
@@ -100,21 +112,27 @@ impl DocsApp {
             .copied(false)
             .on_copy(ACT_PREVIEW_CODE_COPY)
             .build(arena, t);
-        let cli_wrap = div().col().w(520.0).child(cli_cb).build(arena);
+        let cli_wrap = div().col().w_full().max_w(640.0).child(cli_cb).build(arena);
 
         let plain = CodeBlock::new("install    41s\ncompile    38s\nimages   3m 52s")
             .language("text")
             .line_numbers(false)
             .highlight(false)
             .build(arena, t);
-        let plain_wrap = div().col().w(320.0).child(plain).build(arena);
+        let plain_wrap = div().col().w_full().max_w(420.0).child(plain).build(arena);
 
         vec![
             self.example_frame(
                 arena,
-                "Highlighted Rust + copy",
-                "Keywords, strings, comments, and numbers are token-coloured. Click Copy for feedback.",
+                "Highlighted Rust + Emphasized Lines",
+                "Exact monospace indentation, token highlighting, hairline gutter, and line focus bands.",
                 rust_wrap,
+            ),
+            self.example_frame(
+                arena,
+                "TypeScript + Scrollable Viewport",
+                "Multi-language syntax palette with optional max_height scrolling and copy action.",
+                ts_wrap,
             ),
             self.example_frame(
                 arena,

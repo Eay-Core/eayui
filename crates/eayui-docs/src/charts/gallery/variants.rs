@@ -86,17 +86,21 @@ impl Opts {
 #[derive(Debug)]
 pub(super) struct Variant {
     pub(super) name: &'static str,
-    head: &'static str,
-    chain: &'static [&'static str],
+    pub(super) head: &'static str,
+    pub(super) chain: &'static [&'static str],
 }
 
-const fn v(name: &'static str, head: &'static str, chain: &'static [&'static str]) -> Variant {
+pub(super) const fn v(
+    name: &'static str,
+    head: &'static str,
+    chain: &'static [&'static str],
+) -> Variant {
     Variant { name, head, chain }
 }
 
-const PTS: &str = "Chart::new(points)";
-const MULTI: &str = "Chart::multi_series(months, [\n    ChartSeries::new(\"Desktop\", blue, desktop)\n        .hidden(hidden[0])\n        .on_toggle(ACT_DESKTOP),\n    ChartSeries::new(\"Mobile\", teal, mobile)\n        .hidden(hidden[1])\n        .on_toggle(ACT_MOBILE),\n])";
-const SLICES: &str = "Chart::new(slices)";
+pub(super) const PTS: &str = "Chart::new(points)";
+pub(super) const MULTI: &str = "Chart::multi_series(months, [\n    ChartSeries::new(\"Desktop\", blue, desktop)\n        .hidden(hidden[0])\n        .on_toggle(ACT_DESKTOP),\n    ChartSeries::new(\"Mobile\", teal, mobile)\n        .hidden(hidden[1])\n        .on_toggle(ACT_MOBILE),\n])";
+pub(super) const SLICES: &str = "Chart::new(slices)";
 const LIVE: &str = "let phase = arena.loop_phase(6.0);\nChart::new(stream_points(phase))";
 const LIVE_FAST: &str = "let phase = arena.loop_phase(2.0);\nChart::new(stream_points(phase))";
 
@@ -396,7 +400,7 @@ const SANKEY: [Variant; 4] = [
     v("Mesh", "SankeyChart::new(mesh_nodes, mesh_links)", &[]),
 ];
 
-/// Variants for `g`; empty for chart types without a full detail page.
+/// Variants for `g` — every gallery entry has a full interactive detail page.
 pub(super) fn variants(g: G) -> &'static [Variant] {
     match g {
         G::Line => &LINE,
@@ -411,21 +415,38 @@ pub(super) fn variants(g: G) -> &'static [Variant] {
         G::Funnel => &FUNNEL,
         G::Candlestick => &CANDLESTICK,
         G::Sankey => &SANKEY,
-        _ => &[],
+        other => super::variants_more::more_variants(other),
     }
 }
 
-/// `viz` charts take `show_labels` instead of the `Chart` grid/axis/legend props.
-pub(super) const fn is_viz(g: G) -> bool {
+/// Whether `g` is built with `eayui_components::Chart` (`false` for `viz::*` and `TreemapCanvas`).
+pub(super) const fn is_chart_widget(g: G) -> bool {
     matches!(
         g,
-        G::Gauge | G::Heatmap | G::Funnel | G::Candlestick | G::Sankey
+        G::Line
+            | G::Area
+            | G::Bar
+            | G::Pie
+            | G::Ring
+            | G::Radar
+            | G::LiveLine
+            | G::Sparkline
+            | G::Radial
+            | G::StackedArea
+            | G::GroupedBar
+            | G::HorizontalBar
     )
+}
+
+/// `viz` charts take `show_labels`, `show_tooltip`, `id`, and `animate` instead of `Chart` props.
+pub(super) const fn is_viz(g: G) -> bool {
+    !is_chart_widget(g) && !matches!(g, G::Treemap)
 }
 
 /// Whether the variant renders a legend (multi-series or slices).
 pub(super) fn has_legend(g: G, variant: usize) -> bool {
     matches!(g, G::Pie | G::Ring)
+        || (g == G::Radial && variant < 3)
         || variants(g)
             .get(variant)
             .is_some_and(|v| v.head.starts_with("Chart::multi_series"))
@@ -433,9 +454,12 @@ pub(super) fn has_legend(g: G, variant: usize) -> bool {
 
 /// Live toggles that change something for this chart variant.
 pub(super) fn flags_for(g: G, variant: usize) -> Vec<Flag> {
+    if g == G::Treemap {
+        return Vec::new();
+    }
     let mut flags = match g {
         _ if is_viz(g) => vec![Flag::Labels, Flag::Tooltip],
-        G::Pie | G::Ring => vec![Flag::Tooltip],
+        G::Pie | G::Ring | G::Radial | G::Sparkline => vec![Flag::Tooltip],
         G::Radar => vec![Flag::Labels, Flag::Tooltip],
         _ => vec![Flag::Grid, Flag::Labels, Flag::Tooltip],
     };
@@ -452,6 +476,14 @@ pub(super) fn variant_code(g: G, o: &Opts) -> String {
         return String::new();
     };
     let mut calls: Vec<String> = var.chain.iter().map(|s| (*s).to_string()).collect();
+    if g == G::Sparkline {
+        calls.extend([
+            "framed(false)".into(),
+            "show_x_axis(false)".into(),
+            "show_y_axis(false)".into(),
+            "show_grid(false)".into(),
+        ]);
+    }
     for f in flags_for(g, o.variant) {
         let on = match f {
             Flag::Grid => o.grid,
@@ -473,7 +505,13 @@ pub(super) fn variant_code(g: G, o: &Opts) -> String {
             _ => {}
         }
     }
-    if !is_viz(g) && g != G::LiveLine {
+    if g == G::Treemap {
+        if let Some(i) = o.selected {
+            if !calls.iter().any(|c| c.starts_with("selected(")) {
+                calls.push(format!("selected(Some({i}))"));
+            }
+        }
+    } else if is_chart_widget(g) && g != G::LiveLine {
         calls.push("on_select_base(ACT_SELECT)".into());
         if let Some(i) = o.selected {
             calls.push(format!("selected(Some({i}))"));

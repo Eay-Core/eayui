@@ -1,13 +1,19 @@
-//! shadcn.io-style chart gallery: every chart type as a preview card with a
-//! category filter, pagination, and a detail view with code.
+//! Interactive chart gallery: every chart type as a preview card with a
+//! category filter, pagination, live variant playground, and API reference.
 
 mod about;
 mod detail;
 mod entries;
 mod props;
+mod props_more;
+mod render_compare;
+mod render_density;
+mod render_dist;
+mod render_flow;
 mod samples;
 mod variant_render;
 mod variants;
+mod variants_more;
 
 use crate::DocsApp;
 use crate::FocusedField;
@@ -320,15 +326,16 @@ mod tests {
             .iter()
             .filter(|e| !variants::variants(e.kind).is_empty())
             .collect();
-        assert_eq!(detailed.len(), 12);
+        assert_eq!(detailed.len(), ENTRIES.len());
         for e in detailed {
             let vars = variants::variants(e.kind);
             assert!(vars.len() <= 15, "slot 15 is the API reference");
-            assert!(!props::props(e.kind).is_empty());
+            assert!(!props::props(e.kind).is_empty(), "{:?}", e.kind);
             for k in 0..vars.len() {
                 assert!(!about::about(e.kind, k).is_empty(), "{:?} {k}", e.kind);
             }
             for k in 0..vars.len() {
+                let has_animate = variants::flags_for(e.kind, k).contains(&variants::Flag::Animate);
                 for off in [0, 0b1_1111] {
                     let mut o = variants::Opts::live(700.0, 320.0, k, off);
                     o.id = Some(k as u64);
@@ -337,7 +344,11 @@ mod tests {
                     variant_render::variant_chart(&mut arena, &theme, e.kind, &o);
                     let code = variants::variant_code(e.kind, &o);
                     assert!(code.ends_with(".build(arena, theme)"), "{code}");
-                    assert_eq!(code.contains("animate(false)"), off != 0, "{code}");
+                    assert_eq!(
+                        code.contains("animate(false)"),
+                        off != 0 && has_animate,
+                        "{code}"
+                    );
                 }
             }
         }

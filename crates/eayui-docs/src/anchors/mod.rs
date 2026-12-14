@@ -7,6 +7,7 @@ use eayui_core::{ActionId, ScrollId};
 pub(crate) const SCROLL_SIDEBAR: ScrollId = 1;
 pub(crate) const SCROLL_MAIN: ScrollId = 2;
 pub(crate) const SCROLL_HOME: ScrollId = 3;
+pub(crate) const SCROLL_COMMAND_PALETTE: ScrollId = 4;
 
 pub(crate) const ACT_NAV_HOME: ActionId = 9;
 pub(crate) const ACT_NAV_DOCS: ActionId = 10;
@@ -354,5 +355,20 @@ pub(crate) const ANCHOR_MOTION_PRESENCE: u64 = 0xA600_0006;
 pub(crate) const ANCHOR_MOTION_SWITCHER: u64 = 0xA600_0007;
 pub(crate) const ANCHOR_MOTION_LOOPS: u64 = 0xA600_0008;
 pub(crate) const ANCHOR_MOTION_GUIDE: u64 = 0xA600_0009;
+
+pub(crate) const ANCHOR_ATTACH_COMPOSITION: u64 = 0xA610_0001;
+pub(crate) const ANCHOR_ATTACH_IMAGE: u64 = 0xA610_0002;
+pub(crate) const ANCHOR_ATTACH_STATES: u64 = 0xA610_0003;
+pub(crate) const ANCHOR_ATTACH_SIZES: u64 = 0xA610_0004;
+pub(crate) const ANCHOR_ATTACH_GROUP: u64 = 0xA610_0005;
+pub(crate) const ANCHOR_ATTACH_TRIGGER: u64 = 0xA610_0006;
+
+pub(crate) const ANCHOR_IMAGE_SOURCES: u64 = 0xA620_0001;
+pub(crate) const ANCHOR_IMAGE_CACHE: u64 = 0xA620_0002;
+pub(crate) const ANCHOR_IMAGE_LOADING: u64 = 0xA620_0003;
+pub(crate) const ANCHOR_IMAGE_ERRORS: u64 = 0xA620_0004;
+pub(crate) const ANCHOR_IMAGE_FIT: u64 = 0xA620_0005;
+pub(crate) const ANCHOR_IMAGE_OVERLAYS: u64 = 0xA620_0006;
+pub(crate) const ANCHOR_IMAGE_LIGHTBOX: u64 = 0xA620_0007;
 
 pub(crate) const ACT_PALETTE_ITEM_BASE: ActionId = 1000;

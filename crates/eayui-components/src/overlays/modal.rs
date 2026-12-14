@@ -165,7 +165,7 @@ impl<'a> Modal<'a> {
 
     /// Emits the modal overlay tree into `arena` at full open progress (`1.0`).
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        self.build_with_progress(arena, theme, 1.0)
+        self.build_with_progress(arena, theme, 1.0, true)
     }
 
     /// Emits a spring-animated modal overlay that smoothly enters AND exits (`None` once settled closed).
@@ -181,10 +181,16 @@ impl<'a> Modal<'a> {
         if !open && progress <= 0.01 {
             return None;
         }
-        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.05)))
+        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.05), open))
     }
 
-    fn build_with_progress(self, arena: &mut UiArena, theme: &EayTheme, progress: f32) -> NodeId {
+    fn build_with_progress(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        progress: f32,
+        interactive: bool,
+    ) -> NodeId {
         let s = resolve_modal_style(theme, self.style);
         let c = &theme.colors;
         let t = progress.clamp(0.0, 1.0);
@@ -268,38 +274,51 @@ impl<'a> Modal<'a> {
             .translate(0.0, lift_y)
             .z_index(s.z_index + 1)
             .children(dialog_children);
+        if interactive {
+            dialog_builder = dialog_builder.blocks_pointer();
+        }
         if let Some(deco) = self.decoration {
             dialog_builder = dialog_builder.decoration(deco);
         }
         let dialog = dialog_builder.build(arena);
-        // Trap Tab inside the panel (not the dismiss scrim); Esc → on_dismiss.
-        arena.set_focus_trap(dialog);
-        arena.set_modal_dismiss(self.on_dismiss);
+        if interactive {
+            // Trap Tab inside the panel (not the dismiss scrim); Esc → on_dismiss.
+            arena.set_focus_trap(dialog);
+            arena.set_modal_dismiss(self.on_dismiss);
+        }
 
         let centered = div()
             .row()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .items_center()
             .justify_center()
             .px(theme.space.xl)
+            .py(theme.space.lg)
             .z_index(s.z_index + 1)
             .child(dialog)
             .build(arena);
 
-        let scrim = div()
+        let mut scrim = div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .bg(s.scrim_bg.with_alpha(s.scrim_bg.a * t))
-            .z_index(s.z_index)
-            .on_click(self.on_dismiss)
-            .build(arena);
+            .z_index(s.z_index);
+        if interactive {
+            scrim = scrim.blocks_pointer().on_click(self.on_dismiss);
+        }
 
         div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .z_index(s.z_index)
-            .children([scrim, centered])
+            .children([scrim.build(arena), centered])
             .build(arena)
     }
 }

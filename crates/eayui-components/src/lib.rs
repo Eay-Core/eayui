@@ -11,6 +11,8 @@ pub mod ai;
 pub mod animate;
 pub mod app_chrome;
 pub mod app_shell;
+pub mod attachment;
+pub mod authoring_inputs;
 pub mod button;
 pub mod button_group;
 pub mod chart;
@@ -27,6 +29,7 @@ pub mod input_group;
 pub mod item;
 pub mod layout_nav;
 pub mod layout_views;
+pub mod media_preview;
 pub mod menus_overlays;
 pub mod motion;
 mod mount;
@@ -40,6 +43,7 @@ pub mod resizable;
 pub mod shadcn_complete;
 pub mod shadcn_extras;
 pub mod sidebar;
+pub mod spatial_tools;
 pub mod split_drawer;
 pub mod switch;
 pub mod tabs;
@@ -79,7 +83,26 @@ pub use button_group::{
     ButtonGroup, ButtonGroupDirection, ButtonGroupOrientation, ButtonGroupSeparator,
     ButtonGroupStyle, ButtonGroupText,
 };
-pub use chat::{Attachment, ChatBubble, ChatMarker, ChatMessage, ChatRole, InputPrompt};
+pub use attachment::{
+    Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription,
+    AttachmentGroup, AttachmentMedia, AttachmentMediaVariant, AttachmentOrientation,
+    AttachmentSize, AttachmentState, AttachmentStyle, AttachmentTitle, AttachmentTrigger,
+    ResolvedAttachmentStyle, resolve_attachment_style,
+};
+pub use authoring_inputs::{
+    CURRENCIES, CurrencyInput, CurrencyInputStyle, CurrencySpec, EMOJI_CATALOG, EmojiCategory,
+    EmojiItem, EmojiPicker, EmojiPickerStyle, EmojiTone, MentionCandidate, MentionInput,
+    MentionInputStyle, MentionKind, PHONE_COUNTRIES, PasswordAnalysis, PasswordInput,
+    PasswordInputStyle, PasswordStrength, PhoneCountry, PhoneInput, PhoneInputStyle,
+    ResolvedCurrencyInputStyle, ResolvedEmojiPickerStyle, ResolvedMentionInputStyle,
+    ResolvedPasswordInputStyle, ResolvedPhoneInputStyle, ResolvedRichTextEditorStyle, RichBlock,
+    RichBlockKind, RichTextEditor, RichTextEditorStyle, active_mention_query, analyze_password,
+    extract_mentions, filter_emoji_catalog, format_currency_amount, format_phone_digits,
+    generate_strong_password, is_valid_phone, resolve_currency_input_style,
+    resolve_emoji_picker_style, resolve_mention_input_style, resolve_password_input_style,
+    resolve_phone_input_style, resolve_rich_text_editor_style,
+};
+pub use chat::{ChatBubble, ChatMarker, ChatMessage, ChatRole, InputPrompt};
 pub use command_palette::{
     CommandItem, CommandPalette, PALETTE_WIDTH, PALETTE_Z_INDEX, filter_commands,
 };
@@ -106,9 +129,9 @@ pub use display::{
     resolve_progress_bar_style, resolve_stat_tile_style,
 };
 pub use eayui_core::{
-    BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow, DecorateNode, DecoratedBox,
-    DecorationImage, Easing, EdgeInsets, Gradient, GradientStop, ImageData, ImageFit, ImageId,
-    ImageRegistry, Outline, Spring, decorate_node,
+    BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow, CursorStyle, DecorateNode,
+    DecoratedBox, DecorationImage, Easing, EdgeInsets, Gradient, GradientStop, ImageData, ImageFit,
+    ImageId, ImageRegistry, Outline, Spring, decorate_node,
 };
 #[cfg(feature = "macros")]
 pub use eayui_macros::ui;
@@ -158,6 +181,22 @@ pub use layout_views::{
     distribute_masonry_columns, evaluate_dismiss_swipe, reorder_slice, step_page_index,
     target_index_from_ratio,
 };
+pub use media_preview::{
+    AudioPlayer, AudioPlayerStyle, AudioPlayerVariant, CropAspect, CropRect, CsvColumnType,
+    CsvDocument, CsvSort, CsvViewer, CsvViewerStyle, DocumentPage, DocumentViewer,
+    DocumentViewerStyle, FilePreview, FilePreviewKind, FilePreviewStyle, ImageCompare,
+    ImageCompareOrientation, ImageCompareStyle, ImageCropper, ImageCropperStyle, JsonValue,
+    JsonViewer, JsonViewerStyle, QrCode, QrCodeStyle, QrMatrix, ResolvedAudioPlayerStyle,
+    ResolvedCsvViewerStyle, ResolvedDocumentViewerStyle, ResolvedFilePreviewStyle,
+    ResolvedImageCompareStyle, ResolvedImageCropperStyle, ResolvedJsonViewerStyle,
+    ResolvedQrCodeStyle, ResolvedTerminalStyle, ResolvedVideoPlayerStyle, Terminal, TerminalLine,
+    TerminalStyle, TerminalTone, VideoChapter, VideoPlayer, VideoPlayerStyle, compute_crop_rect,
+    detect_file_preview_kind, encode_qr, format_media_time, parse_csv, parse_json,
+    resolve_audio_player_style, resolve_csv_viewer_style, resolve_document_viewer_style,
+    resolve_file_preview_style, resolve_image_compare_style, resolve_image_cropper_style,
+    resolve_json_viewer_style, resolve_qr_code_style, resolve_terminal_style,
+    resolve_video_player_style,
+};
 pub use menus_overlays::{
     AlertDialog, AlertDialogStyle, ContextMenu, ContextMenuAlign, ContextMenuDirection,
     ContextMenuEntry, ContextMenuItem, ContextMenuSide, DropdownMenu, HoverCard, MenuItem, Menubar,
@@ -195,18 +234,22 @@ pub use pro_widgets::{
 };
 pub use productivity::{
     CircularProgress, CircularProgressStyle, CopyButton, CopyButtonStyle, DiffKind, DiffViewer,
-    DiffViewerStyle, Image, ImagePhase, ImageStyle, LogLevel, LogLine, LogViewer, LogViewerStyle,
-    Notice, NotificationCenter, NotificationCenterStyle, NumberInput, NumberInputStyle,
-    PropertyInspector, PropertyInspectorStyle, ResolvedCircularProgressStyle,
-    ResolvedCopyButtonStyle, ResolvedDiffViewerStyle, ResolvedImageStyle, ResolvedLogViewerStyle,
+    DiffViewerStyle, IMAGE_LIGHTBOX_MAX_ZOOM, IMAGE_LIGHTBOX_MIN_ZOOM, IMAGE_LIGHTBOX_Z_INDEX,
+    Image, ImageCache, ImageCachePolicy, ImageCacheStats, ImageCacheStatus, ImageError,
+    ImageLightbox, ImageLoadProgress, ImageLoadingPreset, ImagePhase, ImageShape, ImageSource,
+    ImageStyle, LogLevel, LogLine, LogViewer, LogViewerStyle, Notice, NotificationCenter,
+    NotificationCenterStyle, NumberInput, NumberInputStyle, PropertyInspector,
+    PropertyInspectorStyle, ResolvedCircularProgressStyle, ResolvedCopyButtonStyle,
+    ResolvedDiffViewerStyle, ResolvedImageStyle, ResolvedLogViewerStyle,
     ResolvedNotificationCenterStyle, ResolvedNumberInputStyle, ResolvedPropertyInspectorStyle,
     ResolvedSplitButtonStyle, ResolvedStatusBarStyle, ResolvedTimePickerStyle, SplitButton,
     SplitButtonStyle, SplitItem, StatusBar, StatusBarStyle, TimePicker, TimePickerStyle,
-    clamp_number, format_number, format_time, line_diff, parse_number,
-    resolve_circular_progress_style, resolve_copy_button_style, resolve_diff_viewer_style,
-    resolve_image_style, resolve_log_viewer_style, resolve_notification_center_style,
-    resolve_number_input_style, resolve_property_inspector_style, resolve_split_button_style,
-    resolve_status_bar_style, resolve_time_picker_style, step_clock,
+    clamp_number, clamp_zoom, format_number, format_time, image_id_for_bytes, image_id_for_key,
+    line_diff, parse_number, resolve_circular_progress_style, resolve_copy_button_style,
+    resolve_diff_viewer_style, resolve_image_style, resolve_log_viewer_style,
+    resolve_notification_center_style, resolve_number_input_style,
+    resolve_property_inspector_style, resolve_split_button_style, resolve_status_bar_style,
+    resolve_time_picker_style, step_clock,
 };
 pub use questionnaire::{
     Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceSpec,
@@ -220,9 +263,19 @@ pub use shadcn_complete::{
     Drawer, DrawerSwipeDirection, Sonner, SonnerItem, Table, Toggle, ToggleStyle, ToggleVariant,
 };
 pub use shadcn_extras::{Empty, Kbd, Spinner, ToggleGroup, ToggleGroupItem};
+pub use spatial_tools::{
+    FlowEdge, FlowEditor, FlowEditorStyle, FlowNode, FlowNodeTone, GanttBoard, GanttBoardStyle,
+    GanttTask, GanttTaskTone, GanttZoom, ResolvedFlowEditorStyle, ResolvedGanttBoardStyle,
+    ResolvedSignaturePadStyle, ResolvedSpreadsheetStyle, SignaturePad, SignaturePadStyle,
+    SignatureStroke, Spreadsheet, SpreadsheetStyle, col_index_to_label, evaluate_formula,
+    hit_test_flow_node, parse_cell_ref, resolve_flow_editor_style, resolve_gantt_board_style,
+    resolve_signature_pad_style, resolve_spreadsheet_style, sample_signature_strokes,
+};
 pub use split_drawer::{DRAWER_DEFAULT_WIDTH, DRAWER_Z_INDEX, DrawerSide, SplitDrawer};
 pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_text_input_style};
-pub use treemap_canvas::{TreemapCanvas, TreemapCell, TreemapItem, TreemapTone, layout_treemap};
+pub use treemap_canvas::{
+    TreemapCanvas, TreemapCell, TreemapItem, TreemapPattern, TreemapTone, layout_treemap,
+};
 pub use typeset::{
     ResolvedTypesetStyle, Typeset, TypesetBlock, TypesetConfig, TypesetPreset, TypesetStyle,
     clean_inline_markdown, parse_markdown, resolve_typeset_style,
@@ -253,15 +306,18 @@ pub use widgets::{
     resolve_interactive_tabs_style, resolve_modal_dialog_style,
 };
 pub use workspace_primitives::{
-    CodeBlock, CodeBlockStyle, CodeSpan, CodeTokenKind, ColorPicker, ColorPickerStyle, ColorSwatch,
-    Meter, MeterStyle, MeterTone, Rating, RatingStyle, ResolvedCodeBlockStyle,
+    CodeBlock, CodeBlockStyle, CodeDiagnostic, CodeEditor, CodeEditorBuffer, CodeEditorStyle,
+    CodeEditorTab, CodeSpan, CodeTokenKind, ColorPicker, ColorPickerStyle, ColorSwatch, Meter,
+    MeterStyle, MeterTone, Rating, RatingStyle, ResolvedCodeBlockStyle, ResolvedCodeEditorStyle,
     ResolvedColorPickerStyle, ResolvedMeterStyle, ResolvedRatingStyle, ResolvedSheetStyle,
     ResolvedStepsStyle, ResolvedTimelineStyle, ResolvedTreeViewStyle, SHEET_DEFAULT_HEIGHT,
     SHEET_DEFAULT_WIDTH, SHEET_Z_INDEX, Sheet, SheetSide, SheetStyle, StepItem, StepStatus, Steps,
     StepsOrientation, StepsStyle, Timeline, TimelineItem, TimelineStatus, TimelineStyle, TreeNode,
-    TreeView, TreeViewStyle, format_rgba_hex, highlight_code, resolve_code_block_style,
+    TreeView, TreeViewStyle, format_rgba_hex, highlight_code, highlight_single_line,
+    render_code_line_nodes, resolve_code_block_style, resolve_code_editor_style,
     resolve_color_picker_style, resolve_meter_style, resolve_meter_tone, resolve_rating_style,
     resolve_sheet_style, resolve_steps_style, resolve_timeline_style, resolve_tree_view_style,
+    syntax_token_color,
 };
 
 /// Height of the progress bar track and fill.

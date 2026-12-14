@@ -1,0 +1,419 @@
+use crate::BORDER_W;
+use eayui_core::{
+    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+    text_semibold,
+};
+use std::borrow::Cow;
+
+/// Qualitative strength tier computed for a password.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PasswordStrength {
+    /// Empty password.
+    Empty,
+    /// Weak password (score 1).
+    Weak,
+    /// Fair password (score 2).
+    Fair,
+    /// Good password (score 3).
+    Good,
+    /// Strong password (score 4).
+    Strong,
+}
+
+/// Pure-Rust password policy and entropy analysis result.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PasswordAnalysis {
+    /// Segment score from `0` to `4`.
+    pub score: u8,
+    /// Qualitative tier.
+    pub strength: PasswordStrength,
+    /// Whether length is at least 8 characters.
+    pub has_len_8: bool,
+    /// Whether at least one ASCII uppercase letter is present.
+    pub has_upper: bool,
+    /// Whether at least one ASCII digit is present.
+    pub has_digit: bool,
+    /// Whether at least one punctuation/symbol is present.
+    pub has_symbol: bool,
+    /// Estimated Shannon charset entropy in bits.
+    pub entropy_bits: u32,
+}
+
+/// Evaluates password strength, policy rules, and estimated bit entropy.
+#[must_use]
+pub fn analyze_password(pw: &str) -> PasswordAnalysis {
+    if pw.is_empty() {
+        return PasswordAnalysis {
+            score: 0,
+            strength: PasswordStrength::Empty,
+            has_len_8: false,
+            has_upper: false,
+            has_digit: false,
+            has_symbol: false,
+            entropy_bits: 0,
+        };
+    }
+    let len = pw.chars().count();
+    let has_len_8 = len >= 8;
+    let has_lower = pw.chars().any(|c| c.is_ascii_lowercase());
+    let has_upper = pw.chars().any(|c| c.is_ascii_uppercase());
+    let has_digit = pw.chars().any(|c| c.is_ascii_digit());
+    let has_symbol = pw.chars().any(|c| !c.is_ascii_alphanumeric());
+
+    let mut pool = 0u32;
+    if has_lower {
+        pool += 26;
+    }
+    if has_upper {
+        pool += 26;
+    }
+    if has_digit {
+        pool += 10;
+    }
+    if has_symbol {
+        pool += 32;
+    }
+    let entropy_bits = if pool > 1 {
+        ((len as f32) * (pool as f32).log2()).round() as u32
+    } else {
+        0
+    };
+
+    let checks = u8::from(has_len_8)
+        + u8::from(has_upper)
+        + u8::from(has_digit)
+        + u8::from(has_symbol);
+    let score = if len < 6 {
+        1
+    } else if checks <= 1 {
+        1
+    } else if checks == 2 {
+        2
+    } else if checks == 3 || len < 12 {
+        3
+    } else {
+        4
+    };
+    let strength = match score {
+        0 => PasswordStrength::Empty,
+        1 => PasswordStrength::Weak,
+        2 => PasswordStrength::Fair,
+        3 => PasswordStrength::Good,
+        _ => PasswordStrength::Strong,
+    };
+    PasswordAnalysis {
+        score,
+        strength,
+        has_len_8,
+        has_upper,
+        has_digit,
+        has_symbol,
+        entropy_bits,
+    }
+}
+
+/// Deterministically generates a strong 16-character password from `seed`.
+#[must_use]
+pub fn generate_strong_password(seed: u64) -> String {
+    const UPPER: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const LOWER: &[u8] = b"abcdefghijkmnopqrstuvwxyz";
+    const DIGIT: &[u8] = b"23456789";
+    const SYM: &[u8] = b"!@#$%^&*-_+=";
+    const ALL: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_+=";
+    let mut state = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+    let mut next = || {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (state >> 33) as usize
+    };
+    let mut out = Vec::with_capacity(16);
+    out.push(UPPER[next() % UPPER.len()] as char);
+    out.push(LOWER[next() % LOWER.len()] as char);
+    out.push(DIGIT[next() % DIGIT.len()] as char);
+    out.push(SYM[next() % SYM.len()] as char);
+    for _ in 0..12 {
+        out.push(ALL[next() % ALL.len()] as char);
+    }
+    out.into_iter().collect()
+}
+
+/// Visual overrides for [`PasswordInput`].
+#[derive(Debug, Clone, Copy, Default)]
+pub struct PasswordInputStyle {
+    /// Input surface background override.
+    pub bg: Option<Rgba>,
+    /// Border colour override.
+    pub border: Option<Rgba>,
+    /// Corner radius override.
+    pub radius: Option<f32>,
+}
+
+/// Resolved visual tokens for [`PasswordInput`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ResolvedPasswordInputStyle {
+    /// Input surface background.
+    pub bg: Rgba,
+    /// Border colour.
+    pub border: Rgba,
+    /// Corner radius.
+    pub radius: f32,
+}
+
+/// Resolves theme tokens for [`PasswordInput`].
+#[must_use]
+pub fn resolve_password_input_style(
+    theme: &EayTheme,
+    style: PasswordInputStyle,
+) -> ResolvedPasswordInputStyle {
+    ResolvedPasswordInputStyle {
+        bg: style.bg.unwrap_or(theme.colors.surface),
+        border: style.border.unwrap_or(theme.colors.border),
+        radius: style.radius.unwrap_or(theme.radius.md),
+    }
+}
+
+/// Password field with visibility toggle, live strength/entropy meter, rule checklist, and generator.
+pub struct PasswordInput<'a> {
+    value: &'a str,
+    label: Cow<'a, str>,
+    placeholder: Cow<'a, str>,
+    revealed: bool,
+    focused: bool,
+    show_rules: bool,
+    on_focus: Option<ActionId>,
+    on_toggle_reveal: Option<ActionId>,
+    on_generate: Option<ActionId>,
+    style: PasswordInputStyle,
+}
+
+impl<'a> PasswordInput<'a> {
+    /// Creates a new [`PasswordInput`] bound to `value`.
+    pub fn new(value: &'a str) -> Self {
+        Self {
+            value,
+            label: Cow::Borrowed("Password"),
+            placeholder: Cow::Borrowed("Enter a strong password..."),
+            revealed: false,
+            focused: false,
+            show_rules: true,
+            on_focus: None,
+            on_toggle_reveal: None,
+            on_generate: None,
+            style: PasswordInputStyle::default(),
+        }
+    }
+
+    /// Sets the field label.
+    pub fn label(mut self, label: impl Into<Cow<'a, str>>) -> Self {
+        self.label = label.into();
+        self
+    }
+
+    /// Sets placeholder copy when empty.
+    pub fn placeholder(mut self, placeholder: impl Into<Cow<'a, str>>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+
+    /// Controls whether the password characters are visible or masked.
+    pub fn revealed(mut self, revealed: bool) -> Self {
+        self.revealed = revealed;
+        self
+    }
+
+    /// Marks the field as focused (captures text input).
+    pub fn focused(mut self, focused: bool) -> Self {
+        self.focused = focused;
+        self
+    }
+
+    /// Toggles the policy checklist pills below the strength meter.
+    pub fn show_rules(mut self, show: bool) -> Self {
+        self.show_rules = show;
+        self
+    }
+
+    /// Action dispatched on clicking the input box.
+    pub fn on_focus(mut self, action: ActionId) -> Self {
+        self.on_focus = Some(action);
+        self
+    }
+
+    /// Action dispatched on clicking the Show/Hide toggle.
+    pub fn on_toggle_reveal(mut self, action: ActionId) -> Self {
+        self.on_toggle_reveal = Some(action);
+        self
+    }
+
+    /// Action dispatched on clicking `Generate`.
+    pub fn on_generate(mut self, action: ActionId) -> Self {
+        self.on_generate = Some(action);
+        self
+    }
+
+    /// Applies style overrides.
+    pub fn style(mut self, style: PasswordInputStyle) -> Self {
+        self.style = style;
+        self
+    }
+
+    /// Builds the password input into `arena`.
+    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let c = &theme.colors;
+        let s = resolve_password_input_style(theme, self.style);
+        if self.focused {
+            arena.set_text_capture(true);
+        }
+        let analysis = analyze_password(self.value);
+        let (tier_label, tier_col) = match analysis.strength {
+            PasswordStrength::Empty => ("Empty", c.text_muted),
+            PasswordStrength::Weak => ("Weak", c.danger),
+            PasswordStrength::Fair => ("Fair", c.warning),
+            PasswordStrength::Good => ("Good", c.accent),
+            PasswordStrength::Strong => ("Strong", c.success),
+        };
+
+        let masked = if self.value.is_empty() {
+            if self.focused { "|".to_string() } else { self.placeholder.to_string() }
+        } else if self.revealed {
+            if self.focused { format!("{}|", self.value) } else { self.value.to_string() }
+        } else {
+            let dots = "•".repeat(self.value.chars().count());
+            if self.focused { format!("{dots}|") } else { dots }
+        };
+
+        let mut field = div()
+            .row()
+            .grow(1.0)
+            .h(36.0)
+            .px(10.0)
+            .items_center()
+            .cursor(CursorStyle::Text)
+            .child(text_mono(
+                arena,
+                masked,
+                if self.value.is_empty() && !self.focused { c.text_muted } else { c.text },
+                12.5,
+            ));
+        if let Some(act) = self.on_focus {
+            field = field.on_click(act);
+        }
+
+        let mut actions = Vec::new();
+        if let Some(act) = self.on_toggle_reveal {
+            actions.push(
+                div()
+                    .px(8.0)
+                    .py(4.0)
+                    .rounded(theme.radius.sm)
+                    .bg(c.canvas)
+                    .hover_bg(c.hover)
+                    .border(BORDER_W, s.border)
+                    .on_click(act)
+                    .child(text_medium(
+                        arena,
+                        if self.revealed { "Hide" } else { "Show" },
+                        c.text_muted,
+                        10.5,
+                    ))
+                    .build(arena),
+            );
+        }
+        if let Some(act) = self.on_generate {
+            actions.push(
+                div()
+                    .px(8.0)
+                    .py(4.0)
+                    .rounded(theme.radius.sm)
+                    .bg(c.accent.with_alpha(0.14))
+                    .hover_bg(c.accent.with_alpha(0.22))
+                    .border(BORDER_W, c.accent.with_alpha(0.35))
+                    .on_click(act)
+                    .child(text_medium(arena, "Generate", c.accent, 10.5))
+                    .build(arena),
+            );
+        }
+
+        let input_shell = div()
+            .row()
+            .w_full()
+            .items_center()
+            .gap(6.0)
+            .px(4.0)
+            .rounded(s.radius)
+            .bg(s.bg)
+            .border(if self.focused { 1.5 } else { BORDER_W }, if self.focused { c.accent } else { s.border })
+            .child(field.build(arena))
+            .children(actions)
+            .build(arena);
+
+        let mut segs = Vec::new();
+        for i in 1..=4u8 {
+            let filled = analysis.score >= i;
+            segs.push(
+                div()
+                    .grow(1.0)
+                    .h(4.0)
+                    .rounded(2.0)
+                    .bg(if filled { tier_col } else { s.border.with_alpha(0.5) })
+                    .build(arena),
+            );
+        }
+
+        let meter = div()
+            .col()
+            .w_full()
+            .gap(5.0)
+            .child(div().row().w_full().gap(5.0).children(segs).build(arena))
+            .child(
+                div()
+                    .row()
+                    .w_full()
+                    .justify_between()
+                    .child(text_medium(arena, format!("Strength: {tier_label}"), tier_col, 11.0))
+                    .child(text_mono(arena, format!("~{} bits entropy", analysis.entropy_bits), c.text_muted, 10.5))
+                    .build(arena),
+            )
+            .build(arena);
+
+        let mut root_kids = vec![
+            div()
+                .row()
+                .w_full()
+                .justify_between()
+                .child(text_semibold(arena, self.label.as_ref(), c.text, 12.0))
+                .child(text(arena, "Click field to type", c.text_muted, 10.5))
+                .build(arena),
+            input_shell,
+            meter,
+        ];
+
+        if self.show_rules {
+            let rules = [
+                ("8+ chars", analysis.has_len_8),
+                ("Uppercase", analysis.has_upper),
+                ("Number", analysis.has_digit),
+                ("Symbol", analysis.has_symbol),
+            ];
+            let mut pills = Vec::new();
+            for (lbl, ok) in rules {
+                pills.push(
+                    div()
+                        .row()
+                        .items_center()
+                        .gap(4.0)
+                        .px(7.0)
+                        .py(3.0)
+                        .rounded(theme.radius.sm)
+                        .bg(if ok { c.success.with_alpha(0.14) } else { c.canvas })
+                        .border(BORDER_W, if ok { c.success.with_alpha(0.4) } else { s.border })
+                        .child(text_mono(arena, if ok { "✓" } else { "○" }, if ok { c.success } else { c.text_muted }, 10.0))
+                        .child(text(arena, lbl, if ok { c.text } else { c.text_muted }, 10.5))
+                        .build(arena),
+                );
+            }
+            root_kids.push(div().row().wrap().gap(6.0).children(pills).build(arena));
+        }
+
+        div().col().w_full().gap(8.0).children(root_kids).build(arena)
+    }
+}

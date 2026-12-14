@@ -469,7 +469,7 @@ impl<'a> AvatarDetailPopup<'a> {
         card_children.push(footer);
 
         let slide_y = (1.0 - t) * 18.0;
-        let card = div()
+        let mut card_b = div()
             .col()
             .w(420.0)
             .gap(theme.space.md)
@@ -481,33 +481,50 @@ impl<'a> AvatarDetailPopup<'a> {
             .opacity(t)
             .translate(0.0, slide_y)
             .z_index(AVATAR_POPUP_Z_INDEX + 1)
-            .children(card_children)
-            .build(arena);
+            .children(card_children);
+        if self.open {
+            card_b = card_b.blocks_pointer();
+        }
+        let card = card_b.build(arena);
+        if self.open {
+            arena.set_focus_trap(card);
+            arena.set_modal_dismiss(self.on_dismiss);
+        }
 
         let centered = div()
             .row()
             .absolute()
-            .inset(Some(110.0), Some(0.0), None, Some(0.0))
+            .inset_all(0.0)
+            .w_full()
+            .h_full()
+            .items_center()
+            .justify_center()
             .px(theme.space.xl)
+            .py(theme.space.lg)
             .z_index(AVATAR_POPUP_Z_INDEX + 1)
-            .child(div().grow(1.0).build(arena))
             .child(card)
-            .child(div().grow(1.0).build(arena))
             .build(arena);
 
         let mut scrim = div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .bg(Rgba::rgba8(0, 0, 0, 255).with_alpha(0.56 * t))
             .z_index(AVATAR_POPUP_Z_INDEX);
-        if self.dismiss_on_scrim && self.open {
-            scrim = scrim.on_click(self.on_dismiss);
+        if self.open {
+            scrim = scrim.blocks_pointer();
+            if self.dismiss_on_scrim {
+                scrim = scrim.on_click(self.on_dismiss);
+            }
         }
 
         Some(
             div()
                 .absolute()
                 .inset_all(0.0)
+                .w_full()
+                .h_full()
                 .z_index(AVATAR_POPUP_Z_INDEX)
                 .children([scrim.build(arena), centered])
                 .build(arena),

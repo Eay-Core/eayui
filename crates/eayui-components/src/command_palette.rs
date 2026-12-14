@@ -9,8 +9,8 @@ use eayui_core::{
 pub const PALETTE_Z_INDEX: i32 = 200;
 /// Default modal panel width in logical pixels.
 pub const PALETTE_WIDTH: f32 = 560.0;
-/// Top offset of the centered modal in logical pixels.
-const PALETTE_TOP_OFFSET: f32 = 96.0;
+/// Default persistent scroll ID for the command palette results list.
+pub const PALETTE_DEFAULT_SCROLL_ID: ScrollId = 0xC0A4_D001_0001;
 /// Maximum height of the scrollable results list.
 const PALETTE_LIST_MAX_H: f32 = 312.0;
 /// Backdrop scrim opacity behind the palette modal.
@@ -96,7 +96,7 @@ impl<'a> CommandPalette<'a> {
             placeholder: "Type a command or search...",
             items,
             selected_index,
-            scroll_id: None,
+            scroll_id: Some(PALETTE_DEFAULT_SCROLL_ID),
             on_dismiss,
             on_focus_input: None,
         }
@@ -379,6 +379,7 @@ impl<'a> CommandPalette<'a> {
             .shadow_lg()
             .clip()
             .z_index(PALETTE_Z_INDEX + 1)
+            .blocks_pointer()
             .children([
                 search_header,
                 top_divider,
@@ -387,30 +388,41 @@ impl<'a> CommandPalette<'a> {
                 footer_bar,
             ])
             .build(arena);
+        arena.set_focus_trap(modal);
+        arena.set_modal_dismiss(self.on_dismiss);
+        arena.set_text_capture(true);
 
-        // Centered horizontal container positioned comfortably in the upper-middle viewport.
+        // Centered container aligned horizontally and vertically inside the viewport.
         let modal_wrapper = div()
             .row()
             .absolute()
-            .inset(Some(PALETTE_TOP_OFFSET), Some(0.0), None, Some(0.0))
+            .inset_all(0.0)
+            .w_full()
+            .h_full()
+            .items_center()
+            .justify_center()
             .px(theme.space.xl)
+            .py(theme.space.lg)
             .z_index(PALETTE_Z_INDEX + 1)
-            .child(div().grow(1.0).build(arena))
             .child(modal)
-            .child(div().grow(1.0).build(arena))
             .build(arena);
 
         let scrim = div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .bg(c.canvas.with_alpha(BACKDROP_ALPHA))
             .z_index(PALETTE_Z_INDEX)
+            .blocks_pointer()
             .on_click(self.on_dismiss)
             .build(arena);
 
         div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .z_index(PALETTE_Z_INDEX)
             .children([scrim, modal_wrapper])
             .build(arena)

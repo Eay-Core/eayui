@@ -98,7 +98,7 @@ fn focused_button_should_apply_2px_focus_ring_border() {
         ButtonStyle::default(),
     );
     assert_eq!(resolved.border, Some(theme.colors.focus_ring));
-    assert_eq!(resolved.border_width, 2.0);
+    assert_eq!(resolved.border_width, super::FOCUS_RING_W);
 }
 
 #[test]

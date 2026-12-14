@@ -503,3 +503,15 @@ pub const ACT_RESIZABLE_VERT_DRAG: ActionId = 2903;
 pub const ACT_RESIZABLE_HANDLE_DRAG: ActionId = 2904;
 /// Live RTL-mirrored drag action for the `Resizable` RTL example (`Sidebar` / `Content`).
 pub const ACT_RESIZABLE_RTL_DRAG: ActionId = 2905;
+/// Base action ID for `TreemapCanvas` pattern mode chips (`2910..2915`).
+pub const ACT_PREVIEW_TREEMAP_PATTERN_BASE: ActionId = 2910;
+/// Action ID to replay the `TreemapCanvas` staggered entrance animation.
+pub const ACT_PREVIEW_TREEMAP_REPLAY: ActionId = 2916;
+/// Focuses the inline search box on `/docs/components`.
+pub const ACT_COMP_SEARCH_FOCUS: ActionId = 2920;
+/// Clears search query and category filter on `/docs/components`.
+pub const ACT_COMP_SEARCH_CLEAR: ActionId = 2921;
+/// Selects "All" categories on `/docs/components`.
+pub const ACT_COMP_CAT_ALL: ActionId = 2922;
+/// Base action ID for category filter pills on `/docs/components` (`2923..2928`).
+pub const ACT_COMP_CAT_BASE: ActionId = 2923;

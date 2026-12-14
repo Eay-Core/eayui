@@ -1,11 +1,11 @@
 #![allow(unused_imports)]
 use crate::anchors::*;
-use crate::catalog::COMPONENTS;
+use crate::catalog::{COMPONENTS, Category};
 use crate::previews::*;
-use crate::{DocsApp, Route, copy_to_clipboard};
+use crate::{DocsApp, FocusedField, Route, copy_to_clipboard};
 use eayui_components::{
     ControlSize, ControlState, DialogSize, DialogTone, SheetSide, SortDirection, TabVariant,
-    TypesetConfig, TypesetPreset, filter_commands,
+    TreemapPattern, TypesetConfig, TypesetPreset, filter_commands,
 };
 use eayui_core::{ActionId, FontFamily};
 
@@ -69,8 +69,40 @@ impl DocsApp {
             id if (ACT_PREVIEW_TABS_BASE..ACT_PREVIEW_TABS_BASE + 4).contains(&id) => {
                 self.preview.active_tab = (id - ACT_PREVIEW_TABS_BASE) as usize;
             }
-            id if (ACT_PREVIEW_TREEMAP_BASE..ACT_PREVIEW_TREEMAP_BASE + 4).contains(&id) => {
+            id if (ACT_PREVIEW_TREEMAP_BASE..ACT_PREVIEW_TREEMAP_BASE + 10).contains(&id) => {
                 self.preview.treemap_selected = Some((id - ACT_PREVIEW_TREEMAP_BASE) as usize);
+            }
+            id if (ACT_PREVIEW_TREEMAP_PATTERN_BASE..ACT_PREVIEW_TREEMAP_PATTERN_BASE + 5)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_PREVIEW_TREEMAP_PATTERN_BASE) as usize;
+                if let Some(&pat) = TreemapPattern::ALL.get(idx) {
+                    self.preview.treemap_pattern = pat;
+                    self.preview.treemap_epoch = self.preview.treemap_epoch.wrapping_add(1);
+                }
+            }
+            ACT_PREVIEW_TREEMAP_REPLAY => {
+                self.preview.treemap_epoch = self.preview.treemap_epoch.wrapping_add(1);
+            }
+            ACT_COMP_SEARCH_FOCUS => {
+                self.focused_field = Some(FocusedField::ComponentsSearch);
+            }
+            ACT_COMP_SEARCH_CLEAR => {
+                self.components_query.clear();
+                self.components_category = None;
+            }
+            ACT_COMP_CAT_ALL => {
+                self.components_category = None;
+            }
+            id if (ACT_COMP_CAT_BASE..ACT_COMP_CAT_BASE + 5).contains(&id) => {
+                let idx = (id - ACT_COMP_CAT_BASE) as usize;
+                if let Some(&cat) = Category::ALL.get(idx) {
+                    self.components_category = if self.components_category == Some(cat) {
+                        None
+                    } else {
+                        Some(cat)
+                    };
+                }
             }
             id if (ACT_PREVIEW_RADIO_BASE..ACT_PREVIEW_RADIO_BASE + 3).contains(&id) => {
                 self.preview.radio_selected = (id - ACT_PREVIEW_RADIO_BASE) as usize;

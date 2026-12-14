@@ -1,13 +1,27 @@
 //! `/ai` agent-interface patterns using the same docs chrome & layout as Components.
 
 mod chat_demo;
+mod demos_a;
+mod demos_b;
+mod demos_c;
+mod demos_citation;
+mod demos_d;
+mod demos_e;
+mod demos_f;
+mod demos_message;
+mod demos_stack;
+mod demos_task;
+mod demos_tests;
 mod elements_demo;
 mod previews;
+mod state;
 
-use crate::{ACT_NAV_AI, ACT_NAV_DOCS, ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DocsApp};
+pub(crate) use state::AiDemoState;
+
+use crate::{ACT_NAV_AI, ACT_NAV_DOCS, ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DocsApp, FocusedField};
 use eayui_components::{
-    Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, CodeBlock, ControlSize,
-    DataTable, Separator, TableColumn, TableRow,
+    Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, DataTable,
+    Separator, TableColumn, TableRow,
 };
 use eayui_core::{ActionId, NodeId, UiArena, div, text, text_bold, text_medium, text_semibold};
 
@@ -36,7 +50,7 @@ pub(crate) const ACT_AI_CONTEXT_STEP: ActionId = 11_039;
 /// Toggles nested Chain of Thought steps (`11040..`).
 pub(crate) const ACT_AI_STEP_BASE: ActionId = 11_040;
 
-/// AI pattern catalog (mirrors shadcn AI Elements).
+/// AI component catalog.
 pub(crate) const PATTERNS: [(&str, &str); 21] = [
     (
         "Chain of Thought",
@@ -120,32 +134,32 @@ fn pattern_composition(idx: usize) -> (&'static str, &'static str) {
             "Visualizes token budget consumption across system prompt, conversation history, and tool outputs.",
         ),
         5 => (
-            "TreeView + Badge + Icon",
-            "Displays workspace files touched by an agent run in a collapsible folder hierarchy with diff status pills.",
+            "Collapsible + Button + Icon",
+            "Displays the workspace files an agent changed as expandable folders and selectable file buttons, keeping per-file actions beside the button rather than nested inside it.",
         ),
         6 => (
-            "Badge + HoverCard / Tooltip",
-            "Compact numeric reference pills anchored inline within generated prose to link claims back to primary sources.",
+            "HoverCard + Button",
+            "Anchors a focusable source chip inline within generated prose so hovering or clicking reveals the title, hostname, quoted excerpt, and multi-source navigation.",
         ),
         7 => (
-            "ChatMessage + Avatar + ChatBubble",
-            "Single conversational turn pairing role avatar, author metadata, message bubble, and optional attachments.",
+            "ChatBubble + CodeBlock + Button",
+            "Renders one conversational turn: a right-aligned user bubble with Edit action, paired with the agent's reply, fenced code blocks, and Copy / Good / Bad / Retry actions.",
         ),
         8 => (
-            "Select + SegmentedControl + Badge",
-            "Compact dual-control selector for picking the backing model and reasoning effort tier inside a prompt bar.",
+            "InputGroup + Popover",
+            "Two dropdown menus inside an InputGroup footer: one picks the model grouped by provider, and the other picks reasoning effort (Low, Medium, High).",
         ),
         9 => (
-            "Steps + ProgressBar + Badge",
-            "Tracks multi-stage execution plans with live pending, active, and completed stage indicators.",
+            "ChainOfThought + Badge",
+            "Shows the steps an agent decides on before starting, tracking done, running, and pending states with a live progress count in the collapsible header.",
         ),
         10 => (
-            "InputPrompt + Attachment + Badge",
-            "Composable AI prompt box supporting file attachment chips, active model indicator, and primary submit action.",
+            "InputGroup + Attachment + Popover",
+            "A message composer combining removable attachment chips in the block-start addon, a live textarea (Enter sends, Shift+Enter adds a line), attach button, model/effort menus, and submit.",
         ),
         11 => (
-            "Card + Checkbox + Badge",
-            "Separates queued follow-up prompts from completed items so users can steer long-running agent sessions.",
+            "ChainOfThought + Collapsible",
+            "Splits the agent's todo list into collapsible To do and Completed sections, shimmering the active in-progress item and expanding optional descriptions inline.",
         ),
         12 => (
             "Collapsible + Spinner + Text",
@@ -186,23 +200,6 @@ fn pattern_composition(idx: usize) -> (&'static str, &'static str) {
     }
 }
 
-fn pattern_code_snippet(name: &str, primitives: &str) -> String {
-    format!(
-        "use eayui_components::{{Badge, BadgeTone, Card, ui}};\n\
-         \n\
-         // {name} — composed from: {primitives}\n\
-         ui!(arena, theme =>\n\
-             Card(\n\
-                 \"{name}\",\n\
-                 action: Badge(\"AI Component\", tone: BadgeTone::Accent),\n\
-                 children: [\n\
-                     // Compose {primitives} inside ui! with your ActionId handlers\n\
-                 ],\n\
-             )\n\
-         )"
-    )
-}
-
 impl DocsApp {
     pub(crate) fn handle_ai_action(&mut self, action_id: ActionId) -> bool {
         let n = PATTERNS.len() as ActionId;
@@ -211,6 +208,10 @@ impl DocsApp {
             self.ai_open = true;
             self.ai_code = false;
             self.ai_replay_gen = self.ai_replay_gen.wrapping_add(1);
+            self.ai_demo.reason_gen = self.ai_demo.reason_gen.wrapping_add(1);
+            self.ai_demo.subagent_gen = self.ai_demo.subagent_gen.wrapping_add(1);
+            self.ai_demo.term_gen = self.ai_demo.term_gen.wrapping_add(1);
+            self.ai_demo.test_gen = self.ai_demo.test_gen.wrapping_add(1);
             self.navigate_to(crate::Route::Ai);
             return true;
         }
@@ -233,7 +234,12 @@ impl DocsApp {
                 self.ai_chat_turns = 1;
                 self.ai_checkpoint_restored = false;
                 self.ai_context_step = 0;
+                self.ai_demo.reset();
                 self.ai_replay_gen = self.ai_replay_gen.wrapping_add(1);
+                self.ai_demo.reason_gen = self.ai_replay_gen;
+                self.ai_demo.subagent_gen = self.ai_replay_gen;
+                self.ai_demo.term_gen = self.ai_replay_gen;
+                self.ai_demo.test_gen = self.ai_replay_gen;
             }
             ACT_AI_CHAT_SEND => {
                 if self.ai_chat_turns < chat_demo::MAX_CHAT_TURNS {
@@ -251,7 +257,18 @@ impl DocsApp {
             }
             ACT_AI_PREVIEW => self.ai_code = false,
             ACT_AI_CODE => self.ai_code = true,
-            _ => return false,
+            _ => {
+                let (handled, toggle_focus) = self.ai_demo.handle_action(action_id);
+                if toggle_focus {
+                    self.focused_field = if self.focused_field == Some(FocusedField::AiPromptInput)
+                    {
+                        None
+                    } else {
+                        Some(FocusedField::AiPromptInput)
+                    };
+                }
+                return handled;
+            }
         }
         true
     }
@@ -306,25 +323,13 @@ impl DocsApp {
         .separator(">")
         .build(arena, t);
 
-        let title = text_bold(arena, name, c.text, 28.0);
-        let summary = text(arena, blurb, c.text_muted, t.type_scale.body);
-
-        let badge_row = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(t.space.xs)
-            .children([
-                Badge::new("AI Components")
-                    .tone(BadgeTone::Neutral)
-                    .build(arena, t),
-                Badge::new("ui! Macro + Builder")
-                    .tone(BadgeTone::Accent)
-                    .build(arena, t),
-                Badge::new(format!("{} / {}", idx + 1, PATTERNS.len()))
-                    .tone(BadgeTone::Neutral)
-                    .build(arena, t),
-            ])
+        let title = text_bold(arena, name, c.text, 26.0);
+        let summary = text(arena, blurb, c.text_muted, t.type_scale.small);
+        let page_head = div()
+            .col()
+            .w_full()
+            .gap(4.0)
+            .children([crumb, title, summary])
             .build(arena);
 
         let underline_tab = |arena: &mut UiArena, label: &str, active: bool, action: ActionId| {
@@ -390,17 +395,31 @@ impl DocsApp {
                 2 => elements_demo::checkpoint_code(arena, t),
                 3 => elements_demo::confirmation_code(arena, t),
                 4 => elements_demo::context_code(arena, t),
-                _ => CodeBlock::new(pattern_code_snippet(name, primitives))
-                    .filename("ai_pattern.rs")
-                    .language("rust")
-                    .build(arena, t),
+                5 => demos_a::file_tree_code(arena, t),
+                6 => demos_citation::inline_citation_code(arena, t),
+                7 => demos_message::message_code(arena, t),
+                8 => demos_b::model_selector_code(arena, t),
+                9 => demos_c::plan_code(arena, t),
+                10 => demos_b::prompt_input_code(arena, t),
+                11 => demos_c::queue_code(arena, t),
+                12 => demos_d::reasoning_code(arena, t),
+                13 => demos_d::sources_code(arena, t),
+                14 => demos_stack::stack_trace_code(arena, t),
+                15 => demos_e::subagent_code(arena, t),
+                16 => demos_e::suggestion_code(arena, t),
+                17 => demos_task::task_code(arena, t),
+                18 => demos_f::terminal_code(arena, t),
+                19 => demos_tests::test_results_code(arena, t),
+                _ => demos_f::tool_code(arena, t),
             }
         } else {
             div()
                 .col()
                 .w_full()
-                .p(t.space.xl)
-                .bg(c.surface)
+                .items_center()
+                .px(24.0)
+                .py(28.0)
+                .bg(c.canvas)
                 .border(1.0, c.border)
                 .rounded(t.radius.lg)
                 .child(previews::render_pattern(self, arena, idx))
@@ -458,6 +477,28 @@ impl DocsApp {
                 t.type_scale.label,
             ));
             usage_kids.push(steps_table);
+        } else if idx == 11 {
+            let queue_table = DataTable::new(
+                [
+                    TableColumn::new("Todo status").mono(true),
+                    TableColumn::new("Section"),
+                    TableColumn::new("Trace status"),
+                ],
+                [
+                    TableRow::new(["pending", "To do", "ChainStepStatus::Pending"]),
+                    TableRow::new(["in_progress", "To do", "ChainStepStatus::Running (pulsing)"]),
+                    TableRow::new(["completed", "Completed", "ChainStepStatus::Done"]),
+                ],
+            )
+            .compact(true)
+            .build(arena, t);
+            usage_kids.push(text_semibold(
+                arena,
+                "Status Mapping",
+                c.text,
+                t.type_scale.label,
+            ));
+            usage_kids.push(queue_table);
         }
         let usage_section = div()
             .col()
@@ -503,12 +544,9 @@ impl DocsApp {
             .col()
             .w_full()
             .max_w(780.0)
-            .gap(t.space.lg)
+            .gap(t.space.md)
             .children([
-                crumb,
-                title,
-                summary,
-                badge_row,
+                page_head,
                 tabs_bar,
                 stage_content,
                 Separator::horizontal().build(arena, t),

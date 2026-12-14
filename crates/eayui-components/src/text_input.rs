@@ -273,8 +273,13 @@ impl<'a> TextInput<'a> {
         if let Some(hbg) = resolved.hover_bg.filter(|_| !self.read_only) {
             field_builder = field_builder.hover_bg(hbg);
         }
-        if !locked && let Some(action) = self.on_click {
-            field_builder = field_builder.on_click(action);
+        if !locked {
+            field_builder = field_builder.cursor(eayui_core::CursorStyle::Text);
+            if let Some(action) = self.on_click {
+                field_builder = field_builder.on_click(action);
+            }
+        } else if self.state.disabled {
+            field_builder = field_builder.cursor(eayui_core::CursorStyle::NotAllowed);
         }
 
         if self.state.focused && !locked {

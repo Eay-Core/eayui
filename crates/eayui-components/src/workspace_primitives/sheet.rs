@@ -253,19 +253,29 @@ impl<'a> Sheet<'a> {
                 .inset(None, Some(0.0), Some(0.0), Some(0.0)),
         };
 
-        let panel_node = panel.children(panel_children).build(arena);
+        let panel_node = panel
+            .blocks_pointer()
+            .children(panel_children)
+            .build(arena);
+        arena.set_focus_trap(panel_node);
+        arena.set_modal_dismiss(self.on_dismiss);
 
         let scrim = div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .bg(s.scrim_bg)
             .z_index(s.z_index)
+            .blocks_pointer()
             .on_click(self.on_dismiss)
             .build(arena);
 
         div()
             .absolute()
             .inset_all(0.0)
+            .w_full()
+            .h_full()
             .z_index(s.z_index)
             .children([scrim, panel_node])
             .build(arena)
