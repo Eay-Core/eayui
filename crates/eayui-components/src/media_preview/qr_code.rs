@@ -64,7 +64,7 @@ pub fn encode_qr(data: &str) -> QrMatrix {
         bits.push(false);
     }
     let mut codewords = Vec::with_capacity(data_cw + ecc_cw);
-    for chunk in bits.chunks_exact(8) {
+    for chunk in bits.as_chunks::<8>().0 {
         let mut v = 0u8;
         for &bit in chunk {
             v = (v << 1) | u8::from(bit);
