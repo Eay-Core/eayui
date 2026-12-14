@@ -163,12 +163,16 @@ impl DocsApp {
                         FocusedField::ComponentsSearch => {
                             self.components_query.pop();
                         }
+                        FocusedField::ThemeAccentHex | FocusedField::ThemeImport => {}
                     }
                 }
             }
             NamedKey::Delete => {
                 if self.focused_field == Some(FocusedField::CodeEditor) {
-                    self.preview.code_editor.active_buffer_mut().delete_forward();
+                    self.preview
+                        .code_editor
+                        .active_buffer_mut()
+                        .delete_forward();
                 }
             }
             NamedKey::Home => {
@@ -193,7 +197,10 @@ impl DocsApp {
                 } else if self.focused_field == Some(FocusedField::MarkdownEditor) {
                     self.preview.pro.md_source.push('\n');
                 } else if self.focused_field == Some(FocusedField::CodeEditor) {
-                    self.preview.code_editor.active_buffer_mut().insert_newline();
+                    self.preview
+                        .code_editor
+                        .active_buffer_mut()
+                        .insert_newline();
                 } else if self.focused_field == Some(FocusedField::HomeChatInput) {
                     self.submit_home_chat_message();
                 } else if self.focused_field == Some(FocusedField::HomeGoalName) {
@@ -215,13 +222,12 @@ impl DocsApp {
                     self.preview.media_preview.run_terminal_command(&cmd);
                 } else if let Some(FocusedField::SpatialAuthoring(slot)) = self.focused_field {
                     self.handle_spatial_authoring_enter(slot);
-                } else if self.focused_field == Some(FocusedField::ComponentsSearch) {
-                    if let Some(idx) = self.first_filtered_component()
-                        && let Some(doc) = COMPONENTS.get(idx)
-                    {
-                        self.focused_field = None;
-                        self.navigate_to(Route::ComponentDetail(doc.id));
-                    }
+                } else if self.focused_field == Some(FocusedField::ComponentsSearch)
+                    && let Some(idx) = self.first_filtered_component()
+                    && let Some(doc) = COMPONENTS.get(idx)
+                {
+                    self.focused_field = None;
+                    self.navigate_to(Route::ComponentDetail(doc.id));
                 }
             }
             NamedKey::ArrowLeft | NamedKey::ArrowRight => {

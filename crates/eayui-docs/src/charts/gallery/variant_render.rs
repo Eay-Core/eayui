@@ -11,8 +11,7 @@ use crate::previews::{ACT_CHARTS_GALLERY_SELECT_BASE, ACT_CHARTS_GALLERY_SERIES_
 use eayui_components::{
     CalendarHeatmap, CandlestickChart, Chart, ChartCurve, ChartDirection, ChartDotStyle,
     ChartFillPattern, ChartKind, ChartPieLabelMode, ChartPoint, ChartRadarGrid, ChartRadialMode,
-    ChartSeries, FunnelChart, GaugeChart, SankeyChart, Weekday, chart_dark_palette,
-    chart_light_palette,
+    ChartSeries, FunnelChart, GaugeChart, SankeyChart, Weekday,
 };
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena};
 use std::f32::consts::TAU;
@@ -31,11 +30,7 @@ const RADAR_A: [f32; 6] = [86.0, 70.0, 92.0, 64.0, 78.0, 58.0];
 const RADAR_B: [f32; 6] = [60.0, 82.0, 55.0, 74.0, 50.0, 70.0];
 
 fn palette(theme: &EayTheme) -> [Rgba; 5] {
-    if theme.is_dark() {
-        chart_dark_palette()
-    } else {
-        chart_light_palette()
-    }
+    theme.colors.chart
 }
 
 fn slices(values: [f32; 5], pal: [Rgba; 5]) -> Vec<ChartPoint<'static>> {

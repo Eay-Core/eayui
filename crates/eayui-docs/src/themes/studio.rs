@@ -46,10 +46,11 @@ impl DocsApp {
             .children([hdr_left, reset_btn])
             .build(arena);
 
-        // --- Row 1: Appearance (Dark / Light) ---
+        // --- Row 1: Appearance (Dark / Light / System) ---
+        let follow = ts.adv.follow_system;
         let dark_btn = Button::new("Dark")
             .leading_icon(IconKind::Moon)
-            .variant(if ts.mode.is_dark() {
+            .variant(if ts.mode.is_dark() && !follow {
                 ButtonVariant::Primary
             } else {
                 ButtonVariant::Outline
@@ -59,7 +60,7 @@ impl DocsApp {
             .build(arena, t);
         let light_btn = Button::new("Light")
             .leading_icon(IconKind::Sun)
-            .variant(if !ts.mode.is_dark() {
+            .variant(if !ts.mode.is_dark() && !follow {
                 ButtonVariant::Primary
             } else {
                 ButtonVariant::Outline
@@ -68,6 +69,16 @@ impl DocsApp {
             .on_click(ACT_TH_MODE_LIGHT)
             .build(arena, t);
 
+        let system_btn = Button::new("System")
+            .leading_icon(IconKind::Settings)
+            .variant(if follow {
+                ButtonVariant::Primary
+            } else {
+                ButtonVariant::Outline
+            })
+            .size(ControlSize::Sm)
+            .on_click(super::advanced::ACT_TH_MODE_SYSTEM)
+            .build(arena, t);
         let active_summary = Badge::new(format!(
             "{} • {} • {}",
             ts.base_color.label(),
@@ -89,7 +100,7 @@ impl DocsApp {
                     .row()
                     .items_center()
                     .gap(6.0)
-                    .children([dark_btn, light_btn])
+                    .children([dark_btn, light_btn, system_btn])
                     .build(arena),
                 active_summary,
             ])

@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_semibold};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_weighted};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, DRAWER_Z_INDEX, Icon, IconKind};
 
@@ -243,7 +243,13 @@ impl<'a> Drawer<'a> {
             .justify_between()
             .gap(theme.space.sm)
             .children([
-                text_semibold(arena, self.title, c.text, theme.type_scale.heading),
+                text_weighted(
+                    arena,
+                    self.title,
+                    c.text,
+                    theme.type_scale.heading,
+                    theme.font.heading_weight,
+                ),
                 close_btn,
             ])
             .build(arena);
@@ -297,7 +303,7 @@ impl<'a> Drawer<'a> {
             .bg(c.surface)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.lg)
-            .shadow_lg()
+            .box_shadow(theme.shadow.lg)
             .z_index(z)
             .children(sheet_children)
             .build(arena);
@@ -354,7 +360,7 @@ impl<'a> Drawer<'a> {
             .bg(sheet_bg)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.lg)
-            .shadow_lg()
+            .box_shadow(theme.shadow.lg)
             .z_index(z + 2)
             .children(sheet_children);
         if open {

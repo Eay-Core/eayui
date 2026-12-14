@@ -79,9 +79,9 @@ pub fn format_media_time(secs: f32) -> String {
 
 /// Default procedural waveform peaks when callers omit custom samples.
 const DEFAULT_PEAKS: [f32; 36] = [
-    0.22, 0.44, 0.72, 0.56, 0.88, 0.64, 0.35, 0.52, 0.94, 0.81, 0.48, 0.30, 0.62, 0.78, 0.96,
-    0.70, 0.42, 0.58, 0.85, 0.66, 0.38, 0.50, 0.76, 0.91, 0.60, 0.32, 0.46, 0.80, 0.74, 0.54,
-    0.86, 0.62, 0.40, 0.55, 0.34, 0.24,
+    0.22, 0.44, 0.72, 0.56, 0.88, 0.64, 0.35, 0.52, 0.94, 0.81, 0.48, 0.30, 0.62, 0.78, 0.96, 0.70,
+    0.42, 0.58, 0.85, 0.66, 0.38, 0.50, 0.76, 0.91, 0.60, 0.32, 0.46, 0.80, 0.74, 0.54, 0.86, 0.62,
+    0.40, 0.55, 0.34, 0.24,
 ];
 
 /// Interactive GPU audio player with waveform visualization and transport controls.
@@ -263,11 +263,19 @@ impl<'a> AudioPlayer<'a> {
             arena,
             theme,
             self.playing,
-            if self.variant == AudioPlayerVariant::Compact { 32.0 } else { 38.0 },
+            if self.variant == AudioPlayerVariant::Compact {
+                32.0
+            } else {
+                38.0
+            },
             self.on_toggle_play,
         );
 
-        let bar_h = if self.variant == AudioPlayerVariant::Compact { 24.0 } else { 34.0 };
+        let bar_h = if self.variant == AudioPlayerVariant::Compact {
+            24.0
+        } else {
+            34.0
+        };
         let bar_count = if self.variant == AudioPlayerVariant::Compact {
             self.peaks.len().min(28)
         } else {
@@ -284,7 +292,11 @@ impl<'a> AudioPlayer<'a> {
                 p
             };
             let h = (live_mod * bar_h).max(4.0);
-            let col = if pos <= ratio { s.wave_active } else { s.wave_idle };
+            let col = if pos <= ratio {
+                s.wave_active
+            } else {
+                s.wave_idle
+            };
             bars.push(
                 div()
                     .grow(1.0)
@@ -341,7 +353,12 @@ impl<'a> AudioPlayer<'a> {
                 .children([
                     play_btn,
                     waveform,
-                    text_mono(arena, format_media_time(self.current_secs), c.text_muted, 11.0),
+                    text_mono(
+                        arena,
+                        format_media_time(self.current_secs),
+                        c.text_muted,
+                        11.0,
+                    ),
                     spd.build(arena),
                 ]);
             if let Some(w) = self.width {
@@ -353,13 +370,30 @@ impl<'a> AudioPlayer<'a> {
         }
 
         // Card header row
-        let mut title_col = vec![text_medium(arena, self.title.as_ref(), c.text, theme.type_scale.small)];
+        let mut title_col = vec![text_medium(
+            arena,
+            self.title.as_ref(),
+            c.text,
+            theme.type_scale.small,
+        )];
         if let Some(ref artist) = self.artist {
-            title_col.push(text(arena, artist.as_ref(), c.text_muted, theme.type_scale.caption));
+            title_col.push(text(
+                arena,
+                artist.as_ref(),
+                c.text_muted,
+                theme.type_scale.caption,
+            ));
         }
         let mut hdr_kids = vec![
             play_btn,
-            div().col().grow(1.0).basis_0().min_w(0.0).gap(2.0).children(title_col).build(arena),
+            div()
+                .col()
+                .grow(1.0)
+                .basis_0()
+                .min_w(0.0)
+                .gap(2.0)
+                .children(title_col)
+                .build(arena),
         ];
         if let Some(ref b) = self.badge {
             hdr_kids.push(
@@ -373,7 +407,13 @@ impl<'a> AudioPlayer<'a> {
                     .build(arena),
             );
         }
-        let header = div().row().w_full().items_center().gap(10.0).children(hdr_kids).build(arena);
+        let header = div()
+            .row()
+            .w_full()
+            .items_center()
+            .gap(10.0)
+            .children(hdr_kids)
+            .build(arena);
 
         // Footer transport controls (timecode, speed pill, mute + volume slider)
         let mut spd_btn = div()
@@ -396,7 +436,11 @@ impl<'a> AudioPlayer<'a> {
             .child(text_mono(
                 arena,
                 if self.muted { "MUTE" } else { "VOL" },
-                if self.muted { c.danger } else { c.text_secondary },
+                if self.muted {
+                    c.danger
+                } else {
+                    c.text_secondary
+                },
                 10.0,
             ));
         if let Some(act) = self.on_toggle_mute {
@@ -408,21 +452,16 @@ impl<'a> AudioPlayer<'a> {
             .rounded(theme.radius.full)
             .bg(c.accent)
             .build(arena);
-        let mut vol_track = div()
-            .row()
-            .w(64.0)
-            .h(12.0)
-            .items_center()
-            .child(
-                div()
-                    .row()
-                    .w(64.0)
-                    .h(4.0)
-                    .rounded(theme.radius.full)
-                    .bg(c.border_strong)
-                    .child(vol_fill)
-                    .build(arena),
-            );
+        let mut vol_track = div().row().w(64.0).h(12.0).items_center().child(
+            div()
+                .row()
+                .w(64.0)
+                .h(4.0)
+                .rounded(theme.radius.full)
+                .bg(c.border_strong)
+                .child(vol_fill)
+                .build(arena),
+        );
         if let Some(act) = self.on_volume_drag {
             vol_track = vol_track.on_drag(act);
         }
@@ -430,7 +469,11 @@ impl<'a> AudioPlayer<'a> {
             .row()
             .items_center()
             .gap(6.0)
-            .children([spd_btn.build(arena), mute_btn.build(arena), vol_track.build(arena)])
+            .children([
+                spd_btn.build(arena),
+                mute_btn.build(arena),
+                vol_track.build(arena),
+            ])
             .build(arena);
         let footer = div()
             .row()
@@ -474,8 +517,18 @@ pub(crate) fn build_play_button(
             .justify_center()
             .gap(3.0)
             .children([
-                div().w(3.0).h(11.0).rounded(1.0).bg(c.on_accent).build(arena),
-                div().w(3.0).h(11.0).rounded(1.0).bg(c.on_accent).build(arena),
+                div()
+                    .w(3.0)
+                    .h(11.0)
+                    .rounded(1.0)
+                    .bg(c.on_accent)
+                    .build(arena),
+                div()
+                    .w(3.0)
+                    .h(11.0)
+                    .rounded(1.0)
+                    .bg(c.on_accent)
+                    .build(arena),
             ])
             .build(arena)
     } else {
@@ -486,9 +539,24 @@ pub(crate) fn build_play_button(
             .pl(2.0)
             .gap(1.0)
             .children([
-                div().w(2.5).h(11.0).rounded(0.8).bg(c.on_accent).build(arena),
-                div().w(2.5).h(7.5).rounded(0.8).bg(c.on_accent).build(arena),
-                div().w(2.5).h(4.0).rounded(0.8).bg(c.on_accent).build(arena),
+                div()
+                    .w(2.5)
+                    .h(11.0)
+                    .rounded(0.8)
+                    .bg(c.on_accent)
+                    .build(arena),
+                div()
+                    .w(2.5)
+                    .h(7.5)
+                    .rounded(0.8)
+                    .bg(c.on_accent)
+                    .build(arena),
+                div()
+                    .w(2.5)
+                    .h(4.0)
+                    .rounded(0.8)
+                    .bg(c.on_accent)
+                    .build(arena),
             ])
             .build(arena)
     };
@@ -513,7 +581,9 @@ fn format_speed(speed: f32) -> String {
     if (speed - speed.round()).abs() < 0.01 {
         format!("{}x", speed.round() as i32)
     } else {
-        format!("{speed:.2}x").trim_end_matches('0').replace(".x", "x")
+        format!("{speed:.2}x")
+            .trim_end_matches('0')
+            .replace(".x", "x")
     }
 }
 

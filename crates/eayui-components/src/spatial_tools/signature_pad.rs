@@ -79,12 +79,7 @@ pub fn sample_signature_strokes() -> Vec<SignatureStroke> {
         SignatureStroke {
             color_idx: 1,
             width: 2.0,
-            points: vec![
-                (0.20, 0.72),
-                (0.42, 0.69),
-                (0.64, 0.68),
-                (0.84, 0.70),
-            ],
+            points: vec![(0.20, 0.72), (0.42, 0.69), (0.64, 0.68), (0.84, 0.70)],
         },
     ]
 }
@@ -195,7 +190,10 @@ impl<'a> SignaturePad<'a> {
                 .h(18.0)
                 .rounded(theme.radius.full)
                 .bg(*col)
-                .border(if sel { 2.0 } else { BORDER_W }, if sel { c.accent } else { c.border });
+                .border(
+                    if sel { 2.0 } else { BORDER_W },
+                    if sel { c.accent } else { c.border },
+                );
             if let Some(base) = self.on_color_base {
                 dot = dot.on_click(base + idx as ActionId);
             }
@@ -203,16 +201,28 @@ impl<'a> SignaturePad<'a> {
         }
 
         let mut width_btns = Vec::new();
-        for (idx, (lbl, wv)) in [("Fine", 1.8_f32), ("Med", 2.8), ("Bold", 4.4)].iter().enumerate() {
+        for (idx, (lbl, wv)) in [("Fine", 1.8_f32), ("Med", 2.8), ("Bold", 4.4)]
+            .iter()
+            .enumerate()
+        {
             let sel = (self.active_width - *wv).abs() < 0.5;
             let mut b = div()
                 .px(7.0)
                 .py(3.0)
                 .rounded(theme.radius.sm)
-                .bg(if sel { c.accent.with_alpha(0.16) } else { c.canvas })
+                .bg(if sel {
+                    c.accent.with_alpha(0.16)
+                } else {
+                    c.canvas
+                })
                 .hover_bg(c.hover)
                 .border(BORDER_W, if sel { c.accent } else { c.border })
-                .child(text_medium(arena, *lbl, if sel { c.accent } else { c.text_muted }, 10.5));
+                .child(text_medium(
+                    arena,
+                    *lbl,
+                    if sel { c.accent } else { c.text_muted },
+                    10.5,
+                ));
             if let Some(base) = self.on_width_base {
                 b = b.on_click(base + idx as ActionId);
             }
@@ -263,7 +273,14 @@ impl<'a> SignaturePad<'a> {
                     .children(width_btns)
                     .build(arena),
             )
-            .child(div().row().items_center().gap(6.0).children(right_acts).build(arena))
+            .child(
+                div()
+                    .row()
+                    .items_center()
+                    .gap(6.0)
+                    .children(right_acts)
+                    .build(arena),
+            )
             .build(arena);
 
         // Drawing canvas
@@ -378,14 +395,26 @@ impl<'a> SignaturePad<'a> {
             .border(BORDER_W, s.border)
             .child(text_mono(
                 arena,
-                format!("{} strokes · {} vector points", self.strokes.len(), total_pts),
+                format!(
+                    "{} strokes · {} vector points",
+                    self.strokes.len(),
+                    total_pts
+                ),
                 c.text_muted,
                 10.5,
             ))
             .child(text_mono(
                 arena,
-                if self.strokes.is_empty() { "Unsigned" } else { "Signed ✓" },
-                if self.strokes.is_empty() { c.text_muted } else { c.success },
+                if self.strokes.is_empty() {
+                    "Unsigned"
+                } else {
+                    "Signed ✓"
+                },
+                if self.strokes.is_empty() {
+                    c.text_muted
+                } else {
+                    c.success
+                },
                 10.5,
             ))
             .build(arena);

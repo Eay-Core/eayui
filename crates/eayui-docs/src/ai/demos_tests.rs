@@ -19,20 +19,45 @@ struct TestCase {
 }
 
 const SUITE_A: [TestCase; 3] = [
-    TestCase { name: "calendar_auto_fits_height", ms: "4ms", passed: true, err: None },
-    TestCase { name: "smooth_pan_stays_in_bounds", ms: "6ms", passed: true, err: None },
-    TestCase { name: "palette_color_override", ms: "3ms", passed: true, err: None },
+    TestCase {
+        name: "calendar_auto_fits_height",
+        ms: "4ms",
+        passed: true,
+        err: None,
+    },
+    TestCase {
+        name: "smooth_pan_stays_in_bounds",
+        ms: "6ms",
+        passed: true,
+        err: None,
+    },
+    TestCase {
+        name: "palette_color_override",
+        ms: "3ms",
+        passed: true,
+        err: None,
+    },
 ];
 
 const SUITE_B: [TestCase; 3] = [
-    TestCase { name: "catalog_slugs_unique", ms: "2ms", passed: true, err: None },
+    TestCase {
+        name: "catalog_slugs_unique",
+        ms: "2ms",
+        passed: true,
+        err: None,
+    },
     TestCase {
         name: "parse_hash_preserves_query",
         ms: "9ms",
         passed: false,
         err: Some("expected \"/ai?tab=code\", got \"/ai\" at crates/eayui-docs/src/lib.rs:218"),
     },
-    TestCase { name: "prompt_submit_clears_draft", ms: "1ms", passed: true, err: None },
+    TestCase {
+        name: "prompt_submit_clears_draft",
+        ms: "1ms",
+        passed: true,
+        err: None,
+    },
 ];
 
 /// Code snippet displayed under the `Code` tab for `Test Results`.
@@ -65,7 +90,12 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
         .enumerate()
         .map(|(i, &lbl)| {
             let active = st.test_filter as usize == i;
-            let txt = text_mono(arena, lbl, if active { c.on_accent } else { c.text_muted }, 10.5);
+            let txt = text_mono(
+                arena,
+                lbl,
+                if active { c.on_accent } else { c.text_muted },
+                10.5,
+            );
             div()
                 .px(8.0)
                 .py(3.0)
@@ -133,7 +163,11 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
 
     let render_suite = |arena: &mut UiArena, idx: usize, name: &str, cases: &[TestCase]| {
         let open = (st.test_suites_open & (1 << idx)) != 0;
-        let chev = if open { IconKind::ChevronDown } else { IconKind::ChevronRight };
+        let chev = if open {
+            IconKind::ChevronDown
+        } else {
+            IconKind::ChevronRight
+        };
         let fails = cases.iter().filter(|x| !x.passed).count();
         let head = div()
             .row()
@@ -150,7 +184,10 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                     .items_center()
                     .gap(7.0)
                     .children([
-                        Icon::new(chev).size(11.0).color(c.text_muted).build(arena, t),
+                        Icon::new(chev)
+                            .size(11.0)
+                            .color(c.text_muted)
+                            .build(arena, t),
                         text_mono(arena, name, c.text, 11.5),
                     ])
                     .build(arena),
@@ -180,9 +217,15 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                     continue;
                 }
                 let ic = if tc.passed {
-                    Icon::new(IconKind::Check).size(11.0).color(c.success).build(arena, t)
+                    Icon::new(IconKind::Check)
+                        .size(11.0)
+                        .color(c.success)
+                        .build(arena, t)
                 } else {
-                    Icon::new(IconKind::Close).size(11.0).color(c.danger).build(arena, t)
+                    Icon::new(IconKind::Close)
+                        .size(11.0)
+                        .color(c.danger)
+                        .build(arena, t)
                 };
                 let mut r = div()
                     .row()
@@ -192,7 +235,11 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                     .px(12.0)
                     .py(5.0)
                     .rounded(t.radius.sm)
-                    .bg(if tc.passed { c.surface } else { c.danger.with_alpha(0.08) })
+                    .bg(if tc.passed {
+                        c.surface
+                    } else {
+                        c.danger.with_alpha(0.08)
+                    })
                     .hover_bg(c.hover)
                     .children([
                         ic,
@@ -209,8 +256,8 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                     r = r.on_click(ACT_AI_TEST_FAIL_DETAIL);
                 }
                 rows.push(r.build(arena));
-                if let Some(err) = tc.err {
-                    if let Some(err_box) =
+                if let Some(err) = tc.err
+                    && let Some(err_box) =
                         arena.collapsible_box(0x7E57_FA11, st.test_fail_detail, |arena| {
                             div()
                                 .w_full()
@@ -223,9 +270,8 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                                 .child(text_mono(arena, err, c.danger, 10.5))
                                 .build(arena)
                         })
-                    {
-                        rows.push(err_box);
-                    }
+                {
+                    rows.push(err_box);
                 }
             }
             if rows.is_empty() {
@@ -233,11 +279,23 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                     div()
                         .px(16.0)
                         .py(4.0)
-                        .child(text_mono(arena, "No tests match filter", c.text_muted, 10.5))
+                        .child(text_mono(
+                            arena,
+                            "No tests match filter",
+                            c.text_muted,
+                            10.5,
+                        ))
                         .build(arena),
                 );
             }
-            div().col().w_full().gap(2.0).px(8.0).pb(8.0).children(rows).build(arena)
+            div()
+                .col()
+                .w_full()
+                .gap(2.0)
+                .px(8.0)
+                .pb(8.0)
+                .children(rows)
+                .build(arena)
         }) {
             skids.push(body);
         }
@@ -273,12 +331,21 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                 .items_center()
                 .justify_between()
                 .children([
-                    Button::new(if running { "Running..." } else { "Re-run suite" })
-                        .variant(ButtonVariant::Outline)
-                        .size(ControlSize::Sm)
-                        .on_click(ACT_AI_TEST_RERUN)
-                        .build(arena, t),
-                    text_mono(arena, "click failed test to toggle assertion", c.text_muted, 10.5),
+                    Button::new(if running {
+                        "Running..."
+                    } else {
+                        "Re-run suite"
+                    })
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_AI_TEST_RERUN)
+                    .build(arena, t),
+                    text_mono(
+                        arena,
+                        "click failed test to toggle assertion",
+                        c.text_muted,
+                        10.5,
+                    ),
                 ])
                 .build(arena),
         ])

@@ -79,13 +79,9 @@ pub fn analyze_password(pw: &str) -> PasswordAnalysis {
         0
     };
 
-    let checks = u8::from(has_len_8)
-        + u8::from(has_upper)
-        + u8::from(has_digit)
-        + u8::from(has_symbol);
-    let score = if len < 6 {
-        1
-    } else if checks <= 1 {
+    let checks =
+        u8::from(has_len_8) + u8::from(has_upper) + u8::from(has_digit) + u8::from(has_symbol);
+    let score = if len < 6 || checks <= 1 {
         1
     } else if checks == 2 {
         2
@@ -120,7 +116,9 @@ pub fn generate_strong_password(seed: u64) -> String {
     const DIGIT: &[u8] = b"23456789";
     const SYM: &[u8] = b"!@#$%^&*-_+=";
     const ALL: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_+=";
-    let mut state = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+    let mut state = seed
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
     let mut next = || {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
         (state >> 33) as usize
@@ -173,6 +171,7 @@ pub fn resolve_password_input_style(
 
 /// Password field with visibility toggle, live strength/entropy meter, rule checklist, and generator.
 pub struct PasswordInput<'a> {
+    field: crate::field_state::FieldState,
     value: &'a str,
     label: Cow<'a, str>,
     placeholder: Cow<'a, str>,
@@ -189,6 +188,7 @@ impl<'a> PasswordInput<'a> {
     /// Creates a new [`PasswordInput`] bound to `value`.
     pub fn new(value: &'a str) -> Self {
         Self {
+            field: crate::field_state::FieldState::default(),
             value,
             label: Cow::Borrowed("Password"),
             placeholder: Cow::Borrowed("Enter a strong password..."),
@@ -256,8 +256,37 @@ impl<'a> PasswordInput<'a> {
         self
     }
 
+    /// Disables the field: dimmed, with no clicks, drags, hover, or Tab focus.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.field.disabled = disabled;
+        self
+    }
+
+    /// Marks the field invalid: `danger` border, and the hint turns `danger`.
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.field.invalid = invalid;
+        self
+    }
+
+    /// Helper or error text shown under the field.
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<String>) -> Self {
+        self.field.hint = Some(hint.into());
+        self
+    }
+
+    /// Builds the field into `arena`.
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.focused &= !self.field.disabled;
+        let field = self.field.clone();
+        let root = self.build_inner(arena, theme);
+        field.finish(arena, theme, root)
+    }
+
     /// Builds the password input into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    fn build_inner(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let s = resolve_password_input_style(theme, self.style);
         if self.focused {
@@ -273,12 +302,24 @@ impl<'a> PasswordInput<'a> {
         };
 
         let masked = if self.value.is_empty() {
-            if self.focused { "|".to_string() } else { self.placeholder.to_string() }
+            if self.focused {
+                "|".to_string()
+            } else {
+                self.placeholder.to_string()
+            }
         } else if self.revealed {
-            if self.focused { format!("{}|", self.value) } else { self.value.to_string() }
+            if self.focused {
+                format!("{}|", self.value)
+            } else {
+                self.value.to_string()
+            }
         } else {
             let dots = "•".repeat(self.value.chars().count());
-            if self.focused { format!("{dots}|") } else { dots }
+            if self.focused {
+                format!("{dots}|")
+            } else {
+                dots
+            }
         };
 
         let mut field = div()
@@ -291,7 +332,11 @@ impl<'a> PasswordInput<'a> {
             .child(text_mono(
                 arena,
                 masked,
-                if self.value.is_empty() && !self.focused { c.text_muted } else { c.text },
+                if self.value.is_empty() && !self.focused {
+                    c.text_muted
+                } else {
+                    c.text
+                },
                 12.5,
             ));
         if let Some(act) = self.on_focus {
@@ -341,7 +386,10 @@ impl<'a> PasswordInput<'a> {
             .px(4.0)
             .rounded(s.radius)
             .bg(s.bg)
-            .border(if self.focused { 1.5 } else { BORDER_W }, if self.focused { c.accent } else { s.border })
+            .border(
+                if self.focused { 1.5 } else { BORDER_W },
+                self.field.border(theme, self.focused, s.border),
+            )
             .child(field.build(arena))
             .children(actions)
             .build(arena);
@@ -354,7 +402,11 @@ impl<'a> PasswordInput<'a> {
                     .grow(1.0)
                     .h(4.0)
                     .rounded(2.0)
-                    .bg(if filled { tier_col } else { s.border.with_alpha(0.5) })
+                    .bg(if filled {
+                        tier_col
+                    } else {
+                        s.border.with_alpha(0.5)
+                    })
                     .build(arena),
             );
         }
@@ -369,8 +421,18 @@ impl<'a> PasswordInput<'a> {
                     .row()
                     .w_full()
                     .justify_between()
-                    .child(text_medium(arena, format!("Strength: {tier_label}"), tier_col, 11.0))
-                    .child(text_mono(arena, format!("~{} bits entropy", analysis.entropy_bits), c.text_muted, 10.5))
+                    .child(text_medium(
+                        arena,
+                        format!("Strength: {tier_label}"),
+                        tier_col,
+                        11.0,
+                    ))
+                    .child(text_mono(
+                        arena,
+                        format!("~{} bits entropy", analysis.entropy_bits),
+                        c.text_muted,
+                        10.5,
+                    ))
                     .build(arena),
             )
             .build(arena);
@@ -404,16 +466,42 @@ impl<'a> PasswordInput<'a> {
                         .px(7.0)
                         .py(3.0)
                         .rounded(theme.radius.sm)
-                        .bg(if ok { c.success.with_alpha(0.14) } else { c.canvas })
-                        .border(BORDER_W, if ok { c.success.with_alpha(0.4) } else { s.border })
-                        .child(text_mono(arena, if ok { "✓" } else { "○" }, if ok { c.success } else { c.text_muted }, 10.0))
-                        .child(text(arena, lbl, if ok { c.text } else { c.text_muted }, 10.5))
+                        .bg(if ok {
+                            c.success.with_alpha(0.14)
+                        } else {
+                            c.canvas
+                        })
+                        .border(
+                            BORDER_W,
+                            if ok {
+                                c.success.with_alpha(0.4)
+                            } else {
+                                s.border
+                            },
+                        )
+                        .child(text_mono(
+                            arena,
+                            if ok { "✓" } else { "○" },
+                            if ok { c.success } else { c.text_muted },
+                            10.0,
+                        ))
+                        .child(text(
+                            arena,
+                            lbl,
+                            if ok { c.text } else { c.text_muted },
+                            10.5,
+                        ))
                         .build(arena),
                 );
             }
             root_kids.push(div().row().wrap().gap(6.0).children(pills).build(arena));
         }
 
-        div().col().w_full().gap(8.0).children(root_kids).build(arena)
+        div()
+            .col()
+            .w_full()
+            .gap(8.0)
+            .children(root_kids)
+            .build(arena)
     }
 }

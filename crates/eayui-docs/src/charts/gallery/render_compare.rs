@@ -27,12 +27,7 @@ macro_rules! finish_viz {
 }
 
 /// Renders variants for Comparison and Business `viz` charts.
-pub(super) fn render_compare_viz(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    g: G,
-    o: &Opts,
-) -> NodeId {
+pub(super) fn render_compare_viz(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> NodeId {
     let v = o.variant;
     let custom_pal = [
         Rgba::hex(0x3B82F6),
@@ -517,9 +512,18 @@ pub(super) fn render_compare_viz(
                 DivergingBarChart::new([
                     ("I know what's expected", vec![4.0, 8.0, 12.0, 46.0, 30.0]),
                     ("My manager supports me", vec![8.0, 12.0, 18.0, 38.0, 24.0]),
-                    ("I have the tools I need", vec![10.0, 16.0, 20.0, 34.0, 20.0]),
-                    ("Workload is sustainable", vec![18.0, 22.0, 20.0, 26.0, 14.0]),
-                    ("Pay is fair for my role", vec![14.0, 20.0, 24.0, 28.0, 14.0]),
+                    (
+                        "I have the tools I need",
+                        vec![10.0, 16.0, 20.0, 34.0, 20.0]
+                    ),
+                    (
+                        "Workload is sustainable",
+                        vec![18.0, 22.0, 20.0, 26.0, 14.0]
+                    ),
+                    (
+                        "Pay is fair for my role",
+                        vec![14.0, 20.0, 24.0, 28.0, 14.0]
+                    ),
                 ])
             ),
         },

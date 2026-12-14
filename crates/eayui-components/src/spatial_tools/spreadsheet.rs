@@ -4,217 +4,7 @@ use eayui_core::{
     text_mono, text_semibold,
 };
 
-/// Converts a zero-based column index into spreadsheet column letters (`0 -> "A"`, `25 -> "Z"`).
-#[must_use]
-pub fn col_index_to_label(col: usize) -> String {
-    let mut n = col;
-    let mut out = String::new();
-    loop {
-        let ch = (b'A' + (n % 26) as u8) as char;
-        out.insert(0, ch);
-        if n < 26 {
-            break;
-        }
-        n = n / 26 - 1;
-    }
-    out
-}
-
-/// Parses an A1-style cell reference (e.g. `"B2"`) into `(row_idx, col_idx)`.
-#[must_use]
-pub fn parse_cell_ref(token: &str) -> Option<(usize, usize)> {
-    let t = token.trim();
-    let split = t.find(|c: char| c.is_ascii_digit())?;
-    let (letters, digits) = t.split_at(split);
-    if letters.is_empty() || digits.is_empty() {
-        return None;
-    }
-    let mut col = 0usize;
-    for b in letters.bytes() {
-        if !b.is_ascii_alphabetic() {
-            return None;
-        }
-        col = col * 26 + (b.to_ascii_uppercase() - b'A') as usize + 1;
-    }
-    let row = digits.parse::<usize>().ok()?;
-    if row == 0 || col == 0 {
-        return None;
-    }
-    Some((row - 1, col - 1))
-}
-
-fn collect_range_numbers(
-    range_str: &str,
-    rows: &[Vec<String>],
-    depth: u8,
-) -> Result<Vec<f64>, &'static str> {
-    let mut vals = Vec::new();
-    for part in range_str.split(',') {
-        let part = part.trim();
-        if let Some((a, b)) = part.split_once(':') {
-            let (Some((r0, c0)), Some((r1, c1))) = (parse_cell_ref(a), parse_cell_ref(b)) else {
-                return Err("#REF!");
-            };
-            for r in r0.min(r1)..=r0.max(r1) {
-                for c in c0.min(c1)..=c0.max(c1) {
-                    if let Some(v) = eval_cell_number(rows, r, c, depth + 1)? {
-                        vals.push(v);
-                    }
-                }
-            }
-        } else if let Some((r, c)) = parse_cell_ref(part) {
-            if let Some(v) = eval_cell_number(rows, r, c, depth + 1)? {
-                vals.push(v);
-            }
-        } else if let Ok(num) = part.parse::<f64>() {
-            vals.push(num);
-        }
-    }
-    Ok(vals)
-}
-
-fn eval_cell_number(
-    rows: &[Vec<String>],
-    r: usize,
-    c: usize,
-    depth: u8,
-) -> Result<Option<f64>, &'static str> {
-    if depth > 12 {
-        return Err("#CYCLE!");
-    }
-    let Some(raw) = rows.get(r).and_then(|row| row.get(c)) else {
-        return Ok(None);
-    };
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if let Some(expr) = trimmed.strip_prefix('=') {
-        Ok(Some(eval_expr(expr, rows, depth + 1)?))
-    } else {
-        Ok(trimmed.replace(',', "").parse::<f64>().ok())
-    }
-}
-
-fn eval_expr(expr: &str, rows: &[Vec<String>], depth: u8) -> Result<f64, &'static str> {
-    if depth > 12 {
-        return Err("#CYCLE!");
-    }
-    let s = expr.trim();
-    let upper = s.to_ascii_uppercase();
-    for (name, op) in [
-        ("SUM(", 0u8),
-        ("AVG(", 1),
-        ("AVERAGE(", 1),
-        ("MIN(", 2),
-        ("MAX(", 3),
-        ("COUNT(", 4),
-    ] {
-        if upper.starts_with(name) && s.ends_with(')') {
-            let inner = &s[name.len()..s.len() - 1];
-            let nums = collect_range_numbers(inner, rows, depth)?;
-            return Ok(match op {
-                0 => nums.iter().sum(),
-                1 => {
-                    if nums.is_empty() {
-                        0.0
-                    } else {
-                        nums.iter().sum::<f64>() / nums.len() as f64
-                    }
-                }
-                2 => nums.iter().copied().fold(f64::INFINITY, f64::min).clamp(-1e12, 1e12),
-                3 => nums.iter().copied().fold(f64::NEG_INFINITY, f64::max).clamp(-1e12, 1e12),
-                _ => nums.len() as f64,
-            });
-        }
-    }
-    // Simple left-to-right arithmetic with + - * /
-    eval_add_sub(s, rows, depth)
-}
-
-fn eval_add_sub(s: &str, rows: &[Vec<String>], depth: u8) -> Result<f64, &'static str> {
-    let bytes = s.as_bytes();
-    let mut split_at = None;
-    let mut paren = 0i32;
-    for (i, &b) in bytes.iter().enumerate().rev() {
-        match b {
-            b')' => paren += 1,
-            b'(' => paren -= 1,
-            b'+' | b'-' if paren == 0 && i > 0 => {
-                split_at = Some((i, b));
-                break;
-            }
-            _ => {}
-        }
-    }
-    if let Some((idx, op)) = split_at {
-        let lhs = eval_add_sub(&s[..idx], rows, depth)?;
-        let rhs = eval_mul_div(&s[idx + 1..], rows, depth)?;
-        return Ok(if op == b'+' { lhs + rhs } else { lhs - rhs });
-    }
-    eval_mul_div(s, rows, depth)
-}
-
-fn eval_mul_div(s: &str, rows: &[Vec<String>], depth: u8) -> Result<f64, &'static str> {
-    let bytes = s.as_bytes();
-    let mut split_at = None;
-    let mut paren = 0i32;
-    for (i, &b) in bytes.iter().enumerate().rev() {
-        match b {
-            b')' => paren += 1,
-            b'(' => paren -= 1,
-            b'*' | b'/' if paren == 0 && i > 0 => {
-                split_at = Some((i, b));
-                break;
-            }
-            _ => {}
-        }
-    }
-    if let Some((idx, op)) = split_at {
-        let lhs = eval_mul_div(&s[..idx], rows, depth)?;
-        let rhs = eval_atom(&s[idx + 1..], rows, depth)?;
-        if op == b'/' {
-            if rhs.abs() < 1e-12 {
-                return Err("#DIV/0!");
-            }
-            return Ok(lhs / rhs);
-        }
-        return Ok(lhs * rhs);
-    }
-    eval_atom(s, rows, depth)
-}
-
-fn eval_atom(s: &str, rows: &[Vec<String>], depth: u8) -> Result<f64, &'static str> {
-    let t = s.trim();
-    if t.starts_with('(') && t.ends_with(')') {
-        return eval_expr(&t[1..t.len() - 1], rows, depth + 1);
-    }
-    if let Some((r, c)) = parse_cell_ref(t) {
-        return Ok(eval_cell_number(rows, r, c, depth + 1)?.unwrap_or(0.0));
-    }
-    t.replace(',', "").parse::<f64>().map_err(|_| "#ERR!")
-}
-
-/// Evaluates a raw cell string (`"=SUM(B2:B5)"` or literal text) against `rows`.
-#[must_use]
-pub fn evaluate_formula(raw: &str, rows: &[Vec<String>]) -> String {
-    let trimmed = raw.trim();
-    let Some(expr) = trimmed.strip_prefix('=') else {
-        return raw.to_string();
-    };
-    match eval_expr(expr, rows, 0) {
-        Ok(val) => {
-            if !val.is_finite() {
-                "#ERR!".to_string()
-            } else if (val - val.round()).abs() < 1e-6 {
-                format!("{:.0}", val.round())
-            } else {
-                format!("{val:.2}")
-            }
-        }
-        Err(code) => code.to_string(),
-    }
-}
+use super::formula::{col_index_to_label, evaluate_formula};
 
 /// Visual overrides for [`Spreadsheet`].
 #[derive(Debug, Clone, Copy, Default)]
@@ -342,7 +132,11 @@ impl<'a> Spreadsheet<'a> {
         let row_num_w = 38.0;
         let grid_w = row_num_w + col_count as f32 * self.col_width;
 
-        let active_ref = format!("{}{}", col_index_to_label(self.active_col), self.active_row + 1);
+        let active_ref = format!(
+            "{}{}",
+            col_index_to_label(self.active_col),
+            self.active_row + 1
+        );
         let active_raw = self
             .rows
             .get(self.active_row)
@@ -374,7 +168,11 @@ impl<'a> Spreadsheet<'a> {
                 } else {
                     active_raw.to_string()
                 },
-                if active_raw.is_empty() && !self.editing { c.text_muted } else { c.text },
+                if active_raw.is_empty() && !self.editing {
+                    c.text_muted
+                } else {
+                    c.text
+                },
                 11.5,
             ));
         if let Some(act) = self.on_formula_click {
@@ -445,7 +243,11 @@ impl<'a> Spreadsheet<'a> {
                     .row()
                     .items_center()
                     .justify_center()
-                    .bg(if is_col_sel { c.accent.with_alpha(0.14) } else { c.canvas })
+                    .bg(if is_col_sel {
+                        c.accent.with_alpha(0.14)
+                    } else {
+                        c.canvas
+                    })
                     .border(BORDER_W, s.border.with_alpha(0.6))
                     .child(text_mono(
                         arena,
@@ -472,7 +274,11 @@ impl<'a> Spreadsheet<'a> {
                     .row()
                     .items_center()
                     .justify_center()
-                    .bg(if is_row_sel { c.accent.with_alpha(0.14) } else { c.canvas })
+                    .bg(if is_row_sel {
+                        c.accent.with_alpha(0.14)
+                    } else {
+                        c.canvas
+                    })
                     .border(BORDER_W, s.border.with_alpha(0.55))
                     .child(text_mono(
                         arena,
@@ -503,8 +309,6 @@ impl<'a> Spreadsheet<'a> {
                     c.danger
                 } else if is_formula {
                     c.accent
-                } else if ri == 0 {
-                    c.text
                 } else {
                     c.text
                 };
@@ -535,11 +339,20 @@ impl<'a> Spreadsheet<'a> {
                     .hover_bg(c.hover)
                     .border(
                         if is_active { 1.5 } else { BORDER_W },
-                        if is_active { c.accent } else { s.border.with_alpha(0.45) },
+                        if is_active {
+                            c.accent
+                        } else {
+                            s.border.with_alpha(0.45)
+                        },
                     )
                     .cursor(CursorStyle::Text)
                     .child(if is_num && ri > 0 {
-                        div().row().w_full().justify_end().child(text_node).build(arena)
+                        div()
+                            .row()
+                            .w_full()
+                            .justify_end()
+                            .child(text_node)
+                            .build(arena)
                     } else {
                         text_node
                     });
@@ -555,7 +368,14 @@ impl<'a> Spreadsheet<'a> {
             .col()
             .w_full()
             .scroll_x(self.scroll_x_id)
-            .child(div().col().w(grid_w).shrink_0().children(grid_rows).build(arena))
+            .child(
+                div()
+                    .col()
+                    .w(grid_w)
+                    .shrink_0()
+                    .children(grid_rows)
+                    .build(arena),
+            )
             .build(arena);
 
         let footer = div()

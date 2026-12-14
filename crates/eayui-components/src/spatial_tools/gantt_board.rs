@@ -1,9 +1,12 @@
 use crate::BORDER_W;
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text_medium, text_mono,
-    text_semibold,
+    ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text_medium, text_mono, text_semibold,
 };
 use std::borrow::Cow;
+
+mod parts;
+#[allow(unused_imports)]
+pub(crate) use parts::*;
 
 /// Semantic bar colour for a [`GanttTask`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -54,53 +57,6 @@ pub struct GanttTask<'a> {
     pub milestone: bool,
     /// Optional upstream dependency ID label.
     pub depends_on: Option<Cow<'a, str>>,
-}
-
-impl<'a> GanttTask<'a> {
-    /// Creates a new [`GanttTask`].
-    pub fn new(
-        id: impl Into<Cow<'a, str>>,
-        title: impl Into<Cow<'a, str>>,
-        owner: impl Into<Cow<'a, str>>,
-        start_day: f32,
-        duration_days: f32,
-    ) -> Self {
-        Self {
-            id: id.into(),
-            title: title.into(),
-            owner: owner.into(),
-            start_day: start_day.max(0.0),
-            duration_days: duration_days.max(0.5),
-            progress: 0.5,
-            tone: GanttTaskTone::Accent,
-            milestone: false,
-            depends_on: None,
-        }
-    }
-
-    /// Sets task completion (`0.0..=1.0`).
-    pub fn progress(mut self, progress: f32) -> Self {
-        self.progress = progress.clamp(0.0, 1.0);
-        self
-    }
-
-    /// Sets semantic bar tone.
-    pub fn tone(mut self, tone: GanttTaskTone) -> Self {
-        self.tone = tone;
-        self
-    }
-
-    /// Marks this row as a point-in-time milestone.
-    pub fn milestone(mut self, is_milestone: bool) -> Self {
-        self.milestone = is_milestone;
-        self
-    }
-
-    /// Sets an upstream dependency ID label.
-    pub fn depends_on(mut self, dep: impl Into<Cow<'a, str>>) -> Self {
-        self.depends_on = Some(dep.into());
-        self
-    }
 }
 
 /// Visual overrides for [`GanttBoard`].
@@ -254,7 +210,12 @@ impl<'a> GanttBoard<'a> {
                 .rounded(theme.radius.sm)
                 .bg(if sel { c.accent } else { c.canvas })
                 .hover_bg(if sel { c.accent } else { c.hover })
-                .child(text_medium(arena, *lbl, if sel { c.on_accent } else { c.text_muted }, 10.5));
+                .child(text_medium(
+                    arena,
+                    *lbl,
+                    if sel { c.on_accent } else { c.text_muted },
+                    10.5,
+                ));
             if let Some(base) = self.on_zoom_base {
                 b = b.on_click(base + idx as ActionId);
             }
@@ -313,7 +274,14 @@ impl<'a> GanttBoard<'a> {
                     )
                     .build(arena),
             )
-            .child(div().row().items_center().gap(5.0).children(zoom_btns).build(arena))
+            .child(
+                div()
+                    .row()
+                    .items_center()
+                    .gap(5.0)
+                    .children(zoom_btns)
+                    .build(arena),
+            )
             .build(arena);
 
         // Left fixed task-list column
@@ -341,7 +309,11 @@ impl<'a> GanttBoard<'a> {
                 .px(10.0)
                 .items_center()
                 .justify_between()
-                .bg(if is_sel { c.accent.with_alpha(0.10) } else { s.bg })
+                .bg(if is_sel {
+                    c.accent.with_alpha(0.10)
+                } else {
+                    s.bg
+                })
                 .hover_bg(c.hover)
                 .border(BORDER_W, s.border.with_alpha(0.5))
                 .child(
@@ -349,16 +321,31 @@ impl<'a> GanttBoard<'a> {
                         .col()
                         .gap(1.0)
                         .child(text_medium(arena, task.title.as_ref(), c.text, 11.5))
-                        .child(text_mono(arena, format!("{} · {}", task.id, task.owner), c.text_muted, 9.5))
+                        .child(text_mono(
+                            arena,
+                            format!("{} · {}", task.id, task.owner),
+                            c.text_muted,
+                            9.5,
+                        ))
                         .build(arena),
                 )
-                .child(text_mono(arena, format!("{pct}%"), if pct == 100 { c.success } else { c.text_muted }, 10.0));
+                .child(text_mono(
+                    arena,
+                    format!("{pct}%"),
+                    if pct == 100 { c.success } else { c.text_muted },
+                    10.0,
+                ));
             if let Some(base) = self.on_select_base {
                 row = row.on_click(base + idx as ActionId);
             }
             left_rows.push(row.build(arena));
         }
-        let left_col = div().col().w(label_col_w).shrink_0().children(left_rows).build(arena);
+        let left_col = div()
+            .col()
+            .w(label_col_w)
+            .shrink_0()
+            .children(left_rows)
+            .build(arena);
 
         // Right horizontally scrollable timeline grid
         let mut day_headers = Vec::new();
@@ -377,7 +364,12 @@ impl<'a> GanttBoard<'a> {
                     .build(arena),
             );
         }
-        let header_strip = div().row().w(timeline_w).h(30.0).children(day_headers).build(arena);
+        let header_strip = div()
+            .row()
+            .w(timeline_w)
+            .h(30.0)
+            .children(day_headers)
+            .build(arena);
 
         let body_h = (self.tasks.len() as f32) * row_h;
         let mut grid_layers = Vec::new();
@@ -495,7 +487,15 @@ impl<'a> GanttBoard<'a> {
             .col()
             .grow(1.0)
             .scroll_x(self.scroll_x_id)
-            .child(div().col().w(timeline_w).shrink_0().child(header_strip).child(timeline_body).build(arena))
+            .child(
+                div()
+                    .col()
+                    .w(timeline_w)
+                    .shrink_0()
+                    .child(header_strip)
+                    .child(timeline_body)
+                    .build(arena),
+            )
             .build(arena);
 
         // Selected task footer inspector
@@ -531,7 +531,12 @@ impl<'a> GanttBoard<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .child(text_mono(arena, footer_text, c.text_muted, 10.5))
-            .child(text_mono(arena, format!("Today: D{:.0}", self.today_day + 1.0), c.danger, 10.0))
+            .child(text_mono(
+                arena,
+                format!("Today: D{:.0}", self.today_day + 1.0),
+                c.danger,
+                10.0,
+            ))
             .build(arena);
 
         div()
@@ -542,7 +547,14 @@ impl<'a> GanttBoard<'a> {
             .border(BORDER_W, s.border)
             .bg(s.bg)
             .child(top_bar)
-            .child(div().row().w_full().child(left_col).child(right_scroll).build(arena))
+            .child(
+                div()
+                    .row()
+                    .w_full()
+                    .child(left_col)
+                    .child(right_scroll)
+                    .build(arena),
+            )
             .child(footer)
             .build(arena)
     }

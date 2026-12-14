@@ -236,6 +236,8 @@ const fn dark_ramp(
         success: Rgba::hex(0x10B981),
         warning: Rgba::hex(0xF59E0B),
         danger: Rgba::hex(0xEF4444),
+        info: Rgba::hex(0x3B82F6),
+        chart: super::CHART_DARK,
     }
 }
 
@@ -270,6 +272,8 @@ const fn light_ramp(
         success: Rgba::hex(0x047857),
         warning: Rgba::hex(0xB45309),
         danger: Rgba::hex(0xDC2626),
+        info: Rgba::hex(0x2563EB),
+        chart: super::CHART_LIGHT,
     }
 }
 
@@ -344,6 +348,13 @@ impl EayTheme {
             space: SPACE_DEFAULT,
             radius: RADIUS_DEFAULT,
             type_scale: TYPE_DEFAULT,
+            shadow: if mode.is_dark() {
+                super::SHADOW_DARK
+            } else {
+                super::SHADOW_LIGHT
+            },
+            motion: super::MOTION_DEFAULT,
+            font: super::FONT_DEFAULT,
         }
     }
 

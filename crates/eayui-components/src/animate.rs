@@ -92,7 +92,7 @@ pub struct Animate {
     preset: AnimatePreset,
     easing: Option<Easing>,
     delay_ms: u32,
-    duration_ms: u32,
+    duration_ms: Option<u32>,
     distance: f32,
     grow: bool,
     w_full: bool,
@@ -108,7 +108,7 @@ impl Animate {
             preset: AnimatePreset::SlideUp,
             easing: None,
             delay_ms: 0,
-            duration_ms: 320,
+            duration_ms: None,
             distance: 16.0,
             grow: false,
             w_full: false,
@@ -129,6 +129,15 @@ impl Animate {
         self
     }
 
+    /// Applies theme motion tokens: `normal_ms` duration and the theme easing
+    /// (e.g. `.motion(theme.motion)`).
+    #[must_use]
+    pub const fn motion(mut self, motion: eayui_core::MotionScale) -> Self {
+        self.duration_ms = Some(motion.normal_ms);
+        self.easing = Some(motion.easing);
+        self
+    }
+
     /// Sets entrance delay in milliseconds (default `0`).
     #[must_use]
     pub const fn delay_ms(mut self, delay_ms: u32) -> Self {
@@ -136,10 +145,10 @@ impl Animate {
         self
     }
 
-    /// Sets animation duration in milliseconds (default `320`).
+    /// Sets animation duration in milliseconds (default: theme `motion.normal_ms`).
     #[must_use]
     pub const fn duration_ms(mut self, duration_ms: u32) -> Self {
-        self.duration_ms = duration_ms;
+        self.duration_ms = Some(duration_ms);
         self
     }
 
@@ -170,7 +179,7 @@ impl Animate {
         let linear = arena.stagger_progress(
             key,
             self.delay_ms as f32 / 1000.0,
-            self.duration_ms.max(16) as f32 / 1000.0,
+            self.duration_ms.unwrap_or(arena.motion.normal_ms).max(16) as f32 / 1000.0,
         );
         let easing = self.easing.unwrap_or(self.preset.default_easing());
         let mut b =
@@ -195,7 +204,7 @@ pub struct AnimateGroup {
     easing: Option<Easing>,
     base_delay_ms: u32,
     stagger_ms: u32,
-    duration_ms: u32,
+    duration_ms: Option<u32>,
     distance: f32,
     horizontal: bool,
     gap: f32,
@@ -213,7 +222,7 @@ impl AnimateGroup {
             easing: None,
             base_delay_ms: 0,
             stagger_ms: 55,
-            duration_ms: 320,
+            duration_ms: None,
             distance: 16.0,
             horizontal: false,
             gap: 12.0,
@@ -235,6 +244,15 @@ impl AnimateGroup {
         self
     }
 
+    /// Applies theme motion tokens: `normal_ms` duration and the theme easing
+    /// (e.g. `.motion(theme.motion)`).
+    #[must_use]
+    pub const fn motion(mut self, motion: eayui_core::MotionScale) -> Self {
+        self.duration_ms = Some(motion.normal_ms);
+        self.easing = Some(motion.easing);
+        self
+    }
+
     /// Sets initial delay before the first child animates (default `0`).
     #[must_use]
     pub const fn base_delay_ms(mut self, ms: u32) -> Self {
@@ -249,10 +267,10 @@ impl AnimateGroup {
         self
     }
 
-    /// Sets each child's animation duration in milliseconds (default `320`).
+    /// Sets each child's animation duration in milliseconds (default: theme `motion.normal_ms`).
     #[must_use]
     pub const fn duration_ms(mut self, ms: u32) -> Self {
-        self.duration_ms = ms;
+        self.duration_ms = Some(ms);
         self
     }
 
@@ -299,8 +317,10 @@ impl AnimateGroup {
                 if let Some(easing) = self.easing {
                     item = item.easing(easing);
                 }
+                if let Some(ms) = self.duration_ms {
+                    item = item.duration_ms(ms);
+                }
                 item.delay_ms(delay)
-                    .duration_ms(self.duration_ms)
                     .distance(self.distance)
                     .grow(self.horizontal)
                     .w_full(!self.horizontal && self.w_full)

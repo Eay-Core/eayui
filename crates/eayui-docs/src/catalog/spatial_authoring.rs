@@ -19,10 +19,22 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_zoom(ACT_ZOOM_OUT, ACT_ZOOM_IN)
     .build(arena, theme)"#,
         props: &[
-            ("nodes", "&[FlowNode]", "Graph nodes with coordinates, ports, and semantic tones."),
-            ("edges", "&[FlowEdge]", "Directed connectors rendered via GPU SDF line curves."),
+            (
+                "nodes",
+                "&[FlowNode]",
+                "Graph nodes with coordinates, ports, and semantic tones.",
+            ),
+            (
+                "edges",
+                "&[FlowEdge]",
+                "Directed connectors rendered via GPU SDF line curves.",
+            ),
             ("zoom", "f32", "Canvas zoom factor clamped to 0.6..=1.5."),
-            ("on_canvas_drag", "ActionId", "Enables smooth pointer drag repositioning of nodes."),
+            (
+                "on_canvas_drag",
+                "ActionId",
+                "Enables smooth pointer drag repositioning of nodes.",
+            ),
         ],
     },
     ComponentDoc {
@@ -42,10 +54,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_zoom_base(ACT_ZOOM_BASE)
     .build(arena, theme)"#,
         props: &[
-            ("tasks", "&[GanttTask]", "Scheduled tasks or milestones with start day, duration, and progress."),
-            ("zoom", "GanttZoom", "Time-scale preset: Sprint, Days, or Detailed."),
-            ("scroll_x_id", "ScrollId", "Persistent horizontal scroll state for wide timelines."),
-            ("today_day", "f32", "Vertical red indicator marking the current day."),
+            (
+                "tasks",
+                "&[GanttTask]",
+                "Scheduled tasks or milestones with start day, duration, and progress.",
+            ),
+            (
+                "zoom",
+                "GanttZoom",
+                "Time-scale preset: Sprint, Days, or Detailed.",
+            ),
+            (
+                "scroll_x_id",
+                "ScrollId",
+                "Persistent horizontal scroll state for wide timelines.",
+            ),
+            (
+                "today_day",
+                "f32",
+                "Vertical red indicator marking the current day.",
+            ),
         ],
     },
     ComponentDoc {
@@ -64,10 +92,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_preset_base(ACT_PRESET_BASE)
     .build(arena, theme)"#,
         props: &[
-            ("rows", "&[Vec<String>]", "2D grid of raw values or `=...` formulas."),
-            ("active_cell", "(usize, usize)", "Currently highlighted `(row, col)` cell."),
-            ("editing", "bool", "Enables live formula/value typing and caret capture."),
-            ("evaluate_formula", "fn", "Pure-Rust evaluator supporting ranges, refs, and arithmetic."),
+            (
+                "rows",
+                "&[Vec<String>]",
+                "2D grid of raw values or `=...` formulas.",
+            ),
+            (
+                "active_cell",
+                "(usize, usize)",
+                "Currently highlighted `(row, col)` cell.",
+            ),
+            (
+                "editing",
+                "bool",
+                "Enables live formula/value typing and caret capture.",
+            ),
+            (
+                "evaluate_formula",
+                "fn",
+                "Pure-Rust evaluator supporting ranges, refs, and arithmetic.",
+            ),
         ],
     },
     ComponentDoc {
@@ -86,9 +130,21 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_actions(ACT_UNDO, ACT_CLEAR, ACT_SAMPLE)
     .build(arena, theme)"#,
         props: &[
-            ("strokes", "&[SignatureStroke]", "Normalized vector ink strokes rendered with GPU lines."),
-            ("on_draw_drag", "ActionId", "Captures continuous freehand drag points with Crosshair cursor."),
-            ("active_color", "usize", "Active ink swatch index (Ink, Blue, Emerald, Crimson)."),
+            (
+                "strokes",
+                "&[SignatureStroke]",
+                "Normalized vector ink strokes rendered with GPU lines.",
+            ),
+            (
+                "on_draw_drag",
+                "ActionId",
+                "Captures continuous freehand drag points with Crosshair cursor.",
+            ),
+            (
+                "active_color",
+                "usize",
+                "Active ink swatch index (Ink, Blue, Emerald, Crimson).",
+            ),
             ("active_width", "f32", "Stroke thickness in logical pixels."),
         ],
     },
@@ -108,10 +164,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_format_base(ACT_FMT_BASE)
     .build(arena, theme)"#,
         props: &[
-            ("blocks", "&[RichBlock]", "Ordered document blocks with kind, text, bold, and checked state."),
-            ("active_block", "usize", "Block currently targeted by the formatting toolbar & typing."),
-            ("slash_open", "bool", "Displays the inline `/` slash command bar."),
-            ("on_check_toggle_base", "ActionId", "Toggles interactive checklist block completion."),
+            (
+                "blocks",
+                "&[RichBlock]",
+                "Ordered document blocks with kind, text, bold, and checked state.",
+            ),
+            (
+                "active_block",
+                "usize",
+                "Block currently targeted by the formatting toolbar & typing.",
+            ),
+            (
+                "slash_open",
+                "bool",
+                "Displays the inline `/` slash command bar.",
+            ),
+            (
+                "on_check_toggle_base",
+                "ActionId",
+                "Toggles interactive checklist block completion.",
+            ),
         ],
     },
     ComponentDoc {
@@ -131,10 +203,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_generate(ACT_GENERATE)
     .build(arena, theme)"#,
         props: &[
-            ("value", "&str", "Current password string evaluated in real time."),
-            ("revealed", "bool", "Toggles bullet masking (`•`) vs plain monospace text."),
-            ("show_rules", "bool", "Shows 8+ chars, Uppercase, Number, and Symbol check pills."),
-            ("analyze_password", "fn", "Pure-Rust strength score and charset entropy estimator."),
+            (
+                "value",
+                "&str",
+                "Current password string evaluated in real time.",
+            ),
+            (
+                "revealed",
+                "bool",
+                "Toggles bullet masking (`•`) vs plain monospace text.",
+            ),
+            (
+                "show_rules",
+                "bool",
+                "Shows 8+ chars, Uppercase, Number, and Symbol check pills.",
+            ),
+            (
+                "analyze_password",
+                "fn",
+                "Pure-Rust strength score and charset entropy estimator.",
+            ),
         ],
     },
     ComponentDoc {
@@ -153,10 +241,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_select_country_base(ACT_COUNTRY_BASE)
     .build(arena, theme)"#,
         props: &[
-            ("digits", "&str", "Raw national digits auto-formatted by country convention."),
-            ("country_idx", "usize", "Active index into `PHONE_COUNTRIES`."),
-            ("dropdown_open", "bool", "Opens the pointer-isolated country selector menu."),
-            ("is_valid_phone", "fn", "Validates national digit bounds for the selected country."),
+            (
+                "digits",
+                "&str",
+                "Raw national digits auto-formatted by country convention.",
+            ),
+            (
+                "country_idx",
+                "usize",
+                "Active index into `PHONE_COUNTRIES`.",
+            ),
+            (
+                "dropdown_open",
+                "bool",
+                "Opens the pointer-isolated country selector menu.",
+            ),
+            (
+                "is_valid_phone",
+                "fn",
+                "Validates national digit bounds for the selected country.",
+            ),
         ],
     },
     ComponentDoc {
@@ -175,10 +279,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_quick_base(ACT_QUICK_BASE)
     .build(arena, theme)"#,
         props: &[
-            ("raw_amount", "&str", "Raw numeric string formatted with locale thousands separators."),
-            ("currency_idx", "usize", "Active index into `CURRENCIES` (USD, IDR, EUR, JPY, GBP, SGD)."),
-            ("on_currency_base", "ActionId", "Base action ID for switching active currency pills."),
-            ("on_quick_base", "ActionId", "Quick increment chips (`+100`, `+1,000`, `x2`, `Clear`)."),
+            (
+                "raw_amount",
+                "&str",
+                "Raw numeric string formatted with locale thousands separators.",
+            ),
+            (
+                "currency_idx",
+                "usize",
+                "Active index into `CURRENCIES` (USD, IDR, EUR, JPY, GBP, SGD).",
+            ),
+            (
+                "on_currency_base",
+                "ActionId",
+                "Base action ID for switching active currency pills.",
+            ),
+            (
+                "on_quick_base",
+                "ActionId",
+                "Quick increment chips (`+100`, `+1,000`, `x2`, `Clear`).",
+            ),
         ],
     },
     ComponentDoc {
@@ -196,10 +316,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_triggers(ACT_AT, ACT_HASH, ACT_CLEAR)
     .build(arena, theme)"#,
         props: &[
-            ("value", "&str", "Composer text scanned live for `@` and `#` tokens."),
-            ("candidates", "&[MentionCandidate]", "People and channels suggested in the floating popup."),
-            ("active_mention_query", "fn", "Detects trailing `@query` or `#query` prefix."),
-            ("extract_mentions", "fn", "Extracts all completed `@user` and `#channel` tags."),
+            (
+                "value",
+                "&str",
+                "Composer text scanned live for `@` and `#` tokens.",
+            ),
+            (
+                "candidates",
+                "&[MentionCandidate]",
+                "People and channels suggested in the floating popup.",
+            ),
+            (
+                "active_mention_query",
+                "fn",
+                "Detects trailing `@query` or `#query` prefix.",
+            ),
+            (
+                "extract_mentions",
+                "fn",
+                "Extracts all completed `@user` and `#channel` tags.",
+            ),
         ],
     },
     ComponentDoc {
@@ -219,10 +355,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_pick_base(ACT_PICK_BASE)
     .build(arena, theme)"#,
         props: &[
-            ("query", "&str", "Live search query filtering labels and shortcodes."),
-            ("category", "EmojiCategory", "Filter tab: All, Reactions, Status, Symbols, Arrows, Shapes."),
-            ("tone", "EmojiTone", "Accent tint preset: Vibrant, Warm, Ocean, Emerald, Rose."),
-            ("recent", "&[usize]", "Recently selected catalog indices pinned in the quick strip."),
+            (
+                "query",
+                "&str",
+                "Live search query filtering labels and shortcodes.",
+            ),
+            (
+                "category",
+                "EmojiCategory",
+                "Filter tab: All, Reactions, Status, Symbols, Arrows, Shapes.",
+            ),
+            (
+                "tone",
+                "EmojiTone",
+                "Accent tint preset: Vibrant, Warm, Ocean, Emerald, Rose.",
+            ),
+            (
+                "recent",
+                "&[usize]",
+                "Recently selected catalog indices pinned in the quick strip.",
+            ),
         ],
     },
 ];

@@ -1,9 +1,7 @@
 //! Examples & Variants for `CodeEditor` (`/docs/components/code-editor`).
 
 use crate::DocsApp;
-use crate::previews::{
-    ACT_CE_DIAG_COPY, ACT_CE_DIAG_LINE_BASE, SCROLL_CE_DIAG,
-};
+use crate::previews::{ACT_CE_DIAG_COPY, ACT_CE_DIAG_LINE_BASE, SCROLL_CE_DIAG};
 use eayui_components::{CodeDiagnostic, CodeEditor};
 use eayui_core::{NodeId, UiArena, div};
 
@@ -49,7 +47,12 @@ impl DocsApp {
             .on_copy(ACT_CE_DIAG_COPY)
             .copied(ce.diag_copied)
             .build(arena, t);
-        let diag_wrap = div().col().w_full().max_w(640.0).child(diag_editor).build(arena);
+        let diag_wrap = div()
+            .col()
+            .w_full()
+            .max_w(640.0)
+            .child(diag_editor)
+            .build(arena);
 
         let ro_editor = CodeEditor::new(READONLY_TOML)
             .filename("Cargo.toml")
@@ -57,9 +60,15 @@ impl DocsApp {
             .read_only(true)
             .height(190.0)
             .build(arena, t);
-        let ro_wrap = div().col().w_full().max_w(640.0).child(ro_editor).build(arena);
+        let ro_wrap = div()
+            .col()
+            .w_full()
+            .max_w(640.0)
+            .child(ro_editor)
+            .build(arena);
 
-        let minimal_src = "pub fn lerp(a: f32, b: f32, t: f32) -> f32 {\n    a + (b - a) * t.clamp(0.0, 1.0)\n}";
+        let minimal_src =
+            "pub fn lerp(a: f32, b: f32, t: f32) -> f32 {\n    a + (b - a) * t.clamp(0.0, 1.0)\n}";
         let minimal_editor = CodeEditor::new(minimal_src)
             .filename("math.rs")
             .language("rust")

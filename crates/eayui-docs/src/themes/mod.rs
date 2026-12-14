@@ -1,5 +1,7 @@
 //! Dedicated `/themes` Visual Theme Studio & shadcn-grade Theming Documentation.
 
+pub(crate) mod advanced;
+mod advanced_view;
 mod contrast;
 mod docs_sections;
 mod export;
@@ -91,6 +93,7 @@ impl DocsApp {
 
         let s_customizer = self.render_theme_customizer(arena);
         let s_customizer = anchor_wrap(arena, ANCHOR_THEMES_CUSTOMIZE, s_customizer);
+        let s_advanced = self.render_theme_advanced(arena);
 
         let s_preview = self.render_theme_live_preview(arena);
         let s_preview = anchor_wrap(arena, ANCHOR_THEMES_PREVIEW, s_preview);
@@ -129,6 +132,7 @@ impl DocsApp {
                 lead,
                 hero_callout,
                 s_customizer,
+                s_advanced,
                 s_preview,
                 s_wcag,
                 sep1,

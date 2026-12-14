@@ -2,7 +2,10 @@
 //! overrides, with validation surfaced as an [`EayError`] instead of a panic.
 
 use super::contrast::{derive_accent_hover, derive_accent_subtle, derive_on_accent};
-use super::{ColorRole, ColorTokens, EayTheme, RadiusScale, Rgba, SpaceScale, TypeScale};
+use super::{
+    ColorRole, ColorTokens, EayTheme, FontTokens, MotionScale, RadiusScale, Rgba, ShadowScale,
+    SpaceScale, TypeScale,
+};
 use crate::error::{EayError, Result};
 
 /// Builds an [`EayTheme`] from a base preset.
@@ -120,6 +123,30 @@ impl EayThemeBuilder {
         self
     }
 
+    /// Replaces the elevation shadow scale.
+    pub fn shadow(mut self, shadow: ShadowScale) -> Self {
+        self.theme.shadow = shadow;
+        self
+    }
+
+    /// Replaces the motion timing tokens.
+    pub fn motion(mut self, motion: MotionScale) -> Self {
+        self.theme.motion = motion;
+        self
+    }
+
+    /// Replaces the font tokens (UI face, line height, heading weight).
+    pub fn font(mut self, font: FontTokens) -> Self {
+        self.theme.font = font;
+        self
+    }
+
+    /// Replaces the five chart series colours (`--chart-1` .. `--chart-5`).
+    pub fn chart_palette(mut self, chart: [Rgba; 5]) -> Self {
+        self.theme.colors.chart = chart;
+        self
+    }
+
     /// Derives missing accent companions, validates every token and returns
     /// the theme.
     ///
@@ -210,6 +237,21 @@ fn validate(theme: &EayTheme) -> Result<()> {
     ];
     if let Some((token, _)) = fonts.iter().find(|(_, v)| !(v.is_finite() && *v > 0.0)) {
         return Err(invalid(token, "font size must be a finite value above 0"));
+    }
+    let lh = theme.font.line_height;
+    if !(lh.is_finite() && (0.8..=3.0).contains(&lh)) {
+        return Err(invalid("font.line_height", "must be within 0.8..=3.0"));
+    }
+    let sh = theme.shadow;
+    for (token, b) in [
+        ("shadow.sm", sh.sm),
+        ("shadow.md", sh.md),
+        ("shadow.lg", sh.lg),
+    ] {
+        if !(b.blur.is_finite() && b.blur >= 0.0 && b.offset_y.is_finite() && b.spread.is_finite())
+        {
+            return Err(invalid(token, "blur must be finite and 0 or more"));
+        }
     }
     Ok(())
 }

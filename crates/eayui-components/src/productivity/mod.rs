@@ -33,8 +33,8 @@ pub use image_lightbox::{
     clamp_zoom,
 };
 pub use image_source::{
-    ImageCache, ImageCachePolicy, ImageCacheStats, ImageCacheStatus, ImageError,
-    ImageLoadProgress, ImageLoadingPreset, ImageSource, image_id_for_bytes, image_id_for_key,
+    ImageCache, ImageCachePolicy, ImageCacheStats, ImageCacheStatus, ImageError, ImageLoadProgress,
+    ImageLoadingPreset, ImageSource, image_id_for_bytes, image_id_for_key,
 };
 pub use image_widget::{
     Image, ImagePhase, ImageShape, ImageStyle, ResolvedImageStyle, resolve_image_style,

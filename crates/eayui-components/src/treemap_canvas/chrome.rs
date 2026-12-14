@@ -103,7 +103,15 @@ impl<'a> TreemapCanvas<'a> {
             .bg(c.surface)
             .border_bottom(BORDER_W, c.border)
             .child(left.build(arena))
-            .child(div().row().wrap().items_center().gap(5.0).children(controls).build(arena))
+            .child(
+                div()
+                    .row()
+                    .wrap()
+                    .items_center()
+                    .gap(5.0)
+                    .children(controls)
+                    .build(arena),
+            )
             .build(arena)
     }
 
@@ -113,7 +121,11 @@ impl<'a> TreemapCanvas<'a> {
         for (idx, item) in self.items.iter().enumerate() {
             let sel = self.selected_index == Some(idx);
             let col = tone_base_color(theme, item.tone, item.custom_color);
-            let pct = if total > 0.0 { (item.weight / total) * 100.0 } else { 0.0 };
+            let pct = if total > 0.0 {
+                (item.weight / total) * 100.0
+            } else {
+                0.0
+            };
             let mut chip = div()
                 .row()
                 .items_center()
@@ -124,7 +136,14 @@ impl<'a> TreemapCanvas<'a> {
                 .bg(if sel { col.with_alpha(0.18) } else { c.canvas })
                 .hover_bg(c.hover)
                 .border(BORDER_W, if sel { col } else { c.border })
-                .child(div().w(7.0).h(7.0).rounded(theme.radius.full).bg(col).build(arena))
+                .child(
+                    div()
+                        .w(7.0)
+                        .h(7.0)
+                        .rounded(theme.radius.full)
+                        .bg(col)
+                        .build(arena),
+                )
                 .child(text_medium(
                     arena,
                     item.label.as_ref(),
@@ -163,7 +182,11 @@ impl<'a> TreemapCanvas<'a> {
             && let Some(item) = self.items.get(idx)
         {
             let col = tone_base_color(theme, item.tone, item.custom_color);
-            let share = if total > 0.0 { (item.weight / total) * 100.0 } else { 0.0 };
+            let share = if total > 0.0 {
+                (item.weight / total) * 100.0
+            } else {
+                0.0
+            };
             let val_str = item
                 .value_label
                 .as_deref()
@@ -174,7 +197,14 @@ impl<'a> TreemapCanvas<'a> {
                 .row()
                 .items_center()
                 .gap(8.0)
-                .child(div().w(9.0).h(9.0).rounded(theme.radius.full).bg(col).build(arena))
+                .child(
+                    div()
+                        .w(9.0)
+                        .h(9.0)
+                        .rounded(theme.radius.full)
+                        .bg(col)
+                        .build(arena),
+                )
                 .child(text_semibold(arena, item.label.as_ref(), c.text, 11.5));
             if let Some(ref sub) = item.subtitle {
                 left = left.child(text(arena, format!("· {sub}"), c.text_muted, 11.0));
@@ -195,7 +225,11 @@ impl<'a> TreemapCanvas<'a> {
                         .build(arena),
                 );
             if let Some(ref delta) = item.delta {
-                let d_col = if delta.starts_with('-') { c.danger } else { c.success };
+                let d_col = if delta.starts_with('-') {
+                    c.danger
+                } else {
+                    c.success
+                };
                 right = right.child(
                     div()
                         .px(6.0)

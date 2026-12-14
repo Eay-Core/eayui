@@ -21,8 +21,8 @@ macros = ["components", "eayui-components?/macros"]
 theme-file = ["eayui-core/theme-file"]
 
 [dependencies]
-eayui-core = { path = "../eayui-core", version = "0.14.0" }
-eayui-components = { path = "../eayui-components", version = "0.14.0", default-features = false, optional = true }
+eayui-core = { path = "../eayui-core", version = "0.15.0" }
+eayui-components = { path = "../eayui-components", version = "0.15.0", default-features = false, optional = true }
 
 [lints]
 workspace = true

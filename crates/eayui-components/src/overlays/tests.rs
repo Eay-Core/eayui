@@ -36,7 +36,7 @@ fn toast_should_resolve_semantic_tones() {
     let t = EayTheme::dark();
     assert_eq!(
         resolve_toast_style(&t, ToastTone::Info, ToastStyle::default()).accent,
-        t.colors.accent
+        t.colors.info
     );
     assert_eq!(
         resolve_toast_style(&t, ToastTone::Success, ToastStyle::default()).accent,

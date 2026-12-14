@@ -33,7 +33,7 @@ impl_ui_mount!(themed:
     CardDescription<'_>, CardFooter, CardHeader<'_>, CardTitle<'_>, Carousel, CarouselItem,
     CarouselNavButton, ChainOfThought<'_>, Chart<'_>, ChartLegend<'_>, ChartTooltip<'_>, ChatBubble<'_>,
     ChatMarker<'_>, ChatMessage<'_>, Checkbox<'_>, Chips<'_>, CodeBlock<'_>, Collapsible<'_>,
-    CircularProgress, ColorPicker<'_>, Combobox<'_>, CommandPalette<'_>, ContextMenu<'_>,
+    CircularProgress, ColorField<'_>, ColorPicker<'_>, Combobox<'_>, CommandPalette<'_>, ContextMenu<'_>,
     CopyButton<'_>, DataTable<'_>, DiffViewer<'_>, Image,
     DatePicker<'_>, Drawer<'_>, DropdownMenu<'_>, Dropzone<'_>, Empty<'_>, Field, FieldDescription<'_>, FieldError<'_>, FieldLabel<'_>, FormField<'_>,
     HoverCard, Icon, InputGroup<'_>, InputOtp<'_>, InputPrompt<'_>, InteractiveTabs<'_>,
@@ -46,6 +46,14 @@ impl_ui_mount!(themed:
     Status<'_>, Stepper<'_>, Steps<'_>, Switch<'_>, Table<'_>, Tabs<'_>, TextArea<'_>,
     TextInput<'_>, Timeline<'_>, Toast<'_>, Toggle<'_>, ToggleGroup<'_>, Toolbar, Tooltip<'_>,
     TreeView<'_>, TreemapCanvas<'_>, Typeset, UserTile<'_>,
+);
+
+impl_ui_mount!(themed:
+    AudioPlayer<'_>, CodeEditor<'_>, CsvViewer<'_>, CurrencyInput<'_>, DocumentViewer<'_>,
+    EmojiPicker<'_>, FilePreview<'_>, FlowEditor<'_>, GanttBoard<'_>, ImageCompare<'_>,
+    ImageCropper, JsonViewer<'_>, MentionInput<'_>, PasswordInput<'_>, PhoneInput<'_>,
+    QrCode<'_>, RichTextEditor<'_>, SignaturePad<'_>, Spreadsheet<'_>, Terminal<'_>,
+    VideoPlayer<'_>,
 );
 
 impl_ui_mount!(themed:

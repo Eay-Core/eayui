@@ -77,8 +77,18 @@ impl DocsApp {
                 let mini_rows = vec![
                     vec!["Metric".into(), "Q1".into(), "Q2".into(), "Delta".into()],
                     vec!["FPS".into(), "60".into(), "120".into(), "=C2-B2".into()],
-                    vec!["Draw Calls".into(), "18".into(), "4".into(), "=C3-B3".into()],
-                    vec!["Avg".into(), "=AVG(B2:B3)".into(), "=AVG(C2:C3)".into(), "=MAX(D2:D3)".into()],
+                    vec![
+                        "Draw Calls".into(),
+                        "18".into(),
+                        "4".into(),
+                        "=C3-B3".into(),
+                    ],
+                    vec![
+                        "Avg".into(),
+                        "=AVG(B2:B3)".into(),
+                        "=AVG(C2:C3)".into(),
+                        "=MAX(D2:D3)".into(),
+                    ],
                 ];
                 let mini = Spreadsheet::new(&mini_rows)
                     .active_cell(3, 3)
@@ -115,8 +125,15 @@ impl DocsApp {
             ComponentId::RichTextEditor => {
                 let blocks = vec![
                     RichBlock::new(RichBlockKind::Heading2, "Meeting Action Items"),
-                    RichBlock::new(RichBlockKind::Bullet, "Review 2D horizontal scroll containers"),
-                    RichBlock::new(RichBlockKind::Checklist, "Verify keyboard copy/paste shortcuts").checked(true),
+                    RichBlock::new(
+                        RichBlockKind::Bullet,
+                        "Review 2D horizontal scroll containers",
+                    ),
+                    RichBlock::new(
+                        RichBlockKind::Checklist,
+                        "Verify keyboard copy/paste shortcuts",
+                    )
+                    .checked(true),
                 ];
                 let card = RichTextEditor::new(&blocks).active_block(1).build(arena, t);
                 vec![self.example_frame(
@@ -129,7 +146,12 @@ impl DocsApp {
             ComponentId::PasswordInput => {
                 let weak = div()
                     .w(380.0)
-                    .child(PasswordInput::new("abc12").label("Weak Example").revealed(true).build(arena, t))
+                    .child(
+                        PasswordInput::new("abc12")
+                            .label("Weak Example")
+                            .revealed(true)
+                            .build(arena, t),
+                    )
                     .build(arena);
                 let strong = div()
                     .w(380.0)
@@ -141,43 +163,97 @@ impl DocsApp {
                     )
                     .build(arena);
                 vec![
-                    self.example_frame(arena, "Weak Password Feedback", "Highlights missing policy requirements and low entropy.", weak),
-                    self.example_frame(arena, "Strong Password Verified", "All four segments and checklist rules pass cleanly.", strong),
+                    self.example_frame(
+                        arena,
+                        "Weak Password Feedback",
+                        "Highlights missing policy requirements and low entropy.",
+                        weak,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Strong Password Verified",
+                        "All four segments and checklist rules pass cleanly.",
+                        strong,
+                    ),
                 ]
             }
             ComponentId::PhoneInput => {
                 let us = div()
                     .w(380.0)
-                    .child(PhoneInput::new("4155550192", 1).label("US Format (+1)").build(arena, t))
+                    .child(
+                        PhoneInput::new("4155550192", 1)
+                            .label("US Format (+1)")
+                            .build(arena, t),
+                    )
                     .build(arena);
                 let sg = div()
                     .w(380.0)
-                    .child(PhoneInput::new("91234567", 2).label("Singapore Format (+65)").build(arena, t))
+                    .child(
+                        PhoneInput::new("91234567", 2)
+                            .label("Singapore Format (+65)")
+                            .build(arena, t),
+                    )
                     .build(arena);
                 vec![
-                    self.example_frame(arena, "US National Mask", "Automatically formats `(415) 555-0192` and validates E.164.", us),
-                    self.example_frame(arena, "Singapore 8-Digit Mask", "Formats `9123 4567` with live country dial prefix.", sg),
+                    self.example_frame(
+                        arena,
+                        "US National Mask",
+                        "Automatically formats `(415) 555-0192` and validates E.164.",
+                        us,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Singapore 8-Digit Mask",
+                        "Formats `9123 4567` with live country dial prefix.",
+                        sg,
+                    ),
                 ]
             }
             ComponentId::CurrencyInput => {
                 let usd = div()
                     .w(400.0)
-                    .child(CurrencyInput::new("12450.75", 0).label("USD Invoice").build(arena, t))
+                    .child(
+                        CurrencyInput::new("12450.75", 0)
+                            .label("USD Invoice")
+                            .build(arena, t),
+                    )
                     .build(arena);
                 let jpy = div()
                     .w(400.0)
-                    .child(CurrencyInput::new("850000", 3).label("JPY Settlement").build(arena, t))
+                    .child(
+                        CurrencyInput::new("850000", 3)
+                            .label("JPY Settlement")
+                            .build(arena, t),
+                    )
                     .build(arena);
                 vec![
-                    self.example_frame(arena, "USD Decimal Formatting", "Groups thousands with commas and preserves 2 decimal places.", usd),
-                    self.example_frame(arena, "Zero-Decimal Currency (JPY)", "Suppresses decimals automatically for zero-decimal currencies.", jpy),
+                    self.example_frame(
+                        arena,
+                        "USD Decimal Formatting",
+                        "Groups thousands with commas and preserves 2 decimal places.",
+                        usd,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Zero-Decimal Currency (JPY)",
+                        "Suppresses decimals automatically for zero-decimal currencies.",
+                        jpy,
+                    ),
                 ]
             }
             ComponentId::MentionInput => {
-                let cands = [MentionCandidate::channel("gpu-core", "gpu-core", "Shader engineering")];
+                let cands = [MentionCandidate::channel(
+                    "gpu-core",
+                    "gpu-core",
+                    "Shader engineering",
+                )];
                 let pop = div()
                     .w(440.0)
-                    .child(MentionInput::new("Deploying update to #gpu", &cands).focused(false).build(arena, t))
+                    .child(
+                        MentionInput::new("Deploying update to #gpu", &cands)
+                            .focused(false)
+                            .build(arena, t),
+                    )
                     .build(arena);
                 vec![self.example_frame(
                     arena,

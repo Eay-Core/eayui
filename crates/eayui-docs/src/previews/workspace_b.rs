@@ -55,13 +55,9 @@ pub(super) fn build_workspace_b_preview(
                 ColorSwatch::new("Rose", Rgba::hex(0xF43F5E)),
                 ColorSwatch::new("Amber", Rgba::hex(0xF59E0B)),
             ];
-            let picker = ColorPicker::new(
-                swatches,
-                state.color_picker_selected,
-                ACT_PREVIEW_COLOR_BASE,
-            )
-            .label("Accent Token Swatch")
-            .build(arena, theme);
+            let picker = ColorPicker::new(swatches, state.color.selected, ACT_PREVIEW_COLOR_BASE)
+                .label("Accent Token Swatch")
+                .build(arena, theme);
             div().col().w(bar_w).child(picker).build(arena)
         }
         ComponentId::Meter => {

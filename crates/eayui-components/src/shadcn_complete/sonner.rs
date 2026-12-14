@@ -93,7 +93,7 @@ impl<'a> Sonner<'a> {
             .into_iter()
             .map(|item| {
                 let dot_color = match item.tone {
-                    ToastTone::Info => c.accent,
+                    ToastTone::Info => c.info,
                     ToastTone::Success => c.success,
                     ToastTone::Warning => c.warning,
                     ToastTone::Danger => c.danger,
@@ -158,7 +158,7 @@ impl<'a> Sonner<'a> {
                     .bg(c.surface)
                     .border(BORDER_W, c.border_strong)
                     .rounded(theme.radius.md)
-                    .shadow_md()
+                    .box_shadow(theme.shadow.md)
                     .children(row_parts)
                     .build(arena)
             })

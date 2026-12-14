@@ -66,7 +66,11 @@ AttachmentGroup
         );
         let img_v1 = Attachment::compose()
             .orientation(AttachmentOrientation::Vertical)
-            .media(AttachmentMedia::image(img_v1_thumb).fill_width(104.0).build(arena, t))
+            .media(
+                AttachmentMedia::image(img_v1_thumb)
+                    .fill_width(104.0)
+                    .build(arena, t),
+            )
             .content(
                 AttachmentContent::new()
                     .children([
@@ -93,7 +97,11 @@ AttachmentGroup
         );
         let img_v2 = Attachment::compose()
             .orientation(AttachmentOrientation::Vertical)
-            .media(AttachmentMedia::image(img_v2_thumb).fill_width(104.0).build(arena, t))
+            .media(
+                AttachmentMedia::image(img_v2_thumb)
+                    .fill_width(104.0)
+                    .build(arena, t),
+            )
             .content(
                 AttachmentContent::new()
                     .children([
@@ -121,7 +129,11 @@ AttachmentGroup
         let img_h = Attachment::compose()
             .orientation(AttachmentOrientation::Horizontal)
             .width(270.0)
-            .media(AttachmentMedia::image(img_h_thumb).size(36.0).build(arena, t))
+            .media(
+                AttachmentMedia::image(img_h_thumb)
+                    .size(36.0)
+                    .build(arena, t),
+            )
             .content(
                 AttachmentContent::new()
                     .children([
@@ -162,7 +174,12 @@ AttachmentGroup
 
         // 3. States (idle, uploading, processing, error, done)
         let state_specs: [(&str, &str, AttachmentState, IconKind); 5] = [
-            ("queued-brief.docx", "DOCX · Queued (idle)", AttachmentState::Idle, IconKind::File),
+            (
+                "queued-brief.docx",
+                "DOCX · Queued (idle)",
+                AttachmentState::Idle,
+                IconKind::File,
+            ),
             (
                 "quarterly-deck.pdf",
                 "PDF · Uploading 64%...",
@@ -181,7 +198,12 @@ AttachmentGroup
                 AttachmentState::Error,
                 IconKind::AlertTriangle,
             ),
-            ("sales-dashboard.pdf", "PDF · 2.4 MB · Ready", AttachmentState::Done, IconKind::File),
+            (
+                "sales-dashboard.pdf",
+                "PDF · 2.4 MB · Ready",
+                AttachmentState::Done,
+                IconKind::File,
+            ),
         ];
         let state_cards: Vec<NodeId> = state_specs
             .iter()
@@ -212,9 +234,27 @@ AttachmentGroup
 
         // 4. Sizes (default, sm, xs)
         let size_cards: Vec<NodeId> = [
-            (AttachmentSize::Default, "default", "sales-dashboard.pdf", "PDF · 2.4 MB", 290.0),
-            (AttachmentSize::Sm, "sm", "release-notes.md", "MD · 48 KB", 250.0),
-            (AttachmentSize::Xs, "xs", "theme.toml", "TOML · 2.1 KB", 215.0),
+            (
+                AttachmentSize::Default,
+                "default",
+                "sales-dashboard.pdf",
+                "PDF · 2.4 MB",
+                290.0,
+            ),
+            (
+                AttachmentSize::Sm,
+                "sm",
+                "release-notes.md",
+                "MD · 48 KB",
+                250.0,
+            ),
+            (
+                AttachmentSize::Xs,
+                "xs",
+                "theme.toml",
+                "TOML · 2.1 KB",
+                215.0,
+            ),
         ]
         .into_iter()
         .map(|(sz, tag, name, desc, w)| {
@@ -290,7 +330,13 @@ AttachmentGroup
                         .build(arena, t),
                 );
             }
-            div().col().w_full().items_center().gap(8.0).children(kids).build(arena)
+            div()
+                .col()
+                .w_full()
+                .items_center()
+                .gap(8.0)
+                .children(kids)
+                .build(arena)
         };
         let ex_group = self.anchored_example(
             arena,

@@ -24,13 +24,62 @@ pub struct PhoneCountry {
 
 /// Built-in international dialing presets for [`PhoneInput`].
 pub const PHONE_COUNTRIES: &[PhoneCountry] = &[
-    PhoneCountry { code: "ID", dial: "+62", name: "Indonesia", sample: "812-3456-7890", min_digits: 9, max_digits: 13 },
-    PhoneCountry { code: "US", dial: "+1", name: "United States", sample: "(415) 555-0192", min_digits: 10, max_digits: 10 },
-    PhoneCountry { code: "SG", dial: "+65", name: "Singapore", sample: "9123 4567", min_digits: 8, max_digits: 8 },
-    PhoneCountry { code: "UK", dial: "+44", name: "United Kingdom", sample: "7700 900123", min_digits: 10, max_digits: 10 },
-    PhoneCountry { code: "JP", dial: "+81", name: "Japan", sample: "90-1234-5678", min_digits: 10, max_digits: 11 },
-    PhoneCountry { code: "DE", dial: "+49", name: "Germany", sample: "151 2345 6789", min_digits: 10, max_digits: 12 },
-    PhoneCountry { code: "AU", dial: "+61", name: "Australia", sample: "412 345 678", min_digits: 9, max_digits: 9 },
+    PhoneCountry {
+        code: "ID",
+        dial: "+62",
+        name: "Indonesia",
+        sample: "812-3456-7890",
+        min_digits: 9,
+        max_digits: 13,
+    },
+    PhoneCountry {
+        code: "US",
+        dial: "+1",
+        name: "United States",
+        sample: "(415) 555-0192",
+        min_digits: 10,
+        max_digits: 10,
+    },
+    PhoneCountry {
+        code: "SG",
+        dial: "+65",
+        name: "Singapore",
+        sample: "9123 4567",
+        min_digits: 8,
+        max_digits: 8,
+    },
+    PhoneCountry {
+        code: "UK",
+        dial: "+44",
+        name: "United Kingdom",
+        sample: "7700 900123",
+        min_digits: 10,
+        max_digits: 10,
+    },
+    PhoneCountry {
+        code: "JP",
+        dial: "+81",
+        name: "Japan",
+        sample: "90-1234-5678",
+        min_digits: 10,
+        max_digits: 11,
+    },
+    PhoneCountry {
+        code: "DE",
+        dial: "+49",
+        name: "Germany",
+        sample: "151 2345 6789",
+        min_digits: 10,
+        max_digits: 12,
+    },
+    PhoneCountry {
+        code: "AU",
+        dial: "+61",
+        name: "Australia",
+        sample: "412 345 678",
+        min_digits: 9,
+        max_digits: 9,
+    },
 ];
 
 /// Formats raw ASCII digits according to the selected country dialing convention.
@@ -129,6 +178,7 @@ pub fn resolve_phone_input_style(
 
 /// International phone number input with country code selector, auto-masking, and E.164 validation.
 pub struct PhoneInput<'a> {
+    field: crate::field_state::FieldState,
     digits: &'a str,
     country_idx: usize,
     label: Cow<'a, str>,
@@ -145,6 +195,7 @@ impl<'a> PhoneInput<'a> {
     /// Creates a new [`PhoneInput`] bound to raw digit string `digits`.
     pub fn new(digits: &'a str, country_idx: usize) -> Self {
         Self {
+            field: crate::field_state::FieldState::default(),
             digits,
             country_idx: country_idx % PHONE_COUNTRIES.len(),
             label: Cow::Borrowed("Phone Number"),
@@ -206,8 +257,37 @@ impl<'a> PhoneInput<'a> {
         self
     }
 
+    /// Disables the field: dimmed, with no clicks, drags, hover, or Tab focus.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.field.disabled = disabled;
+        self
+    }
+
+    /// Marks the field invalid: `danger` border, and the hint turns `danger`.
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.field.invalid = invalid;
+        self
+    }
+
+    /// Helper or error text shown under the field.
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<String>) -> Self {
+        self.field.hint = Some(hint.into());
+        self
+    }
+
+    /// Builds the field into `arena`.
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.focused &= !self.field.disabled;
+        let field = self.field.clone();
+        let root = self.build_inner(arena, theme);
+        field.finish(arena, theme, root)
+    }
+
     /// Builds the phone input into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    fn build_inner(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let s = resolve_phone_input_style(theme, self.style);
         if self.focused {
@@ -230,13 +310,22 @@ impl<'a> PhoneInput<'a> {
             .border(BORDER_W, s.border)
             .child(text_semibold(arena, country.code, c.accent, 11.0))
             .child(text_mono(arena, country.dial, c.text, 12.0))
-            .child(text_mono(arena, if self.dropdown_open { "^" } else { "v" }, c.text_muted, 9.5));
+            .child(text_mono(
+                arena,
+                if self.dropdown_open { "^" } else { "v" },
+                c.text_muted,
+                9.5,
+            ));
         if let Some(act) = self.on_toggle_dropdown {
             country_btn = country_btn.on_click(act);
         }
 
         let shown = if formatted.is_empty() {
-            if self.focused { "|".to_string() } else { country.sample.to_string() }
+            if self.focused {
+                "|".to_string()
+            } else {
+                country.sample.to_string()
+            }
         } else if self.focused {
             format!("{formatted}|")
         } else {
@@ -253,7 +342,11 @@ impl<'a> PhoneInput<'a> {
             .child(text_mono(
                 arena,
                 shown,
-                if self.digits.is_empty() && !self.focused { c.text_muted } else { c.text },
+                if self.digits.is_empty() && !self.focused {
+                    c.text_muted
+                } else {
+                    c.text
+                },
                 13.0,
             ));
         if let Some(act) = self.on_focus {
@@ -285,7 +378,10 @@ impl<'a> PhoneInput<'a> {
             .py(3.0)
             .rounded(s.radius)
             .bg(s.bg)
-            .border(if self.focused { 1.5 } else { BORDER_W }, if self.focused { c.accent } else { s.border })
+            .border(
+                if self.focused { 1.5 } else { BORDER_W },
+                self.field.border(theme, self.focused, s.border),
+            )
             .children(shell_kids)
             .build(arena);
 
@@ -334,14 +430,23 @@ impl<'a> PhoneInput<'a> {
                     .px(10.0)
                     .py(6.0)
                     .rounded(theme.radius.sm)
-                    .bg(if sel { c.accent.with_alpha(0.14) } else { Rgba::rgba8(0, 0, 0, 0) })
+                    .bg(if sel {
+                        c.accent.with_alpha(0.14)
+                    } else {
+                        Rgba::rgba8(0, 0, 0, 0)
+                    })
                     .hover_bg(c.hover)
                     .child(
                         div()
                             .row()
                             .items_center()
                             .gap(8.0)
-                            .child(text_semibold(arena, item.code, if sel { c.accent } else { c.text_muted }, 11.0))
+                            .child(text_semibold(
+                                arena,
+                                item.code,
+                                if sel { c.accent } else { c.text_muted },
+                                11.0,
+                            ))
                             .child(text_medium(arena, item.name, c.text, 12.0))
                             .build(arena),
                     )
@@ -360,7 +465,7 @@ impl<'a> PhoneInput<'a> {
                     .rounded(s.radius)
                     .bg(c.surface)
                     .border(BORDER_W, s.border)
-                    .shadow_md()
+                    .box_shadow(theme.shadow.md)
                     .blocks_pointer()
                     .children(items)
                     .build(arena),

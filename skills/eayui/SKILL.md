@@ -2,7 +2,7 @@
 name: eayui
 description: >
   Build native desktop and WebAssembly GPU-accelerated UIs in pure Rust with the eayui
-  framework (`eayui-core`, `eayui-components`, `eayui-macros`). Use whenever creating,
+  framework (`eayui` umbrella crate, or `eayui-core`, `eayui-components`, `eayui-macros`). Use whenever creating,
   styling, or modifying eayui apps, writing declarative `ui!(arena, theme => ...)` trees
   or Builder API widgets, applying CSS/Flutter-grade `BoxDecoration` (gradients, layered
   or inset shadows, per-corner radii, dashed/dotted borders, backdrop blur, background
@@ -20,10 +20,14 @@ WebGL2 fallback) with **zero HTML, zero CSS, and zero WebView**.
 
 - **Declarative `ui!` macro & layout rules** → read `references/ui-macro.md`
 - **`BoxDecoration`, gradients, shadows, glass blur, `DecorateNode`, `DecoratedBox`** → read `references/box-decoration.md`
-- **All 106 components & 13 blocks directory** → read `references/components.md`
+- **All 140+ components (incl. attachments, authoring inputs, media preview, spatial tools, code editor, AI) & 13 blocks**  → read `references/components.md`
 - **Adding a component (required pattern)** → read `references/component-cookbook.md`
 - **Motion: easing, tweens, springs, `Presence`, `AnimatedSwitcher`, `AnimateLoop`** → read `references/motion.md`
 - **Workspace architecture, WGSL shader rules & CI guardrails** → read `references/contributing.md`
+
+## Dependency
+
+Use the umbrella crate: `eayui = "0.15"` (features `components` + `macros` default, optional `theme-file`), then `use eayui::prelude::*;` — it brings `EayApp`, `UiArena`, `EayTheme`, `BoxDecoration`, `div`, `ui!`, and every component. Individual crates (`eayui-core`, `eayui-components`) still work.
 
 ---
 
@@ -58,16 +62,20 @@ Use the exact field names on `theme.colors` (`ColorTokens`):
 - Surfaces: `canvas`, `surface`, `elevated`, `hover` (note: **there is no `surface_elevated`** — always use `c.elevated`)
 - Borders: `border`, `border_strong`, `focus_ring`
 - Typography: `text`, `text_secondary`, `text_muted`
-- Brand & Semantics: `accent`, `accent_subtle`, `on_accent`, `success`, `warning`, `danger`
+- Brand & Semantics: `accent`, `accent_subtle`, `on_accent`, `success`, `warning`, `danger`, `info` (`BadgeTone::Info`, toast/dialog Info)
+- Charts: `theme.colors.chart: [Rgba; 5]` — default series/slice colours for every chart; never pick `chart_dark_palette()` by `is_dark()`
 - Scales: `theme.space.{xs, sm, md, lg, xl}`, `theme.radius.{sm, md, lg, full}`, `theme.type_scale.{caption, small, body, label, heading, title}`
+- Elevation: `theme.shadow.{sm, md, lg}` (`BoxShadow`) → `div().box_shadow(theme.shadow.md)` (don't hardcode shadows)
+- Motion: `theme.motion.{fast_ms, normal_ms, slow_ms, easing}` — `Animate` / `AnimateGroup` / `AnimatedSwitcher` default to `normal_ms` automatically; `.motion(theme.motion)` also applies the theme easing
+- Font: `theme.font.{ui_family, line_height, heading_weight}` — runners apply family/line height to all text; titles use `text_weighted(.., theme.font.heading_weight)`
 
-Customize a theme via `EayTheme::dark().to_builder().accent_hex("#3B82F6").radius(RadiusScale::from_base(8.0)).build()?`.
+Customize a theme via `EayTheme::dark().to_builder().accent_hex("#3B82F6").radius(RadiusScale::from_base(8.0)).chart_palette([..]).motion(..).font(..).shadow(..).build()?`, or load a `theme.toml` (`feature = "theme-file"`, sections `[colors]` incl. `info`/`chart_1..5`, `[space]`, `[radius]`, `[type_scale]`, `[shadow]`, `[motion]`, `[font]`). Follow the OS dark/light setting with `EayApp::on_system_theme(&mut self, dark: bool)`.
 
 ---
 
 ## Decorating Any Widget (Universal Rules)
 
-All 106+ widgets support `BoxDecoration` via three complementary patterns (see `references/box-decoration.md`):
+All widgets support `BoxDecoration` via three complementary patterns (see `references/box-decoration.md`):
 1. **Direct `.decoration(BoxDecoration)`** on `div()`, `Button`, `Card`, `Badge`, `StatTile`, `AlertBanner`, `Toast`, `Modal`, and `TextInput`.
 2. **`DecorateNode` trait on any `NodeId`**: chain `.decorate(arena, deco)`, `.with_gradient(...)`, `.with_shadow(...)`, `.with_ring(...)`, `.with_backdrop_blur(...)`, `.with_rotate(...)`, `.with_scale(...)` on **any** built component.
 3. **`DecoratedBox::new(child, deco)`**: Flutter-style wrapper container with padding, margin, sizing, `ClipRRect`, and 2D transforms.
@@ -83,4 +91,5 @@ All 106+ widgets support `BoxDecoration` via three complementary patterns (see `
 5. **Scroll containers need a unique `ScrollId`:** Always pass a stable non-zero `ScrollId` to `.scroll_y(id)` / `.scroll_x(id)` and give the scroll box a constrained height (e.g., `.h(...)` or `.grow(1.0).min_h(0.0)`).
 6. **`view()` is the per-frame hot path:** it rebuilds the whole tree every frame, so keep it to reading state. Do file IO, `path.is_dir()`-style syscalls, hashing, and network in `on_action` or on a background thread, and let `view()` read a cheap snapshot (e.g. an `Arc` clone or atomics for progress). Lists longer than a screen use `VirtualList` (fixed row height) so only visible rows are built.
 7. **Layout surprises** (full-width buttons, cards taller than their content, panes that never scroll): see the Flexbox cheatsheet in `references/ui-macro.md`.
-8. **File length & docs:** When editing the `eayui` repo itself, every `.rs` file must be `<= 600` lines and every `pub` item in `eayui-core` / `eayui-components` must have `///` doc comments (`#![deny(missing_docs)]`).
+8. **Builder-only widgets:** almost every component implements `UiMount` and can be used directly inside `ui!`; only `ImageLightbox` is still Builder-only (`.build(arena, theme)`, then pass the `NodeId`). Controlled widgets' `on_*_base(base)` callbacks emit `base + index`, so reserve a contiguous `ActionId` range (see `references/components.md`).
+9. **File length & docs:** When editing the `eayui` repo itself, every `.rs` file must be `<= 600` lines and every `pub` item in `eayui-core` / `eayui-components` must have `///` doc comments (`#![deny(missing_docs)]`).

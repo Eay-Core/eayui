@@ -38,3 +38,6 @@ pub use rich_text_editor::{
     ResolvedRichTextEditorStyle, RichBlock, RichBlockKind, RichTextEditor, RichTextEditorStyle,
     resolve_rich_text_editor_style,
 };
+
+#[cfg(test)]
+mod tests;

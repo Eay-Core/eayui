@@ -1,6 +1,6 @@
 # `BoxDecoration` & Universal Widget Styling Reference
 
-`eayui` provides a full CSS & Flutter-grade GPU decoration system evaluated per-pixel in WGSL SDF shaders, usable on `div()` and **all 106+ widgets**.
+`eayui` provides a full CSS & Flutter-grade GPU decoration system evaluated per-pixel in WGSL SDF shaders, usable on `div()` and **all 140+ widgets**.
 
 All types are re-exported from both `eayui_core` and `eayui_components`:
 
@@ -53,7 +53,7 @@ ui!(arena, theme =>
 ```
 
 ### 2. Universal `DecorateNode` Trait on Any Built `NodeId`
-Works on **every single one of the 106+ components** without modifying the component:
+Works on **every single one of the 140+ components** without modifying the component:
 
 ```rust
 use eayui_components::{BoxDecoration, BoxShadow, DecorateNode, Gradient};

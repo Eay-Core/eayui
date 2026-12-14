@@ -160,7 +160,10 @@ impl<'a> SegmentedControl<'a> {
                 seg = seg.grow(1.0).basis_0().min_w(0.0);
             }
             if is_active {
-                seg = seg.bg(c.surface).border(1.0, c.border_strong).shadow_md();
+                seg = seg
+                    .bg(c.surface)
+                    .border(1.0, c.border_strong)
+                    .box_shadow(theme.shadow.md);
             } else if !self.disabled {
                 seg = seg.hover_bg(c.hover);
             }

@@ -36,7 +36,11 @@ pub(super) fn render_message(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
     let c = &t.colors;
     let st = &app.ai_demo;
 
-    let icon_btn = |arena: &mut UiArena, icon: IconKind, active: bool, tint: eayui_core::Rgba, act: ActionId| {
+    let icon_btn = |arena: &mut UiArena,
+                    icon: IconKind,
+                    active: bool,
+                    tint: eayui_core::Rgba,
+                    act: ActionId| {
         let fg = if active { tint } else { c.text_muted };
         div()
             .row()
@@ -75,8 +79,16 @@ pub(super) fn render_message(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
 
     let edit_lbl = text(
         arena,
-        if st.msg_editing { "Cancel edit" } else { "Edit" },
-        if st.msg_editing { c.accent } else { c.text_muted },
+        if st.msg_editing {
+            "Cancel edit"
+        } else {
+            "Edit"
+        },
+        if st.msg_editing {
+            c.accent
+        } else {
+            c.text_muted
+        },
         11.0,
     );
     let edit_lbl = text_no_wrap(arena, edit_lbl);
@@ -205,8 +217,20 @@ pub(super) fn render_message(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
             c.success,
             ACT_AI_MSG_COPY,
         ),
-        icon_btn(arena, IconKind::Check, st.msg_vote == 1, c.success, ACT_AI_MSG_GOOD),
-        icon_btn(arena, IconKind::Minus, st.msg_vote == -1, c.danger, ACT_AI_MSG_BAD),
+        icon_btn(
+            arena,
+            IconKind::Check,
+            st.msg_vote == 1,
+            c.success,
+            ACT_AI_MSG_GOOD,
+        ),
+        icon_btn(
+            arena,
+            IconKind::Minus,
+            st.msg_vote == -1,
+            c.danger,
+            ACT_AI_MSG_BAD,
+        ),
         icon_btn(arena, IconKind::Sparkles, false, c.accent, ACT_AI_MSG_RETRY),
     ];
     if let Some((msg, col)) = status_note {
@@ -221,10 +245,19 @@ pub(super) fn render_message(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
         .children(footer_kids)
         .build(arena);
 
-    let mut agent_kids = vec![agent_head, text(arena, streamed, c.text_secondary, t.type_scale.small)];
+    let mut agent_kids = vec![
+        agent_head,
+        text(arena, streamed, c.text_secondary, t.type_scale.small),
+    ];
     if prog > 0.35 {
         let code_alpha = ((prog - 0.35) / 0.65).clamp(0.0, 1.0);
-        agent_kids.push(div().w_full().opacity(code_alpha).child(snippet).build(arena));
+        agent_kids.push(
+            div()
+                .w_full()
+                .opacity(code_alpha)
+                .child(snippet)
+                .build(arena),
+        );
     }
     agent_kids.push(Separator::horizontal().build(arena, t));
     agent_kids.push(footer);

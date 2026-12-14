@@ -185,9 +185,7 @@ impl DocsApp {
 
         // 4. Scrollable (14 grouped timezones inside a 210px scrolling viewport)
         let tz_opts = TIMEZONES.iter().enumerate().map(|(i, &(grp, name, code))| {
-            SelectOption::new(name, pick(4, i))
-                .group(grp)
-                .detail(code)
+            SelectOption::new(name, pick(4, i)).group(grp).detail(code)
         });
         let scrollable = Select::new(tz_opts, vals[4])
             .label("Timezone (14 options · scroll inside menu)")
@@ -201,7 +199,10 @@ impl DocsApp {
 
         // 5. Disabled & Invalid (clean responsive 2-item wrap, never clips)
         let disabled = Select::new(
-            [SelectOption::new("Production (Locked)", ACT_SELECT_EX_DISMISS)],
+            [SelectOption::new(
+                "Production (Locked)",
+                ACT_SELECT_EX_DISMISS,
+            )],
             Some(0),
         )
         .label("Environment")

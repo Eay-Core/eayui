@@ -18,7 +18,9 @@ mod state;
 
 pub(crate) use state::AiDemoState;
 
-use crate::{ACT_NAV_AI, ACT_NAV_DOCS, ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DocsApp, FocusedField};
+use crate::{
+    ACT_NAV_AI, ACT_NAV_DOCS, ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DocsApp, FocusedField,
+};
 use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, DataTable,
     Separator, TableColumn, TableRow,

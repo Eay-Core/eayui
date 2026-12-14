@@ -45,16 +45,56 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{Image, ImageCache, ImageCachePolicy, ImageError, ImageLightbox, ImageLoadProgress, ImageLoadingPreset, ImagePhase, ImageShape};",
         code_example: "Image::cached_network(\"https://cdn.eayui.dev/alpine-dusk.png\")\n    .width(320.0)\n    .aspect_ratio(16.0 / 9.0)\n    .fit(ImageFit::Cover)\n    .cache_policy(ImageCachePolicy::CacheFirst)\n    .placeholder(LQIP_ID)\n    .loading_builder(|arena, theme, progress| {\n        let pct = progress.and_then(|p| p.fraction()).unwrap_or(0.0);\n        CircularProgress::new(pct).size(44.0).build(arena, theme)\n    })\n    .error_builder(|arena, theme, err| {\n        // Custom error fallback with err.code_label() & Retry button\n        text(arena, err.summary(), theme.colors.danger, 12.0)\n    })\n    .on_retry(ACT_RETRY)\n    .zoomable(true)\n    .on_click(ACT_OPEN_LIGHTBOX)\n    .build(arena, theme)",
         props: &[
-            ("network / cached_network", "url -> Image", "Remote HTTP image or cached network image with policy & TTL"),
-            ("asset / memory / file / new", "key / &[u8] / path / ImageId", "Bundled asset, runtime PNG/JPEG/WebP bytes, local file, or GPU texture"),
-            ("cache_key / cache_policy / ImageCache", "ImageCachePolicy / LRU", "CacheFirst, NetworkFirst, CacheOnly, NoStore + LRU eviction & telemetry"),
-            ("loading_builder / loading_widget", "FnOnce(..., Option<ImageLoadProgress>)", "Custom loading widget or closure receiving download progress"),
-            ("loading_preset / placeholder", "ImageLoadingPreset / ImageId", "Skeleton, Spinner, CircularProgress ring, or LQIP blurred placeholder"),
-            ("error_builder / error_widget / error", "FnOnce(..., &ImageError)", "Custom error handler receiving HttpStatus, Network, Decode, or AssetNotFound"),
-            ("frame_builder / on_retry / on_load", "FnOnce / ActionId", "Custom frame wrapper plus retry and load/error lifecycle hooks"),
-            ("fit / shape / aspect_ratio", "ImageFit / ImageShape / f32", "Cover/Contain/Fill, Rounded/Square/Circle/Pill, width-driven aspect"),
-            ("caption / caption_overlay / badge", "String / bool", "Gradient caption scrim or figcaption below, corner metadata badges"),
-            ("zoomable / ImageLightbox", "bool / struct", "Full-viewport modal with spring zoom, Contain/Cover, and gallery nav"),
+            (
+                "network / cached_network",
+                "url -> Image",
+                "Remote HTTP image or cached network image with policy & TTL",
+            ),
+            (
+                "asset / memory / file / new",
+                "key / &[u8] / path / ImageId",
+                "Bundled asset, runtime PNG/JPEG/WebP bytes, local file, or GPU texture",
+            ),
+            (
+                "cache_key / cache_policy / ImageCache",
+                "ImageCachePolicy / LRU",
+                "CacheFirst, NetworkFirst, CacheOnly, NoStore + LRU eviction & telemetry",
+            ),
+            (
+                "loading_builder / loading_widget",
+                "FnOnce(..., Option<ImageLoadProgress>)",
+                "Custom loading widget or closure receiving download progress",
+            ),
+            (
+                "loading_preset / placeholder",
+                "ImageLoadingPreset / ImageId",
+                "Skeleton, Spinner, CircularProgress ring, or LQIP blurred placeholder",
+            ),
+            (
+                "error_builder / error_widget / error",
+                "FnOnce(..., &ImageError)",
+                "Custom error handler receiving HttpStatus, Network, Decode, or AssetNotFound",
+            ),
+            (
+                "frame_builder / on_retry / on_load",
+                "FnOnce / ActionId",
+                "Custom frame wrapper plus retry and load/error lifecycle hooks",
+            ),
+            (
+                "fit / shape / aspect_ratio",
+                "ImageFit / ImageShape / f32",
+                "Cover/Contain/Fill, Rounded/Square/Circle/Pill, width-driven aspect",
+            ),
+            (
+                "caption / caption_overlay / badge",
+                "String / bool",
+                "Gradient caption scrim or figcaption below, corner metadata badges",
+            ),
+            (
+                "zoomable / ImageLightbox",
+                "bool / struct",
+                "Full-viewport modal with spring zoom, Contain/Cover, and gallery nav",
+            ),
         ],
     },
     doc(

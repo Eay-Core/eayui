@@ -28,7 +28,11 @@ pub fn build_media_preview(
         ComponentId::AudioPlayer => {
             let player = AudioPlayer::new("Midnight Synth (Live Web Audio)", 214.0)
                 .artist("eayui Studio · Interactive GPU Waveform")
-                .badge(if mp.audio_playing { "PLAYING" } else { "FLAC · 96kHz" })
+                .badge(if mp.audio_playing {
+                    "PLAYING"
+                } else {
+                    "FLAC · 96kHz"
+                })
                 .playing(mp.audio_playing)
                 .current_secs(mp.audio_pos)
                 .volume(mp.audio_vol)
@@ -47,7 +51,12 @@ pub fn build_media_preview(
                 .gap(8.0)
                 .children([
                     player,
-                    text_mono(arena, "Click Play for live Web Audio synth · Drag waveform to scrub", c.text_muted, 10.5),
+                    text_mono(
+                        arena,
+                        "Click Play for live Web Audio synth · Drag waveform to scrub",
+                        c.text_muted,
+                        10.5,
+                    ),
                 ])
                 .build(arena)
         }
@@ -95,27 +104,59 @@ pub fn build_media_preview(
                 .items_center()
                 .gap(6.0)
                 .children([
-                    Button::new(if mp.compare_vertical { "Axis: Vertical" } else { "Axis: Horizontal" })
-                        .variant(ButtonVariant::Outline)
+                    Button::new(if mp.compare_vertical {
+                        "Axis: Vertical"
+                    } else {
+                        "Axis: Horizontal"
+                    })
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_MP_COMPARE_ORIENT)
+                    .build(arena, theme),
+                    Button::new("25%")
+                        .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_MP_COMPARE_ORIENT)
+                        .on_click(ACT_MP_COMPARE_PRESET_BASE)
                         .build(arena, theme),
-                    Button::new("25%").variant(ButtonVariant::Ghost).size(ControlSize::Sm).on_click(ACT_MP_COMPARE_PRESET_BASE).build(arena, theme),
-                    Button::new("50%").variant(ButtonVariant::Ghost).size(ControlSize::Sm).on_click(ACT_MP_COMPARE_PRESET_BASE + 1).build(arena, theme),
-                    Button::new("78%").variant(ButtonVariant::Ghost).size(ControlSize::Sm).on_click(ACT_MP_COMPARE_PRESET_BASE + 2).build(arena, theme),
-                    text_mono(arena, format!("Split: {}%", (mp.compare_split * 100.0).round() as u32), c.text_muted, 10.5),
+                    Button::new("50%")
+                        .variant(ButtonVariant::Ghost)
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MP_COMPARE_PRESET_BASE + 1)
+                        .build(arena, theme),
+                    Button::new("78%")
+                        .variant(ButtonVariant::Ghost)
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_MP_COMPARE_PRESET_BASE + 2)
+                        .build(arena, theme),
+                    text_mono(
+                        arena,
+                        format!("Split: {}%", (mp.compare_split * 100.0).round() as u32),
+                        c.text_muted,
+                        10.5,
+                    ),
                 ])
                 .build(arena);
-            div().col().items_center().gap(10.0).children([cmp, bar]).build(arena)
+            div()
+                .col()
+                .items_center()
+                .gap(10.0)
+                .children([cmp, bar])
+                .build(arena)
         }
         ComponentId::FilePreview => {
-            let tabs = ["Image", "Video", "Audio", "CSV", "JSON", "Markdown", "PDF", "Binary"];
+            let tabs = [
+                "Image", "Video", "Audio", "CSV", "JSON", "Markdown", "PDF", "Binary",
+            ];
             let tab_btns: Vec<NodeId> = tabs
                 .iter()
                 .enumerate()
                 .map(|(i, lbl)| {
                     Button::new(*lbl)
-                        .variant(if mp.file_tab % 8 == i { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                        .variant(if mp.file_tab % 8 == i {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        })
                         .size(ControlSize::Sm)
                         .on_click(ACT_MP_FILE_TAB_BASE + i as u64)
                         .build(arena, theme)
@@ -164,14 +205,24 @@ pub fn build_media_preview(
                 .w_full()
                 .gap(10.0)
                 .children([
-                    div().row().wrap().justify_center().gap(6.0).children(tab_btns).build(arena),
+                    div()
+                        .row()
+                        .wrap()
+                        .justify_center()
+                        .gap(6.0)
+                        .children(tab_btns)
+                        .build(arena),
                     preview,
                     text_mono(arena, mp.file_status, c.text_muted, 10.5),
                 ])
                 .build(arena)
         }
         ComponentId::CsvViewer => {
-            let raw = if mp.csv_use_semicolon { SAMPLE_CSV_SEMI } else { SAMPLE_CSV_COMMA };
+            let raw = if mp.csv_use_semicolon {
+                SAMPLE_CSV_SEMI
+            } else {
+                SAMPLE_CSV_COMMA
+            };
             let filter_btns: Vec<NodeId> = ["All", "healthy=true", "healthy=false", "region:east"]
                 .iter()
                 .enumerate()
@@ -183,14 +234,22 @@ pub fn build_media_preview(
                         _ => mp.csv_filter == "east",
                     };
                     Button::new(*lbl)
-                        .variant(if active { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                        .variant(if active {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        })
                         .size(ControlSize::Sm)
                         .on_click(ACT_MP_CSV_FILTER_BASE + i as u64)
                         .build(arena, theme)
                 })
                 .collect();
             let viewer = CsvViewer::new(raw)
-                .filename(if mp.csv_use_semicolon { "services_eu.csv" } else { "services_p99.csv" })
+                .filename(if mp.csv_use_semicolon {
+                    "services_eu.csv"
+                } else {
+                    "services_p99.csv"
+                })
                 .search_query(mp.csv_filter.as_str())
                 .sort(mp.csv_sort)
                 .selected_row(mp.csv_selected_row)
@@ -204,7 +263,13 @@ pub fn build_media_preview(
                 .w_full()
                 .gap(8.0)
                 .children([
-                    div().row().wrap().items_center().gap(6.0).children(filter_btns).build(arena),
+                    div()
+                        .row()
+                        .wrap()
+                        .items_center()
+                        .gap(6.0)
+                        .children(filter_btns)
+                        .build(arena),
                     viewer,
                 ])
                 .build(arena)
@@ -220,7 +285,11 @@ pub fn build_media_preview(
                         _ => mp.json_filter == "fps",
                     };
                     Button::new(*lbl)
-                        .variant(if active { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                        .variant(if active {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        })
                         .size(ControlSize::Sm)
                         .on_click(ACT_MP_JSON_FILTER_BASE + i as u64)
                         .build(arena, theme)
@@ -241,27 +310,36 @@ pub fn build_media_preview(
                 .w_full()
                 .gap(8.0)
                 .children([
-                    div().row().wrap().items_center().gap(6.0).children(filter_btns).build(arena),
+                    div()
+                        .row()
+                        .wrap()
+                        .items_center()
+                        .gap(6.0)
+                        .children(filter_btns)
+                        .build(arena),
                     viewer,
                 ])
                 .build(arena)
         }
-        ComponentId::DocumentViewer => DocumentViewer::new("eayui-spec-v0.74.pdf", sample_doc_pages())
-            .current_page(mp.doc_page)
-            .zoom(mp.doc_zoom)
-            .rotation_deg(mp.doc_rotation)
-            .show_thumbnails(mp.doc_thumbs)
-            .on_prev_page(ACT_MP_DOC_PREV)
-            .on_next_page(ACT_MP_DOC_NEXT)
-            .on_select_page_base(ACT_MP_DOC_PAGE_BASE)
-            .on_zoom_out(ACT_MP_DOC_ZOOM_OUT)
-            .on_zoom_in(ACT_MP_DOC_ZOOM_IN)
-            .on_zoom_reset(ACT_MP_DOC_ZOOM_RESET)
-            .on_rotate(ACT_MP_DOC_ROTATE)
-            .on_toggle_thumbs(ACT_MP_DOC_THUMBS)
-            .build(arena, theme),
+        ComponentId::DocumentViewer => {
+            DocumentViewer::new("eayui-spec-v0.74.pdf", sample_doc_pages())
+                .current_page(mp.doc_page)
+                .zoom(mp.doc_zoom)
+                .rotation_deg(mp.doc_rotation)
+                .show_thumbnails(mp.doc_thumbs)
+                .on_prev_page(ACT_MP_DOC_PREV)
+                .on_next_page(ACT_MP_DOC_NEXT)
+                .on_select_page_base(ACT_MP_DOC_PAGE_BASE)
+                .on_zoom_out(ACT_MP_DOC_ZOOM_OUT)
+                .on_zoom_in(ACT_MP_DOC_ZOOM_IN)
+                .on_zoom_reset(ACT_MP_DOC_ZOOM_RESET)
+                .on_rotate(ACT_MP_DOC_ROTATE)
+                .on_toggle_thumbs(ACT_MP_DOC_THUMBS)
+                .build(arena, theme)
+        }
         ComponentId::Terminal => {
-            let lines: Vec<TerminalLine<'_>> = mp.term_lines.iter().map(|l| l.as_borrowed()).collect();
+            let lines: Vec<TerminalLine<'_>> =
+                mp.term_lines.iter().map(|l| l.as_borrowed()).collect();
             Terminal::new("zsh — eayui workspace", lines)
                 .cwd("~/eayui")
                 .input(mp.term_input.as_str())
@@ -280,7 +358,11 @@ pub fn build_media_preview(
                 .enumerate()
                 .map(|(i, (name, _))| {
                     Button::new(*name)
-                        .variant(if mp.qr_preset % QR_PRESETS.len() == i { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                        .variant(if mp.qr_preset % QR_PRESETS.len() == i {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        })
                         .size(ControlSize::Sm)
                         .on_click(ACT_MP_QR_PRESET_BASE + i as u64)
                         .build(arena, theme)
@@ -295,20 +377,39 @@ pub fn build_media_preview(
                 .build(arena, theme);
             let mut ctrl = preset_btns;
             ctrl.push(
-                Button::new(if mp.qr_rounded { "Modules: Rounded" } else { "Modules: Square" })
-                    .variant(ButtonVariant::Secondary)
-                    .size(ControlSize::Sm)
-                    .on_click(ACT_MP_QR_ROUNDED)
-                    .build(arena, theme),
+                Button::new(if mp.qr_rounded {
+                    "Modules: Rounded"
+                } else {
+                    "Modules: Square"
+                })
+                .variant(ButtonVariant::Secondary)
+                .size(ControlSize::Sm)
+                .on_click(ACT_MP_QR_ROUNDED)
+                .build(arena, theme),
             );
             let mut kids = vec![
-                div().row().wrap().justify_center().gap(6.0).children(ctrl).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .justify_center()
+                    .gap(6.0)
+                    .children(ctrl)
+                    .build(arena),
                 qr,
             ];
             if mp.qr_copied {
-                kids.push(Badge::new("Payload copied to clipboard").tone(BadgeTone::Success).build(arena, theme));
+                kids.push(
+                    Badge::new("Payload copied to clipboard")
+                        .tone(BadgeTone::Success)
+                        .build(arena, theme),
+                );
             }
-            div().col().items_center().gap(10.0).children(kids).build(arena)
+            div()
+                .col()
+                .items_center()
+                .gap(10.0)
+                .children(kids)
+                .build(arena)
         }
         ComponentId::ImageCropper => {
             let cropper = ImageCropper::new(DEMO_PHOTOS[0].id)
@@ -338,7 +439,12 @@ pub fn build_media_preview(
                     .build(arena, theme),
                 );
             }
-            div().col().items_center().gap(8.0).children(kids).build(arena)
+            div()
+                .col()
+                .items_center()
+                .gap(8.0)
+                .children(kids)
+                .build(arena)
         }
         _ => return None,
     };

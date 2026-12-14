@@ -103,10 +103,14 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
         let mut changed = false;
         if dx.abs() > 0.01 {
-            changed |= self.arena.scroll_by_x(self.cursor_pos.0, self.cursor_pos.1, dx);
+            changed |= self
+                .arena
+                .scroll_by_x(self.cursor_pos.0, self.cursor_pos.1, dx);
         }
         if dy.abs() > 0.01 {
-            changed |= self.arena.scroll_page(self.cursor_pos.0, self.cursor_pos.1, dy);
+            changed |= self
+                .arena
+                .scroll_page(self.cursor_pos.0, self.cursor_pos.1, dy);
         }
         changed
     }

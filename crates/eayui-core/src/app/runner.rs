@@ -82,6 +82,9 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
                     match GpuContext::new(window.clone()) {
                         Ok(gpu) => {
                             self.scale_factor = gpu.scale_factor;
+                            if let Some(t) = window.theme() {
+                                self.app.on_system_theme(t == winit::window::Theme::Dark);
+                            }
                             self.window = Some(window);
                             self.gpu = Some(gpu);
                         }
@@ -117,6 +120,12 @@ impl<A: EayApp> EayWindowRunner<A> {
     pub(super) fn handle_window_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::ThemeChanged(t) => {
+                self.app.on_system_theme(t == winit::window::Theme::Dark);
+                if let Some(win) = &self.window {
+                    win.request_redraw();
+                }
+            }
             WindowEvent::ModifiersChanged(new_mods) => {
                 self.modifiers = new_mods.state();
             }
@@ -472,6 +481,8 @@ impl<A: EayApp> EayWindowRunner<A> {
                     self.arena.viewport_height = logical_h;
 
                     let theme = *self.app.theme();
+                    self.text_engine.apply_font_tokens(&theme.font);
+                    self.arena.motion = theme.motion;
                     let root = self.app.view(&mut self.arena, &theme);
                     if let Err(err) = compute_layout(
                         &mut self.arena,
@@ -509,13 +520,14 @@ impl<A: EayApp> EayWindowRunner<A> {
                         self.arena.spring_values.values().any(|(cur, vel, tgt)| {
                             (*tgt - *cur).abs() > 0.0015 || vel.abs() > 0.005
                         });
-                    let has_pending_scroll = self.arena.scroll_offsets.iter().any(|(id, tgt)| {
-                        let cur = self.arena.visual_scroll_offset(*id);
-                        (*tgt - cur).abs() > 0.35
-                    }) || self.arena.scroll_offsets_x.iter().any(|(id, tgt)| {
-                        let cur = self.arena.visual_scroll_offset_x(*id);
-                        (*tgt - cur).abs() > 0.35
-                    });
+                    let has_pending_scroll =
+                        self.arena.scroll_offsets.iter().any(|(id, tgt)| {
+                            let cur = self.arena.visual_scroll_offset(*id);
+                            (*tgt - cur).abs() > 0.35
+                        }) || self.arena.scroll_offsets_x.iter().any(|(id, tgt)| {
+                            let cur = self.arena.visual_scroll_offset_x(*id);
+                            (*tgt - cur).abs() > 0.35
+                        });
                     if animating
                         || self.arena.has_active_tweens()
                         || has_pending_anim

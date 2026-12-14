@@ -10,6 +10,8 @@ use eayui_components::{
 };
 use eayui_core::{NodeId, ScrollId, UiArena, div, text, text_medium};
 
+mod parts;
+
 const SCROLL_EX_VIRTUAL_EVENTS: ScrollId = 9103;
 
 impl DocsApp {
@@ -304,24 +306,60 @@ impl DocsApp {
     pub(super) fn examples_treemap(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
         let bundle_items = [
-            TreemapItem::new("eayui-components", 420.0).subtitle("140 UI widgets").delta("+3.4%").tone(TreemapTone::Accent).on_click(ACT_PREVIEW_TREEMAP_BASE),
-            TreemapItem::new("cosmic-text", 280.0).subtitle("Shaping & atlas").delta("-1.8%").tone(TreemapTone::Info).on_click(ACT_PREVIEW_TREEMAP_BASE + 1),
-            TreemapItem::new("taffy", 160.0).subtitle("Flex/Grid layout").tone(TreemapTone::Success).on_click(ACT_PREVIEW_TREEMAP_BASE + 2),
-            TreemapItem::new("wgpu-core", 140.0).subtitle("GPU command encoder").delta("+0.9%").tone(TreemapTone::Violet).on_click(ACT_PREVIEW_TREEMAP_BASE + 3),
-            TreemapItem::new("shaders", 85.0).subtitle("SDF kernels").tone(TreemapTone::Warning).on_click(ACT_PREVIEW_TREEMAP_BASE + 4),
+            TreemapItem::new("eayui-components", 420.0)
+                .subtitle("140 UI widgets")
+                .delta("+3.4%")
+                .tone(TreemapTone::Accent)
+                .on_click(ACT_PREVIEW_TREEMAP_BASE),
+            TreemapItem::new("cosmic-text", 280.0)
+                .subtitle("Shaping & atlas")
+                .delta("-1.8%")
+                .tone(TreemapTone::Info)
+                .on_click(ACT_PREVIEW_TREEMAP_BASE + 1),
+            TreemapItem::new("taffy", 160.0)
+                .subtitle("Flex/Grid layout")
+                .tone(TreemapTone::Success)
+                .on_click(ACT_PREVIEW_TREEMAP_BASE + 2),
+            TreemapItem::new("wgpu-core", 140.0)
+                .subtitle("GPU command encoder")
+                .delta("+0.9%")
+                .tone(TreemapTone::Violet)
+                .on_click(ACT_PREVIEW_TREEMAP_BASE + 3),
+            TreemapItem::new("shaders", 85.0)
+                .subtitle("SDF kernels")
+                .tone(TreemapTone::Warning)
+                .on_click(ACT_PREVIEW_TREEMAP_BASE + 4),
         ];
         let bundle_map = TreemapCanvas::new(&bundle_items, 520.0, 210.0)
-            .title("WASM Bundle Footprint").unit("KB").pattern(TreemapPattern::Hatched)
-            .selected(self.preview.treemap_selected).show_inspector(true).build(arena, t);
+            .title("WASM Bundle Footprint")
+            .unit("KB")
+            .pattern(TreemapPattern::Hatched)
+            .selected(self.preview.treemap_selected)
+            .show_inspector(true)
+            .build(arena, t);
 
         let disk_items = [
-            TreemapItem::new("WGSL Shaders", 520.0).subtitle("Compiled pipelines").value_label("520 KB").tone(TreemapTone::Violet),
-            TreemapItem::new("Inter & Mono", 300.0).subtitle("Embedded TTF glyphs").value_label("300 KB").tone(TreemapTone::Info),
-            TreemapItem::new("SDF Icons", 180.0).subtitle("Vector atlas").value_label("180 KB").tone(TreemapTone::Success),
-            TreemapItem::new("Theme Presets", 90.0).subtitle("17 token palettes").value_label("90 KB").tone(TreemapTone::Warning),
+            TreemapItem::new("WGSL Shaders", 520.0)
+                .subtitle("Compiled pipelines")
+                .value_label("520 KB")
+                .tone(TreemapTone::Violet),
+            TreemapItem::new("Inter & Mono", 300.0)
+                .subtitle("Embedded TTF glyphs")
+                .value_label("300 KB")
+                .tone(TreemapTone::Info),
+            TreemapItem::new("SDF Icons", 180.0)
+                .subtitle("Vector atlas")
+                .value_label("180 KB")
+                .tone(TreemapTone::Success),
+            TreemapItem::new("Theme Presets", 90.0)
+                .subtitle("17 token palettes")
+                .value_label("90 KB")
+                .tone(TreemapTone::Warning),
         ];
         let disk_map = TreemapCanvas::new(&disk_items, 520.0, 160.0)
-            .pattern(TreemapPattern::Auto).show_legend(true).build(arena, t);
+            .pattern(TreemapPattern::Auto)
+            .show_legend(true)
+            .build(arena, t);
 
         vec![
             self.example_frame(
@@ -499,95 +537,6 @@ impl DocsApp {
                 "First-Run Onboarding with Dual Actions",
                 "Pairs a primary creation CTA with a secondary documentation link.",
                 proj_wrap,
-            ),
-        ]
-    }
-
-    pub(super) fn examples_kbd(&self, arena: &mut UiArena) -> Vec<NodeId> {
-        let t = &self.theme;
-        let c = &t.colors;
-
-        let chords = div()
-            .row()
-            .items_center()
-            .gap(t.space.lg)
-            .children([
-                div()
-                    .row()
-                    .items_center()
-                    .gap(4.0)
-                    .children([
-                        Kbd::new("Cmd").build(arena, t),
-                        text(arena, "+", c.text_muted, t.type_scale.caption),
-                        Kbd::new("K").build(arena, t),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .items_center()
-                    .gap(4.0)
-                    .children([
-                        Kbd::new("Shift").build(arena, t),
-                        text(arena, "+", c.text_muted, t.type_scale.caption),
-                        Kbd::new("Cmd").build(arena, t),
-                        text(arena, "+", c.text_muted, t.type_scale.caption),
-                        Kbd::new("P").build(arena, t),
-                    ])
-                    .build(arena),
-                Kbd::new("Esc").build(arena, t),
-            ])
-            .build(arena);
-
-        let legend = div()
-            .col()
-            .w(320.0)
-            .gap(t.space.xs)
-            .children([
-                div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .children([
-                        text(arena, "Open Command Palette", c.text, t.type_scale.small),
-                        Kbd::new("Cmd+K").build(arena, t),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .children([
-                        text(arena, "Toggle Sidebar", c.text, t.type_scale.small),
-                        Kbd::new("Cmd+B").build(arena, t),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .children([
-                        text(arena, "Save Workspace", c.text, t.type_scale.small),
-                        Kbd::new("Cmd+S").build(arena, t),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        vec![
-            self.example_frame(
-                arena,
-                "Modifier Key Chords",
-                "Combine individual Kbd chips with + separators for multi-key bindings.",
-                chords,
-            ),
-            self.example_frame(
-                arena,
-                "Shortcut Reference Legend",
-                "Right-aligned keycaps inside a help sheet or command menu.",
-                legend,
             ),
         ]
     }

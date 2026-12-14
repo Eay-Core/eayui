@@ -363,7 +363,7 @@ impl Popover {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
-            .shadow_md()
+            .box_shadow(theme.shadow.md)
             .opacity(t)
             .translate(dx, dy)
             .z_index(POPOVER_Z_INDEX + 1)

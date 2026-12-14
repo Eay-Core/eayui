@@ -320,7 +320,9 @@ pub(super) fn render_flow_viz(
                     theme,
                     o,
                     NetworkChart::new(
-                        ["Web", "iOS", "CLI", "API", "Bridge", "Auth", "DB", "Cache", "Log"],
+                        [
+                            "Web", "iOS", "CLI", "API", "Bridge", "Auth", "DB", "Cache", "Log"
+                        ],
                         [
                             (0, 3),
                             (1, 3),

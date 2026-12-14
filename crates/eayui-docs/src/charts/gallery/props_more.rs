@@ -312,7 +312,12 @@ pub(super) fn more_own_props(g: G) -> &'static [[&'static str; 4]] {
         ]],
         G::Hexbin => &[
             ["new", "[(f32, f32)]", "-", "Raw 2D x/y point observations."],
-            ["radius", "f32", "10.0", "Hexagon cell radius in logical px."],
+            [
+                "radius",
+                "f32",
+                "10.0",
+                "Hexagon cell radius in logical px.",
+            ],
         ],
         G::Density => &[
             ["new", "[(f32, f32)]", "-", "Raw 2D x/y point observations."],

@@ -3,7 +3,9 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
+};
 
 use crate::BORDER_W;
 
@@ -250,7 +252,9 @@ impl<'a> DocumentViewer<'a> {
                     10.5,
                 ));
             if let Some(a) = act {
-                b = b.on_click(a).hover_bg(if active { c.accent_hover } else { c.hover });
+                b = b
+                    .on_click(a)
+                    .hover_bg(if active { c.accent_hover } else { c.hover });
             }
             b.build(arena)
         };
@@ -260,7 +264,12 @@ impl<'a> DocumentViewer<'a> {
             .items_center()
             .gap(6.0)
             .children([
-                btn(arena, "Pages".to_string(), self.show_thumbnails, self.on_toggle_thumbs),
+                btn(
+                    arena,
+                    "Pages".to_string(),
+                    self.show_thumbnails,
+                    self.on_toggle_thumbs,
+                ),
                 text_medium(arena, self.filename.as_ref(), c.text, 12.0),
             ])
             .build(arena);
@@ -271,7 +280,12 @@ impl<'a> DocumentViewer<'a> {
             .gap(4.0)
             .children([
                 btn(arena, "<".to_string(), false, self.on_prev_page),
-                text_mono(arena, format!("{} / {}", page_idx + 1, total), c.text_secondary, 10.5),
+                text_mono(
+                    arena,
+                    format!("{} / {}", page_idx + 1, total),
+                    c.text_secondary,
+                    10.5,
+                ),
                 btn(arena, ">".to_string(), false, self.on_next_page),
             ])
             .build(arena);
@@ -285,7 +299,12 @@ impl<'a> DocumentViewer<'a> {
                 btn(arena, "-".to_string(), false, self.on_zoom_out),
                 btn(arena, format!("{zoom_pct}%"), false, self.on_zoom_reset),
                 btn(arena, "+".to_string(), false, self.on_zoom_in),
-                btn(arena, format!("Rot {}°", self.rotation_deg), self.rotation_deg != 0, self.on_rotate),
+                btn(
+                    arena,
+                    format!("Rot {}°", self.rotation_deg),
+                    self.rotation_deg != 0,
+                    self.on_rotate,
+                ),
             ])
             .build(arena);
 
@@ -319,12 +338,22 @@ impl<'a> DocumentViewer<'a> {
         if let Some(page) = self.pages.get(page_idx) {
             let mut top_meta = vec![text_mono(
                 arena,
-                format!("PDF · PAGE {} OF {} · {}°", page_idx + 1, total, self.rotation_deg),
+                format!(
+                    "PDF · PAGE {} OF {} · {}°",
+                    page_idx + 1,
+                    total,
+                    self.rotation_deg
+                ),
                 paper_muted,
                 (9.0 * self.zoom).clamp(8.0, 12.0),
             )];
             if let Some(ref sub) = page.subtitle {
-                top_meta.push(text_mono(arena, sub.as_ref(), paper_muted, (9.0 * self.zoom).clamp(8.0, 12.0)));
+                top_meta.push(text_mono(
+                    arena,
+                    sub.as_ref(),
+                    paper_muted,
+                    (9.0 * self.zoom).clamp(8.0, 12.0),
+                ));
             }
             sheet_kids.push(
                 div()
@@ -336,9 +365,19 @@ impl<'a> DocumentViewer<'a> {
                     .children(top_meta)
                     .build(arena),
             );
-            sheet_kids.push(text_semibold(arena, page.title.as_ref(), paper_ink, title_sz));
+            sheet_kids.push(text_semibold(
+                arena,
+                page.title.as_ref(),
+                paper_ink,
+                title_sz,
+            ));
             for para in &page.paragraphs {
-                sheet_kids.push(text(arena, para.as_ref(), Rgba::rgba8(46, 46, 54, 255), body_sz));
+                sheet_kids.push(text(
+                    arena,
+                    para.as_ref(),
+                    Rgba::rgba8(46, 46, 54, 255),
+                    body_sz,
+                ));
             }
             if let Some(ref callout) = page.callout {
                 sheet_kids.push(
@@ -348,7 +387,12 @@ impl<'a> DocumentViewer<'a> {
                         .rounded(theme.radius.sm)
                         .bg(Rgba::rgba8(241, 243, 247, 255))
                         .border_left(3.0, Rgba::rgba8(59, 130, 246, 255))
-                        .child(text(arena, callout.as_ref(), Rgba::rgba8(32, 36, 46, 255), (body_sz - 0.5).max(8.5)))
+                        .child(text(
+                            arena,
+                            callout.as_ref(),
+                            Rgba::rgba8(32, 36, 46, 255),
+                            (body_sz - 0.5).max(8.5),
+                        ))
                         .build(arena),
                 );
             }
@@ -392,7 +436,10 @@ impl<'a> DocumentViewer<'a> {
                         .gap(4.0)
                         .rounded(theme.radius.sm)
                         .bg(if active { c.accent_subtle } else { c.elevated })
-                        .border(if active { 1.5 } else { BORDER_W }, if active { c.accent } else { c.border })
+                        .border(
+                            if active { 1.5 } else { BORDER_W },
+                            if active { c.accent } else { c.border },
+                        )
                         .children([
                             div()
                                 .col()
@@ -403,14 +450,30 @@ impl<'a> DocumentViewer<'a> {
                                 .rounded(2.0)
                                 .bg(paper_bg)
                                 .children([
-                                    div().w(46.0).h(3.0).bg(Rgba::rgba8(60, 60, 70, 220)).build(arena),
-                                    div().w(62.0).h(2.0).bg(Rgba::rgba8(160, 160, 170, 200)).build(arena),
-                                    div().w(54.0).h(2.0).bg(Rgba::rgba8(160, 160, 170, 200)).build(arena),
+                                    div()
+                                        .w(46.0)
+                                        .h(3.0)
+                                        .bg(Rgba::rgba8(60, 60, 70, 220))
+                                        .build(arena),
+                                    div()
+                                        .w(62.0)
+                                        .h(2.0)
+                                        .bg(Rgba::rgba8(160, 160, 170, 200))
+                                        .build(arena),
+                                    div()
+                                        .w(54.0)
+                                        .h(2.0)
+                                        .bg(Rgba::rgba8(160, 160, 170, 200))
+                                        .build(arena),
                                 ])
                                 .build(arena),
                             text_mono(
                                 arena,
-                                format!("p.{} {}", i + 1, p.title.chars().take(8).collect::<String>()),
+                                format!(
+                                    "p.{} {}",
+                                    i + 1,
+                                    p.title.chars().take(8).collect::<String>()
+                                ),
                                 if active { c.text } else { c.text_muted },
                                 9.5,
                             ),
@@ -443,7 +506,10 @@ impl<'a> DocumentViewer<'a> {
             .bg(s.stage_bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
-            .children([toolbar, div().row().w_full().children(split_kids).build(arena)])
+            .children([
+                toolbar,
+                div().row().w_full().children(split_kids).build(arena),
+            ])
             .build(arena)
     }
 }

@@ -7,6 +7,12 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, te
 
 use crate::BORDER_W;
 
+/// Status hue from the theme, lifted toward white so it stays readable on the
+/// terminal's always-dark surface (light themes ship darker status colours).
+fn term_tone(c: Rgba) -> Rgba {
+    eayui_core::theme::contrast::mix(c, Rgba::hex(0xFFFFFF), 0.3).with_alpha(1.0)
+}
+
 /// Semantic colour tone for a single [`TerminalLine`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TerminalTone {
@@ -42,19 +48,31 @@ impl<'a> TerminalLine<'a> {
     /// Creates a standard output line.
     #[must_use]
     pub fn out(text: impl Into<Cow<'a, str>>) -> Self {
-        Self { prefix: None, text: text.into(), tone: TerminalTone::Default }
+        Self {
+            prefix: None,
+            text: text.into(),
+            tone: TerminalTone::Default,
+        }
     }
 
     /// Creates a `$ command` echoed prompt line.
     #[must_use]
     pub fn command(cmd: impl Into<Cow<'a, str>>) -> Self {
-        Self { prefix: Some(Cow::Borrowed("$")), text: cmd.into(), tone: TerminalTone::Command }
+        Self {
+            prefix: Some(Cow::Borrowed("$")),
+            text: cmd.into(),
+            tone: TerminalTone::Command,
+        }
     }
 
     /// Creates a semantic toned output line (`Success`, `Warning`, `Error`, `Info`, `Muted`).
     #[must_use]
     pub fn toned(text: impl Into<Cow<'a, str>>, tone: TerminalTone) -> Self {
-        Self { prefix: None, text: text.into(), tone }
+        Self {
+            prefix: None,
+            text: text.into(),
+            tone,
+        }
     }
 
     /// Attaches a custom leading badge/prefix.
@@ -93,10 +111,7 @@ pub struct ResolvedTerminalStyle {
 
 /// Resolves [`Terminal`] visual tokens from `theme` and `overrides`.
 #[must_use]
-pub fn resolve_terminal_style(
-    theme: &EayTheme,
-    overrides: TerminalStyle,
-) -> ResolvedTerminalStyle {
+pub fn resolve_terminal_style(theme: &EayTheme, overrides: TerminalStyle) -> ResolvedTerminalStyle {
     let c = &theme.colors;
     ResolvedTerminalStyle {
         bg: overrides.bg.unwrap_or(Rgba::rgba8(10, 11, 14, 255)),
@@ -105,6 +120,9 @@ pub fn resolve_terminal_style(
         radius: overrides.radius.unwrap_or(theme.radius.lg),
     }
 }
+
+/// Approximate rendered height of one output line (text + row gap).
+const TERMINAL_LINE_H: f32 = 18.0;
 
 /// Interactive GPU CLI terminal emulator with live prompt, tones, and quick commands.
 #[derive(Debug, Clone)]
@@ -117,6 +135,7 @@ pub struct Terminal<'a> {
     focused: bool,
     quick_commands: Vec<Cow<'a, str>>,
     max_lines: usize,
+    scroll_id: Option<eayui_core::ScrollId>,
     on_focus: Option<ActionId>,
     on_clear: Option<ActionId>,
     on_copy: Option<ActionId>,
@@ -140,12 +159,21 @@ impl<'a> Terminal<'a> {
             focused: false,
             quick_commands: Vec::new(),
             max_lines: 16,
+            scroll_id: None,
             on_focus: None,
             on_clear: None,
             on_copy: None,
             on_quick_cmd_base: None,
             style: TerminalStyle::default(),
         }
+    }
+
+    /// Renders every history line inside a vertical scroll area `max_lines` lines tall, instead of
+    /// truncating. Pass a stable, unique `ScrollId`.
+    #[must_use]
+    pub fn scroll_y(mut self, id: eayui_core::ScrollId) -> Self {
+        self.scroll_id = Some(id);
+        self
     }
 
     /// Sets the working directory pill shown in the title bar.
@@ -178,7 +206,10 @@ impl<'a> Terminal<'a> {
 
     /// Adds clickable quick-command chips at the bottom of the terminal.
     #[must_use]
-    pub fn quick_commands(mut self, cmds: impl IntoIterator<Item = impl Into<Cow<'a, str>>>) -> Self {
+    pub fn quick_commands(
+        mut self,
+        cmds: impl IntoIterator<Item = impl Into<Cow<'a, str>>>,
+    ) -> Self {
         self.quick_commands = cmds.into_iter().map(Into::into).collect();
         self
     }
@@ -241,9 +272,24 @@ impl<'a> Terminal<'a> {
             .items_center()
             .gap(5.0)
             .children([
-                div().w(8.0).h(8.0).rounded(theme.radius.full).bg(Rgba::rgba8(239, 68, 68, 210)).build(arena),
-                div().w(8.0).h(8.0).rounded(theme.radius.full).bg(Rgba::rgba8(245, 158, 11, 210)).build(arena),
-                div().w(8.0).h(8.0).rounded(theme.radius.full).bg(Rgba::rgba8(16, 185, 129, 210)).build(arena),
+                div()
+                    .w(8.0)
+                    .h(8.0)
+                    .rounded(theme.radius.full)
+                    .bg(Rgba::rgba8(239, 68, 68, 210))
+                    .build(arena),
+                div()
+                    .w(8.0)
+                    .h(8.0)
+                    .rounded(theme.radius.full)
+                    .bg(Rgba::rgba8(245, 158, 11, 210))
+                    .build(arena),
+                div()
+                    .w(8.0)
+                    .h(8.0)
+                    .rounded(theme.radius.full)
+                    .bg(Rgba::rgba8(16, 185, 129, 210))
+                    .build(arena),
             ])
             .build(arena);
 
@@ -301,39 +347,70 @@ impl<'a> Terminal<'a> {
                     .gap(10.0)
                     .children([dots, text_medium(arena, self.title.as_ref(), c.text, 11.5)])
                     .build(arena),
-                div().row().items_center().gap(6.0).children(actions).build(arena),
+                div()
+                    .row()
+                    .items_center()
+                    .gap(6.0)
+                    .children(actions)
+                    .build(arena),
             ])
             .build(arena);
 
         // Output lines
-        let skip = self.lines.len().saturating_sub(self.max_lines);
+        let skip = if self.scroll_id.is_some() {
+            0
+        } else {
+            self.lines.len().saturating_sub(self.max_lines)
+        };
         let mut out_nodes = Vec::new();
         for line in self.lines.iter().skip(skip) {
             let fg = match line.tone {
                 TerminalTone::Default => Rgba::rgba8(228, 228, 234, 240),
                 TerminalTone::Command => Rgba::rgba8(250, 250, 252, 255),
-                TerminalTone::Success => Rgba::rgba8(52, 211, 153, 255),
-                TerminalTone::Warning => Rgba::rgba8(251, 191, 36, 255),
-                TerminalTone::Error => Rgba::rgba8(248, 113, 113, 255),
-                TerminalTone::Info => Rgba::rgba8(96, 165, 250, 255),
+                TerminalTone::Success => term_tone(theme.colors.success),
+                TerminalTone::Warning => term_tone(theme.colors.warning),
+                TerminalTone::Error => term_tone(theme.colors.danger),
+                TerminalTone::Info => term_tone(theme.colors.info),
                 TerminalTone::Muted => Rgba::rgba8(142, 142, 154, 230),
             };
             let mut parts = Vec::new();
             if let Some(ref pre) = line.prefix {
-                parts.push(text_mono(arena, pre.as_ref(), Rgba::rgba8(52, 211, 153, 255), 11.5));
+                parts.push(text_mono(
+                    arena,
+                    pre.as_ref(),
+                    term_tone(theme.colors.success),
+                    11.5,
+                ));
             }
             parts.push(text_mono(arena, line.text.as_ref(), fg, 11.5));
-            out_nodes.push(div().row().w_full().items_center().gap(6.0).children(parts).build(arena));
+            out_nodes.push(
+                div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .gap(6.0)
+                    .children(parts)
+                    .build(arena),
+            );
         }
 
         // Live interactive prompt row
         let caret_alpha = if self.focused {
-            if arena.loop_phase(1.0) < 0.56 { 1.0 } else { 0.12 }
+            if arena.loop_phase(1.0) < 0.56 {
+                1.0
+            } else {
+                0.12
+            }
         } else {
             0.35
         };
         let prompt_parts = vec![
-            text_mono(arena, self.prompt.as_ref(), Rgba::rgba8(52, 211, 153, 255), 11.5),
+            text_mono(
+                arena,
+                self.prompt.as_ref(),
+                term_tone(theme.colors.success),
+                11.5,
+            ),
             text_mono(
                 arena,
                 if self.input.is_empty() && !self.focused {
@@ -374,6 +451,11 @@ impl<'a> Terminal<'a> {
             .gap(4.0)
             .bg(s.bg)
             .children(out_nodes);
+        if let Some(id) = self.scroll_id {
+            viewport = viewport
+                .max_h(self.max_lines as f32 * TERMINAL_LINE_H + 40.0)
+                .scroll_y(id);
+        }
         if let Some(act) = self.on_focus {
             viewport = viewport.on_click(act);
         }

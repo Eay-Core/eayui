@@ -477,7 +477,7 @@ impl<'a> AvatarDetailPopup<'a> {
             .bg(c.surface)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.lg)
-            .shadow_lg()
+            .box_shadow(theme.shadow.lg)
             .opacity(t)
             .translate(0.0, slide_y)
             .z_index(AVATAR_POPUP_Z_INDEX + 1)

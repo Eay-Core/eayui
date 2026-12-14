@@ -57,24 +57,31 @@ pub(crate) fn set_demo_audio_playing(playing: bool, volume: f32, speed: f32) {
 }
 
 /// Persisted theme studio preferences stored in browser `localStorage`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SavedThemePrefs {
     pub is_dark: bool,
     pub base_idx: usize,
     pub accent_idx: usize,
     pub radius_idx: usize,
+    /// Encoded advanced studio tokens (see `themes::advanced::encode_adv`); empty = defaults.
+    pub adv: String,
 }
 
 /// Encodes theme preferences into a compact string (`"dark:0:1:3"`).
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))] // only wasm + tests call it
 pub(crate) fn encode_theme_prefs(prefs: SavedThemePrefs) -> String {
-    format!(
+    let mut out = format!(
         "{}:{}:{}:{}",
         if prefs.is_dark { "dark" } else { "light" },
         prefs.base_idx,
         prefs.accent_idx,
         prefs.radius_idx
-    )
+    );
+    if !prefs.adv.is_empty() {
+        out.push(':');
+        out.push_str(&prefs.adv);
+    }
+    out
 }
 
 /// Decodes a compact theme preference string back into [`SavedThemePrefs`].
@@ -90,11 +97,13 @@ pub(crate) fn decode_theme_prefs(raw: &str) -> Option<SavedThemePrefs> {
     let base_idx = parts.next()?.parse::<usize>().ok()?;
     let accent_idx = parts.next()?.parse::<usize>().ok()?;
     let radius_idx = parts.next()?.parse::<usize>().ok()?;
+    let adv = parts.collect::<Vec<_>>().join(":");
     Some(SavedThemePrefs {
         is_dark,
         base_idx,
         accent_idx,
         radius_idx,
+        adv,
     })
 }
 
@@ -328,9 +337,16 @@ mod tests {
             base_idx: 2,
             accent_idx: 4,
             radius_idx: 1,
+            adv: String::new(),
         };
-        let s = encode_theme_prefs(p);
+        let s = encode_theme_prefs(p.clone());
         assert_eq!(s, "light:2:4:1");
-        assert_eq!(decode_theme_prefs(&s), Some(p));
+        assert_eq!(decode_theme_prefs(&s), Some(p.clone()));
+        let with_adv = SavedThemePrefs {
+            adv: "1:1.1.0:#3E63DD".into(),
+            ..p
+        };
+        let s = encode_theme_prefs(with_adv.clone());
+        assert_eq!(decode_theme_prefs(&s), Some(with_adv));
     }
 }

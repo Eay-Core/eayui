@@ -8,6 +8,10 @@ use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medi
 
 use crate::BORDER_W;
 
+mod parts;
+#[allow(unused_imports)]
+pub(crate) use parts::*;
+
 /// Parsed JSON value tree produced by [`parse_json`].
 #[derive(Debug, Clone, PartialEq)]
 pub enum JsonValue {
@@ -27,7 +31,10 @@ pub enum JsonValue {
 
 /// Parses RFC-8259 JSON text into a [`JsonValue`] tree.
 pub fn parse_json(input: &str) -> Result<JsonValue, String> {
-    let mut p = JsonParser { bytes: input.as_bytes(), pos: 0 };
+    let mut p = JsonParser {
+        bytes: input.as_bytes(),
+        pos: 0,
+    };
     p.skip_ws();
     let val = p.parse_value()?;
     p.skip_ws();
@@ -232,6 +239,11 @@ struct FlatRow {
     is_collapsed: bool,
 }
 
+/// Rows shown without scrolling; also the scroll viewport height in rows.
+const JSON_MAX_ROWS: usize = 48;
+/// Approximate rendered height of one tree row.
+const JSON_ROW_H: f32 = 22.0;
+
 /// Interactive collapsible GPU JSON tree inspector with JSONPath selection.
 #[derive(Debug, Clone)]
 pub struct JsonViewer<'a> {
@@ -240,6 +252,7 @@ pub struct JsonViewer<'a> {
     collapsed_paths: HashSet<String>,
     selected_path: Option<Cow<'a, str>>,
     search_query: Cow<'a, str>,
+    scroll_id: Option<eayui_core::ScrollId>,
     on_toggle_row_base: Option<ActionId>,
     on_expand_all: Option<ActionId>,
     on_collapse_all: Option<ActionId>,
@@ -257,12 +270,21 @@ impl<'a> JsonViewer<'a> {
             collapsed_paths: HashSet::new(),
             selected_path: None,
             search_query: Cow::Borrowed(""),
+            scroll_id: None,
             on_toggle_row_base: None,
             on_expand_all: None,
             on_collapse_all: None,
             on_copy: None,
             style: JsonViewerStyle::default(),
         }
+    }
+
+    /// Renders every visible tree row inside a scroll area 48 rows tall, instead of
+    /// truncating at 48 rows. Pass a stable, unique `ScrollId`.
+    #[must_use]
+    pub fn scroll_y(mut self, id: eayui_core::ScrollId) -> Self {
+        self.scroll_id = Some(id);
+        self
     }
 
     /// Sets the header title (e.g. `"response.json"`).
@@ -382,8 +404,18 @@ impl<'a> JsonViewer<'a> {
             .bg(s.chrome_bg)
             .border_bottom(BORDER_W, s.border)
             .children([
-                text_medium(arena, self.title.as_deref().unwrap_or("payload.json"), c.text, 12.0),
-                div().row().items_center().gap(6.0).children(tools).build(arena),
+                text_medium(
+                    arena,
+                    self.title.as_deref().unwrap_or("payload.json"),
+                    c.text,
+                    12.0,
+                ),
+                div()
+                    .row()
+                    .items_center()
+                    .gap(6.0)
+                    .children(tools)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -392,14 +424,26 @@ impl<'a> JsonViewer<'a> {
                 .row()
                 .w_full()
                 .p(14.0)
-                .child(text_mono(arena, format!("JSON Parse Error: {err}"), c.danger, 11.5))
+                .child(text_mono(
+                    arena,
+                    format!("JSON Parse Error: {err}"),
+                    c.danger,
+                    11.5,
+                ))
                 .build(arena),
             Ok(root) => {
                 let mut rows = Vec::new();
                 flatten_json(&root, "$", None, 0, &self.collapsed_paths, theme, &mut rows);
                 let q = self.search_query.trim().to_ascii_lowercase();
-                let filtered: Vec<FlatRow> =
-                    rows.into_iter().filter(|r| matches_query(r, &q)).take(48).collect();
+                let filtered: Vec<FlatRow> = rows
+                    .into_iter()
+                    .filter(|r| matches_query(r, &q))
+                    .take(if self.scroll_id.is_some() {
+                        usize::MAX
+                    } else {
+                        JSON_MAX_ROWS
+                    })
+                    .collect();
                 let mut line_nodes = Vec::with_capacity(filtered.len());
                 for (idx, row) in filtered.iter().enumerate() {
                     let is_sel = self.selected_path.as_deref() == Some(row.path.as_str());
@@ -419,7 +463,12 @@ impl<'a> JsonViewer<'a> {
                             11.5,
                         ));
                     }
-                    parts.push(text_mono(arena, row.summary.as_str(), row.value_color, 11.5));
+                    parts.push(text_mono(
+                        arena,
+                        row.summary.as_str(),
+                        row.value_color,
+                        11.5,
+                    ));
 
                     let mut line = div()
                         .row()
@@ -429,7 +478,11 @@ impl<'a> JsonViewer<'a> {
                         .pl(indent)
                         .pr(12.0)
                         .py(3.5)
-                        .bg(if is_sel { c.accent_subtle } else { Rgba::rgba8(0, 0, 0, 0) })
+                        .bg(if is_sel {
+                            c.accent_subtle
+                        } else {
+                            Rgba::rgba8(0, 0, 0, 0)
+                        })
                         .children(parts);
                     if let Some(base) = self.on_toggle_row_base {
                         line = line.on_click(base + idx as u64).hover_bg(c.hover);
@@ -443,11 +496,21 @@ impl<'a> JsonViewer<'a> {
                             .w_full()
                             .p(16.0)
                             .justify_center()
-                            .child(text(arena, "No matching JSON keys or values", c.text_muted, 11.5))
+                            .child(text(
+                                arena,
+                                "No matching JSON keys or values",
+                                c.text_muted,
+                                11.5,
+                            ))
                             .build(arena),
                     );
                 }
-                div().col().w_full().py(6.0).children(line_nodes).build(arena)
+                let body = div().col().w_full().py(6.0).children(line_nodes);
+                match self.scroll_id {
+                    Some(id) => body.max_h(JSON_MAX_ROWS as f32 * JSON_ROW_H).scroll_y(id),
+                    None => body,
+                }
+                .build(arena)
             }
         };
 
@@ -483,95 +546,11 @@ fn matches_query(row: &FlatRow, q: &str) -> bool {
     if q.is_empty() {
         return true;
     }
-    row.key.as_ref().is_some_and(|k| k.to_ascii_lowercase().contains(q))
+    row.key
+        .as_ref()
+        .is_some_and(|k| k.to_ascii_lowercase().contains(q))
         || row.summary.to_ascii_lowercase().contains(q)
         || row.path.to_ascii_lowercase().contains(q)
-}
-
-fn flatten_json(
-    val: &JsonValue,
-    path: &str,
-    key: Option<String>,
-    depth: usize,
-    collapsed: &HashSet<String>,
-    theme: &EayTheme,
-    out: &mut Vec<FlatRow>,
-) {
-    let c = &theme.colors;
-    match val {
-        JsonValue::Null => out.push(FlatRow {
-            depth,
-            path: path.to_string(),
-            key,
-            summary: "null".to_string(),
-            value_color: c.text_muted,
-            is_container: false,
-            is_collapsed: false,
-        }),
-        JsonValue::Bool(b) => out.push(FlatRow {
-            depth,
-            path: path.to_string(),
-            key,
-            summary: b.to_string(),
-            value_color: if *b { c.success } else { c.warning },
-            is_container: false,
-            is_collapsed: false,
-        }),
-        JsonValue::Number(n) => out.push(FlatRow {
-            depth,
-            path: path.to_string(),
-            key,
-            summary: n.clone(),
-            value_color: Rgba::rgba8(147, 197, 253, 245),
-            is_container: false,
-            is_collapsed: false,
-        }),
-        JsonValue::String(s) => out.push(FlatRow {
-            depth,
-            path: path.to_string(),
-            key,
-            summary: format!("\"{s}\""),
-            value_color: Rgba::rgba8(134, 239, 172, 240),
-            is_container: false,
-            is_collapsed: false,
-        }),
-        JsonValue::Array(items) => {
-            let is_col = collapsed.contains(path);
-            out.push(FlatRow {
-                depth,
-                path: path.to_string(),
-                key,
-                summary: format!("[{} items]", items.len()),
-                value_color: c.text_muted,
-                is_container: true,
-                is_collapsed: is_col,
-            });
-            if !is_col {
-                for (i, item) in items.iter().enumerate() {
-                    let child_path = format!("{path}[{i}]");
-                    flatten_json(item, &child_path, Some(i.to_string()), depth + 1, collapsed, theme, out);
-                }
-            }
-        }
-        JsonValue::Object(entries) => {
-            let is_col = collapsed.contains(path);
-            out.push(FlatRow {
-                depth,
-                path: path.to_string(),
-                key,
-                summary: format!("{{{} keys}}", entries.len()),
-                value_color: c.text_muted,
-                is_container: true,
-                is_collapsed: is_col,
-            });
-            if !is_col {
-                for (k, v) in entries {
-                    let child_path = format!("{path}.{k}");
-                    flatten_json(v, &child_path, Some(k.clone()), depth + 1, collapsed, theme, out);
-                }
-            }
-        }
-    }
 }
 
 #[cfg(test)]

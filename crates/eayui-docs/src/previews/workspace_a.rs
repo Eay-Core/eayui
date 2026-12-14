@@ -7,20 +7,20 @@ use eayui_components::{
     BreadcrumbItem, Button, ButtonGroup, ButtonSize, ButtonVariant, Calendar, Card, Carousel,
     CarouselItem, Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker,
     ChatMessage, ChatRole, Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, CodeEditor,
-    CodeEditorTab, Collapsible,
-    ColorPicker, ColorSwatch, ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize,
-    ControlState, DataTable, DatePicker, DialogSize, DialogTone, Drawer, DropdownMenu, Dropzone,
-    Empty, FormField, HoverCard, Icon, IconKind, InputGroup, InputOtp, InputPrompt,
-    InteractiveTabItem, InteractiveTabs, Kbd, Label, LayoutGrid, MenuItem, Menubar, MenubarMenu,
-    Meter, MeterTone, MultiSelect, MultiSelectOption, NavMenuItem, Navbar, NavigationMenu,
-    Pagination, Popover, ProgressBar, RadioGroup, RadioItem, RadioOrientation, Rating, Resizable,
-    ScrollArea, Select, SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem,
-    SidebarSubItem, Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status,
-    StatusKind, StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
-    TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
-    Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
-    TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas,
-    TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
+    CodeEditorTab, Collapsible, ColorPicker, ColorSwatch, ColumnAlign, Combobox, ComboboxOption,
+    ContextMenu, ControlSize, ControlState, DataTable, DatePicker, DialogSize, DialogTone, Drawer,
+    DropdownMenu, Dropzone, Empty, FormField, HoverCard, Icon, IconKind, InputGroup, InputOtp,
+    InputPrompt, InteractiveTabItem, InteractiveTabs, Kbd, Label, LayoutGrid, MenuItem, Menubar,
+    MenubarMenu, Meter, MeterTone, MultiSelect, MultiSelectOption, NavMenuItem, Navbar,
+    NavigationMenu, Pagination, Popover, ProgressBar, RadioGroup, RadioItem, RadioOrientation,
+    Rating, Resizable, ScrollArea, Select, SelectOption, Separator, SheetSide, Sidebar,
+    SidebarGroup, SidebarItem, SidebarSubItem, Skeleton, Slider, Sonner, SonnerItem, SortDirection,
+    Spinner, StatTile, Status, StatusKind, StepItem, StepStatus, Stepper, Steps, StepsOrientation,
+    Switch, TabVariant, Table, TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline,
+    TimelineItem, TimelineStatus, Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem,
+    ToggleVariant, Toolbar, Tooltip, TooltipContent, TooltipPlacement, TooltipProvider, TreeNode,
+    TreeView, TreemapCanvas, TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile,
+    VirtualList,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_bold, text_medium,
@@ -349,7 +349,12 @@ pub(super) fn build_workspace_a_preview(
                 .copied(state.code_block_copied)
                 .on_copy(ACT_PREVIEW_CODE_COPY)
                 .build(arena, theme);
-            div().col().w_full().max_w(stage_w.max(580.0)).child(cb).build(arena)
+            div()
+                .col()
+                .w_full()
+                .max_w(stage_w.max(580.0))
+                .child(cb)
+                .build(arena)
         }
         ComponentId::CodeEditor => {
             let ce = &state.code_editor;

@@ -51,6 +51,9 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             match event_loop.create_window(attrs) {
                 Ok(win) => {
                     let window = Arc::new(win);
+                    if let Some(t) = window.theme() {
+                        self.app.on_system_theme(t == winit::window::Theme::Dark);
+                    }
                     self.window = Some(window.clone());
                     if let Some(proxy) = self.proxy.clone() {
                         if let Some(win_ref) = web_win.clone() {
@@ -69,13 +72,15 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                                 let paste_proxy = proxy.clone();
                                 let on_paste = wasm_bindgen::closure::Closure::<
                                     dyn FnMut(wasm_bindgen::JsValue),
-                                >::new(move |ev: wasm_bindgen::JsValue| {
-                                    let txt = super::runner_input::extract_wasm_paste_text(&ev);
-                                    if !txt.is_empty() {
-                                        let _ = paste_proxy
-                                            .send_event(UserEvent::ClipboardPaste(txt));
-                                    }
-                                });
+                                >::new(
+                                    move |ev: wasm_bindgen::JsValue| {
+                                        let txt = super::runner_input::extract_wasm_paste_text(&ev);
+                                        if !txt.is_empty() {
+                                            let _ = paste_proxy
+                                                .send_event(UserEvent::ClipboardPaste(txt));
+                                        }
+                                    },
+                                );
                                 let _ = w.add_event_listener_with_callback(
                                     "paste",
                                     on_paste.as_ref().unchecked_ref(),

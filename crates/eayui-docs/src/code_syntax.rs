@@ -509,7 +509,8 @@ impl DocsApp {
             .into_iter()
             .enumerate()
             .map(|(idx, spans)| {
-                let tokens = eayui_components::render_code_line_nodes(arena, t, &spans, font, None, 0.0);
+                let tokens =
+                    eayui_components::render_code_line_nodes(arena, t, &spans, font, None, 0.0);
                 let code_row = div()
                     .row()
                     .grow(1.0)
@@ -521,7 +522,12 @@ impl DocsApp {
                     .children(tokens)
                     .build(arena);
                 if show_line_numbers {
-                    let num_raw = text_mono(arena, format!("{}", idx + 1), c.text_muted, t.type_scale.caption);
+                    let num_raw = text_mono(
+                        arena,
+                        format!("{}", idx + 1),
+                        c.text_muted,
+                        t.type_scale.caption,
+                    );
                     let num_lbl = text_no_wrap(arena, num_raw);
                     let num = div()
                         .row()
@@ -532,10 +538,27 @@ impl DocsApp {
                         .items_center()
                         .child(num_lbl)
                         .build(arena);
-                    let sep = div().w(1.0).h(line_h).shrink_0().bg(c.border.with_alpha(0.55)).build(arena);
-                    div().row().w_full().items_center().py(1.0).children([num, sep, code_row]).build(arena)
+                    let sep = div()
+                        .w(1.0)
+                        .h(line_h)
+                        .shrink_0()
+                        .bg(c.border.with_alpha(0.55))
+                        .build(arena);
+                    div()
+                        .row()
+                        .w_full()
+                        .items_center()
+                        .py(1.0)
+                        .children([num, sep, code_row])
+                        .build(arena)
                 } else {
-                    div().row().w_full().items_center().py(1.0).child(code_row).build(arena)
+                    div()
+                        .row()
+                        .w_full()
+                        .items_center()
+                        .py(1.0)
+                        .child(code_row)
+                        .build(arena)
                 }
             })
             .collect();

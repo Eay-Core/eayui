@@ -5,11 +5,12 @@ use crate::{
     ACT_COPY_AGENT_SKILL, ACT_NAV_COMPONENTS, ACT_OPEN_GITHUB, ANCHOR_DOCS_AGENT_SKILL,
     ANCHOR_DOCS_ENGINE, ANCHOR_DOCS_OVERVIEW, DocsApp,
 };
-use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, IconKind, Separator};
+use eayui_components::{
+    Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, IconKind, Separator,
+};
 use eayui_core::{NodeId, UiArena, div, text, text_bold, text_mono, text_semibold};
 
 impl DocsApp {
-
     pub(crate) fn render_docs_intro(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;

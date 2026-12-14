@@ -6,6 +6,8 @@ mod col_controls;
 mod col_live;
 mod col_media;
 mod col_motion;
+mod col_new;
+mod col_spotlight;
 mod col_studio;
 mod stage;
 mod state;
@@ -17,11 +19,15 @@ use crate::{
 };
 use eayui_components::{
     Animate, AnimatePreset, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,
-    ButtonSize, ButtonVariant, Gradient, IconKind, Separator, decorate_node,
+    ButtonSize, ButtonVariant, Gradient, IconKind, MasonryGrid, MasonryItem, Separator,
+    decorate_node,
 };
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text};
 
 /// Accent presets mapped to `themes::ACCENT_PRESETS` indices `[0, 1, 2, 3, 4, 5, 7]`.
+/// Number of slides in the Home chart-variants carousel.
+pub(super) const CHART_SLIDES: usize = 6;
+
 pub(super) const HERO_ACCENT_MAP: [(&str, usize, Rgba); 7] = [
     ("Mono", 0, Rgba::hex(0x3B82F6)),
     ("Blue", 1, Rgba::hex(0x3B82F6)),
@@ -158,6 +164,8 @@ impl DocsApp {
             .build(arena)
     }
 
+    /// Full-width "Write it. See it." hero card, a balanced masonry of showcase cards
+    /// (shadcn-style: columns pack tightly, no row gaps), then the Charts carousel.
     fn render_home_bento_rows(
         &self,
         arena: &mut UiArena,
@@ -166,8 +174,14 @@ impl DocsApp {
         anim_gen: u64,
         tint: Rgba,
     ) -> NodeId {
-        let wide = vw >= 1020.0;
-        let medium = vw >= 720.0;
+        const GAP: f32 = 16.0;
+        let cols: usize = match content_w {
+            w if w >= 1180.0 => 4,
+            w if w >= 880.0 => 3,
+            w if w >= 580.0 => 2,
+            _ => 1,
+        };
+        let col_w = (content_w - GAP * (cols as f32 - 1.0)) / cols as f32;
 
         let anim = |arena: &mut UiArena, slot: u64, delay: u32, node: NodeId| {
             Animate::new(0x484F_4245_0000 ^ (anim_gen << 16) ^ slot, node)
@@ -179,213 +193,57 @@ impl DocsApp {
                 .build(arena)
         };
 
-        // Row 1: Marquee 58/42 asymmetric split (Area Chart + Interactive Shader/Controls)
-        let area_w = if wide {
-            (content_w * 0.54 - 44.0).clamp(320.0, 640.0)
-        } else {
-            (content_w - 44.0).clamp(240.0, 620.0)
-        };
-        let r1_left = self.render_home_area_chart_card(arena, tint, area_w);
-        let r1_left = anim(arena, 1, 60, r1_left);
-        let r1_right = self.render_home_controls_shader_card(arena, tint);
-        let r1_right = anim(arena, 2, 120, r1_right);
+        let hero = self.render_home_code_preview_card(arena, tint, vw >= 760.0);
+        let hero = anim(arena, 1, 60, hero);
 
-        let row1 = if wide {
-            let left_wrap = div()
-                .col()
-                .grow(1.38)
-                .basis_0()
-                .min_w(0.0)
-                .child(r1_left)
-                .build(arena);
-            let right_wrap = div()
-                .col()
-                .grow(1.0)
-                .basis_0()
-                .min_w(0.0)
-                .child(r1_right)
-                .build(arena);
-            div()
-                .row()
-                .w_full()
-                .items_stretch()
-                .gap(16.0)
-                .children([left_wrap, right_wrap])
-                .build(arena)
-        } else {
-            div()
-                .col()
-                .w_full()
-                .gap(16.0)
-                .children([r1_left, r1_right])
-                .build(arena)
-        };
+        // shortcut: heights are hand estimates for column balancing; re-tune when cards change.
+        let cards: [(NodeId, f32); 14] = [
+            (self.render_home_controls_shader_card(arena, tint), 330.0),
+            (self.render_home_signup_card(arena, tint), 560.0),
+            (self.render_home_agent_card(arena, tint), 300.0),
+            (self.render_home_chat_card(arena, tint), 460.0),
+            (self.render_home_qr_card(arena, tint, col_w), 300.0),
+            (self.render_home_object_orders_card(arena, tint), 380.0),
+            (self.render_home_audio_card(arena, tint, col_w), 210.0),
+            (
+                self.render_home_focus_tasks_card(arena, tint, col_w - 44.0),
+                420.0,
+            ),
+            (
+                self.render_home_builds_guide_card(arena, tint, col_w - 44.0),
+                440.0,
+            ),
+            (self.render_home_notifications_card(arena, tint), 330.0),
+            (self.render_home_sheet_card(arena, tint, col_w), 330.0),
+            (self.render_home_media_nav_card(arena, tint), 420.0),
+            (self.render_home_motion_lab_card(arena, tint), 340.0),
+            (self.render_home_pricing_card(arena, tint), 400.0),
+        ];
+        let items: Vec<MasonryItem> = cards
+            .into_iter()
+            .enumerate()
+            .map(|(i, (node, h))| {
+                // Pack by last frame's measured height (falls back to the estimate on frame 1).
+                let key = 0xEA_0A50 + i as u64;
+                let h = arena.tracked_bounds(key).map_or(h, |r| r.height);
+                let node = anim(arena, 2 + i as u64, 100 + 30 * i as u32, node);
+                let node = div().w_full().track_bounds(key).child(node).build(arena);
+                MasonryItem::new(node, h)
+            })
+            .collect();
+        let masonry = MasonryGrid::new(cols, items)
+            .spacing(GAP)
+            .width(content_w)
+            .build(arena, &self.theme);
 
-        // Row 2: Tri-Column 1:1:1 rhythm (Donut Coverage + Rich Object Rows + Daily Focus Tasks)
-        let donut_w = if wide {
-            (content_w / 3.0 - 48.0).clamp(220.0, 360.0)
-        } else if medium {
-            (content_w / 2.0 - 48.0).clamp(220.0, 380.0)
-        } else {
-            (content_w - 44.0).clamp(220.0, 380.0)
-        };
-        let r2_a = self.render_home_donut_chart_card(arena, tint, donut_w);
-        let r2_a = anim(arena, 3, 160, r2_a);
-        let r2_b = self.render_home_object_orders_card(arena, tint);
-        let r2_b = anim(arena, 4, 210, r2_b);
-        let r2_c = self.render_home_focus_tasks_card(arena, tint, donut_w);
-        let r2_c = anim(arena, 5, 260, r2_c);
-
-        let row2 = if wide {
-            let ca = div()
-                .col()
-                .grow(1.0)
-                .basis_0()
-                .min_w(0.0)
-                .child(r2_a)
-                .build(arena);
-            let cb = div()
-                .col()
-                .grow(1.0)
-                .basis_0()
-                .min_w(0.0)
-                .child(r2_b)
-                .build(arena);
-            let cc = div()
-                .col()
-                .grow(1.0)
-                .basis_0()
-                .min_w(0.0)
-                .child(r2_c)
-                .build(arena);
-            div()
-                .row()
-                .w_full()
-                .items_stretch()
-                .gap(16.0)
-                .children([ca, cb, cc])
-                .build(arena)
-        } else if medium {
-            let top = div()
-                .row()
-                .w_full()
-                .items_stretch()
-                .gap(16.0)
-                .children([
-                    div()
-                        .col()
-                        .grow(1.0)
-                        .basis_0()
-                        .min_w(0.0)
-                        .child(r2_a)
-                        .build(arena),
-                    div()
-                        .col()
-                        .grow(1.0)
-                        .basis_0()
-                        .min_w(0.0)
-                        .child(r2_b)
-                        .build(arena),
-                ])
-                .build(arena);
-            div()
-                .col()
-                .w_full()
-                .gap(16.0)
-                .children([top, r2_c])
-                .build(arena)
-        } else {
-            div()
-                .col()
-                .w_full()
-                .gap(16.0)
-                .children([r2_a, r2_b, r2_c])
-                .build(arena)
-        };
-
-        // Row 3: Duo Spotlight 44/56 (Ambient Media + Workspace Nav | WASM Bar Chart + Live Guide)
-        let bar_w = if wide {
-            (content_w * 0.52 - 44.0).clamp(260.0, 580.0)
-        } else {
-            (content_w - 44.0).clamp(240.0, 560.0)
-        };
-        let r3_left = self.render_home_media_nav_card(arena, tint);
-        let r3_left = anim(arena, 6, 300, r3_left);
-        let r3_right = self.render_home_builds_guide_card(arena, tint, bar_w);
-        let r3_right = anim(arena, 7, 350, r3_right);
-
-        let row3 = if wide {
-            let lw = div()
-                .col()
-                .grow(0.88)
-                .basis_0()
-                .min_w(0.0)
-                .child(r3_left)
-                .build(arena);
-            let rw = div()
-                .col()
-                .grow(1.12)
-                .basis_0()
-                .min_w(0.0)
-                .child(r3_right)
-                .build(arena);
-            div()
-                .row()
-                .w_full()
-                .items_stretch()
-                .gap(16.0)
-                .children([lw, rw])
-                .build(arena)
-        } else {
-            div()
-                .col()
-                .w_full()
-                .gap(16.0)
-                .children([r3_left, r3_right])
-                .build(arena)
-        };
-
-        // Row 4: Motion showcase 1:1:1 (Motion Lab + Notifications + Pricing)
-        let r4_a = self.render_home_motion_lab_card(arena, tint);
-        let r4_a = anim(arena, 8, 380, r4_a);
-        let r4_b = self.render_home_notifications_card(arena, tint);
-        let r4_b = anim(arena, 9, 420, r4_b);
-        let r4_c = self.render_home_pricing_card(arena, tint);
-        let r4_c = anim(arena, 10, 460, r4_c);
-        let row4 = if wide {
-            let cols: Vec<NodeId> = [r4_a, r4_b, r4_c]
-                .into_iter()
-                .map(|n| {
-                    div()
-                        .col()
-                        .grow(1.0)
-                        .basis_0()
-                        .min_w(0.0)
-                        .child(n)
-                        .build(arena)
-                })
-                .collect();
-            div()
-                .row()
-                .w_full()
-                .items_stretch()
-                .gap(16.0)
-                .children(cols)
-                .build(arena)
-        } else {
-            div()
-                .col()
-                .w_full()
-                .gap(16.0)
-                .children([r4_a, r4_b, r4_c])
-                .build(arena)
-        };
+        let wide = cols >= 3;
+        let charts = self.render_home_chart_section(arena, content_w, wide, tint);
 
         div()
             .col()
             .w_full()
-            .gap(16.0)
-            .children([row1, row2, row3, row4])
+            .gap(GAP)
+            .children([hero, masonry, charts])
             .build(arena)
     }
 

@@ -23,12 +23,54 @@ pub struct CurrencySpec {
 
 /// Built-in currency definitions for [`CurrencyInput`].
 pub const CURRENCIES: &[CurrencySpec] = &[
-    CurrencySpec { code: "USD", symbol: "$", name: "US Dollar", decimals: 2, thousands_sep: ',', decimal_sep: '.' },
-    CurrencySpec { code: "IDR", symbol: "Rp", name: "Indonesian Rupiah", decimals: 0, thousands_sep: '.', decimal_sep: ',' },
-    CurrencySpec { code: "EUR", symbol: "€", name: "Euro", decimals: 2, thousands_sep: '.', decimal_sep: ',' },
-    CurrencySpec { code: "JPY", symbol: "¥", name: "Japanese Yen", decimals: 0, thousands_sep: ',', decimal_sep: '.' },
-    CurrencySpec { code: "GBP", symbol: "£", name: "British Pound", decimals: 2, thousands_sep: ',', decimal_sep: '.' },
-    CurrencySpec { code: "SGD", symbol: "S$", name: "Singapore Dollar", decimals: 2, thousands_sep: ',', decimal_sep: '.' },
+    CurrencySpec {
+        code: "USD",
+        symbol: "$",
+        name: "US Dollar",
+        decimals: 2,
+        thousands_sep: ',',
+        decimal_sep: '.',
+    },
+    CurrencySpec {
+        code: "IDR",
+        symbol: "Rp",
+        name: "Indonesian Rupiah",
+        decimals: 0,
+        thousands_sep: '.',
+        decimal_sep: ',',
+    },
+    CurrencySpec {
+        code: "EUR",
+        symbol: "€",
+        name: "Euro",
+        decimals: 2,
+        thousands_sep: '.',
+        decimal_sep: ',',
+    },
+    CurrencySpec {
+        code: "JPY",
+        symbol: "¥",
+        name: "Japanese Yen",
+        decimals: 0,
+        thousands_sep: ',',
+        decimal_sep: '.',
+    },
+    CurrencySpec {
+        code: "GBP",
+        symbol: "£",
+        name: "British Pound",
+        decimals: 2,
+        thousands_sep: ',',
+        decimal_sep: '.',
+    },
+    CurrencySpec {
+        code: "SGD",
+        symbol: "S$",
+        name: "Singapore Dollar",
+        decimals: 2,
+        thousands_sep: ',',
+        decimal_sep: '.',
+    },
 ];
 
 /// Formats a raw numeric string with thousands grouping for `currency_idx`.
@@ -47,7 +89,11 @@ pub fn format_currency_amount(raw: &str, currency_idx: usize) -> String {
         None => (clean.as_str(), None),
     };
     let int_trimmed = int_part.trim_start_matches('0');
-    let int_digits = if int_trimmed.is_empty() { "0" } else { int_trimmed };
+    let int_digits = if int_trimmed.is_empty() {
+        "0"
+    } else {
+        int_trimmed
+    };
     let mut grouped = String::with_capacity(int_digits.len() + int_digits.len() / 3);
     for (idx, ch) in int_digits.chars().rev().enumerate() {
         if idx > 0 && idx % 3 == 0 {
@@ -60,7 +106,11 @@ pub fn format_currency_amount(raw: &str, currency_idx: usize) -> String {
         && let Some(frac) = frac_part
     {
         out.push(spec.decimal_sep);
-        for ch in frac.chars().take(usize::from(spec.decimals)) {
+        for ch in frac
+            .chars()
+            .filter(char::is_ascii_digit)
+            .take(usize::from(spec.decimals))
+        {
             out.push(ch);
         }
     }
@@ -104,6 +154,7 @@ pub fn resolve_currency_input_style(
 
 /// Multi-currency formatted amount input with live thousands grouping and quick adjustment chips.
 pub struct CurrencyInput<'a> {
+    field: crate::field_state::FieldState,
     raw_amount: &'a str,
     currency_idx: usize,
     label: Cow<'a, str>,
@@ -118,6 +169,7 @@ impl<'a> CurrencyInput<'a> {
     /// Creates a new [`CurrencyInput`] bound to `raw_amount` and `currency_idx`.
     pub fn new(raw_amount: &'a str, currency_idx: usize) -> Self {
         Self {
+            field: crate::field_state::FieldState::default(),
             raw_amount,
             currency_idx: currency_idx % CURRENCIES.len(),
             label: Cow::Borrowed("Transfer Amount"),
@@ -165,8 +217,37 @@ impl<'a> CurrencyInput<'a> {
         self
     }
 
+    /// Disables the field: dimmed, with no clicks, drags, hover, or Tab focus.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.field.disabled = disabled;
+        self
+    }
+
+    /// Marks the field invalid: `danger` border, and the hint turns `danger`.
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.field.invalid = invalid;
+        self
+    }
+
+    /// Helper or error text shown under the field.
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<String>) -> Self {
+        self.field.hint = Some(hint.into());
+        self
+    }
+
+    /// Builds the field into `arena`.
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.focused &= !self.field.disabled;
+        let field = self.field.clone();
+        let root = self.build_inner(arena, theme);
+        field.finish(arena, theme, root)
+    }
+
     /// Builds the currency input into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    fn build_inner(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let s = resolve_currency_input_style(theme, self.style);
         if self.focused {
@@ -199,7 +280,11 @@ impl<'a> CurrencyInput<'a> {
         }
 
         let display = if formatted.is_empty() {
-            if self.focused { "|".to_string() } else { "0".to_string() }
+            if self.focused {
+                "|".to_string()
+            } else {
+                "0".to_string()
+            }
         } else if self.focused {
             format!("{formatted}|")
         } else {
@@ -217,7 +302,11 @@ impl<'a> CurrencyInput<'a> {
             .child(text_mono(
                 arena,
                 display,
-                if formatted.is_empty() && !self.focused { c.text_muted } else { c.text },
+                if formatted.is_empty() && !self.focused {
+                    c.text_muted
+                } else {
+                    c.text
+                },
                 16.0,
             ));
         if let Some(act) = self.on_focus {
@@ -233,7 +322,10 @@ impl<'a> CurrencyInput<'a> {
             .py(3.0)
             .rounded(s.radius)
             .bg(s.bg)
-            .border(if self.focused { 1.5 } else { BORDER_W }, if self.focused { c.accent } else { s.border })
+            .border(
+                if self.focused { 1.5 } else { BORDER_W },
+                self.field.border(theme, self.focused, s.border),
+            )
             .child(
                 div()
                     .px(10.0)
@@ -284,7 +376,12 @@ impl<'a> CurrencyInput<'a> {
                 .child(text_semibold(arena, self.label.as_ref(), c.text, 12.0))
                 .child(text(arena, spec.name, c.text_muted, 11.0))
                 .build(arena),
-            div().row().wrap().gap(5.0).children(curr_pills).build(arena),
+            div()
+                .row()
+                .wrap()
+                .gap(5.0)
+                .children(curr_pills)
+                .build(arena),
             input_shell,
         ];
         if !quick_chips.is_empty() {
@@ -297,7 +394,15 @@ impl<'a> CurrencyInput<'a> {
                     .child(div().row().gap(5.0).children(quick_chips).build(arena))
                     .child(text_mono(
                         arena,
-                        format!("{} {}", spec.symbol, if formatted.is_empty() { "0" } else { &formatted }),
+                        format!(
+                            "{} {}",
+                            spec.symbol,
+                            if formatted.is_empty() {
+                                "0"
+                            } else {
+                                &formatted
+                            }
+                        ),
                         c.text_muted,
                         10.5,
                     ))

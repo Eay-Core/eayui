@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_semibold};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_weighted};
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 
@@ -111,7 +111,7 @@ pub fn resolve_modal_dialog_style(
     let c = &theme.colors;
     let (default_border, tone_accent) = match tone {
         DialogTone::Neutral => (c.border_strong, c.text),
-        DialogTone::Info => (c.accent.with_alpha(0.55), c.accent),
+        DialogTone::Info => (c.info.with_alpha(0.55), c.info),
         DialogTone::Warning => (c.warning.with_alpha(0.55), c.warning),
         DialogTone::Destructive => (c.danger.with_alpha(0.60), c.danger),
     };
@@ -320,12 +320,18 @@ impl<'a> ModalDialog<'a> {
 
         let badge_tone = match self.tone {
             DialogTone::Neutral => BadgeTone::Neutral,
-            DialogTone::Info => BadgeTone::Accent,
+            DialogTone::Info => BadgeTone::Info,
             DialogTone::Warning => BadgeTone::Warning,
             DialogTone::Destructive => BadgeTone::Danger,
         };
 
-        let title_node = text_semibold(arena, self.title, c.text, theme.type_scale.heading);
+        let title_node = text_weighted(
+            arena,
+            self.title,
+            c.text,
+            theme.type_scale.heading,
+            theme.font.heading_weight,
+        );
         let mut title_row_parts = vec![title_node];
         if let Some(b) = self.badge {
             let badge_node = Badge::new(b).tone(badge_tone).build(arena, theme);
@@ -483,7 +489,7 @@ impl<'a> ModalDialog<'a> {
             .bg(s.bg.with_alpha(s.bg.a * t))
             .border(BORDER_W, s.border.with_alpha(s.border.a * t))
             .rounded(s.radius)
-            .shadow_lg()
+            .box_shadow(theme.shadow.lg)
             .translate(0.0, lift_y)
             .z_index(s.z_index + 1)
             .children(dialog_children);

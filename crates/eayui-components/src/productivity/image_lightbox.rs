@@ -248,8 +248,18 @@ impl<'a> ImageLightbox<'a> {
             .bg(Rgba::rgba8(12, 12, 16, 220))
             .border_bottom(BORDER_W, Rgba::rgba8(255, 255, 255, 24))
             .children([
-                div().row().items_center().gap(10.0).children(left_info).build(arena),
-                div().row().items_center().gap(6.0).children(toolbar_btns).build(arena),
+                div()
+                    .row()
+                    .items_center()
+                    .gap(10.0)
+                    .children(left_info)
+                    .build(arena),
+                div()
+                    .row()
+                    .items_center()
+                    .gap(6.0)
+                    .children(toolbar_btns)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -419,7 +429,11 @@ mod tests {
     fn lightbox_should_return_none_when_closed_and_mount_when_open() {
         let t = EayTheme::dark();
         let mut arena = UiArena::default();
-        assert!(ImageLightbox::new(false, ImageId(1), 1).build(&mut arena, &t).is_none());
+        assert!(
+            ImageLightbox::new(false, ImageId(1), 1)
+                .build(&mut arena, &t)
+                .is_none()
+        );
         let open = ImageLightbox::new(true, ImageId(1), 1)
             .title("alpine-dusk.png")
             .caption("Alpine ridge at dusk")

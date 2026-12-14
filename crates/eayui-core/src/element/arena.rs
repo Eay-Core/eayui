@@ -76,11 +76,15 @@ pub struct UiArena {
     pub modal_dismiss_action: Option<ActionId>,
     /// When `true`, Space is reserved for text entry instead of activating focus.
     pub text_capture: bool,
+    /// Active theme motion tokens; runners copy `theme.motion` here every frame so
+    /// motion widgets default to the theme's `normal_ms` duration.
+    pub motion: crate::theme::MotionScale,
 }
 
 impl Default for UiArena {
     fn default() -> Self {
         Self {
+            motion: crate::theme::MOTION_DEFAULT,
             nodes: Vec::new(),
             paint_order: Vec::new(),
             hovered_action: None,

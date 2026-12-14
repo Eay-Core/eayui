@@ -217,10 +217,19 @@ impl<'a> RichTextEditor<'a> {
                 .px(7.0)
                 .py(4.0)
                 .rounded(theme.radius.sm)
-                .bg(if sel { c.accent.with_alpha(0.18) } else { c.canvas })
+                .bg(if sel {
+                    c.accent.with_alpha(0.18)
+                } else {
+                    c.canvas
+                })
                 .hover_bg(c.hover)
                 .border(BORDER_W, if sel { c.accent } else { s.border })
-                .child(text_medium(arena, *lbl, if sel { c.accent } else { c.text_muted }, 10.5));
+                .child(text_medium(
+                    arena,
+                    *lbl,
+                    if sel { c.accent } else { c.text_muted },
+                    10.5,
+                ));
             if let Some(base) = self.on_format_base {
                 b = b.on_click(base + idx as ActionId);
             }
@@ -237,7 +246,12 @@ impl<'a> RichTextEditor<'a> {
                     .hover_bg(c.hover)
                     .border(BORDER_W, if active_bold { c.accent } else { s.border })
                     .on_click(act)
-                    .child(text_bold(arena, "B", if active_bold { c.on_accent } else { c.text }, 10.5))
+                    .child(text_bold(
+                        arena,
+                        "B",
+                        if active_bold { c.on_accent } else { c.text },
+                        10.5,
+                    ))
                     .build(arena),
             );
         }
@@ -249,11 +263,24 @@ impl<'a> RichTextEditor<'a> {
                     .px(8.0)
                     .py(4.0)
                     .rounded(theme.radius.sm)
-                    .bg(if self.slash_open { c.accent.with_alpha(0.18) } else { c.canvas })
+                    .bg(if self.slash_open {
+                        c.accent.with_alpha(0.18)
+                    } else {
+                        c.canvas
+                    })
                     .hover_bg(c.hover)
                     .border(BORDER_W, if self.slash_open { c.accent } else { s.border })
                     .on_click(act)
-                    .child(text_mono(arena, "/ Insert", if self.slash_open { c.accent } else { c.text_muted }, 10.5))
+                    .child(text_mono(
+                        arena,
+                        "/ Insert",
+                        if self.slash_open {
+                            c.accent
+                        } else {
+                            c.text_muted
+                        },
+                        10.5,
+                    ))
                     .build(arena),
             );
         }
@@ -283,8 +310,23 @@ impl<'a> RichTextEditor<'a> {
             .py(8.0)
             .bg(s.bg)
             .border(BORDER_W, s.border)
-            .child(div().row().wrap().items_center().gap(4.0).children(tool_btns).build(arena))
-            .child(div().row().items_center().gap(5.0).children(right_tools).build(arena))
+            .child(
+                div()
+                    .row()
+                    .wrap()
+                    .items_center()
+                    .gap(4.0)
+                    .children(tool_btns)
+                    .build(arena),
+            )
+            .child(
+                div()
+                    .row()
+                    .items_center()
+                    .gap(5.0)
+                    .children(right_tools)
+                    .build(arena),
+            )
             .build(arena);
 
         let mut body_children = Vec::new();
@@ -298,7 +340,12 @@ impl<'a> RichTextEditor<'a> {
                     .bg(c.surface)
                     .hover_bg(c.hover)
                     .border(BORDER_W, s.border)
-                    .child(text_mono(arena, format!("/{}", lbl.to_lowercase()), c.accent, 10.5));
+                    .child(text_mono(
+                        arena,
+                        format!("/{}", lbl.to_lowercase()),
+                        c.accent,
+                        10.5,
+                    ));
                 if let Some(base) = self.on_format_base {
                     item = item.on_click(base + idx as ActionId);
                 }
@@ -336,9 +383,9 @@ impl<'a> RichTextEditor<'a> {
             } else {
                 block.text.clone()
             };
-            let txt_col = if block.text.is_empty() && !is_active {
-                c.text_muted
-            } else if block.kind == RichBlockKind::Checklist && block.checked {
+            let txt_col = if (block.text.is_empty() && !is_active)
+                || (block.kind == RichBlockKind::Checklist && block.checked)
+            {
                 c.text_muted
             } else {
                 c.text
@@ -369,7 +416,14 @@ impl<'a> RichTextEditor<'a> {
                     .w_full()
                     .gap(8.0)
                     .items_center()
-                    .child(div().w(5.0).h(5.0).rounded(theme.radius.full).bg(c.accent).build(arena))
+                    .child(
+                        div()
+                            .w(5.0)
+                            .h(5.0)
+                            .rounded(theme.radius.full)
+                            .bg(c.accent)
+                            .build(arena),
+                    )
                     .child(if block.bold {
                         text_semibold(arena, display, txt_col, 13.0)
                     } else {
@@ -423,11 +477,19 @@ impl<'a> RichTextEditor<'a> {
                 .px(8.0)
                 .py(5.0)
                 .rounded(theme.radius.sm)
-                .bg(if is_active { c.accent.with_alpha(0.08) } else { Rgba::rgba8(0, 0, 0, 0) })
+                .bg(if is_active {
+                    c.accent.with_alpha(0.08)
+                } else {
+                    Rgba::rgba8(0, 0, 0, 0)
+                })
                 .hover_bg(c.hover.with_alpha(0.45))
                 .border(
                     BORDER_W,
-                    if is_active { c.accent.with_alpha(0.45) } else { Rgba::rgba8(0, 0, 0, 0) },
+                    if is_active {
+                        c.accent.with_alpha(0.45)
+                    } else {
+                        Rgba::rgba8(0, 0, 0, 0)
+                    },
                 )
                 .cursor(CursorStyle::Text)
                 .child(content_node);
@@ -458,13 +520,22 @@ impl<'a> RichTextEditor<'a> {
             .border(BORDER_W, s.border)
             .child(text_mono(
                 arena,
-                format!("{} blocks · {} words · {} chars", self.blocks.len(), word_count, char_count),
+                format!(
+                    "{} blocks · {} words · {} chars",
+                    self.blocks.len(),
+                    word_count,
+                    char_count
+                ),
                 c.text_muted,
                 10.5,
             ))
             .child(text_mono(
                 arena,
-                if self.focused { "Editing · Enter for new block" } else { "Click any block to edit" },
+                if self.focused {
+                    "Editing · Enter for new block"
+                } else {
+                    "Click any block to edit"
+                },
                 if self.focused { c.accent } else { c.text_muted },
                 10.5,
             ))

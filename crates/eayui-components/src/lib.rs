@@ -17,11 +17,13 @@ pub mod button;
 pub mod button_group;
 pub mod chart;
 pub mod chat;
+pub mod color_field;
 pub mod command_palette;
 pub mod controls;
 pub mod data_display;
 pub mod data_table;
 pub mod display;
+mod field_state;
 pub mod form_controls;
 pub mod forms_extended;
 pub mod icons;
@@ -74,15 +76,6 @@ pub use app_shell::{
     AppShell, LayoutGrid, Navbar, NavbarStyle, ResolvedNavbarStyle, ResolvedUserTileStyle,
     UserTile, UserTileStyle, compute_grid_columns, resolve_navbar_style, resolve_user_tile_style,
 };
-pub use button::{
-    Button, ButtonDirection, ButtonIconPosition, ButtonSize, ButtonStyle, ButtonVariant,
-    ControlSize, ControlState, FOCUS_RING_W, ResolvedButtonStyle, button_link, button_variants,
-    resolve_button_style,
-};
-pub use button_group::{
-    ButtonGroup, ButtonGroupDirection, ButtonGroupOrientation, ButtonGroupSeparator,
-    ButtonGroupStyle, ButtonGroupText,
-};
 pub use attachment::{
     Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription,
     AttachmentGroup, AttachmentMedia, AttachmentMediaVariant, AttachmentOrientation,
@@ -102,7 +95,22 @@ pub use authoring_inputs::{
     resolve_emoji_picker_style, resolve_mention_input_style, resolve_password_input_style,
     resolve_phone_input_style, resolve_rich_text_editor_style,
 };
+pub use button::{
+    Button, ButtonDirection, ButtonIconPosition, ButtonSize, ButtonStyle, ButtonVariant,
+    ControlSize, ControlState, FOCUS_RING_W, ResolvedButtonStyle, button_link, button_variants,
+    resolve_button_style,
+};
+pub use button_group::{
+    ButtonGroup, ButtonGroupDirection, ButtonGroupOrientation, ButtonGroupSeparator,
+    ButtonGroupStyle, ButtonGroupText,
+};
 pub use chat::{ChatBubble, ChatMarker, ChatMessage, ChatRole, InputPrompt};
+pub use color_field::{
+    COLOR_FIELD_ACTIONS, COLOR_FIELD_ALPHA, COLOR_FIELD_BLUE, COLOR_FIELD_FORMAT,
+    COLOR_FIELD_GREEN, COLOR_FIELD_HUE, COLOR_FIELD_RED, COLOR_FIELD_SV, COLOR_FIELD_SWATCH,
+    COLOR_FIELD_TOGGLE, ColorField, ColorFieldState, ColorFieldStyle, ColorFieldVariant,
+    ColorFormat, HsvColor, ResolvedColorFieldStyle, resolve_color_field_style,
+};
 pub use command_palette::{
     CommandItem, CommandPalette, PALETTE_WIDTH, PALETTE_Z_INDEX, filter_commands,
 };
@@ -358,6 +366,8 @@ pub enum BadgeTone {
     Warning,
     /// Error or destructive status.
     Danger,
+    /// Informational status (uses the theme `info` colour).
+    Info,
 }
 
 #[cfg(test)]

@@ -135,7 +135,9 @@ pub fn resolve_image_cropper_style(
     let c = &theme.colors;
     ResolvedImageCropperStyle {
         border: overrides.border.unwrap_or(c.border),
-        frame_color: overrides.frame_color.unwrap_or(Rgba::rgba8(250, 250, 252, 245)),
+        frame_color: overrides
+            .frame_color
+            .unwrap_or(Rgba::rgba8(250, 250, 252, 245)),
         radius: overrides.radius.unwrap_or(theme.radius.lg),
     }
 }
@@ -185,7 +187,11 @@ impl ImageCropper {
             on_rotate: None,
             on_reset: None,
             on_apply: None,
-            style: ImageCropperStyle { border: None, frame_color: None, radius: None },
+            style: ImageCropperStyle {
+                border: None,
+                frame_color: None,
+                radius: None,
+            },
         }
     }
 
@@ -319,10 +325,30 @@ impl ImageCropper {
             .build(arena);
 
         // 4 darkened outside mask bars surrounding the active crop window
-        let mask_top = div().absolute().inset(Some(0.0), Some(0.0), None, Some(0.0)).h(cy).bg(scrim).build(arena);
-        let mask_bot = div().absolute().inset(Some(cy + ch), Some(0.0), Some(0.0), Some(0.0)).bg(scrim).build(arena);
-        let mask_left = div().absolute().inset(Some(cy), None, None, Some(0.0)).w(cx).h(ch).bg(scrim).build(arena);
-        let mask_right = div().absolute().inset(Some(cy), Some(0.0), None, Some(cx + cw)).h(ch).bg(scrim).build(arena);
+        let mask_top = div()
+            .absolute()
+            .inset(Some(0.0), Some(0.0), None, Some(0.0))
+            .h(cy)
+            .bg(scrim)
+            .build(arena);
+        let mask_bot = div()
+            .absolute()
+            .inset(Some(cy + ch), Some(0.0), Some(0.0), Some(0.0))
+            .bg(scrim)
+            .build(arena);
+        let mask_left = div()
+            .absolute()
+            .inset(Some(cy), None, None, Some(0.0))
+            .w(cx)
+            .h(ch)
+            .bg(scrim)
+            .build(arena);
+        let mask_right = div()
+            .absolute()
+            .inset(Some(cy), Some(0.0), None, Some(cx + cw))
+            .h(ch)
+            .bg(scrim)
+            .build(arena);
 
         // Crop box with rule-of-thirds gridlines & thick corner brackets
         let mut box_kids = Vec::new();
@@ -330,10 +356,20 @@ impl ImageCropper {
             let gl = Rgba::rgba8(255, 255, 255, 88);
             for frac in [1.0 / 3.0, 2.0 / 3.0] {
                 box_kids.push(
-                    div().absolute().inset(Some(0.0), None, Some(0.0), Some((cw * frac).round())).w(1.0).bg(gl).build(arena),
+                    div()
+                        .absolute()
+                        .inset(Some(0.0), None, Some(0.0), Some((cw * frac).round()))
+                        .w(1.0)
+                        .bg(gl)
+                        .build(arena),
                 );
                 box_kids.push(
-                    div().absolute().inset(Some((ch * frac).round()), Some(0.0), None, Some(0.0)).h(1.0).bg(gl).build(arena),
+                    div()
+                        .absolute()
+                        .inset(Some((ch * frac).round()), Some(0.0), None, Some(0.0))
+                        .h(1.0)
+                        .bg(gl)
+                        .build(arena),
                 );
             }
         }
@@ -380,9 +416,20 @@ impl ImageCropper {
                 .rounded(theme.radius.sm)
                 .bg(if active { c.accent } else { c.elevated })
                 .border(BORDER_W, c.border)
-                .child(text_mono(arena, lbl, if active { c.on_accent } else { c.text_secondary }, 10.0));
+                .child(text_mono(
+                    arena,
+                    lbl,
+                    if active {
+                        c.on_accent
+                    } else {
+                        c.text_secondary
+                    },
+                    10.0,
+                ));
             if let Some(a) = act {
-                b = b.on_click(a).hover_bg(if active { c.accent_hover } else { c.hover });
+                b = b
+                    .on_click(a)
+                    .hover_bg(if active { c.accent_hover } else { c.hover });
             }
             b.build(arena)
         };
@@ -410,7 +457,12 @@ impl ImageCropper {
                 pill(arena, "-".to_string(), false, self.on_zoom_out),
                 text_mono(arena, format!("{:.1}x", self.zoom), c.text_muted, 10.0),
                 pill(arena, "+".to_string(), false, self.on_zoom_in),
-                pill(arena, format!("{}°", self.rotation_deg), self.rotation_deg != 0, self.on_rotate),
+                pill(
+                    arena,
+                    format!("{}°", self.rotation_deg),
+                    self.rotation_deg != 0,
+                    self.on_rotate,
+                ),
                 pill(arena, "Reset".to_string(), false, self.on_reset),
             ])
             .build(arena);
@@ -427,14 +479,23 @@ impl ImageCropper {
             .bg(c.surface)
             .border_top(BORDER_W, s.border)
             .children([
-                div().row().items_center().gap(4.0).children(aspect_pills).build(arena),
+                div()
+                    .row()
+                    .items_center()
+                    .gap(4.0)
+                    .children(aspect_pills)
+                    .build(arena),
                 right_tools,
             ])
             .build(arena);
 
         let mut footer_kids = vec![text_mono(
             arena,
-            format!("Crop: {out_w} x {out_h} px · {} · Rot {}° (drag to reposition)", self.aspect.label(), self.rotation_deg),
+            format!(
+                "Crop: {out_w} x {out_h} px · {} · Rot {}° (drag to reposition)",
+                self.aspect.label(),
+                self.rotation_deg
+            ),
             c.text_muted,
             10.0,
         )];
@@ -461,5 +522,35 @@ impl ImageCropper {
             .rounded(s.radius)
             .children([stage.build(arena), controls, footer])
             .build(arena)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crop_rect_keeps_aspect_and_stays_in_frame() {
+        let (w, h) = (400.0, 300.0);
+        for aspect in CropAspect::ALL {
+            for (cx, cy) in [(0.5, 0.5), (0.0, 0.0), (1.0, 1.0)] {
+                let r = compute_crop_rect(w, h, aspect, 1.0, cx, cy);
+                assert!(r.x >= 0.03 - 1e-6 && r.y >= 0.03 - 1e-6, "{aspect:?} {r:?}");
+                assert!(
+                    r.x + r.w <= 0.97 + 1e-6 && r.y + r.h <= 0.97 + 1e-6,
+                    "{aspect:?} {r:?}"
+                );
+                if let Some(ratio) = aspect.ratio() {
+                    assert!(
+                        ((r.w * w) / (r.h * h) - ratio).abs() < 1e-3,
+                        "{aspect:?} {r:?}"
+                    );
+                }
+            }
+        }
+        let centered = compute_crop_rect(w, h, CropAspect::Free, 1.0, 0.5, 0.5);
+        assert!((centered.x + centered.w * 0.5 - 0.5).abs() < 1e-6);
+        let zoomed = compute_crop_rect(w, h, CropAspect::Free, 2.5, 0.5, 0.5);
+        assert!(zoomed.w < centered.w);
     }
 }

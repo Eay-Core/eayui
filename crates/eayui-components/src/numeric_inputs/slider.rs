@@ -339,7 +339,7 @@ impl<'a> Slider<'a> {
             .bg(s.thumb_bg)
             .border(thumb_border_w, thumb_border)
             .rounded(theme.radius.full)
-            .shadow(6.0, 1.5, Rgba::rgba8(0, 0, 0, 72))
+            .box_shadow(theme.shadow.sm)
             .build(arena);
 
         let mut slider_rail = div().row().w(self.width).h(rail_h).children([track, thumb]);

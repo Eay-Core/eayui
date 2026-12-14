@@ -17,7 +17,12 @@ const LAB_TRACK_W: f32 = 168.0;
 const LAB_DOT: f32 = 12.0;
 
 impl DocsApp {
-    fn home_card_header(&self, arena: &mut UiArena, title: &str, right: NodeId) -> NodeId {
+    pub(super) fn home_card_header(
+        &self,
+        arena: &mut UiArena,
+        title: &str,
+        right: NodeId,
+    ) -> NodeId {
         let title = text_semibold(arena, title, self.theme.colors.text, 14.0);
         div()
             .row()
@@ -303,7 +308,7 @@ impl DocsApp {
             .build(arena);
 
         let features = [
-            "All 118 GPU components",
+            &format!("All {} GPU components", crate::catalog::COMPONENTS.len()),
             "Motion, charts & 13 blocks",
             "Native + WebAssembly builds",
             "Priority shader support",

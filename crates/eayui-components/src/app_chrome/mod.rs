@@ -431,7 +431,7 @@ impl BottomNavigationBar {
                 theme.radius.lg
             });
         if self.style == BottomNavStyle::FloatingPill {
-            bar = bar.shadow_md();
+            bar = bar.box_shadow(theme.shadow.md);
         }
         if let Some(w) = self.width {
             bar = bar.w(w);

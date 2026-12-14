@@ -5,7 +5,6 @@ use crate::DocsApp;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Chart, ChartFillPattern, ChartKind, ChartSeries,
     Checkbox, CheckboxState, ControlSize, Icon, IconKind, ProgressBar, Switch, TextInput,
-    chart_dark_palette, chart_light_palette,
 };
 use eayui_core::{NodeId, UiArena, div, text_medium, text_mono, text_no_wrap, text_semibold};
 
@@ -164,11 +163,7 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let palette = if t.is_dark() {
-            chart_dark_palette()
-        } else {
-            chart_light_palette()
-        };
+        let palette = t.colors.chart;
         let chart_swatches: Vec<NodeId> = palette
             .iter()
             .enumerate()

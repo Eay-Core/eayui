@@ -39,30 +39,86 @@ pub(super) fn render_density_viz(
         G::Treemap => {
             let mut items: Vec<TreemapItem<'static>> = match v {
                 1 => vec![
-                    TreemapItem::new("target/", 540.0).subtitle("Cargo artifacts").value_label("540 MB").delta("+18%").tone(TreemapTone::Warning),
-                    TreemapItem::new("node_modules/", 290.0).subtitle("JS toolchains").value_label("290 MB").delta("+4%").tone(TreemapTone::Danger),
-                    TreemapItem::new("assets/", 160.0).subtitle("Textures & fonts").value_label("160 MB").tone(TreemapTone::Violet),
-                    TreemapItem::new("crates/", 120.0).subtitle("Rust workspace").value_label("120 MB").delta("-3%").tone(TreemapTone::Success),
-                    TreemapItem::new("docs/", 65.0).value_label("65 MB").tone(TreemapTone::Info),
-                    TreemapItem::new(".git/", 45.0).value_label("45 MB").tone(TreemapTone::Neutral),
+                    TreemapItem::new("target/", 540.0)
+                        .subtitle("Cargo artifacts")
+                        .value_label("540 MB")
+                        .delta("+18%")
+                        .tone(TreemapTone::Warning),
+                    TreemapItem::new("node_modules/", 290.0)
+                        .subtitle("JS toolchains")
+                        .value_label("290 MB")
+                        .delta("+4%")
+                        .tone(TreemapTone::Danger),
+                    TreemapItem::new("assets/", 160.0)
+                        .subtitle("Textures & fonts")
+                        .value_label("160 MB")
+                        .tone(TreemapTone::Violet),
+                    TreemapItem::new("crates/", 120.0)
+                        .subtitle("Rust workspace")
+                        .value_label("120 MB")
+                        .delta("-3%")
+                        .tone(TreemapTone::Success),
+                    TreemapItem::new("docs/", 65.0)
+                        .value_label("65 MB")
+                        .tone(TreemapTone::Info),
+                    TreemapItem::new(".git/", 45.0)
+                        .value_label("45 MB")
+                        .tone(TreemapTone::Neutral),
                 ],
                 2 => vec![
-                    TreemapItem::new("Accent", 320.0).subtitle("Primary focus").tone(TreemapTone::Accent),
-                    TreemapItem::new("Violet", 260.0).subtitle("AI & compute").tone(TreemapTone::Violet),
-                    TreemapItem::new("Info", 220.0).subtitle("Telemetry").tone(TreemapTone::Info),
-                    TreemapItem::new("Success", 190.0).subtitle("Healthy").tone(TreemapTone::Success),
-                    TreemapItem::new("Warning", 140.0).subtitle("Caution").tone(TreemapTone::Warning),
-                    TreemapItem::new("Danger", 110.0).subtitle("Hotspot").tone(TreemapTone::Danger),
-                    TreemapItem::new("Neutral", 85.0).subtitle("Baseline").tone(TreemapTone::Neutral),
+                    TreemapItem::new("Accent", 320.0)
+                        .subtitle("Primary focus")
+                        .tone(TreemapTone::Accent),
+                    TreemapItem::new("Violet", 260.0)
+                        .subtitle("AI & compute")
+                        .tone(TreemapTone::Violet),
+                    TreemapItem::new("Info", 220.0)
+                        .subtitle("Telemetry")
+                        .tone(TreemapTone::Info),
+                    TreemapItem::new("Success", 190.0)
+                        .subtitle("Healthy")
+                        .tone(TreemapTone::Success),
+                    TreemapItem::new("Warning", 140.0)
+                        .subtitle("Caution")
+                        .tone(TreemapTone::Warning),
+                    TreemapItem::new("Danger", 110.0)
+                        .subtitle("Hotspot")
+                        .tone(TreemapTone::Danger),
+                    TreemapItem::new("Neutral", 85.0)
+                        .subtitle("Baseline")
+                        .tone(TreemapTone::Neutral),
                 ],
                 _ => vec![
-                    TreemapItem::new("Platform", 420.0).subtitle("Core infra & GPU").value_label("$420K").delta("+12.4%").tone(TreemapTone::Accent),
-                    TreemapItem::new("Machine Learning", 310.0).subtitle("Inference & evals").value_label("$310K").delta("+24.1%").tone(TreemapTone::Violet),
-                    TreemapItem::new("Data", 220.0).subtitle("Streaming pipelines").value_label("$220K").delta("+6.8%").tone(TreemapTone::Info),
-                    TreemapItem::new("Infra", 180.0).subtitle("Edge & CDN").value_label("$180K").delta("-2.1%").tone(TreemapTone::Success),
-                    TreemapItem::new("Design", 120.0).subtitle("Design system").value_label("$120K").tone(TreemapTone::Warning),
-                    TreemapItem::new("Security", 90.0).value_label("$90K").tone(TreemapTone::Danger),
-                    TreemapItem::new("Ops", 60.0).value_label("$60K").tone(TreemapTone::Neutral),
+                    TreemapItem::new("Platform", 420.0)
+                        .subtitle("Core infra & GPU")
+                        .value_label("$420K")
+                        .delta("+12.4%")
+                        .tone(TreemapTone::Accent),
+                    TreemapItem::new("Machine Learning", 310.0)
+                        .subtitle("Inference & evals")
+                        .value_label("$310K")
+                        .delta("+24.1%")
+                        .tone(TreemapTone::Violet),
+                    TreemapItem::new("Data", 220.0)
+                        .subtitle("Streaming pipelines")
+                        .value_label("$220K")
+                        .delta("+6.8%")
+                        .tone(TreemapTone::Info),
+                    TreemapItem::new("Infra", 180.0)
+                        .subtitle("Edge & CDN")
+                        .value_label("$180K")
+                        .delta("-2.1%")
+                        .tone(TreemapTone::Success),
+                    TreemapItem::new("Design", 120.0)
+                        .subtitle("Design system")
+                        .value_label("$120K")
+                        .tone(TreemapTone::Warning),
+                    TreemapItem::new("Security", 90.0)
+                        .value_label("$90K")
+                        .tone(TreemapTone::Danger),
+                    TreemapItem::new("Ops", 60.0)
+                        .value_label("$60K")
+                        .tone(TreemapTone::Neutral),
                 ],
             };
             if o.interactive {
@@ -101,7 +157,10 @@ pub(super) fn render_density_viz(
                     let path: Vec<(f32, f32)> = (0..18)
                         .map(|i| {
                             let t = i as f32 * 0.35;
-                            (12.0 + i as f32 * 4.6, 48.0 + t.sin() * 24.0 + i as f32 * 1.1)
+                            (
+                                12.0 + i as f32 * 4.6,
+                                48.0 + t.sin() * 24.0 + i as f32 * 1.1,
+                            )
                         })
                         .collect();
                     finish_viz!(
@@ -114,23 +173,13 @@ pub(super) fn render_density_viz(
                 2 => {
                     let a = cluster(rng, 22, 32.0, 42.0, 9.0);
                     let b = cluster(rng, 22, 64.0, 68.0, 9.0);
-                    finish_viz!(
-                        arena,
-                        theme,
-                        o,
-                        ScatterChart::new(a).series(b).radius(6.5)
-                    )
+                    finish_viz!(arena, theme, o, ScatterChart::new(a).series(b).radius(6.5))
                 }
                 3 => {
                     let a = cluster(rng, 32, 26.0, 34.0, 7.5);
                     let b = cluster(rng, 32, 54.0, 64.0, 8.0);
                     let c = cluster(rng, 32, 76.0, 38.0, 7.5);
-                    finish_viz!(
-                        arena,
-                        theme,
-                        o,
-                        ScatterChart::new(a).series(b).series(c)
-                    )
+                    finish_viz!(arena, theme, o, ScatterChart::new(a).series(b).series(c))
                 }
                 4 => {
                     let pts: Vec<(f32, f32)> = (0..180)
@@ -158,7 +207,12 @@ pub(super) fn render_density_viz(
                     .collect()
             };
             match v {
-                1 => finish_viz!(arena, theme, o, HexbinChart::new(corr(rng, 520)).radius(6.0)),
+                1 => finish_viz!(
+                    arena,
+                    theme,
+                    o,
+                    HexbinChart::new(corr(rng, 520)).radius(6.0)
+                ),
                 2 => finish_viz!(
                     arena,
                     theme,
@@ -224,7 +278,7 @@ pub(super) fn render_density_viz(
             2 => {
                 let (cols, rows) = (18, 10);
                 let vectors = (0..cols * rows).map(|i| {
-                    let x = (i % cols) as f32 / (cols - 1) as f32 * 6.28;
+                    let x = (i % cols) as f32 / (cols - 1) as f32 * std::f32::consts::TAU;
                     let y = (i / cols) as f32 / (rows - 1) as f32 - 0.5;
                     (0.85, (x + y * 2.0).sin() * 0.65)
                 });

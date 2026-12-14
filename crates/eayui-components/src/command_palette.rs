@@ -376,7 +376,7 @@ impl<'a> CommandPalette<'a> {
             .bg(c.surface)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.lg)
-            .shadow_lg()
+            .box_shadow(theme.shadow.lg)
             .clip()
             .z_index(PALETTE_Z_INDEX + 1)
             .blocks_pointer()

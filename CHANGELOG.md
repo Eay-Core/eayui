@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-14
+
 ### Added
+- Theme tokens: `colors.info`, `colors.chart` (5-stop palette used by every chart by default), `shadow.{sm,md,lg}`, `motion.{fast_ms,normal_ms,slow_ms,easing}`, and `font.{ui_family,line_height,heading_weight}`; builder setters, `theme.toml` sections, and `ColorRole::{Info, Chart1..Chart5}`. Component overlays now draw `theme.shadow.*`, titles use `font.heading_weight`, and `BadgeTone::Info` / Info toasts and dialogs use `colors.info`.
+- `ColorField` HSV colour picker with `Panel`, `Compact`, `Sliders` and `Popover` variants (SV area, hue/alpha/RGB tracks, HEX/RGB/HSL readout, preset swatches), plus `HsvColor`, `ColorFormat` and the `ColorFieldState` helper.
+- `EayApp::on_system_theme(dark)` — fired on window open and on OS/browser colour-scheme change.
+- `Animate` / `AnimateGroup` / `AnimatedSwitcher::motion(theme.motion)`.
+- Docs Theme Studio: System appearance, custom accent hex, `theme.toml` import, and chips for spacing, type, status colours, shadows, motion, font and chart palette (persisted).
+
+### Changed
+- **Breaking:** `ColorTokens` and `EayTheme` gained fields, so code that builds them as struct literals must add them (or start from a preset / the builder). Default pie and donut slices use `theme.colors.chart` instead of the blue palette. `Animate` / `AnimateGroup` / `AnimatedSwitcher` default to the theme's `motion.normal_ms` (300 ms; previously 320 / 280 ms). Slider thumbs use `theme.shadow.sm`; `Terminal` tone colours derive from the theme's status colours (lightened for its dark surface).
 - Keyboard a11y: Tab/Shift+Tab focus cycle, Enter/Space activate (Space skipped while text capture), focus ring; `Modal` traps Tab and Esc dismisses.
 - `decode_rgba8` + `AvatarImage::from_encoded` / `.texture(ImageId)` for real PNG/JPEG GPU avatars.
 - `RangeSlider` dual-thumb min/max control (`on_change_low` / `on_change_high`).
@@ -160,7 +170,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/Eay-Core/eayui/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Eay-Core/eayui/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/Eay-Core/eayui/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/Eay-Core/eayui/compare/v0.12.0...v0.13.0

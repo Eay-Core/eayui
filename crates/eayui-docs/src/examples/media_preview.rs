@@ -4,8 +4,8 @@
 use crate::DocsApp;
 use crate::catalog::ComponentId;
 use crate::previews::{
-    ACT_MP_AUDIO_COMPACT_PLAY, ACT_MP_AUDIO_SPEED, DEMO_PHOTOS, SAMPLE_CSV_SEMI, ensure_demo_photos,
-    sample_doc_pages,
+    ACT_MP_AUDIO_COMPACT_PLAY, ACT_MP_AUDIO_SPEED, DEMO_PHOTOS, SAMPLE_CSV_SEMI,
+    ensure_demo_photos, sample_doc_pages,
 };
 use eayui_components::{
     AudioPlayer, AudioPlayerStyle, AudioPlayerVariant, CropAspect, CsvViewer, DocumentViewer,
@@ -15,7 +15,11 @@ use eayui_components::{
 use eayui_core::{NodeId, Rgba, UiArena, div};
 
 impl DocsApp {
-    pub(super) fn examples_media_preview(&self, arena: &mut UiArena, id: ComponentId) -> Vec<NodeId> {
+    pub(super) fn examples_media_preview(
+        &self,
+        arena: &mut UiArena,
+        id: ComponentId,
+    ) -> Vec<NodeId> {
         ensure_demo_photos(arena);
         let t = &self.theme;
         let mp = &self.preview.media_preview;
@@ -110,9 +114,11 @@ impl DocsApp {
                 )]
             }
             ComponentId::JsonViewer => {
-                let compact = JsonViewer::new(r#"{"status":200,"ok":true,"latency_ms":1.4,"region":"asia-east1"}"#)
-                    .title("healthcheck.json")
-                    .build(arena, t);
+                let compact = JsonViewer::new(
+                    r#"{"status":200,"ok":true,"latency_ms":1.4,"region":"asia-east1"}"#,
+                )
+                .title("healthcheck.json")
+                .build(arena, t);
                 vec![self.example_frame(
                     arena,
                     "Flat API Health Payload",
@@ -134,12 +140,21 @@ impl DocsApp {
                 )]
             }
             ComponentId::Terminal => {
-                let build_log = Terminal::new("CI Build Output", [
-                    TerminalLine::command("cargo xtask check --full"),
-                    TerminalLine::toned("   Compiling eayui-core v0.14.0", TerminalTone::Muted),
-                    TerminalLine::toned("   Compiling eayui-components v0.14.0", TerminalTone::Muted),
-                    TerminalLine::toned("PASS: 184 unit tests · 0 clippy warnings · <= 600 LOC", TerminalTone::Success),
-                ])
+                let build_log = Terminal::new(
+                    "CI Build Output",
+                    [
+                        TerminalLine::command("cargo xtask check --full"),
+                        TerminalLine::toned("   Compiling eayui-core v0.14.0", TerminalTone::Muted),
+                        TerminalLine::toned(
+                            "   Compiling eayui-components v0.14.0",
+                            TerminalTone::Muted,
+                        ),
+                        TerminalLine::toned(
+                            "PASS: 184 unit tests · 0 clippy warnings · <= 600 LOC",
+                            TerminalTone::Success,
+                        ),
+                    ],
+                )
                 .cwd("/ci/runner")
                 .build(arena, t);
                 vec![self.example_frame(

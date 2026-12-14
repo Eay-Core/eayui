@@ -72,14 +72,36 @@ pub const DEMO_PHOTOS: [DemoPhotoSpec; 4] = [
 pub fn ensure_demo_photos(arena: &mut UiArena) {
     let w = 240u32;
     let h = 150u32;
-    arena.images.ensure_with(DEMO_PHOTOS[0].id, || gen_alpine_dusk(w, h));
-    arena.images.ensure_with(DEMO_PHOTOS[1].id, || gen_neon_grid(w, h));
-    arena.images.ensure_with(DEMO_PHOTOS[2].id, || gen_emerald_valley(w, h));
-    arena.images.ensure_with(DEMO_PHOTOS[3].id, || gen_studio_warmth(180, 180));
-    arena.images.ensure_with(LQIP_PHOTO_ID, || gen_alpine_dusk(16, 10));
-    arena.images.ensure_with(image_id_for_key("asset", DEMO_ASSET_KEY), || gen_alpine_dusk(w, h));
-    arena.images.ensure_with(image_id_for_key("net", DEMO_NET_URL), || gen_neon_grid(w, h));
-    arena.images.ensure_with(image_id_for_key("cache", DEMO_CACHED_URL), || gen_emerald_valley(w, h));
+    arena
+        .images
+        .ensure_with(DEMO_PHOTOS[0].id, || gen_alpine_dusk(w, h));
+    arena
+        .images
+        .ensure_with(DEMO_PHOTOS[1].id, || gen_neon_grid(w, h));
+    arena
+        .images
+        .ensure_with(DEMO_PHOTOS[2].id, || gen_emerald_valley(w, h));
+    arena
+        .images
+        .ensure_with(DEMO_PHOTOS[3].id, || gen_studio_warmth(180, 180));
+    arena
+        .images
+        .ensure_with(LQIP_PHOTO_ID, || gen_alpine_dusk(16, 10));
+    arena
+        .images
+        .ensure_with(image_id_for_key("asset", DEMO_ASSET_KEY), || {
+            gen_alpine_dusk(w, h)
+        });
+    arena
+        .images
+        .ensure_with(image_id_for_key("net", DEMO_NET_URL), || {
+            gen_neon_grid(w, h)
+        });
+    arena
+        .images
+        .ensure_with(image_id_for_key("cache", DEMO_CACHED_URL), || {
+            gen_emerald_valley(w, h)
+        });
 }
 
 /// Generates raw RGBA8 pixels for photo `idx` (`0..4`) for inserting into `ImageCache`.
@@ -114,9 +136,17 @@ fn gen_alpine_dusk(w: u32, h: u32) -> (u32, u32, Vec<u8>) {
             let ridge1 = 0.56 + 0.11 * (u * 7.5 + 0.6).sin() + 0.05 * (u * 19.0).cos();
             let ridge2 = 0.72 + 0.08 * (u * 5.2 + 2.1).sin() + 0.03 * (u * 15.0).cos();
             let (r, g, b) = if v > ridge2 {
-                (16.0 + 18.0 * (1.0 - v), 22.0 + 20.0 * (1.0 - v), 42.0 + 25.0 * (1.0 - v))
+                (
+                    16.0 + 18.0 * (1.0 - v),
+                    22.0 + 20.0 * (1.0 - v),
+                    42.0 + 25.0 * (1.0 - v),
+                )
             } else if v > ridge1 {
-                (38.0 + 36.0 * glow, 36.0 + 28.0 * glow, 72.0 + 26.0 * (1.0 - v))
+                (
+                    38.0 + 36.0 * glow,
+                    36.0 + 28.0 * glow,
+                    72.0 + 26.0 * (1.0 - v),
+                )
             } else {
                 (
                     26.0 + 170.0 * v.powf(1.3) + 70.0 * glow,
@@ -144,8 +174,8 @@ fn gen_neon_grid(w: u32, h: u32) -> (u32, u32, Vec<u8>) {
             let gx = ((u * 12.0).fract() - 0.5).abs();
             let gy = ((v * 8.0).fract() - 0.5).abs();
             let line = if gx < 0.035 || gy < 0.045 { 1.0 } else { 0.0 };
-            let orb = (1.0 - (((u - 0.5).powi(2) + (v - 0.45).powi(2)).sqrt() * 2.1).min(1.0))
-                .powf(1.8);
+            let orb =
+                (1.0 - (((u - 0.5).powi(2) + (v - 0.45).powi(2)).sqrt() * 2.1).min(1.0)).powf(1.8);
             let r = 14.0 + 70.0 * orb + 52.0 * line * (1.0 - v * 0.4) + 38.0 * u;
             let g = 18.0 + 145.0 * orb + 175.0 * line * (0.4 + 0.6 * v);
             let b = 36.0 + 210.0 * orb + 225.0 * line;
@@ -260,7 +290,11 @@ fn write_png_chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
     for &b in kind.iter().chain(data.iter()) {
         crc ^= u32::from(b);
         for _ in 0..8 {
-            crc = if crc & 1 != 0 { (crc >> 1) ^ 0xedb8_8320 } else { crc >> 1 };
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xedb8_8320
+            } else {
+                crc >> 1
+            };
         }
     }
     out.extend_from_slice(&(!crc).to_be_bytes());

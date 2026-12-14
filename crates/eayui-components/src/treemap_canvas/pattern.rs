@@ -87,7 +87,9 @@ pub(super) fn emit_pattern_overlay(
     let ink = accent.with_alpha(base_alpha);
 
     match pattern {
-        TreemapPattern::Hatched => emit_diagonal_lines(arena, width, height, 11.0, 1.35, ink, false),
+        TreemapPattern::Hatched => {
+            emit_diagonal_lines(arena, width, height, 11.0, 1.35, ink, false)
+        }
         TreemapPattern::CrossHatch => {
             let mut nodes = emit_diagonal_lines(arena, width, height, 14.0, 1.15, ink, false);
             nodes.extend(emit_diagonal_lines(
@@ -164,8 +166,14 @@ fn emit_line_quad(
     let max_y = a.1.max(b.1) + pad;
     let qw = (max_x - min_x).max(3.0);
     let qh = (max_y - min_y).max(3.0);
-    let p0 = [((a.0 - min_x) / qw).clamp(0.0, 1.0), ((a.1 - min_y) / qh).clamp(0.0, 1.0)];
-    let p1 = [((b.0 - min_x) / qw).clamp(0.0, 1.0), ((b.1 - min_y) / qh).clamp(0.0, 1.0)];
+    let p0 = [
+        ((a.0 - min_x) / qw).clamp(0.0, 1.0),
+        ((a.1 - min_y) / qh).clamp(0.0, 1.0),
+    ];
+    let p1 = [
+        ((b.0 - min_x) / qw).clamp(0.0, 1.0),
+        ((b.1 - min_y) / qh).clamp(0.0, 1.0),
+    ];
     div()
         .absolute()
         .inset(Some(min_y), None, None, Some(min_x))
@@ -181,13 +189,7 @@ fn emit_line_quad(
         .build(arena)
 }
 
-fn emit_dot_matrix(
-    arena: &mut UiArena,
-    w: f32,
-    h: f32,
-    spacing: f32,
-    color: Rgba,
-) -> Vec<NodeId> {
+fn emit_dot_matrix(arena: &mut UiArena, w: f32, h: f32, spacing: f32, color: Rgba) -> Vec<NodeId> {
     let cols = ((w / spacing).floor() as usize).clamp(1, 14);
     let rows = ((h / spacing).floor() as usize).clamp(1, 10);
     let step_x = (w / cols as f32).max(spacing);

@@ -92,7 +92,12 @@ impl DocsApp {
             .copied(self.preview.code_block_copied)
             .on_copy(ACT_PREVIEW_CODE_COPY)
             .build(arena, t);
-        let rust_wrap = div().col().w_full().max_w(640.0).child(rust_cb).build(arena);
+        let rust_wrap = div()
+            .col()
+            .w_full()
+            .max_w(640.0)
+            .child(rust_cb)
+            .build(arena);
 
         let ts_src = "import { createPipeline } from \"@eayui/gpu\";\n\nexport async function bootRenderer(canvas: HTMLCanvasElement) {\n    const gpu = await createPipeline(canvas, { antialias: true });\n    const fps = 120;\n    gpu.renderFrame(fps);\n    return gpu;\n}";
         let ts_cb = CodeBlock::new(ts_src)

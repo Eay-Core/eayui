@@ -1,6 +1,8 @@
 //! Header tab bar, diagnostic banner, and IDE status bar builders for [`super::CodeEditor`].
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono, text_no_wrap};
+use eayui_core::{
+    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono, text_no_wrap,
+};
 
 use super::code_editor::{CodeDiagnostic, CodeEditorTab, ResolvedCodeEditorStyle};
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
@@ -57,7 +59,11 @@ pub(super) fn build_editor_header(
                 let top_bar = div()
                     .w_full()
                     .h(2.0)
-                    .bg(if is_act { c.accent } else { Rgba::rgba8(0, 0, 0, 0) })
+                    .bg(if is_act {
+                        c.accent
+                    } else {
+                        Rgba::rgba8(0, 0, 0, 0)
+                    })
                     .build(arena);
                 let content = div()
                     .row()
@@ -77,7 +83,12 @@ pub(super) fn build_editor_header(
                     .build(arena)
             })
             .collect();
-        div().row().wrap().items_center().children(tab_nodes).build(arena)
+        div()
+            .row()
+            .wrap()
+            .items_center()
+            .children(tab_nodes)
+            .build(arena)
     } else {
         let file_ic = Icon::new(IconKind::File)
             .size(12.0)
@@ -102,7 +113,11 @@ pub(super) fn build_editor_header(
             );
         }
         if let Some(lang) = h.active_lang {
-            kids.push(Badge::new(lang).tone(BadgeTone::Neutral).build(arena, theme));
+            kids.push(
+                Badge::new(lang)
+                    .tone(BadgeTone::Neutral)
+                    .build(arena, theme),
+            );
         }
         div()
             .row()

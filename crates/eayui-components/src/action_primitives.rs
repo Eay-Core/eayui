@@ -416,7 +416,7 @@ impl<'a> MultiSelect<'a> {
             .bg(c.surface)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.md)
-            .shadow_md()
+            .box_shadow(theme.shadow.md)
             .z_index(SELECT_Z_INDEX)
             .children(menu_items)
             .build(arena);

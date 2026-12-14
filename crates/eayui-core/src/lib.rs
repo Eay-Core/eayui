@@ -34,6 +34,6 @@ pub use error::{EayError, Result};
 pub use motion::{Easing, Spring, Tween};
 pub use snapshot::draw_list_fingerprint;
 pub use theme::{
-    BaseColor, ColorRole, ColorTokens, EayTheme, EayThemeBuilder, RadiusScale, Rgba, SpaceScale,
-    ThemeMode, TypeScale,
+    BaseColor, ColorRole, ColorTokens, EayTheme, EayThemeBuilder, FontTokens, MotionScale,
+    RadiusScale, Rgba, ShadowScale, SpaceScale, ThemeMode, TypeScale,
 };

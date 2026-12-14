@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_weighted};
 
 #[cfg(doc)]
 use super::Card;
@@ -106,7 +106,13 @@ impl<'a> CardTitle<'a> {
 
     /// Emits the card title into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        text_semibold(arena, self.text, theme.colors.text, theme.type_scale.label)
+        text_weighted(
+            arena,
+            self.text,
+            theme.colors.text,
+            theme.type_scale.label,
+            theme.font.heading_weight,
+        )
     }
 }
 

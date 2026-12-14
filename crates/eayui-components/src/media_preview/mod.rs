@@ -53,3 +53,6 @@ pub use video_player::{
     ResolvedVideoPlayerStyle, VideoChapter, VideoPlayer, VideoPlayerStyle,
     resolve_video_player_style,
 };
+
+#[cfg(test)]
+mod scroll_tests;

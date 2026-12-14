@@ -2,11 +2,13 @@ mod theme_lab;
 
 use eayui_components::{
     AlertBanner, Badge, BadgeTone, Button, ButtonStyle, ButtonVariant, Card, CommandItem,
-    CommandPalette, ControlSize, ProgressBar, SplitDrawer, StatTile, Switch, Tabs, TextInput,
-    TreemapCanvas, TreemapItem, TreemapTone, VirtualList, filter_commands, ui,
+    CommandPalette, ControlSize, Image, ProgressBar, SplitDrawer, StatTile, Switch, Tabs,
+    TextInput, TreemapCanvas, TreemapItem, TreemapTone, VirtualList, filter_commands, ui,
 };
 use eayui_core::app::{EayApp, run_app};
-use eayui_core::{ActionId, ColorRole, EayError, EayTheme, NodeId, UiArena, div, text};
+use eayui_core::{
+    ActionId, ColorRole, EayError, EayTheme, ImageId, NodeId, UiArena, decode_rgba8, div, text,
+};
 use winit::keyboard::{ModifiersState, NamedKey};
 
 const ACT_INC_PROGRESS: ActionId = 1;
@@ -233,10 +235,13 @@ impl EayApp for ShowcaseApp {
 
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let theme_label = format!("Theme: {} (F2)", self.current_theme().name);
+        let mark = brand_mark(arena, theme, 32.0);
         let header = ui!(arena, theme =>
             Row(
                 gap: theme.space.md,
+                items_center,
                 children: [
+                    mark,
                     Text("EAYUI // NATIVE GPU COMPONENT GALLERY", size: theme.type_scale.heading),
                     Badge("WGPU SDF • TAFFY • ZERO WEBVIEW", tone: BadgeTone::Accent),
                     for (label, action) in [
@@ -499,6 +504,21 @@ impl EayApp for ShowcaseApp {
             .children(root_children)
             .build(arena)
     }
+}
+
+/// Registry key for the bundled eayui brand mark texture.
+const BRAND_MARK: ImageId = ImageId(0xEA1B_0001);
+
+/// The eayui brand mark (rounded app icon), decoded once into the arena's image registry.
+fn brand_mark(arena: &mut UiArena, theme: &EayTheme, size: f32) -> NodeId {
+    arena.images.ensure_with(BRAND_MARK, || {
+        decode_rgba8(include_bytes!("../../../assets/brand/eayui-256.png"))
+            .expect("bundled brand PNG decodes")
+    });
+    Image::new(BRAND_MARK)
+        .size(size, size)
+        .bordered(false)
+        .build(arena, theme)
 }
 
 fn main() -> Result<(), EayError> {

@@ -9,11 +9,15 @@ impl DocsApp {
     pub(crate) fn handle_theme_studio_actions(&mut self, action_id: ActionId) -> bool {
         match action_id {
             ACT_TH_MODE_DARK => {
+                self.theme_studio.adv.follow_system = false;
+                self.theme_studio.adv.imported = None;
                 self.theme_studio.mode = ThemeMode::Dark;
                 self.preset = ThemePreset::Dark;
                 self.rebuild_theme();
             }
             ACT_TH_MODE_LIGHT => {
+                self.theme_studio.adv.follow_system = false;
+                self.theme_studio.adv.imported = None;
                 self.theme_studio.mode = ThemeMode::Light;
                 self.preset = ThemePreset::Light;
                 self.rebuild_theme();
@@ -32,12 +36,14 @@ impl DocsApp {
             id if (ACT_TH_BASE_COLOR_BASE..ACT_TH_BASE_COLOR_BASE + 7).contains(&id) => {
                 let idx = (id - ACT_TH_BASE_COLOR_BASE) as usize;
                 if let Some(&bc) = BaseColor::ALL.get(idx) {
+                    self.theme_studio.adv.imported = None;
                     self.theme_studio.base_color = bc;
                     self.rebuild_theme();
                 }
             }
             id if (ACT_TH_ACCENT_BASE..ACT_TH_ACCENT_BASE + 8).contains(&id) => {
                 let idx = (id - ACT_TH_ACCENT_BASE) as usize;
+                self.theme_studio.adv.custom_accent = None;
                 self.theme_studio.accent_idx = idx.min(ACCENT_PRESETS.len() - 1);
                 self.accent_idx = self.theme_studio.accent_idx;
                 self.rebuild_theme();
@@ -90,7 +96,7 @@ impl DocsApp {
             id if (ACT_TH_WCAG_BG_BASE..ACT_TH_WCAG_BG_BASE + 5).contains(&id) => {
                 self.theme_studio.wcag_bg_idx = (id - ACT_TH_WCAG_BG_BASE) as usize;
             }
-            _ => return false,
+            _ => return self.handle_theme_advanced_actions(action_id),
         }
         true
     }

@@ -22,7 +22,10 @@ impl QrMatrix {
     /// Returns whether module `(x, y)` is dark.
     #[must_use]
     pub fn get(&self, x: usize, y: usize) -> bool {
-        self.modules.get(y * self.size + x).copied().unwrap_or(false)
+        self.modules
+            .get(y * self.size + x)
+            .copied()
+            .unwrap_or(false)
     }
 }
 
@@ -32,16 +35,16 @@ impl QrMatrix {
 #[must_use]
 pub fn encode_qr(data: &str) -> QrMatrix {
     let bytes = data.as_bytes();
-    let (ver, data_cw, ecc_cw, align_pos): (u8, usize, usize, Option<usize>) =
-        if bytes.len() <= 17 {
-            (1, 19, 7, None)
-        } else if bytes.len() <= 32 {
-            (2, 34, 10, Some(18))
-        } else if bytes.len() <= 53 {
-            (3, 55, 15, Some(22))
-        } else {
-            (4, 80, 20, Some(26))
-        };
+    let (ver, data_cw, ecc_cw, align_pos): (u8, usize, usize, Option<usize>) = if bytes.len() <= 17
+    {
+        (1, 19, 7, None)
+    } else if bytes.len() <= 32 {
+        (2, 34, 10, Some(18))
+    } else if bytes.len() <= 53 {
+        (3, 55, 15, Some(22))
+    } else {
+        (4, 80, 20, Some(26))
+    };
     let payload = &bytes[..bytes.len().min(data_cw.saturating_sub(2))];
     let size = (17 + 4 * ver) as usize;
 
@@ -53,10 +56,11 @@ pub fn encode_qr(data: &str) -> QrMatrix {
         push_bits(&mut bits, u32::from(b), 8);
     }
     let cap_bits = data_cw * 8;
-    for _ in 0..4.min(cap_bits.saturating_sub(bits.len())) {
-        bits.push(false);
-    }
-    while bits.len() % 8 != 0 {
+    bits.extend(std::iter::repeat_n(
+        false,
+        4.min(cap_bits.saturating_sub(bits.len())),
+    ));
+    while !bits.len().is_multiple_of(8) {
         bits.push(false);
     }
     let mut codewords = Vec::with_capacity(data_cw + ecc_cw);
@@ -145,7 +149,11 @@ pub fn encode_qr(data: &str) -> QrMatrix {
         }
     }
     let _ = best_mask;
-    QrMatrix { version: ver, size, modules: best_mods }
+    QrMatrix {
+        version: ver,
+        size,
+        modules: best_mods,
+    }
 }
 
 fn push_bits(out: &mut Vec<bool>, val: u32, len: u32) {
@@ -208,7 +216,11 @@ fn place_finder(m: &mut [bool], f: &mut [bool], size: usize, ox: usize, oy: usiz
             if x >= 0 && y >= 0 && (x as usize) < size && (y as usize) < size {
                 let dark = (0..=6).contains(&dx)
                     && (0..=6).contains(&dy)
-                    && (dx == 0 || dx == 6 || dy == 0 || dy == 6 || ((2..=4).contains(&dx) && (2..=4).contains(&dy)));
+                    && (dx == 0
+                        || dx == 6
+                        || dy == 0
+                        || dy == 6
+                        || ((2..=4).contains(&dx) && (2..=4).contains(&dy)));
                 set_func(m, f, size, x as usize, y as usize, dark);
             }
         }
@@ -219,7 +231,14 @@ fn place_alignment(m: &mut [bool], f: &mut [bool], size: usize, cx: usize, cy: u
     for dy in -2isize..=2 {
         for dx in -2isize..=2 {
             let dark = dx.abs().max(dy.abs()) != 1;
-            set_func(m, f, size, (cx as isize + dx) as usize, (cy as isize + dy) as usize, dark);
+            set_func(
+                m,
+                f,
+                size,
+                (cx as isize + dx) as usize,
+                (cy as isize + dy) as usize,
+                dark,
+            );
         }
     }
 }
@@ -239,14 +258,14 @@ fn reserve_format(f: &mut [bool], size: usize) {
 
 fn mask_cond(mask: u8, x: usize, y: usize) -> bool {
     match mask {
-        0 => (x + y) % 2 == 0,
-        1 => y % 2 == 0,
-        2 => x % 3 == 0,
-        3 => (x + y) % 3 == 0,
-        4 => ((y / 2) + (x / 3)) % 2 == 0,
+        0 => (x + y).is_multiple_of(2),
+        1 => y.is_multiple_of(2),
+        2 => x.is_multiple_of(3),
+        3 => (x + y).is_multiple_of(3),
+        4 => ((y / 2) + (x / 3)).is_multiple_of(2),
         5 => ((x * y) % 2) + ((x * y) % 3) == 0,
-        6 => (((x * y) % 2) + ((x * y) % 3)) % 2 == 0,
-        _ => (((x + y) % 2) + ((x * y) % 3)) % 2 == 0,
+        6 => (((x * y) % 2) + ((x * y) % 3)).is_multiple_of(2),
+        _ => (((x + y) % 2) + ((x * y) % 3)).is_multiple_of(2),
     }
 }
 
@@ -418,7 +437,11 @@ impl<'a> QrCode<'a> {
         let inner = (self.size - quiet * 2.0).max(60.0);
         let cell = (inner / matrix.size as f32).floor().max(2.0);
         let grid_px = cell * matrix.size as f32;
-        let mod_radius = if self.rounded_modules { cell * 0.32 } else { 0.0 };
+        let mod_radius = if self.rounded_modules {
+            cell * 0.32
+        } else {
+            0.0
+        };
 
         // Emit horizontal run-length merged dark strips per row (super fast GPU instancing!)
         let mut rects = Vec::new();
@@ -441,12 +464,7 @@ impl<'a> QrCode<'a> {
                 rects.push(
                     div()
                         .absolute()
-                        .inset(
-                            Some(y as f32 * cell),
-                            None,
-                            None,
-                            Some(start as f32 * cell),
-                        )
+                        .inset(Some(y as f32 * cell), None, None, Some(start as f32 * cell))
                         .w(run_w)
                         .h(cell)
                         .rounded(mod_radius)
@@ -456,11 +474,7 @@ impl<'a> QrCode<'a> {
             }
         }
 
-        let matrix_box = div()
-            .w(grid_px)
-            .h(grid_px)
-            .children(rects)
-            .build(arena);
+        let matrix_box = div().w(grid_px).h(grid_px).children(rects).build(arena);
 
         let qr_plate = div()
             .row()
@@ -490,12 +504,22 @@ impl<'a> QrCode<'a> {
                     .border(BORDER_W, c.border)
                     .hover_bg(c.hover)
                     .on_click(act)
-                    .child(text_mono(arena, format!("V{} · Copy", matrix.version), c.text_secondary, 10.0))
+                    .child(text_mono(
+                        arena,
+                        format!("V{} · Copy", matrix.version),
+                        c.text_secondary,
+                        10.0,
+                    ))
                     .build(arena),
             );
         }
 
-        div().col().items_center().gap(6.0).children(kids).build(arena)
+        div()
+            .col()
+            .items_center()
+            .gap(6.0)
+            .children(kids)
+            .build(arena)
     }
 }
 

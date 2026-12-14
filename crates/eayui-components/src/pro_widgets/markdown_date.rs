@@ -135,7 +135,11 @@ impl<'a> MarkdownEditor<'a> {
                 .collect();
             let last_idx = raw_lines.len().saturating_sub(1);
             let caret_alpha = if self.focused {
-                if arena.loop_phase(1.05) < 0.58 { 1.0 } else { 0.15 }
+                if arena.loop_phase(1.05) < 0.58 {
+                    1.0
+                } else {
+                    0.15
+                }
             } else {
                 0.0
             };
@@ -146,9 +150,19 @@ impl<'a> MarkdownEditor<'a> {
                     let is_active = idx == last_idx;
                     let spans = crate::highlight_single_line(line, Some("md"));
                     let caret = (is_active && self.focused).then_some(line.chars().count());
-                    let tokens =
-                        crate::render_code_line_nodes(arena, theme, &spans, font, caret, caret_alpha);
-                    let num_col = if is_active && self.focused { c.text } else { c.text_muted };
+                    let tokens = crate::render_code_line_nodes(
+                        arena,
+                        theme,
+                        &spans,
+                        font,
+                        caret,
+                        caret_alpha,
+                    );
+                    let num_col = if is_active && self.focused {
+                        c.text
+                    } else {
+                        c.text_muted
+                    };
                     let num_raw = text_mono(arena, format!("{}", idx + 1), num_col, 11.0);
                     let num_lbl = eayui_core::text_no_wrap(arena, num_raw);
                     let num = div()
@@ -240,7 +254,7 @@ impl<'a> MarkdownEditor<'a> {
         let last_col = self
             .value
             .split('\n')
-            .last()
+            .next_back()
             .map_or(0, |l| l.chars().count())
             + 1;
         let footer = div()
@@ -259,13 +273,17 @@ impl<'a> MarkdownEditor<'a> {
                     .items_center()
                     .gap(8.0)
                     .children([
-                        Badge::new(if self.focused { "INSERT" } else { "CLICK TO EDIT" })
-                            .tone(if self.focused {
-                                BadgeTone::Accent
-                            } else {
-                                BadgeTone::Neutral
-                            })
-                            .build(arena, theme),
+                        Badge::new(if self.focused {
+                            "INSERT"
+                        } else {
+                            "CLICK TO EDIT"
+                        })
+                        .tone(if self.focused {
+                            BadgeTone::Accent
+                        } else {
+                            BadgeTone::Neutral
+                        })
+                        .build(arena, theme),
                         text_mono(
                             arena,
                             format!("Ln {line_count}, Col {last_col}"),

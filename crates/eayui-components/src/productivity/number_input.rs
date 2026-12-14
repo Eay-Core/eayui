@@ -113,6 +113,7 @@ pub fn clamp_number(value: f64, min: f64, max: f64, step: f64) -> f64 {
 /// Numeric field with optional prefix/suffix and integrated step buttons.
 #[derive(Debug, Clone)]
 pub struct NumberInput<'a> {
+    field: crate::field_state::FieldState,
     value: f64,
     min: f64,
     max: f64,
@@ -132,6 +133,7 @@ impl<'a> NumberInput<'a> {
     #[must_use]
     pub fn new(value: f64) -> Self {
         Self {
+            field: crate::field_state::FieldState::default(),
             value,
             min: 0.0,
             max: 1_000_000.0,
@@ -224,8 +226,36 @@ impl<'a> NumberInput<'a> {
         self
     }
 
-    /// Emits the stepper field.
+    /// Disables the field: dimmed, with no clicks, drags, hover, or Tab focus.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.field.disabled = disabled;
+        self
+    }
+
+    /// Marks the field invalid: `danger` border, and the hint turns `danger`.
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.field.invalid = invalid;
+        self
+    }
+
+    /// Helper or error text shown under the field.
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<String>) -> Self {
+        self.field.hint = Some(hint.into());
+        self
+    }
+
+    /// Builds the field into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let field = self.field.clone();
+        let root = self.build_inner(arena, theme);
+        field.finish(arena, theme, root)
+    }
+
+    /// Emits the stepper field.
+    fn build_inner(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_number_input_style(theme, self.style);
         let shown = clamp_number(self.value, self.min, self.max, self.step);
         let text_s = format_number(shown, self.decimals, self.grouping);
@@ -258,7 +288,7 @@ impl<'a> NumberInput<'a> {
             .gap(theme.space.xs)
             .px(theme.space.sm)
             .bg(s.bg)
-            .border(BORDER_W, s.border)
+            .border(BORDER_W, self.field.border(theme, false, s.border))
             .rounded(theme.radius.sm)
             .children(field_kids);
         if let Some(act) = self.on_click {

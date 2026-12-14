@@ -24,7 +24,10 @@ const RADIAL: [Variant; 6] = [
     v(
         "Rings",
         SLICES,
-        &["kind(ChartKind::Radial)", "radial_mode(ChartRadialMode::Rings)"],
+        &[
+            "kind(ChartKind::Radial)",
+            "radial_mode(ChartRadialMode::Rings)",
+        ],
     ),
     v(
         "Labeled",
@@ -157,7 +160,11 @@ const HORIZONTAL_BAR: [Variant; 5] = [
 ];
 
 const TREEMAP: [Variant; 4] = [
-    v("Default", "TreemapCanvas::new(&org_items, width, height)", &[]),
+    v(
+        "Default",
+        "TreemapCanvas::new(&org_items, width, height)",
+        &[],
+    ),
     v(
         "Disk usage",
         "TreemapCanvas::new(&disk_items, width, height)",
@@ -187,7 +194,11 @@ const COMPOSED: [Variant; 4] = [
 ];
 
 const SCATTER: [Variant; 5] = [
-    v("Default", "ScatterChart::new(cluster_a)", &["series(cluster_b)"]),
+    v(
+        "Default",
+        "ScatterChart::new(cluster_a)",
+        &["series(cluster_b)"],
+    ),
     v(
         "Connected",
         "ScatterChart::new(trajectory)",
@@ -203,7 +214,11 @@ const SCATTER: [Variant; 5] = [
         "ScatterChart::new(cluster_a)",
         &["series(cluster_b)", "series(cluster_c)"],
     ),
-    v("Dense cloud", "ScatterChart::new(dense_points)", &["radius(2.8)"]),
+    v(
+        "Dense cloud",
+        "ScatterChart::new(dense_points)",
+        &["radius(2.8)"],
+    ),
 ];
 
 const SUNBURST: [Variant; 4] = [
@@ -225,7 +240,11 @@ const GANTT: [Variant; 4] = [
 ];
 
 const WATERFALL: [Variant; 4] = [
-    v("Default", "WaterfallChart::new(pnl_steps)", &["total(\"Net\")"]),
+    v(
+        "Default",
+        "WaterfallChart::new(pnl_steps)",
+        &["total(\"Net\")"],
+    ),
     v(
         "SaaS MRR",
         "WaterfallChart::new(mrr_bridge)",
@@ -284,7 +303,11 @@ const BUMP: [Variant; 4] = [
 ];
 
 const SLOPE: [Variant; 4] = [
-    v("Default", "SlopeChart::new((\"2023\", \"2024\"), platforms)", &[]),
+    v(
+        "Default",
+        "SlopeChart::new((\"2023\", \"2024\"), platforms)",
+        &[],
+    ),
     v(
         "Revenue mix",
         "SlopeChart::new((\"Q1\", \"Q4\"), regions)",
@@ -369,7 +392,11 @@ const MARIMEKKO: [Variant; 4] = [
 const STREAM: [Variant; 4] = [
     v("Default", "StreamChart::new(months, genres)", &[]),
     v("Three layers", "StreamChart::new(months, traffic_mix)", &[]),
-    v("Surging wave", "StreamChart::new(months, seasonal_peaks)", &[]),
+    v(
+        "Surging wave",
+        "StreamChart::new(months, seasonal_peaks)",
+        &[],
+    ),
     v(
         "Custom palette",
         "StreamChart::new(months, genres)",
@@ -381,15 +408,39 @@ const DIVERGING: [Variant; 4] = [
     v("Default", "DivergingBarChart::new(engagement_survey)", &[]),
     v("Product NPS", "DivergingBarChart::new(nps_survey)", &[]),
     v("Polarized", "DivergingBarChart::new(polarized_poll)", &[]),
-    v("High consensus", "DivergingBarChart::new(consensus_poll)", &[]),
+    v(
+        "High consensus",
+        "DivergingBarChart::new(consensus_poll)",
+        &[],
+    ),
 ];
 
 const HISTOGRAM: [Variant; 5] = [
-    v("Default", "HistogramChart::new(normal_samples)", &["bins(18)"]),
-    v("Coarse bins", "HistogramChart::new(normal_samples)", &["bins(8)"]),
-    v("Fine bins", "HistogramChart::new(normal_samples)", &["bins(32)"]),
-    v("Bimodal", "HistogramChart::new(bimodal_samples)", &["bins(22)"]),
-    v("Right-skewed", "HistogramChart::new(skewed_samples)", &["bins(20)"]),
+    v(
+        "Default",
+        "HistogramChart::new(normal_samples)",
+        &["bins(18)"],
+    ),
+    v(
+        "Coarse bins",
+        "HistogramChart::new(normal_samples)",
+        &["bins(8)"],
+    ),
+    v(
+        "Fine bins",
+        "HistogramChart::new(normal_samples)",
+        &["bins(32)"],
+    ),
+    v(
+        "Bimodal",
+        "HistogramChart::new(bimodal_samples)",
+        &["bins(22)"],
+    ),
+    v(
+        "Right-skewed",
+        "HistogramChart::new(skewed_samples)",
+        &["bins(20)"],
+    ),
 ];
 
 const RIDGELINE: [Variant; 4] = [
@@ -400,7 +451,11 @@ const RIDGELINE: [Variant; 4] = [
 ];
 
 const ECDF: [Variant; 4] = [
-    v("Default", "EcdfChart::new(current_ms)", &["series(baseline_ms)"]),
+    v(
+        "Default",
+        "EcdfChart::new(current_ms)",
+        &["series(baseline_ms)"],
+    ),
     v("Single series", "EcdfChart::new(current_ms)", &[]),
     v(
         "Three releases",
@@ -437,7 +492,11 @@ const BOX_PLOT: [Variant; 4] = [
 
 const HEXBIN: [Variant; 4] = [
     v("Default", "HexbinChart::new(correlated_pts)", &[]),
-    v("Fine hexes", "HexbinChart::new(correlated_pts)", &["radius(6.0)"]),
+    v(
+        "Fine hexes",
+        "HexbinChart::new(correlated_pts)",
+        &["radius(6.0)"],
+    ),
     v(
         "Large hexes",
         "HexbinChart::new(correlated_pts)",
@@ -462,7 +521,11 @@ const DENSITY: [Variant; 4] = [
 ];
 
 const VECTOR_FIELD: [Variant; 4] = [
-    v("Vortex", "VectorFieldChart::new(16, 9, vortex_vectors)", &[]),
+    v(
+        "Vortex",
+        "VectorFieldChart::new(16, 9, vortex_vectors)",
+        &[],
+    ),
     v(
         "Source sink",
         "VectorFieldChart::new(16, 9, dipole_vectors)",

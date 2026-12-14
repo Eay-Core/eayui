@@ -99,7 +99,10 @@ pub(super) fn render_reasoning(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
                 c.text_muted,
                 10.5,
             ),
-            Icon::new(chev).size(11.0).color(c.text_muted).build(arena, t),
+            Icon::new(chev)
+                .size(11.0)
+                .color(c.text_muted)
+                .build(arena, t),
         ])
         .build(arena);
 
@@ -147,7 +150,14 @@ pub(super) fn render_reasoning(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
         .col()
         .w_full()
         .bg(c.surface)
-        .border(1.0, if streaming { c.accent.with_alpha(0.5) } else { c.border })
+        .border(
+            1.0,
+            if streaming {
+                c.accent.with_alpha(0.5)
+            } else {
+                c.border
+            },
+        )
         .rounded(12.0)
         .children(card_kids)
         .build(arena);
@@ -184,11 +194,15 @@ pub(super) fn render_reasoning(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
         .items_center()
         .justify_between()
         .children([
-            Button::new(if streaming { "Streaming..." } else { "Replay reasoning" })
-                .variant(ButtonVariant::Outline)
-                .size(ControlSize::Sm)
-                .on_click(ACT_AI_REASON_REPLAY)
-                .build(arena, t),
+            Button::new(if streaming {
+                "Streaming..."
+            } else {
+                "Replay reasoning"
+            })
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(ACT_AI_REASON_REPLAY)
+            .build(arena, t),
             text_mono(arena, "auto-stream · 3.2s", c.text_muted, 10.5),
         ])
         .build(arena);
@@ -298,7 +312,10 @@ pub(super) fn render_sources(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
                     text_mono(arena, "workspace", c.text_muted, 10.5),
                 ])
                 .build(arena),
-            Icon::new(chev).size(11.0).color(c.text_muted).build(arena, t),
+            Icon::new(chev)
+                .size(11.0)
+                .color(c.text_muted)
+                .build(arena, t),
         ])
         .build(arena);
 
@@ -309,14 +326,23 @@ pub(super) fn render_sources(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
             .enumerate()
             .map(|(i, s)| {
                 let active = i == sel_idx;
-                let tag = text_mono(arena, s.kind, if active { c.accent } else { c.text_muted }, 10.0);
+                let tag = text_mono(
+                    arena,
+                    s.kind,
+                    if active { c.accent } else { c.text_muted },
+                    10.0,
+                );
                 let tag = text_no_wrap(arena, tag);
                 let pill = div()
                     .px(6.0)
                     .py(2.0)
                     .shrink_0()
                     .rounded(t.radius.sm)
-                    .bg(if active { c.accent.with_alpha(0.14) } else { c.canvas })
+                    .bg(if active {
+                        c.accent.with_alpha(0.14)
+                    } else {
+                        c.canvas
+                    })
                     .border(1.0, if active { c.accent } else { c.border })
                     .child(tag)
                     .build(arena);
@@ -359,7 +385,13 @@ pub(super) fn render_sources(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
             .w_full()
             .children([
                 Separator::horizontal().build(arena, t),
-                div().col().w_full().gap(3.0).p(8.0).children(rows).build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .gap(3.0)
+                    .p(8.0)
+                    .children(rows)
+                    .build(arena),
             ])
             .build(arena)
     }) {
@@ -392,7 +424,12 @@ pub(super) fn render_sources(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
                 .gap(8.0)
                 .children([
                     div().w(2.0).bg(c.border_strong).rounded(1.0).build(arena),
-                    text(arena, active_src.excerpt, c.text_secondary, t.type_scale.caption),
+                    text(
+                        arena,
+                        active_src.excerpt,
+                        c.text_secondary,
+                        t.type_scale.caption,
+                    ),
                 ])
                 .build(arena),
         ])

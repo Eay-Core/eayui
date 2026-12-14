@@ -66,6 +66,7 @@ fn badge_tone_colors(theme: &EayTheme, tone: BadgeTone) -> (Rgba, Rgba) {
         BadgeTone::Success => (c.success.with_alpha(TINT_BADGE), c.success),
         BadgeTone::Warning => (c.warning.with_alpha(TINT_BADGE), c.warning),
         BadgeTone::Danger => (c.danger.with_alpha(TINT_BADGE), c.danger),
+        BadgeTone::Info => (c.info.with_alpha(TINT_BADGE), c.info),
     }
 }
 
@@ -94,6 +95,7 @@ pub fn resolve_badge_style(
                 BadgeTone::Success => c.success.with_alpha(TINT_BADGE_SOFT),
                 BadgeTone::Warning => c.warning.with_alpha(TINT_BADGE_SOFT),
                 BadgeTone::Danger => c.danger.with_alpha(TINT_BADGE_SOFT),
+                BadgeTone::Info => c.info.with_alpha(TINT_BADGE_SOFT),
             };
             (bg, tone_fg, c.border.with_alpha(0.0))
         }

@@ -356,7 +356,7 @@ impl<'a> DatePicker<'a> {
 
             let pop = div()
                 .col()
-                .shadow_md()
+                .box_shadow(theme.shadow.md)
                 .z_index(SELECT_Z_INDEX + 1)
                 .child(pop_inner)
                 .build(arena);

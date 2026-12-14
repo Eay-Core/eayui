@@ -63,7 +63,7 @@ pub fn resolve_toast_style(
 ) -> ResolvedToastStyle {
     let c = &theme.colors;
     let base_accent = match tone {
-        ToastTone::Info => c.accent,
+        ToastTone::Info => c.info,
         ToastTone::Success => c.success,
         ToastTone::Warning => c.warning,
         ToastTone::Danger => c.danger,
@@ -211,7 +211,7 @@ impl<'a> Toast<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
-            .shadow_md()
+            .box_shadow(theme.shadow.md)
             .children(row_children);
 
         if let Some(w) = self.width {

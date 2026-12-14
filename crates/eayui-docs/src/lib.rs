@@ -51,8 +51,8 @@ pub(crate) use browser_interop::copy_to_clipboard;
 use catalog::{ComponentId, find_by_id, find_by_slug};
 use eayui_components::{TypesetConfig, TypesetPreset};
 use eayui_core::{
-    ActionId, BaseColor, ColorRole, EayApp, EayTheme, NodeId, RadiusScale, Result, ScrollId,
-    ThemeMode, UiArena, run_app,
+    ActionId, BaseColor, ColorRole, EayApp, EayTheme, NodeId, Result, ScrollId, ThemeMode, UiArena,
+    run_app,
 };
 use previews::PreviewState;
 use std::cell::Cell;
@@ -123,6 +123,10 @@ pub(crate) enum FocusedField {
     SpatialAuthoring(u8),
     /// Inline search input on the `/docs/components` directory page.
     ComponentsSearch,
+    /// Custom accent hex field in the Theme Studio.
+    ThemeAccentHex,
+    /// `theme.toml` import textarea in the Theme Studio.
+    ThemeImport,
 }
 
 /// Theme preset options cycled by the top-right theme switcher.
@@ -246,6 +250,7 @@ impl DocsApp {
             }
             theme_studio.accent_idx = saved.accent_idx.min(themes::ACCENT_PRESETS.len() - 1);
             theme_studio.radius_idx = saved.radius_idx.min(themes::RADIUS_PRESETS.len() - 1);
+            themes::advanced::decode_adv(&saved.adv, &mut theme_studio.adv);
         }
 
         let built = preset.build_theme();
@@ -316,21 +321,7 @@ impl DocsApp {
 
     fn apply_theme_from_studio(&mut self, persist: bool) {
         self.prev_theme = self.theme;
-        let ts = &self.theme_studio;
-        let base = EayTheme::from_base_color(ts.base_color, ts.mode);
-        let accent = themes::ACCENT_PRESETS[ts.accent_idx.min(themes::ACCENT_PRESETS.len() - 1)];
-        let radius = themes::RADIUS_PRESETS[ts.radius_idx.min(themes::RADIUS_PRESETS.len() - 1)];
-
-        let mut builder = base
-            .to_builder()
-            .radius(RadiusScale::from_base(radius.base_px));
-        if let Some((acc, on_acc)) = accent.override_hex {
-            builder = builder
-                .accent_hex(acc)
-                .color_hex(ColorRole::OnAccent, on_acc)
-                .color_hex(ColorRole::FocusRing, acc);
-        }
-        self.theme = builder.build().unwrap_or(base);
+        self.theme = themes::advanced::studio_theme(&self.theme_studio);
         self.theme_transition = if persist { 0.0 } else { 1.0 };
         self.theme_copied = false;
         self.theme_studio.copied_export = false;
@@ -345,6 +336,7 @@ impl DocsApp {
                 base_idx,
                 accent_idx: self.theme_studio.accent_idx,
                 radius_idx: self.theme_studio.radius_idx,
+                adv: themes::advanced::encode_adv(&self.theme_studio.adv),
             });
         }
     }
@@ -483,11 +475,19 @@ impl EayApp for DocsApp {
     }
 
     fn on_text_input(&mut self, text_str: &str) {
-        self.handle_text_input(text_str);
+        if !self.theme_text_input(text_str) {
+            self.handle_text_input(text_str);
+        }
     }
 
     fn on_key_named(&mut self, key: NamedKey, modifiers: ModifiersState) {
-        self.handle_key_named(key, modifiers);
+        if !self.theme_key_named(key) {
+            self.handle_key_named(key, modifiers);
+        }
+    }
+
+    fn on_system_theme(&mut self, dark: bool) {
+        self.handle_system_theme(dark);
     }
 
     fn on_select_all(&mut self) {
@@ -503,7 +503,9 @@ impl EayApp for DocsApp {
     }
 
     fn on_paste(&mut self, text: &str) {
-        self.handle_paste(text);
+        if !self.theme_text_input(text) {
+            self.handle_paste(text);
+        }
     }
 
     fn view(&self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {

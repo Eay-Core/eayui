@@ -31,7 +31,10 @@ const TERM_FAIL_LINES: [(&str, u8); 6] = [
     ("   Compiling eayui-docs v0.14.0", 4),
     ("     Running unittests src/lib.rs", 1),
     ("test ai::parse_hash ... FAILED", 3),
-    ("assertion `left == right` failed: left: \"/ai\" right: \"#ai\"", 3),
+    (
+        "assertion `left == right` failed: left: \"/ai\" right: \"#ai\"",
+        3,
+    ),
     ("Process exited with code 101 (1.4s)", 3),
 ];
 
@@ -103,14 +106,26 @@ pub(super) fn render_terminal(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
 
     let mode_btn = action_btn(
         arena,
-        if st.term_fail_mode { "Fail mode" } else { "Pass mode" },
-        if st.term_fail_mode { c.danger } else { c.text_muted },
+        if st.term_fail_mode {
+            "Fail mode"
+        } else {
+            "Pass mode"
+        },
+        if st.term_fail_mode {
+            c.danger
+        } else {
+            c.text_muted
+        },
         ACT_AI_TERM_MODE,
     );
     let copy_btn = action_btn(
         arena,
         if st.term_copied { "Copied" } else { "Copy" },
-        if st.term_copied { c.success } else { c.text_muted },
+        if st.term_copied {
+            c.success
+        } else {
+            c.text_muted
+        },
         ACT_AI_TERM_COPY,
     );
     let clear_btn = action_btn(arena, "Clear", c.text_muted, ACT_AI_TERM_CLEAR);
@@ -130,9 +145,24 @@ pub(super) fn render_terminal(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
                 .items_center()
                 .gap(8.0)
                 .children([
-                    div().w(8.0).h(8.0).rounded(4.0).bg(c.danger.with_alpha(0.7)).build(arena),
-                    div().w(8.0).h(8.0).rounded(4.0).bg(c.warning.with_alpha(0.7)).build(arena),
-                    div().w(8.0).h(8.0).rounded(4.0).bg(c.success.with_alpha(0.7)).build(arena),
+                    div()
+                        .w(8.0)
+                        .h(8.0)
+                        .rounded(4.0)
+                        .bg(c.danger.with_alpha(0.7))
+                        .build(arena),
+                    div()
+                        .w(8.0)
+                        .h(8.0)
+                        .rounded(4.0)
+                        .bg(c.warning.with_alpha(0.7))
+                        .build(arena),
+                    div()
+                        .w(8.0)
+                        .h(8.0)
+                        .rounded(4.0)
+                        .bg(c.success.with_alpha(0.7))
+                        .build(arena),
                     text_mono(arena, "zsh · eayui", c.text_secondary, 11.0),
                     status_pill,
                 ])
@@ -147,7 +177,12 @@ pub(super) fn render_terminal(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
         .build(arena);
 
     let out_rows: Vec<NodeId> = if count == 0 {
-        vec![text_mono(arena, "$ _  (output cleared — click Re-run)", c.text_muted, 11.5)]
+        vec![text_mono(
+            arena,
+            "$ _  (output cleared — click Re-run)",
+            c.text_muted,
+            11.5,
+        )]
     } else {
         lines[..count]
             .iter()
@@ -195,11 +230,15 @@ pub(super) fn render_terminal(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
                 .items_center()
                 .justify_between()
                 .children([
-                    Button::new(if running { "Running..." } else { "Re-run command" })
-                        .variant(ButtonVariant::Outline)
-                        .size(ControlSize::Sm)
-                        .on_click(ACT_AI_TERM_RERUN)
-                        .build(arena, t),
+                    Button::new(if running {
+                        "Running..."
+                    } else {
+                        "Re-run command"
+                    })
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_AI_TERM_RERUN)
+                    .build(arena, t),
                     text_mono(arena, "streaming stdout · ANSI tones", c.text_muted, 10.5),
                 ])
                 .build(arena),
@@ -211,9 +250,11 @@ pub(super) fn render_terminal(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
 // Tool (idx == 20)
 // ---------------------------------------------------------------------------
 
-const TOOL_INPUT_JSON: &str = "{\n  \"path\": \"crates/eayui-components/src/viz/calendar.rs\",\n  \"lines\": [140, 178]\n}";
+const TOOL_INPUT_JSON: &str =
+    "{\n  \"path\": \"crates/eayui-components/src/viz/calendar.rs\",\n  \"lines\": [140, 178]\n}";
 const TOOL_OUTPUT_OK: &str = "{\n  \"status\": \"ok\",\n  \"lines_read\": 39,\n  \"summary\": \"smooth_pan() clips grid inside viewport_h\"\n}";
-const TOOL_OUTPUT_ERR: &str = "{\n  \"error\": \"EACCES\",\n  \"message\": \"file locked by another cargo process\"\n}";
+const TOOL_OUTPUT_ERR: &str =
+    "{\n  \"error\": \"EACCES\",\n  \"message\": \"file locked by another cargo process\"\n}";
 
 /// Code snippet displayed under the `Code` tab for `Tool`.
 pub(super) fn tool_code(arena: &mut UiArena, t: &EayTheme) -> NodeId {
@@ -236,7 +277,11 @@ pub(super) fn tool_code(arena: &mut UiArena, t: &EayTheme) -> NodeId {
 pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> NodeId {
     let c = &t.colors;
     let st = &app.ai_demo;
-    let chev = if st.tool_open { IconKind::ChevronDown } else { IconKind::ChevronRight };
+    let chev = if st.tool_open {
+        IconKind::ChevronDown
+    } else {
+        IconKind::ChevronRight
+    };
 
     let states = ["Completed", "Running", "Error"];
     let state_pills: Vec<NodeId> = states
@@ -244,7 +289,12 @@ pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
         .enumerate()
         .map(|(i, &lbl)| {
             let active = st.tool_state as usize == i;
-            let txt = text_medium(arena, lbl, if active { c.on_accent } else { c.text_muted }, 11.0);
+            let txt = text_medium(
+                arena,
+                lbl,
+                if active { c.on_accent } else { c.text_muted },
+                11.0,
+            );
             div()
                 .px(9.0)
                 .py(4.0)
@@ -265,12 +315,18 @@ pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
             c.accent,
         ),
         2 => (
-            Icon::new(IconKind::AlertTriangle).size(13.0).color(c.danger).build(arena, t),
+            Icon::new(IconKind::AlertTriangle)
+                .size(13.0)
+                .color(c.danger)
+                .build(arena, t),
             "failed · 0.3s",
             c.danger,
         ),
         _ => (
-            Icon::new(IconKind::Check).size(13.0).color(c.success).build(arena, t),
+            Icon::new(IconKind::Check)
+                .size(13.0)
+                .color(c.success)
+                .build(arena, t),
             "done · 0.2s",
             c.success,
         ),
@@ -309,7 +365,10 @@ pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                         .bg(badge_col.with_alpha(0.14))
                         .child(text_mono(arena, badge_lbl, badge_col, 10.0))
                         .build(arena),
-                    Icon::new(chev).size(11.0).color(c.text_muted).build(arena, t),
+                    Icon::new(chev)
+                        .size(11.0)
+                        .color(c.text_muted)
+                        .build(arena, t),
                 ])
                 .build(arena),
         ])
@@ -330,7 +389,15 @@ pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                 .child(text_no_wrap(arena, txt))
                 .build(arena)
         };
-        let t_out = tab_btn(arena, if st.tool_state == 2 { "Error" } else { "Output" }, 0);
+        let t_out = tab_btn(
+            arena,
+            if st.tool_state == 2 {
+                "Error"
+            } else {
+                "Output"
+            },
+            0,
+        );
         let t_in = tab_btn(arena, "Input", 1);
         let copy_n = div()
             .row()
@@ -342,14 +409,26 @@ pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
             .hover_bg(c.hover)
             .on_click(ACT_AI_TOOL_COPY)
             .children([
-                Icon::new(if st.tool_copied { IconKind::Check } else { IconKind::Copy })
-                    .size(11.0)
-                    .color(if st.tool_copied { c.success } else { c.text_muted })
-                    .build(arena, t),
+                Icon::new(if st.tool_copied {
+                    IconKind::Check
+                } else {
+                    IconKind::Copy
+                })
+                .size(11.0)
+                .color(if st.tool_copied {
+                    c.success
+                } else {
+                    c.text_muted
+                })
+                .build(arena, t),
                 text_mono(
                     arena,
                     if st.tool_copied { "Copied" } else { "Copy" },
-                    if st.tool_copied { c.success } else { c.text_muted },
+                    if st.tool_copied {
+                        c.success
+                    } else {
+                        c.text_muted
+                    },
                     10.5,
                 ),
             ])
@@ -385,11 +464,26 @@ pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                 .w_full()
                 .p(10.0)
                 .rounded(8.0)
-                .bg(if is_err { c.danger.with_alpha(0.08) } else { c.canvas })
-                .border(1.0, if is_err { c.danger.with_alpha(0.35) } else { c.border })
+                .bg(if is_err {
+                    c.danger.with_alpha(0.08)
+                } else {
+                    c.canvas
+                })
+                .border(
+                    1.0,
+                    if is_err {
+                        c.danger.with_alpha(0.35)
+                    } else {
+                        c.border
+                    },
+                )
                 .child(text_mono(
                     arena,
-                    if is_err { TOOL_OUTPUT_ERR } else { TOOL_OUTPUT_OK },
+                    if is_err {
+                        TOOL_OUTPUT_ERR
+                    } else {
+                        TOOL_OUTPUT_OK
+                    },
                     if is_err { c.danger } else { c.text_secondary },
                     11.0,
                 ))
@@ -446,7 +540,14 @@ pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                 .col()
                 .w_full()
                 .bg(c.surface)
-                .border(1.0, if st.tool_state == 2 { c.danger.with_alpha(0.35) } else { c.border })
+                .border(
+                    1.0,
+                    if st.tool_state == 2 {
+                        c.danger.with_alpha(0.35)
+                    } else {
+                        c.border
+                    },
+                )
                 .rounded(12.0)
                 .children(card_kids)
                 .build(arena),

@@ -92,7 +92,7 @@ pub(super) fn build_dropdown_panel(
         .bg(s.bg)
         .border(BORDER_W, c.border_strong)
         .rounded(s.radius)
-        .shadow_md()
+        .box_shadow(theme.shadow.md)
         .z_index(SELECT_Z_INDEX + 1)
         .children(rows)
         .build(arena)

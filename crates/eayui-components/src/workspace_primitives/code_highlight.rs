@@ -247,7 +247,10 @@ fn highlight_line(line: &str, lang: Option<&str>) -> Vec<CodeSpan> {
             while i < chars.len() && (chars[i].1 == ' ' || chars[i].1 == '\t') {
                 i += 1;
             }
-            out.push(span(slice_to(line, &chars, start_b, i), CodeTokenKind::Whitespace));
+            out.push(span(
+                slice_to(line, &chars, start_b, i),
+                CodeTokenKind::Whitespace,
+            ));
             continue;
         }
 
@@ -265,7 +268,10 @@ fn highlight_line(line: &str, lang: Option<&str>) -> Vec<CodeSpan> {
                 }
                 i += 1;
             }
-            out.push(span(slice_to(line, &chars, start_b, i), CodeTokenKind::String));
+            out.push(span(
+                slice_to(line, &chars, start_b, i),
+                CodeTokenKind::String,
+            ));
             continue;
         }
 
@@ -279,7 +285,10 @@ fn highlight_line(line: &str, lang: Option<&str>) -> Vec<CodeSpan> {
             while i < chars.len() && (chars[i].1.is_ascii_alphanumeric() || chars[i].1 == '_') {
                 i += 1;
             }
-            out.push(span(slice_to(line, &chars, start_b, i), CodeTokenKind::Attribute));
+            out.push(span(
+                slice_to(line, &chars, start_b, i),
+                CodeTokenKind::Attribute,
+            ));
             continue;
         }
 
@@ -290,7 +299,10 @@ fn highlight_line(line: &str, lang: Option<&str>) -> Vec<CodeSpan> {
             {
                 i += 1;
             }
-            out.push(span(slice_to(line, &chars, start_b, i), CodeTokenKind::Number));
+            out.push(span(
+                slice_to(line, &chars, start_b, i),
+                CodeTokenKind::Number,
+            ));
             continue;
         }
 
@@ -330,7 +342,10 @@ fn highlight_line(line: &str, lang: Option<&str>) -> Vec<CodeSpan> {
             }
             i += 1;
         }
-        out.push(span(slice_to(line, &chars, start_b, i), CodeTokenKind::Punct));
+        out.push(span(
+            slice_to(line, &chars, start_b, i),
+            CodeTokenKind::Punct,
+        ));
     }
     out
 }
@@ -354,7 +369,10 @@ fn highlight_markdown_line(line: &str) -> Vec<CodeSpan> {
         out.push(span(trimmed, CodeTokenKind::Comment));
         return out;
     }
-    let rest = if let Some(after) = trimmed.strip_prefix("- ").or_else(|| trimmed.strip_prefix("* ")) {
+    let rest = if let Some(after) = trimmed
+        .strip_prefix("- ")
+        .or_else(|| trimmed.strip_prefix("* "))
+    {
         out.push(span(&trimmed[..1], CodeTokenKind::Punct));
         out.push(span(" ", CodeTokenKind::Whitespace));
         after
@@ -371,7 +389,10 @@ fn highlight_markdown_line(line: &str) -> Vec<CodeSpan> {
             while i < chars.len() && (chars[i].1 == ' ' || chars[i].1 == '\t') {
                 i += 1;
             }
-            out.push(span(slice_to(rest, &chars, sb, i), CodeTokenKind::Whitespace));
+            out.push(span(
+                slice_to(rest, &chars, sb, i),
+                CodeTokenKind::Whitespace,
+            ));
         } else if ch == '`' {
             i += 1;
             while i < chars.len() && chars[i].1 != '`' {
@@ -419,8 +440,24 @@ fn is_primitive_type(word: &str, lang: Option<&str>) -> bool {
     matches!(lang, Some("rust" | "wgsl") | None)
         && matches!(
             word,
-            "bool" | "char" | "str" | "usize" | "isize" | "u8" | "u16" | "u32" | "u64"
-                | "i8" | "i16" | "i32" | "i64" | "f32" | "f64" | "vec2" | "vec3" | "vec4"
+            "bool"
+                | "char"
+                | "str"
+                | "usize"
+                | "isize"
+                | "u8"
+                | "u16"
+                | "u32"
+                | "u64"
+                | "i8"
+                | "i16"
+                | "i32"
+                | "i64"
+                | "f32"
+                | "f64"
+                | "vec2"
+                | "vec3"
+                | "vec4"
         )
 }
 
@@ -443,16 +480,76 @@ const RUST_KW: &[&str] = &[
 ];
 
 const JS_KW: &[&str] = &[
-    "async", "await", "break", "case", "catch", "class", "const", "continue", "debugger",
-    "default", "delete", "do", "else", "export", "extends", "false", "finally", "for", "from",
-    "function", "if", "import", "in", "instanceof", "let", "new", "null", "return", "static",
-    "super", "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with",
-    "yield", "of", "type", "interface", "enum",
+    "async",
+    "await",
+    "break",
+    "case",
+    "catch",
+    "class",
+    "const",
+    "continue",
+    "debugger",
+    "default",
+    "delete",
+    "do",
+    "else",
+    "export",
+    "extends",
+    "false",
+    "finally",
+    "for",
+    "from",
+    "function",
+    "if",
+    "import",
+    "in",
+    "instanceof",
+    "let",
+    "new",
+    "null",
+    "return",
+    "static",
+    "super",
+    "switch",
+    "this",
+    "throw",
+    "true",
+    "try",
+    "typeof",
+    "var",
+    "void",
+    "while",
+    "with",
+    "yield",
+    "of",
+    "type",
+    "interface",
+    "enum",
 ];
 
 const BASH_KW: &[&str] = &[
-    "if", "then", "else", "elif", "fi", "for", "while", "do", "done", "case", "esac", "function",
-    "return", "export", "local", "readonly", "cargo", "npm", "npx", "cd", "ls", "echo",
+    "if",
+    "then",
+    "else",
+    "elif",
+    "fi",
+    "for",
+    "while",
+    "do",
+    "done",
+    "case",
+    "esac",
+    "function",
+    "return",
+    "export",
+    "local",
+    "readonly",
+    "cargo",
+    "npm",
+    "npx",
+    "cd",
+    "ls",
+    "echo",
     "wasm-bindgen",
 ];
 
@@ -465,8 +562,16 @@ mod tests {
         let spans = highlight_line(r#"    let name = format!("eayui");"#, Some("rust"));
         assert_eq!(spans[0].kind, CodeTokenKind::Whitespace);
         assert_eq!(spans[0].text, "    ");
-        assert!(spans.iter().any(|s| s.kind == CodeTokenKind::Keyword && s.text == "let"));
-        assert!(spans.iter().any(|s| s.kind == CodeTokenKind::Function && s.text == "format!"));
+        assert!(
+            spans
+                .iter()
+                .any(|s| s.kind == CodeTokenKind::Keyword && s.text == "let")
+        );
+        assert!(
+            spans
+                .iter()
+                .any(|s| s.kind == CodeTokenKind::Function && s.text == "format!")
+        );
         assert!(spans.iter().any(|s| s.kind == CodeTokenKind::String));
     }
 

@@ -2,9 +2,7 @@
 //! and Complete Semantic Theme Tokens Reference Table.
 
 use crate::DocsApp;
-use eayui_components::{
-    Badge, BadgeTone, Icon, IconKind, Separator, chart_dark_palette, chart_light_palette,
-};
+use eayui_components::{Badge, BadgeTone, Icon, IconKind, Separator};
 use eayui_core::theme::contrast::contrast_ratio;
 use eayui_core::{NodeId, Rgba, UiArena, div, text, text_mono, text_no_wrap, text_semibold};
 
@@ -156,11 +154,7 @@ impl DocsApp {
     pub(super) fn render_theme_tokens_table(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let charts = if t.is_dark() {
-            chart_dark_palette()
-        } else {
-            chart_light_palette()
-        };
+        let charts = t.colors.chart;
 
         let heading = text_semibold(arena, "Theme Tokens", c.text, t.type_scale.heading);
         let desc = text(
@@ -170,7 +164,7 @@ impl DocsApp {
             t.type_scale.body,
         );
 
-        let token_rows: [TokenRow; 18] = [
+        let token_rows: [TokenRow; 22] = [
             (
                 "background / foreground",
                 "colors.canvas / colors.text",
@@ -228,6 +222,13 @@ impl DocsApp {
                 "Danger buttons, invalid states, destructive menu items.",
             ),
             (
+                "info",
+                "colors.info",
+                Some((c.info, None)),
+                "Informational status emphasis.",
+                "BadgeTone::Info, Info toasts, banners, dialogs, treemap tiles.",
+            ),
+            (
                 "border",
                 "colors.border",
                 Some((c.border, None)),
@@ -250,9 +251,9 @@ impl DocsApp {
             ),
             (
                 "chart-1 ... chart-5",
-                "chart_dark_palette() / chart_light_palette()",
+                "colors.chart[0..5]",
                 None,
-                "5-stop polarity-aware data visualisation palette.",
+                "5-stop theme chart palette; the default series and slice colours.",
                 "Charts and chart-driven dashboard blocks.",
             ),
             (
@@ -296,6 +297,27 @@ impl DocsApp {
                 None,
                 "Base corner radius scale derived from --radius.",
                 "Cards, buttons, inputs, popovers, derived radius-* tokens.",
+            ),
+            (
+                "shadow",
+                "theme.shadow (sm / md / lg)",
+                None,
+                "Elevation shadows: contact, floating, and modal depth.",
+                "Slider thumbs, popovers, menus, toasts, modals, drawers.",
+            ),
+            (
+                "motion",
+                "theme.motion (fast / normal / slow, easing)",
+                None,
+                "Standard durations and easing curve.",
+                "Animate, AnimateGroup, AnimatedSwitcher (normal_ms by default).",
+            ),
+            (
+                "font",
+                "theme.font (ui_family / line_height / heading_weight)",
+                None,
+                "UI face, line height, and title weight.",
+                "All text (face + line height); Card, Modal, Drawer, dialog titles.",
             ),
         ];
 

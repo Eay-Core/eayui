@@ -155,7 +155,12 @@ pub(super) fn render_inline_citation(app: &DocsApp, arena: &mut UiArena, t: &Eay
                 .rounded(t.radius.sm)
                 .hover_bg(c.hover)
                 .on_click(ACT_AI_CITE_BASE + group_idx as ActionId)
-                .child(Icon::new(IconKind::Close).size(10.0).color(c.text_muted).build(arena, t))
+                .child(
+                    Icon::new(IconKind::Close)
+                        .size(10.0)
+                        .color(c.text_muted)
+                        .build(arena, t),
+                )
                 .build(arena);
             card_kids.push(
                 div()

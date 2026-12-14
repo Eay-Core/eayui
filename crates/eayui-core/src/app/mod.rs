@@ -83,6 +83,10 @@ pub trait EayApp {
     /// Dispatched on `Cmd/Ctrl + V` or browser `paste` event with the pasted text.
     fn on_paste(&mut self, _text: &str) {}
 
+    /// Dispatched with the OS / browser colour scheme (`true` = dark) when the
+    /// window opens and whenever the user switches it. Use it to follow the system theme.
+    fn on_system_theme(&mut self, _dark: bool) {}
+
     /// Builds the declarative UI tree for the current frame and returns the root [`NodeId`].
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId;
 }

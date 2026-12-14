@@ -465,7 +465,11 @@ impl AiDemoState {
             ACT_AI_PLAN_DESC => self.plan_show_desc = !self.plan_show_desc,
             ACT_AI_PLAN_ADVANCE => {
                 self.plan_open = true;
-                self.plan_done = if self.plan_done >= 5 { 0 } else { self.plan_done + 1 };
+                self.plan_done = if self.plan_done >= 5 {
+                    0
+                } else {
+                    self.plan_done + 1
+                };
             }
             ACT_AI_PROMPT_FOCUS => return (true, true),
             ACT_AI_PROMPT_ATTACH => {
@@ -507,7 +511,11 @@ impl AiDemoState {
             ACT_AI_TASK_TOGGLE => self.task_open = !self.task_open,
             ACT_AI_TASK_ADVANCE => {
                 self.task_open = true;
-                self.task_done = if self.task_done >= 4 { 0 } else { self.task_done + 1 };
+                self.task_done = if self.task_done >= 4 {
+                    0
+                } else {
+                    self.task_done + 1
+                };
             }
             ACT_AI_TERM_RERUN => {
                 self.term_cleared = false;

@@ -19,29 +19,12 @@ impl DocsApp {
         match tab {
             1 => {
                 let mode_slug = if mode.is_dark() { "dark" } else { "light" };
-                let mut out = format!(
-                    "# theme.toml — load via EayTheme::from_toml_str\nbase = \"{}-{mode_slug}\"\n",
-                    bc.slug()
-                );
-                if let Some((acc, on_acc)) = accent.override_hex {
-                    out.push_str(&format!(
-                        "\n[colors]\naccent = \"{acc}\"\non_accent = \"{on_acc}\"\nfocus_ring = \"{acc}\"\n"
-                    ));
-                }
-                let r = self.theme.radius;
-                out.push_str(&format!(
-                    "\n[radius]\nsm = {:.1}\nmd = {:.1}\nlg = {:.1}\nfull = 9999.0\n",
-                    r.sm, r.md, r.lg
-                ));
-                out
+                let _ = accent;
+                theme_to_toml(&self.theme, &format!("{}-{mode_slug}", bc.slug()))
             }
             2 => {
                 let c = &self.theme.colors;
-                let charts = if mode.is_dark() {
-                    chart_dark_palette()
-                } else {
-                    chart_light_palette()
-                };
+                let charts = self.theme.colors.chart;
                 let sel = if mode.is_dark() { ".dark" } else { ":root" };
                 format!(
                     "{sel} {{\n  --radius: {};\n  --background: {};\n  --foreground: {};\n  --card: {};\n  --popover: {};\n  --primary: {};\n  --primary-foreground: {};\n  --muted-foreground: {};\n  --accent: {};\n  --destructive: {};\n  --border: {};\n  --ring: {};\n  --chart-1: {};\n  --chart-2: {};\n  --chart-3: {};\n}}",
@@ -184,5 +167,105 @@ impl DocsApp {
                 self.theme.radius.xxl(),
             ),
         }
+    }
+}
+
+/// Serialises every token of `theme` as a `theme.toml` that
+/// [`eayui_core::EayTheme::from_toml_str`] reads back.
+pub(crate) fn theme_to_toml(theme: &eayui_core::EayTheme, base: &str) -> String {
+    use eayui_core::{ColorRole, FontFamily, FontWeight};
+    use std::fmt::Write as _;
+    let mut out =
+        format!("# theme.toml — load via EayTheme::from_toml_str\nbase = \"{base}\"\n\n[colors]\n");
+    for role in ColorRole::ALL {
+        let _ = writeln!(
+            out,
+            "{} = \"{}\"",
+            role.name(),
+            theme.colors.get(role).to_hex_string()
+        );
+    }
+    let s = theme.space;
+    let _ = write!(
+        out,
+        "\n[space]\nxs = {:.1}\nsm = {:.1}\nmd = {:.1}\nlg = {:.1}\nxl = {:.1}\nxxl = {:.1}\n",
+        s.xs, s.sm, s.md, s.lg, s.xl, s.xxl
+    );
+    let r = theme.radius;
+    let _ = write!(
+        out,
+        "\n[radius]\nsm = {:.1}\nmd = {:.1}\nlg = {:.1}\nfull = 9999.0\n",
+        r.sm, r.md, r.lg
+    );
+    let ty = theme.type_scale;
+    let _ = write!(
+        out,
+        "\n[type_scale]\ncaption = {:.1}\nsmall = {:.1}\nbody = {:.1}\nlabel = {:.1}\nheading = {:.1}\ntitle = {:.1}\n\n[shadow]\n",
+        ty.caption, ty.small, ty.body, ty.label, ty.heading, ty.title
+    );
+    for (name, sh) in [
+        ("sm", theme.shadow.sm),
+        ("md", theme.shadow.md),
+        ("lg", theme.shadow.lg),
+    ] {
+        let _ = writeln!(
+            out,
+            "{name} = {{ y = {:.1}, blur = {:.1}, spread = {:.1}, opacity = {:.2} }}",
+            sh.offset_y, sh.blur, sh.spread, sh.color.a
+        );
+    }
+    let m = theme.motion;
+    let easing = match m.easing {
+        eayui_core::Easing::Linear => "linear",
+        eayui_core::Easing::EaseIn => "ease_in",
+        eayui_core::Easing::EaseInOut => "ease_in_out",
+        eayui_core::Easing::EaseOutBack => "ease_out_back",
+        eayui_core::Easing::EaseOutElastic => "ease_out_elastic",
+        eayui_core::Easing::EaseOutBounce => "ease_out_bounce",
+        _ => "ease_out",
+    };
+    let _ = write!(
+        out,
+        "\n[motion]\nfast_ms = {}\nnormal_ms = {}\nslow_ms = {}\neasing = \"{easing}\"\n",
+        m.fast_ms, m.normal_ms, m.slow_ms
+    );
+    let f = theme.font;
+    let family = if f.ui_family == FontFamily::Mono {
+        "mono"
+    } else {
+        "sans"
+    };
+    let weight = match f.heading_weight {
+        FontWeight::Regular => "regular",
+        FontWeight::Medium => "medium",
+        FontWeight::SemiBold => "semibold",
+        FontWeight::Bold => "bold",
+    };
+    let _ = write!(
+        out,
+        "\n[font]\nui_family = \"{family}\"\nline_height = {:.2}\nheading_weight = \"{weight}\"\n",
+        f.line_height
+    );
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::theme_to_toml;
+    use eayui_core::{EayTheme, FontFamily};
+
+    #[test]
+    fn full_toml_should_roundtrip() {
+        let mut theme = EayTheme::light();
+        theme.font.ui_family = FontFamily::Mono;
+        theme.motion.normal_ms = 320;
+        theme.colors.chart[2] = eayui_core::Rgba::hex(0x123456);
+        let back = EayTheme::from_toml_str(&theme_to_toml(&theme, "light")).unwrap();
+        assert_eq!(back.colors.chart[2], theme.colors.chart[2]);
+        assert_eq!(back.colors.info, theme.colors.info);
+        assert_eq!(back.font, theme.font);
+        assert_eq!(back.motion, theme.motion);
+        assert_eq!(back.space, theme.space);
+        assert!((back.shadow.md.color.a - theme.shadow.md.color.a).abs() < 0.01);
     }
 }

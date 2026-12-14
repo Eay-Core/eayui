@@ -29,8 +29,14 @@ const CHANGED_FILES: [ChangedFile; 5] = [
         removed: 6,
         diff: [
             ("- let body = div().col().children(steps);", -1),
-            ("+ if let Some(body) = arena.collapsible_box(key, open, |a| {", 1),
-            ("+     div().col().w_full().children(step_nodes).build(a)", 1),
+            (
+                "+ if let Some(body) = arena.collapsible_box(key, open, |a| {",
+                1,
+            ),
+            (
+                "+     div().col().w_full().children(step_nodes).build(a)",
+                1,
+            ),
         ],
     },
     ChangedFile {
@@ -40,9 +46,18 @@ const CHANGED_FILES: [ChangedFile; 5] = [
         added: 58,
         removed: 19,
         diff: [
-            ("- let tri = if p < 0.5 { p * 2.0 } else { (1.0 - p) * 2.0 };", -1),
-            ("+ let pan = smooth_pan(arena.loop_phase(20.0)) * overflow;", 1),
-            ("+ div().absolute().w(view_w).h(viewport_h).clip().children(grid)", 1),
+            (
+                "- let tri = if p < 0.5 { p * 2.0 } else { (1.0 - p) * 2.0 };",
+                -1,
+            ),
+            (
+                "+ let pan = smooth_pan(arena.loop_phase(20.0)) * overflow;",
+                1,
+            ),
+            (
+                "+ div().absolute().w(view_w).h(viewport_h).clip().children(grid)",
+                1,
+            ),
         ],
     },
     ChangedFile {
@@ -64,7 +79,10 @@ const CHANGED_FILES: [ChangedFile; 5] = [
         added: 74,
         removed: 0,
         diff: [
-            ("+ pub(super) fn render_model_selector(app, arena, t) -> NodeId {", 1),
+            (
+                "+ pub(super) fn render_model_selector(app, arena, t) -> NodeId {",
+                1,
+            ),
             ("+     floating_model_menu(arena, t, model_idx, open)", 1),
             ("+ }", 1),
         ],
@@ -125,7 +143,10 @@ pub(super) fn render_file_tree(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
             .hover_bg(c.hover)
             .on_click(ACT_AI_FT_FOLDER_BASE + bit as ActionId)
             .children([
-                Icon::new(chev).size(11.0).color(c.text_muted).build(arena, t),
+                Icon::new(chev)
+                    .size(11.0)
+                    .color(c.text_muted)
+                    .build(arena, t),
                 Icon::new(IconKind::Folder)
                     .size(13.0)
                     .color(c.text_secondary)
@@ -146,7 +167,11 @@ pub(super) fn render_file_tree(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
             .h(14.0)
             .shrink_0()
             .rounded(1.0)
-            .bg(if active { c.accent } else { c.surface.with_alpha(0.0) })
+            .bg(if active {
+                c.accent
+            } else {
+                c.surface.with_alpha(0.0)
+            })
             .build(arena);
         let btn = div()
             .row()
@@ -186,7 +211,11 @@ pub(super) fn render_file_tree(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
             } else {
                 IconKind::Copy
             };
-            let copy_col = if st.ft_copied { c.success } else { c.text_muted };
+            let copy_col = if st.ft_copied {
+                c.success
+            } else {
+                c.text_muted
+            };
             row_kids.push(
                 div()
                     .row()
@@ -331,8 +360,16 @@ pub(super) fn render_file_tree(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
             text_mono(arena, sel.path, c.text_secondary, 11.0),
             text_mono(
                 arena,
-                if st.ft_copied { "Copied path" } else { "Preview" },
-                if st.ft_copied { c.success } else { c.text_muted },
+                if st.ft_copied {
+                    "Copied path"
+                } else {
+                    "Preview"
+                },
+                if st.ft_copied {
+                    c.success
+                } else {
+                    c.text_muted
+                },
                 10.0,
             ),
         ])

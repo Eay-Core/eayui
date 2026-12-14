@@ -7,28 +7,18 @@ use super::types::ChartSeries;
 #[cfg(doc)]
 use super::{Chart, ChartTooltip};
 
-/// Returns the 5-stop light-mode chart token palette (`--chart-1` .. `--chart-5`).
+/// Returns the default 5-stop light-mode chart palette (`--chart-1` .. `--chart-5`).
+/// Prefer `theme.colors.chart`, which follows the active theme.
 #[must_use]
 pub fn chart_light_palette() -> [Rgba; 5] {
-    [
-        Rgba::hex(0xE76E50), // --chart-1 warm terracotta
-        Rgba::hex(0x2A9D8F), // --chart-2 teal
-        Rgba::hex(0x264653), // --chart-3 deep slate
-        Rgba::hex(0xE9C46A), // --chart-4 warm amber
-        Rgba::hex(0xF4A261), // --chart-5 sunset orange
-    ]
+    eayui_core::theme::CHART_LIGHT
 }
 
-/// Returns the 5-stop dark-mode chart token palette (`--chart-1` .. `--chart-5`).
+/// Returns the default 5-stop dark-mode chart palette (`--chart-1` .. `--chart-5`).
+/// Prefer `theme.colors.chart`, which follows the active theme.
 #[must_use]
 pub fn chart_dark_palette() -> [Rgba; 5] {
-    [
-        Rgba::hex(0x2662D9), // --chart-1 royal blue
-        Rgba::hex(0x2EB88A), // --chart-2 emerald
-        Rgba::hex(0xE88C30), // --chart-3 amber
-        Rgba::hex(0xAF57DB), // --chart-4 violet
-        Rgba::hex(0xE23670), // --chart-5 rose
-    ]
+    eayui_core::theme::CHART_DARK
 }
 
 /// Single decoupled key definition inside a [`ChartConfig`], holding a human-readable

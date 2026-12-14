@@ -290,8 +290,9 @@ impl CalendarHeatmap {
             let vx0 = (pad_l + local_x).max(pad_l);
             let vx1 = (pad_l + local_x + cell).min(pad_l + view_w);
             let vw = vx1 - vx0;
-            let lift = pointer
-                .is_some_and(|(px, py)| vw > 0.0 && px >= vx0 && px <= vx1 && py >= y && py <= y + cell);
+            let lift = pointer.is_some_and(|(px, py)| {
+                vw > 0.0 && px >= vx0 && px <= vx1 && py >= y && py <= y + cell
+            });
             let grow = if lift && self.link_legend { 1.6 } else { 0.0 };
             out.push(rect(
                 arena,

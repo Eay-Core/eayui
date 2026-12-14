@@ -84,6 +84,8 @@ pub struct TextEngine {
     scratch_alpha: Vec<u8>,
     measure_cache: HashMap<MeasureCacheKey, (f32, f32)>,
     shape_cache: HashMap<ShapeCacheKey, Vec<CachedGlyph>>,
+    line_height: f32,
+    ui_family: FontFamily,
 }
 
 impl Default for TextEngine {
@@ -114,6 +116,29 @@ impl TextEngine {
             scratch_alpha: Vec::new(),
             measure_cache: HashMap::new(),
             shape_cache: HashMap::new(),
+            line_height: crate::theme::FONT_DEFAULT.line_height,
+            ui_family: crate::theme::FONT_DEFAULT.ui_family,
+        }
+    }
+
+    /// Applies the theme's [`FontTokens`](crate::FontTokens) (line height and UI face).
+    /// Runners call this every frame; caches are only flushed when a token changes.
+    pub fn apply_font_tokens(&mut self, font: &crate::FontTokens) {
+        let lh = font.line_height.clamp(0.8, 3.0);
+        if (lh - self.line_height).abs() > f32::EPSILON || font.ui_family != self.ui_family {
+            self.line_height = lh;
+            self.ui_family = font.ui_family;
+            self.measure_cache.clear();
+            self.shape_cache.clear();
+        }
+    }
+
+    /// Maps the generic sans tier onto the theme's UI face; explicit mono stays mono.
+    fn resolve_family(&self, family: FontFamily) -> FontFamily {
+        if family == FontFamily::Sans {
+            self.ui_family
+        } else {
+            family
         }
     }
 
@@ -163,8 +188,9 @@ impl TextEngine {
         family: FontFamily,
         max_width: Option<f32>,
     ) -> (f32, f32) {
+        let family = self.resolve_family(family);
         let size = font_size.max(1.0);
-        let line_height = (size * 1.35).ceil();
+        let line_height = (size * self.line_height).ceil();
         if content.is_empty() {
             return (4.0, line_height);
         }
@@ -225,8 +251,9 @@ impl TextEngine {
         weight: FontWeight,
         family: FontFamily,
     ) -> (f32, f32) {
+        let family = self.resolve_family(family);
         let size = font_size.max(1.0);
-        let line_height = (size * 1.35).ceil();
+        let line_height = (size * self.line_height).ceil();
         if content.is_empty() {
             return (4.0, line_height);
         }
@@ -358,6 +385,7 @@ impl TextEngine {
         if content.is_empty() {
             return;
         }
+        let family = self.resolve_family(family);
 
         let scale = scale_factor.max(0.1);
         let origin_x = (x * scale).round();
@@ -389,7 +417,7 @@ impl TextEngine {
         }
 
         let phys_font_size = (font_size * scale).max(1.0);
-        let phys_line_height = (phys_font_size * 1.35).ceil();
+        let phys_line_height = (phys_font_size * self.line_height).ceil();
         let metrics = Metrics::new(phys_font_size, phys_line_height);
 
         let mut buffer = Buffer::new(&mut self.font_system, metrics);

@@ -74,8 +74,9 @@ pub fn active_mention_query(text: &str) -> Option<(MentionKind, &str)> {
 #[must_use]
 pub fn extract_mentions(text: &str) -> Vec<String> {
     text.split_whitespace()
+        .map(|tok| tok.trim_end_matches([',', '.', '!', '?']))
         .filter(|tok| (tok.starts_with('@') || tok.starts_with('#')) && tok.len() > 1)
-        .map(|tok| tok.trim_end_matches([',', '.', '!', '?']).to_string())
+        .map(str::to_string)
         .collect()
 }
 
@@ -116,6 +117,7 @@ pub fn resolve_mention_input_style(
 
 /// Composer supporting `@user` and `#channel` live autocomplete popups and extracted token pills.
 pub struct MentionInput<'a> {
+    field: crate::field_state::FieldState,
     value: &'a str,
     candidates: &'a [MentionCandidate<'a>],
     focused: bool,
@@ -131,6 +133,7 @@ impl<'a> MentionInput<'a> {
     /// Creates a new [`MentionInput`] bound to `value` and autocomplete `candidates`.
     pub fn new(value: &'a str, candidates: &'a [MentionCandidate<'a>]) -> Self {
         Self {
+            field: crate::field_state::FieldState::default(),
             value,
             candidates,
             focused: false,
@@ -162,7 +165,12 @@ impl<'a> MentionInput<'a> {
     }
 
     /// Actions for quick `@` and `#` trigger buttons and Clear.
-    pub fn on_triggers(mut self, at_act: ActionId, hash_act: ActionId, clear_act: ActionId) -> Self {
+    pub fn on_triggers(
+        mut self,
+        at_act: ActionId,
+        hash_act: ActionId,
+        clear_act: ActionId,
+    ) -> Self {
         self.on_trigger_at = Some(at_act);
         self.on_trigger_hash = Some(hash_act);
         self.on_clear = Some(clear_act);
@@ -175,8 +183,37 @@ impl<'a> MentionInput<'a> {
         self
     }
 
+    /// Disables the field: dimmed, with no clicks, drags, hover, or Tab focus.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.field.disabled = disabled;
+        self
+    }
+
+    /// Marks the field invalid: `danger` border, and the hint turns `danger`.
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.field.invalid = invalid;
+        self
+    }
+
+    /// Helper or error text shown under the field.
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<String>) -> Self {
+        self.field.hint = Some(hint.into());
+        self
+    }
+
+    /// Builds the field into `arena`.
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.focused &= !self.field.disabled;
+        let field = self.field.clone();
+        let root = self.build_inner(arena, theme);
+        field.finish(arena, theme, root)
+    }
+
     /// Builds the mention composer into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    fn build_inner(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let s = resolve_mention_input_style(theme, self.style);
         if self.focused {
@@ -187,7 +224,11 @@ impl<'a> MentionInput<'a> {
         let active_query = active_mention_query(self.value);
 
         let display = if self.value.is_empty() {
-            if self.focused { "|".to_string() } else { "Type @ to mention someone or # for channels...".to_string() }
+            if self.focused {
+                "|".to_string()
+            } else {
+                "Type @ to mention someone or # for channels...".to_string()
+            }
         } else if self.focused {
             format!("{}|", self.value)
         } else {
@@ -204,7 +245,11 @@ impl<'a> MentionInput<'a> {
             .child(text(
                 arena,
                 display,
-                if self.value.is_empty() && !self.focused { c.text_muted } else { c.text },
+                if self.value.is_empty() && !self.focused {
+                    c.text_muted
+                } else {
+                    c.text
+                },
                 13.0,
             ));
         if let Some(act) = self.on_focus {
@@ -274,7 +319,10 @@ impl<'a> MentionInput<'a> {
             .w_full()
             .clip()
             .rounded(s.radius)
-            .border(if self.focused { 1.5 } else { BORDER_W }, if self.focused { c.accent } else { s.border })
+            .border(
+                if self.focused { 1.5 } else { BORDER_W },
+                self.field.border(theme, self.focused, s.border),
+            )
             .bg(s.bg)
             .child(body.build(arena))
             .child(
@@ -289,14 +337,19 @@ impl<'a> MentionInput<'a> {
                     .py(7.0)
                     .bg(s.bg)
                     .border(BORDER_W, s.border)
-                    .child(div().row().items_center().gap(5.0).children(toolbar_btns).build(arena))
                     .child(
-                        if tag_pills.is_empty() {
-                            text_mono(arena, "0 tokens", c.text_muted, 10.0)
-                        } else {
-                            div().row().wrap().gap(4.0).children(tag_pills).build(arena)
-                        },
+                        div()
+                            .row()
+                            .items_center()
+                            .gap(5.0)
+                            .children(toolbar_btns)
+                            .build(arena),
                     )
+                    .child(if tag_pills.is_empty() {
+                        text_mono(arena, "0 tokens", c.text_muted, 10.0)
+                    } else {
+                        div().row().wrap().gap(4.0).children(tag_pills).build(arena)
+                    })
                     .build(arena),
             )
             .build(arena);
@@ -356,7 +409,12 @@ impl<'a> MentionInput<'a> {
                                 div()
                                     .col()
                                     .child(text_medium(arena, cand.display.as_ref(), c.text, 12.0))
-                                    .child(text_mono(arena, format!("{prefix}{}", cand.handle), badge_col, 10.5))
+                                    .child(text_mono(
+                                        arena,
+                                        format!("{prefix}{}", cand.handle),
+                                        badge_col,
+                                        10.5,
+                                    ))
                                     .build(arena),
                             )
                             .build(arena),
@@ -381,13 +439,18 @@ impl<'a> MentionInput<'a> {
                         .rounded(s.radius)
                         .bg(c.surface)
                         .border(BORDER_W, s.border)
-                        .shadow_md()
+                        .box_shadow(theme.shadow.md)
                         .blocks_pointer()
                         .child(
                             div()
                                 .px(8.0)
                                 .py(4.0)
-                                .child(text_mono(arena, format!("{heading}{query}"), c.text_muted, 10.0))
+                                .child(text_mono(
+                                    arena,
+                                    format!("{heading}{query}"),
+                                    c.text_muted,
+                                    10.0,
+                                ))
                                 .build(arena),
                         )
                         .children(popup_rows)
@@ -396,6 +459,11 @@ impl<'a> MentionInput<'a> {
             }
         }
 
-        div().col().w_full().gap(6.0).children(root_kids).build(arena)
+        div()
+            .col()
+            .w_full()
+            .gap(6.0)
+            .children(root_kids)
+            .build(arena)
     }
 }

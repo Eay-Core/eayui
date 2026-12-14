@@ -61,8 +61,9 @@ pub fn format_time(hour: u8, minute: u8, h12: bool) -> String {
 }
 
 /// Hour/minute stepper. The app owns the clock and applies [`step_clock`] on the actions.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct TimePicker {
+    field: crate::field_state::FieldState,
     hour: u8,
     minute: u8,
     h12: bool,
@@ -79,6 +80,7 @@ impl TimePicker {
     #[must_use]
     pub fn new(hour: u8, minute: u8) -> Self {
         Self {
+            field: crate::field_state::FieldState::default(),
             hour,
             minute,
             h12: false,
@@ -128,8 +130,36 @@ impl TimePicker {
         self
     }
 
-    /// Emits the picker.
+    /// Disables the field: dimmed, with no clicks, drags, hover, or Tab focus.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.field.disabled = disabled;
+        self
+    }
+
+    /// Marks the field invalid: `danger` border, and the hint turns `danger`.
+    #[must_use]
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.field.invalid = invalid;
+        self
+    }
+
+    /// Helper or error text shown under the field.
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<String>) -> Self {
+        self.field.hint = Some(hint.into());
+        self
+    }
+
+    /// Builds the field into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let field = self.field.clone();
+        let root = self.build_inner(arena, theme);
+        field.finish(arena, theme, root)
+    }
+
+    /// Emits the picker.
+    fn build_inner(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_time_picker_style(theme, self.style);
         let label = format_time(self.hour, self.minute, self.h12);
         let readout = div()
@@ -139,7 +169,10 @@ impl TimePicker {
             .px(theme.space.md)
             .h(36.0)
             .bg(s.bg)
-            .border(BORDER_W, theme.colors.border)
+            .border(
+                BORDER_W,
+                self.field.border(theme, false, theme.colors.border),
+            )
             .rounded(theme.radius.sm)
             .child(text_mono(arena, label, s.fg, theme.type_scale.body))
             .build(arena);

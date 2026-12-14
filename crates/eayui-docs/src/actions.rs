@@ -369,12 +369,14 @@ impl DocsApp {
                 self.preview.chart_kind_idx = (self.preview.chart_kind_idx + 1) % 8;
             }
             ACT_THEME_MODE_DARK => {
-                self.theme_studio.mode = eayui_core::ThemeMode::Dark;
+                self.theme_studio
+                    .set_manual_mode(eayui_core::ThemeMode::Dark);
                 self.preset = ThemePreset::Dark;
                 self.rebuild_theme();
             }
             ACT_THEME_MODE_LIGHT => {
-                self.theme_studio.mode = eayui_core::ThemeMode::Light;
+                self.theme_studio
+                    .set_manual_mode(eayui_core::ThemeMode::Light);
                 self.preset = ThemePreset::Light;
                 self.rebuild_theme();
             }
@@ -473,6 +475,7 @@ impl DocsApp {
         }
         if self.handle_media_preview_drag(action_id, ratio_x, ratio_y)
             || self.handle_spatial_authoring_drag(action_id, ratio_x, ratio_y)
+            || self.handle_color_field_drag(action_id, ratio_x, ratio_y)
         {
             return;
         }
@@ -570,7 +573,10 @@ impl DocsApp {
                     self.ai_demo.prompt_text.push_str(text_str);
                 }
                 FocusedField::CodeEditor => {
-                    self.preview.code_editor.active_buffer_mut().insert_str(text_str);
+                    self.preview
+                        .code_editor
+                        .active_buffer_mut()
+                        .insert_str(text_str);
                     self.preview.code_editor.copied = false;
                 }
                 FocusedField::TerminalInput => {
@@ -584,6 +590,7 @@ impl DocsApp {
                         self.components_query.push_str(text_str);
                     }
                 }
+                FocusedField::ThemeAccentHex | FocusedField::ThemeImport => {}
             }
         } else {
             self.handle_qpn_shortcut_key(text_str);

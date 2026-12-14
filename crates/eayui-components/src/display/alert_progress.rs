@@ -54,6 +54,7 @@ pub fn resolve_alert_banner_style(
         BadgeTone::Success => c.success,
         BadgeTone::Warning => c.warning,
         BadgeTone::Danger => c.danger,
+        BadgeTone::Info => c.info,
     };
     let accent = overrides.accent.unwrap_or(base_accent);
 
@@ -119,7 +120,7 @@ impl<'a> AlertBanner<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_alert_banner_style(theme, self.tone, self.style);
         let icon_kind = match self.tone {
-            BadgeTone::Neutral | BadgeTone::Accent => IconKind::Info,
+            BadgeTone::Neutral | BadgeTone::Accent | BadgeTone::Info => IconKind::Info,
             BadgeTone::Success => IconKind::Check,
             BadgeTone::Warning | BadgeTone::Danger => IconKind::AlertTriangle,
         };

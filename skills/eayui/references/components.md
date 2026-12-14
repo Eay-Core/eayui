@@ -1,4 +1,4 @@
-# `eayui-components` Catalog Reference (118 Components & 13 Blocks)
+# `eayui-components` Catalog Reference (140+ Components & 13 Blocks)
 
 All components live in `eayui_components` (most re-exported at the crate root) and follow the Builder + `*Style` pattern or declarative `ui!(arena, theme => ...)`.
 
@@ -8,16 +8,21 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 ## Form Controls (35)
 - **Buttons & Toggles:** `Button`, `ButtonGroup`, `Toggle`, `ToggleGroup`, `Switch`, `Checkbox`, `RadioGroup`, `SegmentedControl`
 - **Text & Inputs:** `TextInput` (`.password(bool)`, `.read_only(bool)`), `TextArea`, `InputGroup` (`InputGroupInput`, `InputGroupAddon`, `InputGroupText`, `InputGroupButton`), `InputOtp`, `InputPrompt`, `TagInput`, `MarkdownEditor`, `Label`, `Field` (`FieldSet`, `FieldGroup`, `FieldLabel`, `FieldDescription`, `FieldError`), `FormField`
-- **Pickers & Selection:** `Select` (`.invalid(bool)`; open menu max-height 240px + scroll), `Combobox`, `MultiSelect`, `Chips`, `Slider`, `RangeSlider`, `Stepper`, `NumberInput` (`::currency`, `format_number` / `parse_number`), `TimePicker`, `Rating`, `ColorPicker`, `Calendar`, `DatePicker`, `DateRangePicker`
+- **Pickers & Selection:** `Select` (`.invalid(bool)`; open menu max-height 240px + scroll), `Combobox`, `MultiSelect`, `Chips`, `Slider`, `RangeSlider`, `Stepper`, `NumberInput` (`::currency`, `format_number` / `parse_number`), `TimePicker` (both also `.disabled` / `.invalid` / `.hint`), `Rating`, `ColorPicker` (swatches), `ColorField` (HSV picker — `ColorFieldVariant::{Panel, Compact, Sliders, Popover}`, hue/alpha tracks, HEX/RGB/HSL readout via `ColorFormat`; reserves `base..base+COLOR_FIELD_ACTIONS`, drive it with `ColorFieldState::handle_drag` / `handle_click`), `Calendar`, `DatePicker`, `DateRangePicker`
 - **Actions:** `SplitButton`, `CopyButton`
 - **Uploads & Flows:** `Dropzone`, `Questionnaire`
+- **Authoring inputs (`authoring_inputs`; all take `.disabled(bool)`, `.invalid(bool)`, `.hint(text)`):** `PasswordInput` (`analyze_password`, `generate_strong_password`, `.revealed` / `.show_rules` / `.on_generate`), `PhoneInput` (`PHONE_COUNTRIES`, `format_phone_digits`, `is_valid_phone`), `CurrencyInput` (`CURRENCIES`, `format_currency_amount`), `MentionInput` (`MentionCandidate::user` / `::channel`, `active_mention_query`, `extract_mentions`), `EmojiPicker` (`EMOJI_CATALOG`, `filter_emoji_catalog`, `EmojiCategory`, `EmojiTone`), `RichTextEditor` (`RichBlock::new(RichBlockKind, text)`, slash menu, checklists)
 
 ## Data Display (25)
 - **Surfaces & Metrics:** `Card` (`CardHeader`, `CardContent`, `CardFooter`, `CardAction`), `StatTile` (`.sparkline([...])`), `Badge` (`BadgeVariant::{Solid, Soft, Outline}`), `Avatar` (`AvatarGroup`, `AvatarBadge`, `AvatarImage::from_encoded`), `Image`, `UserTile`, `Item` (`ItemMedia`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`)
 - **Tables & Lists:** `DataTable`, `Table`, `Timeline`, `Empty`, `Skeleton`
 - **Charts & Visuals:** `Chart` (Area, Bar, GroupedBar, StackedBar, Line, Pie, Donut, Radar, Radial), `TreemapCanvas`, `Carousel`, `KanbanBoard`
 - **Viz charts (`eayui_components::viz`):** `ScatterChart`, `ComposedChart`, `HistogramChart`, `EcdfChart`, `WaterfallChart`, `LollipopChart`, `DumbbellChart`, `SlopeChart`, `BumpChart`, `DivergingBarChart`, `ErrorBarChart`, `BoxPlot`, `ViolinPlot`, `RidgelinePlot`, `BeeswarmChart`, `HeatmapChart`, `CalendarHeatmap`, `HexbinChart`, `DensityChart`, `VectorFieldChart`, `CandlestickChart`, `GanttChart`, `GaugeChart`, `FunnelChart`, `SunburstChart`, `MarimekkoChart`, `WaffleChart`, `SankeyChart`, `StreamChart`, `TreeChart`, `NetworkChart`. All follow `X::new(data).size(w, h).colors(..).show_labels(bool).build(arena, theme)`, plus `.id(u64)` (stable entrance key; change it to replay), `.animate(bool)`, and `.show_tooltip(bool)`; live examples in `/charts` → Gallery.
-- **Progress, Code & Prose:** `ProgressBar` (`.indeterminate(bool)` via `loop_phase`), `CircularProgress`, `Meter`, `CodeBlock` (`.language`, `.highlight`, token colours via `highlight_code`), `LogViewer`, `DiffViewer` (`line_diff`), `Kbd`, `ChatBubble` / `ChatMessage`, `Typeset` (Markdown prose; fenced code uses `CodeBlock`)
+- **Attachments (`ui!`-mountable):** `Attachment::new(name)` (`.meta` / `.description` / `.state(AttachmentState)` / `.size(AttachmentSize)` / `.orientation(AttachmentOrientation)` / `.icon` / `.image_id` / `.on_remove` / `.trigger`), or `Attachment::compose()` + parts `AttachmentMedia::{icon, image, image_id}`, `AttachmentContent`, `AttachmentTitle`, `AttachmentDescription`, `AttachmentActions` / `AttachmentAction::{new, icon}`; horizontal scroller `AttachmentGroup::new(items).on_scroll(prev, next)`
+- **Images:** `Image::{new(ImageId), asset, memory, file, network, cached_network, empty}` (`.fit`, `.shape(ImageShape)`, `.aspect_ratio`, `.phase(ImagePhase)` for loading/error fallbacks, `.caption`, `.cache_key` / `.cache_policy(ImageCachePolicy)`), `ImageSource`, `ImageCache::new(max_entries, max_bytes)` (LRU `put_rgba` / `put_encoded` / `evict` / `stats`), `image_id_for_key` / `image_id_for_bytes`; full-screen `ImageLightbox::new(open, image, on_close)` (`.on_navigate`, `.on_zoom_controls`, `clamp_zoom`; Builder-only: `build` returns `Option<NodeId>`)
+- **Media & file preview (`media_preview`):** `AudioPlayer::new(title, duration_secs)` (`.peaks` waveform), `VideoPlayer::new(title, duration_secs)` (`.chapters([VideoChapter])`, `.buffered_secs`), `ImageCompare::new(before, after)` (`.split(f32)`), `ImageCropper` (`compute_crop_rect`, `CropAspect`), `FilePreview::new(filename)` (`detect_file_preview_kind`), `DocumentViewer::new(filename, [DocumentPage])`, `CsvViewer::new(raw)` (`parse_csv`; `.scroll_y(id)` shows all rows instead of truncating at `max_rows`), `JsonViewer::new(raw)` (`parse_json`, `.collapsed_paths`, `.scroll_y(id)`), `QrCode::new(value)` (`encode_qr`), `Terminal::new(title, [TerminalLine::{out, command, toned}])` (`.scroll_y(id)` for full history); `format_media_time`
+- **Spatial & canvas tools (`spatial_tools`):** `FlowEditor::new(&nodes, &edges)` (`FlowNode`, `FlowEdge`, `hit_test_flow_node`, `.on_canvas_drag`), `GanttBoard::new(title, &tasks)` (`GanttTask`, `GanttZoom`, `.scroll_x_id`), `Spreadsheet::new(&rows)` (`evaluate_formula`, `parse_cell_ref`, `col_index_to_label`), `SignaturePad::new(&strokes)` (`.on_draw_drag`, `sample_signature_strokes`)
+- **Progress, Code & Prose:** `ProgressBar` (`.indeterminate(bool)` via `loop_phase`), `CircularProgress`, `Meter`, `CodeBlock` (`.language`, `.highlight`, token colours via `highlight_code`), `CodeEditor::new(source)` (`.filename` / `.language` / `.tabs([CodeEditorTab])` / `.diagnostics([CodeDiagnostic::{error, warning}])`; text editing state in `CodeEditorBuffer`; Builder-only), `LogViewer`, `DiffViewer` (`line_diff`), `Kbd`, `ChatBubble` / `ChatMessage`, `Typeset` (Markdown prose; fenced code uses `CodeBlock`)
 
 ## Layout & Views (20)
 - **Core Layout & Decoration:** `BoxDecoration` (`DecorateNode`, `DecoratedBox`), `Separator`, `AspectRatio`, `Stack`, `Positioned`, `Wrap`, `LayoutGrid`, `AppShell`, `DockPanel`, `Resizable`, `PropertyInspector`
@@ -32,6 +37,16 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 - **Dialogs & Drawers:** `Modal`, `ModalDialog`, `AlertDialog`, `Drawer`, `SplitDrawer`, `Sheet`, `CommandPalette`
 - **Menus & Popovers:** `DropdownMenu`, `ContextMenu`, `Popover`, `HoverCard`, `Tooltip`
 - **Status & Notifications:** `AlertBanner`, `Toast`, `Sonner`, `NotificationCenter`, `Spinner`, `Status`
+
+### Builder-only components & `*_base` actions
+Types not listed in `mount.rs` (authoring inputs, media preview, spatial tools, `CodeEditor`, `ImageLightbox`) have no `UiMount`; call `.build(arena, theme)` and pass the `NodeId` into `children: [...]`.
+They are **controlled**: the app owns all state (value, focus, selection, zoom) and passes it in every frame. Methods named `on_*_base(base)` emit `base + i` for item `i` — reserve a contiguous `ActionId` range and decode it in `on_action`:
+
+```rust
+const ACT_EMOJI_PICK: ActionId = 9_000; // 9_000..9_000 + EMOJI_CATALOG.len()
+let picker = EmojiPicker::new(&self.query).on_pick_base(ACT_EMOJI_PICK).build(arena, theme);
+// on_action: if (ACT_EMOJI_PICK..ACT_EMOJI_PICK + EMOJI_CATALOG.len() as u64).contains(&id) { let i = (id - ACT_EMOJI_PICK) as usize; ... }
+```
 
 ---
 

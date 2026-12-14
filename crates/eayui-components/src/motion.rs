@@ -95,7 +95,7 @@ pub struct AnimatedSwitcher {
     child: NodeId,
     preset: AnimatePreset,
     easing: Option<Easing>,
-    duration_ms: u32,
+    duration_ms: Option<u32>,
     distance: f32,
     w_full: bool,
 }
@@ -110,7 +110,7 @@ impl AnimatedSwitcher {
             child,
             preset: AnimatePreset::SlideLeft,
             easing: None,
-            duration_ms: 280,
+            duration_ms: None,
             distance: 24.0,
             w_full: true,
         }
@@ -130,10 +130,19 @@ impl AnimatedSwitcher {
         self
     }
 
-    /// Sets transition duration in milliseconds (default `280`).
+    /// Applies theme motion tokens: `normal_ms` duration and the theme easing
+    /// (e.g. `.motion(theme.motion)`).
+    #[must_use]
+    pub const fn motion(mut self, motion: eayui_core::MotionScale) -> Self {
+        self.duration_ms = Some(motion.normal_ms);
+        self.easing = Some(motion.easing);
+        self
+    }
+
+    /// Sets transition duration in milliseconds (default: theme `motion.normal_ms`).
     #[must_use]
     pub const fn duration_ms(mut self, duration_ms: u32) -> Self {
-        self.duration_ms = duration_ms;
+        self.duration_ms = Some(duration_ms);
         self
     }
 
@@ -160,7 +169,7 @@ impl AnimatedSwitcher {
         }
         let initial = if prev.is_none() { 1.0 } else { 0.0 };
         let easing = self.easing.unwrap_or(self.preset.default_easing());
-        let secs = self.duration_ms.max(16) as f32 / 1000.0;
+        let secs = self.duration_ms.unwrap_or(arena.motion.normal_ms).max(16) as f32 / 1000.0;
         let t = arena.animate_tween_from(key, initial, 1.0, secs, easing);
         let mut b = motion_wrapper(self.preset, self.distance, t).child(self.child);
         if self.w_full {

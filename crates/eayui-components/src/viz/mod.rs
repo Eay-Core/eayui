@@ -8,7 +8,7 @@
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_no_wrap};
 
 use crate::chart::primitives::{gpu_line, gpu_triangle};
-use crate::{chart_dark_palette, chart_light_palette, format_chart_value};
+use crate::format_chart_value;
 
 /// Generates the shared `size`, `colors`, and `show_labels` builder methods.
 macro_rules! viz_common {
@@ -121,11 +121,7 @@ impl VizBase {
         if !self.colors.is_empty() {
             return self.colors.clone();
         }
-        if theme.is_dark() {
-            chart_dark_palette().to_vec()
-        } else {
-            chart_light_palette().to_vec()
-        }
+        theme.colors.chart.to_vec()
     }
 
     /// First custom colour, or the theme accent.

@@ -4,8 +4,8 @@ use crate::previews::{
     ACT_PREVIEW_PRIMARY, ACT_PREVIEW_SECONDARY, ACT_PREVIEW_SELECT_TOGGLE,
 };
 use eayui_components::{
-    Badge, BadgeTone, Card, ChipItem, Chips, ColorPicker, ColorSwatch, Dropzone, MultiSelect,
-    MultiSelectOption,
+    Badge, BadgeTone, Card, ChipItem, Chips, ColorFieldVariant, ColorPicker, ColorSwatch, Dropzone,
+    MultiSelect, MultiSelectOption,
 };
 use eayui_core::{NodeId, Rgba, UiArena, div, text};
 
@@ -23,7 +23,7 @@ impl DocsApp {
                 ColorSwatch::new("Rose", Rgba::hex(0xF43F5E)),
                 ColorSwatch::new("Amber", Rgba::hex(0xF59E0B)),
             ],
-            self.preview.color_picker_selected,
+            self.preview.color.selected,
             ACT_PREVIEW_COLOR_BASE,
         )
         .label("Brand Accent Palette")
@@ -38,16 +38,46 @@ impl DocsApp {
                 ColorSwatch::new("Silver", Rgba::hex(0xD4D4D8)),
                 ColorSwatch::new("Paper", Rgba::hex(0xFAFAFA)),
             ],
-            self.preview.color_picker_selected,
+            self.preview.color.selected,
             ACT_PREVIEW_COLOR_BASE,
         )
         .label("Monochrome Surface Scale")
         .build(arena, t);
 
+        let panel = self.color_field_demo(arena, 0, ColorFieldVariant::Panel);
+        let compact = self.color_field_demo(arena, 1, ColorFieldVariant::Compact);
+        let sliders = self.color_field_demo(arena, 2, ColorFieldVariant::Sliders);
+        let popover = self.color_field_demo(arena, 3, ColorFieldVariant::Popover);
+        // Room below the trigger so the floating panel isn't clipped by the frame.
+        let popover = div().col().h(470.0).child(popover).build(arena);
         let brand_wrap = div().col().w(360.0).child(brand).build(arena);
         let neut_wrap = div().col().w(360.0).child(neutrals).build(arena);
 
         vec![
+            self.example_frame(
+                arena,
+                "Panel (HSV)",
+                "Drag the saturation/value area, hue and alpha tracks; click the readout to cycle HEX / RGB / HSL.",
+                panel,
+            ),
+            self.example_frame(
+                arena,
+                "Compact",
+                "Narrow SV area with hue + alpha, for sidebars and inspectors.",
+                compact,
+            ),
+            self.example_frame(
+                arena,
+                "Channel Sliders",
+                "Precise R / G / B / A sliders with gradient tracks and live values.",
+                sliders,
+            ),
+            self.example_frame(
+                arena,
+                "Popover Trigger",
+                "Compact trigger chip that opens a floating Panel.",
+                popover,
+            ),
             self.example_frame(
                 arena,
                 "Brand Accent Swatches",

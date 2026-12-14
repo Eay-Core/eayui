@@ -85,21 +85,33 @@ pub(super) fn render_stack_trace(app: &DocsApp, arena: &mut UiArena, t: &EayThem
         } else {
             "Show internal (2)"
         },
-        if st.stack_show_internal { c.text } else { c.text_muted },
+        if st.stack_show_internal {
+            c.text
+        } else {
+            c.text_muted
+        },
         10.5,
     );
     let internal_btn = div()
         .px(8.0)
         .py(4.0)
         .rounded(t.radius.sm)
-        .bg(if st.stack_show_internal { c.hover } else { c.elevated })
+        .bg(if st.stack_show_internal {
+            c.hover
+        } else {
+            c.elevated
+        })
         .border(1.0, c.border)
         .hover_bg(c.hover)
         .on_click(ACT_AI_STACK_INTERNAL)
         .child(text_no_wrap(arena, internal_lbl))
         .build(arena);
 
-    let copy_ic = if st.stack_copied { IconKind::Check } else { IconKind::Copy };
+    let copy_ic = if st.stack_copied {
+        IconKind::Check
+    } else {
+        IconKind::Copy
+    };
     let copy_btn = div()
         .row()
         .items_center()
@@ -114,12 +126,20 @@ pub(super) fn render_stack_trace(app: &DocsApp, arena: &mut UiArena, t: &EayThem
         .children([
             Icon::new(copy_ic)
                 .size(11.0)
-                .color(if st.stack_copied { c.success } else { c.text_muted })
+                .color(if st.stack_copied {
+                    c.success
+                } else {
+                    c.text_muted
+                })
                 .build(arena, t),
             text_mono(
                 arena,
                 if st.stack_copied { "Copied" } else { "Copy" },
-                if st.stack_copied { c.success } else { c.text_muted },
+                if st.stack_copied {
+                    c.success
+                } else {
+                    c.text_muted
+                },
                 10.5,
             ),
         ])
@@ -180,7 +200,12 @@ pub(super) fn render_stack_trace(app: &DocsApp, arena: &mut UiArena, t: &EayThem
                         .rounded(t.radius.sm)
                         .hover_bg(c.hover)
                         .on_click(ACT_AI_STACK_TOGGLE)
-                        .child(Icon::new(chev).size(11.0).color(c.text_muted).build(arena, t))
+                        .child(
+                            Icon::new(chev)
+                                .size(11.0)
+                                .color(c.text_muted)
+                                .build(arena, t),
+                        )
                         .build(arena),
                 ])
                 .build(arena),
@@ -235,7 +260,13 @@ pub(super) fn render_stack_trace(app: &DocsApp, arena: &mut UiArena, t: &EayThem
             .w_full()
             .children([
                 Separator::horizontal().build(arena, t),
-                div().col().w_full().gap(2.0).p(8.0).children(rows).build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .gap(2.0)
+                    .p(8.0)
+                    .children(rows)
+                    .build(arena),
             ])
             .build(arena)
     }) {

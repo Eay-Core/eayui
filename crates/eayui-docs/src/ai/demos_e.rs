@@ -89,7 +89,12 @@ pub(super) fn render_subagent(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
             .h(15.0)
             .rounded(8.0)
             .bg(c.success)
-            .child(Icon::new(IconKind::Check).size(9.0).color(c.on_accent).build(arena, t))
+            .child(
+                Icon::new(IconKind::Check)
+                    .size(9.0)
+                    .color(c.on_accent)
+                    .build(arena, t),
+            )
             .build(arena)
     };
 
@@ -104,7 +109,11 @@ pub(super) fn render_subagent(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
         })
         .child(text_mono(
             arena,
-            if running { "running" } else { "3 calls · 1.6s" },
+            if running {
+                "running"
+            } else {
+                "3 calls · 1.6s"
+            },
             if running { c.accent } else { c.success },
             10.0,
         ))
@@ -137,7 +146,10 @@ pub(super) fn render_subagent(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
                 .gap(8.0)
                 .children([
                     badge,
-                    Icon::new(chev).size(11.0).color(c.text_muted).build(arena, t),
+                    Icon::new(chev)
+                        .size(11.0)
+                        .color(c.text_muted)
+                        .build(arena, t),
                 ])
                 .build(arena),
         ])
@@ -186,7 +198,13 @@ pub(super) fn render_subagent(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
                     div().grow(1.0).build(arena),
                     text_mono(
                         arena,
-                        if done { call.duration } else if active { "..." } else { "queued" },
+                        if done {
+                            call.duration
+                        } else if active {
+                            "..."
+                        } else {
+                            "queued"
+                        },
                         c.text_muted,
                         10.0,
                     ),
@@ -194,10 +212,8 @@ pub(super) fn render_subagent(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
                 .build(arena);
 
             let mut item_kids = vec![row_head];
-            if let Some(detail) = arena.collapsible_box(
-                0x50BA_D000 ^ i as u64,
-                expanded && done,
-                |arena| {
+            if let Some(detail) =
+                arena.collapsible_box(0x50BA_D000 ^ i as u64, expanded && done, |arena| {
                     div()
                         .row()
                         .w_full()
@@ -210,8 +226,8 @@ pub(super) fn render_subagent(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
                             text(arena, call.output, c.text_secondary, t.type_scale.caption),
                         ])
                         .build(arena)
-                },
-            ) {
+                })
+            {
                 item_kids.push(detail);
             }
             rows.push(div().col().w_full().children(item_kids).build(arena));
@@ -251,7 +267,13 @@ pub(super) fn render_subagent(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
             .w_full()
             .children([
                 Separator::horizontal().build(arena, t),
-                div().col().w_full().gap(3.0).p(8.0).children(rows).build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .gap(3.0)
+                    .p(8.0)
+                    .children(rows)
+                    .build(arena),
             ])
             .build(arena)
     }) {
@@ -278,12 +300,21 @@ pub(super) fn render_subagent(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
                 .items_center()
                 .justify_between()
                 .children([
-                    Button::new(if running { "Running..." } else { "Replay subagent" })
-                        .variant(ButtonVariant::Outline)
-                        .size(ControlSize::Sm)
-                        .on_click(ACT_AI_SUBAGENT_REPLAY)
-                        .build(arena, t),
-                    text_mono(arena, "click any completed call to inspect", c.text_muted, 10.5),
+                    Button::new(if running {
+                        "Running..."
+                    } else {
+                        "Replay subagent"
+                    })
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_AI_SUBAGENT_REPLAY)
+                    .build(arena, t),
+                    text_mono(
+                        arena,
+                        "click any completed call to inspect",
+                        c.text_muted,
+                        10.5,
+                    ),
                 ])
                 .build(arena),
         ])
@@ -363,7 +394,12 @@ pub(super) fn render_suggestion(app: &DocsApp, arena: &mut UiArena, t: &EayTheme
         .enumerate()
         .map(|(i, &name)| {
             let active = st.suggest_cat as usize == i;
-            let lbl = text_medium(arena, name, if active { c.on_accent } else { c.text_muted }, 11.5);
+            let lbl = text_medium(
+                arena,
+                name,
+                if active { c.on_accent } else { c.text_muted },
+                11.5,
+            );
             div()
                 .px(10.0)
                 .py(4.0)
@@ -440,7 +476,9 @@ pub(super) fn render_suggestion(app: &DocsApp, arena: &mut UiArena, t: &EayTheme
         let anim_key = 0x5066_E570 ^ st.suggest_gen;
         let prog = arena.animate_tween_from(anim_key, 0.0, 1.0, 0.65, Easing::EaseOut);
         let len = item.reply.len();
-        let end = item.reply.floor_char_boundary(((prog * len as f32) as usize).clamp(8, len));
+        let end = item
+            .reply
+            .floor_char_boundary(((prog * len as f32) as usize).clamp(8, len));
         let user_chip = div()
             .row()
             .w_full()
@@ -493,10 +531,22 @@ pub(super) fn render_suggestion(app: &DocsApp, arena: &mut UiArena, t: &EayTheme
                             .build(arena),
                     ])
                     .build(arena),
-                text(arena, &item.reply[..end], c.text_secondary, t.type_scale.small),
+                text(
+                    arena,
+                    &item.reply[..end],
+                    c.text_secondary,
+                    t.type_scale.small,
+                ),
             ])
             .build(arena);
-        kids.push(div().col().w_full().gap(8.0).children([user_chip, reply_box]).build(arena));
+        kids.push(
+            div()
+                .col()
+                .w_full()
+                .gap(8.0)
+                .children([user_chip, reply_box])
+                .build(arena),
+        );
     } else {
         kids.push(
             div()

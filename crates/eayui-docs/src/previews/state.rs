@@ -332,8 +332,8 @@ pub struct PreviewState {
     pub steps_vertical: bool,
     /// Current star value (`1..=5`) for `Rating` preview.
     pub rating_value: usize,
-    /// Active swatch index (`0..6`) for `ColorPicker` preview.
-    pub color_picker_selected: usize,
+    /// `ColorPicker` swatch selection + `ColorField` demo states.
+    pub(crate) color: super::color_demo::ColorDemo,
     /// Current fill percentage (`0.0..=100.0`) for `Meter` preview.
     pub meter_value: f32,
     /// Whether `Meter` preview uses segmented cells.
@@ -553,7 +553,7 @@ impl Default for PreviewState {
             steps_current: 1,
             steps_vertical: false,
             rating_value: 4,
-            color_picker_selected: 1,
+            color: super::color_demo::ColorDemo::default(),
             meter_value: 74.0,
             meter_segmented: true,
             chips_active: [true, true, false, false],

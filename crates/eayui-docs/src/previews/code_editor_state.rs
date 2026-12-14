@@ -163,7 +163,10 @@ impl DocsApp {
             }
             id if (ACT_CE_LINE_BASE..ACT_CE_LINE_BASE + 64).contains(&id) => {
                 let line = (id - ACT_CE_LINE_BASE) as usize;
-                self.preview.code_editor.active_buffer_mut().select_line(line);
+                self.preview
+                    .code_editor
+                    .active_buffer_mut()
+                    .select_line(line);
                 self.focused_field = Some(FocusedField::CodeEditor);
                 self.preview.code_editor.focused = true;
             }

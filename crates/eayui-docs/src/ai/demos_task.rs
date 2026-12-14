@@ -120,7 +120,10 @@ pub(super) fn render_task(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                 .children([
                     progress_bar,
                     text_mono(arena, format!("{done}/{total}"), c.text_muted, 10.5),
-                    Icon::new(chev).size(11.0).color(c.text_muted).build(arena, t),
+                    Icon::new(chev)
+                        .size(11.0)
+                        .color(c.text_muted)
+                        .build(arena, t),
                 ])
                 .build(arena),
         ])
@@ -144,7 +147,12 @@ pub(super) fn render_task(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                     .shrink_0()
                     .rounded(7.0)
                     .bg(c.success)
-                    .child(Icon::new(IconKind::Check).size(8.5).color(c.on_accent).build(arena, t))
+                    .child(
+                        Icon::new(IconKind::Check)
+                            .size(8.5)
+                            .color(c.on_accent)
+                            .build(arena, t),
+                    )
                     .build(arena)
             } else if is_active {
                 Spinner::new().size(13.0).color(c.accent).build(arena, t)
@@ -227,7 +235,13 @@ pub(super) fn render_task(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
             .w_full()
             .children([
                 Separator::horizontal().build(arena, t),
-                div().col().w_full().gap(2.0).p(8.0).children(rows).build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .gap(2.0)
+                    .p(8.0)
+                    .children(rows)
+                    .build(arena),
             ])
             .build(arena)
     }) {
@@ -254,12 +268,21 @@ pub(super) fn render_task(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                 .items_center()
                 .justify_between()
                 .children([
-                    Button::new(if done == total { "Restart task" } else { "Advance step" })
-                        .variant(ButtonVariant::Outline)
-                        .size(ControlSize::Sm)
-                        .on_click(ACT_AI_TASK_ADVANCE)
-                        .build(arena, t),
-                    text_mono(arena, "click any step to toggle details", c.text_muted, 10.5),
+                    Button::new(if done == total {
+                        "Restart task"
+                    } else {
+                        "Advance step"
+                    })
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_AI_TASK_ADVANCE)
+                    .build(arena, t),
+                    text_mono(
+                        arena,
+                        "click any step to toggle details",
+                        c.text_muted,
+                        10.5,
+                    ),
                 ])
                 .build(arena),
         ])

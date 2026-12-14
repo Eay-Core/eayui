@@ -287,7 +287,7 @@ impl<'a> Tooltip<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
-            .shadow_md()
+            .box_shadow(theme.shadow.md)
             .z_index(s.z_index)
             .children(pill_children)
             .build(arena);

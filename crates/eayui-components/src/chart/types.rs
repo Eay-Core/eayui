@@ -363,9 +363,9 @@ pub fn format_chart_value(value: f32, suffix: &str) -> String {
     }
 }
 
-/// Default semantic palette for Pie / Donut / Radial slices when per-point colour is not set.
-pub(super) fn slice_palette_color(_theme: &EayTheme, idx: usize) -> Rgba {
-    let palette = chart_blue_palette();
+/// Default slice colour when per-point colour is not set: the theme's `chart` palette.
+pub(super) fn slice_palette_color(theme: &EayTheme, idx: usize) -> Rgba {
+    let palette = theme.colors.chart;
     palette[idx % palette.len()]
 }
 

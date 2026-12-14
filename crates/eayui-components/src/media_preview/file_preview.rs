@@ -4,7 +4,9 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, ImageId, NodeId, Rgba, UiArena, div, text, text_medium, text_mono};
+use eayui_core::{
+    ActionId, EayTheme, ImageId, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+};
 
 use super::audio_player::AudioPlayer;
 use super::csv_viewer::CsvViewer;
@@ -261,9 +263,9 @@ impl<'a> FilePreview<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_file_preview_style(theme, self.style);
         let c = &theme.colors;
-        let kind = self
-            .kind
-            .unwrap_or_else(|| detect_file_preview_kind(self.filename.as_ref(), self.mime_type.as_deref()));
+        let kind = self.kind.unwrap_or_else(|| {
+            detect_file_preview_kind(self.filename.as_ref(), self.mime_type.as_deref())
+        });
 
         let mut meta_parts = Vec::new();
         if let Some(ref sz) = self.size_label {
@@ -334,7 +336,12 @@ impl<'a> FilePreview<'a> {
                             .build(arena),
                     ])
                     .build(arena),
-                div().row().items_center().gap(6.0).children(action_btns).build(arena),
+                div()
+                    .row()
+                    .items_center()
+                    .gap(6.0)
+                    .children(action_btns)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -350,9 +357,18 @@ impl<'a> FilePreview<'a> {
                             .badge(self.filename.as_ref())
                             .build(arena, theme)
                     } else {
-                        Image::empty().size(420.0, 220.0).alt(self.filename.as_ref()).build(arena, theme)
+                        Image::empty()
+                            .size(420.0, 220.0)
+                            .alt(self.filename.as_ref())
+                            .build(arena, theme)
                     };
-                    div().row().w_full().p(14.0).justify_center().child(img).build(arena)
+                    div()
+                        .row()
+                        .w_full()
+                        .p(14.0)
+                        .justify_center()
+                        .child(img)
+                        .build(arena)
                 }
                 FilePreviewKind::Video => {
                     let mut vp = VideoPlayer::new(self.filename.as_ref(), self.media_duration_secs)
@@ -361,7 +377,13 @@ impl<'a> FilePreview<'a> {
                     if let Some(id) = self.image_id {
                         vp = vp.poster(id);
                     }
-                    div().row().w_full().p(14.0).justify_center().child(vp.build(arena, theme)).build(arena)
+                    div()
+                        .row()
+                        .w_full()
+                        .p(14.0)
+                        .justify_center()
+                        .child(vp.build(arena, theme))
+                        .build(arena)
                 }
                 FilePreviewKind::Audio => {
                     let ap = AudioPlayer::new(self.filename.as_ref(), self.media_duration_secs)
@@ -372,11 +394,16 @@ impl<'a> FilePreview<'a> {
                     div().col().w_full().p(14.0).child(ap).build(arena)
                 }
                 FilePreviewKind::Csv => {
-                    let csv = CsvViewer::new(txt).filename(self.filename.as_ref()).max_rows(6).build(arena, theme);
+                    let csv = CsvViewer::new(txt)
+                        .filename(self.filename.as_ref())
+                        .max_rows(6)
+                        .build(arena, theme);
                     div().col().w_full().p(10.0).child(csv).build(arena)
                 }
                 FilePreviewKind::Json => {
-                    let jv = JsonViewer::new(txt).title(self.filename.as_ref()).build(arena, theme);
+                    let jv = JsonViewer::new(txt)
+                        .title(self.filename.as_ref())
+                        .build(arena, theme);
                     div().col().w_full().p(10.0).child(jv).build(arena)
                 }
                 FilePreviewKind::Markdown => {
@@ -411,8 +438,16 @@ impl<'a> FilePreview<'a> {
                     .items_center()
                     .gap(8.0)
                     .children([
-                        Icon::new(IconKind::HardDrive).size(24.0).color(c.text_muted).build(arena, theme),
-                        text_medium(arena, "Binary archive — inline preview unavailable", c.text, 12.5),
+                        Icon::new(IconKind::HardDrive)
+                            .size(24.0)
+                            .color(c.text_muted)
+                            .build(arena, theme),
+                        text_medium(
+                            arena,
+                            "Binary archive — inline preview unavailable",
+                            c.text,
+                            12.5,
+                        ),
                         text(
                             arena,
                             "Inspect checksum metadata or use Download to open this file natively.",
@@ -442,11 +477,29 @@ mod tests {
 
     #[test]
     fn detect_file_preview_kind_maps_extensions() {
-        assert_eq!(detect_file_preview_kind("sales.csv", None), FilePreviewKind::Csv);
-        assert_eq!(detect_file_preview_kind("config.json", None), FilePreviewKind::Json);
-        assert_eq!(detect_file_preview_kind("clip.mp4", None), FilePreviewKind::Video);
-        assert_eq!(detect_file_preview_kind("podcast.flac", None), FilePreviewKind::Audio);
-        assert_eq!(detect_file_preview_kind("spec.pdf", None), FilePreviewKind::Document);
-        assert_eq!(detect_file_preview_kind("bundle.tar.gz", None), FilePreviewKind::Binary);
+        assert_eq!(
+            detect_file_preview_kind("sales.csv", None),
+            FilePreviewKind::Csv
+        );
+        assert_eq!(
+            detect_file_preview_kind("config.json", None),
+            FilePreviewKind::Json
+        );
+        assert_eq!(
+            detect_file_preview_kind("clip.mp4", None),
+            FilePreviewKind::Video
+        );
+        assert_eq!(
+            detect_file_preview_kind("podcast.flac", None),
+            FilePreviewKind::Audio
+        );
+        assert_eq!(
+            detect_file_preview_kind("spec.pdf", None),
+            FilePreviewKind::Document
+        );
+        assert_eq!(
+            detect_file_preview_kind("bundle.tar.gz", None),
+            FilePreviewKind::Binary
+        );
     }
 }

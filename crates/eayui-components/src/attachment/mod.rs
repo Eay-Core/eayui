@@ -124,12 +124,20 @@ pub fn resolve_attachment_style(
     overrides: AttachmentStyle,
 ) -> ResolvedAttachmentStyle {
     let c = &theme.colors;
-    let (pad_x, pad_y, gap, media_size, vertical_media_height, vertical_width, title_font, desc_font) =
-        match size {
-            AttachmentSize::Default => (10.0, 8.0, 10.0, 36.0, 104.0, 176.0, 13.0, 11.0),
-            AttachmentSize::Sm => (8.0, 6.0, 8.0, 30.0, 84.0, 148.0, 12.0, 10.5),
-            AttachmentSize::Xs => (6.0, 4.0, 6.0, 22.0, 66.0, 124.0, 11.5, 10.0),
-        };
+    let (
+        pad_x,
+        pad_y,
+        gap,
+        media_size,
+        vertical_media_height,
+        vertical_width,
+        title_font,
+        desc_font,
+    ) = match size {
+        AttachmentSize::Default => (10.0, 8.0, 10.0, 36.0, 104.0, 176.0, 13.0, 11.0),
+        AttachmentSize::Sm => (8.0, 6.0, 8.0, 30.0, 84.0, 148.0, 12.0, 10.5),
+        AttachmentSize::Xs => (6.0, 4.0, 6.0, 22.0, 66.0, 124.0, 11.5, 10.0),
+    };
     let (bg, border) = match state {
         AttachmentState::Error => (c.danger.with_alpha(0.08), c.danger.with_alpha(0.55)),
         AttachmentState::Uploading | AttachmentState::Processing => {
@@ -358,13 +366,8 @@ impl<'a> Attachment<'a> {
 
     /// Emits the attachment node tree into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let s = resolve_attachment_style(
-            theme,
-            self.state,
-            self.size,
-            self.orientation,
-            self.style,
-        );
+        let s =
+            resolve_attachment_style(theme, self.state, self.size, self.orientation, self.style);
         let c = &theme.colors;
         let media = self.build_media(arena, theme, &s);
         let content = self.build_content(arena, theme);

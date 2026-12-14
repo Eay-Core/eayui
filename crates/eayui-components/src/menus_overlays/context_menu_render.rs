@@ -250,7 +250,7 @@ fn build_context_panel(
         .bg(c.elevated)
         .border(BORDER_W, c.border_strong)
         .rounded(theme.radius.md)
-        .shadow_md()
+        .box_shadow(theme.shadow.md)
         .z_index(z_index)
         .children(rows)
         .build(arena)

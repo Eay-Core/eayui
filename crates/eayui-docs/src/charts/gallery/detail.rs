@@ -211,11 +211,7 @@ impl DocsApp {
             .shrink_0()
             .gap(6.0)
             .pr(4.0)
-            .children([
-                lbl,
-                count,
-                div().w(1.0).h(12.0).bg(c.border).build(arena),
-            ])
+            .children([lbl, count, div().w(1.0).h(12.0).bg(c.border).build(arena)])
             .build(arena);
         let strip = div()
             .row()

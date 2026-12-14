@@ -11,7 +11,10 @@ impl UiArena {
 
     /// Returns the stored horizontal scroll offset for `scroll_id` (default `0.0`).
     pub fn scroll_offset_x(&self, scroll_id: ScrollId) -> f32 {
-        self.scroll_offsets_x.get(&scroll_id).copied().unwrap_or(0.0)
+        self.scroll_offsets_x
+            .get(&scroll_id)
+            .copied()
+            .unwrap_or(0.0)
     }
 
     /// Sets the horizontal scroll offset for `scroll_id`, clamped to `>= 0.0`.

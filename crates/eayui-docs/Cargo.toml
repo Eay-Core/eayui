@@ -8,7 +8,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-eayui-core = { path = "../eayui-core" }
+eayui-core = { path = "../eayui-core", features = ["theme-file"] }
 eayui-components = { path = "../eayui-components" }
 winit.workspace = true
 

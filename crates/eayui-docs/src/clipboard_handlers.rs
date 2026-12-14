@@ -65,11 +65,15 @@ impl DocsApp {
             FocusedField::DateNaturalInput => std::mem::take(&mut self.preview.dp_nat_text),
             FocusedField::HomeGoalName => std::mem::take(&mut self.home.goal_name),
             FocusedField::HomeChatInput => std::mem::take(&mut self.home.chat_input),
-            FocusedField::ChartsGallerySearch => std::mem::take(&mut self.preview.charts.gallery_query),
+            FocusedField::ChartsGallerySearch => {
+                std::mem::take(&mut self.preview.charts.gallery_query)
+            }
             FocusedField::TagInput => std::mem::take(&mut self.preview.app_chrome.tag_draft),
             FocusedField::MarkdownEditor => std::mem::take(&mut self.preview.pro.md_source),
             FocusedField::AiPromptInput => std::mem::take(&mut self.ai_demo.prompt_text),
-            FocusedField::TerminalInput => std::mem::take(&mut self.preview.media_preview.term_input),
+            FocusedField::TerminalInput => {
+                std::mem::take(&mut self.preview.media_preview.term_input)
+            }
             FocusedField::SpatialAuthoring(slot) => self.cut_spatial_authoring_slot(slot),
             FocusedField::ComponentsSearch => std::mem::take(&mut self.components_query),
             _ => return None,

@@ -114,7 +114,9 @@ pub fn layout_treemap(items: &[TreemapItem<'_>], bounds: Rect, gap: f32) -> Vec<
         return Vec::new();
     }
 
-    let mut indices: Vec<usize> = (0..items.len()).filter(|&i| items[i].weight > 0.0).collect();
+    let mut indices: Vec<usize> = (0..items.len())
+        .filter(|&i| items[i].weight > 0.0)
+        .collect();
     indices.sort_by(|&a, &b| {
         items[b]
             .weight

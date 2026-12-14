@@ -85,7 +85,11 @@ pub(super) fn resolve_source_in_arena(
             if arena.images.contains(id) {
                 (Some(id), ImagePhase::Ready, None)
             } else {
-                (Some(id), ImagePhase::Error, Some(ImageError::AssetNotFound(key.clone())))
+                (
+                    Some(id),
+                    ImagePhase::Error,
+                    Some(ImageError::AssetNotFound(key.clone())),
+                )
             }
         }
         ImageSource::Memory { bytes } => {
@@ -98,7 +102,11 @@ pub(super) fn resolve_source_in_arena(
                     arena.images.insert(id, w, h, px);
                     (Some(id), ImagePhase::Ready, None)
                 }
-                Err(e) => (Some(id), ImagePhase::Error, Some(ImageError::Decode(e.to_string()))),
+                Err(e) => (
+                    Some(id),
+                    ImagePhase::Error,
+                    Some(ImageError::Decode(e.to_string())),
+                ),
             }
         }
         ImageSource::File { path } => {
@@ -114,14 +122,26 @@ pub(super) fn resolve_source_in_arena(
                             arena.images.insert(id, w, h, px);
                             (Some(id), ImagePhase::Ready, None)
                         }
-                        Err(e) => (Some(id), ImagePhase::Error, Some(ImageError::Decode(e.to_string()))),
+                        Err(e) => (
+                            Some(id),
+                            ImagePhase::Error,
+                            Some(ImageError::Decode(e.to_string())),
+                        ),
                     },
-                    Err(_) => (Some(id), ImagePhase::Error, Some(ImageError::FileNotFound(path.clone()))),
+                    Err(_) => (
+                        Some(id),
+                        ImagePhase::Error,
+                        Some(ImageError::FileNotFound(path.clone())),
+                    ),
                 }
             }
             #[cfg(target_arch = "wasm32")]
             {
-                (Some(id), ImagePhase::Error, Some(ImageError::FileNotFound(path.clone())))
+                (
+                    Some(id),
+                    ImagePhase::Error,
+                    Some(ImageError::FileNotFound(path.clone())),
+                )
             }
         }
         ImageSource::Network { .. } | ImageSource::CachedNetwork { .. } => {
@@ -228,19 +248,33 @@ pub(super) fn build_loading_view(
     };
 
     match effective_preset {
-        ImageLoadingPreset::Skeleton => Skeleton::new(width, height).radius(radius).build(arena, theme),
+        ImageLoadingPreset::Skeleton => Skeleton::new(width, height)
+            .radius(radius)
+            .build(arena, theme),
         ImageLoadingPreset::Spinner => {
             let mut kids = vec![Spinner::new().size(20.0).build(arena, theme)];
             if let Some(p) = progress {
                 let lbl = text_mono(arena, p.label(), c.text_muted, 10.5);
                 kids.push(text_no_wrap(arena, lbl));
             }
-            div().col().w_full().h_full().gap(6.0).items_center().justify_center().children(kids).build(arena)
+            div()
+                .col()
+                .w_full()
+                .h_full()
+                .gap(6.0)
+                .items_center()
+                .justify_center()
+                .children(kids)
+                .build(arena)
         }
         ImageLoadingPreset::CircularProgress => {
             let frac = progress.and_then(|p| p.fraction()).unwrap_or(0.0);
             let ring_sz = if height < 96.0 { 36.0 } else { 48.0 };
-            let mut kids = vec![CircularProgress::new(frac).size(ring_sz).build(arena, theme)];
+            let mut kids = vec![
+                CircularProgress::new(frac)
+                    .size(ring_sz)
+                    .build(arena, theme),
+            ];
             if height >= 100.0 {
                 let sub = progress
                     .map(|p| {
@@ -254,7 +288,15 @@ pub(super) fn build_loading_view(
                 let sub_raw = text_mono(arena, sub, c.text_muted, 10.0);
                 kids.push(text_no_wrap(arena, sub_raw));
             }
-            div().col().w_full().h_full().gap(6.0).items_center().justify_center().children(kids).build(arena)
+            div()
+                .col()
+                .w_full()
+                .h_full()
+                .gap(6.0)
+                .items_center()
+                .justify_center()
+                .children(kids)
+                .build(arena)
         }
         ImageLoadingPreset::Placeholder(pid) => {
             let mut bg_tex = div().h(height).decoration(
@@ -262,9 +304,15 @@ pub(super) fn build_loading_view(
                     .image(DecorationImage::new(pid, fit).with_opacity(0.55))
                     .border_radius(BorderRadius::all(radius)),
             );
-            bg_tex = if full_width { bg_tex.w_full() } else { bg_tex.w(width) };
+            bg_tex = if full_width {
+                bg_tex.w_full()
+            } else {
+                bg_tex.w(width)
+            };
 
-            let pill_txt = progress.map(|p| p.label()).unwrap_or_else(|| "Loading".into());
+            let pill_txt = progress
+                .map(|p| p.label())
+                .unwrap_or_else(|| "Loading".into());
             let pill_lbl = text_mono(arena, pill_txt, Rgba::rgba8(248, 250, 252, 240), 10.0);
             let badge = div()
                 .row()
@@ -275,7 +323,10 @@ pub(super) fn build_loading_view(
                 .bg(Rgba::rgba8(9, 9, 11, 185))
                 .border(BORDER_W, Rgba::rgba8(255, 255, 255, 42))
                 .rounded(theme.radius.full)
-                .children([Spinner::new().size(12.0).build(arena, theme), text_no_wrap(arena, pill_lbl)])
+                .children([
+                    Spinner::new().size(12.0).build(arena, theme),
+                    text_no_wrap(arena, pill_lbl),
+                ])
                 .build(arena);
 
             let overlay = div()
@@ -287,7 +338,14 @@ pub(super) fn build_loading_view(
                 .child(badge)
                 .build(arena);
 
-            div().row().w_full().h_full().items_center().justify_center().children([bg_tex.build(arena), overlay]).build(arena)
+            div()
+                .row()
+                .w_full()
+                .h_full()
+                .items_center()
+                .justify_center()
+                .children([bg_tex.build(arena), overlay])
+                .build(arena)
         }
     }
 }
@@ -306,8 +364,18 @@ pub(super) fn build_error_view(
     let mut kids = Vec::with_capacity(4);
 
     if compact {
-        kids.push(Icon::new(IconKind::AlertTriangle).size(14.0).color(c.danger).build(arena, theme));
-        kids.push(text(arena, error.summary(), c.text_secondary, theme.type_scale.caption));
+        kids.push(
+            Icon::new(IconKind::AlertTriangle)
+                .size(14.0)
+                .color(c.danger)
+                .build(arena, theme),
+        );
+        kids.push(text(
+            arena,
+            error.summary(),
+            c.text_secondary,
+            theme.type_scale.caption,
+        ));
     } else {
         let code_raw = text_mono(arena, error.code_label(), c.danger, 9.5);
         let code_pill = div()
@@ -320,13 +388,21 @@ pub(super) fn build_error_view(
             .border(BORDER_W, c.danger.with_alpha(0.35))
             .rounded(theme.radius.sm)
             .children([
-                Icon::new(IconKind::AlertTriangle).size(11.0).color(c.danger).build(arena, theme),
+                Icon::new(IconKind::AlertTriangle)
+                    .size(11.0)
+                    .color(c.danger)
+                    .build(arena, theme),
                 text_no_wrap(arena, code_raw),
             ])
             .build(arena);
         kids.push(code_pill);
         let msg = error.summary();
-        kids.push(text_medium(arena, if msg.is_empty() { alt.to_string() } else { msg }, c.text_secondary, 11.0));
+        kids.push(text_medium(
+            arena,
+            if msg.is_empty() { alt.to_string() } else { msg },
+            c.text_secondary,
+            11.0,
+        ));
         if let Some(retry_act) = on_retry {
             kids.push(
                 Button::new("Retry")
@@ -338,11 +414,25 @@ pub(super) fn build_error_view(
         }
     }
 
-    div().col().w_full().h_full().p(8.0).gap(5.0).items_center().justify_center().children(kids).build(arena)
+    div()
+        .col()
+        .w_full()
+        .h_full()
+        .p(8.0)
+        .gap(5.0)
+        .items_center()
+        .justify_center()
+        .children(kids)
+        .build(arena)
 }
 
 /// Renders the subdued empty placeholder when no source is assigned.
-pub(super) fn build_empty_view(arena: &mut UiArena, theme: &EayTheme, alt: &str, height: f32) -> NodeId {
+pub(super) fn build_empty_view(
+    arena: &mut UiArena,
+    theme: &EayTheme,
+    alt: &str,
+    height: f32,
+) -> NodeId {
     let c = &theme.colors;
     let compact = height < 80.0;
     div()
@@ -354,7 +444,10 @@ pub(super) fn build_empty_view(arena: &mut UiArena, theme: &EayTheme, alt: &str,
         .items_center()
         .justify_center()
         .children([
-            Icon::new(IconKind::Grid).size(if compact { 14.0 } else { 18.0 }).color(c.text_muted).build(arena, theme),
+            Icon::new(IconKind::Grid)
+                .size(if compact { 14.0 } else { 18.0 })
+                .color(c.text_muted)
+                .build(arena, theme),
             text(arena, alt, c.text_muted, theme.type_scale.caption),
         ])
         .build(arena)

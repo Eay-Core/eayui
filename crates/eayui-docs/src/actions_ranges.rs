@@ -14,6 +14,7 @@ impl DocsApp {
         if self.handle_home_actions(action_id)
             || self.handle_blocks_actions(action_id)
             || self.handle_theme_studio_actions(action_id)
+            || self.handle_color_field_click(action_id)
             || self.handle_dialog_drawer_actions(action_id)
             || self.handle_date_picker_actions(action_id)
             || self.handle_calendar_ar_actions(action_id)
@@ -390,7 +391,7 @@ impl DocsApp {
                 self.preview.rating_value = (id - ACT_PREVIEW_RATING_BASE) as usize + 1;
             }
             id if (ACT_PREVIEW_COLOR_BASE..ACT_PREVIEW_COLOR_BASE + 6).contains(&id) => {
-                self.preview.color_picker_selected = (id - ACT_PREVIEW_COLOR_BASE) as usize;
+                self.preview.color.selected = (id - ACT_PREVIEW_COLOR_BASE) as usize;
             }
             id if (ACT_PREVIEW_CHIP_TOGGLE_BASE..ACT_PREVIEW_CHIP_TOGGLE_BASE + 4)
                 .contains(&id) =>

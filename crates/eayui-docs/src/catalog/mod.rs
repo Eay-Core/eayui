@@ -372,9 +372,10 @@ mod productivity;
 mod spatial_authoring;
 mod visuals_a;
 mod visuals_b;
+mod visuals_c;
 
 const fn build_components() -> [ComponentDoc; 140] {
-    let groups: [&[ComponentDoc]; 13] = [
+    let groups: [&[ComponentDoc]; 14] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
@@ -382,6 +383,7 @@ const fn build_components() -> [ComponentDoc; 140] {
         extended_b::DOCS,
         visuals_a::DOCS,
         visuals_b::DOCS,
+        visuals_c::DOCS,
         layout_views::DOCS,
         pro_widgets::DOCS,
         decoration::DOCS,

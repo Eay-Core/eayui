@@ -358,7 +358,11 @@ impl<'a> CodeEditor<'a> {
         let digits = ((line_count as f32).log10().floor() as usize + 1).max(2);
         let gutter_w = (digits as f32) * 8.0 + 22.0;
         let caret_alpha = if self.focused && !self.read_only {
-            if arena.loop_phase(1.05) < 0.58 { 1.0 } else { 0.15 }
+            if arena.loop_phase(1.05) < 0.58 {
+                1.0
+            } else {
+                0.15
+            }
         } else {
             0.0
         };
@@ -397,7 +401,12 @@ impl<'a> CodeEditor<'a> {
                     );
                 }
                 let num_col = if is_active { c.text } else { c.text_muted };
-                let num_raw = text_mono(arena, format!("{line_no}"), num_col, theme.type_scale.caption);
+                let num_raw = text_mono(
+                    arena,
+                    format!("{line_no}"),
+                    num_col,
+                    theme.type_scale.caption,
+                );
                 gutter_kids.push(text_no_wrap(arena, num_raw));
                 parts.push(
                     div()

@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_weighted};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, MODAL_Z_INDEX};
 
@@ -134,11 +134,17 @@ impl<'a> AlertDialog<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(theme.radius.lg)
-            .shadow_lg()
+            .box_shadow(theme.shadow.lg)
             .z_index(MODAL_Z_INDEX + 1)
             .blocks_pointer()
             .children([
-                text_semibold(arena, self.title, c.text, theme.type_scale.heading),
+                text_weighted(
+                    arena,
+                    self.title,
+                    c.text,
+                    theme.type_scale.heading,
+                    theme.font.heading_weight,
+                ),
                 text(
                     arena,
                     self.description,

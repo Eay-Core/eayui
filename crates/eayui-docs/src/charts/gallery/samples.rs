@@ -9,9 +9,8 @@ use eayui_core::{EayTheme, NodeId, UiArena};
 use std::f32::consts::TAU;
 
 pub(super) const MONTHS: [&str; 6] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-pub(super) const MONTHS12: [&str; 12] = [
-    "J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D",
-];
+pub(super) const MONTHS12: [&str; 12] =
+    ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 pub(super) const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 pub(super) const DESKTOP: [f32; 6] = [186.0, 305.0, 237.0, 273.0, 209.0, 314.0];
 pub(super) const MOBILE: [f32; 6] = [80.0, 200.0, 120.0, 190.0, 130.0, 140.0];

@@ -7,9 +7,7 @@ use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono, text_no_wrap,
 };
 
-use super::code_highlight::{
-    CodeSpan, CodeTokenKind, highlight_code, render_code_line_nodes,
-};
+use super::code_highlight::{CodeSpan, CodeTokenKind, highlight_code, render_code_line_nodes};
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 
 /// Per-instance style overrides for [`CodeBlock`].
@@ -365,7 +363,11 @@ fn code_line(
         .w(2.0)
         .h((font * 1.38).ceil())
         .shrink_0()
-        .bg(if emphasized { c.accent } else { Rgba::rgba8(0, 0, 0, 0) })
+        .bg(if emphasized {
+            c.accent
+        } else {
+            Rgba::rgba8(0, 0, 0, 0)
+        })
         .build(arena);
     row_parts.push(accent_bar);
 

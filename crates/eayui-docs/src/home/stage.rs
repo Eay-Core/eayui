@@ -98,7 +98,10 @@ impl DocsApp {
 
         let kicker = text_medium(
             arena,
-            "Pure Rust GPU UI  ·  118 Native Components  ·  Desktop & WebAssembly",
+            format!(
+                "Pure Rust GPU UI  ·  {} Native Components  ·  Desktop & WebAssembly",
+                crate::catalog::COMPONENTS.len()
+            ),
             c.text_secondary,
             12.0,
         );
@@ -215,7 +218,7 @@ impl DocsApp {
 
         let metrics = [
             (120.0, "FPS"),
-            (118.0, "Widgets"),
+            (crate::catalog::COMPONENTS.len() as f32, "Widgets"),
             (0.0, "DOM Nodes"),
             (6.0, "SDF Modes"),
         ];

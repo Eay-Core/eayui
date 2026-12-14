@@ -116,11 +116,7 @@ impl CodeEditorBuffer {
     /// (plus an extra indent level when the text before the cursor ends with `{`, `[`, or `(`).
     pub fn insert_newline(&mut self) {
         self.clamp_cursor();
-        let current_line = self
-            .source
-            .split('\n')
-            .nth(self.cursor_line)
-            .unwrap_or("");
+        let current_line = self.source.split('\n').nth(self.cursor_line).unwrap_or("");
         let leading_spaces = current_line
             .chars()
             .take_while(|c| *c == ' ')

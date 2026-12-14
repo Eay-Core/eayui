@@ -3,9 +3,10 @@
 Use this reference when modifying the `eayui` workspace itself (`eayui-core`, `eayui-components`, `eayui-macros`, `eayui-docs`).
 
 ## Workspace Crates
+- `crates/eayui` — Umbrella crate re-exporting `eayui-core` + `eayui-components` + `ui!` with a `prelude` (features: `components`, `macros`, `theme-file`).
 - `crates/eayui-core` — GPU UI engine: `UiArena`, `taffy` Flexbox solver, `TextEngine` (`cosmic-text` + `R8Unorm` shelf-packed atlas), WGSL pipelines (`shader.wgsl`, `text_shader.wgsl`, `image_shader.wgsl`, `blur_shader.wgsl`), z-ordered scissor-batched `FrameDrawList`, spring/scroll physics, `BoxDecoration`, `DecorateNode`, `DecoratedBox`, `UiMount`, `EayTheme`.
 - `crates/eayui-macros` — Proc-macro crate providing `ui!(arena, theme => ...)`.
-- `crates/eayui-components` — 106 themed Builder + `ui!`-compatible components and 28+ geometric GPU icons (`#![deny(missing_docs)]`). Re-exports `ui!` behind the default `macros` feature and re-exports all `BoxDecoration` / `DecorateNode` / `DecoratedBox` primitives.
+- `crates/eayui-components` — 140+ themed Builder + `ui!`-compatible components and 28+ geometric GPU icons (`#![deny(missing_docs)]`). New `ui!`-mountable widgets must be added to `impl_ui_mount!` in `src/mount.rs`. Re-exports `ui!` behind the default `macros` feature and re-exports all `BoxDecoration` / `DecorateNode` / `DecoratedBox` primitives.
 - `crates/eayui-docs` — Full interactive documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Typeset`, `Themes`, `Benchmarks`) compiled to `wasm32-unknown-unknown` and served from `landing/`.
 - `crates/eayui-showcase` — Native desktop kitchen-sink demo.
 - `examples/minimal` — Canonical `ui!`-first starter (`cargo run -p eayui-minimal`); Tab focus demo; copy for new products.

@@ -345,7 +345,13 @@ impl AttachmentGroup {
 
         let mut shell_kids = Vec::with_capacity(3);
         if let Some(prev_act) = self.on_prev {
-            shell_kids.push(nav_button(arena, theme, IconKind::ChevronLeft, idx == 0, prev_act));
+            shell_kids.push(nav_button(
+                arena,
+                theme,
+                IconKind::ChevronLeft,
+                idx == 0,
+                prev_act,
+            ));
         }
         shell_kids.push(vp_node);
         if let Some(next_act) = self.on_next {

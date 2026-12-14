@@ -14,6 +14,10 @@ use eayui_core::{
 };
 use std::borrow::Cow;
 
+mod parts;
+#[allow(unused_imports)]
+pub(crate) use parts::*;
+
 /// Default spacing between treemap tiles in logical pixels.
 const DEFAULT_CELL_GAP: f32 = 4.0;
 /// Default inner padding around the treemap tile grid.
@@ -41,35 +45,8 @@ pub(super) fn tone_base_color(theme: &EayTheme, tone: TreemapTone, custom: Optio
         TreemapTone::Success => c.success,
         TreemapTone::Warning => c.warning,
         TreemapTone::Danger => c.danger,
-        TreemapTone::Info => Rgba::hex(0x0EA5E9),
+        TreemapTone::Info => c.info,
         TreemapTone::Violet => Rgba::hex(0x8B5CF6),
-    }
-}
-
-fn resolve_tile_palette(
-    theme: &EayTheme,
-    tone: TreemapTone,
-    custom: Option<Rgba>,
-    selected: bool,
-) -> TilePalette {
-    let base = tone_base_color(theme, tone, custom);
-    let dark_mode = theme.colors.canvas.r < 0.5;
-    let (a_top, a_bot, a_hover) = if selected {
-        if dark_mode { (0.34, 0.19, 0.38) } else { (0.28, 0.16, 0.32) }
-    } else if dark_mode {
-        (0.22, 0.10, 0.28)
-    } else {
-        (0.18, 0.08, 0.24)
-    };
-    TilePalette {
-        accent: base,
-        grad_top: base.with_alpha(a_top),
-        grad_bottom: base.with_alpha(a_bot),
-        hover_bg: base.with_alpha(a_hover),
-        border: if selected { base } else { base.with_alpha(if dark_mode { 0.44 } else { 0.38 }) },
-        badge_bg: base.with_alpha(if dark_mode { 0.24 } else { 0.16 }),
-        badge_text: if dark_mode { theme.colors.text } else { base },
-        dark_mode,
     }
 }
 
@@ -227,7 +204,9 @@ impl<'a> TreemapCanvas<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let total_weight: f64 = self.items.iter().map(|i| i.weight.max(0.0)).sum();
-        let pad = self.padding.clamp(0.0, (self.width.min(self.height) * 0.25).max(0.0));
+        let pad = self
+            .padding
+            .clamp(0.0, (self.width.min(self.height) * 0.25).max(0.0));
         let inner_bounds = Rect {
             x: pad,
             y: pad,
@@ -345,7 +324,13 @@ impl<'a> TreemapCanvas<'a> {
         }
 
         if is_selected {
-            tile = tile.box_shadow(BoxShadow::new(0.0, 3.0, 10.0, -1.0, pal.accent.with_alpha(0.32)));
+            tile = tile.box_shadow(BoxShadow::new(
+                0.0,
+                3.0,
+                10.0,
+                -1.0,
+                pal.accent.with_alpha(0.32),
+            ));
         }
         if let Some(action) = item.action_id {
             tile = tile.on_click(action).cursor(CursorStyle::Pointer);
@@ -385,33 +370,63 @@ impl<'a> TreemapCanvas<'a> {
         let pct_str = format!("{share:.1}%");
 
         if w >= 132.0 && h >= 76.0 {
-            let dot = div().w(7.0).h(7.0).rounded(theme.radius.full).bg(pal.accent).build(arena);
+            let dot = div()
+                .w(7.0)
+                .h(7.0)
+                .rounded(theme.radius.full)
+                .bg(pal.accent)
+                .build(arena);
             let title_row = div()
-                .row().items_center().gap(6.0)
+                .row()
+                .items_center()
+                .gap(6.0)
                 .child(dot)
                 .child(text_semibold(arena, item.label.as_ref(), c.text, 12.0))
                 .build(arena);
-            let mut top_row = div().row().w_full().items_center().justify_between().gap(6.0).child(title_row);
+            let mut top_row = div()
+                .row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(6.0)
+                .child(title_row);
             if self.show_percentages {
                 let pct_chip = div()
-                    .px(5.0).py(1.5).rounded(theme.radius.sm).bg(pal.badge_bg)
+                    .px(5.0)
+                    .py(1.5)
+                    .rounded(theme.radius.sm)
+                    .bg(pal.badge_bg)
                     .child(text_mono(arena, pct_str, pal.badge_text, 10.0))
                     .build(arena);
                 top_row = top_row.child(pct_chip);
             }
 
             let mut upper = div().col().w_full().gap(3.0).child(top_row.build(arena));
-            if let Some(ref sub) = item.subtitle && h >= 92.0 {
+            if let Some(ref sub) = item.subtitle
+                && h >= 92.0
+            {
                 upper = upper.child(text(arena, sub.as_ref(), c.text_muted, 10.5));
             }
 
             let mut footer_meta = div()
-                .row().w_full().items_center().justify_between().gap(6.0)
+                .row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(6.0)
                 .child(text_mono(arena, val_str, c.text, 11.0));
             if let Some(ref delta) = item.delta {
-                let d_col = if delta.starts_with('-') { c.danger } else { c.success };
+                let d_col = if delta.starts_with('-') {
+                    c.danger
+                } else {
+                    c.success
+                };
                 footer_meta = footer_meta.child(
-                    div().px(5.0).py(1.0).rounded(theme.radius.sm).bg(d_col.with_alpha(0.18))
+                    div()
+                        .px(5.0)
+                        .py(1.0)
+                        .rounded(theme.radius.sm)
+                        .bg(d_col.with_alpha(0.18))
                         .child(text_mono(arena, delta.as_ref(), d_col, 9.5))
                         .build(arena),
                 );
@@ -419,20 +434,52 @@ impl<'a> TreemapCanvas<'a> {
 
             let bar_w = ((w - 20.0) * (share as f32 / 100.0).clamp(0.06, 1.0) * enter_t).max(6.0);
             let bar = div()
-                .w_full().h(3.0).rounded(theme.radius.full).bg(c.border.with_alpha(0.40)).clip()
-                .child(div().w(bar_w).h(3.0).rounded(theme.radius.full).bg(pal.accent).build(arena))
+                .w_full()
+                .h(3.0)
+                .rounded(theme.radius.full)
+                .bg(c.border.with_alpha(0.40))
+                .clip()
+                .child(
+                    div()
+                        .w(bar_w)
+                        .h(3.0)
+                        .rounded(theme.radius.full)
+                        .bg(pal.accent)
+                        .build(arena),
+                )
                 .build(arena);
 
             let body = div()
-                .col().w_full().grow(1.0).justify_between().px(9.0).py(7.0).gap(4.0)
+                .col()
+                .w_full()
+                .grow(1.0)
+                .justify_between()
+                .px(9.0)
+                .py(7.0)
+                .gap(4.0)
                 .child(upper.build(arena))
-                .child(div().col().w_full().gap(4.0).child(footer_meta.build(arena)).child(bar).build(arena))
+                .child(
+                    div()
+                        .col()
+                        .w_full()
+                        .gap(4.0)
+                        .child(footer_meta.build(arena))
+                        .child(bar)
+                        .build(arena),
+                )
                 .build(arena);
             tile = tile.child(body);
         } else if w >= 78.0 && h >= 44.0 {
-            let dot = div().w(6.0).h(6.0).rounded(theme.radius.full).bg(pal.accent).build(arena);
+            let dot = div()
+                .w(6.0)
+                .h(6.0)
+                .rounded(theme.radius.full)
+                .bg(pal.accent)
+                .build(arena);
             let title_row = div()
-                .row().items_center().gap(5.0)
+                .row()
+                .items_center()
+                .gap(5.0)
                 .child(dot)
                 .child(text_semibold(arena, item.label.as_ref(), c.text, 11.0))
                 .build(arena);
@@ -446,14 +493,25 @@ impl<'a> TreemapCanvas<'a> {
                 val_str
             };
             let body = div()
-                .col().w_full().grow(1.0).justify_between().px(7.0).py(5.0).gap(2.0)
+                .col()
+                .w_full()
+                .grow(1.0)
+                .justify_between()
+                .px(7.0)
+                .py(5.0)
+                .gap(2.0)
                 .child(title_row)
                 .child(text_mono(arena, sub_txt, c.text_muted, 10.0))
                 .build(arena);
             tile = tile.child(body);
         } else if w >= 44.0 && h >= 22.0 {
             let body = div()
-                .row().w_full().items_center().px(5.0).py(3.0).gap(4.0)
+                .row()
+                .w_full()
+                .items_center()
+                .px(5.0)
+                .py(3.0)
+                .gap(4.0)
                 .child(text_medium(arena, item.label.as_ref(), c.text, 10.0))
                 .build(arena);
             tile = tile.child(body);
@@ -474,7 +532,12 @@ mod tests {
             TreemapItem::new("node_modules", 30.0),
             TreemapItem::new(".git", 10.0),
         ];
-        let bounds = Rect { x: 0.0, y: 0.0, width: 400.0, height: 200.0 };
+        let bounds = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 400.0,
+            height: 200.0,
+        };
 
         let cells = layout_treemap(&items, bounds, 0.0);
         assert_eq!(cells.len(), 3);
@@ -494,8 +557,12 @@ mod tests {
         let mut arena = UiArena::default();
         let theme = EayTheme::default();
         let items = [
-            TreemapItem::new("src", 70.0).tone(TreemapTone::Accent).on_click(501),
-            TreemapItem::new("assets", 30.0).tone(TreemapTone::Warning).on_click(502),
+            TreemapItem::new("src", 70.0)
+                .tone(TreemapTone::Accent)
+                .on_click(501),
+            TreemapItem::new("assets", 30.0)
+                .tone(TreemapTone::Warning)
+                .on_click(502),
         ];
 
         let root = TreemapCanvas::new(&items, 320.0, 160.0)

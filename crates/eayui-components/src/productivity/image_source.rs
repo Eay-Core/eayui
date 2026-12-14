@@ -10,7 +10,12 @@ use eayui_core::{ImageId, UiArena, decode_rgba8};
 #[must_use]
 pub fn image_id_for_key(namespace: &str, key: &str) -> ImageId {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in namespace.as_bytes().iter().chain([b':'].iter()).chain(key.as_bytes()) {
+    for byte in namespace
+        .as_bytes()
+        .iter()
+        .chain(b":".iter())
+        .chain(key.as_bytes())
+    {
         hash ^= u64::from(*byte);
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
@@ -223,9 +228,7 @@ impl ImageError {
     #[must_use]
     pub fn summary(&self) -> String {
         match self {
-            Self::Network(msg)
-            | Self::Decode(msg)
-            | Self::Custom(msg) => msg.clone(),
+            Self::Network(msg) | Self::Decode(msg) | Self::Custom(msg) => msg.clone(),
             Self::HttpStatus { status, message } => format!("HTTP {status}: {message}"),
             Self::AssetNotFound(key) => format!("Asset not found: {key}"),
             Self::FileNotFound(path) => format!("File unavailable: {path}"),
@@ -247,13 +250,20 @@ impl ImageLoadProgress {
     /// Creates a progress snapshot from `loaded_bytes` and optional `total_bytes`.
     #[must_use]
     pub const fn new(loaded_bytes: u64, total_bytes: Option<u64>) -> Self {
-        Self { loaded_bytes, total_bytes }
+        Self {
+            loaded_bytes,
+            total_bytes,
+        }
     }
 
     /// Creates a normalized progress snapshot from a `0.0..=1.0` fraction over a synthetic byte scale.
     #[must_use]
     pub fn from_fraction(fraction: f32) -> Self {
-        let f = if fraction.is_finite() { fraction.clamp(0.0, 1.0) } else { 0.0 };
+        let f = if fraction.is_finite() {
+            fraction.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         Self {
             loaded_bytes: (f * 1000.0).round() as u64,
             total_bytes: Some(1000),
@@ -320,8 +330,9 @@ impl ImageCacheStats {
     /// Hit ratio as an integer percentage (`0..=100`).
     #[must_use]
     pub fn hit_rate_pct(self) -> u32 {
-        let total = self.hits + self.misses;
-        if total == 0 { 0 } else { ((self.hits * 100) / total) as u32 }
+        (self.hits * 100)
+            .checked_div(self.hits + self.misses)
+            .unwrap_or(0) as u32
     }
 }
 
@@ -469,7 +480,11 @@ impl ImageCache {
         self.lru
             .iter()
             .rev()
-            .filter_map(|k| self.entries.get(k).map(|e| (k.as_str(), e.namespace, e.bytes)))
+            .filter_map(|k| {
+                self.entries
+                    .get(k)
+                    .map(|e| (k.as_str(), e.namespace, e.bytes))
+            })
             .collect()
     }
 
@@ -502,7 +517,14 @@ impl ImageCache {
         }
         arena.images.insert(id, width, height, pixels);
         self.current_bytes = self.current_bytes.saturating_add(byte_len);
-        self.entries.insert(key.clone(), CacheEntry { id, bytes: byte_len, namespace });
+        self.entries.insert(
+            key.clone(),
+            CacheEntry {
+                id,
+                bytes: byte_len,
+                namespace,
+            },
+        );
         self.lru.push_back(key);
         id
     }
@@ -542,8 +564,12 @@ mod tests {
 
     #[test]
     fn image_source_ids_should_be_deterministic() {
-        let s1 = ImageSource::Asset { key: "hero.png".into() };
-        let s2 = ImageSource::Asset { key: "hero.png".into() };
+        let s1 = ImageSource::Asset {
+            key: "hero.png".into(),
+        };
+        let s2 = ImageSource::Asset {
+            key: "hero.png".into(),
+        };
         assert_eq!(s1.resolved_id(), s2.resolved_id());
         let p = ImageLoadProgress::new(50, Some(200));
         assert_eq!(p.fraction(), Some(0.25));

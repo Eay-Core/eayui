@@ -215,7 +215,7 @@ impl<'a> ChartTooltip<'a> {
             .bg(c.elevated)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.md)
-            .shadow_md()
+            .box_shadow(theme.shadow.md)
             .children(children)
             .build(arena)
     }

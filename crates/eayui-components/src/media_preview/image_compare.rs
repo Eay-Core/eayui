@@ -50,7 +50,9 @@ pub fn resolve_image_compare_style(
     let c = &theme.colors;
     ResolvedImageCompareStyle {
         border: overrides.border.unwrap_or(c.border),
-        handle_color: overrides.handle_color.unwrap_or(Rgba::rgba8(250, 250, 250, 245)),
+        handle_color: overrides
+            .handle_color
+            .unwrap_or(Rgba::rgba8(250, 250, 250, 245)),
         radius: overrides.radius.unwrap_or(theme.radius.lg),
     }
 }
@@ -84,7 +86,11 @@ impl<'a> ImageCompare<'a> {
             width: 440.0,
             height: 248.0,
             on_drag: None,
-            style: ImageCompareStyle { border: None, handle_color: None, radius: None },
+            style: ImageCompareStyle {
+                border: None,
+                handle_color: None,
+                radius: None,
+            },
         }
     }
 
@@ -189,7 +195,12 @@ impl<'a> ImageCompare<'a> {
                     .build(arena);
                 let knob = div()
                     .absolute()
-                    .inset(Some((h * 0.5 - 15.0).max(4.0)), None, None, Some((cut_x - 15.0).clamp(2.0, w - 32.0)))
+                    .inset(
+                        Some((h * 0.5 - 15.0).max(4.0)),
+                        None,
+                        None,
+                        Some((cut_x - 15.0).clamp(2.0, w - 32.0)),
+                    )
                     .w(30.0)
                     .h(30.0)
                     .row()
@@ -220,7 +231,12 @@ impl<'a> ImageCompare<'a> {
                     .build(arena);
                 let knob = div()
                     .absolute()
-                    .inset(Some((cut_y - 15.0).clamp(2.0, h - 32.0)), None, None, Some((w * 0.5 - 15.0).max(4.0)))
+                    .inset(
+                        Some((cut_y - 15.0).clamp(2.0, h - 32.0)),
+                        None,
+                        None,
+                        Some((w * 0.5 - 15.0).max(4.0)),
+                    )
                     .w(30.0)
                     .h(30.0)
                     .row()
@@ -247,7 +263,12 @@ impl<'a> ImageCompare<'a> {
                     .rounded(theme.radius.sm)
                     .bg(Rgba::rgba8(9, 9, 12, 195))
                     .border(BORDER_W, Rgba::rgba8(255, 255, 255, 36))
-                    .child(text_mono(arena, lbl.as_ref(), Rgba::rgba8(245, 245, 248, 240), 10.0))
+                    .child(text_mono(
+                        arena,
+                        lbl.as_ref(),
+                        Rgba::rgba8(245, 245, 248, 240),
+                        10.0,
+                    ))
                     .build(arena),
             );
         }
@@ -265,7 +286,12 @@ impl<'a> ImageCompare<'a> {
                     .rounded(theme.radius.sm)
                     .bg(Rgba::rgba8(9, 9, 12, 195))
                     .border(BORDER_W, Rgba::rgba8(255, 255, 255, 36))
-                    .child(text_mono(arena, lbl.as_ref(), Rgba::rgba8(245, 245, 248, 240), 10.0))
+                    .child(text_mono(
+                        arena,
+                        lbl.as_ref(),
+                        Rgba::rgba8(245, 245, 248, 240),
+                        10.0,
+                    ))
                     .build(arena),
             );
         }

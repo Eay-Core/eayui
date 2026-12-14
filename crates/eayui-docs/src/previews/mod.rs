@@ -8,6 +8,7 @@ mod avatar_display;
 mod calendar_state;
 mod charts_state;
 pub(crate) mod code_editor_state;
+pub(crate) mod color_demo;
 mod context_menu_state;
 mod data_table_preview;
 mod date_picker_actions;

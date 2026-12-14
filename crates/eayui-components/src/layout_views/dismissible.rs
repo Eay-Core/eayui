@@ -239,6 +239,7 @@ fn resolve_dismiss_tone(theme: &EayTheme, tone: BadgeTone, armed: bool) -> (Rgba
         BadgeTone::Success => c.success,
         BadgeTone::Warning => c.warning,
         BadgeTone::Danger => c.danger,
+        BadgeTone::Info => c.info,
         BadgeTone::Accent => c.accent,
         BadgeTone::Neutral => c.text_secondary,
     };

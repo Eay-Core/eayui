@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold,
+    ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_weighted,
 };
 
 #[cfg(doc)]
@@ -196,7 +196,13 @@ impl<'a> Modal<'a> {
         let t = progress.clamp(0.0, 1.0);
         let lift_y = (1.0 - progress) * 18.0;
 
-        let title_node = text_semibold(arena, self.title, c.text, theme.type_scale.heading);
+        let title_node = text_weighted(
+            arena,
+            self.title,
+            c.text,
+            theme.type_scale.heading,
+            theme.font.heading_weight,
+        );
         let mut header_row_items = vec![title_node, div().grow(1.0).build(arena)];
         if self.show_close_button {
             let close_btn = div()
@@ -270,7 +276,7 @@ impl<'a> Modal<'a> {
             .bg(s.bg.with_alpha(s.bg.a * t))
             .border(BORDER_W, s.border.with_alpha(s.border.a * t))
             .rounded(s.radius)
-            .shadow_lg()
+            .box_shadow(theme.shadow.lg)
             .translate(0.0, lift_y)
             .z_index(s.z_index + 1)
             .children(dialog_children);

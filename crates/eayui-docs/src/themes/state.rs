@@ -153,6 +153,17 @@ pub(crate) struct ThemeStudioState {
     pub(crate) preview_sidebar_idx: usize,
     pub(crate) wcag_fg_idx: usize,
     pub(crate) wcag_bg_idx: usize,
+    /// Extended token controls (system mode, custom accent, import, scales).
+    pub(crate) adv: super::advanced::AdvancedTheme,
+}
+
+impl ThemeStudioState {
+    /// Sets an explicit Dark / Light mode, leaving "System" and any imported theme.
+    pub(crate) fn set_manual_mode(&mut self, mode: ThemeMode) {
+        self.adv.follow_system = false;
+        self.adv.imported = None;
+        self.mode = mode;
+    }
 }
 
 impl Default for ThemeStudioState {
@@ -174,6 +185,7 @@ impl Default for ThemeStudioState {
             preview_sidebar_idx: 0,
             wcag_fg_idx: 0,
             wcag_bg_idx: 1,
+            adv: super::advanced::AdvancedTheme::default(),
         }
     }
 }

@@ -371,10 +371,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "&[TreemapItem]",
                 "Weighted tiles with label, subtitle, value_label, delta, tone, or custom color",
             ),
-            ("pattern", "TreemapPattern", "GPU texture overlay: Hatched (45° arsir), CrossHatch, Dots, Auto, or Solid"),
-            ("animate / animation_key", "bool / u64", "Staggered GPU pop-in cascade; bump key to replay"),
-            ("selected", "Option<usize>", "Highlights the active tile with glow shadow & inspector focus"),
-            ("show_legend / show_inspector", "bool", "Toggles colour-keyed legend chips and live detail footer"),
+            (
+                "pattern",
+                "TreemapPattern",
+                "GPU texture overlay: Hatched (45° arsir), CrossHatch, Dots, Auto, or Solid",
+            ),
+            (
+                "animate / animation_key",
+                "bool / u64",
+                "Staggered GPU pop-in cascade; bump key to replay",
+            ),
+            (
+                "selected",
+                "Option<usize>",
+                "Highlights the active tile with glow shadow & inspector focus",
+            ),
+            (
+                "show_legend / show_inspector",
+                "bool",
+                "Toggles colour-keyed legend chips and live detail footer",
+            ),
         ],
     },
     ComponentDoc {

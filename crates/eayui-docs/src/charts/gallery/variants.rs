@@ -506,10 +506,10 @@ pub(super) fn variant_code(g: G, o: &Opts) -> String {
         }
     }
     if g == G::Treemap {
-        if let Some(i) = o.selected {
-            if !calls.iter().any(|c| c.starts_with("selected(")) {
-                calls.push(format!("selected(Some({i}))"));
-            }
+        if let Some(i) = o.selected
+            && !calls.iter().any(|c| c.starts_with("selected("))
+        {
+            calls.push(format!("selected(Some({i}))"));
         }
     } else if is_chart_widget(g) && g != G::LiveLine {
         calls.push("on_select_base(ACT_SELECT)".into());

@@ -263,11 +263,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{CodeEditor, CodeEditorBuffer, CodeEditorTab, CodeDiagnostic};",
         code_example: "CodeEditor::new(&buf.source)\n    .filename(\"main.rs\")\n    .language(\"rust\")\n    .cursor(buf.cursor_line, buf.cursor_col)\n    .focused(is_focused)\n    .on_focus(ACT_FOCUS)\n    .on_line_click_base(ACT_LINE_BASE)\n    .on_copy(ACT_COPY)\n    .build(arena, theme)",
         props: &[
-            ("tabs / filename", "CodeEditorTab / Cow<str>", "Multi-file IDE tab bar or single file header"),
-            ("cursor / focused", "(usize, usize) / bool", "Active line highlight & inline blinking caret"),
-            ("diagnostics", "IntoIterator<CodeDiagnostic>", "Gutter error/warning markers & diagnostic strip"),
-            ("on_line_click_base", "ActionId", "Click any line to move cursor directly"),
-            ("CodeEditorBuffer", "struct", "Pure UTF-8 buffer with auto-indent, Tab, & arrows"),
+            (
+                "tabs / filename",
+                "CodeEditorTab / Cow<str>",
+                "Multi-file IDE tab bar or single file header",
+            ),
+            (
+                "cursor / focused",
+                "(usize, usize) / bool",
+                "Active line highlight & inline blinking caret",
+            ),
+            (
+                "diagnostics",
+                "IntoIterator<CodeDiagnostic>",
+                "Gutter error/warning markers & diagnostic strip",
+            ),
+            (
+                "on_line_click_base",
+                "ActionId",
+                "Click any line to move cursor directly",
+            ),
+            (
+                "CodeEditorBuffer",
+                "struct",
+                "Pure UTF-8 buffer with auto-indent, Tab, & arrows",
+            ),
         ],
     },
     ComponentDoc {
@@ -379,9 +399,9 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         slug: "color-picker",
         name: "Color Picker",
         category: Category::FormControls,
-        summary: "Curated swatch colour picker with active checkmark ring, live swatch preview, and uppercase #RRGGBB hex readout.",
+        summary: "HSV ColorField (Panel, Compact, Sliders, Popover) with hue/alpha tracks and HEX/RGB/HSL readout, plus the swatch ColorPicker.",
         supports_control_matrix: false,
-        import_path: "use eayui_components::{ColorPicker, ColorSwatch};",
+        import_path: "use eayui_components::{ColorField, ColorFieldState, ColorFieldVariant, ColorPicker, ColorSwatch};",
         code_example: "ColorPicker::new(\n    [\n        ColorSwatch::new(\"Cobalt\", Rgba::hex(0x3B82F6)),\n        ColorSwatch::new(\"Emerald\", Rgba::hex(0x10B981)),\n    ],\n    selected,\n    ACT_COLOR_BASE,\n)\n.label(\"Accent Swatch\")\n.build(arena, theme)",
         props: &[
             (
@@ -543,43 +563,6 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "not_typeset",
                 "NodeId",
                 "Escape hatch embedding untouched eayui widgets inside prose",
-            ),
-        ],
-    },
-    ComponentDoc {
-        id: ComponentId::Questionnaire,
-        slug: "questionnaire",
-        name: "Questionnaire",
-        category: Category::FormControls,
-        summary: "A multi-step questionnaire with single-choice, multiple-choice, freeform answers, skippable steps, keyboard shortcuts, validation, and smooth GPU step transitions.",
-        supports_control_matrix: false,
-        import_path: "use eayui_components::{Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError, QuestionnaireInput, QuestionnaireItem, QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress, QuestionnaireSkip, QuestionnaireState, QuestionnaireSubmit, QuestionnaireTitle};",
-        code_example: "Questionnaire::new([\n    QuestionnaireProgress::new(state.step, 3).anim_id(1).build(arena, theme),\n    QuestionnaireItem::new([title, desc, choices])\n        .anim_id(1, state.step, state.direction)\n        .build(arena, theme),\n    QuestionnaireActions::new([prev], [skip, next]).build(arena, theme),\n])\n.bordered(true)\n.build(arena, theme)",
-        props: &[
-            (
-                "QuestionnaireState",
-                "step, answers, disabled_steps",
-                "Multi-step state machine with validation, skip, resume, and reset",
-            ),
-            (
-                "QuestionnaireChoice",
-                "multiple, shortcut, disabled",
-                "Radio or checkbox card with optional 1/2/3 or A/B/C Kbd badge",
-            ),
-            (
-                "QuestionnaireInput",
-                "value, focused, invalid",
-                "Freeform answer text input with live focus caret and error ring",
-            ),
-            (
-                "QuestionnaireItem / Progress",
-                "anim_id",
-                "Smooth 120 FPS GPU spring step slide & animated progress fill",
-            ),
-            (
-                "QuestionnaireActions",
-                "Previous, Skip, Next, Submit",
-                "Semantic step navigation bar supporting Card & Dialog shells",
             ),
         ],
     },

@@ -21,8 +21,9 @@ pub(crate) const ACT_HOME_NAV_ITEM_BASE: ActionId = 4021; // 4021..4025
 pub(crate) const ACT_HOME_RATING_BASE: ActionId = 4026; // 4026..4031
 
 // Col 2: Live GPU Charts (Area, Donut, Bar)
-pub(crate) const ACT_HOME_AREA_RANGE_TOGGLE: ActionId = 4035;
-pub(crate) const ACT_HOME_DONUT_SLICE_BASE: ActionId = 4036; // 4036..4040
+pub(crate) const ACT_HOME_CHART_PREV: ActionId = 4110;
+pub(crate) const ACT_HOME_CHART_NEXT: ActionId = 4111;
+pub(crate) const ACT_HOME_CHART_SCRUB: ActionId = 4112;
 pub(crate) const ACT_HOME_BAR_SELECT_BASE: ActionId = 4041; // 4041..4048
 
 // Col 3: Daily Focus Tasks, BoxDecoration Lab, Team Presence
@@ -87,8 +88,11 @@ pub(crate) struct HomeState {
     pub(crate) nav_selected: usize,
     pub(crate) studio_rating: usize,
     // Col 2
-    pub(crate) area_30d: bool,
-    pub(crate) donut_active: usize,
+    pub(crate) chart_slide: usize,
+    /// Set by any manual carousel interaction; stops autoplay so slides don't jump.
+    pub(crate) chart_paused: bool,
+    /// Slide index on screen last frame (autoplay included), written during `view()`.
+    pub(crate) chart_shown: std::cell::Cell<usize>,
     pub(crate) bar_selected: usize,
     // Col 3
     pub(crate) tasks: Vec<(String, &'static str, bool)>,
@@ -120,8 +124,9 @@ impl Default for HomeState {
             player_track: 0,
             nav_selected: 0,
             studio_rating: 5,
-            area_30d: false,
-            donut_active: 0,
+            chart_slide: 0,
+            chart_paused: false,
+            chart_shown: std::cell::Cell::new(0),
             bar_selected: 4,
             tasks: vec![
                 ("Ship rich TableCell::node rows".into(), "UI", true),
@@ -189,11 +194,15 @@ impl DocsApp {
             id if (ACT_HOME_RATING_BASE..ACT_HOME_RATING_BASE + 5).contains(&id) => {
                 self.home.studio_rating = (id - ACT_HOME_RATING_BASE) as usize + 1;
             }
-            ACT_HOME_AREA_RANGE_TOGGLE => {
-                self.home.area_30d = !self.home.area_30d;
+            // Manual nav continues from what is on screen, then pauses autoplay.
+            ACT_HOME_CHART_PREV => {
+                let n = super::CHART_SLIDES;
+                self.home.chart_slide = (self.home.chart_shown.get() + n - 1) % n;
+                self.home.chart_paused = true;
             }
-            id if (ACT_HOME_DONUT_SLICE_BASE..ACT_HOME_DONUT_SLICE_BASE + 4).contains(&id) => {
-                self.home.donut_active = (id - ACT_HOME_DONUT_SLICE_BASE) as usize;
+            ACT_HOME_CHART_NEXT => {
+                self.home.chart_slide = (self.home.chart_shown.get() + 1) % super::CHART_SLIDES;
+                self.home.chart_paused = true;
             }
             id if (ACT_HOME_BAR_SELECT_BASE..ACT_HOME_BAR_SELECT_BASE + 7).contains(&id) => {
                 self.home.bar_selected = (id - ACT_HOME_BAR_SELECT_BASE) as usize;
@@ -285,6 +294,12 @@ impl DocsApp {
     pub(crate) fn handle_home_drag(&mut self, action_id: ActionId, ratio_x: f32) -> bool {
         if action_id == ACT_HOME_CTRL_SLIDER {
             self.home.ctrl_slider = slider_value_from_ratio(ratio_x, 0.0, 100.0, Some(1.0));
+            return true;
+        }
+        if action_id == ACT_HOME_CHART_SCRUB {
+            let last = (super::CHART_SLIDES - 1) as f32;
+            self.home.chart_slide = (ratio_x.clamp(0.0, 1.0) * last).round() as usize;
+            self.home.chart_paused = true;
             return true;
         }
         false

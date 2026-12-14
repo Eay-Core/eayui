@@ -9,6 +9,10 @@ use eayui_components::{
 };
 use eayui_core::{ActionId, EayTheme};
 
+mod parts;
+#[allow(unused_imports)]
+pub(crate) use parts::*;
+
 // ── Action ID block `13_000..13_199` ─────────────────────────────────────────
 pub(crate) const ACT_MP_AUDIO_PLAY: ActionId = 13_001;
 pub(crate) const ACT_MP_AUDIO_SEEK: ActionId = 13_002;
@@ -106,7 +110,10 @@ pub(crate) const SAMPLE_JSON: &str = r#"{
 
 pub(crate) const QR_PRESETS: [(&str, &str); 4] = [
     ("Docs URL", "https://github.com/Eay-Core/eayui"),
-    ("2FA TOTP", "otpauth://totp/eayui:dev@eay.io?secret=JBSWY3DPEHPK3PXP"),
+    (
+        "2FA TOTP",
+        "otpauth://totp/eayui:dev@eay.io?secret=JBSWY3DPEHPK3PXP",
+    ),
     ("Wi-Fi", "WIFI:T:WPA;S:EayStudio-5G;P:rustgpu2026;;"),
     ("Invoice", "eaypay://inv/2026-0491?amount=49.00&ccy=USD"),
 ];
@@ -187,56 +194,6 @@ pub(crate) struct MediaPreviewDemoState {
     pub(crate) crop_cy: f32,
     pub(crate) crop_grid: bool,
     pub(crate) crop_applied: bool,
-}
-
-impl Default for MediaPreviewDemoState {
-    fn default() -> Self {
-        Self {
-            audio_playing: false,
-            audio_compact_playing: false,
-            audio_pos: 62.0,
-            audio_vol: 0.78,
-            audio_muted: false,
-            audio_speed: 1.0,
-            video_playing: false,
-            video_pos: 68.0,
-            video_muted: false,
-            video_speed: 1.0,
-            video_cc: true,
-            video_pip: false,
-            video_fs: false,
-            compare_split: 0.52,
-            compare_vertical: false,
-            file_tab: 0,
-            file_status: "Auto-detected via filename extension",
-            csv_sort: Some(CsvSort { column: 2, direction: SortDirection::Asc }),
-            csv_selected_row: Some(0),
-            csv_use_semicolon: false,
-            csv_filter: String::new(),
-            json_collapsed: HashSet::new(),
-            json_selected_path: Some("$.renderer.backend".to_string()),
-            json_filter: String::new(),
-            doc_page: 0,
-            doc_zoom: 1.0,
-            doc_rotation: 0,
-            doc_thumbs: true,
-            term_lines: default_terminal_lines(),
-            term_input: String::new(),
-            term_focused: false,
-            term_history: vec!["status".to_string(), "cargo check".to_string()],
-            term_hist_idx: None,
-            qr_preset: 0,
-            qr_rounded: false,
-            qr_copied: false,
-            crop_aspect: CropAspect::Ratio16x9,
-            crop_zoom: 1.0,
-            crop_rot: 0,
-            crop_cx: 0.5,
-            crop_cy: 0.5,
-            crop_grid: true,
-            crop_applied: false,
-        }
-    }
 }
 
 fn default_terminal_lines() -> Vec<OwnedTerminalLine> {
@@ -364,7 +321,10 @@ impl MediaPreviewDemoState {
 
 fn cycle_speed(cur: f32) -> f32 {
     const SPEEDS: [f32; 5] = [0.75, 1.0, 1.25, 1.5, 2.0];
-    let idx = SPEEDS.iter().position(|&s| (s - cur).abs() < 0.05).unwrap_or(1);
+    let idx = SPEEDS
+        .iter()
+        .position(|&s| (s - cur).abs() < 0.05)
+        .unwrap_or(1);
     SPEEDS[(idx + 1) % SPEEDS.len()]
 }
 
@@ -403,7 +363,11 @@ impl DocsApp {
             ACT_MP_AUDIO_SPEED => {
                 mp.audio_speed = cycle_speed(mp.audio_speed);
                 if mp.audio_playing && !mp.audio_muted {
-                    crate::browser_interop::set_demo_audio_playing(true, mp.audio_vol, mp.audio_speed);
+                    crate::browser_interop::set_demo_audio_playing(
+                        true,
+                        mp.audio_vol,
+                        mp.audio_speed,
+                    );
                 }
             }
             ACT_MP_VIDEO_PLAY => mp.video_playing = !mp.video_playing,
@@ -436,9 +400,15 @@ impl DocsApp {
                 let col = (id - ACT_MP_CSV_SORT_BASE) as usize;
                 mp.csv_sort = match mp.csv_sort {
                     Some(s) if s.column == col && s.direction == SortDirection::Asc => {
-                        Some(CsvSort { column: col, direction: SortDirection::Desc })
+                        Some(CsvSort {
+                            column: col,
+                            direction: SortDirection::Desc,
+                        })
                     }
-                    _ => Some(CsvSort { column: col, direction: SortDirection::Asc }),
+                    _ => Some(CsvSort {
+                        column: col,
+                        direction: SortDirection::Asc,
+                    }),
                 };
             }
             id if (ACT_MP_CSV_ROW_BASE..ACT_MP_CSV_ROW_BASE + 20).contains(&id) => {
@@ -449,7 +419,11 @@ impl DocsApp {
                 mp.csv_selected_row = Some(0);
             }
             ACT_MP_CSV_COPY => {
-                let raw = if mp.csv_use_semicolon { SAMPLE_CSV_SEMI } else { SAMPLE_CSV_COMMA };
+                let raw = if mp.csv_use_semicolon {
+                    SAMPLE_CSV_SEMI
+                } else {
+                    SAMPLE_CSV_COMMA
+                };
                 copy_to_clipboard(raw);
             }
             id if (ACT_MP_CSV_FILTER_BASE..ACT_MP_CSV_FILTER_BASE + 4).contains(&id) => {
@@ -465,10 +439,8 @@ impl DocsApp {
                 let paths = viewer.visible_paths(&EayTheme::dark());
                 if let Some((path, is_container)) = paths.get(idx) {
                     mp.json_selected_path = Some(path.clone());
-                    if *is_container {
-                        if !mp.json_collapsed.remove(path) {
-                            mp.json_collapsed.insert(path.clone());
-                        }
+                    if *is_container && !mp.json_collapsed.remove(path) {
+                        mp.json_collapsed.insert(path.clone());
                     }
                 }
             }
@@ -502,7 +474,12 @@ impl DocsApp {
             }
             ACT_MP_TERM_CLEAR => mp.term_lines.clear(),
             ACT_MP_TERM_COPY => {
-                let txt: String = mp.term_lines.iter().map(|l| l.text.as_str()).collect::<Vec<_>>().join("\n");
+                let txt: String = mp
+                    .term_lines
+                    .iter()
+                    .map(|l| l.text.as_str())
+                    .collect::<Vec<_>>()
+                    .join("\n");
                 copy_to_clipboard(&txt);
             }
             id if (ACT_MP_TERM_QUICK_BASE..ACT_MP_TERM_QUICK_BASE + 4).contains(&id) => {
@@ -549,12 +526,7 @@ impl DocsApp {
     }
 
     /// Handles continuous drag interactions for AudioPlayer, VideoPlayer, ImageCompare, and ImageCropper.
-    pub(crate) fn handle_media_preview_drag(
-        &mut self,
-        id: ActionId,
-        rx: f32,
-        ry: f32,
-    ) -> bool {
+    pub(crate) fn handle_media_preview_drag(&mut self, id: ActionId, rx: f32, ry: f32) -> bool {
         let mp = &mut self.preview.media_preview;
         match id {
             ACT_MP_AUDIO_SEEK => {

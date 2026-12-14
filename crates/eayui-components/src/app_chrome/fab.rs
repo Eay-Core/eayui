@@ -152,7 +152,7 @@ impl FloatingActionButton {
             .gap(8.0)
             .bg(bg)
             .border(BORDER_W, border_col)
-            .shadow_md()
+            .box_shadow(theme.shadow.md)
             .translate(0.0, lift_y)
             .on_click(self.on_click);
 
@@ -197,7 +197,7 @@ impl FloatingActionButton {
                     .rounded(theme.radius.md)
                     .bg(c.surface)
                     .border(BORDER_W, c.border)
-                    .shadow_md()
+                    .box_shadow(theme.shadow.md)
                     .child(chip_lbl)
                     .build(arena);
                 let mini = div()

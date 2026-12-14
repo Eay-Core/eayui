@@ -13,9 +13,16 @@ pub mod contrast;
 #[cfg(feature = "theme-file")]
 mod file;
 mod presets;
+mod roles;
+mod scales;
 
 pub use builder::EayThemeBuilder;
 pub use presets::{BaseColor, ThemeMode};
+pub use roles::ColorRole;
+pub use scales::{
+    CHART_DARK, CHART_LIGHT, FONT_DEFAULT, FontTokens, MOTION_DEFAULT, MotionScale, SHADOW_DARK,
+    SHADOW_LIGHT, ShadowScale,
+};
 
 use crate::error::{EayError, Result};
 
@@ -171,140 +178,10 @@ pub struct ColorTokens {
     pub warning: Rgba,
     /// Destructive or error status.
     pub danger: Rgba,
-}
-
-/// Names one field of [`ColorTokens`], so roles can be set generically
-/// (builder, theme files) and reported by name in errors.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ColorRole {
-    /// [`ColorTokens::canvas`]
-    Canvas,
-    /// [`ColorTokens::surface`]
-    Surface,
-    /// [`ColorTokens::elevated`]
-    Elevated,
-    /// [`ColorTokens::hover`]
-    Hover,
-    /// [`ColorTokens::border`]
-    Border,
-    /// [`ColorTokens::border_strong`]
-    BorderStrong,
-    /// [`ColorTokens::focus_ring`]
-    FocusRing,
-    /// [`ColorTokens::text`]
-    Text,
-    /// [`ColorTokens::text_secondary`]
-    TextSecondary,
-    /// [`ColorTokens::text_muted`]
-    TextMuted,
-    /// [`ColorTokens::accent`]
-    Accent,
-    /// [`ColorTokens::accent_hover`]
-    AccentHover,
-    /// [`ColorTokens::accent_subtle`]
-    AccentSubtle,
-    /// [`ColorTokens::on_accent`]
-    OnAccent,
-    /// [`ColorTokens::success`]
-    Success,
-    /// [`ColorTokens::warning`]
-    Warning,
-    /// [`ColorTokens::danger`]
-    Danger,
-}
-
-impl ColorRole {
-    /// Every role, in declaration order.
-    pub const ALL: [Self; 17] = [
-        Self::Canvas,
-        Self::Surface,
-        Self::Elevated,
-        Self::Hover,
-        Self::Border,
-        Self::BorderStrong,
-        Self::FocusRing,
-        Self::Text,
-        Self::TextSecondary,
-        Self::TextMuted,
-        Self::Accent,
-        Self::AccentHover,
-        Self::AccentSubtle,
-        Self::OnAccent,
-        Self::Success,
-        Self::Warning,
-        Self::Danger,
-    ];
-
-    /// The field name in [`ColorTokens`], e.g. `"border_strong"`.
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Canvas => "canvas",
-            Self::Surface => "surface",
-            Self::Elevated => "elevated",
-            Self::Hover => "hover",
-            Self::Border => "border",
-            Self::BorderStrong => "border_strong",
-            Self::FocusRing => "focus_ring",
-            Self::Text => "text",
-            Self::TextSecondary => "text_secondary",
-            Self::TextMuted => "text_muted",
-            Self::Accent => "accent",
-            Self::AccentHover => "accent_hover",
-            Self::AccentSubtle => "accent_subtle",
-            Self::OnAccent => "on_accent",
-            Self::Success => "success",
-            Self::Warning => "warning",
-            Self::Danger => "danger",
-        }
-    }
-}
-
-impl ColorTokens {
-    /// Reads the colour for `role`.
-    pub fn get(&self, role: ColorRole) -> Rgba {
-        match role {
-            ColorRole::Canvas => self.canvas,
-            ColorRole::Surface => self.surface,
-            ColorRole::Elevated => self.elevated,
-            ColorRole::Hover => self.hover,
-            ColorRole::Border => self.border,
-            ColorRole::BorderStrong => self.border_strong,
-            ColorRole::FocusRing => self.focus_ring,
-            ColorRole::Text => self.text,
-            ColorRole::TextSecondary => self.text_secondary,
-            ColorRole::TextMuted => self.text_muted,
-            ColorRole::Accent => self.accent,
-            ColorRole::AccentHover => self.accent_hover,
-            ColorRole::AccentSubtle => self.accent_subtle,
-            ColorRole::OnAccent => self.on_accent,
-            ColorRole::Success => self.success,
-            ColorRole::Warning => self.warning,
-            ColorRole::Danger => self.danger,
-        }
-    }
-
-    /// Mutable access to the colour for `role`.
-    pub fn get_mut(&mut self, role: ColorRole) -> &mut Rgba {
-        match role {
-            ColorRole::Canvas => &mut self.canvas,
-            ColorRole::Surface => &mut self.surface,
-            ColorRole::Elevated => &mut self.elevated,
-            ColorRole::Hover => &mut self.hover,
-            ColorRole::Border => &mut self.border,
-            ColorRole::BorderStrong => &mut self.border_strong,
-            ColorRole::FocusRing => &mut self.focus_ring,
-            ColorRole::Text => &mut self.text,
-            ColorRole::TextSecondary => &mut self.text_secondary,
-            ColorRole::TextMuted => &mut self.text_muted,
-            ColorRole::Accent => &mut self.accent,
-            ColorRole::AccentHover => &mut self.accent_hover,
-            ColorRole::AccentSubtle => &mut self.accent_subtle,
-            ColorRole::OnAccent => &mut self.on_accent,
-            ColorRole::Success => &mut self.success,
-            ColorRole::Warning => &mut self.warning,
-            ColorRole::Danger => &mut self.danger,
-        }
-    }
+    /// Informational status (neutral notices, tips).
+    pub info: Rgba,
+    /// Five-stop data-visualisation palette (`--chart-1` .. `--chart-5`), the default series colours.
+    pub chart: [Rgba; 5],
 }
 
 /// Spacing scale on a 4px grid. Use for padding, gaps and offsets.
@@ -394,6 +271,12 @@ pub struct EayTheme {
     pub radius: RadiusScale,
     /// Font size scale.
     pub type_scale: TypeScale,
+    /// Elevation shadows (`sm` contact, `md` popovers, `lg` dialogs).
+    pub shadow: ShadowScale,
+    /// Standard animation durations and easing.
+    pub motion: MotionScale,
+    /// Font face, line height and heading weight.
+    pub font: FontTokens,
 }
 
 impl Default for EayTheme {
@@ -428,10 +311,15 @@ impl EayTheme {
                 success: Rgba::hex(0x10B981),
                 warning: Rgba::hex(0xF59E0B),
                 danger: Rgba::hex(0xEF4444),
+                info: Rgba::hex(0x3B82F6),
+                chart: CHART_DARK,
             },
             space: SPACE_DEFAULT,
             radius: RADIUS_DEFAULT,
             type_scale: TYPE_DEFAULT,
+            shadow: SHADOW_DARK,
+            motion: MOTION_DEFAULT,
+            font: FONT_DEFAULT,
         }
     }
 
@@ -460,10 +348,15 @@ impl EayTheme {
                 success: Rgba::hex(0x047857),
                 warning: Rgba::hex(0xB45309),
                 danger: Rgba::hex(0xDC2626),
+                info: Rgba::hex(0x2563EB),
+                chart: CHART_LIGHT,
             },
             space: SPACE_DEFAULT,
             radius: RADIUS_DEFAULT,
             type_scale: TYPE_DEFAULT,
+            shadow: SHADOW_LIGHT,
+            motion: MOTION_DEFAULT,
+            font: FONT_DEFAULT,
         }
     }
 
@@ -491,6 +384,8 @@ impl EayTheme {
                 success: a.success.lerp(b.success, t),
                 warning: a.warning.lerp(b.warning, t),
                 danger: a.danger.lerp(b.danger, t),
+                info: a.info.lerp(b.info, t),
+                chart: std::array::from_fn(|i| a.chart[i].lerp(b.chart[i], t)),
             },
             space: target.space,
             radius: RadiusScale {
@@ -500,6 +395,9 @@ impl EayTheme {
                 full: target.radius.full,
             },
             type_scale: target.type_scale,
+            shadow: target.shadow,
+            motion: target.motion,
+            font: target.font,
         }
     }
 

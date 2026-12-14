@@ -497,7 +497,7 @@ impl<'a> NavigationMenu<'a> {
                 .bg(self.style.panel_bg.unwrap_or(c.elevated))
                 .border(BORDER_W, self.style.panel_border.unwrap_or(c.border_strong))
                 .rounded(self.style.radius.unwrap_or(theme.radius.lg))
-                .shadow_md()
+                .box_shadow(theme.shadow.md)
                 .opacity(open_t)
                 .translate(slide_x, -6.0 * rem)
                 .z_index(POPOVER_Z_INDEX)

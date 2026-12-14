@@ -7,10 +7,12 @@
 
 use eayui_components::{
     AppShell, Badge, BadgeTone, Button, ButtonVariant, CalendarHeatmap, Card, Chart, ChartKind,
-    ChartPoint, ColumnAlign, ControlSize, DataTable, IconKind, Navbar, Sidebar, SidebarGroup,
-    SidebarItem, SortDirection, StatTile, TableColumn, TableRow, TextInput, UserTile, ui,
+    ChartPoint, ColumnAlign, ControlSize, DataTable, IconKind, Image, Navbar, Sidebar,
+    SidebarGroup, SidebarItem, SortDirection, StatTile, TableColumn, TableRow, TextInput, ui,
 };
-use eayui_core::{ActionId, EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, run_app};
+use eayui_core::{
+    ActionId, EayApp, EayTheme, ImageId, NodeId, Result, ScrollId, UiArena, decode_rgba8, run_app,
+};
 use winit::keyboard::{ModifiersState, NamedKey};
 
 const SCROLL_BODY: ScrollId = 81;
@@ -270,6 +272,23 @@ impl EayApp for DashboardApp {
             )
         );
 
+        let mark = brand_mark(arena, t, 28.0);
+        let brand = ui!(arena, t =>
+            Row(
+                gap: t.space.sm,
+                items_center,
+                children: [
+                    mark,
+                    Column(
+                        children: [
+                            Text("EAY Telemetry", weight: SemiBold),
+                            Text("v0.14 GPU Engine", size: t.type_scale.caption, color: t.colors.text_muted),
+                        ],
+                    ),
+                ],
+            )
+        );
+
         ui!(arena, t =>
             AppShell(
                 Sidebar(
@@ -287,7 +306,7 @@ impl EayApp for DashboardApp {
                         ),
                     ],
                     width: 210.0,
-                    header: UserTile("EAY Telemetry", subtitle: "v0.14 GPU Engine"),
+                    header: brand,
                 ),
                 Navbar(
                     left: [Text(title, weight: SemiBold)],
@@ -305,6 +324,21 @@ impl EayApp for DashboardApp {
             )
         )
     }
+}
+
+/// Registry key for the bundled eayui brand mark texture.
+const BRAND_MARK: ImageId = ImageId(0xEA1B_0001);
+
+/// The eayui brand mark (rounded app icon), decoded once into the arena's image registry.
+fn brand_mark(arena: &mut UiArena, theme: &EayTheme, size: f32) -> NodeId {
+    arena.images.ensure_with(BRAND_MARK, || {
+        decode_rgba8(include_bytes!("../../../assets/brand/eayui-256.png"))
+            .expect("bundled brand PNG decodes")
+    });
+    Image::new(BRAND_MARK)
+        .size(size, size)
+        .bordered(false)
+        .build(arena, theme)
 }
 
 fn main() -> Result<()> {

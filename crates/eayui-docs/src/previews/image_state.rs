@@ -1,13 +1,19 @@
 //! Interactive state, hero preview, CachedNetwork LRU cache controller, loading/error
 //! playground state, and root `ImageLightbox` overlay for `/docs/components/image`.
 
-use crate::DocsApp;
 use super::image_textures::{DEMO_PHOTOS, LQIP_PHOTO_ID, ensure_demo_photos};
+use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, ControlSize, Image, ImageCachePolicy, ImageCacheStatus, ImageError,
     ImageLightbox, ImageLoadProgress, ImageLoadingPreset, ImagePhase, ImageShape, clamp_zoom,
 };
-use eayui_core::{ActionId, EayTheme, ImageFit, NodeId, UiArena, div, text, text_medium, text_mono};
+use eayui_core::{
+    ActionId, EayTheme, ImageFit, NodeId, UiArena, div, text, text_medium, text_mono,
+};
+
+mod parts;
+#[allow(unused_imports)]
+pub(crate) use parts::*;
 
 /// Switches hero photo (`12_600..12_604`).
 pub const ACT_IMG_PHOTO_BASE: ActionId = 12_600;
@@ -209,7 +215,11 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
     .enumerate()
     .map(|(i, (f, lbl))| {
         Button::new(lbl)
-            .variant(if st.fit == f { ButtonVariant::Primary } else { ButtonVariant::Outline })
+            .variant(if st.fit == f {
+                ButtonVariant::Primary
+            } else {
+                ButtonVariant::Outline
+            })
             .size(ControlSize::Sm)
             .on_click(ACT_IMG_FIT_BASE + i as u64)
             .build(arena, t)
@@ -226,7 +236,11 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
     .enumerate()
     .map(|(i, (sh, lbl))| {
         Button::new(lbl)
-            .variant(if st.shape == sh { ButtonVariant::Primary } else { ButtonVariant::Outline })
+            .variant(if st.shape == sh {
+                ButtonVariant::Primary
+            } else {
+                ButtonVariant::Outline
+            })
             .size(ControlSize::Sm)
             .on_click(ACT_IMG_SHAPE_BASE + i as u64)
             .build(arena, t)
@@ -243,23 +257,35 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
     .enumerate()
     .map(|(i, (ph, lbl))| {
         Button::new(lbl)
-            .variant(if st.phase == ph { ButtonVariant::Primary } else { ButtonVariant::Outline })
+            .variant(if st.phase == ph {
+                ButtonVariant::Primary
+            } else {
+                ButtonVariant::Outline
+            })
             .size(ControlSize::Sm)
             .on_click(ACT_IMG_PHASE_BASE + i as u64)
             .build(arena, t)
     })
     .collect();
 
-    let cap_btn = Button::new(if st.caption_overlay { "Caption: Scrim" } else { "Caption: Below" })
-        .variant(ButtonVariant::Secondary)
-        .size(ControlSize::Sm)
-        .on_click(ACT_IMG_TOGGLE_CAPTION_MODE)
-        .build(arena, t);
-    let border_btn = Button::new(if st.bordered { "Border: On" } else { "Border: Off" })
-        .variant(ButtonVariant::Ghost)
-        .size(ControlSize::Sm)
-        .on_click(ACT_IMG_TOGGLE_BORDER)
-        .build(arena, t);
+    let cap_btn = Button::new(if st.caption_overlay {
+        "Caption: Scrim"
+    } else {
+        "Caption: Below"
+    })
+    .variant(ButtonVariant::Secondary)
+    .size(ControlSize::Sm)
+    .on_click(ACT_IMG_TOGGLE_CAPTION_MODE)
+    .build(arena, t);
+    let border_btn = Button::new(if st.bordered {
+        "Border: On"
+    } else {
+        "Border: Off"
+    })
+    .variant(ButtonVariant::Ghost)
+    .size(ControlSize::Sm)
+    .on_click(ACT_IMG_TOGGLE_BORDER)
+    .build(arena, t);
     let lightbox_btn = Button::new("Open Lightbox")
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
@@ -281,7 +307,10 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
                 .row()
                 .p(2.0)
                 .rounded(t.radius.md)
-                .border(if active { 1.5 } else { 1.0 }, if active { c.accent } else { c.border })
+                .border(
+                    if active { 1.5 } else { 1.0 },
+                    if active { c.accent } else { c.border },
+                )
                 .child(th)
                 .build(arena)
         })
@@ -296,7 +325,12 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
         .children(
             std::iter::once(text_mono(arena, "Fit", c.text_muted, 11.0))
                 .chain(fit_btns)
-                .chain(std::iter::once(text_mono(arena, "Shape", c.text_muted, 11.0)))
+                .chain(std::iter::once(text_mono(
+                    arena,
+                    "Shape",
+                    c.text_muted,
+                    11.0,
+                )))
                 .chain(shape_btns),
         )
         .build(arena);
@@ -317,7 +351,13 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
     let mut kids = vec![
         text_medium(arena, photo.filename, c.text_secondary, 11.5),
         hero,
-        div().row().items_center().justify_center().gap(8.0).children(thumbs).build(arena),
+        div()
+            .row()
+            .items_center()
+            .justify_center()
+            .gap(8.0)
+            .children(thumbs)
+            .build(arena),
         row_fit,
         row_phase,
     ];
@@ -329,7 +369,11 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
             .enumerate()
             .map(|(i, lbl)| {
                 Button::new(lbl)
-                    .variant(if st.loading_preset_idx == i { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                    .variant(if st.loading_preset_idx == i {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Outline
+                    })
                     .size(ControlSize::Sm)
                     .on_click(ACT_IMG_LOADING_PRESET_BASE + i as u64)
                     .build(arena, t)
@@ -342,7 +386,9 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
                 .items_center()
                 .justify_center()
                 .gap(6.0)
-                .children(std::iter::once(text_mono(arena, "Loader", c.text_muted, 11.0)).chain(lp_btns))
+                .children(
+                    std::iter::once(text_mono(arena, "Loader", c.text_muted, 11.0)).chain(lp_btns),
+                )
                 .build(arena),
         );
     } else if st.phase == ImagePhase::Error {
@@ -351,7 +397,11 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
             .enumerate()
             .map(|(i, lbl)| {
                 Button::new(lbl)
-                    .variant(if st.error_kind_idx == i { ButtonVariant::Primary } else { ButtonVariant::Outline })
+                    .variant(if st.error_kind_idx == i {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Outline
+                    })
                     .size(ControlSize::Sm)
                     .on_click(ACT_IMG_ERROR_KIND_BASE + i as u64)
                     .build(arena, t)
@@ -364,7 +414,9 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
                 .items_center()
                 .justify_center()
                 .gap(6.0)
-                .children(std::iter::once(text_mono(arena, "Error", c.text_muted, 11.0)).chain(ek_btns))
+                .children(
+                    std::iter::once(text_mono(arena, "Error", c.text_muted, 11.0)).chain(ek_btns),
+                )
                 .build(arena),
         );
     }
@@ -376,166 +428,13 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
         11.0,
     ));
 
-    div().col().w_full().items_center().gap(12.0).children(kids).build(arena)
-}
-
-impl DocsApp {
-    /// Handles interactive actions for `/docs/components/image` and [`ImageLightbox`].
-    pub(crate) fn handle_image_action(&mut self, action_id: ActionId) -> bool {
-        let st = &mut self.preview.image_demo;
-        match action_id {
-            id if (ACT_IMG_PHOTO_BASE..ACT_IMG_PHOTO_BASE + 4).contains(&id) => {
-                st.photo_idx = (id - ACT_IMG_PHOTO_BASE) as usize;
-                st.phase = ImagePhase::Ready;
-                true
-            }
-            id if (ACT_IMG_FIT_BASE..ACT_IMG_FIT_BASE + 3).contains(&id) => {
-                st.fit = match id - ACT_IMG_FIT_BASE {
-                    0 => ImageFit::Cover,
-                    1 => ImageFit::Contain,
-                    _ => ImageFit::Fill,
-                };
-                true
-            }
-            id if (ACT_IMG_SHAPE_BASE..ACT_IMG_SHAPE_BASE + 4).contains(&id) => {
-                st.shape = match id - ACT_IMG_SHAPE_BASE {
-                    0 => ImageShape::Rounded,
-                    1 => ImageShape::Square,
-                    2 => ImageShape::Circle,
-                    _ => ImageShape::Pill,
-                };
-                true
-            }
-            id if (ACT_IMG_PHASE_BASE..ACT_IMG_PHASE_BASE + 4).contains(&id) => {
-                st.phase = match id - ACT_IMG_PHASE_BASE {
-                    0 => ImagePhase::Ready,
-                    1 => ImagePhase::Loading,
-                    2 => ImagePhase::Error,
-                    _ => ImagePhase::Empty,
-                };
-                true
-            }
-            ACT_IMG_TOGGLE_CAPTION_MODE => { st.caption_overlay = !st.caption_overlay; true }
-            ACT_IMG_TOGGLE_BORDER => { st.bordered = !st.bordered; true }
-            ACT_IMG_RETRY => { st.retry_recovered = true; true }
-            ACT_IMG_ERROR_RESET => { st.retry_recovered = false; true }
-            id if (ACT_IMG_LIGHTBOX_OPEN_BASE..ACT_IMG_LIGHTBOX_OPEN_BASE + 4).contains(&id) => {
-                st.lightbox_idx = (id - ACT_IMG_LIGHTBOX_OPEN_BASE) as usize;
-                st.lightbox_zoom = 1.0;
-                st.lightbox_open = true;
-                true
-            }
-            ACT_IMG_LIGHTBOX_CLOSE => { st.lightbox_open = false; true }
-            ACT_IMG_LIGHTBOX_PREV => {
-                st.lightbox_idx = (st.lightbox_idx + DEMO_PHOTOS.len() - 1) % DEMO_PHOTOS.len();
-                st.lightbox_zoom = 1.0;
-                true
-            }
-            ACT_IMG_LIGHTBOX_NEXT => {
-                st.lightbox_idx = (st.lightbox_idx + 1) % DEMO_PHOTOS.len();
-                st.lightbox_zoom = 1.0;
-                true
-            }
-            ACT_IMG_LIGHTBOX_ZOOM_IN => { st.lightbox_zoom = clamp_zoom(st.lightbox_zoom + 0.25); true }
-            ACT_IMG_LIGHTBOX_ZOOM_OUT => { st.lightbox_zoom = clamp_zoom(st.lightbox_zoom - 0.25); true }
-            ACT_IMG_LIGHTBOX_ZOOM_RESET => { st.lightbox_zoom = 1.0; true }
-            ACT_IMG_LIGHTBOX_TOGGLE_FIT => {
-                st.lightbox_fit = match st.lightbox_fit {
-                    ImageFit::Contain => ImageFit::Cover,
-                    _ => ImageFit::Contain,
-                };
-                true
-            }
-            id if (ACT_IMG_CACHE_POLICY_BASE..ACT_IMG_CACHE_POLICY_BASE + 4).contains(&id) => {
-                st.cache_policy = match id - ACT_IMG_CACHE_POLICY_BASE {
-                    0 => ImageCachePolicy::CacheFirst,
-                    1 => ImageCachePolicy::NetworkFirst,
-                    2 => ImageCachePolicy::CacheOnly,
-                    _ => ImageCachePolicy::NoStore,
-                };
-                evaluate_cached_request(st, st.cache_photo_idx);
-                true
-            }
-            id if (ACT_IMG_CACHE_FETCH_BASE..ACT_IMG_CACHE_FETCH_BASE + 4).contains(&id) => {
-                let idx = (id - ACT_IMG_CACHE_FETCH_BASE) as usize;
-                st.cache_photo_idx = idx;
-                evaluate_cached_request(st, idx);
-                true
-            }
-            ACT_IMG_CACHE_EVICT => {
-                let idx = st.cache_photo_idx % 4;
-                if st.cache_resident[idx] {
-                    st.cache_resident[idx] = false;
-                    st.cache_evictions += 1;
-                }
-                st.cache_last_status = ImageCacheStatus::Miss;
-                st.cache_last_error = if st.cache_policy == ImageCachePolicy::CacheOnly {
-                    Some(ImageError::CacheMiss(DEMO_PHOTOS[idx].cdn_url.into()))
-                } else {
-                    None
-                };
-                true
-            }
-            ACT_IMG_CACHE_CLEAR => {
-                let evicted = st.cache_resident.iter().filter(|&&v| v).count() as u32;
-                st.cache_resident = [false; 4];
-                st.cache_evictions += evicted;
-                st.cache_last_status = ImageCacheStatus::Miss;
-                st.cache_last_error = None;
-                true
-            }
-            ACT_IMG_CACHE_TOGGLE_OFFLINE => {
-                st.cache_offline = !st.cache_offline;
-                evaluate_cached_request(st, st.cache_photo_idx);
-                true
-            }
-            id if (ACT_IMG_LOADING_PCT_BASE..ACT_IMG_LOADING_PCT_BASE + 4).contains(&id) => {
-                st.loading_pct = match id - ACT_IMG_LOADING_PCT_BASE {
-                    0 => 25,
-                    1 => 50,
-                    2 => 68,
-                    _ => 92,
-                };
-                true
-            }
-            id if (ACT_IMG_LOADING_PRESET_BASE..ACT_IMG_LOADING_PRESET_BASE + 4).contains(&id) => {
-                st.loading_preset_idx = (id - ACT_IMG_LOADING_PRESET_BASE) as usize;
-                true
-            }
-            id if (ACT_IMG_ERROR_KIND_BASE..ACT_IMG_ERROR_KIND_BASE + 4).contains(&id) => {
-                st.error_kind_idx = (id - ACT_IMG_ERROR_KIND_BASE) as usize;
-                st.retry_recovered = false;
-                true
-            }
-            _ => false,
-        }
-    }
-
-    /// Mounts the root-level [`ImageLightbox`] overlay whenever open.
-    pub(crate) fn build_image_lightbox_overlay(&self, arena: &mut UiArena) -> Option<NodeId> {
-        let st = &self.preview.image_demo;
-        if !st.lightbox_open {
-            return None;
-        }
-        ensure_demo_photos(arena);
-        let idx = st.lightbox_idx % DEMO_PHOTOS.len();
-        let photo = DEMO_PHOTOS[idx];
-        ImageLightbox::new(true, photo.id, ACT_IMG_LIGHTBOX_CLOSE)
-            .title(photo.filename)
-            .caption(photo.title)
-            .meta(photo.meta)
-            .index_label(format!("{} / {}", idx + 1, DEMO_PHOTOS.len()))
-            .zoom(st.lightbox_zoom)
-            .fit(st.lightbox_fit)
-            .on_navigate(ACT_IMG_LIGHTBOX_PREV, ACT_IMG_LIGHTBOX_NEXT)
-            .on_zoom_controls(
-                ACT_IMG_LIGHTBOX_ZOOM_OUT,
-                ACT_IMG_LIGHTBOX_ZOOM_RESET,
-                ACT_IMG_LIGHTBOX_ZOOM_IN,
-            )
-            .on_toggle_fit(ACT_IMG_LIGHTBOX_TOGGLE_FIT)
-            .build(arena, &self.theme)
-    }
+    div()
+        .col()
+        .w_full()
+        .items_center()
+        .gap(12.0)
+        .children(kids)
+        .build(arena)
 }
 
 fn evaluate_cached_request(st: &mut ImageDemoState, idx: usize) {
@@ -551,7 +450,8 @@ fn evaluate_cached_request(st: &mut ImageDemoState, idx: usize) {
             } else if st.cache_offline {
                 st.cache_misses += 1;
                 st.cache_last_status = ImageCacheStatus::Miss;
-                st.cache_last_error = Some(ImageError::Network("Offline · cannot fetch URL".into()));
+                st.cache_last_error =
+                    Some(ImageError::Network("Offline · cannot fetch URL".into()));
             } else {
                 st.cache_misses += 1;
                 st.cache_resident[i] = true;
@@ -566,7 +466,8 @@ fn evaluate_cached_request(st: &mut ImageDemoState, idx: usize) {
                 } else {
                     st.cache_misses += 1;
                     st.cache_last_status = ImageCacheStatus::Miss;
-                    st.cache_last_error = Some(ImageError::Network("Offline · no cached fallback".into()));
+                    st.cache_last_error =
+                        Some(ImageError::Network("Offline · no cached fallback".into()));
                 }
             } else {
                 st.cache_resident[i] = true;
@@ -586,7 +487,9 @@ fn evaluate_cached_request(st: &mut ImageDemoState, idx: usize) {
         ImageCachePolicy::NoStore => {
             if st.cache_offline {
                 st.cache_last_status = ImageCacheStatus::Bypass;
-                st.cache_last_error = Some(ImageError::Network("Offline · NoStore bypasses cache".into()));
+                st.cache_last_error = Some(ImageError::Network(
+                    "Offline · NoStore bypasses cache".into(),
+                ));
             } else {
                 st.cache_last_status = ImageCacheStatus::Bypass;
             }

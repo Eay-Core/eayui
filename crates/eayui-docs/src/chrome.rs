@@ -2,16 +2,17 @@
 
 use crate::catalog::{COMPONENTS, Category};
 use crate::{
-    ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_AI, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS,
+    ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS,
     ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_MOTION, ACT_NAV_THEMES,
     ACT_NAV_TYPESET, ACT_OPEN_GITHUB, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE,
     ACT_SELECT_COMPONENT_BASE, ACT_SIDEBAR_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
 };
 use eayui_components::{
-    Button, ButtonVariant, CommandItem, ControlSize, Icon, IconKind, Separator,
+    Button, ButtonVariant, CommandItem, ControlSize, Icon, IconKind, Image, Separator,
 };
 use eayui_core::{
-    ActionId, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap, text_semibold,
+    ActionId, EayTheme, ImageId, NodeId, UiArena, decode_rgba8, div, text, text_medium, text_mono,
+    text_no_wrap, text_semibold,
 };
 
 impl DocsApp {
@@ -71,7 +72,12 @@ impl DocsApp {
                     .children(tokens)
                     .build(arena);
                 if show_line_numbers {
-                    let num_raw = text_mono(arena, format!("{}", idx + 1), c.text_muted, t.type_scale.caption);
+                    let num_raw = text_mono(
+                        arena,
+                        format!("{}", idx + 1),
+                        c.text_muted,
+                        t.type_scale.caption,
+                    );
                     let num_lbl = text_no_wrap(arena, num_raw);
                     let num = div()
                         .row()
@@ -188,23 +194,7 @@ impl DocsApp {
         let is_tight = vw < 1060.0;
         let is_narrow = vw < 840.0;
 
-        let mark_dot = div()
-            .w(7.0)
-            .h(7.0)
-            .bg(c.on_accent)
-            .rounded(t.radius.full)
-            .build(arena);
-        let brand_mark = div()
-            .row()
-            .w(20.0)
-            .h(20.0)
-            .shrink_0()
-            .items_center()
-            .justify_center()
-            .bg(c.accent)
-            .rounded(6.0)
-            .child(mark_dot)
-            .build(arena);
+        let brand_mark = brand_mark(arena, t, 22.0);
         let brand_word = text_semibold(arena, "eayui", c.text, 15.0);
         let brand_word = text_no_wrap(arena, brand_word);
         let brand = div()
@@ -253,7 +243,6 @@ impl DocsApp {
             nav_link(arena, "Docs", self.route == Route::Docs, ACT_NAV_DOCS),
             nav_link(arena, "Components", in_comp, ACT_NAV_COMPONENTS),
             nav_link(arena, "Blocks", self.route == Route::Blocks, ACT_NAV_BLOCKS),
-            nav_link(arena, "AI", self.route == Route::Ai, ACT_NAV_AI),
             nav_link(arena, "Charts", self.route == Route::Charts, ACT_NAV_CHARTS),
             nav_link(arena, "Themes", self.route == Route::Themes, ACT_NAV_THEMES),
         ];
@@ -480,7 +469,7 @@ impl DocsApp {
                 ),
                 sidebar_link(
                     arena,
-                    "All Components (105)",
+                    &format!("All Components ({})", COMPONENTS.len()),
                     self.route == Route::ComponentsIndex,
                     ACT_NAV_COMPONENTS,
                 ),
@@ -512,6 +501,22 @@ impl DocsApp {
             div().col().w_full().gap(2.0).children(items).build(arena)
         }) {
             nodes.push(gs_box);
+        }
+
+        let ai_sec_idx = Category::ALL.len() + 1;
+        let ai_open = self.sidebar_sections_open[ai_sec_idx] || self.route == Route::Ai;
+        nodes.push(section_header(
+            arena,
+            "AI Components",
+            ai_open,
+            ACT_SIDEBAR_SECTION_BASE + ai_sec_idx as u64,
+        ));
+        if let Some(ai_box) = arena.collapsible_box(
+            0xD0C5_5EC0_0000_0000 + ai_sec_idx as u64,
+            ai_open,
+            |arena| self.render_ai_sidebar_links(arena),
+        ) {
+            nodes.push(ai_box);
         }
 
         for (cat_idx, cat) in Category::ALL.into_iter().enumerate() {
@@ -550,22 +555,6 @@ impl DocsApp {
             }
         }
 
-        let ai_sec_idx = Category::ALL.len() + 1;
-        let ai_open = self.sidebar_sections_open[ai_sec_idx];
-        nodes.push(section_header(
-            arena,
-            "AI Components",
-            ai_open,
-            ACT_SIDEBAR_SECTION_BASE + ai_sec_idx as u64,
-        ));
-        if let Some(ai_box) = arena.collapsible_box(
-            0xD0C5_5EC0_0000_0000 + ai_sec_idx as u64,
-            ai_open,
-            |arena| self.render_ai_sidebar_links(arena),
-        ) {
-            nodes.push(ai_box);
-        }
-
         div()
             .col()
             .w(236.0)
@@ -582,4 +571,19 @@ impl DocsApp {
             .children(nodes)
             .build(arena)
     }
+}
+
+/// Registry key for the bundled eayui brand mark texture.
+const BRAND_MARK: ImageId = ImageId(0xEA1B_0001);
+
+/// The eayui brand mark (rounded app icon), decoded once into the arena's image registry.
+fn brand_mark(arena: &mut UiArena, theme: &EayTheme, size: f32) -> NodeId {
+    arena.images.ensure_with(BRAND_MARK, || {
+        decode_rgba8(include_bytes!("../../../assets/brand/eayui-256.png"))
+            .expect("bundled brand PNG decodes")
+    });
+    Image::new(BRAND_MARK)
+        .size(size, size)
+        .bordered(false)
+        .build(arena, theme)
 }

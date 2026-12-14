@@ -9,10 +9,16 @@ use super::state::{
     ACT_AI_QUEUE_TODO_TOGGLE,
 };
 use crate::DocsApp;
-use eayui_components::{Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Spinner};
+use eayui_components::{
+    Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Spinner,
+};
 use eayui_core::{
     ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono, text_semibold,
 };
+
+mod parts;
+#[allow(unused_imports)]
+pub(crate) use parts::*;
 
 fn pulse_alpha(arena: &mut UiArena) -> f32 {
     let phase = arena.loop_phase(1.4);
@@ -31,7 +37,12 @@ fn done_dot(arena: &mut UiArena, t: &EayTheme) -> NodeId {
         .rounded(8.0)
         .bg(c.success.with_alpha(0.16))
         .border(1.0, c.success.with_alpha(0.5))
-        .child(Icon::new(IconKind::Check).size(10.0).color(c.success).build(arena, t))
+        .child(
+            Icon::new(IconKind::Check)
+                .size(10.0)
+                .color(c.success)
+                .build(arena, t),
+        )
         .build(arena)
 }
 
@@ -74,228 +85,6 @@ pub(super) fn plan_code(arena: &mut UiArena, t: &EayTheme) -> NodeId {
     .filename("plan.rs")
     .language("rust")
     .build(arena, t)
-}
-
-/// Renders the interactive `Plan` demo (collapsible header + progress bar + description inside body + step rail).
-pub(super) fn render_plan(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> NodeId {
-    let c = &t.colors;
-    let st = &app.ai_demo;
-    let done = (st.plan_done as usize).min(PLAN_STEPS.len());
-    let total = PLAN_STEPS.len();
-    let is_running = done < total;
-    let ratio = done as f32 / total as f32;
-
-    let lead_glyph = if is_running {
-        Spinner::new().size(14.0).build(arena, t)
-    } else {
-        done_dot(arena, t)
-    };
-
-    let track_w = 60.0_f32;
-    let bar = div()
-        .row()
-        .w(track_w)
-        .h(5.0)
-        .rounded(3.0)
-        .bg(c.elevated)
-        .clip()
-        .child(
-            div()
-                .w((track_w * ratio).max(if done > 0 { 4.0 } else { 0.0 }))
-                .h(5.0)
-                .rounded(3.0)
-                .bg(if is_running { c.accent } else { c.success })
-                .build(arena),
-        )
-        .build(arena);
-
-    let chev = if st.plan_open {
-        IconKind::ChevronDown
-    } else {
-        IconKind::ChevronRight
-    };
-
-    let header = div()
-        .row()
-        .w_full()
-        .items_center()
-        .gap(10.0)
-        .px(14.0)
-        .py(11.0)
-        .hover_bg(c.hover)
-        .on_click(ACT_AI_PLAN_TOGGLE)
-        .children([
-            lead_glyph,
-            text_semibold(arena, "Plan: upgrade AI component suite", c.text, t.type_scale.small),
-            div().grow(1.0).build(arena),
-            bar,
-            text_mono(
-                arena,
-                format!("{done}/{total}"),
-                if is_running { c.text_secondary } else { c.success },
-                11.0,
-            ),
-            Icon::new(chev).size(12.0).color(c.text_muted).build(arena, t),
-        ])
-        .build(arena);
-
-    let mut card_kids = vec![header];
-    if let Some(body) = arena.collapsible_box(0x91A4_5000, st.plan_open, |arena| {
-        let mut inner = Vec::new();
-        if st.plan_show_desc {
-            inner.push(
-                div()
-                    .row()
-                    .w_full()
-                    .gap(8.0)
-                    .px(10.0)
-                    .py(8.0)
-                    .bg(c.canvas)
-                    .border(1.0, c.border)
-                    .rounded(8.0)
-                    .child(text(
-                        arena,
-                        "Upfront plan decided before editing. Each step updates in place as the agent progresses.",
-                        c.text_muted,
-                        t.type_scale.caption,
-                    ))
-                    .build(arena),
-            );
-        }
-
-        let step_rows: Vec<NodeId> = PLAN_STEPS
-            .iter()
-            .enumerate()
-            .map(|(i, &label)| {
-                let is_done = i < done;
-                let is_active = i == done;
-                let glyph = if is_done {
-                    done_dot(arena, t)
-                } else if is_active {
-                    div()
-                        .row()
-                        .w(16.0)
-                        .h(16.0)
-                        .shrink_0()
-                        .items_center()
-                        .justify_center()
-                        .child(Spinner::new().size(13.0).build(arena, t))
-                        .build(arena)
-                } else {
-                    div()
-                        .row()
-                        .w(16.0)
-                        .h(16.0)
-                        .shrink_0()
-                        .items_center()
-                        .justify_center()
-                        .child(pending_dot(arena, t))
-                        .build(arena)
-                };
-                let fg = if is_done {
-                    c.text_muted
-                } else if is_active {
-                    c.text.with_alpha(pulse_alpha(arena))
-                } else {
-                    c.text_secondary
-                };
-                let mut kids = vec![
-                    glyph,
-                    text(arena, label, fg, t.type_scale.small),
-                    div().grow(1.0).build(arena),
-                ];
-                if is_active {
-                    kids.push(text_mono(arena, "Running", c.accent, 10.5));
-                }
-                div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .gap(10.0)
-                    .px(10.0)
-                    .py(6.0)
-                    .rounded(8.0)
-                    .bg(if is_active { c.elevated } else { c.surface })
-                    .children(kids)
-                    .build(arena)
-            })
-            .collect();
-
-        inner.push(div().col().w_full().gap(3.0).children(step_rows).build(arena));
-
-        div()
-            .col()
-            .w_full()
-            .children([
-                Separator::horizontal().build(arena, t),
-                div().col().w_full().gap(8.0).p(12.0).children(inner).build(arena),
-            ])
-            .build(arena)
-    }) {
-        card_kids.push(body);
-    }
-
-    let plan_card = div()
-        .col()
-        .w_full()
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .rounded(12.0)
-        .clip()
-        .children(card_kids)
-        .build(arena);
-
-    let controls = div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .children([
-            div()
-                .row()
-                .items_center()
-                .gap(6.0)
-                .children([
-                    Button::new(if is_running {
-                        "Complete Next Step"
-                    } else {
-                        "Restart Plan"
-                    })
-                    .variant(ButtonVariant::Outline)
-                    .size(ControlSize::Sm)
-                    .on_click(ACT_AI_PLAN_ADVANCE)
-                    .build(arena, t),
-                    Button::new(if st.plan_show_desc {
-                        "Hide Description"
-                    } else {
-                        "Show Description"
-                    })
-                    .variant(ButtonVariant::Ghost)
-                    .size(ControlSize::Sm)
-                    .on_click(ACT_AI_PLAN_DESC)
-                    .build(arena, t),
-                ])
-                .build(arena),
-            text_mono(
-                arena,
-                if is_running {
-                    format!("{} remaining", total - done)
-                } else {
-                    String::from("All steps done")
-                },
-                if is_running { c.text_muted } else { c.success },
-                11.0,
-            ),
-        ])
-        .build(arena);
-
-    div()
-        .col()
-        .w_full()
-        .max_w(580.0)
-        .gap(10.0)
-        .children([plan_card, controls])
-        .build(arena)
 }
 
 // ---------------------------------------------------------------------------
@@ -414,7 +203,12 @@ pub(super) fn render_queue(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> 
                     .rounded(t.radius.sm)
                     .hover_bg(c.hover)
                     .on_click(ACT_AI_QUEUE_DESC_BASE + idx as ActionId)
-                    .child(Icon::new(chev).size(11.0).color(c.text_muted).build(arena, t))
+                    .child(
+                        Icon::new(chev)
+                            .size(11.0)
+                            .color(c.text_muted)
+                            .build(arena, t),
+                    )
                     .build(arena),
             );
         }
@@ -475,27 +269,46 @@ pub(super) fn render_queue(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> 
                     dot,
                     text_medium(arena, label, c.text, t.type_scale.small),
                     div().grow(1.0).build(arena),
-                    Icon::new(chev).size(11.0).color(c.text_muted).build(arena, t),
+                    Icon::new(chev)
+                        .size(11.0)
+                        .color(c.text_muted)
+                        .build(arena, t),
                 ])
                 .build(arena)
         };
 
     let todo_dot = pending_dot(arena, t);
     let todo_head = section_header(
-        arena, todo_dot, format!("{} to do", todo_indices.len()), st.queue_todo_open,
+        arena,
+        todo_dot,
+        format!("{} to do", todo_indices.len()),
+        st.queue_todo_open,
         ACT_AI_QUEUE_TODO_TOGGLE,
     );
     let mut card_kids = vec![todo_head];
     if let Some(todo_body) = arena.collapsible_box(0x90E0_0001, st.queue_todo_open, |arena| {
         let rows: Vec<NodeId> = if todo_indices.is_empty() {
-            vec![div().px(36.0).py(6.0).child(text(arena, "All tasks completed.", c.text_muted, 12.0)).build(arena)]
+            vec![
+                div()
+                    .px(36.0)
+                    .py(6.0)
+                    .child(text(arena, "All tasks completed.", c.text_muted, 12.0))
+                    .build(arena),
+            ]
         } else {
             todo_indices
                 .iter()
                 .map(|idx| render_item(arena, *idx, false, active_todo == Some(*idx)))
                 .collect()
         };
-        div().col().w_full().gap(2.0).px(6.0).pb(8.0).children(rows).build(arena)
+        div()
+            .col()
+            .w_full()
+            .gap(2.0)
+            .px(6.0)
+            .pb(8.0)
+            .children(rows)
+            .build(arena)
     }) {
         card_kids.push(todo_body);
     }
@@ -504,13 +317,22 @@ pub(super) fn render_queue(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> 
 
     let done_dot_n = done_dot(arena, t);
     let done_head = section_header(
-        arena, done_dot_n, format!("{} completed", done_indices.len()), st.queue_done_open,
+        arena,
+        done_dot_n,
+        format!("{} completed", done_indices.len()),
+        st.queue_done_open,
         ACT_AI_QUEUE_DONE_TOGGLE,
     );
     card_kids.push(done_head);
     if let Some(done_body) = arena.collapsible_box(0x90E0_0002, st.queue_done_open, |arena| {
         let rows: Vec<NodeId> = if done_indices.is_empty() {
-            vec![div().px(36.0).py(6.0).child(text(arena, "No completed tasks yet.", c.text_muted, 12.0)).build(arena)]
+            vec![
+                div()
+                    .px(36.0)
+                    .py(6.0)
+                    .child(text(arena, "No completed tasks yet.", c.text_muted, 12.0))
+                    .build(arena),
+            ]
         } else {
             done_indices
                 .iter()
@@ -560,7 +382,11 @@ pub(super) fn render_queue(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> 
             .build(arena, t),
             text(
                 arena,
-                format!("Click any circle to toggle · {}/{} done", done_indices.len(), QUEUE_TODOS.len()),
+                format!(
+                    "Click any circle to toggle · {}/{} done",
+                    done_indices.len(),
+                    QUEUE_TODOS.len()
+                ),
                 c.text_muted,
                 11.0,
             ),

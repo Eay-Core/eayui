@@ -137,7 +137,11 @@ impl AttachmentMedia {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let is_err = self.state == AttachmentState::Error;
-        let radius = if self.fill_width { 0.0 } else { theme.radius.sm };
+        let radius = if self.fill_width {
+            0.0
+        } else {
+            theme.radius.sm
+        };
 
         let mut frame = div()
             .row()

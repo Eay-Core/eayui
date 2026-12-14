@@ -234,7 +234,7 @@ impl<'a> Sheet<'a> {
             .p(s.padding)
             .bg(s.bg)
             .border(BORDER_W, s.border)
-            .shadow_lg()
+            .box_shadow(theme.shadow.lg)
             .absolute()
             .z_index(s.z_index + 1);
 
@@ -253,10 +253,7 @@ impl<'a> Sheet<'a> {
                 .inset(None, Some(0.0), Some(0.0), Some(0.0)),
         };
 
-        let panel_node = panel
-            .blocks_pointer()
-            .children(panel_children)
-            .build(arena);
+        let panel_node = panel.blocks_pointer().children(panel_children).build(arena);
         arena.set_focus_trap(panel_node);
         arena.set_modal_dismiss(self.on_dismiss);
 

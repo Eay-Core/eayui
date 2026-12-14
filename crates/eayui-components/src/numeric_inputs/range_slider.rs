@@ -4,7 +4,7 @@ use crate::{
     BORDER_W, ControlSize, ControlState, ResolvedSliderStyle, SliderStyle, normalize_slider_ratio,
     resolve_slider_style, step_slider_value,
 };
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
+use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_mono};
 use std::borrow::Cow;
 
 const RANGE_DEFAULT_WIDTH: f32 = 240.0;
@@ -233,7 +233,7 @@ fn thumb_node(
         .bg(s.thumb_bg)
         .border(s.thumb_border_width, s.thumb_border)
         .rounded(theme.radius.full)
-        .shadow(6.0, 1.5, Rgba::rgba8(0, 0, 0, 72))
+        .box_shadow(theme.shadow.sm)
         .build(arena)
 }
 
