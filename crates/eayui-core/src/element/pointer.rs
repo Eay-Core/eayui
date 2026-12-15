@@ -82,4 +82,50 @@ impl UiArena {
     pub fn tracked_bounds(&self, key: u64) -> Option<Rect> {
         self.pointer.tracked_rects.get(&key).map(|(b, _)| *b)
     }
+
+    /// Whether tracked node `key` was visible last frame: its bounds overlap its clip
+    /// and the viewport. `false` until the node has been laid out once.
+    #[must_use]
+    pub fn in_view(&self, key: u64) -> bool {
+        let Some(&(bounds, clip)) = self.pointer.tracked_rects.get(&key) else {
+            return false;
+        };
+        let viewport = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: self.viewport_width,
+            height: self.viewport_height,
+        };
+        let mut visible = bounds.intersect(&viewport);
+        if let Some(clip) = clip {
+            visible = visible.intersect(&clip);
+        }
+        visible.width > 0.0 && visible.height > 0.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn in_view_respects_viewport_and_clip() {
+        let mut arena = UiArena::default();
+        let r = |y| Rect {
+            x: 0.0,
+            y,
+            width: 10.0,
+            height: 10.0,
+        };
+        assert!(!arena.in_view(1));
+        arena.pointer.tracked_rects.insert(1, (r(10.0), None));
+        arena.pointer.tracked_rects.insert(2, (r(5000.0), None));
+        arena
+            .pointer
+            .tracked_rects
+            .insert(3, (r(10.0), Some(r(100.0))));
+        assert!(arena.in_view(1));
+        assert!(!arena.in_view(2));
+        assert!(!arena.in_view(3));
+    }
 }

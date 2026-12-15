@@ -5,6 +5,10 @@
 
 /// Copies `text` to the system/browser clipboard.
 pub(crate) fn copy_to_clipboard(text: &str) {
+    // Tests click every Copy button; never touch the real clipboard from them.
+    if cfg!(test) {
+        return;
+    }
     #[cfg(target_arch = "wasm32")]
     {
         wasm_bridge::copy_text(text);
@@ -26,6 +30,10 @@ pub(crate) fn copy_to_clipboard(text: &str) {
 
 /// Opens an external HTTP(S) URL in a new browser tab (or OS default browser on native).
 pub(crate) fn open_external_url(url: &str) {
+    // Tests click every action; never launch a real browser from them.
+    if cfg!(test) {
+        return;
+    }
     #[cfg(target_arch = "wasm32")]
     {
         wasm_bridge::open_url(url);

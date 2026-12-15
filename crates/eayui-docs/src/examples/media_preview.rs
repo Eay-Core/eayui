@@ -114,17 +114,41 @@ impl DocsApp {
                 )]
             }
             ComponentId::JsonViewer => {
+                let nested_auto = JsonViewer::new(
+                    r#"{"deployment":{"id":"dpl_9Kx4","status":"ready","regions":["sin1","hnd1","sfo1"]},"limits":{"max_fps":120,"vram_mb":512,"fallback":null}}"#,
+                )
+                .title("deploy_config.json")
+                .collapsed_paths(["$.limits".to_string()])
+                .build(arena, t);
                 let compact = JsonViewer::new(
-                    r#"{"status":200,"ok":true,"latency_ms":1.4,"region":"asia-east1"}"#,
+                    r#"{"status":200,"ok":true,"latency_ms":1.4,"region":"asia-east1","error":null}"#,
                 )
                 .title("healthcheck.json")
+                .show_line_numbers(false)
                 .build(arena, t);
-                vec![self.example_frame(
-                    arena,
-                    "Flat API Health Payload",
-                    "Scalar types (strings, numbers, booleans, null) receive automatic syntax colouring.",
-                    compact,
-                )]
+                let parse_err = JsonViewer::new(r#"{"status": 200, "broken": [1, 2, }"#)
+                    .title("malformed.json")
+                    .build(arena, t);
+                vec![
+                    self.example_frame(
+                        arena,
+                        "Zero-Config Interactive Tree (Uncontrolled)",
+                        "Works out of the box without manual ActionIds — click any container to fold/unfold or any leaf to inspect its JSONPath.",
+                        nested_auto,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Compact Flat Payload (No Line Numbers)",
+                        "Disable the line-number gutter with show_line_numbers(false) for tight inspector drawers.",
+                        compact,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Inline JSON Parse Error",
+                        "Malformed payloads surface the exact byte offset without panicking.",
+                        parse_err,
+                    ),
+                ]
             }
             ComponentId::DocumentViewer => {
                 let single = DocumentViewer::new("release-notes.pdf", sample_doc_pages())

@@ -317,6 +317,8 @@ pub enum ComponentId {
     FlowEditor,
     /// Interactive GPU project timeline `GanttBoard`.
     GanttBoard,
+    /// Flutter-style `Draggable` / `DragTarget` drag and drop.
+    DragDrop,
     /// Editable GPU `Spreadsheet` with pure-Rust formula engine.
     Spreadsheet,
     /// GPU freehand vector ink `SignaturePad`.
@@ -374,7 +376,7 @@ mod visuals_a;
 mod visuals_b;
 mod visuals_c;
 
-const fn build_components() -> [ComponentDoc; 140] {
+const fn build_components() -> [ComponentDoc; 141] {
     let groups: [&[ComponentDoc]; 14] = [
         form::DOCS,
         nav_overlays::DOCS,
@@ -391,7 +393,7 @@ const fn build_components() -> [ComponentDoc; 140] {
         media_preview::DOCS,
         spatial_authoring::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 140];
+    let mut out = [form::DOCS[0]; 141];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -403,12 +405,12 @@ const fn build_components() -> [ComponentDoc; 140] {
         }
         g += 1;
     }
-    assert!(dst == 140, "COMPONENTS count mismatch");
+    assert!(dst == 141, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 140 documented `eayui` builders.
-pub const COMPONENTS: [ComponentDoc; 140] = build_components();
+/// Complete ordered catalog of all 141 documented `eayui` builders.
+pub const COMPONENTS: [ComponentDoc; 141] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -436,11 +438,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_140_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 140);
+    fn catalog_should_cover_all_141_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 141);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 140);
+        assert_eq!(slugs.len(), 141);
     }
 }

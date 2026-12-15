@@ -440,12 +440,14 @@ impl<'a> RichTextEditor<'a> {
                         .rounded(theme.radius.sm)
                         .bg(if block.checked { c.accent } else { c.canvas })
                         .border(BORDER_W, if block.checked { c.accent } else { s.border })
-                        .child(text_mono(
-                            arena,
-                            if block.checked { "✓" } else { "" },
-                            c.on_accent,
-                            10.0,
-                        ));
+                        .child(if block.checked {
+                            crate::Icon::new(crate::IconKind::Check)
+                                .size(10.0)
+                                .color(c.on_accent)
+                                .build(arena, theme)
+                        } else {
+                            text_mono(arena, "", c.on_accent, 10.0)
+                        });
                     if let Some(base) = self.on_check_toggle_base {
                         chk = chk.on_click(base + idx as ActionId);
                     }

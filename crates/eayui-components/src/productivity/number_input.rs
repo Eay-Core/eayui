@@ -248,7 +248,29 @@ impl<'a> NumberInput<'a> {
     }
 
     /// Builds the field into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if !self.field.disabled
+            && self.step > 0.0
+            && crate::auto::is_auto(self.on_decrement)
+            && crate::auto::is_auto(self.on_increment)
+        {
+            // Stored as a whole number of steps above `min`.
+            let (lo, hi) = (self.min.min(self.max), self.max.max(self.min));
+            let steps = ((hi - lo) / self.step).floor() as i64;
+            let mut n = ((self.value - lo) / self.step).round() as i64;
+            let seed = (
+                "number-input",
+                lo.to_bits(),
+                hi.to_bits(),
+                self.step.to_bits(),
+            );
+            let k = crate::auto::int(arena, &mut n, 0, steps, seed);
+            if n != ((self.value - lo) / self.step).round() as i64 {
+                self.value = lo + n as f64 * self.step;
+            }
+            self.on_decrement = Some(crate::auto::step(k, -1));
+            self.on_increment = Some(crate::auto::step(k, 1));
+        }
         let field = self.field.clone();
         let root = self.build_inner(arena, theme);
         field.finish(arena, theme, root)

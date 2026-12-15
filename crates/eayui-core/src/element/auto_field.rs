@@ -1,0 +1,491 @@
+//! Uncontrolled ("auto") text fields: when a text component is built without an
+//! app-owned click action, the arena keeps its text, caret, selection and focus so
+//! it works like a normal input out of the box (click/drag to select, Shift+arrows,
+//! word/line jumps, double-click word, select all, copy/cut/paste). The runner
+//! routes pointer, typing, paste and edit keys here before the app sees them.
+
+use super::edit_buffer::EditBuffer;
+use super::{ActionId, NodeId, TextEdit, UiArena};
+use crate::theme::Rgba;
+use winit::keyboard::NamedKey;
+
+/// High bits that mark an [`ActionId`] as an auto-field focus action.
+const AUTO_FIELD_TAG: ActionId = 0xA0F0 << 48;
+const AUTO_FIELD_MASK: ActionId = 0xFFFF << 48;
+/// Max seconds between presses that still count as a double / triple click.
+const MULTI_CLICK_SECS: f32 = 0.4;
+/// Undo steps kept per field.
+const UNDO_LIMIT: usize = 100;
+
+/// Kind of the last edit, so runs of typing / deleting undo as one step.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum EditKind {
+    #[default]
+    Other,
+    Typing,
+    Deleting,
+}
+
+/// Text state kept by the arena for one uncontrolled field.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct AutoField {
+    buf: EditBuffer,
+    accept: Option<fn(char) -> bool>,
+    undo: Vec<EditBuffer>,
+    redo: Vec<EditBuffer>,
+    last: EditKind,
+    /// Sticky x for repeated Up / Down, so the caret keeps its column across short lines.
+    goal_x: Option<f32>,
+    /// Controlled fields ([`UiArena::text_field`]): the value the app last saw.
+    synced: Option<String>,
+    /// Text changed since the last [`UiArena::take_auto_field_changes`].
+    changed: bool,
+    /// Enter submits (Shift+Enter inserts a newline in multi-line fields).
+    enter_submits: bool,
+    /// Enter was pressed to submit since the last [`UiArena::take_auto_field_submit`].
+    submitted: bool,
+    /// Action dispatched when Enter submits (e.g. a chat composer's send).
+    submit_action: Option<ActionId>,
+}
+
+impl AutoField {
+    fn new(initial: &str, accept: Option<fn(char) -> bool>) -> Self {
+        Self {
+            buf: EditBuffer::new(initial),
+            accept,
+            ..Self::default()
+        }
+    }
+
+    /// Applies a text edit, recording an undo step unless it continues a run of `kind`.
+    fn edit(&mut self, kind: EditKind, f: impl FnOnce(&mut EditBuffer)) {
+        self.goal_x = None;
+        let before = self.buf.clone();
+        f(&mut self.buf);
+        if self.buf.text == before.text {
+            return;
+        }
+        if kind == EditKind::Other || kind != self.last {
+            if self.undo.len() == UNDO_LIMIT {
+                self.undo.remove(0);
+            }
+            self.undo.push(before);
+        }
+        self.redo.clear();
+        self.last = kind;
+        self.changed = true;
+    }
+
+    fn undo(&mut self, redo: bool) {
+        let (from, to) = if redo {
+            (&mut self.redo, &mut self.undo)
+        } else {
+            (&mut self.undo, &mut self.redo)
+        };
+        if let Some(prev) = from.pop() {
+            to.push(std::mem::replace(&mut self.buf, prev));
+            self.changed = true;
+        }
+        self.last = EditKind::Other;
+    }
+
+    fn accepts(&self, c: char) -> bool {
+        self.accept.map_or(c != '\n' && c != '\r', |f| f(c))
+    }
+}
+
+/// Last pointer press on an auto field, for double / triple click detection.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct LastPress {
+    key: u64,
+    index: usize,
+    at: f32,
+    count: u8,
+}
+
+/// Click action that focuses auto field `key`.
+#[must_use]
+pub const fn auto_field_action(key: u64) -> ActionId {
+    AUTO_FIELD_TAG | (key & !AUTO_FIELD_MASK)
+}
+
+/// Auto field key behind `action`, if it is an auto-field action.
+#[must_use]
+pub const fn auto_field_of(action: ActionId) -> Option<u64> {
+    if action & AUTO_FIELD_MASK == AUTO_FIELD_TAG {
+        Some(action & !AUTO_FIELD_MASK)
+    } else {
+        None
+    }
+}
+
+impl UiArena {
+    /// Stable key for the next uncontrolled field built from `seed` this frame
+    /// (e.g. a hash of its label, placeholder and initial value). Repeated seeds
+    /// get distinct keys by occurrence order.
+    pub fn auto_field_key(&mut self, seed: u64) -> u64 {
+        let n = self.auto_field_seen.entry(seed).or_insert(0);
+        *n += 1;
+        (seed ^ u64::from(*n).wrapping_mul(0x9E37_79B9_7F4A_7C15)) & !AUTO_FIELD_MASK
+    }
+
+    /// Current text of auto field `key` (seeded with `initial` on first sight) and
+    /// whether it holds keyboard focus. Claims text capture while focused.
+    /// `accept` filters typed characters (`None` = any single-line text); a filter
+    /// that accepts `'\n'` makes Enter insert a newline instead of blurring.
+    pub fn auto_field(
+        &mut self,
+        key: u64,
+        initial: &str,
+        accept: Option<fn(char) -> bool>,
+    ) -> (String, bool) {
+        let field = self
+            .auto_fields
+            .entry(key)
+            .or_insert_with(|| AutoField::new(initial, accept));
+        field.accept = accept;
+        let text = field.buf.text.clone();
+        let focused = self.auto_field_focus == Some(key);
+        if focused {
+            self.text_capture = true;
+        }
+        (text, focused)
+    }
+
+    /// Controlled text field `id` (app-chosen, low 48 bits): the arena edits it like
+    /// any uncontrolled field (caret, selection, undo, clipboard, scrolling) while the
+    /// app owns `value`. Edits reach the app via `EayApp::on_field_change(id, text)`;
+    /// when the app passes a different `value` (e.g. clears it after sending), the
+    /// field resets to it. Returns the text to show and whether it is focused.
+    pub fn text_field(
+        &mut self,
+        id: u64,
+        value: &str,
+        accept: Option<fn(char) -> bool>,
+    ) -> (String, bool) {
+        let key = id & !AUTO_FIELD_MASK;
+        let field = self
+            .auto_fields
+            .entry(key)
+            .or_insert_with(|| AutoField::new(value, accept));
+        if field.synced.as_deref() != Some(value) {
+            if field.buf.text != value {
+                field.buf = EditBuffer::new(value);
+                field.undo.clear();
+                field.redo.clear();
+            }
+            field.synced = Some(value.to_owned());
+        }
+        self.auto_field(key, value, accept)
+    }
+
+    /// Makes Enter submit auto field `key` (`EayApp::on_field_submit`, plus
+    /// `action` when given) instead of inserting a newline; Shift+Enter still
+    /// inserts one in multi-line fields.
+    pub fn set_auto_field_submit(
+        &mut self,
+        key: u64,
+        enter_submits: bool,
+        action: Option<ActionId>,
+    ) {
+        if let Some(f) = self.auto_fields.get_mut(&key) {
+            f.enter_submits = enter_submits;
+            f.submit_action = action;
+        }
+    }
+
+    /// Fields whose text changed since the last call, as `(key, text)`.
+    pub fn take_auto_field_changes(&mut self) -> Vec<(u64, String)> {
+        let mut out = Vec::new();
+        for (&key, f) in &mut self.auto_fields {
+            if std::mem::take(&mut f.changed) {
+                if f.synced.is_some() {
+                    f.synced = Some(f.buf.text.clone());
+                }
+                out.push((key, f.buf.text.clone()));
+            }
+        }
+        out
+    }
+
+    /// Field submitted with Enter since the last call, with its submit action.
+    pub fn take_auto_field_submit(&mut self) -> Option<(u64, Option<ActionId>)> {
+        self.auto_fields
+            .iter_mut()
+            .find_map(|(&k, f)| std::mem::take(&mut f.submitted).then_some((k, f.submit_action)))
+    }
+
+    /// Registers `node` as the text node showing auto field `key` this frame, so
+    /// pointer presses map to caret positions; while focused it also paints the
+    /// caret and selection on it.
+    pub fn bind_auto_field_text(&mut self, key: u64, node: NodeId, caret: Rgba, selection: Rgba) {
+        self.auto_field_nodes.insert(key, node);
+        if self.auto_field_focus == Some(key)
+            && let Some(field) = self.auto_fields.get(&key)
+            && let Some(n) = self.nodes.get_mut(node)
+        {
+            n.style.text_edit = Some(TextEdit {
+                caret: field.buf.caret,
+                anchor: field.buf.anchor,
+                caret_color: caret,
+                selection_color: selection,
+            });
+        }
+    }
+
+    /// Registers `container` (a [`crate::element::BoxStyle::scroll_id`] box) as the
+    /// scroll viewport of auto field `key`, so editing keeps its caret in view.
+    pub fn bind_auto_field_scroll(&mut self, key: u64, container: NodeId) {
+        self.auto_field_scrolls.insert(key, container);
+    }
+
+    /// Scroll viewport bound to auto field `key` this frame.
+    #[must_use]
+    pub fn auto_field_scroll(&self, key: u64) -> Option<NodeId> {
+        self.auto_field_scrolls.get(&key).copied()
+    }
+
+    /// Caret char index of auto field `key`.
+    #[must_use]
+    pub fn auto_field_caret(&self, key: u64) -> Option<usize> {
+        self.auto_fields.get(&key).map(|f| f.buf.caret)
+    }
+
+    /// Text node bound to auto field `key` this frame (see [`Self::bind_auto_field_text`]).
+    #[must_use]
+    pub fn auto_field_text_node(&self, key: u64) -> Option<NodeId> {
+        self.auto_field_nodes.get(&key).copied()
+    }
+
+    /// Key of the focused auto field, if any.
+    #[must_use]
+    pub const fn focused_auto_field(&self) -> Option<u64> {
+        self.auto_field_focus
+    }
+
+    /// Routes a click: focuses the auto field `action` belongs to and returns `true`,
+    /// or blurs any focused auto field and returns `false` (the app handles it).
+    pub fn auto_field_click(&mut self, action: Option<ActionId>) -> bool {
+        self.auto_field_focus = action.and_then(auto_field_of);
+        self.auto_field_focus.is_some()
+    }
+
+    /// Pointer press at char `index` of field `key`: focuses it and places the caret
+    /// (`extend` = Shift-click). Double-click selects a word, triple-click all.
+    pub fn auto_field_press(&mut self, key: u64, index: usize, extend: bool) {
+        self.auto_field_focus = Some(key);
+        let now = self.elapsed_secs;
+        let prev = self.auto_field_last_press;
+        let count = if prev.count > 0
+            && prev.key == key
+            && prev.index.abs_diff(index) <= 1
+            && now - prev.at <= MULTI_CLICK_SECS
+        {
+            prev.count % 3 + 1
+        } else {
+            1
+        };
+        self.auto_field_last_press = LastPress {
+            key,
+            index,
+            at: now,
+            count,
+        };
+        let Some(field) = self.auto_fields.get_mut(&key) else {
+            return;
+        };
+        field.last = EditKind::Other;
+        field.goal_x = None;
+        match count {
+            2 => field.buf.select_word(index),
+            3 => field.buf.select_all(),
+            _ => field.buf.move_to(index, extend),
+        }
+    }
+
+    /// Pointer drag to char `index` while pressed: extends the selection.
+    pub fn auto_field_drag(&mut self, key: u64, index: usize) {
+        if self.auto_field_last_press.count > 1 {
+            return; // keep the word / all selection of a double / triple click
+        }
+        if let Some(field) = self.auto_fields.get_mut(&key) {
+            field.buf.move_to(index, true);
+        }
+    }
+
+    /// Caps auto field `key` at `max` characters (e.g. OTP slots).
+    pub fn truncate_auto_field(&mut self, key: u64, max: usize) {
+        if let Some(field) = self.auto_fields.get_mut(&key)
+            && let Some((cut, _)) = field.buf.text.char_indices().nth(max)
+        {
+            field.buf.text.truncate(cut);
+            field.buf.clamp();
+        }
+    }
+
+    fn focused_field_mut(&mut self) -> Option<&mut AutoField> {
+        let key = self.auto_field_focus?;
+        self.auto_fields.get_mut(&key)
+    }
+
+    /// Inserts typed or pasted text into the focused auto field (replacing the
+    /// selection); `false` when no auto field is focused.
+    pub fn auto_field_insert(&mut self, text: &str) -> bool {
+        let Some(field) = self.focused_field_mut() else {
+            return false;
+        };
+        let accepted: String = text.chars().filter(|&c| field.accepts(c)).collect();
+        let mut chars = accepted.chars();
+        let kind = match (chars.next(), chars.next()) {
+            (Some(c), None) if !c.is_whitespace() => EditKind::Typing,
+            _ => EditKind::Other,
+        };
+        field.edit(kind, |b| b.insert(&accepted));
+        true
+    }
+
+    /// Selects all text of the focused auto field; `false` when none is focused.
+    pub fn auto_field_select_all(&mut self) -> bool {
+        self.focused_field_mut()
+            .map(|f| f.buf.select_all())
+            .is_some()
+    }
+
+    /// Copies (or cuts) the focused auto field's selection. `None` when no auto field
+    /// is focused; `Some("")` when focused with nothing selected.
+    pub fn auto_field_copy(&mut self, cut: bool) -> Option<String> {
+        let field = self.focused_field_mut()?;
+        let text = field.buf.selected_text();
+        if cut {
+            field.edit(EditKind::Other, |b| {
+                b.cut();
+            });
+        }
+        Some(text)
+    }
+
+    /// Handles an edit / navigation key for the focused auto field. `shift` extends
+    /// the selection, `word` jumps by word (Alt / Ctrl), `line` to the line edge
+    /// (Cmd). Returns `false` when the key is not consumed.
+    pub fn auto_field_key_named(
+        &mut self,
+        key: NamedKey,
+        shift: bool,
+        word: bool,
+        line: bool,
+    ) -> bool {
+        if self.auto_field_focus.is_none() {
+            return false;
+        }
+        if matches!(key, NamedKey::Escape | NamedKey::Tab) {
+            self.auto_field_focus = None;
+            // Tab still moves focus to the next control.
+            return key == NamedKey::Escape;
+        }
+        if key == NamedKey::Space {
+            return self.auto_field_insert(" ");
+        }
+        if key == NamedKey::Enter {
+            let Some(f) = self.focused_field_mut() else {
+                return false;
+            };
+            // Multi-line: newline, unless Enter submits (then Shift+Enter is the newline).
+            if f.accepts('\n') && (shift || !f.enter_submits) {
+                return self.auto_field_insert("\n");
+            }
+            f.submitted = true;
+            return true;
+        }
+        let Some(field) = self.focused_field_mut() else {
+            return false;
+        };
+        match key {
+            NamedKey::Backspace => field.edit(EditKind::Deleting, |b| b.backspace(word)),
+            NamedKey::Delete => field.edit(EditKind::Deleting, |b| b.delete(word)),
+            _ => {
+                field.last = EditKind::Other;
+                field.goal_x = None;
+                return Self::navigate(&mut field.buf, key, shift, word, line);
+            }
+        }
+        true
+    }
+
+    /// Undoes (or redoes) the focused auto field's last edit; `false` when no auto
+    /// field is focused (the app handles the shortcut).
+    pub fn auto_field_undo(&mut self, redo: bool) -> bool {
+        self.focused_field_mut().map(|f| f.undo(redo)).is_some()
+    }
+
+    /// Up / Down by *visual* line (wrapped text included) using the laid-out caret
+    /// `stops` of the focused field; `line` (Cmd) jumps to the start / end. `false`
+    /// when no auto field is focused or `stops` does not match its text.
+    pub fn auto_field_vertical(
+        &mut self,
+        stops: &[crate::text::CaretStop],
+        down: bool,
+        extend: bool,
+        line: bool,
+    ) -> bool {
+        let Some(field) = self.focused_field_mut() else {
+            return false;
+        };
+        let len = field.buf.text.chars().count();
+        if stops.len() != len + 1 {
+            return false;
+        }
+        field.last = EditKind::Other;
+        if line {
+            field.goal_x = None;
+            field.buf.move_to(if down { len } else { 0 }, extend);
+            return true;
+        }
+        let cur = stops[field.buf.caret.min(len)];
+        let x = *field.goal_x.get_or_insert(cur.x);
+        let half = cur.height * 0.5;
+        // Nearest visual line above / below the caret's line.
+        let target_top = stops
+            .iter()
+            .map(|s| s.top)
+            .filter(|&t| {
+                if down {
+                    t > cur.top + half
+                } else {
+                    t < cur.top - half
+                }
+            })
+            .reduce(|a, b| if down == (b < a) { b } else { a });
+        let target = match target_top {
+            None => {
+                if down {
+                    len
+                } else {
+                    0
+                }
+            }
+            Some(top) => (0..=len)
+                .filter(|&i| (stops[i].top - top).abs() < half)
+                .min_by(|&a, &b| (stops[a].x - x).abs().total_cmp(&(stops[b].x - x).abs()))
+                .unwrap_or(0),
+        };
+        field.buf.move_to(target, extend);
+        true
+    }
+
+    fn navigate(buf: &mut EditBuffer, key: NamedKey, shift: bool, word: bool, line: bool) -> bool {
+        match key {
+            NamedKey::ArrowLeft => buf.step(false, shift, word, line),
+            NamedKey::ArrowRight => buf.step(true, shift, word, line),
+            NamedKey::ArrowUp => buf.vertical(false, shift),
+            NamedKey::ArrowDown => buf.vertical(true, shift),
+            NamedKey::Home => buf.home_end(false, shift),
+            NamedKey::End => buf.home_end(true, shift),
+            _ => return false,
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+#[path = "auto_field_tests.rs"]
+mod tests;

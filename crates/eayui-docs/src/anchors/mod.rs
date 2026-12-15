@@ -35,6 +35,7 @@ pub(crate) const ACT_COPY_AGENT_SKILL: ActionId = 31;
 pub(crate) const ACT_OPEN_GITHUB: ActionId = 32;
 pub(crate) const ACT_NAV_MOTION: ActionId = 33;
 pub(crate) const ACT_NAV_AI: ActionId = 34;
+pub(crate) const ACT_NAV_ICONS: ActionId = 35;
 pub(crate) const ACT_SIDEBAR_SECTION_BASE: ActionId = 40;
 
 pub(crate) const ACT_SELECT_COMPONENT_BASE: ActionId = 100;
@@ -117,6 +118,7 @@ pub(crate) const ANCHOR_DT_REORDER: u64 = 0xA160_0002;
 pub(crate) const ANCHOR_DT_VISIBILITY: u64 = 0xA160_0003;
 pub(crate) const ANCHOR_DT_FORMATTING: u64 = 0xA160_0004;
 pub(crate) const ANCHOR_DT_RTL: u64 = 0xA160_0005;
+pub(crate) const ANCHOR_DT_PAGINATION: u64 = 0xA160_0006;
 
 pub(crate) const ANCHOR_DIALOG_COMPOSITION: u64 = 0xA170_0001;
 pub(crate) const ANCHOR_DIALOG_CUSTOM_CLOSE: u64 = 0xA170_0002;
@@ -355,6 +357,14 @@ pub(crate) const ANCHOR_MOTION_PRESENCE: u64 = 0xA600_0006;
 pub(crate) const ANCHOR_MOTION_SWITCHER: u64 = 0xA600_0007;
 pub(crate) const ANCHOR_MOTION_LOOPS: u64 = 0xA600_0008;
 pub(crate) const ANCHOR_MOTION_GUIDE: u64 = 0xA600_0009;
+pub(crate) const ANCHOR_MOTION_MICRO: u64 = 0xA600_000A;
+pub(crate) const ANCHOR_MOTION_LAYOUT: u64 = 0xA600_000B;
+/// Motion page: scroll reveal section.
+pub(crate) const ANCHOR_MOTION_REVEAL: u64 = 0xA600_000C;
+/// Motion page: motion components section.
+pub(crate) const ANCHOR_MOTION_COMPONENTS: u64 = 0xA600_000D;
+/// Motion page: keyframes section.
+pub(crate) const ANCHOR_MOTION_KEYFRAMES: u64 = 0xA600_000E;
 
 pub(crate) const ANCHOR_ATTACH_COMPOSITION: u64 = 0xA610_0001;
 pub(crate) const ANCHOR_ATTACH_IMAGE: u64 = 0xA610_0002;

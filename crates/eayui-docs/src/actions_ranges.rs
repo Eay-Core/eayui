@@ -15,6 +15,7 @@ impl DocsApp {
             || self.handle_blocks_actions(action_id)
             || self.handle_theme_studio_actions(action_id)
             || self.handle_color_field_click(action_id)
+            || self.handle_pagination_demo(action_id)
             || self.handle_dialog_drawer_actions(action_id)
             || self.handle_date_picker_actions(action_id)
             || self.handle_calendar_ar_actions(action_id)
@@ -363,7 +364,7 @@ impl DocsApp {
                 self.preview.nav_menu_active = (id - ACT_PREVIEW_NAVMENU_BASE) as usize;
             }
             id if (ACT_PREVIEW_PAGE_BASE..ACT_PREVIEW_PAGE_BASE + 10).contains(&id) => {
-                self.preview.current_page = (id - ACT_PREVIEW_PAGE_BASE) as usize + 1;
+                self.preview.pagination.current = (id - ACT_PREVIEW_PAGE_BASE) as usize + 1;
             }
             id if (ACT_PREVIEW_SHEET_SIDE_BASE..ACT_PREVIEW_SHEET_SIDE_BASE + 4).contains(&id) => {
                 self.preview.sheet_side = match id - ACT_PREVIEW_SHEET_SIDE_BASE {

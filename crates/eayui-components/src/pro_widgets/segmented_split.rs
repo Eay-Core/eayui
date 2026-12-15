@@ -104,8 +104,18 @@ impl<'a> SegmentedControl<'a> {
     }
 
     /// Builds the GPU segmented control tree.
+    /// Options whose action is [`eayui_core::AUTO_ACTION`] make it uncontrolled.
     #[must_use]
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let labels: Vec<&str> = self.options.iter().map(|o| o.label).collect();
+        let mut active = Some(self.active);
+        crate::auto::pick(
+            arena,
+            self.options.iter_mut().map(|o| &mut o.action).collect(),
+            &mut active,
+            ("segmented", &labels),
+        );
+        self.active = active.unwrap_or(self.active);
         let c = &theme.colors;
         let (pad_x, pad_y, font_sz, icon_sz) = match self.size {
             SegmentedSize::Sm => (10.0, 4.0, theme.type_scale.caption, 12.0),

@@ -262,6 +262,7 @@ pub fn compute_layout(
     )?;
 
     arena.pointer.tracked_rects.clear();
+    arena.layout_anims_begin();
     apply_bounds(
         arena,
         &taffy,
@@ -278,6 +279,7 @@ pub fn compute_layout(
             scroll_origin_y: None,
         },
     )?;
+    arena.layout_anims_end();
     rebuild_paint_order(arena, root);
     Ok(())
 }
@@ -304,6 +306,8 @@ fn apply_bounds(
     let layout = taffy.layout(taffy_nodes[node_id])?;
     let abs_x = ctx.parent_x + layout.location.x + arena.nodes[node_id].style.translate_x;
     let abs_y = ctx.parent_y + layout.location.y + arena.nodes[node_id].style.translate_y;
+    let (abs_x, abs_y) = arena.flip(node_id, abs_x, abs_y, ctx.scroll_origin_y);
+    let abs_y = abs_y + arena.micro_lift(node_id);
 
     let effective_z = if arena.nodes[node_id].style.z_index != 0 {
         arena.nodes[node_id].style.z_index
@@ -319,7 +323,7 @@ fn apply_bounds(
         width: layout.size.width,
         height: layout.size.height,
     };
-    let own_scale = arena.nodes[node_id].style.scale;
+    let own_scale = arena.micro_scale(node_id);
     let own_rot_rad = arena.nodes[node_id].style.rotate_deg.to_radians();
     let has_own_xform = (own_scale - 1.0).abs() > 1e-4 || own_rot_rad.abs() > 1e-4;
     let effective_transform = if has_own_xform {
@@ -336,6 +340,16 @@ fn apply_bounds(
     };
 
     arena.nodes[node_id].computed_bounds = bounds;
+    let escape = arena.nodes[node_id].style.escape_clip;
+    let ctx = if escape {
+        ApplyCtx {
+            active_clip: None,
+            active_rounded_clip: None,
+            ..ctx
+        }
+    } else {
+        ctx
+    };
     arena.nodes[node_id].clip_rect = ctx.active_clip;
     arena.nodes[node_id].rounded_clip = ctx.active_rounded_clip;
     arena.nodes[node_id].effective_transform = effective_transform;

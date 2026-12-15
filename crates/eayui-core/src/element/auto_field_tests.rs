@@ -1,0 +1,177 @@
+//! Tests for uncontrolled text fields.
+
+use super::*;
+
+#[test]
+fn auto_field_focuses_types_and_blurs() {
+    let mut arena = UiArena::default();
+    let key = arena.auto_field_key(7);
+    assert_ne!(key, arena.auto_field_key(7), "repeat seeds get new keys");
+    assert_eq!(arena.auto_field(key, "ab", None), ("ab".into(), false));
+    assert!(!arena.auto_field_insert("x"), "nothing focused yet");
+    assert!(arena.auto_field_click(Some(auto_field_action(key))));
+    assert!(arena.auto_field_insert("c\nd"));
+    assert!(arena.auto_field_key_named(NamedKey::Backspace, false, false, false));
+    assert!(arena.auto_field_key_named(NamedKey::Space, false, false, false));
+    assert_eq!(
+        arena.auto_field(key, "ignored", None),
+        ("abc ".into(), true)
+    );
+    assert!(!arena.auto_field_click(Some(42)));
+    assert_eq!(arena.focused_auto_field(), None);
+}
+
+#[test]
+fn multiline_enter_inserts_newline() {
+    let mut arena = UiArena::default();
+    arena.auto_field(1, "", Some(|_| true));
+    arena.auto_field_click(Some(auto_field_action(1)));
+    assert!(arena.auto_field_key_named(NamedKey::Enter, false, false, false));
+    assert_eq!(arena.auto_field(1, "", Some(|_| true)).0, "\n");
+}
+
+#[test]
+fn filter_drops_rejected_chars() {
+    let mut arena = UiArena::default();
+    let digits: fn(char) -> bool = |c| c.is_ascii_digit();
+    arena.auto_field(1, "", Some(digits));
+    arena.auto_field_click(Some(auto_field_action(1)));
+    arena.auto_field_insert("4a1 5");
+    assert!(arena.auto_field_key_named(NamedKey::Space, false, false, false));
+    assert_eq!(arena.auto_field(1, "", Some(digits)).0, "415");
+}
+
+#[test]
+fn pointer_select_then_type_replaces_and_copy_cut_work() {
+    let mut arena = UiArena::default();
+    arena.auto_field(1, "hello world", None);
+    arena.auto_field_press(1, 0, false);
+    arena.auto_field_drag(1, 5);
+    assert_eq!(arena.auto_field_copy(false).as_deref(), Some("hello"));
+    arena.auto_field_insert("hi");
+    assert_eq!(arena.auto_field(1, "", None).0, "hi world");
+    // Double-click selects the word; Shift+Left shrinks it; cut removes it.
+    arena.elapsed_secs = 10.0;
+    arena.auto_field_press(1, 4, false);
+    arena.auto_field_press(1, 4, false);
+    assert_eq!(arena.auto_field_copy(false).as_deref(), Some("world"));
+    arena.auto_field_key_named(NamedKey::ArrowLeft, true, false, false);
+    assert_eq!(arena.auto_field_copy(true).as_deref(), Some("worl"));
+    assert_eq!(arena.auto_field(1, "", None).0, "hi d");
+    assert!(arena.auto_field_select_all());
+    assert_eq!(arena.auto_field_copy(false).as_deref(), Some("hi d"));
+}
+
+#[test]
+fn undo_groups_typing_runs_and_redo_restores() {
+    let mut arena = UiArena::default();
+    arena.auto_field(1, "", None);
+    arena.auto_field_click(Some(auto_field_action(1)));
+    for c in ["h", "i"] {
+        arena.auto_field_insert(c);
+    }
+    arena.auto_field_key_named(NamedKey::Space, false, false, false);
+    for c in ["y", "o"] {
+        arena.auto_field_insert(c);
+    }
+    arena.auto_field_key_named(NamedKey::Backspace, false, false, false);
+    let text = |a: &mut UiArena| a.auto_field(1, "", None).0;
+    assert_eq!(text(&mut arena), "hi y");
+    assert!(arena.auto_field_undo(false));
+    assert_eq!(text(&mut arena), "hi yo", "backspace run undone");
+    arena.auto_field_undo(false);
+    assert_eq!(text(&mut arena), "hi ", "typed word undone as one step");
+    arena.auto_field_undo(false);
+    arena.auto_field_undo(false);
+    assert_eq!(text(&mut arena), "");
+    arena.auto_field_undo(true);
+    assert_eq!(text(&mut arena), "hi");
+    arena.auto_field_insert("!");
+    assert!(
+        arena.auto_field_undo(true),
+        "consumed even with nothing to redo"
+    );
+    assert_eq!(text(&mut arena), "hi!");
+}
+
+#[test]
+fn vertical_moves_by_wrapped_visual_line_and_keeps_goal_x() {
+    use crate::text::CaretStop;
+    // "abcdefghij" wrapped as "abcd" / "efgh" / "ij": 10px per char, 20px lines.
+    let stops: Vec<CaretStop> = (0..=10)
+        .map(|i: usize| {
+            let (row, col) = if i < 4 {
+                (0, i)
+            } else if i < 8 {
+                (1, i - 4)
+            } else {
+                (2, i - 8)
+            };
+            CaretStop {
+                x: col as f32 * 10.0,
+                top: row as f32 * 20.0,
+                height: 20.0,
+            }
+        })
+        .collect();
+    let mut arena = UiArena::default();
+    arena.auto_field(1, "abcdefghij", None);
+    arena.auto_field_click(Some(auto_field_action(1)));
+    arena.auto_field_press(1, 3, false); // line 0, x = 30
+    let caret = |a: &UiArena| a.auto_fields[&1].buf.caret;
+    assert!(arena.auto_field_vertical(&stops, true, false, false));
+    assert_eq!(caret(&arena), 7, "one visual line down, same x");
+    arena.auto_field_vertical(&stops, true, false, false);
+    assert_eq!(caret(&arena), 10, "short last line: nearest x");
+    arena.auto_field_vertical(&stops, false, false, false);
+    assert_eq!(caret(&arena), 7, "goal x remembered across the short line");
+    arena.auto_field_vertical(&stops, false, true, false);
+    assert_eq!(caret(&arena), 3, "not jumping to the very top");
+    assert_eq!(arena.auto_field_copy(false).as_deref(), Some("defg"));
+    arena.auto_field_vertical(&stops, false, false, false);
+    assert_eq!(caret(&arena), 0, "Up on the first line goes to start");
+    arena.auto_field_vertical(&stops, true, false, true);
+    assert_eq!(caret(&arena), 10, "Cmd+Down goes to the end");
+}
+
+#[test]
+fn controlled_field_reports_edits_and_follows_app_resets() {
+    let mut arena = UiArena::default();
+    let (text, _) = arena.text_field(9, "hi", None);
+    assert_eq!(text, "hi");
+    arena.auto_field_click(Some(auto_field_action(9)));
+    arena.auto_field_insert("!");
+    assert_eq!(
+        arena.take_auto_field_changes(),
+        vec![(9, "hi!".to_string())]
+    );
+    assert!(arena.take_auto_field_changes().is_empty());
+    // App stores the edit and passes it back: no reset, caret stays.
+    assert_eq!(arena.text_field(9, "hi!", None).0, "hi!");
+    arena.auto_field_insert("?");
+    arena.take_auto_field_changes();
+    // App clears the field (e.g. after sending): the field follows.
+    assert_eq!(arena.text_field(9, "", None).0, "");
+    arena.auto_field_insert("x");
+    assert_eq!(arena.take_auto_field_changes(), vec![(9, "x".to_string())]);
+}
+
+#[test]
+fn enter_submits_or_inserts_newline_by_field_kind() {
+    let mut arena = UiArena::default();
+    // Single-line: Enter submits and keeps focus.
+    arena.text_field(1, "a", None);
+    arena.auto_field_click(Some(auto_field_action(1)));
+    assert!(arena.auto_field_key_named(NamedKey::Enter, false, false, false));
+    assert_eq!(arena.take_auto_field_submit(), Some((1, None)));
+    assert_eq!(arena.focused_auto_field(), Some(1));
+    // Chat prompt: Enter submits, Shift+Enter is a newline.
+    arena.text_field(2, "a", Some(|_| true));
+    arena.set_auto_field_submit(2, true, Some(77));
+    arena.auto_field_click(Some(auto_field_action(2)));
+    arena.auto_field_key_named(NamedKey::Enter, false, false, false);
+    assert_eq!(arena.take_auto_field_submit(), Some((2, Some(77))));
+    arena.auto_field_key_named(NamedKey::Enter, true, false, false);
+    assert_eq!(arena.text_field(2, "a\n", Some(|_| true)).0, "a\n");
+    assert_eq!(arena.take_auto_field_submit(), None);
+}

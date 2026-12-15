@@ -3,8 +3,9 @@ use eayui_core::{ActionId, Rgba, ScrollId};
 
 /// Primary button preview click action.
 pub const ACT_PREVIEW_PRIMARY: ActionId = 400;
-/// Secondary/Ghost/Danger button preview click action.
-pub const ACT_PREVIEW_SECONDARY: ActionId = 401;
+/// "No app handler" for example widgets: components given it keep their own
+/// state in the arena (uncontrolled), buttons simply do nothing.
+pub const ACT_PREVIEW_SECONDARY: ActionId = eayui_core::AUTO_ACTION;
 /// Switch preview toggle action.
 pub const ACT_PREVIEW_SWITCH: ActionId = 402;
 /// Base action ID for Tabs preview (`ACT_PREVIEW_TABS_BASE + index`).

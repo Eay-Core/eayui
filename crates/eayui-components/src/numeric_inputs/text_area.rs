@@ -146,6 +146,8 @@ pub struct TextArea<'a> {
     state: ControlState,
     invalid: bool,
     on_click: Option<ActionId>,
+    field_id: Option<u64>,
+    submit_on_enter: bool,
     style: TextAreaStyle,
 }
 
@@ -164,6 +166,8 @@ impl<'a> TextArea<'a> {
             state: ControlState::default(),
             invalid: false,
             on_click: None,
+            field_id: None,
+            submit_on_enter: false,
             style: TextAreaStyle::default(),
         }
     }
@@ -245,6 +249,24 @@ impl<'a> TextArea<'a> {
         self
     }
 
+    /// Makes this a controlled built-in field with app-chosen `id` (low 48 bits): it
+    /// edits like any built-in input (caret, selection, newline, undo, clipboard,
+    /// scrolling) while the app owns the value via `EayApp::on_field_change`.
+    /// Takes precedence over [`Self::on_click`].
+    #[must_use]
+    pub fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
+    }
+
+    /// Enter submits (`EayApp::on_field_submit`) and Shift+Enter inserts a newline,
+    /// like a chat prompt. Default `false`: Enter inserts a newline.
+    #[must_use]
+    pub fn submit_on_enter(mut self, submit: bool) -> Self {
+        self.submit_on_enter = submit;
+        self
+    }
+
     /// Applies per-instance style overrides.
     #[must_use]
     pub fn style(mut self, style: TextAreaStyle) -> Self {
@@ -253,7 +275,23 @@ impl<'a> TextArea<'a> {
     }
 
     /// Emits the text area node tree into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let auto_key = if self.state.disabled {
+            None
+        } else {
+            crate::text_input::field_text(
+                arena,
+                self.field_id,
+                &mut self.on_click,
+                &mut self.value,
+                &mut self.state.focused,
+                [self.label.as_deref(), Some(&self.placeholder)],
+                Some(|_| true),
+            )
+        };
+        if let Some(k) = auto_key {
+            arena.set_auto_field_submit(k, self.submit_on_enter, None);
+        }
         let is_empty = self.value.is_empty();
         let s = resolve_text_area_style(
             theme,
@@ -272,8 +310,18 @@ impl<'a> TextArea<'a> {
         };
 
         let txt_node = text(arena, display_str, s.fg, s.font_size);
+        arena.nodes[txt_node].style.min_width = Some(0.0);
+        // Uncontrolled + non-empty: the core paints caret & selection on the text itself.
+        let bound = auto_key.filter(|_| !is_empty);
+        if let Some(k) = bound {
+            crate::text_input::bind_text(arena, theme, k, txt_node);
+        }
+        // Only skip the caret div when the core actually paints the caret.
+        let bound = bound.filter(|&k| arena.focused_auto_field() == Some(k));
 
-        let content_node = if self.state.focused && !self.state.disabled {
+        let content_node = if self.state.focused && !self.state.disabled && bound.is_none() {
+            arena.nodes[txt_node].style.flex_grow = 1.0;
+            arena.nodes[txt_node].style.flex_basis = Some(0.0);
             let caret = div()
                 .w(TEXTAREA_CARET_W)
                 .h(s.font_size + 2.0)
@@ -284,6 +332,8 @@ impl<'a> TextArea<'a> {
             if is_empty {
                 div()
                     .row()
+                    .w_full()
+                    .min_w(0.0)
                     .items_center()
                     .gap(2.0)
                     .children([caret, txt_node])
@@ -291,6 +341,8 @@ impl<'a> TextArea<'a> {
             } else {
                 div()
                     .row()
+                    .w_full()
+                    .min_w(0.0)
                     .items_start()
                     .gap(2.0)
                     .children([txt_node, caret])
@@ -300,15 +352,21 @@ impl<'a> TextArea<'a> {
             txt_node
         };
 
+        // Fixed height: overflowing text scrolls (wheel / trackpad, and the caret is kept in view).
+        let scroll_id = match auto_key {
+            Some(k) => k ^ 0x7E47_A2EA_0000_0000,
+            None => crate::auto::key(arena, ("text_area_scroll", &self.label)),
+        };
         let mut box_builder = div()
             .col()
+            .min_w(0.0)
             .h(s.height)
             .px(s.pad_x)
             .py(s.pad_y)
             .bg(s.bg)
             .border(s.border_width, s.border)
             .rounded(s.radius)
-            .clip()
+            .scroll_y(scroll_id)
             .child(content_node);
 
         if let Some(w) = self.width {
@@ -326,6 +384,9 @@ impl<'a> TextArea<'a> {
         }
 
         let field = box_builder.build(arena);
+        if let Some(k) = auto_key {
+            arena.bind_auto_field_scroll(k, field);
+        }
         if self.state.focused && !self.state.disabled {
             arena.set_text_capture(true);
         }
@@ -356,5 +417,24 @@ impl<'a> TextArea<'a> {
             wrapper = wrapper.child(text(arena, h, hint_color, theme.type_scale.caption));
         }
         wrapper.build(arena)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TextArea;
+    use eayui_core::{EayTheme, UiArena};
+
+    #[test]
+    fn fixed_height_text_area_scrolls_and_binds_its_viewport() {
+        let t = EayTheme::dark();
+        let mut arena = UiArena::default();
+        let field = TextArea::new("line\n".repeat(40)).build(&mut arena, &t);
+        assert!(
+            arena.nodes[field].style.scroll_id.is_some(),
+            "overflow scrolls"
+        );
+        let key = eayui_core::auto_field_of(arena.nodes[field].on_click.unwrap()).unwrap();
+        assert_eq!(arena.auto_field_scroll(key), Some(field));
     }
 }

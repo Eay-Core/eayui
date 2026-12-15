@@ -14,7 +14,7 @@ mod demos_task;
 mod demos_tests;
 mod elements_demo;
 mod previews;
-mod state;
+pub(crate) mod state;
 
 pub(crate) use state::AiDemoState;
 
@@ -278,32 +278,20 @@ impl DocsApp {
     /// Left-sidebar links for the collapsible AI Components section.
     pub(crate) fn render_ai_sidebar_links(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
-        let c = &t.colors;
         let idx = (self.ai_pattern as usize).min(PATTERNS.len() - 1);
         let links: Vec<NodeId> = PATTERNS
             .iter()
             .enumerate()
             .map(|(i, &(name, _))| {
                 let active = i == idx && matches!(self.route, crate::Route::Ai);
-                let lbl = if active {
-                    text_medium(arena, name, c.text, t.type_scale.small)
-                } else {
-                    text(arena, name, c.text_muted, t.type_scale.small)
-                };
-                let mut row = div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .px(t.space.sm)
-                    .py(5.0)
-                    .rounded(t.radius.sm)
-                    .hover_bg(c.elevated)
-                    .on_click(ACT_AI_BASE + i as ActionId)
-                    .child(lbl);
-                if active {
-                    row = row.bg(c.elevated);
-                }
-                row.build(arena)
+                crate::chrome_sidebar::sidebar_link(
+                    arena,
+                    t,
+                    name,
+                    eayui_components::IconKind::Sparkles,
+                    active,
+                    ACT_AI_BASE + i as ActionId,
+                )
             })
             .collect();
         div().col().w_full().gap(2.0).children(links).build(arena)

@@ -230,7 +230,7 @@ impl<'a> EmojiPicker<'a> {
                     .rounded(theme.radius.sm)
                     .bg(col.with_alpha(0.14))
                     .hover_bg(col.with_alpha(0.24))
-                    .child(text_semibold(arena, item.glyph, col, 13.5));
+                    .child(emoji_mark(arena, theme, item, col, 13.5));
                 if let Some(base) = self.on_pick_base {
                     t = t.on_click(base + ridx as ActionId);
                 }
@@ -259,7 +259,7 @@ impl<'a> EmojiPicker<'a> {
                     if sel { 1.5 } else { BORDER_W },
                     if sel { col } else { s.border.with_alpha(0.55) },
                 )
-                .child(text_semibold(arena, item.glyph, col, 16.0))
+                .child(emoji_mark(arena, theme, item, col, 16.0))
                 .child(text_mono(arena, item.shortcode, c.text_muted, 8.0));
             if let Some(base) = self.on_pick_base {
                 tile = tile.on_click(base + *idx as ActionId);
@@ -313,7 +313,7 @@ impl<'a> EmojiPicker<'a> {
                                 .justify_center()
                                 .rounded(theme.radius.sm)
                                 .bg(col.with_alpha(0.18))
-                                .child(text_semibold(arena, item.glyph, col, 14.5))
+                                .child(emoji_mark(arena, theme, item, col, 14.5))
                                 .build(arena),
                         )
                         .child(text_medium(arena, item.label, c.text, 12.0))

@@ -59,7 +59,7 @@ impl<'a> TreemapCanvas<'a> {
                     .border(BORDER_W, c.accent.with_alpha(0.45))
                     .on_click(replay_act)
                     .cursor(CursorStyle::Pointer)
-                    .child(text_mono(arena, "↻ Replay", c.accent, 10.0))
+                    .child(text_mono(arena, "Replay", c.accent, 10.0))
                     .build(arena),
             );
         }

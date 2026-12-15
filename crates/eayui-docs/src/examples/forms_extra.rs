@@ -1,7 +1,7 @@
 use crate::DocsApp;
 use crate::previews::{
-    ACT_PREVIEW_CHIP_TOGGLE_BASE, ACT_PREVIEW_COLOR_BASE, ACT_PREVIEW_MULTISELECT_OPT_BASE,
-    ACT_PREVIEW_PRIMARY, ACT_PREVIEW_SECONDARY, ACT_PREVIEW_SELECT_TOGGLE,
+    ACT_PREVIEW_CHIP_TOGGLE_BASE, ACT_PREVIEW_COLOR_BASE, ACT_PREVIEW_PRIMARY,
+    ACT_PREVIEW_SECONDARY,
 };
 use eayui_components::{
     Badge, BadgeTone, Card, ChipItem, Chips, ColorFieldVariant, ColorPicker, ColorSwatch, Dropzone,
@@ -110,14 +110,14 @@ impl DocsApp {
 
         let removable = Chips::new([
             ChipItem::new("tag:release", true)
-                .on_click(ACT_PREVIEW_CHIP_TOGGLE_BASE)
-                .on_remove(ACT_PREVIEW_CHIP_TOGGLE_BASE),
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_remove(ACT_PREVIEW_SECONDARY),
             ChipItem::new("target:wasm32", true)
-                .on_click(ACT_PREVIEW_CHIP_TOGGLE_BASE + 1)
-                .on_remove(ACT_PREVIEW_CHIP_TOGGLE_BASE + 1),
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_remove(ACT_PREVIEW_SECONDARY),
             ChipItem::new("gpu:wgpu", true)
-                .on_click(ACT_PREVIEW_CHIP_TOGGLE_BASE + 2)
-                .on_remove(ACT_PREVIEW_CHIP_TOGGLE_BASE + 2),
+                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_remove(ACT_PREVIEW_SECONDARY),
         ])
         .build(arena, t);
 
@@ -143,38 +143,26 @@ impl DocsApp {
 
         let targets = MultiSelect::new(
             [
-                MultiSelectOption::new("Metal (macOS)", sel[0], ACT_PREVIEW_MULTISELECT_OPT_BASE),
-                MultiSelectOption::new(
-                    "Vulkan (Linux)",
-                    sel[1],
-                    ACT_PREVIEW_MULTISELECT_OPT_BASE + 1,
-                ),
-                MultiSelectOption::new(
-                    "WebGPU (Browser)",
-                    sel[2],
-                    ACT_PREVIEW_MULTISELECT_OPT_BASE + 2,
-                ),
-                MultiSelectOption::new(
-                    "WebGL2 Fallback",
-                    sel[3],
-                    ACT_PREVIEW_MULTISELECT_OPT_BASE + 3,
-                ),
+                MultiSelectOption::new("Metal (macOS)", sel[0], ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new("Vulkan (Linux)", sel[1], ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new("WebGPU (Browser)", sel[2], ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new("WebGL2 Fallback", sel[3], ACT_PREVIEW_SECONDARY),
             ],
             false,
-            ACT_PREVIEW_SELECT_TOGGLE,
+            ACT_PREVIEW_SECONDARY,
         )
         .width(360.0)
         .build(arena, t);
 
         let expanded = MultiSelect::new(
             [
-                MultiSelectOption::new("Docs", sel[0], ACT_PREVIEW_MULTISELECT_OPT_BASE),
-                MultiSelectOption::new("Blocks", sel[1], ACT_PREVIEW_MULTISELECT_OPT_BASE + 1),
-                MultiSelectOption::new("Charts", sel[2], ACT_PREVIEW_MULTISELECT_OPT_BASE + 2),
-                MultiSelectOption::new("Themes", sel[3], ACT_PREVIEW_MULTISELECT_OPT_BASE + 3),
+                MultiSelectOption::new("Docs", sel[0], ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new("Blocks", sel[1], ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new("Charts", sel[2], ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new("Themes", sel[3], ACT_PREVIEW_SECONDARY),
             ],
             true,
-            ACT_PREVIEW_SELECT_TOGGLE,
+            ACT_PREVIEW_SECONDARY,
         )
         .width(360.0)
         .build(arena, t);

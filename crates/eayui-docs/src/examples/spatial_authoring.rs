@@ -1,10 +1,10 @@
 use crate::DocsApp;
 use crate::catalog::ComponentId;
 use eayui_components::{
-    CurrencyInput, EmojiCategory, EmojiPicker, EmojiTone, FlowEdge, FlowEditor, FlowNode,
-    FlowNodeTone, GanttBoard, GanttTask, GanttTaskTone, GanttZoom, MentionCandidate, MentionInput,
-    PasswordInput, PhoneInput, RichBlock, RichBlockKind, RichTextEditor, SignaturePad, Spreadsheet,
-    sample_signature_strokes,
+    CurrencyInput, EmojiCategory, EmojiPicker, EmojiTone, FlowEdge, FlowEdgeAnim, FlowEdgeCurve,
+    FlowEditor, FlowNode, FlowNodeTone, FlowNodeVariant, GanttBoard, GanttTask, GanttTaskTone,
+    GanttZoom, MentionCandidate, MentionInput, PasswordInput, PhoneInput, RichBlock, RichBlockKind,
+    RichTextEditor, SignaturePad, Spreadsheet, sample_signature_strokes,
 };
 use eayui_core::{NodeId, UiArena, div};
 
@@ -19,34 +19,99 @@ impl DocsApp {
         match id {
             ComponentId::FlowEditor => {
                 let nodes = [
-                    FlowNode::new("src", "CSV Stream", "Input", 24.0, 74.0)
+                    FlowNode::new("src", "CSV Stream", "Input", 24.0, 80.0)
                         .subtitle("10k rows/sec")
                         .tone(FlowNodeTone::Accent)
                         .ports(0, 1),
-                    FlowNode::new("trn", "Normalize", "Transform", 230.0, 74.0)
+                    FlowNode::new("trn", "Normalize", "Transform", 240.0, 48.0)
                         .subtitle("Clamp & scale")
                         .tone(FlowNodeTone::Warning)
                         .ports(1, 1),
-                    FlowNode::new("out", "GPU Chart", "Sink", 436.0, 74.0)
+                    FlowNode::new("out", "GPU Chart", "Sink", 456.0, 112.0)
                         .subtitle("Instanced SDF")
                         .tone(FlowNodeTone::Success)
                         .ports(1, 0),
                 ];
                 let edges = [
-                    FlowEdge::new(0, 1).label("raw").active(true),
-                    FlowEdge::new(1, 2).label("clean").active(true),
+                    FlowEdge::new(0, 1)
+                        .label("raw")
+                        .active(true)
+                        .curve(FlowEdgeCurve::Soft)
+                        .anim(FlowEdgeAnim::Flow),
+                    FlowEdge::new(1, 2)
+                        .label("clean")
+                        .active(true)
+                        .curve(FlowEdgeCurve::Smooth)
+                        .anim(FlowEdgeAnim::Dash),
                 ];
-                let compact = FlowEditor::new(&nodes, &edges)
-                    .size(620.0, 220.0)
+                let soft = FlowEditor::new(&nodes, &edges)
+                    .size(640.0, 260.0)
                     .show_grid(false)
                     .selected(Some(1))
+                    .edge_curve(FlowEdgeCurve::Soft)
+                    .edge_anim(FlowEdgeAnim::Flow)
                     .build(arena, t);
-                vec![self.example_frame(
-                    arena,
-                    "Compact Linear Pipeline (No Grid)",
-                    "Minimal 3-stage dataflow canvas with highlighted active edges.",
-                    compact,
-                )]
+                let kinds = [
+                    (FlowNodeVariant::Card, "Card", FlowNodeTone::Accent),
+                    (FlowNodeVariant::Compact, "Compact", FlowNodeTone::Neutral),
+                    (FlowNodeVariant::Stripe, "Stripe", FlowNodeTone::Success),
+                    (FlowNodeVariant::Solid, "Solid", FlowNodeTone::Warning),
+                    (FlowNodeVariant::Outline, "Outline", FlowNodeTone::Danger),
+                ];
+                let gallery: Vec<FlowNode<'_>> = kinds
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &(v, name, tone))| {
+                        let (x, y) = (24.0 + (i % 3) as f32 * 210.0, 24.0 + (i / 3) as f32 * 120.0);
+                        FlowNode::new(name, name, "variant", x, y)
+                            .subtitle("FlowNodeVariant")
+                            .tone(tone)
+                            .variant(v)
+                    })
+                    .collect();
+                let links = [
+                    FlowEdge::new(0, 1).curve(FlowEdgeCurve::Orthogonal),
+                    FlowEdge::new(1, 2)
+                        .active(true)
+                        .curve(FlowEdgeCurve::Soft)
+                        .anim(FlowEdgeAnim::Pulse),
+                    FlowEdge::new(3, 4)
+                        .dashed(true)
+                        .label("optional")
+                        .curve(FlowEdgeCurve::Step),
+                ];
+                let variants = FlowEditor::new(&gallery, &links)
+                    .size(640.0, 280.0)
+                    .edge_curve(FlowEdgeCurve::Orthogonal)
+                    .edge_anim(FlowEdgeAnim::None)
+                    .build(arena, t);
+                let straight = FlowEditor::new(&nodes, &edges)
+                    .size(640.0, 240.0)
+                    .node_variant(FlowNodeVariant::Compact)
+                    .edge_curve(FlowEdgeCurve::Straight)
+                    .edge_anim(FlowEdgeAnim::None)
+                    .show_grid(false)
+                    .build(arena, t);
+                vec![
+                    self.example_frame(
+                        arena,
+                        "Soft Bezier · Flow + Dash Motion",
+                        "Flexible cubic connectors with traveling packet and marching-dash animation.",
+                        soft,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Node Variants · Orthogonal / Soft / Step",
+                        "Polished Card–Outline cards; mixed curve styles and optional dashed edges.",
+                        variants,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Compact Nodes · Straight Edges",
+                        "Editor-wide node_variant(Compact) with straight edge_curve.",
+                        straight,
+                    ),
+                ]
             }
             ComponentId::GanttBoard => {
                 let tasks = [

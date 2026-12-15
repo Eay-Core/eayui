@@ -135,6 +135,19 @@ pub enum GpuShape {
     },
 }
 
+/// Caret and selection painted on an editable text node (char indices).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TextEdit {
+    /// Caret position.
+    pub caret: usize,
+    /// Selection anchor; equal to `caret` when nothing is selected.
+    pub anchor: usize,
+    /// Caret bar colour.
+    pub caret_color: Rgba,
+    /// Selection highlight colour.
+    pub selection_color: Rgba,
+}
+
 /// Visual and Flexbox layout properties for a [`UiNode`].
 #[derive(Debug, Clone)]
 pub struct BoxStyle {
@@ -228,6 +241,18 @@ pub struct BoxStyle {
     pub cursor: Option<CursorStyle>,
     /// When `true`, stops pointer hit-testing, hover, drag, context-menu, and wheel scroll from passing through to lower layers.
     pub blocks_pointer: bool,
+    /// Drop-target [`ActionId`] reported in [`DragSession::target`] while a drag hovers this node.
+    pub drop_target: Option<ActionId>,
+    /// Scale while pressed (`1.0` = none); see [`crate::DivBuilder::press_scale`].
+    pub press_scale: f32,
+    /// Upward offset in logical pixels while hovered; see [`crate::DivBuilder::hover_lift`].
+    pub hover_lift: f32,
+    /// Caret / selection drawn over a text node (editable fields).
+    pub text_edit: Option<TextEdit>,
+    /// Key for automatic layout (FLIP) animation; see [`crate::DivBuilder::layout_key`].
+    pub layout_key: Option<u64>,
+    /// When `true`, this subtree ignores ancestor clips (drag feedback, floating overlays).
+    pub escape_clip: bool,
     /// Stacking order relative to siblings/overlays.
     pub z_index: i32,
     /// Whether this node is positioned absolutely within its parent.
@@ -296,6 +321,12 @@ impl Default for BoxStyle {
             scroll_x_id: None,
             cursor: None,
             blocks_pointer: false,
+            drop_target: None,
+            escape_clip: false,
+            layout_key: None,
+            press_scale: 1.0,
+            hover_lift: 0.0,
+            text_edit: None,
             z_index: 0,
             position_absolute: false,
             inset: [None; 4],
@@ -454,16 +485,26 @@ mod arena;
 mod arena_focus;
 mod arena_motion;
 mod arena_scroll;
+mod auto_field;
+mod auto_state;
 mod builder;
 mod builder_decoration;
 mod decorate_node;
 mod decoration;
 mod decoration_media;
+mod drag;
+mod edit_buffer;
+mod layout_anim;
+mod micro;
 mod pointer;
 #[cfg(test)]
 mod tests;
 
 pub use arena::UiArena;
+pub use auto_field::{auto_field_action, auto_field_of};
+pub use auto_state::{
+    AUTO_ACTION, auto_drag_action, auto_set_action, auto_step_action, auto_toggle_action,
+};
 pub use builder::{
     DivBuilder, UiMount, div, text, text_bold, text_medium, text_mono, text_no_wrap, text_semibold,
     text_weighted, text_with_family,
@@ -476,4 +517,6 @@ pub use decoration_media::{
     BoxDecoration, DecorationImage, ImageData, ImageDecodeError, ImageFit, ImageId, ImageRegistry,
     decode_rgba8,
 };
+pub use drag::{DRAG_SLOP, DragSession};
+pub use layout_anim::drag_layout_key;
 pub use pointer::PointerTracker;

@@ -5,7 +5,13 @@ use eayui_core::{
 };
 use std::borrow::Cow;
 
+mod edges;
+mod node_card;
 mod parts;
+use edges::emit_edge_path;
+pub use edges::{FlowEdgeAnim, FlowEdgeCurve};
+pub use node_card::{FLOW_GRID_STEP, FlowNodeMove, FlowNodeVariant, flow_node_move};
+use node_card::{NodePaint, node_ghost, node_layers};
 #[allow(unused_imports)]
 pub(crate) use parts::*;
 
@@ -46,6 +52,8 @@ pub struct FlowNode<'a> {
     pub inputs: u8,
     /// Number of output ports on the right side.
     pub outputs: u8,
+    /// Card style override (falls back to [`FlowEditor::node_variant`]).
+    pub variant: Option<FlowNodeVariant>,
 }
 
 impl<'a> FlowNode<'a> {
@@ -67,6 +75,7 @@ impl<'a> FlowNode<'a> {
             tone: FlowNodeTone::Accent,
             inputs: 1,
             outputs: 1,
+            variant: None,
         }
     }
 
@@ -79,6 +88,12 @@ impl<'a> FlowNode<'a> {
     /// Sets the semantic accent tone.
     pub fn tone(mut self, tone: FlowNodeTone) -> Self {
         self.tone = tone;
+        self
+    }
+
+    /// Overrides the card variant for this node.
+    pub fn variant(mut self, variant: FlowNodeVariant) -> Self {
+        self.variant = Some(variant);
         self
     }
 
@@ -101,6 +116,12 @@ pub struct FlowEdge<'a> {
     pub label: Option<Cow<'a, str>>,
     /// Whether the edge is currently highlighted/active.
     pub active: bool,
+    /// Draws the edge dashed (e.g. optional or pending links).
+    pub dashed: bool,
+    /// Optional per-edge curve override (falls back to [`FlowEditor::edge_curve`]).
+    pub curve: Option<FlowEdgeCurve>,
+    /// Optional per-edge motion override (falls back to editor anim for active edges).
+    pub anim: Option<FlowEdgeAnim>,
 }
 
 impl<'a> FlowEdge<'a> {
@@ -111,6 +132,9 @@ impl<'a> FlowEdge<'a> {
             to,
             label: None,
             active: false,
+            dashed: false,
+            curve: None,
+            anim: None,
         }
     }
 
@@ -120,9 +144,27 @@ impl<'a> FlowEdge<'a> {
         self
     }
 
+    /// Draws the edge dashed.
+    pub fn dashed(mut self, dashed: bool) -> Self {
+        self.dashed = dashed;
+        self
+    }
+
     /// Marks the edge as active (highlighted in accent colour).
     pub fn active(mut self, active: bool) -> Self {
         self.active = active;
+        self
+    }
+
+    /// Overrides the connector curve for this edge.
+    pub fn curve(mut self, curve: FlowEdgeCurve) -> Self {
+        self.curve = Some(curve);
+        self
+    }
+
+    /// Overrides motion for this edge (`Flow`, `Dash`, or `Pulse`).
+    pub fn anim(mut self, anim: FlowEdgeAnim) -> Self {
+        self.anim = Some(anim);
         self
     }
 }
@@ -162,8 +204,7 @@ pub fn resolve_flow_editor_style(
     }
 }
 
-const NODE_W: f32 = 166.0;
-const NODE_H: f32 = 76.0;
+const NODE_W: f32 = 176.0;
 
 /// Returns the index of the topmost node containing `(canvas_x, canvas_y)`.
 #[must_use]
@@ -175,8 +216,8 @@ pub fn hit_test_flow_node(
 ) -> Option<usize> {
     let z = zoom.clamp(0.6, 1.5);
     let w = NODE_W * z;
-    let h = NODE_H * z;
     for (idx, n) in nodes.iter().enumerate().rev() {
+        let h = n.variant.unwrap_or_default().height() * z;
         let nx = n.x * z;
         let ny = n.y * z;
         if canvas_x >= nx && canvas_x <= nx + w && canvas_y >= ny && canvas_y <= ny + h {
@@ -201,15 +242,21 @@ pub struct FlowEditor<'a> {
     on_zoom_out: Option<ActionId>,
     on_add_node: Option<ActionId>,
     on_reset: Option<ActionId>,
+    on_node_drag_base: Option<ActionId>,
+    node_variant: FlowNodeVariant,
+    edge_curve: FlowEdgeCurve,
+    edge_anim: FlowEdgeAnim,
+    snap: bool,
     style: FlowEditorStyle,
 }
 
-fn emit_segment(
+pub(super) fn emit_segment(
     arena: &mut UiArena,
     a: (f32, f32),
     b: (f32, f32),
     color: Rgba,
     thickness: f32,
+    dash: f32,
 ) -> NodeId {
     let pad = thickness + 2.0;
     let min_x = a.0.min(b.0) - pad;
@@ -230,7 +277,7 @@ fn emit_segment(
             p0,
             p1,
             thickness,
-            dash: 0.0,
+            dash,
         })
         .build(arena)
 }
@@ -250,5 +297,22 @@ mod tests {
         assert_eq!(hit_test_flow_node(&nodes, 500.0, 500.0, 1.0), None);
         assert_eq!(hit_test_flow_node(&nodes, NODE_W + 5.0, 5.0, 1.0), None);
         assert_eq!(hit_test_flow_node(&nodes, NODE_W + 5.0, 5.0, 1.5), Some(0));
+    }
+
+    #[test]
+    fn flow_node_move_should_unscale_and_snap() {
+        let drag = eayui_core::DragSession {
+            source: 501,
+            source_bounds: eayui_core::Rect::default(),
+            start: (0.0, 0.0),
+            pos: (40.0, 20.0),
+            target: None,
+            target_bounds: None,
+        };
+        let m = flow_node_move(&drag, 500, 3, 0.8, true).unwrap();
+        assert_eq!((m.index, m.dx, m.dy), (1, 50.0, 25.0));
+        let node = FlowNode::new("b", "B", "k", 10.0, 10.0);
+        assert_eq!(m.target(&node), (72.0, 36.0));
+        assert!(flow_node_move(&drag, 500, 1, 1.0, false).is_none());
     }
 }

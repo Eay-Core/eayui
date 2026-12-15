@@ -194,13 +194,12 @@ pub(super) fn build_form_nav_preview(
             .hint(if state.input_invalid {
                 "Release notes cannot be empty"
             } else {
-                "Click to focus and type multi-line text"
+                "Click, drag to select, Shift+arrows, Cmd+A / C / X / V"
             })
             .min_rows(4)
             .size(state.size)
             .state(state.control_state)
             .invalid(state.input_invalid)
-            .on_click(ACT_PREVIEW_TEXTAREA)
             .build(arena, theme),
         ComponentId::TextInput => TextInput::new(&state.input_value)
             .placeholder("Type a crate name...")
@@ -208,13 +207,12 @@ pub(super) fn build_form_nav_preview(
             .hint(if state.input_invalid {
                 "Crate name cannot be empty"
             } else {
-                "Click input and type on your keyboard"
+                "Click, drag or double-click to select, then type to replace"
             })
             .size(state.size)
             .focused(state.control_state.focused)
             .disabled(state.control_state.disabled)
             .invalid(state.input_invalid)
-            .on_click(ACT_PREVIEW_INPUT)
             .build(arena, theme),
         ComponentId::Accordion => {
             let b0 = text(

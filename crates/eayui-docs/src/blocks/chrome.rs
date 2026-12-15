@@ -1,5 +1,7 @@
 use super::snippets::block_snippet;
-use super::state::{ACT_BLOCKS_CODE_BASE, ACT_BLOCKS_COPY_BASE, ACT_BLOCKS_VIEWPORT_BASE};
+use super::state::{
+    ACT_BLOCKS_CODE_BASE, ACT_BLOCKS_COPY_BASE, ACT_BLOCKS_VIEWPORT_BASE, BLOCK_COUNT,
+};
 use crate::DocsApp;
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind};
 use eayui_core::{NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold};
@@ -18,7 +20,7 @@ pub(super) struct BlockMeta {
 impl DocsApp {
     /// Computes the spring-animated inner preview width for block `index` given `max_w`.
     pub(super) fn block_preview_width(&self, arena: &mut UiArena, index: usize, max_w: f32) -> f32 {
-        let mode = self.blocks.viewport_mode[index % 13];
+        let mode = self.blocks.viewport_mode[index % BLOCK_COUNT];
         let target = match mode {
             1 => max_w.min(760.0),
             2 => max_w.min(410.0),

@@ -93,6 +93,7 @@ impl DocsApp {
                 ("Installation", ANCHOR_COMP_INSTALL),
                 ("Usage", ANCHOR_COMP_USAGE),
                 ("Sticky Header & Scroll", ANCHOR_DT_STICKY),
+                ("Pagination", ANCHOR_DT_PAGINATION),
                 ("Drag & Drop Reordering", ANCHOR_DT_REORDER),
                 ("Visibility & Row Actions", ANCHOR_DT_VISIBILITY),
                 ("Formatting & Empty State", ANCHOR_DT_FORMATTING),
@@ -463,6 +464,11 @@ impl DocsApp {
                 ("Presence", ANCHOR_MOTION_PRESENCE),
                 ("Animated Switcher", ANCHOR_MOTION_SWITCHER),
                 ("Ambient Loops", ANCHOR_MOTION_LOOPS),
+                ("Micro-interactions", ANCHOR_MOTION_MICRO),
+                ("Layout & Reduced Motion", ANCHOR_MOTION_LAYOUT),
+                ("Scroll Reveal", ANCHOR_MOTION_REVEAL),
+                ("Motion Components", ANCHOR_MOTION_COMPONENTS),
+                ("Keyframes", ANCHOR_MOTION_KEYFRAMES),
                 ("Guidelines", ANCHOR_MOTION_GUIDE),
             ],
             Route::Docs => vec![
@@ -474,10 +480,12 @@ impl DocsApp {
                 ("Preview", ANCHOR_COMP_PREVIEW),
                 ("Usage", ANCHOR_COMP_USAGE),
             ],
-            Route::Home | Route::Blocks | Route::Charts | Route::Benchmarks => vec![
-                ("Overview", ANCHOR_DOCS_OVERVIEW),
-                ("Native Rust Engine", ANCHOR_DOCS_ENGINE),
-            ],
+            Route::Home | Route::Blocks | Route::Charts | Route::Icons | Route::Benchmarks => {
+                vec![
+                    ("Overview", ANCHOR_DOCS_OVERVIEW),
+                    ("Native Rust Engine", ANCHOR_DOCS_ENGINE),
+                ]
+            }
         }
     }
 }

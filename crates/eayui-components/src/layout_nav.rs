@@ -128,7 +128,9 @@ impl<'a> Collapsible<'a> {
     }
 
     /// Emits the collapsible container into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let seed = ("collapsible", &*self.title);
+        crate::auto::bool_req(arena, &mut self.on_toggle, &mut self.open, seed);
         let c = &theme.colors;
         let toggle_btn = Button::new(if self.open { "Hide" } else { "Show" })
             .variant(ButtonVariant::Ghost)
@@ -181,6 +183,52 @@ pub fn pagination_window(current: usize, total: usize, max_visible: usize) -> Ve
     (start..start + cap).collect()
 }
 
+/// Page slots for [`PaginationVariant::Ellipsis`]: `Some(page)` (1-based) or `None` for a gap.
+///
+/// Always shows the first and last page plus `siblings` pages on each side of
+/// `current`, keeping the strip a constant `2 * siblings + 5` slots wide.
+#[must_use]
+pub fn pagination_items(current: usize, total: usize, siblings: usize) -> Vec<Option<usize>> {
+    let width = 2 * siblings + 5;
+    if total <= width {
+        return (1..=total).map(Some).collect();
+    }
+    let cur = current.clamp(1, total);
+    let left = cur.saturating_sub(siblings).max(1);
+    let right = (cur + siblings).min(total);
+    let mut out = Vec::with_capacity(width);
+    match (left > 3, right + 2 < total) {
+        (false, _) => {
+            out.extend((1..=3 + 2 * siblings).map(Some));
+            out.extend([None, Some(total)]);
+        }
+        (true, false) => {
+            out.extend([Some(1), None]);
+            out.extend((total - 2 - 2 * siblings..=total).map(Some));
+        }
+        (true, true) => {
+            out.extend([Some(1), None]);
+            out.extend((left..=right).map(Some));
+            out.extend([None, Some(total)]);
+        }
+    }
+    out
+}
+
+/// Layout of a [`Pagination`] strip.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PaginationVariant {
+    /// Previous, a sliding window of page numbers, Next.
+    #[default]
+    Numbered,
+    /// First and last page always visible with `…` gaps (`1 … 4 5 6 … 20`).
+    Ellipsis,
+    /// Arrow buttons around a "Page 3 of 10" label.
+    Compact,
+    /// One dot per page; the current page is a wider accent pill (carousels, onboarding).
+    Dots,
+}
+
 /// Page navigation strip with Previous, numbered page buttons, and Next.
 #[derive(Debug, Clone, Copy)]
 pub struct Pagination {
@@ -189,10 +237,17 @@ pub struct Pagination {
     on_prev: ActionId,
     on_next: ActionId,
     on_page_base: ActionId,
+    /// Arena key when uncontrolled (`on_page_base == AUTO_ACTION`).
+    auto_key: Option<u64>,
+    variant: PaginationVariant,
+    max_visible: usize,
+    siblings: usize,
 }
 
 impl Pagination {
     /// Creates a new [`Pagination`] bar (`current` and `total` are 1-based).
+    ///
+    /// Page `n` dispatches `on_page_base + (n - 1)`.
     #[must_use]
     pub fn new(
         current: usize,
@@ -207,41 +262,171 @@ impl Pagination {
             on_prev,
             on_next,
             on_page_base,
+            variant: PaginationVariant::default(),
+            max_visible: 5,
+            siblings: 1,
+            auto_key: None,
+        }
+    }
+
+    /// Sets the strip layout.
+    #[must_use]
+    pub fn variant(mut self, variant: PaginationVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+
+    /// Page buttons shown by [`PaginationVariant::Numbered`] (default 5).
+    #[must_use]
+    pub fn max_visible(mut self, n: usize) -> Self {
+        self.max_visible = n.max(1);
+        self
+    }
+
+    /// Pages on each side of the current one for [`PaginationVariant::Ellipsis`] (default 1).
+    #[must_use]
+    pub fn siblings(mut self, n: usize) -> Self {
+        self.siblings = n;
+        self
+    }
+
+    fn page_btn(&self, arena: &mut UiArena, theme: &EayTheme, page: usize, cur: usize) -> NodeId {
+        Button::new(page.to_string())
+            .variant(if page == cur {
+                ButtonVariant::Secondary
+            } else {
+                ButtonVariant::Ghost
+            })
+            .size(ControlSize::Sm)
+            .on_click(self.page_action(page))
+            .build(arena, theme)
+    }
+
+    fn step_btn(
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        label: &str,
+        variant: ButtonVariant,
+        disabled: bool,
+        action: ActionId,
+    ) -> NodeId {
+        Button::new(label.to_string())
+            .variant(variant)
+            .size(ControlSize::Sm)
+            .disabled(disabled)
+            .on_click(action)
+            .build(arena, theme)
+    }
+
+    /// Click action for page `page` (1-based).
+    fn page_action(&self, page: usize) -> ActionId {
+        match self.auto_key {
+            Some(k) => crate::auto::set(k, page),
+            None => self.on_page_base + (page - 1) as u64,
         }
     }
 
     /// Emits the pagination bar into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let cur = self.current.clamp(1, self.total);
-        let prev = Button::new("<- Previous")
-            .variant(ButtonVariant::Ghost)
-            .size(ControlSize::Sm)
-            .disabled(cur <= 1)
-            .on_click(self.on_prev)
-            .build(arena, theme);
-
-        let mut items = vec![prev];
-        for page in pagination_window(cur, self.total, 5) {
-            let btn = Button::new(page.to_string())
-                .variant(if page == cur {
-                    ButtonVariant::Secondary
-                } else {
-                    ButtonVariant::Ghost
-                })
-                .size(ControlSize::Sm)
-                .on_click(self.on_page_base + (page - 1) as u64)
-                .build(arena, theme);
-            items.push(btn);
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if crate::auto::is_auto(Some(self.on_page_base)) {
+            let mut page = self.current as i64;
+            let total = self.total.max(1) as i64;
+            let k = crate::auto::int(arena, &mut page, 1, total, ("pagination", self.total));
+            self.current = page as usize;
+            self.auto_key = Some(k);
+            self.on_prev = crate::auto::step(k, -1);
+            self.on_next = crate::auto::step(k, 1);
         }
-
-        let next = Button::new("Next ->")
-            .variant(ButtonVariant::Ghost)
-            .size(ControlSize::Sm)
-            .disabled(cur >= self.total)
-            .on_click(self.on_next)
-            .build(arena, theme);
-        items.push(next);
-
+        let cur = self.current.clamp(1, self.total);
+        let (first, last) = (cur <= 1, cur >= self.total);
+        let c = &theme.colors;
+        let mut items = Vec::new();
+        match self.variant {
+            PaginationVariant::Numbered | PaginationVariant::Ellipsis => {
+                let ghost = ButtonVariant::Ghost;
+                items.push(Self::step_btn(
+                    arena,
+                    theme,
+                    "<- Previous",
+                    ghost,
+                    first,
+                    self.on_prev,
+                ));
+                let slots = if self.variant == PaginationVariant::Ellipsis {
+                    pagination_items(cur, self.total, self.siblings)
+                } else {
+                    pagination_window(cur, self.total, self.max_visible)
+                        .into_iter()
+                        .map(Some)
+                        .collect()
+                };
+                for slot in slots {
+                    items.push(match slot {
+                        Some(page) => self.page_btn(arena, theme, page, cur),
+                        None => div()
+                            .w(28.0)
+                            .row()
+                            .justify_center()
+                            .child(text_semibold(arena, "…", c.text_muted, 13.0))
+                            .build(arena),
+                    });
+                }
+                items.push(Self::step_btn(
+                    arena,
+                    theme,
+                    "Next ->",
+                    ghost,
+                    last,
+                    self.on_next,
+                ));
+            }
+            PaginationVariant::Compact => {
+                let outline = ButtonVariant::Outline;
+                items.push(Self::step_btn(
+                    arena,
+                    theme,
+                    "<",
+                    outline,
+                    first,
+                    self.on_prev,
+                ));
+                items.push(
+                    div()
+                        .px(theme.space.sm)
+                        .child(text_semibold(
+                            arena,
+                            format!("Page {cur} of {}", self.total),
+                            c.text,
+                            theme.type_scale.small,
+                        ))
+                        .build(arena),
+                );
+                items.push(Self::step_btn(
+                    arena,
+                    theme,
+                    ">",
+                    outline,
+                    last,
+                    self.on_next,
+                ));
+            }
+            PaginationVariant::Dots => {
+                for page in 1..=self.total {
+                    let on = page == cur;
+                    items.push(
+                        div()
+                            .w(if on { 22.0 } else { 8.0 })
+                            .h(8.0)
+                            .rounded(theme.radius.full)
+                            .bg(if on { c.accent } else { c.border_strong })
+                            .hover_bg(if on { c.accent } else { c.text_muted })
+                            .cursor(eayui_core::CursorStyle::Pointer)
+                            .on_click(self.page_action(page))
+                            .build(arena),
+                    );
+                }
+            }
+        }
         div()
             .row()
             .wrap()
@@ -338,5 +523,17 @@ mod tests {
         assert_eq!(pagination_window(1, 10, 5), vec![1, 2, 3, 4, 5]);
         assert_eq!(pagination_window(10, 10, 5), vec![6, 7, 8, 9, 10]);
         assert_eq!(pagination_window(5, 10, 5), vec![3, 4, 5, 6, 7]);
+    }
+
+    #[test]
+    fn pagination_items_should_keep_edges_and_constant_width() {
+        let p = |v: &[usize]| v.iter().map(|&n| (n > 0).then_some(n)).collect::<Vec<_>>();
+        assert_eq!(pagination_items(1, 20, 1), p(&[1, 2, 3, 4, 5, 0, 20]));
+        assert_eq!(pagination_items(10, 20, 1), p(&[1, 0, 9, 10, 11, 0, 20]));
+        assert_eq!(pagination_items(20, 20, 1), p(&[1, 0, 16, 17, 18, 19, 20]));
+        assert_eq!(pagination_items(4, 20, 1), p(&[1, 2, 3, 4, 5, 0, 20]));
+        assert_eq!(pagination_items(17, 20, 1), p(&[1, 0, 16, 17, 18, 19, 20]));
+        assert_eq!(pagination_items(3, 6, 1), p(&[1, 2, 3, 4, 5, 6]));
+        assert_eq!(pagination_items(1, 0, 1), p(&[]));
     }
 }

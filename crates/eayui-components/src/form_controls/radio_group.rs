@@ -218,7 +218,15 @@ impl<'a> RadioGroup<'a> {
     }
 
     /// Emits the radio group node tree into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    /// Items whose `on_select` is [`eayui_core::AUTO_ACTION`] make the group uncontrolled.
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let labels: Vec<String> = self.items.iter().map(|i| i.label.to_string()).collect();
+        crate::auto::pick(
+            arena,
+            self.items.iter_mut().map(|i| &mut i.on_select).collect(),
+            &mut self.selected,
+            ("radio", &labels),
+        );
         let s = resolve_radio_group_style(theme, self.size, self.state, self.style);
         let mut item_nodes = Vec::with_capacity(self.items.len());
 

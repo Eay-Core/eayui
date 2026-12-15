@@ -34,7 +34,7 @@ Use the umbrella crate: `eayui = "0.15"` (features `components` + `macros` defau
 ## Core Mental Model
 
 1. **Immediate-mode per-frame tree (`UiArena`):** Every frame, `EayApp::view(&self, arena, theme) -> NodeId` allocates nodes into a flat `UiArena` and returns the root `NodeId`.
-2. **Action-ID event dispatch (`ActionId = u64`):** Interactive nodes attach `.on_click(ACT_ID)` or `.on_drag(ACT_ID)` and mutate app state inside `EayApp::on_action(&mut self, action_id)`.
+2. **Action-ID event dispatch (`ActionId = u64`):** Omit the action (or pass `AUTO_ACTION`) and text fields, toggles, steppers, pagers, sliders, menus and trees run uncontrolled with arena-owned state; pass an action when the app must own the value. Interactive nodes attach `.on_click(ACT_ID)` or `.on_drag(ACT_ID)` and mutate app state inside `EayApp::on_action(&mut self, action_id)`. For drag and drop, mark areas with `.drop_target(ACT_ID)` and handle `EayApp::on_drop(&mut self, drop: DragSession)`; views read the live drag from `arena.active_drag()` / `arena.dragging(action)`, and `.escape_clip()` lets drag feedback paint outside clipped parents. Give list items a stable `.layout_key(id)` to animate reorders/insertions automatically (FLIP); `.press_scale(0.97)` / `.hover_lift(3.0)` add micro-interactions; set `arena.reduced_motion` in `view` (defaults to `arena.prefers_reduced_motion`) to honour reduce-motion.
 3. **Token-driven styling (`EayTheme`):** Never hardcode raw greys/spacing when a theme token exists (`theme.colors.*`, `theme.space.*`, `theme.radius.*`, `theme.type_scale.*`).
 4. **Two ergonomic authoring styles (interchangeable):**
    - **`ui!` macro (preferred for layouts & screens):** Flutter/SwiftUI-style declarative tree (`use eayui_components::ui;`).

@@ -1,8 +1,8 @@
 use crate::DocsApp;
 use crate::previews::{
-    ACT_PREVIEW_PRIMARY, ACT_PREVIEW_RADIO_BASE, ACT_PREVIEW_RATING_BASE, ACT_PREVIEW_SECONDARY,
+    ACT_PREVIEW_PRIMARY, ACT_PREVIEW_RATING_BASE, ACT_PREVIEW_SECONDARY,
     ACT_PREVIEW_SLIDER_OPACITY, ACT_PREVIEW_SLIDER_STEP, ACT_PREVIEW_STEPPER_DEC,
-    ACT_PREVIEW_STEPPER_INC, ACT_PREVIEW_SWITCH, ACT_PREVIEW_TABS_BASE,
+    ACT_PREVIEW_STEPPER_INC,
 };
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, ControlState, IconKind, InputOtp,
@@ -102,15 +102,14 @@ impl DocsApp {
 
     pub(super) fn examples_radio_group(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let sel = self.preview.radio_selected;
 
         let horiz = RadioGroup::new(
             [
-                RadioItem::new("Compact", ACT_PREVIEW_RADIO_BASE),
-                RadioItem::new("Comfortable", ACT_PREVIEW_RADIO_BASE + 1),
-                RadioItem::new("Spacious", ACT_PREVIEW_RADIO_BASE + 2),
+                RadioItem::new("Compact", ACT_PREVIEW_SECONDARY),
+                RadioItem::new("Comfortable", ACT_PREVIEW_SECONDARY),
+                RadioItem::new("Spacious", ACT_PREVIEW_SECONDARY),
             ],
-            Some(sel),
+            Some(1),
         )
         .orientation(RadioOrientation::Horizontal)
         .size(ControlSize::Sm)
@@ -118,14 +117,14 @@ impl DocsApp {
 
         let plan = RadioGroup::new(
             [
-                RadioItem::new("Starter — $0/mo", ACT_PREVIEW_RADIO_BASE)
+                RadioItem::new("Starter — $0/mo", ACT_PREVIEW_SECONDARY)
                     .description("Up to 3 GPU workspaces and community themes."),
-                RadioItem::new("Pro — $19/mo", ACT_PREVIEW_RADIO_BASE + 1)
+                RadioItem::new("Pro — $19/mo", ACT_PREVIEW_SECONDARY)
                     .description("Unlimited WASM builds, custom shaders, and priority support."),
-                RadioItem::new("Enterprise — Custom", ACT_PREVIEW_RADIO_BASE + 2)
+                RadioItem::new("Enterprise — Custom", ACT_PREVIEW_SECONDARY)
                     .description("Dedicated cluster runners and audit compliance."),
             ],
-            Some(sel),
+            Some(0),
         )
         .orientation(RadioOrientation::Vertical)
         .build(arena, t);
@@ -324,16 +323,16 @@ impl DocsApp {
             .children([
                 Toggle::new("Default", on)
                     .variant(ToggleVariant::Default)
-                    .on_click(ACT_PREVIEW_SWITCH)
+                    .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Toggle::new("Outline", !on)
                     .variant(ToggleVariant::Outline)
-                    .on_click(ACT_PREVIEW_SWITCH)
+                    .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Toggle::new("Pinned", on)
                     .variant(ToggleVariant::Outline)
                     .icon(IconKind::Star)
-                    .on_click(ACT_PREVIEW_SWITCH)
+                    .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             ])
             .build(arena);
@@ -346,17 +345,17 @@ impl DocsApp {
                 Toggle::new("", on)
                     .variant(ToggleVariant::Outline)
                     .icon(IconKind::Sun)
-                    .on_click(ACT_PREVIEW_SWITCH)
+                    .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Toggle::new("", !on)
                     .variant(ToggleVariant::Outline)
                     .icon(IconKind::Moon)
-                    .on_click(ACT_PREVIEW_SWITCH)
+                    .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Toggle::new("Preview", on)
                     .variant(ToggleVariant::Default)
                     .icon(IconKind::Eye)
-                    .on_click(ACT_PREVIEW_SWITCH)
+                    .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             ])
             .build(arena);
@@ -382,26 +381,25 @@ impl DocsApp {
         let tab = self.preview.active_tab;
 
         let view_grp = ToggleGroup::new([
-            ToggleGroupItem::new("Grid", tab == 0, ACT_PREVIEW_TABS_BASE).icon(IconKind::Grid),
-            ToggleGroupItem::new("Menu", tab == 1, ACT_PREVIEW_TABS_BASE + 1).icon(IconKind::Menu),
-            ToggleGroupItem::new("Code", tab == 2, ACT_PREVIEW_TABS_BASE + 2)
-                .icon(IconKind::Command),
+            ToggleGroupItem::new("Grid", tab == 0, ACT_PREVIEW_SECONDARY).icon(IconKind::Grid),
+            ToggleGroupItem::new("Menu", tab == 1, ACT_PREVIEW_SECONDARY).icon(IconKind::Menu),
+            ToggleGroupItem::new("Code", tab == 2, ACT_PREVIEW_SECONDARY).icon(IconKind::Command),
         ])
         .size(ControlSize::Md)
         .build(arena, t);
 
         let sm_grp = ToggleGroup::new([
-            ToggleGroupItem::new("1H", tab == 0, ACT_PREVIEW_TABS_BASE),
-            ToggleGroupItem::new("24H", tab == 1, ACT_PREVIEW_TABS_BASE + 1),
-            ToggleGroupItem::new("7D", tab == 2, ACT_PREVIEW_TABS_BASE + 2),
+            ToggleGroupItem::new("1H", tab == 0, ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("24H", tab == 1, ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("7D", tab == 2, ACT_PREVIEW_SECONDARY),
         ])
         .size(ControlSize::Sm)
         .build(arena, t);
 
         let lg_grp = ToggleGroup::new([
-            ToggleGroupItem::new("Left", tab == 0, ACT_PREVIEW_TABS_BASE),
-            ToggleGroupItem::new("Center", tab == 1, ACT_PREVIEW_TABS_BASE + 1),
-            ToggleGroupItem::new("Right", tab == 2, ACT_PREVIEW_TABS_BASE + 2),
+            ToggleGroupItem::new("Left", tab == 0, ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("Center", tab == 1, ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("Right", tab == 2, ACT_PREVIEW_SECONDARY),
         ])
         .size(ControlSize::Lg)
         .build(arena, t);

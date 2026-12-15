@@ -194,7 +194,17 @@ impl<'a> Stepper<'a> {
     }
 
     /// Emits the stepper node tree into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if !self.state.disabled
+            && crate::auto::is_auto(self.on_decrement)
+            && crate::auto::is_auto(self.on_increment)
+        {
+            let (lo, hi) = (self.min.min(self.max), self.max.max(self.min));
+            let seed = ("stepper", self.label.as_deref(), lo, hi);
+            let k = crate::auto::int(arena, &mut self.value, lo, hi, seed);
+            self.on_decrement = Some(crate::auto::step(k, -1));
+            self.on_increment = Some(crate::auto::step(k, 1));
+        }
         let s = resolve_stepper_style(theme, self.size, self.state, self.style);
         let (lo, hi) = if self.min <= self.max {
             (self.min, self.max)

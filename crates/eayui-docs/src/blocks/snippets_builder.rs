@@ -1,7 +1,7 @@
-//! Classic Rust Builder snippets for all 13 `/blocks` templates.
+//! Classic Rust Builder snippets for all 18 `/blocks` templates.
 
-/// Classic Rust Builder equivalents for all 13 showcase blocks.
-pub(super) const BLOCK_BUILDER_SNIPPETS: [&str; 13] = [
+/// Classic Rust Builder equivalents for all 18 showcase blocks.
+pub(super) const BLOCK_BUILDER_SNIPPETS: [&str; 18] = [
     // 0: dashboard-01
     r#"use eayui_components::{AppShell, LayoutGrid, Navbar, Sidebar, StatTile};
 use eayui_core::div;
@@ -204,6 +204,90 @@ let priority_view = div()
     .children([
         NavigationRail::new(destinations, selected_dest).extended(rail_extended).build(arena, theme),
         ReorderableListView::new(priority_items).build(arena, theme),
+    ])
+    .build(arena);"#,
+    // 13: ide-01
+    r#"use eayui_components::{CodeEditor, JsonViewer, Terminal};
+use eayui_core::div;
+
+let ide = div()
+    .row()
+    .w_full()
+    .gap(12.0)
+    .children([
+        div().col().grow(1.35).gap(10.0).children([
+            CodeEditor::new(source).filename("main.rs").build(arena, theme),
+            Terminal::new("cargo xtask check", lines).build(arena, theme),
+        ]).build(arena),
+        JsonViewer::new(payload_json).title("api_response.json").build(arena, theme),
+    ])
+    .build(arena);"#,
+    // 14: workflow-01
+    r#"use eayui_components::{ChainOfThought, FlowEditor, JsonViewer};
+use eayui_core::div;
+
+let studio = div()
+    .row()
+    .w_full()
+    .gap(12.0)
+    .children([
+        FlowEditor::new(&nodes, &edges).selected(Some(sel)).build(arena, theme),
+        div().col().grow(1.0).gap(10.0).children([
+            ChainOfThought::new("Executed pipeline in 3 steps").open(open).build(arena, theme),
+            JsonViewer::new(node_json).title("selected_node.json").build(arena, theme),
+        ]).build(arena),
+    ])
+    .build(arena);"#,
+    // 15: studio-01
+    r#"use eayui_components::{AudioPlayer, CropAspect, ImageCompare, ImageCropper, VideoPlayer};
+use eayui_core::div;
+
+let studio = div()
+    .row()
+    .w_full()
+    .gap(12.0)
+    .children([
+        div().col().grow(1.0).gap(12.0).children([
+            VideoPlayer::new("Launch Film", 184.0).poster(poster_id).build(arena, theme),
+            AudioPlayer::new("Narration Stem", 184.0).build(arena, theme),
+        ]).build(arena),
+        div().col().grow(1.0).gap(12.0).children([
+            ImageCompare::new(raw_id, graded_id).split(split).build(arena, theme),
+            ImageCropper::new(thumb_id).aspect(CropAspect::Ratio16x9).build(arena, theme),
+        ]).build(arena),
+    ])
+    .build(arena);"#,
+    // 16: checkout-01
+    r#"use eayui_components::{CurrencyInput, PhoneInput, QrCode, SignaturePad};
+use eayui_core::div;
+
+let checkout = div()
+    .row()
+    .w_full()
+    .gap(18.0)
+    .children([
+        div().col().grow(1.0).gap(12.0).children([
+            CurrencyInput::new(&amount, ccy_idx).label("Invoice Amount").build(arena, theme),
+            PhoneInput::new(&digits, country_idx).label("Billing SMS").build(arena, theme),
+        ]).build(arena),
+        div().col().grow(1.0).gap(12.0).children([
+            QrCode::new(&pay_uri).size(136.0).rounded_modules(true).build(arena, theme),
+            SignaturePad::new(&strokes).size(360.0, 150.0).build(arena, theme),
+        ]).build(arena),
+    ])
+    .build(arena);"#,
+    // 17: data-ops-01
+    r#"use eayui_components::{CsvViewer, GanttBoard, Spreadsheet};
+use eayui_core::div;
+
+let ops = div()
+    .col()
+    .w_full()
+    .gap(12.0)
+    .children([
+        Spreadsheet::new(&rows).active_cell(row, col).build(arena, theme),
+        GanttBoard::new("v0.15 Release Timeline", &tasks).total_days(20).build(arena, theme),
+        CsvViewer::new(telemetry_csv).filename("cluster_telemetry.csv").build(arena, theme),
     ])
     .build(arena);"#,
 ];

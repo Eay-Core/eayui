@@ -307,7 +307,18 @@ impl<'a> Select<'a> {
     }
 
     /// Emits the select trigger (and floating z-layered dropdown menu when `open`) into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    /// Without [`Self::on_toggle`] (and with [`eayui_core::AUTO_ACTION`] options) it is uncontrolled.
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let labels: Vec<String> = self.options.iter().map(|o| o.label.to_string()).collect();
+        crate::auto::select_popup(
+            arena,
+            &mut self.on_toggle,
+            &mut self.on_dismiss,
+            self.options.iter_mut().map(|o| &mut o.on_select).collect(),
+            &mut self.open,
+            &mut self.selected,
+            ("select", &labels),
+        );
         let is_open = self.open && !self.state.disabled;
         let has_label = self.label.is_some();
         let s = resolve_select_style(

@@ -4,8 +4,9 @@
 use crate::catalog::ComponentId;
 use eayui_components::{
     AudioPlayer, Badge, BadgeTone, Button, ButtonVariant, ControlSize, CsvViewer, DocumentPage,
-    DocumentViewer, FilePreview, FilePreviewKind, ImageCompare, ImageCompareOrientation,
-    ImageCropper, JsonViewer, QrCode, Terminal, TerminalLine, VideoChapter, VideoPlayer,
+    DocumentViewer, FilePreview, FilePreviewKind, Icon, IconKind, ImageCompare,
+    ImageCompareOrientation, ImageCropper, JsonViewer, QrCode, Terminal, TerminalLine,
+    VideoChapter, VideoPlayer,
 };
 use eayui_core::{EayTheme, NodeId, UiArena, div, text_mono};
 
@@ -275,7 +276,74 @@ pub fn build_media_preview(
                 .build(arena)
         }
         ComponentId::JsonViewer => {
-            let filter_btns: Vec<NodeId> = ["All Keys", "Filter: gpu", "Filter: fps"]
+            let search_left = div()
+                .row()
+                .items_center()
+                .gap(7.0)
+                .children([
+                    Icon::new(IconKind::Search)
+                        .size(12.0)
+                        .color(c.text_muted)
+                        .build(arena, theme),
+                    text_mono(
+                        arena,
+                        if mp.json_filter.is_empty() {
+                            "Filter keys or values (click & type)..."
+                        } else {
+                            mp.json_filter.as_str()
+                        },
+                        if mp.json_filter.is_empty() {
+                            c.text_muted
+                        } else {
+                            c.text
+                        },
+                        11.0,
+                    ),
+                ])
+                .build(arena);
+            let mut search_children = vec![search_left];
+            if !mp.json_filter.is_empty() {
+                search_children.push(
+                    div()
+                        .px(4.0)
+                        .py(1.0)
+                        .rounded(theme.radius.sm)
+                        .hover_bg(c.hover)
+                        .on_click(ACT_MP_JSON_SEARCH_CLEAR)
+                        .child(
+                            Icon::new(IconKind::Close)
+                                .size(11.0)
+                                .color(c.text_muted)
+                                .build(arena, theme),
+                        )
+                        .build(arena),
+                );
+            }
+            let search_box = div()
+                .row()
+                .grow(1.0)
+                .min_w(190.0)
+                .items_center()
+                .justify_between()
+                .gap(7.0)
+                .px(10.0)
+                .py(6.0)
+                .rounded(theme.radius.md)
+                .bg(c.surface)
+                .border(
+                    1.0,
+                    if mp.json_search_focused {
+                        c.accent
+                    } else {
+                        c.border
+                    },
+                )
+                .hover_bg(c.elevated)
+                .on_click(ACT_MP_JSON_SEARCH_FOCUS)
+                .children(search_children)
+                .build(arena);
+
+            let filter_btns: Vec<NodeId> = ["All", "gpu", "fps"]
                 .iter()
                 .enumerate()
                 .map(|(i, lbl)| {
@@ -300,10 +368,13 @@ pub fn build_media_preview(
                 .collapsed_paths(mp.json_collapsed.iter().cloned())
                 .selected_path(mp.json_selected_path.as_deref())
                 .search_query(mp.json_filter.as_str())
+                .copied(mp.json_copied)
+                .copied_path(mp.json_path_copied)
                 .on_toggle_row_base(ACT_MP_JSON_ROW_BASE)
                 .on_expand_all(ACT_MP_JSON_EXPAND)
                 .on_collapse_all(ACT_MP_JSON_COLLAPSE)
                 .on_copy(ACT_MP_JSON_COPY)
+                .on_copy_path(ACT_MP_JSON_COPY_PATH)
                 .build(arena, theme);
             div()
                 .col()
@@ -312,9 +383,11 @@ pub fn build_media_preview(
                 .children([
                     div()
                         .row()
+                        .w_full()
                         .wrap()
                         .items_center()
                         .gap(6.0)
+                        .child(search_box)
                         .children(filter_btns)
                         .build(arena),
                     viewer,

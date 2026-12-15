@@ -302,7 +302,6 @@ pub(super) fn build_avatar_display_preview(
                     text_medium(arena, "Email", theme.colors.text, theme.type_scale.small),
                     TextInput::new("m@example.com")
                         .placeholder("m@example.com")
-                        .on_click(ACT_PREVIEW_INPUT)
                         .build(arena, theme),
                 ])
                 .build(arena);
@@ -330,7 +329,6 @@ pub(super) fn build_avatar_display_preview(
                     TextInput::new("wgpu-120fps!")
                         .password(true)
                         .placeholder("Enter password")
-                        .on_click(ACT_PREVIEW_INPUT)
                         .build(arena, theme),
                 ])
                 .build(arena);

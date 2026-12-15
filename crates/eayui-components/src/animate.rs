@@ -96,6 +96,7 @@ pub struct Animate {
     distance: f32,
     grow: bool,
     w_full: bool,
+    on_view: bool,
 }
 
 impl Animate {
@@ -112,7 +113,16 @@ impl Animate {
             distance: 16.0,
             grow: false,
             w_full: false,
+            on_view: false,
         }
+    }
+
+    /// Holds the entrance until the wrapper scrolls into view (scroll reveal), so
+    /// content far down a page animates when the reader reaches it, not on load.
+    #[must_use]
+    pub const fn on_view(mut self, on_view: bool) -> Self {
+        self.on_view = on_view;
+        self
     }
 
     /// Sets the motion preset (see [`AnimatePreset::ALL`]).
@@ -176,14 +186,26 @@ impl Animate {
     /// Emits the animated wrapper node into `arena`.
     pub fn build(self, arena: &mut UiArena) -> NodeId {
         let key = 0x414E_494D_0000_0000 ^ self.id;
-        let linear = arena.stagger_progress(
-            key,
-            self.delay_ms as f32 / 1000.0,
-            self.duration_ms.unwrap_or(arena.motion.normal_ms).max(16) as f32 / 1000.0,
-        );
+        // The stagger clock starts on its first call, so skip it until visible.
+        let waiting = self.on_view
+            && !arena.reduced_motion
+            && !arena.stagger_starts.contains_key(&key)
+            && !arena.in_view(key);
+        let linear = if waiting {
+            0.0
+        } else {
+            arena.stagger_progress(
+                key,
+                self.delay_ms as f32 / 1000.0,
+                self.duration_ms.unwrap_or(arena.motion.normal_ms).max(16) as f32 / 1000.0,
+            )
+        };
         let easing = self.easing.unwrap_or(self.preset.default_easing());
         let mut b =
             motion_wrapper(self.preset, self.distance, easing.apply(linear)).child(self.child);
+        if self.on_view {
+            b = b.track_bounds(key);
+        }
         if self.grow {
             b = b.grow(1.0);
         }
@@ -209,6 +231,7 @@ pub struct AnimateGroup {
     horizontal: bool,
     gap: f32,
     w_full: bool,
+    on_view: bool,
 }
 
 impl AnimateGroup {
@@ -227,7 +250,15 @@ impl AnimateGroup {
             horizontal: false,
             gap: 12.0,
             w_full: true,
+            on_view: false,
         }
+    }
+
+    /// Reveals each item as it scrolls into view (see [`Animate::on_view`]).
+    #[must_use]
+    pub const fn on_view(mut self, on_view: bool) -> Self {
+        self.on_view = on_view;
+        self
     }
 
     /// Sets the motion preset applied to every child.
@@ -313,7 +344,9 @@ impl AnimateGroup {
                 let delay = self
                     .base_delay_ms
                     .saturating_add(self.stagger_ms * i as u32);
-                let mut item = Animate::new(item_key, child).preset(self.preset);
+                let mut item = Animate::new(item_key, child)
+                    .preset(self.preset)
+                    .on_view(self.on_view);
                 if let Some(easing) = self.easing {
                     item = item.easing(easing);
                 }

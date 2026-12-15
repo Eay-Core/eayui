@@ -163,7 +163,12 @@ impl<'a> DropdownMenu<'a> {
     }
 
     /// Emits the dropdown menu into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if crate::auto::is_auto(self.on_toggle) {
+            let seed = ("dropdown", &*self.trigger_label);
+            crate::auto::bool_opt(arena, &mut self.on_toggle, &mut self.open, seed);
+            self.on_dismiss = self.on_toggle;
+        }
         let mut btn = Button::new(self.trigger_label)
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm);

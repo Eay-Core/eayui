@@ -6,7 +6,7 @@ use crate::previews::{
 use eayui_components::{
     Animate, AnimateGroup, AnimatePreset, AppShell, Attachment, AvatarStatus, Badge, BadgeTone,
     Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Card, ChatMarker, ChatMessage, ChatRole,
-    ControlSize, IconKind, InputPrompt, Kbd, LayoutGrid, Navbar, Sidebar, SidebarGroup,
+    ControlSize, IconKind, InputPrompt, Kbd, LayoutGrid, Navbar, Separator, Sidebar, SidebarGroup,
     SidebarItem, UserTile,
 };
 use eayui_core::{NodeId, UiArena, div, text, text_medium, text_semibold};
@@ -71,37 +71,43 @@ impl DocsApp {
 
     pub(super) fn examples_user_tile(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
+        let c = &t.colors;
 
+        let roster = [
+            ("Ada Lovelace", "GPU Architect", AvatarStatus::Online, false),
+            ("Max Leiter", "In a meeting", AvatarStatus::Away, false),
+            ("Evil Rabbit", "Do not disturb", AvatarStatus::Busy, false),
+            (
+                "Grace Hopper",
+                "Last seen 2h ago",
+                AvatarStatus::Offline,
+                true,
+            ),
+        ];
+        let mut rows = Vec::new();
+        for (i, &(name, sub, status, selected)) in roster.iter().enumerate() {
+            if i > 0 {
+                rows.push(Separator::horizontal().build(arena, t));
+            }
+            rows.push(
+                UserTile::new(name)
+                    .subtitle(sub)
+                    .status(status)
+                    .show_status_label(true)
+                    .selected(selected)
+                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .build(arena, t),
+            );
+        }
         let statuses = div()
             .col()
-            .w(280.0)
-            .gap(t.space.sm)
-            .children([
-                UserTile::new("Ada Lovelace")
-                    .subtitle("GPU Architect")
-                    .status(AvatarStatus::Online)
-                    .bordered(true)
-                    .on_click(ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-                UserTile::new("Max Leiter")
-                    .subtitle("In a meeting")
-                    .status(AvatarStatus::Away)
-                    .bordered(true)
-                    .on_click(ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-                UserTile::new("Evil Rabbit")
-                    .subtitle("Do not disturb")
-                    .status(AvatarStatus::Busy)
-                    .bordered(true)
-                    .on_click(ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-                UserTile::new("Grace Hopper")
-                    .subtitle("Last seen 2h ago")
-                    .status(AvatarStatus::Offline)
-                    .bordered(true)
-                    .on_click(ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-            ])
+            .w(300.0)
+            .rounded(t.radius.lg)
+            .border(1.0, c.border)
+            .bg(c.surface)
+            .box_shadow(t.shadow.sm)
+            .clip()
+            .children(rows)
             .build(arena);
 
         let compact_row = div()
@@ -118,24 +124,37 @@ impl DocsApp {
                 UserTile::new("nannndev")
                     .subtitle("github.com/Eay-Core/eayui")
                     .status(AvatarStatus::Online)
-                    .bordered(false)
+                    .show_status_label(true)
+                    .bordered(true)
                     .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             ])
             .build(arena);
 
+        let quiet = UserTile::new("Sofia Davis")
+            .subtitle("Product · sofia@eay.dev")
+            .status(AvatarStatus::Online)
+            .show_chevron(false)
+            .build(arena, t);
+
         vec![
             self.example_frame(
                 arena,
-                "All Presence Statuses",
-                "Online, Away, Busy, and Offline status indicators on bordered tiles.",
+                "Presence Roster",
+                "Grouped surface with status pills, selection, and a real menu chevron.",
                 statuses,
             ),
             self.example_frame(
                 arena,
-                "Compact Avatar-Only & Borderless Modes",
-                "Adapts seamlessly for collapsed sidebars and clean popover footers.",
+                "Compact Avatar-Only & Elevated Tile",
+                "Collapsed sidebar chip plus a bordered account tile with presence label.",
                 compact_row,
+            ),
+            self.example_frame(
+                arena,
+                "Quiet Inline (No Chevron)",
+                "Borderless read-only tile for headers that are not menus.",
+                quiet,
             ),
         ]
     }

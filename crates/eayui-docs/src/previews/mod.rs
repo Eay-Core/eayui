@@ -13,6 +13,8 @@ mod context_menu_state;
 mod data_table_preview;
 mod date_picker_actions;
 pub(crate) mod decoration_preview;
+pub(crate) mod drag_drop_demo;
+pub(crate) mod drag_drop_view;
 mod extended;
 mod form_nav;
 mod forms_demo_state;
@@ -24,6 +26,7 @@ mod layout_views_preview;
 mod layout_views_state;
 pub(crate) mod media_preview_state;
 mod media_preview_view;
+pub(crate) mod pagination_demo;
 mod pro_widgets_preview;
 pub(crate) mod pro_widgets_state;
 mod productivity_preview;
@@ -74,6 +77,9 @@ pub fn build_preview(
 ) -> NodeId {
     if id == ComponentId::Attachment {
         return attachment_state::build_attachment_preview(arena, theme, &state.attachment);
+    }
+    if id == ComponentId::DragDrop {
+        return drag_drop_view::board(arena, theme, &state.spatial_authoring.drag_drop);
     }
     if id == ComponentId::Image {
         return image_state::build_image_preview(arena, theme, &state.image_demo);

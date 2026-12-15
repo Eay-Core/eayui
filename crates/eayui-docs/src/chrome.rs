@@ -1,11 +1,10 @@
 //! Shared navigation chrome: top navbar, left/right sidebars, code blocks, and command palette items.
 
-use crate::catalog::{COMPONENTS, Category};
+use crate::catalog::COMPONENTS;
 use crate::{
     ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS,
-    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_MOTION, ACT_NAV_THEMES,
-    ACT_NAV_TYPESET, ACT_OPEN_GITHUB, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE,
-    ACT_SELECT_COMPONENT_BASE, ACT_SIDEBAR_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
+    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_ICONS, ACT_NAV_MOTION, ACT_NAV_THEMES,
+    ACT_NAV_TYPESET, ACT_OPEN_GITHUB, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE, DocsApp, Route,
 };
 use eayui_components::{
     Button, ButtonVariant, CommandItem, ControlSize, Icon, IconKind, Image, Separator,
@@ -244,11 +243,12 @@ impl DocsApp {
             nav_link(arena, "Components", in_comp, ACT_NAV_COMPONENTS),
             nav_link(arena, "Blocks", self.route == Route::Blocks, ACT_NAV_BLOCKS),
             nav_link(arena, "Charts", self.route == Route::Charts, ACT_NAV_CHARTS),
+            nav_link(arena, "Icons", self.route == Route::Icons, ACT_NAV_ICONS),
             nav_link(arena, "Themes", self.route == Route::Themes, ACT_NAV_THEMES),
         ];
         if !is_narrow {
             nav_items.insert(
-                4,
+                5,
                 nav_link(
                     arena,
                     "Typeset",
@@ -257,7 +257,7 @@ impl DocsApp {
                 ),
             );
             nav_items.insert(
-                5,
+                6,
                 nav_link(arena, "Motion", self.route == Route::Motion, ACT_NAV_MOTION),
             );
             nav_items.push(nav_link(
@@ -393,182 +393,6 @@ impl DocsApp {
             .bg(c.surface)
             .border(1.0, c.border)
             .child(inner)
-            .build(arena)
-    }
-
-    /// Renders the left documentation sidebar with collapsible category groups.
-    pub(crate) fn render_left_sidebar(&self, arena: &mut UiArena) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-
-        // Left-aligned seamless sidebar link
-        let sidebar_link = |arena: &mut UiArena, label: &str, active: bool, action: ActionId| {
-            let lbl = if active {
-                text_medium(arena, label, c.text, t.type_scale.small)
-            } else {
-                text(arena, label, c.text_muted, t.type_scale.small)
-            };
-            let mut row = div()
-                .row()
-                .w_full()
-                .items_center()
-                .px(t.space.sm)
-                .py(5.0)
-                .rounded(t.radius.sm)
-                .hover_bg(c.elevated)
-                .on_click(action)
-                .child(lbl);
-            if active {
-                row = row.bg(c.elevated);
-            }
-            row.build(arena)
-        };
-
-        let mut nodes = Vec::new();
-
-        let section_header = |arena: &mut UiArena, label: &str, open: bool, action: ActionId| {
-            let title = text_semibold(arena, label, c.text, t.type_scale.small);
-            let chev = Icon::new(if open {
-                IconKind::ChevronDown
-            } else {
-                IconKind::ChevronRight
-            })
-            .size(12.0)
-            .color(c.text_muted)
-            .build(arena, t);
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap(6.0)
-                .px(t.space.sm)
-                .py(6.0)
-                .rounded(t.radius.sm)
-                .hover_bg(c.elevated)
-                .on_click(action)
-                .children([title, chev])
-                .build(arena)
-        };
-
-        let gs_open = self.sidebar_sections_open[0];
-        nodes.push(section_header(
-            arena,
-            "Getting Started",
-            gs_open,
-            ACT_SIDEBAR_SECTION_BASE,
-        ));
-        if let Some(gs_box) = arena.collapsible_box(0xD0C5_5EC0_0000_0000, gs_open, |arena| {
-            let items = [
-                sidebar_link(arena, "Overview", self.route == Route::Home, ACT_NAV_HOME),
-                sidebar_link(
-                    arena,
-                    "Introduction",
-                    self.route == Route::Docs,
-                    ACT_NAV_DOCS,
-                ),
-                sidebar_link(
-                    arena,
-                    &format!("All Components ({})", COMPONENTS.len()),
-                    self.route == Route::ComponentsIndex,
-                    ACT_NAV_COMPONENTS,
-                ),
-                sidebar_link(
-                    arena,
-                    "Typeset",
-                    self.route == Route::Typeset,
-                    ACT_NAV_TYPESET,
-                ),
-                sidebar_link(
-                    arena,
-                    "Motion & Transitions",
-                    self.route == Route::Motion,
-                    ACT_NAV_MOTION,
-                ),
-                sidebar_link(
-                    arena,
-                    "Theming",
-                    self.route == Route::Themes,
-                    ACT_NAV_THEMES,
-                ),
-                sidebar_link(
-                    arena,
-                    "Benchmarks",
-                    self.route == Route::Benchmarks,
-                    ACT_NAV_BENCHMARKS,
-                ),
-            ];
-            div().col().w_full().gap(2.0).children(items).build(arena)
-        }) {
-            nodes.push(gs_box);
-        }
-
-        let ai_sec_idx = Category::ALL.len() + 1;
-        let ai_open = self.sidebar_sections_open[ai_sec_idx] || self.route == Route::Ai;
-        nodes.push(section_header(
-            arena,
-            "AI Components",
-            ai_open,
-            ACT_SIDEBAR_SECTION_BASE + ai_sec_idx as u64,
-        ));
-        if let Some(ai_box) = arena.collapsible_box(
-            0xD0C5_5EC0_0000_0000 + ai_sec_idx as u64,
-            ai_open,
-            |arena| self.render_ai_sidebar_links(arena),
-        ) {
-            nodes.push(ai_box);
-        }
-
-        for (cat_idx, cat) in Category::ALL.into_iter().enumerate() {
-            let sec_idx = cat_idx + 1;
-            let is_open = self.sidebar_sections_open[sec_idx];
-            nodes.push(section_header(
-                arena,
-                cat.label(),
-                is_open,
-                ACT_SIDEBAR_SECTION_BASE + sec_idx as u64,
-            ));
-
-            if let Some(cat_box) =
-                arena.collapsible_box(0xD0C5_5EC0_0000_0000 + sec_idx as u64, is_open, |arena| {
-                    let mut cat_items = Vec::new();
-                    for (idx, doc) in COMPONENTS.iter().enumerate() {
-                        if doc.category == cat {
-                            let is_active = self.route == Route::ComponentDetail(doc.id);
-                            cat_items.push(sidebar_link(
-                                arena,
-                                doc.name,
-                                is_active,
-                                ACT_SELECT_COMPONENT_BASE + idx as u64,
-                            ));
-                        }
-                    }
-                    div()
-                        .col()
-                        .w_full()
-                        .gap(2.0)
-                        .children(cat_items)
-                        .build(arena)
-                })
-            {
-                nodes.push(cat_box);
-            }
-        }
-
-        div()
-            .col()
-            .w(236.0)
-            .min_w(236.0)
-            .max_w(236.0)
-            .shrink_0()
-            .h_full()
-            .min_h(0.0)
-            .px(12.0)
-            .py(t.space.lg)
-            .gap(2.0)
-            .bg(c.canvas)
-            .scroll_y(SCROLL_SIDEBAR)
-            .children(nodes)
             .build(arena)
     }
 }

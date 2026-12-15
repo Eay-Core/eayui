@@ -295,6 +295,39 @@ impl DivBuilder {
         self
     }
 
+    /// Marks this container as a drop target reported as [`super::DragSession::target`] while hovered by a drag.
+    pub fn drop_target(mut self, action_id: ActionId) -> Self {
+        self.style.drop_target = Some(action_id);
+        self
+    }
+
+    /// Shrinks (or grows) to `scale` while pressed, easing back on release
+    /// (e.g. `0.97`). Needs an interactive node (`on_click`, `on_drag`, …).
+    pub fn press_scale(mut self, scale: f32) -> Self {
+        self.style.press_scale = scale.clamp(0.5, 1.5);
+        self
+    }
+
+    /// Rises `px` logical pixels while hovered (pair with a stronger shadow for a "lift").
+    /// Needs an interactive node (`on_click`, `hover_bg`, …).
+    pub fn hover_lift(mut self, px: f32) -> Self {
+        self.style.hover_lift = px;
+        self
+    }
+
+    /// Animates this container to its new position whenever layout moves it
+    /// (reorders, insertions, filtering). `key` must be stable and unique per frame.
+    pub fn layout_key(mut self, key: u64) -> Self {
+        self.style.layout_key = Some(key);
+        self
+    }
+
+    /// Lets this subtree paint outside ancestor clips (drag feedback, floating overlays).
+    pub fn escape_clip(mut self) -> Self {
+        self.style.escape_clip = true;
+        self
+    }
+
     /// Sets the relative stacking `z_index` for this container and its descendants.
     pub fn z_index(mut self, z: i32) -> Self {
         self.style.z_index = z;

@@ -229,7 +229,9 @@ impl<'a> SplitButton<'a> {
     }
 
     /// Emits the control.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let seed = ("split-button", &*self.label);
+        crate::auto::bool_opt(arena, &mut self.on_toggle, &mut self.open, seed);
         let s = resolve_split_button_style(theme, self.style);
         let main = Button::new(self.label)
             .variant(ButtonVariant::Primary)

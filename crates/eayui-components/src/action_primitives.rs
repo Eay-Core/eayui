@@ -70,7 +70,8 @@ impl<'a> Chips<'a> {
     }
 
     /// Emits the chips row into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        crate::auto::chips(arena, &mut self.items);
         let c = &theme.colors;
         let nodes: Vec<NodeId> = self
             .items
@@ -323,7 +324,13 @@ impl<'a> MultiSelect<'a> {
     }
 
     /// Emits the multi-select into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        crate::auto::multi_select(
+            arena,
+            &mut self.options,
+            &mut self.open,
+            &mut self.on_toggle_open,
+        );
         let c = &theme.colors;
         let selected_chips: Vec<NodeId> = self
             .options

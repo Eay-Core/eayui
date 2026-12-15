@@ -205,6 +205,7 @@ pub struct InputGroupInput<'a> {
     disabled: bool,
     rtl: bool,
     on_click: Option<ActionId>,
+    field_id: Option<u64>,
 }
 
 impl<'a> InputGroupInput<'a> {
@@ -218,6 +219,7 @@ impl<'a> InputGroupInput<'a> {
             disabled: false,
             rtl: false,
             on_click: None,
+            field_id: None,
         }
     }
 
@@ -256,8 +258,32 @@ impl<'a> InputGroupInput<'a> {
         self
     }
 
-    /// Emits the borderless input row into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    /// Makes this a controlled built-in field with app-chosen `id` (low 48 bits): it
+    /// edits like any built-in input (caret, selection, newline, undo, clipboard,
+    /// scrolling) while the app owns the value via `EayApp::on_field_change`.
+    /// Takes precedence over [`Self::on_click`].
+    #[must_use]
+    pub fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
+    }
+
+    /// Emits the borderless input row into `arena`. Without [`Self::on_click`] the
+    /// input is uncontrolled: the arena keeps its text, caret and selection.
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let auto_key = if self.disabled {
+            None
+        } else {
+            crate::text_input::field_text(
+                arena,
+                self.field_id,
+                &mut self.on_click,
+                &mut self.value,
+                &mut self.focused,
+                [Some(&self.placeholder), Some("input_group")],
+                None,
+            )
+        };
         let c = &theme.colors;
         let is_empty = self.value.is_empty();
         let display = if is_empty {
@@ -270,8 +296,11 @@ impl<'a> InputGroupInput<'a> {
         } else {
             c.text
         };
-        let mut kids = vec![text(arena, display, fg, theme.type_scale.body)];
-        if self.focused && !self.disabled {
+        let txt = text(arena, display, fg, theme.type_scale.body);
+        arena.nodes[txt].style.no_wrap = true;
+        let painted = bind_auto(arena, theme, auto_key, is_empty, txt);
+        let mut kids = vec![txt];
+        if self.focused && !self.disabled && !painted {
             let caret = div().w(1.5).h(15.0).bg(c.accent).build(arena);
             if self.rtl {
                 kids.insert(0, caret);
@@ -282,7 +311,9 @@ impl<'a> InputGroupInput<'a> {
         let mut row = div()
             .row()
             .w_full()
+            .min_w(0.0)
             .min_h(34.0)
+            .clip()
             .items_center()
             .gap(1.0)
             .px(8.0)
@@ -309,6 +340,8 @@ pub struct InputGroupTextarea<'a> {
     disabled: bool,
     rtl: bool,
     on_click: Option<ActionId>,
+    field_id: Option<u64>,
+    submit_on_enter: bool,
 }
 
 impl<'a> InputGroupTextarea<'a> {
@@ -323,6 +356,8 @@ impl<'a> InputGroupTextarea<'a> {
             disabled: false,
             rtl: false,
             on_click: None,
+            field_id: None,
+            submit_on_enter: false,
         }
     }
 
@@ -368,8 +403,43 @@ impl<'a> InputGroupTextarea<'a> {
         self
     }
 
-    /// Emits the borderless textarea box into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    /// Makes this a controlled built-in field with app-chosen `id` (low 48 bits): it
+    /// edits like any built-in input (caret, selection, newline, undo, clipboard,
+    /// scrolling) while the app owns the value via `EayApp::on_field_change`.
+    /// Takes precedence over [`Self::on_click`].
+    #[must_use]
+    pub fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
+    }
+
+    /// Enter submits (`EayApp::on_field_submit`) and Shift+Enter inserts a newline,
+    /// like a chat prompt. Default `false`: Enter inserts a newline.
+    #[must_use]
+    pub fn submit_on_enter(mut self, submit: bool) -> Self {
+        self.submit_on_enter = submit;
+        self
+    }
+
+    /// Emits the borderless textarea box into `arena`. Without [`Self::on_click`]
+    /// the textarea is uncontrolled: the arena keeps its text, caret and selection.
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let auto_key = if self.disabled {
+            None
+        } else {
+            crate::text_input::field_text(
+                arena,
+                self.field_id,
+                &mut self.on_click,
+                &mut self.value,
+                &mut self.focused,
+                [Some(&self.placeholder), Some("input_group_textarea")],
+                Some(|_| true),
+            )
+        };
+        if let Some(k) = auto_key {
+            arena.set_auto_field_submit(k, self.submit_on_enter, None);
+        }
         let c = &theme.colors;
         let is_empty = self.value.is_empty();
         let display = if is_empty {
@@ -385,7 +455,9 @@ impl<'a> InputGroupTextarea<'a> {
         let mut box_el = div()
             .col()
             .w_full()
+            .min_w(0.0)
             .min_h(self.min_height)
+            .clip()
             .px(10.0)
             .py(8.0)
             .gap(4.0);
@@ -397,11 +469,47 @@ impl<'a> InputGroupTextarea<'a> {
         {
             box_el = box_el.on_click(act);
         }
-        let body = if self.focused && !self.disabled && !is_empty {
-            text(arena, format!("{display}|"), fg, theme.type_scale.body)
+        let body = text(arena, display, fg, theme.type_scale.body);
+        arena.nodes[body].style.min_width = Some(0.0);
+        let painted = bind_auto(arena, theme, auto_key, is_empty, body);
+        let body = if self.focused && !self.disabled && !painted {
+            arena.nodes[body].style.flex_grow = 1.0;
+            arena.nodes[body].style.flex_basis = Some(0.0);
+            let caret = div().w(1.5).h(15.0).shrink_0().bg(c.accent).build(arena);
+            let kids = if is_empty {
+                [caret, body]
+            } else {
+                [body, caret]
+            };
+            div()
+                .row()
+                .w_full()
+                .min_w(0.0)
+                .items_start()
+                .gap(1.0)
+                .children(kids)
+                .build(arena)
         } else {
-            text(arena, display, fg, theme.type_scale.body)
+            body
         };
         box_el.child(body).build(arena)
+    }
+}
+
+/// Binds an uncontrolled field's text node so the core paints caret + selection;
+/// `true` when the core paints the caret (so no fallback caret div is needed).
+fn bind_auto(
+    arena: &mut UiArena,
+    theme: &EayTheme,
+    key: Option<u64>,
+    is_empty: bool,
+    node: NodeId,
+) -> bool {
+    match key.filter(|_| !is_empty) {
+        Some(k) => {
+            crate::text_input::bind_text(arena, theme, k, node);
+            arena.focused_auto_field() == Some(k)
+        }
+        None => false,
     }
 }

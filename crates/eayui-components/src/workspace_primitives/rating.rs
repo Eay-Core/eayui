@@ -109,8 +109,16 @@ impl<'a> Rating<'a> {
         self
     }
 
-    /// Emits the star rating row into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    /// Emits the star rating row into `arena`. Without [`Self::on_select_base`] an
+    /// editable rating is uncontrolled: clicking a star sets it.
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let mut auto_key = None;
+        if self.on_select_base.is_none() && !self.read_only {
+            let mut v = self.value as i64;
+            let seed = ("rating", self.max, self.label.as_deref());
+            auto_key = Some(crate::auto::int(arena, &mut v, 0, self.max as i64, seed));
+            self.value = v as usize;
+        }
         let s = resolve_rating_style(theme, self.style);
         let c = &theme.colors;
         let star_px = match self.size {
@@ -142,6 +150,8 @@ impl<'a> Rating<'a> {
                     cell = cell.hover_bg(c.hover);
                     if let Some(base) = self.on_select_base {
                         cell = cell.on_click(base + idx as u64);
+                    } else if let Some(k) = auto_key {
+                        cell = cell.on_click(crate::auto::set(k, idx + 1));
                     }
                 }
                 cell.build(arena)

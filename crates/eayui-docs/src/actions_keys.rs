@@ -157,6 +157,12 @@ impl DocsApp {
                         FocusedField::TerminalInput => {
                             self.preview.media_preview.term_input.pop();
                         }
+                        FocusedField::JsonSearch => {
+                            self.preview.media_preview.json_filter.pop();
+                        }
+                        FocusedField::IconsSearch => {
+                            self.icons.query.pop();
+                        }
                         FocusedField::SpatialAuthoring(slot) => {
                             self.handle_spatial_authoring_backspace(slot);
                         }
@@ -177,12 +183,18 @@ impl DocsApp {
             }
             NamedKey::Home => {
                 if self.focused_field == Some(FocusedField::CodeEditor) {
-                    self.preview.code_editor.active_buffer_mut().move_home();
+                    self.preview
+                        .code_editor
+                        .active_buffer_mut()
+                        .move_home_ex(modifiers.shift_key());
                 }
             }
             NamedKey::End => {
                 if self.focused_field == Some(FocusedField::CodeEditor) {
-                    self.preview.code_editor.active_buffer_mut().move_end();
+                    self.preview
+                        .code_editor
+                        .active_buffer_mut()
+                        .move_end_ex(modifiers.shift_key());
                 }
             }
             NamedKey::Enter => {
@@ -232,10 +244,14 @@ impl DocsApp {
             }
             NamedKey::ArrowLeft | NamedKey::ArrowRight => {
                 if self.focused_field == Some(FocusedField::CodeEditor) {
-                    if key == NamedKey::ArrowLeft {
-                        self.preview.code_editor.active_buffer_mut().move_left();
-                    } else {
-                        self.preview.code_editor.active_buffer_mut().move_right();
+                    let shift = modifiers.shift_key();
+                    let word = modifiers.alt_key() || modifiers.control_key();
+                    let buf = self.preview.code_editor.active_buffer_mut();
+                    match (key == NamedKey::ArrowLeft, word) {
+                        (true, true) => buf.move_word_left(shift),
+                        (true, false) => buf.move_left_ex(shift),
+                        (false, true) => buf.move_word_right(shift),
+                        (false, false) => buf.move_right_ex(shift),
                     }
                 } else if !self.palette_open
                     && self.focused_field.is_none()
@@ -265,7 +281,10 @@ impl DocsApp {
                         self.palette_scroll_sync.set(true);
                     }
                 } else if self.focused_field == Some(FocusedField::CodeEditor) {
-                    self.preview.code_editor.active_buffer_mut().move_down();
+                    self.preview
+                        .code_editor
+                        .active_buffer_mut()
+                        .move_down_ex(modifiers.shift_key());
                 } else if self.focused_field == Some(FocusedField::TerminalInput) {
                     self.preview.media_preview.terminal_hist_next();
                 } else if let Some(FocusedField::Combobox(slot)) = self.focused_field {
@@ -284,7 +303,10 @@ impl DocsApp {
                         self.palette_scroll_sync.set(true);
                     }
                 } else if self.focused_field == Some(FocusedField::CodeEditor) {
-                    self.preview.code_editor.active_buffer_mut().move_up();
+                    self.preview
+                        .code_editor
+                        .active_buffer_mut()
+                        .move_up_ex(modifiers.shift_key());
                 } else if self.focused_field == Some(FocusedField::TerminalInput) {
                     self.preview.media_preview.terminal_hist_prev();
                 } else if let Some(FocusedField::Combobox(slot)) = self.focused_field {
@@ -325,8 +347,8 @@ impl DocsApp {
                     ((self.preview.active_tab as isize + delta + 3) % 3) as usize;
             }
             ComponentId::Pagination => {
-                self.preview.current_page =
-                    (self.preview.current_page as isize + delta).clamp(1, 10) as usize;
+                self.preview.pagination.current =
+                    (self.preview.pagination.current as isize + delta).clamp(1, 10) as usize;
             }
             ComponentId::SegmentedControl => {
                 self.preview.pro.seg_active =

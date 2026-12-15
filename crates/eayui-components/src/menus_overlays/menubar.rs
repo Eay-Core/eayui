@@ -53,7 +53,8 @@ impl<'a> Menubar<'a> {
     }
 
     /// Emits the menubar into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        crate::auto::menubar(arena, &mut self.menus, &mut self.active_menu);
         let c = &theme.colors;
         let mut triggers = Vec::with_capacity(self.menus.len());
         let mut active_items = None;

@@ -134,7 +134,9 @@ impl<'a> ChatBubble<'a> {
             ),
         };
 
-        let mut inner = vec![text(arena, self.content, fg, theme.type_scale.small)];
+        let content_txt = text(arena, self.content, fg, theme.type_scale.small);
+        arena.nodes[content_txt].style.min_width = Some(0.0);
+        let mut inner = vec![content_txt];
         if let Some(ts) = self.timestamp {
             let ts_col = match self.role {
                 ChatRole::User => c.on_accent.with_alpha(0.75 * alpha),
@@ -146,6 +148,8 @@ impl<'a> ChatBubble<'a> {
         div()
             .col()
             .max_w(440.0)
+            .min_w(0.0)
+            .clip()
             .gap(4.0)
             .px(theme.space.md)
             .py(theme.space.sm)
@@ -287,6 +291,7 @@ pub struct InputPrompt<'a> {
     attachments: Vec<NodeId>,
     on_send: ActionId,
     on_attach: Option<ActionId>,
+    field_id: Option<u64>,
 }
 
 impl<'a> InputPrompt<'a> {
@@ -300,6 +305,7 @@ impl<'a> InputPrompt<'a> {
             attachments: Vec::new(),
             on_send,
             on_attach: None,
+            field_id: None,
         }
     }
 
@@ -331,8 +337,31 @@ impl<'a> InputPrompt<'a> {
         self
     }
 
-    /// Emits the prompt composer into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    /// Makes the prompt a controlled built-in field with app-chosen `id` (low 48
+    /// bits): the app owns the text via `EayApp::on_field_change` and can clear it
+    /// after sending by passing an empty value.
+    #[must_use]
+    pub fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
+    }
+
+    /// Emits the prompt composer into `arena`. The prompt is a built-in multi-line
+    /// text field: Enter sends (dispatches `on_send`), Shift+Enter adds a newline.
+    /// Without [`Self::field_id`] it is uncontrolled, seeded with `value`.
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let auto_key = crate::text_input::field_text(
+            arena,
+            self.field_id,
+            &mut None,
+            &mut self.value,
+            &mut false,
+            [Some(&self.placeholder), Some("input_prompt")],
+            Some(|_| true),
+        );
+        if let Some(k) = auto_key {
+            arena.set_auto_field_submit(k, true, Some(self.on_send));
+        }
         let c = &theme.colors;
         let mut rows = Vec::new();
         if !self.attachments.is_empty() {
@@ -346,7 +375,8 @@ impl<'a> InputPrompt<'a> {
             );
         }
 
-        let prompt_txt = if self.value.is_empty() {
+        let is_empty = self.value.is_empty();
+        let prompt_txt = if is_empty {
             text(
                 arena,
                 self.placeholder,
@@ -356,15 +386,32 @@ impl<'a> InputPrompt<'a> {
         } else {
             text(arena, self.value, c.text, theme.type_scale.small)
         };
-        rows.push(
-            div()
-                .row()
-                .w_full()
-                .min_h(36.0)
-                .py(4.0)
-                .child(prompt_txt)
-                .build(arena),
-        );
+        arena.nodes[prompt_txt].style.min_width = Some(0.0);
+        arena.nodes[prompt_txt].style.flex_grow = 1.0;
+        arena.nodes[prompt_txt].style.flex_basis = Some(0.0);
+        let mut prompt_row = div()
+            .row()
+            .w_full()
+            .min_w(0.0)
+            .min_h(36.0)
+            .items_start()
+            .gap(1.0)
+            .py(6.0)
+            .clip();
+        if let Some(k) = auto_key {
+            prompt_row = prompt_row
+                .on_click(eayui_core::auto_field_action(k))
+                .cursor(eayui_core::CursorStyle::Text);
+            if is_empty {
+                if arena.focused_auto_field() == Some(k) {
+                    let caret = div().w(1.5).h(14.0).bg(c.focus_ring).build(arena);
+                    prompt_row = prompt_row.child(caret);
+                }
+            } else {
+                crate::text_input::bind_text(arena, theme, k, prompt_txt);
+            }
+        }
+        rows.push(prompt_row.child(prompt_txt).build(arena));
 
         let mut footer_left = Vec::new();
         if let Some(attach_act) = self.on_attach {
@@ -412,6 +459,8 @@ impl<'a> InputPrompt<'a> {
         div()
             .col()
             .w_full()
+            .min_w(0.0)
+            .clip()
             .gap(theme.space.xs)
             .p(theme.space.md)
             .bg(c.surface)

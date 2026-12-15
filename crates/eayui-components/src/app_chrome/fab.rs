@@ -154,7 +154,8 @@ impl FloatingActionButton {
             .border(BORDER_W, border_col)
             .box_shadow(theme.shadow.md)
             .translate(0.0, lift_y)
-            .on_click(self.on_click);
+            .on_click(self.on_click)
+            .press_scale(0.92);
 
         fab = match self.size {
             FabSize::Small => fab.w(38.0).h(38.0).rounded(theme.radius.full),

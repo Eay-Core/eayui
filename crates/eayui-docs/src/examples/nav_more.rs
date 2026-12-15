@@ -2,7 +2,7 @@ use crate::DocsApp;
 use crate::previews::{
     ACT_PREVIEW_ACCORDION_BASE, ACT_PREVIEW_COLLAPSIBLE_TOGGLE, ACT_PREVIEW_MENUBAR_BASE,
     ACT_PREVIEW_PAGE_BASE, ACT_PREVIEW_PAGE_NEXT, ACT_PREVIEW_PAGE_PREV, ACT_PREVIEW_PRIMARY,
-    ACT_PREVIEW_SECONDARY, ACT_PREVIEW_TABS_BASE,
+    ACT_PREVIEW_SECONDARY,
 };
 use eayui_components::{
     Accordion, AccordionItem, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant,
@@ -79,20 +79,17 @@ impl DocsApp {
             AccordionItem::new(
                 "Release Highlights & Artifacts",
                 true,
-                ACT_PREVIEW_ACCORDION_BASE,
+                ACT_PREVIEW_SECONDARY,
             )
             .body(badge_row),
-            AccordionItem::new(
-                "Browser Compatibility Notes",
-                false,
-                ACT_PREVIEW_ACCORDION_BASE + 1,
-            )
-            .body(text(
-                arena,
-                "Supports Chrome, Safari, Edge, and Firefox via WebGPU or WebGL2.",
-                c.text_muted,
-                t.type_scale.small,
-            )),
+            AccordionItem::new("Browser Compatibility Notes", false, ACT_PREVIEW_SECONDARY).body(
+                text(
+                    arena,
+                    "Supports Chrome, Safari, Edge, and Firefox via WebGPU or WebGL2.",
+                    c.text_muted,
+                    t.type_scale.small,
+                ),
+            ),
         ])
         .id(2)
         .build(arena, t);
@@ -219,13 +216,9 @@ impl DocsApp {
                 ),
             ])
             .build(arena);
-        let expanded = Collapsible::new(
-            "Advanced GPU Pipeline Flags",
-            true,
-            ACT_PREVIEW_COLLAPSIBLE_TOGGLE,
-        )
-        .body(adv_body)
-        .build(arena, t);
+        let expanded = Collapsible::new("Advanced GPU Pipeline Flags", true, ACT_PREVIEW_SECONDARY)
+            .body(adv_body)
+            .build(arena, t);
         let adv_wrap = div().col().w(400.0).child(expanded).build(arena);
 
         vec![
@@ -287,13 +280,13 @@ impl DocsApp {
             [
                 MenubarMenu::new(
                     "Canvas",
-                    ACT_PREVIEW_MENUBAR_BASE,
-                    [MenuItem::new("Zoom to Fit", ACT_PREVIEW_MENUBAR_BASE).shortcut("Shift+1")],
+                    ACT_PREVIEW_SECONDARY,
+                    [MenuItem::new("Zoom to Fit", ACT_PREVIEW_SECONDARY).shortcut("Shift+1")],
                 ),
                 MenubarMenu::new(
                     "Export",
-                    ACT_PREVIEW_MENUBAR_BASE + 1,
-                    [MenuItem::new("Export PNG", ACT_PREVIEW_MENUBAR_BASE + 1).shortcut("Cmd+E")],
+                    ACT_PREVIEW_SECONDARY,
+                    [MenuItem::new("Export PNG", ACT_PREVIEW_SECONDARY).shortcut("Cmd+E")],
                 ),
             ],
             None,
@@ -321,7 +314,7 @@ impl DocsApp {
         let c = &t.colors;
 
         let live = Pagination::new(
-            self.preview.current_page,
+            self.preview.pagination.current,
             10,
             ACT_PREVIEW_PAGE_PREV,
             ACT_PREVIEW_PAGE_NEXT,
@@ -332,7 +325,7 @@ impl DocsApp {
             arena,
             format!(
                 "Showing page {} of 10 (100 total items)",
-                self.preview.current_page
+                self.preview.pagination.current
             ),
             c.text_muted,
             t.type_scale.caption,
@@ -349,7 +342,7 @@ impl DocsApp {
             5,
             ACT_PREVIEW_SECONDARY,
             ACT_PREVIEW_SECONDARY,
-            ACT_PREVIEW_PAGE_BASE,
+            ACT_PREVIEW_SECONDARY,
         )
         .build(arena, t);
         let end = Pagination::new(
@@ -357,7 +350,7 @@ impl DocsApp {
             5,
             ACT_PREVIEW_SECONDARY,
             ACT_PREVIEW_SECONDARY,
-            ACT_PREVIEW_PAGE_BASE,
+            ACT_PREVIEW_SECONDARY,
         )
         .build(arena, t);
         let bounds = div()
@@ -367,7 +360,9 @@ impl DocsApp {
             .children([start, end])
             .build(arena);
 
-        vec![
+        let variants =
+            crate::previews::pagination_demo::variant_frames(arena, t, &self.preview.pagination);
+        let mut frames = vec![
             self.example_frame(
                 arena,
                 "Interactive 10-Page Bar",
@@ -380,7 +375,11 @@ impl DocsApp {
                 "Automatically disables Previous on page 1 and Next on the final page.",
                 bounds,
             ),
-        ]
+        ];
+        for (title, desc, body) in variants {
+            frames.push(self.example_frame(arena, title, desc, body));
+        }
+        frames
     }
 
     pub(super) fn examples_scroll_area(&self, arena: &mut UiArena) -> Vec<NodeId> {
@@ -512,12 +511,11 @@ impl DocsApp {
 
     pub(super) fn examples_toolbar(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let tab = self.preview.active_tab;
 
         let fmt = ToggleGroup::new([
-            ToggleGroupItem::new("B", tab == 0, ACT_PREVIEW_TABS_BASE),
-            ToggleGroupItem::new("I", tab == 1, ACT_PREVIEW_TABS_BASE + 1),
-            ToggleGroupItem::new("U", tab == 2, ACT_PREVIEW_TABS_BASE + 2),
+            ToggleGroupItem::new("B", true, ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("I", true, ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("U", false, ACT_PREVIEW_SECONDARY),
         ])
         .size(ControlSize::Sm)
         .build(arena, t);

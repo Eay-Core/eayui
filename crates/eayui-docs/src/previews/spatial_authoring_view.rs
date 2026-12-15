@@ -2,9 +2,9 @@ use super::PreviewState;
 use super::spatial_authoring_state::*;
 use crate::catalog::ComponentId;
 use eayui_components::{
-    CurrencyInput, EmojiPicker, FlowEdge, FlowEditor, FlowNode, FlowNodeTone, GanttBoard,
-    GanttTask, GanttTaskTone, MentionCandidate, MentionInput, PasswordInput, PhoneInput,
-    RichTextEditor, SignaturePad, Spreadsheet,
+    CurrencyInput, EmojiPicker, FlowEdge, FlowEdgeAnim, FlowEdgeCurve, FlowEditor, FlowNode,
+    FlowNodeTone, FlowNodeVariant, GanttBoard, GanttTask, GanttTaskTone, MentionCandidate,
+    MentionInput, PasswordInput, PhoneInput, RichTextEditor, SignaturePad, Spreadsheet,
 };
 use eayui_core::{EayTheme, NodeId, UiArena, div};
 
@@ -30,27 +30,47 @@ pub(super) fn build_spatial_authoring_preview(
                         4 => FlowNodeTone::Danger,
                         _ => FlowNodeTone::Neutral,
                     };
+                    let variant = match n.tone_idx {
+                        1 => FlowNodeVariant::Solid,
+                        2 => FlowNodeVariant::Stripe,
+                        _ => FlowNodeVariant::Card,
+                    };
                     FlowNode::new(n.id.as_str(), n.title.as_str(), n.kind.as_str(), n.x, n.y)
+                        .variant(variant)
                         .subtitle(n.subtitle.as_str())
                         .tone(tone)
                         .ports(n.inputs, n.outputs)
                 })
                 .collect();
             let mut edges = vec![
-                FlowEdge::new(0, 1).label("json").active(true),
-                FlowEdge::new(0, 2).label("embed"),
-                FlowEdge::new(1, 3).label("prompt").active(true),
-                FlowEdge::new(2, 3).label("ctx"),
+                FlowEdge::new(0, 1)
+                    .label("json")
+                    .active(true)
+                    .curve(FlowEdgeCurve::Soft),
+                FlowEdge::new(0, 2)
+                    .label("embed")
+                    .curve(FlowEdgeCurve::Smooth),
+                FlowEdge::new(1, 3)
+                    .label("prompt")
+                    .active(true)
+                    .curve(FlowEdgeCurve::Orthogonal),
+                FlowEdge::new(2, 3).label("ctx").curve(FlowEdgeCurve::Soft),
             ];
             for extra in 4..nodes.len() {
-                edges.push(FlowEdge::new(extra - 1, extra).label("pipe"));
+                edges.push(
+                    FlowEdge::new(extra - 1, extra)
+                        .label("pipe")
+                        .curve(FlowEdgeCurve::Smooth),
+                );
             }
             FlowEditor::new(&nodes, &edges)
                 .selected(sa.flow_selected)
                 .zoom(sa.flow_zoom)
-                .size(680.0, 340.0)
-                .on_node_click_base(ACT_SA_FLOW_NODE_BASE)
-                .on_canvas_drag(ACT_SA_FLOW_DRAG)
+                .size(700.0, 360.0)
+                .edge_curve(FlowEdgeCurve::Soft)
+                .edge_anim(FlowEdgeAnim::Flow)
+                .on_node_drag_base(ACT_SA_FLOW_NODE_DRAG_BASE)
+                .snap_to_grid(true)
                 .on_zoom(ACT_SA_FLOW_ZOOM_OUT, ACT_SA_FLOW_ZOOM_IN)
                 .on_add_node(ACT_SA_FLOW_ADD)
                 .on_reset(ACT_SA_FLOW_RESET)
@@ -58,26 +78,33 @@ pub(super) fn build_spatial_authoring_preview(
         }
         ComponentId::GanttBoard => {
             let p = sa.gantt_progress;
+            let g = sa.gantt_sched;
             let tasks = [
-                GanttTask::new("CORE-1", "Dynamic Cursors & 2D Scroll", "Core", 0.0, 4.0)
-                    .progress(p[0])
-                    .tone(GanttTaskTone::Success),
-                GanttTask::new("CORE-2", "Clipboard Cmd/Ctrl Sync", "Core", 3.0, 5.0)
+                GanttTask::new(
+                    "CORE-1",
+                    "Dynamic Cursors & 2D Scroll",
+                    "Core",
+                    g[0].0,
+                    g[0].1,
+                )
+                .progress(p[0])
+                .tone(GanttTaskTone::Success),
+                GanttTask::new("CORE-2", "Clipboard Cmd/Ctrl Sync", "Core", g[1].0, g[1].1)
                     .progress(p[1])
                     .tone(GanttTaskTone::Accent)
                     .depends_on("CORE-1"),
-                GanttTask::new("UI-10", "Spatial Tools Suite", "Design", 5.0, 7.0)
+                GanttTask::new("UI-10", "Spatial Tools Suite", "Design", g[2].0, g[2].1)
                     .progress(p[2])
                     .tone(GanttTaskTone::Warning)
                     .depends_on("CORE-1"),
-                GanttTask::new("UI-11", "Authoring Inputs Pack", "Design", 8.0, 6.0)
+                GanttTask::new("UI-11", "Authoring Inputs Pack", "Design", g[3].0, g[3].1)
                     .progress(p[3])
                     .tone(GanttTaskTone::Accent),
-                GanttTask::new("QA-01", "WASM Parity & Perf Gate", "QA", 13.0, 4.0)
+                GanttTask::new("QA-01", "WASM Parity & Perf Gate", "QA", g[4].0, g[4].1)
                     .progress(p[4])
                     .tone(GanttTaskTone::Danger)
                     .depends_on("UI-11"),
-                GanttTask::new("v0.76", "Release Milestone", "Ship", 17.5, 1.0)
+                GanttTask::new("v0.76", "Release Milestone", "Ship", g[5].0, g[5].1)
                     .milestone(true)
                     .tone(GanttTaskTone::Success),
             ];
@@ -89,6 +116,7 @@ pub(super) fn build_spatial_authoring_preview(
                 .on_select_base(ACT_SA_GANTT_SELECT_BASE)
                 .on_zoom_base(ACT_SA_GANTT_ZOOM_BASE)
                 .on_advance_progress(ACT_SA_GANTT_ADVANCE)
+                .on_drag_base(ACT_SA_GANTT_DRAG_BASE)
                 .build(arena, theme)
         }
         ComponentId::Spreadsheet => Spreadsheet::new(&sa.sheet_rows)

@@ -397,10 +397,10 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         slug: "user-tile",
         name: "User Tile",
         category: Category::DataDisplay,
-        summary: "Sidebar/header user profile tile pairing Avatar, status dot, display name, email, and compact mode.",
+        summary: "Elevated account tile with Avatar, presence pill, menu chevron, selection, and compact avatar-only mode.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{UserTile, AvatarStatus};",
-        code_example: "UserTile::new(\"nannndev\")\n    .subtitle(\"github.com/Eay-Core/eayui\")\n    .status(AvatarStatus::Online)\n    .build(arena, theme)",
+        code_example: "UserTile::new(\"nannndev\")\n    .subtitle(\"github.com/Eay-Core/eayui\")\n    .status(AvatarStatus::Online)\n    .show_status_label(true)\n    .bordered(true)\n    .on_click(ACT_ACCOUNT)\n    .build(arena, theme)",
         props: &[
             (
                 "name / subtitle",
@@ -408,7 +408,22 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Display name & email/role",
             ),
             ("compact", "bool", "Avatar-only mode for collapsed sidebar"),
-            ("status", "AvatarStatus", "Presence dot"),
+            ("status", "AvatarStatus", "Presence dot on the avatar"),
+            (
+                "show_status_label",
+                "bool",
+                "Coloured Online/Away/Busy/Offline pill",
+            ),
+            (
+                "selected",
+                "bool",
+                "Accent highlight for the active account",
+            ),
+            (
+                "show_chevron",
+                "bool",
+                "Menu chevron (default: on when clickable)",
+            ),
         ],
     },
     ComponentDoc {

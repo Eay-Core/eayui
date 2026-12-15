@@ -6,6 +6,8 @@ mod auth_settings;
 mod chrome;
 mod commerce_booking;
 mod dashboard;
+mod devtools_blocks;
+mod finance_ops_blocks;
 mod footer;
 mod handlers;
 mod mobile_priority;
@@ -15,6 +17,7 @@ mod sidebar_block;
 mod snippets;
 mod snippets_builder;
 mod state;
+mod studio_blocks;
 mod workspace_kanban;
 
 pub(crate) use state::BlocksState;
@@ -27,12 +30,15 @@ use eayui_components::{
 use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap};
 use state::ACT_BLOCKS_CAT_BASE;
 
-const BLOCK_CATEGORIES: [(&str, &str); 7] = [
-    ("Featured", "13"),
+const BLOCK_CATEGORIES: [(&str, &str); 10] = [
+    ("Featured", "18"),
     ("Dashboard", "1"),
     ("Sidebar", "1"),
     ("Authentication", "1"),
     ("Workspace", "3"),
+    ("DevTools", "2"),
+    ("Media Studio", "1"),
+    ("Finance & Ops", "2"),
     ("Commerce", "3"),
     ("Mobile & Views", "4"),
 ];
@@ -56,7 +62,7 @@ impl DocsApp {
             .gap(t.space.sm)
             .py(t.space.md)
             .children([
-                Badge::new("13 Interactive Pure-Rust Blocks")
+                Badge::new("18 Interactive Pure-Rust Blocks")
                     .tone(BadgeTone::Accent)
                     .build(arena, t),
                 text_bold(arena, "Building Blocks for Native & Web", c.text, 34.0),
@@ -64,7 +70,7 @@ impl DocsApp {
                     .max_w(700.0)
                     .child(text(
                         arena,
-                        "Clean, composable, GPU-accelerated application templates. Test every block live across Desktop, Tablet, and Mobile viewports, then copy the Rust code straight into your app.",
+                        "Clean, composable, GPU-accelerated application templates powered by all 141 eayui components. Test every block live across Desktop, Tablet, and Mobile viewports, then copy the Rust code straight into your app.",
                         c.text_muted,
                         t.type_scale.body,
                     ))
@@ -77,7 +83,7 @@ impl DocsApp {
                     .gap(t.space.sm)
                     .py(4.0)
                     .children([
-                        Button::new("Browse 100 Components")
+                        Button::new("Browse 141 Components")
                             .leading_icon(IconKind::Grid)
                             .variant(ButtonVariant::Primary)
                             .size(ControlSize::Sm)
@@ -188,11 +194,22 @@ impl DocsApp {
                 push_block(arena, Self::render_block_kanban_01);
             }
             5 => {
+                push_block(arena, Self::render_block_ide_01);
+                push_block(arena, Self::render_block_workflow_01);
+            }
+            6 => {
+                push_block(arena, Self::render_block_studio_01);
+            }
+            7 => {
+                push_block(arena, Self::render_block_checkout_01);
+                push_block(arena, Self::render_block_data_ops_01);
+            }
+            8 => {
                 push_block(arena, Self::render_block_pricing_01);
                 push_block(arena, Self::render_block_booking_01);
                 push_block(arena, Self::render_block_footer_01);
             }
-            6 => {
+            9 => {
                 push_block(arena, Self::render_block_media_feed_01);
                 push_block(arena, Self::render_block_inbox_01);
                 push_block(arena, Self::render_block_onboarding_01);
@@ -205,6 +222,11 @@ impl DocsApp {
                 push_block(arena, Self::render_block_chat_01);
                 push_block(arena, Self::render_block_settings_01);
                 push_block(arena, Self::render_block_kanban_01);
+                push_block(arena, Self::render_block_ide_01);
+                push_block(arena, Self::render_block_workflow_01);
+                push_block(arena, Self::render_block_studio_01);
+                push_block(arena, Self::render_block_checkout_01);
+                push_block(arena, Self::render_block_data_ops_01);
                 push_block(arena, Self::render_block_pricing_01);
                 push_block(arena, Self::render_block_booking_01);
                 push_block(arena, Self::render_block_footer_01);

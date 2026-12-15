@@ -361,7 +361,7 @@ impl EcdfChart {
         let hits: Vec<Hit> = (0..COLS)
             .map(|k| {
                 let v = xl + (xh - xl) * (k as f32 + 0.5) / COLS as f32;
-                let title = format!("≤ {}", format_chart_value(v, ""));
+                let title = format!("<= {}", format_chart_value(v, ""));
                 let hit = Hit::rect(plot.l + cw * k as f32, plot.t, cw, plot.h(), title);
                 sorted_series.iter().enumerate().fold(hit, |hit, (si, s)| {
                     let f = s.partition_point(|x| *x <= v) as f32 / s.len().max(1) as f32;

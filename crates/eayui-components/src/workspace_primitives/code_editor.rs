@@ -133,6 +133,7 @@ pub struct CodeEditor<'a> {
     active_tab: usize,
     cursor_line: usize,
     cursor_col: usize,
+    selection: Option<((usize, usize), (usize, usize))>,
     focused: bool,
     modified: bool,
     line_numbers: bool,
@@ -161,6 +162,7 @@ impl<'a> CodeEditor<'a> {
             active_tab: 0,
             cursor_line: 0,
             cursor_col: 0,
+            selection: None,
             focused: false,
             modified: false,
             line_numbers: true,
@@ -209,6 +211,13 @@ impl<'a> CodeEditor<'a> {
     pub const fn cursor(mut self, line: usize, col: usize) -> Self {
         self.cursor_line = line;
         self.cursor_col = col;
+        self
+    }
+
+    /// Highlights the ordered `((start_line, start_col), (end_line, end_col))` text selection.
+    #[must_use]
+    pub const fn selection(mut self, range: Option<((usize, usize), (usize, usize))>) -> Self {
+        self.selection = range;
         self
     }
 
@@ -452,7 +461,12 @@ impl<'a> CodeEditor<'a> {
                 .py(1.5)
                 .hover_bg(c.hover.with_alpha(0.32))
                 .children(parts);
-            if let Some(d) = diag {
+            let is_selected = self
+                .selection
+                .is_some_and(|((sl, _), (el, _))| idx >= sl && idx <= el);
+            if is_selected {
+                row = row.bg(c.accent.with_alpha(if self.focused { 0.24 } else { 0.14 }));
+            } else if let Some(d) = diag {
                 let tint = if d.is_error { c.danger } else { c.warning };
                 row = row.bg(tint.with_alpha(if is_active { 0.14 } else { 0.08 }));
             } else if is_active {

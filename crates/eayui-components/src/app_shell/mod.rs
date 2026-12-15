@@ -1,194 +1,12 @@
 //! Application shell layout primitives: [`Navbar`], [`UserTile`], [`LayoutGrid`],
 //! and [`AppShell`].
 
-use std::borrow::Cow;
+mod user_tile;
+pub use user_tile::{ResolvedUserTileStyle, UserTile, UserTileStyle, resolve_user_tile_style};
 
-use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
-};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div};
 
-use crate::{Avatar, AvatarShape, AvatarStatus, BORDER_W, ControlSize, Icon, IconKind};
-
-// ---------------------------------------------------------------------------
-// UserTile
-// ---------------------------------------------------------------------------
-
-/// Per-instance style overrides for [`UserTile`].
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct UserTileStyle {
-    /// Override resting background colour.
-    pub bg: Option<Rgba>,
-    /// Override hover background colour.
-    pub hover_bg: Option<Rgba>,
-    /// Override border colour.
-    pub border: Option<Rgba>,
-    /// Override corner radius in logical pixels.
-    pub radius: Option<f32>,
-}
-
-/// Fully resolved visual properties for [`UserTile`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ResolvedUserTileStyle {
-    /// Resting background colour.
-    pub bg: Rgba,
-    /// Hover background colour.
-    pub hover_bg: Rgba,
-    /// Border colour.
-    pub border: Rgba,
-    /// Corner radius in logical pixels.
-    pub radius: f32,
-}
-
-/// Pure style-resolution function for [`UserTile`].
-#[must_use]
-pub fn resolve_user_tile_style(
-    theme: &EayTheme,
-    overrides: UserTileStyle,
-) -> ResolvedUserTileStyle {
-    let c = &theme.colors;
-    ResolvedUserTileStyle {
-        bg: overrides.bg.unwrap_or(Rgba::rgba8(0, 0, 0, 0)),
-        hover_bg: overrides.hover_bg.unwrap_or(c.hover),
-        border: overrides.border.unwrap_or(c.border),
-        radius: overrides.radius.unwrap_or(theme.radius.md),
-    }
-}
-
-/// Sidebar/header user profile tile pairing an [`Avatar`], display name,
-/// secondary email/role line, and optional click action.
-#[derive(Debug, Clone)]
-pub struct UserTile<'a> {
-    name: Cow<'a, str>,
-    subtitle: Option<Cow<'a, str>>,
-    status: Option<AvatarStatus>,
-    compact: bool,
-    bordered: bool,
-    on_click: Option<ActionId>,
-    style: UserTileStyle,
-}
-
-impl<'a> UserTile<'a> {
-    /// Creates a new [`UserTile`] for `name`.
-    #[must_use]
-    pub fn new(name: impl Into<Cow<'a, str>>) -> Self {
-        Self {
-            name: name.into(),
-            subtitle: None,
-            status: None,
-            compact: false,
-            bordered: false,
-            on_click: None,
-            style: UserTileStyle::default(),
-        }
-    }
-
-    /// Sets the secondary line below the name (e.g. `"m@example.com"` or `"Workspace Admin"`).
-    #[must_use]
-    pub fn subtitle(mut self, subtitle: impl Into<Cow<'a, str>>) -> Self {
-        self.subtitle = Some(subtitle.into());
-        self
-    }
-
-    /// Attaches an online/presence status dot to the avatar.
-    #[must_use]
-    pub fn status(mut self, status: AvatarStatus) -> Self {
-        self.status = Some(status);
-        self
-    }
-
-    /// Collapses the tile to avatar-only mode (ideal for collapsed sidebars).
-    #[must_use]
-    pub fn compact(mut self, compact: bool) -> Self {
-        self.compact = compact;
-        self
-    }
-
-    /// Draws a subtle hairline border around the tile.
-    #[must_use]
-    pub fn bordered(mut self, bordered: bool) -> Self {
-        self.bordered = bordered;
-        self
-    }
-
-    /// Attaches a click action ID (e.g. to open account menu).
-    #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
-        self
-    }
-
-    /// Applies per-instance style overrides.
-    #[must_use]
-    pub fn style(mut self, style: UserTileStyle) -> Self {
-        self.style = style;
-        self
-    }
-
-    /// Emits the user tile into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let c = &theme.colors;
-        let s = resolve_user_tile_style(theme, self.style);
-
-        let mut av = Avatar::new(self.name.as_ref())
-            .size(ControlSize::Sm)
-            .shape(AvatarShape::RoundedSquare);
-        if let Some(st) = self.status {
-            av = av.status(st);
-        }
-        let avatar_node = av.build(arena, theme);
-
-        let mut row = div()
-            .row()
-            .w_full()
-            .items_center()
-            .p(if self.compact { 4.0 } else { theme.space.xs })
-            .bg(s.bg)
-            .hover_bg(s.hover_bg)
-            .rounded(s.radius);
-
-        if self.bordered {
-            row = row.border(BORDER_W, s.border);
-        }
-        if let Some(act) = self.on_click {
-            row = row.on_click(act);
-        }
-
-        if self.compact {
-            return row.justify_center().child(avatar_node).build(arena);
-        }
-
-        let mut text_lines = vec![text_semibold(
-            arena,
-            self.name,
-            c.text,
-            theme.type_scale.small,
-        )];
-        if let Some(sub) = self.subtitle {
-            text_lines.push(text(arena, sub, c.text_muted, 11.0));
-        }
-        let info = div()
-            .col()
-            .grow(1.0)
-            .gap(1.0)
-            .children(text_lines)
-            .build(arena);
-
-        let left = div()
-            .row()
-            .grow(1.0)
-            .items_center()
-            .gap(theme.space.sm)
-            .children([avatar_node, info])
-            .build(arena);
-
-        let trailing = text_medium(arena, "↕", c.text_muted, theme.type_scale.caption);
-
-        row.justify_between()
-            .gap(theme.space.xs)
-            .children([left, trailing])
-            .build(arena)
-    }
-}
+use crate::{BORDER_W, Icon, IconKind};
 
 // ---------------------------------------------------------------------------
 // Navbar
@@ -523,6 +341,8 @@ impl AppShell {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::AvatarStatus;
+    use eayui_core::text;
 
     #[test]
     fn compute_grid_columns_should_clamp_within_bounds() {

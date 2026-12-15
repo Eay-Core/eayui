@@ -22,6 +22,7 @@ mod calendar_handlers;
 mod charts;
 mod charts_handlers;
 mod chrome;
+mod chrome_sidebar;
 mod chrome_toc;
 mod clipboard_handlers;
 mod code_syntax;
@@ -31,9 +32,11 @@ mod date_picker_handlers;
 mod detail;
 mod drag_handlers;
 mod examples;
+mod fields;
 mod forms_demo_handlers;
 mod ft_handlers;
 mod home;
+mod icons_page;
 mod input_group_item_handlers;
 mod motion_page;
 mod pages;
@@ -73,6 +76,8 @@ pub enum Route {
     Blocks,
     /// `/charts` GPU data visualization gallery.
     Charts,
+    /// `/icons` searchable pure-GPU SDF icon library gallery.
+    Icons,
     /// `/typeset` pure Rust typographic rhythm documentation & interactive builder.
     Typeset,
     /// `/motion` easing, tween, spring, presence, and loop animation documentation.
@@ -119,6 +124,10 @@ pub(crate) enum FocusedField {
     AiPromptInput,
     /// Interactive GPU `Terminal` command prompt.
     TerminalInput,
+    /// Interactive `JsonViewer` live search filter input.
+    JsonSearch,
+    /// Interactive `/icons` gallery live search input.
+    IconsSearch,
     /// Interactive Spatial Tools & Authoring Inputs focused slot.
     SpatialAuthoring(u8),
     /// Inline search input on the `/docs/components` directory page.
@@ -206,6 +215,7 @@ pub struct DocsApp {
     playground: playground::PlaygroundState,
     home: home::HomeState,
     blocks: blocks::BlocksState,
+    icons: icons_page::IconsPageState,
     benchmarks: benchmarks::BenchmarksState,
     theme_studio: themes::ThemeStudioState,
     motion: motion_page::MotionState,
@@ -287,6 +297,7 @@ impl DocsApp {
             playground: playground::PlaygroundState::default(),
             home: home::HomeState::default(),
             blocks: blocks::BlocksState::default(),
+            icons: icons_page::IconsPageState::default(),
             benchmarks: benchmarks::BenchmarksState::default(),
             theme_studio,
             motion: motion_page::MotionState::default(),
@@ -369,6 +380,9 @@ impl DocsApp {
         if trimmed == "charts" {
             return Route::Charts;
         }
+        if trimmed == "icons" {
+            return Route::Icons;
+        }
         if trimmed == "typeset" || trimmed == "docs/typeset" {
             return Route::Typeset;
         }
@@ -405,6 +419,7 @@ impl DocsApp {
             Route::ComponentDetail(id) => format!("#/docs/components/{}", find_by_id(id).slug),
             Route::Blocks => "#/blocks".to_string(),
             Route::Charts => "#/charts".to_string(),
+            Route::Icons => "#/icons".to_string(),
             Route::Typeset => "#/typeset".to_string(),
             Route::Motion => "#/motion".to_string(),
             Route::Themes => "#/themes".to_string(),
@@ -474,6 +489,10 @@ impl EayApp for DocsApp {
         self.handle_drag_end(action_id);
     }
 
+    fn on_drop(&mut self, drop: eayui_core::DragSession) {
+        self.handle_drop(drop);
+    }
+
     fn on_text_input(&mut self, text_str: &str) {
         if !self.theme_text_input(text_str) {
             self.handle_text_input(text_str);
@@ -508,7 +527,21 @@ impl EayApp for DocsApp {
         }
     }
 
+    fn on_field_change(&mut self, field: u64, text: &str) {
+        self.handle_field_change(field, text);
+    }
+
+    fn on_field_submit(&mut self, field: u64) {
+        self.handle_field_submit(field);
+    }
+
+    fn on_undo(&mut self, redo: bool) {
+        self.handle_undo(redo);
+    }
+
     fn view(&self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
+        self.motion.prefers.set(arena.prefers_reduced_motion);
+        arena.reduced_motion = self.motion.reduced.unwrap_or(arena.prefers_reduced_motion);
         self.render_root_view(arena)
     }
 }
