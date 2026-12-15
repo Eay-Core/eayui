@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-15
+
 ### Added
+- **Upgraded `JsonViewer`:** zero-config uncontrolled `auto_state` fold/inspect interactivity, line-number gutter, vertical hairline indent guide rails, GPU chevrons, light/dark syntax palette, collapsed inline previews, `all_container_paths()`, `Copy` / `Copy Path` feedback, and search auto-expansion.
+- **Full IDE shortcuts for `CodeEditor` & `CodeEditorBuffer`:** selection range + visual line highlighting, `Cmd/Ctrl+A/C/X/V`, multi-level Undo/Redo (`Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z` / `Ctrl+Y`), `Shift+Arrow/Home/End` selection, and `Alt/Ctrl+Left/Right` word navigation.
+- **Docs `/blocks` expanded (13 → 18 blocks):** refactored `login-04` and `settings-01` with `PasswordInput`, `PhoneInput`, `QrCode`, and `ColorPicker`; added `ide-01`, `workflow-01`, `studio-01`, `checkout-01`, and `data-ops-01` with full `ui!` and Builder snippets.
+- **Docs `/icons` gallery:** new top-nav `Icons` tab showcasing all `IconKind::ALL` GPU SDF icons with live search, `Outline`/`Fill` toggle, size switcher (`16/20/24/32px`), and one-click Rust snippet copy.
+- **Animated EAY brand loading splash** in `landing/index.html` with inline SVG hex pulse wave, smooth fade-out, and `prefers-reduced-motion` support.
 - **Controlled built-in text fields.** `.field_id(id)` on `TextInput`, `TextArea`, `InputGroupInput`, `InputGroupTextarea` and `InputPrompt` makes the app own the value while the field uses the same editing engine as every other built-in input: caret, selection, newline, undo, clipboard and scrolling. Edits arrive through `EayApp::on_field_change`, and passing a different value (for example clearing it after a send) resets the field. Also exposed as `UiArena::text_field`.
 - **Enter follows the field type.** In single-line fields, Enter submits (`EayApp::on_field_submit`) and keeps focus. In multi-line fields, Enter inserts a newline. With `.submit_on_enter(true)`, which `InputPrompt` always uses, Enter submits and Shift+Enter inserts a newline. `InputPrompt` also dispatches `on_send` on Enter.
 - **Undo / redo in text fields.** Cmd/Ctrl+Z undoes and Cmd/Ctrl+Shift+Z or Ctrl+Y redoes edits in every uncontrolled text field. A run of typed characters or of deletions undoes as one step, and up to 100 steps are kept per field. App-wired fields get the new `EayApp::on_undo(redo)` hook.
@@ -39,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docs: new DragDrop page (kanban board with a blocked-card reject rule, sortable list, palette → canvas where chips become real widgets, feedback/zone variant gallery); draggable Gantt and flow-editor previews; flow-editor variant examples.
 
 ### Fixed
+- **Input & AI prompt text overflow:** added `.min_w(0.0)` and `.clip()` (plus flex-wrapping on multiline text nodes) across `InputPrompt`, `ChatBubble`, `TextInput`, `TextArea`, `InputGroupInput`, `InputGroupTextarea`, `PasswordInput`, `PhoneInput`, and `CurrencyInput` so long unbroken strings never bleed outside borders.
 - **Caret after a trailing newline.** After pressing Enter at the end of a text, the caret moves to the new empty line and the text grows by that line. Before, the caret stayed on the previous line or ended up clipped.
 - **Docs: Input Group, AI Prompt Input and Home chat fields.** These now use the built-in editing engine through `.field_id`, so caret, newline and selection behave like every other input.
 - **Overflowing text fields scroll.** A fixed-height `TextArea` now scrolls when its text overflows (wheel / trackpad). An uncontrolled single-line `TextInput` scrolls sideways instead of clipping. Typing, arrow keys, paste and undo keep the caret in view.

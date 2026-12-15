@@ -17,8 +17,8 @@ default = ["macros"]
 macros = ["dep:eayui-macros"]
 
 [dependencies]
-eayui-core = { path = "../eayui-core", version = "0.15.0" }
-eayui-macros = { path = "../eayui-macros", version = "0.15.0", optional = true }
+eayui-core = { path = "../eayui-core", version = "0.16.0" }
+eayui-macros = { path = "../eayui-macros", version = "0.16.0", optional = true }
 
 [lints]
 workspace = true
