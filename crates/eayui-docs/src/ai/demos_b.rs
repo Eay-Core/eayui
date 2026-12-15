@@ -2,11 +2,11 @@
 
 use super::state::{
     ACT_AI_EFFORT_MENU, ACT_AI_EFFORT_PICK_BASE, ACT_AI_MENU_DISMISS, ACT_AI_MODEL_MENU,
-    ACT_AI_MODEL_PICK_BASE, ACT_AI_PROMPT_ATTACH, ACT_AI_PROMPT_EFFORT_MENU, ACT_AI_PROMPT_FOCUS,
+    ACT_AI_MODEL_PICK_BASE, ACT_AI_PROMPT_ATTACH, ACT_AI_PROMPT_EFFORT_MENU,
     ACT_AI_PROMPT_MODEL_MENU, ACT_AI_PROMPT_REMOVE_BASE, ACT_AI_PROMPT_SEND, ATTACHMENTS, EFFORTS,
     MODELS,
 };
-use crate::{DocsApp, FocusedField};
+use crate::DocsApp;
 use eayui_components::{
     Attachment, ButtonVariant, CodeBlock, Icon, IconKind, InputGroupButton, InputGroupButtonSize,
     InputGroupTextarea, Separator,
@@ -311,7 +311,7 @@ pub(super) fn prompt_input_code(arena: &mut UiArena, t: &EayTheme) -> NodeId {
 pub(super) fn render_prompt_input(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> NodeId {
     let c = &t.colors;
     let st = &app.ai_demo;
-    let focused = app.focused_field == Some(FocusedField::AiPromptInput);
+    let focused = crate::fields::field_focused(arena, crate::fields::FIELD_AI_PROMPT);
     let can_send = !st.prompt_text.trim().is_empty() || st.prompt_attachments != 0;
     let any_open = st.prompt_model_open || st.prompt_effort_open;
 
@@ -335,8 +335,8 @@ pub(super) fn render_prompt_input(app: &DocsApp, arena: &mut UiArena, t: &EayThe
             InputGroupTextarea::new(st.prompt_text.as_str())
                 .placeholder("Ask the agent to change your code...")
                 .min_height(68.0)
-                .focused(focused)
-                .on_click(ACT_AI_PROMPT_FOCUS)
+                .field_id(crate::fields::FIELD_AI_PROMPT)
+                .submit_on_enter(true)
                 .build(arena, t),
         )
         .build(arena);

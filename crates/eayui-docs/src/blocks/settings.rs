@@ -4,11 +4,11 @@ use super::chrome::BlockMeta;
 use super::state::*;
 use crate::DocsApp;
 use eayui_components::{
-    Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant, ControlSize, FormField,
-    IconKind, Kbd, RadioGroup, RadioItem, RadioOrientation, Separator, Sidebar, SidebarGroup,
-    SidebarItem, Switch, TextInput, ui,
+    Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant, ColorPicker, ColorSwatch,
+    ControlSize, FormField, IconKind, Kbd, PhoneInput, RadioGroup, RadioItem, RadioOrientation,
+    Separator, Sidebar, SidebarGroup, SidebarItem, Switch, TextInput, ui,
 };
-use eayui_core::{NodeId, UiArena};
+use eayui_core::{NodeId, Rgba, UiArena};
 
 impl DocsApp {
     /// Renders `settings-01`: Multi-tab Workspace Settings panel with real navigation
@@ -26,6 +26,22 @@ impl DocsApp {
         let wide = preview_w >= 640.0;
 
         let tab = b.settings_tab;
+        let profile_phone = PhoneInput::new("4158890123", b.auth_phone_country)
+            .label("On-Call Escalation Phone")
+            .on_toggle_dropdown(ACT_BLOCKS_AUTH_PHONE_COUNTRY)
+            .build(arena, t);
+        let accent_picker = ColorPicker::new(
+            [
+                ColorSwatch::new("Indigo", Rgba::rgba8(99, 102, 241, 255)),
+                ColorSwatch::new("Emerald", Rgba::rgba8(16, 185, 129, 255)),
+                ColorSwatch::new("Amber", Rgba::rgba8(245, 158, 11, 255)),
+                ColorSwatch::new("Rose", Rgba::rgba8(244, 63, 94, 255)),
+            ],
+            b.settings_accent_idx,
+            ACT_BLOCKS_SET_ACCENT_BASE,
+        )
+        .label("Workspace Accent Token")
+        .build(arena, t);
         let side_or_tabs = ui!(arena, t =>
             if wide {
                 Sidebar(
@@ -91,11 +107,12 @@ impl DocsApp {
                             ),
                             FormField("Display Name", TextInput("Ada Lovelace")),
                             FormField("Workspace URL", TextInput("eay.core/meridian")),
+                            profile_phone,
                         }
                         1 => {
                             Text("GPU Renderer & Presentation", size: t.type_scale.label, weight: SemiBold),
                             Text(
-                                "Control VSync pacing and preferred native/web graphics API.",
+                                "Control VSync pacing, workspace accent token, and graphics API.",
                                 color: c.text_muted,
                                 size: t.type_scale.caption,
                             ),
@@ -109,6 +126,8 @@ impl DocsApp {
                                 size: ControlSize::Sm,
                                 on_click: ACT_BLOCKS_SET_VSYNC,
                             ),
+                            Separator::horizontal(),
+                            accent_picker,
                             Separator::horizontal(),
                             Text("Graphics Backend", color: c.text_secondary, size: t.type_scale.small, weight: Medium),
                             RadioGroup(

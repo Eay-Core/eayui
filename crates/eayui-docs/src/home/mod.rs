@@ -10,7 +10,7 @@ mod col_new;
 mod col_spotlight;
 mod col_studio;
 mod stage;
-mod state;
+pub(crate) mod state;
 
 pub(crate) use state::{ACT_HOME_GOAL_CREATE, HomeState};
 

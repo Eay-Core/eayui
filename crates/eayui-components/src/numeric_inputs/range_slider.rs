@@ -129,8 +129,38 @@ impl<'a> RangeSlider<'a> {
         self
     }
 
+    /// Uncontrolled mode: the track drag moves whichever thumb is nearer.
+    fn apply_auto(&mut self, arena: &mut UiArena) {
+        let span = (self.max - self.min).max(f32::EPSILON);
+        let ratio = |v: f32| ((v - self.min) / span).clamp(0.0, 1.0);
+        let seed = ("range-slider", self.min.to_bits(), self.max.to_bits());
+        let k = crate::auto::key(arena, seed);
+        let (k_lo, k_hi, k_drag) = (k, k ^ 0x1, k ^ 0x2);
+        let mut lo = arena.auto_ratio(k_lo, ratio(self.low.min(self.high)));
+        let mut hi = arena.auto_ratio(k_hi, ratio(self.high.max(self.low)));
+        if let Some(r) = arena.auto_ratio_value(k_drag) {
+            if (r - lo).abs() <= (r - hi).abs() {
+                lo = r;
+                arena.set_auto_ratio(k_lo, r);
+            } else {
+                hi = r;
+                arena.set_auto_ratio(k_hi, r);
+            }
+        }
+        self.low = self.min + lo.min(hi) * span;
+        self.high = self.min + hi.max(lo) * span;
+        self.on_slide = Some(eayui_core::auto_drag_action(k_drag));
+    }
+
     /// Emits the dual-thumb range into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if !self.state.disabled
+            && crate::auto::is_auto(self.on_slide)
+            && crate::auto::is_auto(self.on_change_low)
+            && crate::auto::is_auto(self.on_change_high)
+        {
+            self.apply_auto(arena);
+        }
         let s = resolve_slider_style(theme, self.size, self.state, self.style);
         let lo = step_slider_value(self.low.min(self.high), self.min, self.max, self.step);
         let hi = step_slider_value(self.high.max(self.low), self.min, self.max, self.step);

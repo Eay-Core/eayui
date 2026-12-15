@@ -7,8 +7,12 @@ impl UiArena {
     /// Returns the current interpolated value; on the first call for `key` it
     /// initializes immediately to `target` without a startup jump.
     pub fn animate_value(&mut self, key: u64, target: f32) -> f32 {
+        let reduced = self.reduced_motion;
         let entry = self.animated_values.entry(key).or_insert((target, target));
         entry.1 = target;
+        if reduced {
+            entry.0 = target;
+        }
         entry.0
     }
 
@@ -18,8 +22,12 @@ impl UiArena {
     /// `initial` and smoothly animates toward `target` (ideal for chart/card
     /// spawn entrance transitions).
     pub fn animate_from(&mut self, key: u64, initial: f32, target: f32) -> f32 {
+        let reduced = self.reduced_motion;
         let entry = self.animated_values.entry(key).or_insert((initial, target));
         entry.1 = target;
+        if reduced {
+            entry.0 = target;
+        }
         entry.0
     }
 
@@ -33,6 +41,9 @@ impl UiArena {
             .entry(key)
             .or_insert((target, 0.0, target));
         entry.2 = target;
+        if self.reduced_motion {
+            (entry.0, entry.1) = (target, 0.0);
+        }
         entry.0
     }
 
@@ -67,6 +78,10 @@ impl UiArena {
         duration_secs: f32,
         easing: Easing,
     ) -> f32 {
+        if self.reduced_motion {
+            self.tweens.remove(&key);
+            return target;
+        }
         let now = self.elapsed_secs;
         let tween = Tween {
             from: initial,
@@ -157,6 +172,9 @@ impl UiArena {
     /// timestamp, waits `delay_secs`, then advances over `duration_secs` while
     /// requesting continuous frames. Map it through an [`Easing`] for the final curve.
     pub fn stagger_progress(&mut self, key: u64, delay_secs: f32, duration_secs: f32) -> f32 {
+        if self.reduced_motion {
+            return 1.0;
+        }
         let start = *self.stagger_starts.entry(key).or_insert(self.elapsed_secs);
         let elapsed = (self.elapsed_secs - start - delay_secs.max(0.0)).max(0.0);
         let linear = (elapsed / duration_secs.max(0.01)).clamp(0.0, 1.0);
@@ -191,7 +209,8 @@ impl UiArena {
         if let Some(hovered_n) = self.hovered_node {
             self.node_hover_progress.entry(hovered_n).or_insert(0.0);
         }
-        let mut animating = self.has_active_tweens();
+        let mut animating =
+            self.has_active_tweens() | self.step_layout_anims(dt) | self.step_press(dt);
         self.hover_progress.retain(|&action, progress| {
             let target = if self.hovered_action == Some(action) {
                 1.0

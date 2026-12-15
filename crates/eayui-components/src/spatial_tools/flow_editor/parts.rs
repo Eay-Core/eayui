@@ -19,6 +19,11 @@ impl<'a> FlowEditor<'a> {
             on_zoom_out: None,
             on_add_node: None,
             on_reset: None,
+            on_node_drag_base: None,
+            node_variant: FlowNodeVariant::Card,
+            edge_curve: FlowEdgeCurve::Smooth,
+            edge_anim: FlowEdgeAnim::Flow,
+            snap: false,
             style: FlowEditorStyle::default(),
         }
     }
@@ -79,6 +84,38 @@ impl<'a> FlowEditor<'a> {
         self
     }
 
+    /// Makes nodes draggable (`base + i`); decode drops with [`flow_node_move`].
+    ///
+    /// Takes over the press, so a click selects via the app's `on_drop` handler.
+    pub fn on_node_drag_base(mut self, base: ActionId) -> Self {
+        self.on_node_drag_base = Some(base);
+        self
+    }
+
+    /// Default card variant for nodes without their own [`FlowNode::variant`].
+    pub fn node_variant(mut self, variant: FlowNodeVariant) -> Self {
+        self.node_variant = variant;
+        self
+    }
+
+    /// Sets the path drawn for edges (`Smooth` / `Soft` / `Step` / `Orthogonal` / `Straight`).
+    pub fn edge_curve(mut self, curve: FlowEdgeCurve) -> Self {
+        self.edge_curve = curve;
+        self
+    }
+
+    /// Motion for active edges (`Flow` by default; use [`FlowEdgeAnim::None`] to disable).
+    pub fn edge_anim(mut self, anim: FlowEdgeAnim) -> Self {
+        self.edge_anim = anim;
+        self
+    }
+
+    /// Snaps dragged nodes to the [`FLOW_GRID_STEP`] grid.
+    pub fn snap_to_grid(mut self, snap: bool) -> Self {
+        self.snap = snap;
+        self
+    }
+
     /// Applies style overrides.
     pub fn style(mut self, style: FlowEditorStyle) -> Self {
         self.style = style;
@@ -91,7 +128,6 @@ impl<'a> FlowEditor<'a> {
         let s = resolve_flow_editor_style(theme, self.style);
         let z = self.zoom;
         let nw = (NODE_W * z).round();
-        let nh = (NODE_H * z).round();
 
         // Top toolbar
         let mut left_info = vec![
@@ -231,172 +267,102 @@ impl<'a> FlowEditor<'a> {
             }
         }
 
-        // Vector edges (3-segment smooth elbow / bezier approximation using GpuShape::Line)
+        // Effective node positions/sizes (the dragged node follows the pointer).
+        let live = self.on_node_drag_base.and_then(|b| {
+            let d = arena.active_drag()?;
+            flow_node_move(&d, b, self.nodes.len(), z, self.snap)
+        });
+        let variant_of = |n: &FlowNode<'_>| n.variant.unwrap_or(self.node_variant);
+        let geo: Vec<((f32, f32), (f32, f32))> = self
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| {
+                let (x, y) = match live {
+                    Some(m) if m.index == i => m.target(n),
+                    _ => (n.x, n.y),
+                };
+                ((x * z, y * z), (nw, (variant_of(n).height() * z).round()))
+            })
+            .collect();
+
+        // Vector edges (sampled curves + optional motion)
         for edge in self.edges {
-            let (Some(src), Some(dst)) = (self.nodes.get(edge.from), self.nodes.get(edge.to))
-            else {
+            let (Some(&(sp, ss)), Some(&(dp, ds))) = (geo.get(edge.from), geo.get(edge.to)) else {
                 continue;
             };
-            let (x0, y0) = (src.x * z + nw, src.y * z + nh * 0.5);
-            let (x1, y1) = (dst.x * z, dst.y * z + nh * 0.5);
+            let (x0, y0) = (sp.0 + ss.0 - 2.0, sp.1 + ss.1 * 0.5);
+            let (x1, y1) = (dp.0 + 2.0, dp.1 + ds.1 * 0.5);
             let mx = (x0 + x1) * 0.5;
-            let pts = [
-                (x0, y0),
-                (x0 + (mx - x0) * 0.8, y0),
-                (x1 - (x1 - mx) * 0.8, y1),
-                (x1, y1),
-            ];
-            let edge_col = if edge.active
-                || self.selected == Some(edge.from)
-                || self.selected == Some(edge.to)
-            {
+            let curve = edge.curve.unwrap_or(self.edge_curve);
+            let pts = curve.points((x0, y0), (x1, y1));
+            let hot =
+                edge.active || self.selected == Some(edge.from) || self.selected == Some(edge.to);
+            let edge_col = if hot {
                 c.accent
             } else {
                 c.text_muted.with_alpha(0.55)
             };
-            let thickness = if edge.active { 2.2 } else { 1.6 };
-            for pair in pts.windows(2) {
-                layers.push(emit_segment(arena, pair[0], pair[1], edge_col, thickness));
-            }
+            let thickness = if edge.active { 2.35 } else { 1.7 };
+            let anim = edge.anim.unwrap_or(if hot {
+                self.edge_anim
+            } else {
+                FlowEdgeAnim::None
+            });
+            layers.extend(emit_edge_path(
+                arena,
+                &pts,
+                edge_col,
+                thickness,
+                edge.dashed,
+                anim,
+            ));
             if let Some(ref lbl) = edge.label {
-                let lx = (mx - 28.0).clamp(4.0, (self.width - 64.0).max(4.0));
-                let ly = ((y0 + y1) * 0.5 - 10.0).clamp(4.0, (self.height - 22.0).max(4.0));
+                let mid = pts
+                    .get(pts.len() / 2)
+                    .copied()
+                    .unwrap_or((mx, (y0 + y1) * 0.5));
+                let lx = (mid.0 - 28.0).clamp(4.0, (self.width - 64.0).max(4.0));
+                let ly = (mid.1 - 10.0).clamp(4.0, (self.height - 22.0).max(4.0));
                 layers.push(
                     div()
                         .absolute()
                         .inset(Some(ly), None, None, Some(lx))
-                        .px(6.0)
+                        .px(7.0)
                         .py(2.0)
-                        .rounded(theme.radius.sm)
+                        .rounded(theme.radius.full)
                         .bg(c.surface)
-                        .border(BORDER_W, edge_col.with_alpha(0.45))
-                        .child(text_mono(arena, lbl.as_ref(), c.text_muted, 9.5))
+                        .border(BORDER_W, edge_col.with_alpha(0.5))
+                        .box_shadow(theme.shadow.sm)
+                        .child(text_mono(arena, lbl.as_ref(), c.text, 9.5))
                         .build(arena),
                 );
             }
         }
 
-        // Draggable / selectable node cards
-        for (idx, node) in self.nodes.iter().enumerate() {
-            let (nx, ny) = (node.x * z, node.y * z);
-            let is_sel = self.selected == Some(idx);
-            let tone_col = match node.tone {
-                FlowNodeTone::Neutral => c.text_muted,
-                FlowNodeTone::Accent => c.accent,
-                FlowNodeTone::Success => c.success,
-                FlowNodeTone::Warning => c.warning,
-                FlowNodeTone::Danger => c.danger,
+        // Node cards (lifted node painted last so it sits on top)
+        let mut order: Vec<usize> = (0..self.nodes.len()).collect();
+        if let Some(m) = live {
+            order.retain(|i| *i != m.index);
+            order.push(m.index);
+            let n = &self.nodes[m.index];
+            layers.push(node_ghost(arena, theme, (n.x * z, n.y * z), geo[m.index].1));
+        }
+        for idx in order {
+            let node = &self.nodes[idx];
+            let (pos, size) = geo[idx];
+            let paint = NodePaint {
+                pos,
+                size,
+                zoom: z,
+                variant: variant_of(node),
+                selected: self.selected == Some(idx),
+                lifted: live.is_some_and(|m| m.index == idx),
+                click: self.on_node_click_base.map(|b| b + idx as ActionId),
+                drag: self.on_node_drag_base.map(|b| b + idx as ActionId),
+                grab_cursor: self.on_canvas_drag.is_some(),
             };
-
-            let dot = div()
-                .w(7.0)
-                .h(7.0)
-                .rounded(theme.radius.full)
-                .bg(tone_col)
-                .build(arena);
-            let title_row = div()
-                .row()
-                .items_center()
-                .gap(6.0)
-                .child(dot)
-                .child(text_semibold(
-                    arena,
-                    node.title.as_ref(),
-                    c.text,
-                    (11.5 * z).clamp(9.5, 13.0),
-                ))
-                .build(arena);
-            let header = div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .px(8.0)
-                .py(5.0)
-                .bg(tone_col.with_alpha(if is_sel { 0.18 } else { 0.10 }))
-                .child(title_row)
-                .child(text_mono(
-                    arena,
-                    node.kind.as_ref(),
-                    tone_col,
-                    (9.5 * z).clamp(8.0, 11.0),
-                ))
-                .build(arena);
-            let body = div()
-                .col()
-                .w_full()
-                .px(8.0)
-                .py(6.0)
-                .gap(2.0)
-                .child(text(
-                    arena,
-                    if node.subtitle.is_empty() {
-                        "Ready"
-                    } else {
-                        node.subtitle.as_ref()
-                    },
-                    c.text_muted,
-                    (10.5 * z).clamp(8.5, 12.0),
-                ))
-                .build(arena);
-
-            let mut card = div()
-                .absolute()
-                .inset(Some(ny), None, None, Some(nx))
-                .col()
-                .w(nw)
-                .h(nh)
-                .clip()
-                .rounded(theme.radius.md)
-                .bg(c.surface)
-                .border(
-                    if is_sel { 1.5 } else { BORDER_W },
-                    if is_sel { c.accent } else { c.border },
-                )
-                .cursor(if self.on_canvas_drag.is_some() {
-                    CursorStyle::Grab
-                } else {
-                    CursorStyle::Pointer
-                })
-                .child(header)
-                .child(body);
-            if let Some(base) = self.on_node_click_base {
-                card = card.on_click(base + idx as ActionId);
-            }
-            layers.push(card.build(arena));
-
-            // Input & output port dots
-            if node.inputs > 0 {
-                layers.push(
-                    div()
-                        .absolute()
-                        .inset(
-                            Some(ny + nh * 0.5 - 5.0),
-                            None,
-                            None,
-                            Some((nx - 5.0).max(0.0)),
-                        )
-                        .w(10.0)
-                        .h(10.0)
-                        .rounded(theme.radius.full)
-                        .bg(c.surface)
-                        .border(1.5, tone_col)
-                        .build(arena),
-                );
-            }
-            if node.outputs > 0 {
-                layers.push(
-                    div()
-                        .absolute()
-                        .inset(Some(ny + nh * 0.5 - 5.0), None, None, Some(nx + nw - 5.0))
-                        .w(10.0)
-                        .h(10.0)
-                        .rounded(theme.radius.full)
-                        .bg(tone_col)
-                        .border(1.5, c.surface)
-                        .build(arena),
-                );
-            }
+            layers.extend(node_layers(arena, theme, node, &paint));
         }
 
         let mut canvas = div()
@@ -417,7 +383,11 @@ impl<'a> FlowEditor<'a> {
                 n.title, n.id, n.x, n.y, n.inputs, n.outputs
             )
         } else {
-            "Click any node to inspect or drag on canvas to move".to_string()
+            if self.on_node_drag_base.is_some() {
+                "Drag a node to move it · click to select".to_string()
+            } else {
+                "Click any node to inspect or drag on canvas to move".to_string()
+            }
         };
         let footer = div()
             .row()

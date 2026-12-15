@@ -1,0 +1,50 @@
+use super::*;
+use eayui_core::{DragSession, Rect};
+
+fn drop_at(y: f32) -> DragSession {
+    DragSession {
+        source: 1,
+        source_bounds: Rect::default(),
+        start: (0.0, 0.0),
+        pos: (5.0, y),
+        target: Some(2),
+        target_bounds: Some(Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 100.0,
+            height: 40.0,
+        }),
+    }
+}
+
+#[test]
+fn drop_position_should_split_target_in_half() {
+    assert_eq!(
+        drop_position(&drop_at(5.0), DragAxis::Vertical),
+        Some(DropPosition::Before)
+    );
+    assert_eq!(
+        drop_position(&drop_at(30.0), DragAxis::Vertical),
+        Some(DropPosition::After)
+    );
+}
+
+#[test]
+fn move_item_should_reorder_both_directions() {
+    let mut v = vec!['a', 'b', 'c', 'd'];
+    assert_eq!(move_item(&mut v, 0, 2, DropPosition::After), 2);
+    assert_eq!(v, ['b', 'c', 'a', 'd']);
+    assert_eq!(move_item(&mut v, 3, 0, DropPosition::Before), 0);
+    assert_eq!(v, ['d', 'b', 'c', 'a']);
+    assert_eq!(move_item(&mut v, 1, 9, DropPosition::Before), 1);
+}
+
+#[test]
+fn drag_target_state_should_follow_session() {
+    let mut arena = UiArena::default();
+    assert_eq!(DragTarget::state(&arena, 2, |_| true), DropState::Idle);
+    arena.drag = Some(drop_at(30.0));
+    assert_eq!(DragTarget::state(&arena, 2, |_| true), DropState::Hover);
+    assert_eq!(DragTarget::state(&arena, 2, |_| false), DropState::Reject);
+    assert_eq!(DragTarget::state(&arena, 3, |_| true), DropState::Armed);
+}

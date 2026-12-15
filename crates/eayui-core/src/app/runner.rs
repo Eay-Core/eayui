@@ -14,7 +14,7 @@ use winit::event::{ElementState, KeyEvent, MouseButton, TouchPhase, WindowEvent}
 use winit::event_loop::ActiveEventLoop;
 #[cfg(target_arch = "wasm32")]
 use winit::event_loop::EventLoopProxy;
-use winit::keyboard::{Key, ModifiersState, NamedKey};
+use winit::keyboard::{Key, ModifiersState};
 use winit::window::Window;
 #[cfg(not(target_arch = "wasm32"))]
 use winit::window::WindowId;
@@ -32,12 +32,12 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) scale_factor: f32,
     pub(super) modifiers: ModifiersState,
     pub(super) drag_target: Option<(ActionId, Rect)>,
+    /// Auto text field being drag-selected with the pointer.
+    pub(super) auto_field_drag: Option<u64>,
     pub(super) scrollbar_drag: Option<(ScrollId, Rect, f32, f32, f32)>, // (scroll_id, track, thumb_h, max_scroll_y, grab_offset_y)
     pub(super) touch_scroll: Option<(u64, f32)>,
     pub(super) last_cursor: CursorStyle,
     pub(super) clipboard_text: String,
-    #[cfg(target_arch = "wasm32")]
-    pub(super) wasm_paste_listener_ready: bool,
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) last_frame: std::time::Instant,
     #[cfg(target_arch = "wasm32")]
@@ -154,6 +154,14 @@ impl<A: EayApp> EayWindowRunner<A> {
                 self.cursor_pos = physical_to_logical(position.x, position.y, self.scale_factor);
                 let (cx, cy) = self.cursor_pos;
                 self.arena.pointer.pos = Some((cx, cy));
+                if let Some(key) = self.auto_field_drag {
+                    let index = self.auto_field_index_at(key, cx, cy);
+                    self.arena.auto_field_drag(key, index);
+                    if let Some(win) = &self.window {
+                        win.request_redraw();
+                    }
+                    return;
+                }
                 if let Some((scroll_id, track, thumb_h, max_scroll_y, grab_offset_y)) =
                     self.scrollbar_drag
                 {
@@ -170,9 +178,12 @@ impl<A: EayApp> EayWindowRunner<A> {
                     return;
                 }
                 if let Some((action_id, bounds)) = self.drag_target {
+                    self.arena.update_drag(cx, cy);
                     let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
                     let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
-                    self.app.on_drag(action_id, rx, ry);
+                    if !self.arena.auto_state_drag(action_id, rx) {
+                        self.app.on_drag(action_id, rx, ry);
+                    }
                     if let Some(win) = &self.window {
                         win.request_redraw();
                     }
@@ -246,9 +257,19 @@ impl<A: EayApp> EayWindowRunner<A> {
                     self.arena.active_node = Some(node_id);
                     self.arena.active_action = Some(action_id);
                     self.drag_target = Some((action_id, bounds));
+                    self.arena.drag = Some(crate::DragSession {
+                        source: action_id,
+                        source_bounds: bounds,
+                        start: (cx, cy),
+                        pos: (cx, cy),
+                        target: None,
+                        target_bounds: None,
+                    });
                     let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
                     let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
-                    self.app.on_drag(action_id, rx, ry);
+                    if !self.arena.auto_state_drag(action_id, rx) {
+                        self.app.on_drag(action_id, rx, ry);
+                    }
                     self.sync_cursor();
                     if let Some(win) = &self.window {
                         win.request_redraw();
@@ -256,6 +277,12 @@ impl<A: EayApp> EayWindowRunner<A> {
                     return;
                 }
                 let hit = self.arena.hit_test_node(cx, cy);
+                if let Some(key) = hit.and_then(|(_, a)| a).and_then(crate::auto_field_of) {
+                    let index = self.auto_field_index_at(key, cx, cy);
+                    let shift = self.modifiers.shift_key();
+                    self.arena.auto_field_press(key, index, shift);
+                    self.auto_field_drag = Some(key);
+                }
                 self.arena.active_node = hit.map(|(n, _)| n);
                 self.arena.active_action = hit.and_then(|(_, a)| a);
                 if self.arena.active_node.is_some()
@@ -269,6 +296,15 @@ impl<A: EayApp> EayWindowRunner<A> {
                 button: MouseButton::Left,
                 ..
             } => {
+                if self.auto_field_drag.take().is_some() {
+                    // Selection drag ends wherever the pointer is; never a click elsewhere.
+                    self.arena.active_node = None;
+                    self.arena.active_action = None;
+                    if let Some(win) = &self.window {
+                        win.request_redraw();
+                    }
+                    return;
+                }
                 if self.scrollbar_drag.take().is_some() {
                     self.arena.active_scrollbar = None;
                     if let Some(win) = &self.window {
@@ -279,6 +315,12 @@ impl<A: EayApp> EayWindowRunner<A> {
                 if let Some((action_id, _)) = self.drag_target.take() {
                     self.arena.active_node = None;
                     self.arena.active_action = None;
+                    let (cx, cy) = self.cursor_pos;
+                    if let Some(drop) = self.arena.update_drag(cx, cy) {
+                        self.arena.last_drop = Some(drop);
+                        self.app.on_drop(drop);
+                    }
+                    self.arena.drag = None;
                     self.app.on_drag_end(action_id);
                     self.sync_cursor();
                     if let Some(win) = &self.window {
@@ -288,9 +330,12 @@ impl<A: EayApp> EayWindowRunner<A> {
                 }
                 self.arena.active_node = None;
                 self.arena.active_action = None;
-                if let Some(action) = self.hit_test(self.cursor_pos.0, self.cursor_pos.1) {
+                let hit = self.hit_test(self.cursor_pos.0, self.cursor_pos.1);
+                if self.arena.auto_field_click(hit) {
+                    // An uncontrolled text field took focus; the app never sees it.
+                } else if let Some(action) = hit {
                     self.arena.set_pointer_focus_action(Some(action));
-                    self.app.on_action(action);
+                    self.dispatch_action(action);
                 } else {
                     self.arena.set_keyboard_focus_visible(false);
                 }
@@ -357,76 +402,20 @@ impl<A: EayApp> EayWindowRunner<A> {
                 ..
             } => {
                 match logical_key {
-                    Key::Named(named) => {
-                        let mut consumed = false;
-                        match named {
-                            NamedKey::PageDown => {
-                                let step = (self.arena.viewport_height * 0.7).max(240.0);
-                                let _ = self.arena.scroll_page(
-                                    self.cursor_pos.0,
-                                    self.cursor_pos.1,
-                                    -step,
-                                );
-                            }
-                            NamedKey::PageUp => {
-                                let step = (self.arena.viewport_height * 0.7).max(240.0);
-                                let _ = self.arena.scroll_page(
-                                    self.cursor_pos.0,
-                                    self.cursor_pos.1,
-                                    step,
-                                );
-                            }
-                            NamedKey::Tab => {
-                                // Focus list is from the previous frame; rebuild uses leftover
-                                // nodes only after view — so cycle using last frame's order via
-                                // persisted ActionId after a redraw rebuilds nodes.
-                                if self.modifiers.shift_key() {
-                                    self.arena.focus_prev();
-                                } else {
-                                    self.arena.focus_next();
-                                }
-                                consumed = true;
-                            }
-                            NamedKey::Enter => {
-                                if !self.arena.text_capture
-                                    && self.arena.is_keyboard_focus_visible()
-                                    && let Some(action) = self.arena.focused_action()
-                                {
-                                    self.app.on_action(action);
-                                    consumed = true;
-                                }
-                            }
-                            // Space activates keyboard focus unless a text field owns capture.
-                            NamedKey::Space => {
-                                if !self.arena.text_capture
-                                    && self.arena.is_keyboard_focus_visible()
-                                    && let Some(action) = self.arena.focused_action()
-                                {
-                                    self.app.on_action(action);
-                                    consumed = true;
-                                }
-                            }
-                            NamedKey::Escape => {
-                                if let Some(action) = self.arena.modal_dismiss_action {
-                                    self.app.on_action(action);
-                                    consumed = true;
-                                }
-                            }
-                            _ => {}
-                        }
-                        if !consumed {
-                            self.app.on_key_named(named, self.modifiers);
-                        }
-                    }
+                    Key::Named(named) => self.handle_named_key(named),
                     Key::Character(ref ch) => {
                         if self.modifiers.super_key() || self.modifiers.control_key() {
                             self.handle_shortcut(ch);
-                        } else if let Some(txt) = text {
+                        } else if let Some(txt) = text
+                            && !self.arena.auto_field_insert(txt.as_str())
+                        {
                             self.app.on_text_input(txt.as_str());
                         }
                     }
                     _ => {}
                 }
+                self.flush_auto_field_events();
+                self.reveal_auto_field_caret();
                 if let Some(win) = &self.window {
                     win.request_redraw();
                 }

@@ -184,8 +184,41 @@ impl<'a> ToggleGroup<'a> {
         self
     }
 
+    /// Uncontrolled mode when every item uses [`eayui_core::AUTO_ACTION`]: a group
+    /// with exactly one item pressed acts as single-select, otherwise each item
+    /// toggles on its own.
+    fn apply_auto(&mut self, arena: &mut UiArena) {
+        if self.items.is_empty()
+            || !self
+                .items
+                .iter()
+                .all(|it| crate::auto::is_auto(Some(it.on_click)))
+        {
+            return;
+        }
+        let labels: Vec<String> = self.items.iter().map(|it| it.label.to_string()).collect();
+        let pressed: Vec<usize> = (0..self.items.len())
+            .filter(|&i| self.items[i].pressed)
+            .collect();
+        if let [initial] = pressed[..] {
+            let mut sel = initial as i64;
+            let max = self.items.len() as i64 - 1;
+            let k = crate::auto::int(arena, &mut sel, 0, max, ("toggle-group", &labels));
+            for (i, it) in self.items.iter_mut().enumerate() {
+                it.pressed = i as i64 == sel;
+                it.on_click = crate::auto::set(k, i);
+            }
+        } else {
+            for it in &mut self.items {
+                let seed = ("toggle-group-item", &labels, it.label.to_string());
+                crate::auto::bool_req(arena, &mut it.on_click, &mut it.pressed, seed);
+            }
+        }
+    }
+
     /// Emits the toggle group into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.apply_auto(arena);
         let c = &theme.colors;
         let (px, py, fs) = match self.size {
             ControlSize::Sm => (theme.space.sm, 4.0, theme.type_scale.caption),

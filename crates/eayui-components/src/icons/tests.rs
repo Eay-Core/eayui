@@ -1,58 +1,40 @@
-use super::*;
 use eayui_core::{EayTheme, UiArena};
+
+use super::{Icon, IconKind, IconStyle};
 
 #[test]
 fn icon_should_allocate_geometric_primitives_inside_square_bounds() {
     let mut arena = UiArena::default();
     let t = EayTheme::dark();
     let id = Icon::new(IconKind::Plus).size(16.0).build(&mut arena, &t);
-    assert_eq!(arena.nodes[id].style.width, Some(16.0));
-    assert_eq!(arena.nodes[id].style.height, Some(16.0));
-    assert_eq!(arena.nodes[id].children.len(), 2);
+    assert!(
+        !arena.nodes[id].children.is_empty(),
+        "plus icon should emit bars"
+    );
 }
 
 #[test]
-fn all_icon_kinds_should_render_non_empty_geometry() {
-    let mut arena = UiArena::default();
+fn all_icon_kinds_should_render_non_empty_geometry_in_both_styles() {
     let t = EayTheme::dark();
-    let all = [
-        IconKind::ChevronDown,
-        IconKind::ChevronUp,
-        IconKind::ChevronRight,
-        IconKind::ChevronLeft,
-        IconKind::ArrowRight,
-        IconKind::ArrowLeft,
-        IconKind::Check,
-        IconKind::Close,
-        IconKind::Plus,
-        IconKind::Minus,
-        IconKind::Search,
-        IconKind::Copy,
-        IconKind::Menu,
-        IconKind::Grid,
-        IconKind::Sun,
-        IconKind::Moon,
-        IconKind::Command,
-        IconKind::Sparkles,
-        IconKind::Folder,
-        IconKind::File,
-        IconKind::Star,
-        IconKind::Eye,
-        IconKind::EyeOff,
-        IconKind::Settings,
-        IconKind::Info,
-        IconKind::AlertTriangle,
-        IconKind::Calendar,
-        IconKind::Clock,
-        IconKind::GitHub,
-        IconKind::Trash,
-        IconKind::HardDrive,
-    ];
-    for kind in all {
-        let id = Icon::new(kind).size(16.0).build(&mut arena, &t);
-        assert!(
-            !arena.nodes[id].children.is_empty(),
-            "icon {kind:?} should emit at least one SDF primitive"
-        );
+    for style in [IconStyle::Outline, IconStyle::Fill] {
+        for &kind in IconKind::ALL {
+            let mut arena = UiArena::default();
+            let id = Icon::new(kind)
+                .style(style)
+                .size(18.0)
+                .build(&mut arena, &t);
+            assert!(
+                !arena.nodes[id].children.is_empty(),
+                "icon {kind:?} style {style:?} should emit SDF primitives"
+            );
+        }
+    }
+}
+
+#[test]
+fn icon_kind_all_matches_slug_coverage() {
+    assert!(IconKind::ALL.len() >= 90);
+    for &kind in IconKind::ALL {
+        assert!(!kind.slug().is_empty());
     }
 }

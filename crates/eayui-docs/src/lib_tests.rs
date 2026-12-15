@@ -27,7 +27,7 @@ fn parse_hash_should_resolve_home_components_and_detail() {
 }
 
 #[test]
-fn docs_app_should_render_home_and_all_140_component_pages_without_panic() {
+fn docs_app_should_render_home_and_all_141_component_pages_without_panic() {
     let mut app = DocsApp::default();
     let mut arena = UiArena::default();
     let theme = *app.theme();
@@ -61,4 +61,222 @@ fn docs_app_should_render_home_and_all_140_component_pages_without_panic() {
         arena.clear();
         let _pg_root = app.view(&mut arena, &theme);
     }
+}
+
+#[test]
+fn input_group_prompt_is_a_real_controlled_field() {
+    use crate::fields::FIELD_IG_BASE;
+    let theme = EayTheme::dark();
+    let mut arena = UiArena::default();
+    let mut app = DocsApp::default();
+    let idx = COMPONENTS
+        .iter()
+        .position(|d| d.name == "Input Group")
+        .unwrap();
+    app.on_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
+    let frame = |app: &DocsApp, arena: &mut UiArena| {
+        arena.clear();
+        app.view(arena, &theme);
+    };
+    let flush = |app: &mut DocsApp, arena: &mut UiArena| {
+        for (f, t) in arena.take_auto_field_changes() {
+            app.on_field_change(f, &t);
+        }
+        if let Some((f, _)) = arena.take_auto_field_submit() {
+            app.on_field_submit(f);
+        }
+    };
+    frame(&app, &mut arena);
+    let field = FIELD_IG_BASE + 2;
+    assert!(arena.auto_field_click(Some(eayui_core::auto_field_action(field))));
+    arena.auto_field_insert("hello");
+    arena.auto_field_key_named(NamedKey::Enter, true, false, false); // Shift+Enter: newline
+    arena.auto_field_insert("world");
+    flush(&mut app, &mut arena);
+    assert_eq!(app.preview.ig_item.ig_prompt, "hello\nworld");
+    frame(&app, &mut arena);
+    arena.auto_field_key_named(NamedKey::Enter, false, false, false); // Enter: send
+    flush(&mut app, &mut arena);
+    assert_eq!(app.preview.ig_item.ig_send_count, 1);
+    assert!(
+        app.preview.ig_item.ig_prompt.is_empty(),
+        "sent prompt clears"
+    );
+    frame(&app, &mut arena);
+    assert_eq!(
+        arena.text_field(field, "", None).0,
+        "",
+        "field follows the cleared state"
+    );
+}
+
+/// Dev audit: clicks every action on every component page and lists the ones whose
+/// click changes nothing on screen (display-only widgets). Run with
+/// `cargo test -p eayui-docs --lib audit_dead_clicks -- --ignored --nocapture`.
+#[test]
+#[ignore = "dev audit, prints a report"]
+fn audit_dead_clicks() {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    fn signature(arena: &UiArena) -> u64 {
+        let mut h = DefaultHasher::new();
+        for n in arena.nodes.iter() {
+            format!("{:?}{:?}{}", n.kind, n.style, n.children.len()).hash(&mut h);
+        }
+        h.finish()
+    }
+    fn label(arena: &UiArena, id: eayui_core::NodeId) -> String {
+        let mut stack = vec![id];
+        while let Some(n) = stack.pop() {
+            let Some(node) = arena.nodes.get(n) else {
+                continue;
+            };
+            if let eayui_core::element::NodeKind::Text { content, .. } = &node.kind
+                && !content.trim().is_empty()
+            {
+                return content.chars().take(40).collect();
+            }
+            stack.extend(node.children.iter().rev());
+        }
+        "<no text>".into()
+    }
+    let theme = EayTheme::dark();
+    let mut arena = UiArena::default();
+    // Animations jump straight to their target so state changes show up at once.
+    arena.prefers_reduced_motion = true;
+    arena.reduced_motion = true;
+    let mut app = DocsApp::default();
+    let open = |app: &mut DocsApp, idx: usize| {
+        app.on_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
+        app.on_action(ACT_DETAIL_TAB_PREVIEW);
+    };
+    // Chrome actions (sidebar, header) show up on every page: skip them.
+    let actions_on = |app: &mut DocsApp, arena: &mut UiArena, idx: usize| {
+        open(app, idx);
+        arena.clear();
+        app.view(arena, &theme);
+        arena
+            .nodes
+            .iter()
+            .filter_map(|n| n.on_click)
+            .collect::<std::collections::HashSet<_>>()
+    };
+    let chrome: std::collections::HashSet<_> = actions_on(&mut app, &mut arena, 0)
+        .intersection(&actions_on(&mut app, &mut arena, 70))
+        .copied()
+        .collect();
+    let mut total = 0;
+    for (idx, doc) in COMPONENTS.iter().enumerate() {
+        open(&mut app, idx);
+        arena.clear();
+        app.view(&mut arena, &theme);
+        let targets: Vec<_> = arena
+            .nodes
+            .iter()
+            .enumerate()
+            .filter_map(|(i, n)| n.on_click.map(|a| (a, i)))
+            .filter(|(a, _)| !chrome.contains(a))
+            // TOC links only scroll.
+            .filter(|(a, _)| !(ACT_TOC_SECTION_BASE..ACT_TOC_SECTION_BASE + 20).contains(a))
+            .collect();
+        let click = |app: &mut DocsApp, arena: &mut UiArena, action| {
+            if !arena.auto_field_click(Some(action)) && !arena.auto_state_action(action) {
+                app.on_action(action);
+            }
+            arena.clear();
+            app.view(arena, &theme);
+            signature(arena)
+        };
+        let pool: Vec<_> = targets.iter().map(|t| t.0).take(40).collect();
+        let mut seen = std::collections::HashSet::new();
+        let mut dead = Vec::new();
+        for (action, node) in targets {
+            if !seen.insert(action) {
+                continue;
+            }
+            open(&mut app, idx);
+            arena.clear();
+            app.view(&mut arena, &theme);
+            let what = label(&arena, node);
+            let before = signature(&arena);
+            if click(&mut app, &mut arena, action) != before {
+                continue;
+            }
+            // Maybe it was already selected: change something else first, then retry.
+            let live = pool.iter().filter(|&&b| b != action).any(|&b| {
+                open(&mut app, idx);
+                let after_b = click(&mut app, &mut arena, b);
+                click(&mut app, &mut arena, action) != after_b
+            });
+            if !live {
+                dead.push(format!("{action}:{what:?}"));
+            }
+        }
+        if !dead.is_empty() {
+            total += dead.len();
+            println!("{} ({}): {}", doc.name, dead.len(), dead.join(", "));
+        }
+    }
+    println!("TOTAL dead clicks: {total}");
+}
+
+/// Dev audit: clicks every action on every component page; when the click leaves a
+/// field claiming keyboard capture, types `zq` and reports fields where the typed
+/// text never shows up. Run with
+/// `cargo test -p eayui-docs --lib audit_untypeable -- --ignored --nocapture`.
+#[test]
+#[ignore = "dev audit, prints a report"]
+fn audit_untypeable_fields() {
+    let theme = EayTheme::dark();
+    let mut arena = UiArena::default();
+    let mut app = DocsApp::default();
+    let shows = |arena: &UiArena, needle: &str| {
+        arena.nodes.iter().any(|n| {
+            matches!(&n.kind, eayui_core::element::NodeKind::Text { content, .. } if content.contains(needle))
+        })
+    };
+    let mut total = 0;
+    for (idx, doc) in COMPONENTS.iter().enumerate() {
+        let open = |app: &mut DocsApp| {
+            app.on_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
+            app.on_action(ACT_DETAIL_TAB_PREVIEW);
+        };
+        open(&mut app);
+        arena.clear();
+        app.view(&mut arena, &theme);
+        let mut actions: Vec<_> = arena.nodes.iter().filter_map(|n| n.on_click).collect();
+        actions.dedup();
+        let mut bad = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for action in actions {
+            if !seen.insert(action) {
+                continue;
+            }
+            open(&mut app);
+            app.focused_field = None;
+            arena.auto_field_click(None);
+            if !arena.auto_field_click(Some(action)) && !arena.auto_state_action(action) {
+                app.on_action(action);
+            }
+            arena.clear();
+            app.view(&mut arena, &theme);
+            if !arena.text_capture || app.route != Route::ComponentDetail(doc.id) {
+                continue;
+            }
+            for t in ["z", "q"] {
+                if !arena.auto_field_insert(t) {
+                    app.on_text_input(t);
+                }
+            }
+            arena.clear();
+            app.view(&mut arena, &theme);
+            if !shows(&arena, "zq") {
+                bad.push(action);
+            }
+        }
+        if !bad.is_empty() {
+            total += bad.len();
+            println!("{} ({}): {bad:?}", doc.name, bad.len());
+        }
+    }
+    println!("TOTAL untypeable: {total}");
 }

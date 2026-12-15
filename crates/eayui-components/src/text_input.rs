@@ -9,6 +9,57 @@ use std::borrow::Cow;
 /// Caret bar width in logical pixels.
 const CARET_W: f32 = 2.0;
 
+/// Binds an uncontrolled field's text node so clicks place the caret and the
+/// focused caret / selection render on it.
+pub(crate) fn bind_text(arena: &mut UiArena, theme: &EayTheme, key: u64, node: NodeId) {
+    let c = &theme.colors;
+    arena.bind_auto_field_text(key, node, c.focus_ring, c.accent.with_alpha(0.32));
+}
+
+/// Uncontrolled fallback shared by the text components: with no app click action the
+/// arena owns the text and focus (see `UiArena::auto_field`), so the field still types.
+/// Keyed by `seed` (label / placeholder / initial value) plus occurrence order.
+pub(crate) fn auto_text<'a>(
+    arena: &mut UiArena,
+    on_click: &mut Option<ActionId>,
+    value: &mut Cow<'a, str>,
+    focused: &mut bool,
+    seed: [Option<&str>; 2],
+    accept: Option<fn(char) -> bool>,
+) -> Option<u64> {
+    field_text(arena, None, on_click, value, focused, seed, accept)
+}
+
+/// [`auto_text`], or a controlled built-in field when the app gave a `field_id`
+/// (see `UiArena::text_field`): the arena edits it and reports changes to the app.
+pub(crate) fn field_text<'a>(
+    arena: &mut UiArena,
+    field_id: Option<u64>,
+    on_click: &mut Option<ActionId>,
+    value: &mut Cow<'a, str>,
+    focused: &mut bool,
+    seed: [Option<&str>; 2],
+    accept: Option<fn(char) -> bool>,
+) -> Option<u64> {
+    use std::hash::{Hash, Hasher};
+    let (key, (text, has_focus)) = if let Some(id) = field_id {
+        let key = eayui_core::auto_field_of(eayui_core::auto_field_action(id)).unwrap_or(id);
+        (key, arena.text_field(id, value, accept))
+    } else {
+        if on_click.is_some() {
+            return None;
+        }
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (seed, &**value).hash(&mut h);
+        let key = arena.auto_field_key(h.finish());
+        (key, arena.auto_field(key, value, accept))
+    };
+    *value = Cow::Owned(text);
+    *focused |= has_focus;
+    *on_click = Some(eayui_core::auto_field_action(key));
+    Some(key)
+}
+
 /// Per-instance style overrides for [`TextInput`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct TextInputStyle {
@@ -129,6 +180,7 @@ pub struct TextInput<'a> {
     style: TextInputStyle,
     decoration: Option<BoxDecoration>,
     on_click: Option<ActionId>,
+    field_id: Option<u64>,
 }
 
 impl<'a> TextInput<'a> {
@@ -148,6 +200,7 @@ impl<'a> TextInput<'a> {
             style: TextInputStyle::default(),
             decoration: None,
             on_click: None,
+            field_id: None,
         }
     }
 
@@ -232,10 +285,33 @@ impl<'a> TextInput<'a> {
         self
     }
 
+    /// Makes this a controlled built-in field with app-chosen `id` (low 48 bits): it
+    /// edits like any built-in input (caret, selection, newline, undo, clipboard,
+    /// scrolling) while the app owns the value via `EayApp::on_field_change`.
+    /// Takes precedence over [`Self::on_click`].
+    #[must_use]
+    pub fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
+    }
+
     /// Build the text input node into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let is_empty = self.value.is_empty();
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let locked = self.state.disabled || self.read_only;
+        let auto_key = if locked {
+            None
+        } else {
+            crate::text_input::field_text(
+                arena,
+                self.field_id,
+                &mut self.on_click,
+                &mut self.value,
+                &mut self.state.focused,
+                [self.label.as_deref(), Some(&self.placeholder)],
+                None,
+            )
+        };
+        let is_empty = self.value.is_empty();
         let mut state = self.state;
         if self.read_only {
             state.focused = false;
@@ -253,11 +329,21 @@ impl<'a> TextInput<'a> {
         };
 
         let txt_node = text(arena, display_str, resolved.fg, resolved.font_size);
+        arena.nodes[txt_node].style.no_wrap = true;
+        // Uncontrolled + non-empty: the core paints caret & selection on the text itself.
+        let bound = auto_key.filter(|_| !is_empty);
+        if let Some(k) = bound {
+            bind_text(arena, theme, k, txt_node);
+        }
+        // Only skip the caret div when the core actually paints the caret.
+        let bound = bound.filter(|&k| arena.focused_auto_field() == Some(k));
 
         let mut field_builder = div()
             .row()
             .items_center()
+            .min_w(0.0)
             .min_h(resolved.min_h)
+            .clip()
             .gap(theme.space.xs)
             .px(resolved.pad_x)
             .py(resolved.pad_y)
@@ -282,7 +368,7 @@ impl<'a> TextInput<'a> {
             field_builder = field_builder.cursor(eayui_core::CursorStyle::NotAllowed);
         }
 
-        if self.state.focused && !locked {
+        if self.state.focused && !locked && bound.is_none() {
             let caret = div()
                 .w(CARET_W)
                 .h(resolved.font_size + 2.0)
@@ -303,7 +389,16 @@ impl<'a> TextInput<'a> {
             field_builder = field_builder.decoration(deco);
         }
 
+        // Uncontrolled text longer than the box scrolls sideways, following the caret.
+        let scroll_key = auto_key.filter(|_| !is_empty);
+        if let Some(k) = scroll_key {
+            arena.nodes[txt_node].style.flex_shrink = Some(0.0);
+            field_builder = field_builder.scroll_x(k ^ 0x7E47_1A9B_0000_0000);
+        }
         let field = field_builder.build(arena);
+        if let Some(k) = scroll_key {
+            arena.bind_auto_field_scroll(k, field);
+        }
         if self.state.focused && !locked {
             arena.set_text_capture(true);
         }
@@ -388,7 +483,10 @@ mod tests {
     fn focused_text_input_should_render_caret_node() {
         let mut arena = UiArena::default();
         let t = EayTheme::default();
-        let id = TextInput::new("hello").focused(true).build(&mut arena, &t);
+        let id = TextInput::new("hello")
+            .focused(true)
+            .on_click(1)
+            .build(&mut arena, &t);
         assert_eq!(arena.nodes[id].children.len(), 2);
         let caret = arena.nodes[id].children[1];
         assert_eq!(arena.nodes[caret].style.width, Some(CARET_W));
@@ -418,5 +516,40 @@ mod tests {
             .on_click(99)
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[id].on_click, None);
+    }
+
+    #[test]
+    fn text_input_without_action_types_into_arena_buffer() {
+        use eayui_core::element::NodeKind;
+        let t = EayTheme::dark();
+        let mut arena = UiArena::default();
+        let id = TextInput::new("hi").build(&mut arena, &t);
+        let action = arena.nodes[id].on_click.expect("auto action");
+        assert!(arena.auto_field_click(Some(action)));
+        assert!(arena.auto_field_insert("!"));
+        arena.clear();
+        let id = TextInput::new("hi").build(&mut arena, &t);
+        assert!(arena.text_capture, "focused auto field captures keys");
+        let typed = arena.nodes[id].children.iter().any(
+            |&c| matches!(&arena.nodes[c].kind, NodeKind::Text { content, .. } if content == "hi!"),
+        );
+        assert!(typed);
+    }
+
+    #[test]
+    fn focused_auto_input_paints_caret_and_selection_on_its_text() {
+        let t = EayTheme::dark();
+        let mut arena = UiArena::default();
+        let id = TextInput::new("hello").build(&mut arena, &t);
+        let action = arena.nodes[id].on_click.expect("auto action");
+        let key = eayui_core::auto_field_of(action).expect("auto field");
+        arena.auto_field_press(key, 1, false);
+        arena.auto_field_drag(key, 4);
+        arena.clear();
+        let id = TextInput::new("hello").build(&mut arena, &t);
+        let kids = &arena.nodes[id].children;
+        assert_eq!(kids.len(), 1, "no separate caret div");
+        let edit = arena.nodes[kids[0]].style.text_edit.expect("caret on text");
+        assert_eq!((edit.anchor, edit.caret), (1, 4));
     }
 }

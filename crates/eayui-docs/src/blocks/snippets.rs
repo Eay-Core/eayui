@@ -1,9 +1,9 @@
-//! Ready-to-copy `ui!` macro and classic Builder snippets for all 13 `/blocks` templates.
+//! Ready-to-copy `ui!` macro and classic Builder snippets for all 18 `/blocks` templates.
 
 use super::snippets_builder::BLOCK_BUILDER_SNIPPETS;
 use crate::code_syntax::CodeSyntax;
 
-/// Returns the formatted Rust snippet for block `index` (`0..13`) in the active `syntax`.
+/// Returns the formatted Rust snippet for block `index` (`0..18`) in the active `syntax`.
 pub(super) fn block_snippet(index: usize, syntax: CodeSyntax) -> &'static str {
     let idx = index.min(BLOCK_UI_SNIPPETS.len() - 1);
     match syntax {
@@ -12,8 +12,8 @@ pub(super) fn block_snippet(index: usize, syntax: CodeSyntax) -> &'static str {
     }
 }
 
-/// Declarative `ui!(arena, theme => ...)` snippets for all 13 showcase blocks.
-pub(super) const BLOCK_UI_SNIPPETS: [&str; 13] = [
+/// Declarative `ui!(arena, theme => ...)` snippets for all 18 showcase blocks.
+pub(super) const BLOCK_UI_SNIPPETS: [&str; 18] = [
     // 0: dashboard-01
     r#"use eayui_components::{
     AppShell, Badge, BadgeTone, Button, ButtonVariant, Chart, ControlSize, DataTable,
@@ -442,5 +442,72 @@ let priority_view = ui!(arena, theme =>
             ),
         ],
     )
+);"#,
+    // 13: ide-01
+    r#"use eayui_components::{CodeEditor, JsonViewer, Terminal, TerminalLine, ui};
+
+let editor = CodeEditor::new(source).filename("main.rs").language("rust").build(arena, theme);
+let term = Terminal::new("cargo xtask check", [TerminalLine::command("cargo xtask check")])
+    .cwd("~/eayui")
+    .build(arena, theme);
+let inspector = JsonViewer::new(payload_json).title("api_response.json").build(arena, theme);
+
+let ide = ui!(arena, theme =>
+    Row(w_full, gap: 12.0, children: [
+        Column(grow: 1.35, basis_0, gap: 10.0, children: [editor, term]),
+        Column(grow: 1.0, basis_0, child: inspector),
+    ])
+);"#,
+    // 14: workflow-01
+    r#"use eayui_components::{ChainOfThought, ChainStep, FlowEdge, FlowEditor, FlowNode, JsonViewer, ui};
+
+let graph = FlowEditor::new(&nodes, &edges).selected(Some(sel)).size(560.0, 268.0).build(arena, theme);
+let trace = ChainOfThought::new("Executed pipeline in 3 steps")
+    .open(trace_open)
+    .on_toggle(ACT_TRACE_TOGGLE)
+    .step(ChainStep::new("Verified cargo clippy + unit tests").badge("0 warnings"))
+    .build(arena, theme);
+let payload = JsonViewer::new(node_json).title("selected_node.json").build(arena, theme);
+
+let studio = ui!(arena, theme =>
+    Row(w_full, gap: 12.0, children: [graph, Column(grow: 1.0, gap: 10.0, children: [trace, payload])])
+);"#,
+    // 15: studio-01
+    r#"use eayui_components::{AudioPlayer, CropAspect, ImageCompare, ImageCropper, VideoPlayer, ui};
+
+let video = VideoPlayer::new("Launch Film", 184.0).poster(poster_id).playing(playing).build(arena, theme);
+let audio = AudioPlayer::new("Narration Stem", 184.0).playing(playing).build(arena, theme);
+let compare = ImageCompare::new(raw_id, graded_id).split(split).labels("RAW", "LUT").build(arena, theme);
+let crop = ImageCropper::new(thumb_id).aspect(CropAspect::Ratio16x9).build(arena, theme);
+
+let studio = ui!(arena, theme =>
+    Row(w_full, gap: 12.0, children: [
+        Column(grow: 1.0, gap: 12.0, children: [video, audio]),
+        Column(grow: 1.0, gap: 12.0, children: [compare, crop]),
+    ])
+);"#,
+    // 16: checkout-01
+    r#"use eayui_components::{CurrencyInput, PhoneInput, QrCode, SignaturePad, ui};
+
+let amount = CurrencyInput::new(&amount_str, ccy_idx).label("Invoice Amount").build(arena, theme);
+let phone = PhoneInput::new(&digits, country_idx).label("Billing SMS").build(arena, theme);
+let qr = QrCode::new(&pay_uri).size(136.0).rounded_modules(true).build(arena, theme);
+let sig = SignaturePad::new(&strokes).size(360.0, 150.0).build(arena, theme);
+
+let checkout = ui!(arena, theme =>
+    Row(w_full, gap: 18.0, children: [
+        Column(grow: 1.0, gap: 12.0, children: [amount, phone]),
+        Column(grow: 1.0, gap: 12.0, children: [qr, sig]),
+    ])
+);"#,
+    // 17: data-ops-01
+    r#"use eayui_components::{CsvViewer, GanttBoard, Spreadsheet, ui};
+
+let sheet = Spreadsheet::new(&rows).active_cell(row, col).build(arena, theme);
+let gantt = GanttBoard::new("v0.15 Release Timeline", &tasks).total_days(20).build(arena, theme);
+let csv = CsvViewer::new(telemetry_csv).filename("cluster_telemetry.csv").build(arena, theme);
+
+let ops = ui!(arena, theme =>
+    Column(w_full, gap: 12.0, children: [sheet, gantt, csv])
 );"#,
 ];

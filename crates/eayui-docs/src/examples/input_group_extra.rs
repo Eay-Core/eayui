@@ -3,6 +3,7 @@
 
 use crate::DocsApp;
 use crate::anchors::*;
+use crate::fields::{FIELD_IG_BASE, field_focused};
 use crate::previews::*;
 use eayui_components::{
     ButtonVariant, Icon, IconKind, InputGroup, InputGroupAddon, InputGroupAlign, InputGroupButton,
@@ -307,8 +308,7 @@ impl DocsApp {
         let ta = InputGroupTextarea::new(s.ig_code_text.as_str())
             .placeholder("console.log('Hello, world!');")
             .min_height(92.0)
-            .focused(s.ig_focused_slot == Some(3))
-            .on_click(ACT_IG_FOCUS_BASE + 3)
+            .field_id(FIELD_IG_BASE + 3)
             .build(arena, t);
 
         let hdr_lbl = InputGroupText::new("script.js")
@@ -343,7 +343,7 @@ impl DocsApp {
             .build(arena, t);
 
         let editor = InputGroup::new(ta)
-            .focused(s.ig_focused_slot == Some(3))
+            .focused(field_focused(arena, FIELD_IG_BASE + 3))
             .width(w)
             .addon(
                 InputGroupAddon::new([hdr_lbl, hdr_copy])
@@ -382,8 +382,7 @@ impl DocsApp {
         let custom_ta = InputGroupTextarea::new(s.ig_custom_note.as_str())
             .placeholder("Autoresize textarea...")
             .min_height(min_h)
-            .focused(s.ig_focused_slot == Some(4))
-            .on_click(ACT_IG_FOCUS_BASE + 4)
+            .field_id(FIELD_IG_BASE + 4)
             .build(arena, t);
 
         let toggle_h = InputGroupButton::new(if s.ig_custom_expanded {
@@ -402,7 +401,7 @@ impl DocsApp {
             .build(arena, t);
 
         let g = InputGroup::new(custom_ta)
-            .focused(s.ig_focused_slot == Some(4))
+            .focused(field_focused(arena, FIELD_IG_BASE + 4))
             .width(w)
             .addon(
                 InputGroupAddon::new([toggle_h, submit])
@@ -434,13 +433,12 @@ impl DocsApp {
         let rtl_in = InputGroupInput::new(s.ig_rtl_query.as_str())
             .placeholder("بحث...")
             .rtl(true)
-            .focused(s.ig_focused_slot == Some(5))
-            .on_click(ACT_IG_FOCUS_BASE + 5)
+            .field_id(FIELD_IG_BASE + 5)
             .build(arena, t);
 
         let g_rtl = InputGroup::new(rtl_in)
             .direction(InputGroupDirection::Rtl)
-            .focused(s.ig_focused_slot == Some(5))
+            .focused(field_focused(arena, FIELD_IG_BASE + 5))
             .width(w)
             .addon(InputGroupAddon::single(
                 Icon::new(IconKind::Search)

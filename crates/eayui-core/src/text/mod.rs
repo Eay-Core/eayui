@@ -1,8 +1,10 @@
 mod atlas;
+mod caret;
 #[cfg(test)]
 mod tests;
 
 pub use atlas::{ATLAS_INITIAL_SIZE, GlyphAtlas, GlyphEntry, GlyphInstance};
+pub use caret::{CaretStop, caret_index_at};
 
 use crate::element::{FontFamily, FontWeight};
 use cosmic_text::{
@@ -94,15 +96,24 @@ impl Default for TextEngine {
     }
 }
 
+/// Fonts compiled into every build: Inter (UI), JetBrains Mono (code, symbols,
+/// box drawing) and Noto Sans Arabic (RTL). The only fonts on WASM.
+pub(crate) fn bundled_font_db() -> cosmic_text::fontdb::Database {
+    let mut db = cosmic_text::fontdb::Database::new();
+    db.load_font_data(include_bytes!("../../assets/Inter-Regular.ttf").to_vec());
+    db.load_font_data(include_bytes!("../../assets/Inter-Medium.ttf").to_vec());
+    db.load_font_data(include_bytes!("../../assets/Inter-SemiBold.ttf").to_vec());
+    db.load_font_data(include_bytes!("../../assets/Inter-Bold.ttf").to_vec());
+    db.load_font_data(include_bytes!("../../assets/JetBrainsMono-Regular.ttf").to_vec());
+    // Fallback for Arabic (RTL demos); symbols & box drawing come from JetBrains Mono.
+    db.load_font_data(include_bytes!("../../assets/NotoSansArabic-Regular.ttf").to_vec());
+    db
+}
+
 impl TextEngine {
     /// Initializes a new [`TextEngine`] with bundled Inter font weights and an empty atlas.
     pub fn new() -> Self {
-        let mut db = cosmic_text::fontdb::Database::new();
-        db.load_font_data(include_bytes!("../../assets/Inter-Regular.ttf").to_vec());
-        db.load_font_data(include_bytes!("../../assets/Inter-Medium.ttf").to_vec());
-        db.load_font_data(include_bytes!("../../assets/Inter-SemiBold.ttf").to_vec());
-        db.load_font_data(include_bytes!("../../assets/Inter-Bold.ttf").to_vec());
-        db.load_font_data(include_bytes!("../../assets/JetBrainsMono-Regular.ttf").to_vec());
+        let mut db = bundled_font_db();
         #[cfg(not(target_arch = "wasm32"))]
         db.load_system_fonts();
         db.set_sans_serif_family("Inter");
@@ -232,6 +243,8 @@ impl TextEngine {
             max_w = max_w.max(run.line_w);
             line_count += 1;
         }
+        // The empty line after a trailing newline gets no layout run but takes space.
+        line_count += usize::from(content.ends_with('\n'));
         let lines = line_count.max(1) as f32;
         let measured = (max_w.ceil().max(4.0), lines * line_height);
         if self.measure_cache.len() >= MAX_MEASURE_CACHE_ENTRIES {

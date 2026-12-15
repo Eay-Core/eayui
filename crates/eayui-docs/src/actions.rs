@@ -15,6 +15,7 @@ impl DocsApp {
     pub(crate) fn handle_action(&mut self, action_id: ActionId) {
         self.kbd_focus_ring_active = false;
         if self.handle_ai_action(action_id)
+            || self.handle_icons_action(action_id)
             || self.handle_attachment_action(action_id)
             || self.handle_image_action(action_id)
             || self.handle_media_preview_action(action_id)
@@ -34,6 +35,7 @@ impl DocsApp {
             ACT_NAV_BLOCKS => self.navigate_to(Route::Blocks),
             ACT_NAV_AI => self.navigate_to(Route::Ai),
             ACT_NAV_CHARTS => self.navigate_to(Route::Charts),
+            ACT_NAV_ICONS => self.navigate_to(Route::Icons),
             ACT_NAV_THEMES => self.navigate_to(Route::Themes),
             ACT_NAV_BENCHMARKS => self.navigate_to(Route::Benchmarks),
             ACT_DETAIL_TAB_PREVIEW => {
@@ -191,10 +193,11 @@ impl DocsApp {
                 self.preview.collapsible_open = !self.preview.collapsible_open;
             }
             ACT_PREVIEW_PAGE_PREV => {
-                self.preview.current_page = self.preview.current_page.saturating_sub(1).max(1);
+                self.preview.pagination.current =
+                    self.preview.pagination.current.saturating_sub(1).max(1);
             }
             ACT_PREVIEW_PAGE_NEXT => {
-                self.preview.current_page = (self.preview.current_page + 1).min(10);
+                self.preview.pagination.current = (self.preview.pagination.current + 1).min(10);
             }
             ACT_PREVIEW_RESIZABLE_STEP => {
                 self.preview.resizable_ratio = if self.preview.resizable_ratio > 0.65 {
@@ -522,78 +525,6 @@ impl DocsApp {
                 self.preview.carousel_slide = idx.min(4);
             }
             _ => {}
-        }
-    }
-
-    pub(crate) fn handle_text_input(&mut self, text_str: &str) {
-        if self.palette_open {
-            self.palette_query.push_str(text_str);
-            self.palette_selected = 0;
-            self.palette_scroll_sync.set(true);
-        } else if let Some(field) = self.focused_field {
-            match field {
-                FocusedField::TextInput => self.preview.input_value.push_str(text_str),
-                FocusedField::TextArea => self.preview.textarea_value.push_str(text_str),
-                FocusedField::DateInput => {
-                    self.preview.dp_input_text.push_str(text_str);
-                    self.sync_date_picker_text_field(field);
-                }
-                FocusedField::DateTimeInput => {
-                    self.preview.dp_time_text.push_str(text_str);
-                    self.sync_date_picker_text_field(field);
-                }
-                FocusedField::DateNaturalInput => {
-                    self.preview.dp_nat_text.push_str(text_str);
-                    self.sync_date_picker_text_field(field);
-                }
-                FocusedField::HomeGoalName => self.home.goal_name.push_str(text_str),
-                FocusedField::HomeChatInput => self.home.chat_input.push_str(text_str),
-                FocusedField::ChartsGallerySearch => {
-                    self.preview.charts.gallery_query.push_str(text_str);
-                    self.preview.charts.gallery_page = 0;
-                }
-                FocusedField::Combobox(slot) => self.handle_combo_text_input(slot, text_str),
-                FocusedField::LabelField(slot) => self.handle_label_text_input(slot, text_str),
-                FocusedField::InputGroupField(slot) => self.handle_ig_text_input(slot, text_str),
-                FocusedField::QpnField(slot) => self.handle_qpn_text_input(slot, text_str),
-                FocusedField::FtField(slot) => self.handle_ft_text_input(slot, text_str),
-                FocusedField::TagInput => {
-                    if text_str.contains(',') {
-                        let ac = &mut self.preview.app_chrome;
-                        let candidate = std::mem::take(&mut ac.tag_draft);
-                        let _ = eayui_components::add_unique_tag(&mut ac.tag_items, &candidate, 8);
-                    } else if self.preview.app_chrome.tag_draft.len() < 24 {
-                        self.preview.app_chrome.tag_draft.push_str(text_str);
-                    }
-                }
-                FocusedField::MarkdownEditor => {
-                    self.preview.pro.md_source.push_str(text_str);
-                }
-                FocusedField::AiPromptInput => {
-                    self.ai_demo.prompt_text.push_str(text_str);
-                }
-                FocusedField::CodeEditor => {
-                    self.preview
-                        .code_editor
-                        .active_buffer_mut()
-                        .insert_str(text_str);
-                    self.preview.code_editor.copied = false;
-                }
-                FocusedField::TerminalInput => {
-                    self.preview.media_preview.term_input.push_str(text_str);
-                }
-                FocusedField::SpatialAuthoring(slot) => {
-                    self.handle_spatial_authoring_text(slot, text_str);
-                }
-                FocusedField::ComponentsSearch => {
-                    if self.components_query.len() < 64 {
-                        self.components_query.push_str(text_str);
-                    }
-                }
-                FocusedField::ThemeAccentHex | FocusedField::ThemeImport => {}
-            }
-        } else {
-            self.handle_qpn_shortcut_key(text_str);
         }
     }
 }

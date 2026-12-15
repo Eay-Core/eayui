@@ -122,20 +122,20 @@ pub(super) fn build_visuals_shadcn_preview(
             .gap(theme.space.sm)
             .children([
                 Toggle::new("Bold", state.switch_on)
-                    .on_click(ACT_PREVIEW_SWITCH)
+                    .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, theme),
                 Toggle::new("Italic", !state.switch_on)
                     .variant(ToggleVariant::Outline)
                     .icon(IconKind::Check)
-                    .on_click(ACT_PREVIEW_SWITCH)
+                    .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, theme),
             ])
             .build(arena),
         ComponentId::ToggleGroup => ToggleGroup::new([
-            ToggleGroupItem::new("Day", state.active_tab == 0, ACT_PREVIEW_TABS_BASE)
+            ToggleGroupItem::new("Day", state.active_tab == 0, ACT_PREVIEW_SECONDARY)
                 .icon(IconKind::Grid),
-            ToggleGroupItem::new("Week", state.active_tab == 1, ACT_PREVIEW_TABS_BASE + 1),
-            ToggleGroupItem::new("Month", state.active_tab == 2, ACT_PREVIEW_TABS_BASE + 2),
+            ToggleGroupItem::new("Week", state.active_tab == 1, ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("Month", state.active_tab == 2, ACT_PREVIEW_SECONDARY),
         ])
         .build(arena, theme),
         ComponentId::Drawer => {
@@ -363,18 +363,21 @@ pub(super) fn build_visuals_shadcn_preview(
         }
         ComponentId::UserTile => div()
             .col()
-            .w(260.0)
+            .w(280.0)
             .gap(theme.space.sm)
             .children([
                 UserTile::new("nannndev")
                     .subtitle("github.com/Eay-Core/eayui")
                     .status(AvatarStatus::Online)
+                    .show_status_label(true)
                     .bordered(true)
+                    .selected(true)
                     .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, theme),
                 UserTile::new("Ada Lovelace")
                     .subtitle("GPU Architect")
                     .status(AvatarStatus::Away)
+                    .show_status_label(true)
                     .bordered(true)
                     .on_click(ACT_PREVIEW_SECONDARY)
                     .build(arena, theme),

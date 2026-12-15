@@ -179,7 +179,7 @@ pub fn resolve_phone_input_style(
 /// International phone number input with country code selector, auto-masking, and E.164 validation.
 pub struct PhoneInput<'a> {
     field: crate::field_state::FieldState,
-    digits: &'a str,
+    digits: Cow<'a, str>,
     country_idx: usize,
     label: Cow<'a, str>,
     focused: bool,
@@ -196,7 +196,7 @@ impl<'a> PhoneInput<'a> {
     pub fn new(digits: &'a str, country_idx: usize) -> Self {
         Self {
             field: crate::field_state::FieldState::default(),
-            digits,
+            digits: Cow::Borrowed(digits),
             country_idx: country_idx % PHONE_COUNTRIES.len(),
             label: Cow::Borrowed("Phone Number"),
             focused: false,
@@ -281,6 +281,16 @@ impl<'a> PhoneInput<'a> {
     /// Builds the field into `arena`.
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         self.focused &= !self.field.disabled;
+        if !self.field.disabled {
+            crate::text_input::auto_text(
+                arena,
+                &mut self.on_focus,
+                &mut self.digits,
+                &mut self.focused,
+                [Some(&self.label), None],
+                Some(|c: char| c.is_ascii_digit()),
+            );
+        }
         let field = self.field.clone();
         let root = self.build_inner(arena, theme);
         field.finish(arena, theme, root)
@@ -294,8 +304,8 @@ impl<'a> PhoneInput<'a> {
             arena.set_text_capture(true);
         }
         let country = PHONE_COUNTRIES[self.country_idx];
-        let formatted = format_phone_digits(self.digits, self.country_idx);
-        let valid = is_valid_phone(self.digits, self.country_idx);
+        let formatted = format_phone_digits(&self.digits, self.country_idx);
+        let valid = is_valid_phone(&self.digits, self.country_idx);
         let digit_count = self.digits.chars().filter(char::is_ascii_digit).count();
 
         let mut country_btn = div()
@@ -332,23 +342,27 @@ impl<'a> PhoneInput<'a> {
             formatted
         };
 
+        let txt = text_mono(
+            arena,
+            shown,
+            if self.digits.is_empty() && !self.focused {
+                c.text_muted
+            } else {
+                c.text
+            },
+            13.0,
+        );
+        arena.nodes[txt].style.no_wrap = true;
         let mut num_field = div()
             .row()
             .grow(1.0)
+            .min_w(0.0)
             .h(36.0)
             .px(10.0)
+            .clip()
             .items_center()
             .cursor(CursorStyle::Text)
-            .child(text_mono(
-                arena,
-                shown,
-                if self.digits.is_empty() && !self.focused {
-                    c.text_muted
-                } else {
-                    c.text
-                },
-                13.0,
-            ));
+            .child(txt);
         if let Some(act) = self.on_focus {
             num_field = num_field.on_click(act);
         }

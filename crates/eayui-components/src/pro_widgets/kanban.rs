@@ -261,7 +261,7 @@ impl<'a> KanbanBoard<'a> {
                     let mut nav_btns = Vec::new();
                     if let Some(left_act) = card.on_move_left {
                         nav_btns.push(
-                            Button::new("←")
+                            Button::new("‹")
                                 .variant(ButtonVariant::Ghost)
                                 .size(ButtonSize::Xs)
                                 .on_click(left_act)
@@ -270,7 +270,7 @@ impl<'a> KanbanBoard<'a> {
                     }
                     if let Some(right_act) = card.on_move_right {
                         nav_btns.push(
-                            Button::new("→")
+                            Button::new("›")
                                 .variant(ButtonVariant::Ghost)
                                 .size(ButtonSize::Xs)
                                 .on_click(right_act)

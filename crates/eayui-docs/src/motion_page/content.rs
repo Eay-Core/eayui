@@ -137,6 +137,43 @@ let phase = arena.loop_phase(1.2); // 0..1, repeats every 1.2 s
 ```
 ";
 
+pub(super) const MICRO_MD: &str = "\
+## Micro-interactions
+
+Give any interactive node `.press_scale(0.97)` to shrink while pressed and `.hover_lift(3.0)` to rise while hovered. The engine eases both over `theme.motion.fast_ms`, so you never track pointer state yourself. `Button` and `FloatingActionButton` already press-scale.
+";
+
+pub(super) const MICRO_CODE: &str = "\
+```rust
+div()
+    .on_click(ACT_OPEN)
+    .press_scale(0.96)
+    .hover_lift(3.0)
+    .box_shadow(theme.shadow.md)
+    .child(card_body)
+    .build(arena)
+```
+";
+
+pub(super) const LAYOUT_MD: &str = "\
+## Layout Animation & Reduced Motion
+
+Give list items a stable `.layout_key(id)` and they glide to their new slot whenever layout moves them (reorder, insert, filter), sprung over `theme.motion.normal_ms`. Scrolling never triggers it. `Draggable` uses the same mechanism for its drop settle and snap-back.
+
+`arena.reduced_motion` makes tweens, springs, staggers and layout animations jump to their end value. On the web it starts from `prefers-reduced-motion` (`arena.prefers_reduced_motion`); override it in `view` from a user setting. Ambient loops such as spinners keep running because they carry state.
+";
+
+pub(super) const LAYOUT_CODE: &str = "\
+```rust
+for item in &state.items {
+    rows.push(row(arena, item).layout_key(item.id).build(arena));
+}
+
+// in view(): honour a user setting, else the platform preference
+arena.reduced_motion = state.reduce_motion.unwrap_or(arena.prefers_reduced_motion);
+```
+";
+
 pub(super) const GUIDE_MD: &str = "\
 ---
 
@@ -147,4 +184,55 @@ pub(super) const GUIDE_MD: &str = "\
 - **Animate cheap properties.** Prefer `opacity`, `translate`, `scale`, and `rotate`: they skip layout. Width and height animations relayout every frame.
 - **Stable keys.** Keys identify animation state across frames. Derive them from data IDs, never from list positions that can shift.
 - **Loops cost frames.** Ambient loops run at about 30 fps on native to save power. Pause loops that are off-screen or decorative.
+";
+
+pub(super) const REVEAL_MD: &str = "\
+## Scroll Reveal
+
+`Animate::on_view(true)` holds an entrance until the wrapper scrolls into view, so content far down a page animates when the reader gets there instead of on load. `AnimateGroup::on_view(true)` reveals each item on its own as it enters. Visibility comes from last frame's layout (`arena.in_view(key)`): the bounds must overlap the viewport and the nearest clip.
+";
+
+pub(super) const REVEAL_CODE: &str = "\
+```rust
+AnimateGroup::new(FEATURES_KEY, cards)
+    .preset(AnimatePreset::SlideUp)
+    .stagger_ms(80)
+    .on_view(true)
+    .build(arena)
+```
+";
+
+pub(super) const COMPONENTS_MD: &str = "\
+## Motion Components
+
+- `AnimatedNumber` counts toward its value whenever it changes. Use `.mono(true)` so the digits keep a fixed width while counting.
+- `Typewriter` reveals text character by character. When streamed tokens append to the text it keeps typing from where it was, so it works for AI replies.
+- `Marquee` scrolls an endless strip. It builds the content twice for a seamless loop and stays still under reduced motion.
+";
+
+pub(super) const COMPONENTS_CODE: &str = "\
+```rust
+AnimatedNumber::new(REVENUE, state.revenue).prefix(\"$\").decimals(2).mono(true).build(arena, theme);
+Typewriter::new(msg.id, &msg.text).cps(45.0).build(arena, theme);
+Marquee::new(LOGOS, |arena, theme| logo_row(arena, theme)).speed(40.0).build(arena, theme);
+```
+";
+
+pub(super) const KEYFRAMES_MD: &str = "\
+## Keyframes
+
+`Keyframes` wraps a child in a timeline. Opacity, translate, scale and rotate each take `(at, value)` stops, where `at` runs `0..=1` over `.duration_ms`. Every segment uses `.easing`. Play once (change `key` to replay) or loop with `.repeat(true)`. Several tracks on one timeline give you a sequence. `KeyframePreset` covers `Shake`, `Heartbeat`, `Wobble` and `BounceIn`. Under reduced motion the child sits at its final pose.
+";
+
+pub(super) const KEYFRAMES_CODE: &str = "\
+```rust
+Keyframes::new(err_count, field).preset(KeyframePreset::Shake).build(arena);
+
+Keyframes::new(DOT, dot)
+    .duration_ms(3200)
+    .repeat(true)
+    .translate_x([(0.0, 0.0), (0.25, 120.0), (0.5, 120.0), (0.75, 0.0), (1.0, 0.0)])
+    .translate_y([(0.0, 0.0), (0.25, 0.0), (0.5, 60.0), (0.75, 60.0), (1.0, 0.0)])
+    .build(arena)
+```
 ";

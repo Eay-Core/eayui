@@ -5,14 +5,17 @@ pub const SCROLL_BLK_MEDIA_FEED: ScrollId = 9240;
 /// Scroll viewport ID for `inbox-01` RefreshIndicator.
 pub const SCROLL_BLK_INBOX: ScrollId = 9241;
 
-/// Category filter tabs on `/blocks` (`0..7`).
+/// Total number of interactive showcase blocks on `/blocks`.
+pub const BLOCK_COUNT: usize = 18;
+
+/// Category filter tabs on `/blocks` (`0..10`).
 pub const ACT_BLOCKS_CAT_BASE: ActionId = 5000;
-/// Toggle `Preview` vs `Code` on block `0..13` (`5300..5313`).
+/// Toggle `Preview` vs `Code` on block `0..18` (`5300..5318`).
 pub const ACT_BLOCKS_CODE_BASE: ActionId = 5300;
-/// Set viewport mode (`block_idx * 3 + mode`, `0=Desktop, 1=Tablet, 2=Mobile`, `5320..5359`).
+/// Set viewport mode (`block_idx * 3 + mode`, `0=Desktop, 1=Tablet, 2=Mobile`, `5320..5374`).
 pub const ACT_BLOCKS_VIEWPORT_BASE: ActionId = 5320;
-/// Copy Rust snippet for block `0..13` (`5370..5383`).
-pub const ACT_BLOCKS_COPY_BASE: ActionId = 5370;
+/// Copy Rust snippet for block `0..18` (`5376..5394`).
+pub const ACT_BLOCKS_COPY_BASE: ActionId = 5376;
 
 /// `dashboard-01`: sidebar item click (`0..7`).
 pub const ACT_BLOCKS_DASH_NAV_BASE: ActionId = 5070;
@@ -42,6 +45,10 @@ pub const ACT_BLOCKS_AUTH_SHOW_PW: ActionId = 5115;
 pub const ACT_BLOCKS_AUTH_SUBMIT: ActionId = 5116;
 /// `login-04`: OAuth sign-in action.
 pub const ACT_BLOCKS_AUTH_OAUTH: ActionId = 5117;
+/// `login-04`: generate strong password in `PasswordInput`.
+pub const ACT_BLOCKS_AUTH_GEN_PW: ActionId = 5118;
+/// `login-04`: cycle phone country dial code in `PhoneInput`.
+pub const ACT_BLOCKS_AUTH_PHONE_COUNTRY: ActionId = 5119;
 
 /// `settings-01`: select settings tab (`0..4`).
 pub const ACT_BLOCKS_SET_TAB_BASE: ActionId = 5120;
@@ -55,6 +62,8 @@ pub const ACT_BLOCKS_SET_VIM: ActionId = 5130;
 pub const ACT_BLOCKS_SET_ALERT_BASE: ActionId = 5131;
 /// `settings-01`: save settings preferences.
 pub const ACT_BLOCKS_SET_SAVE: ActionId = 5135;
+/// `settings-01`: pick workspace accent colour preset (`0..4`).
+pub const ACT_BLOCKS_SET_ACCENT_BASE: ActionId = 5136;
 
 /// `chat-01`: select conversation thread (`0..3`).
 pub const ACT_BLOCKS_CHAT_THREAD_BASE: ActionId = 5140;
@@ -120,6 +129,35 @@ pub const ACT_BLOCKS_PRIO_UP_BASE: ActionId = 5452;
 pub const ACT_BLOCKS_PRIO_DOWN_BASE: ActionId = 5456;
 pub const ACT_BLOCKS_PRIO_EXP_BASE: ActionId = 5460;
 
+/// `ide-01`: Developer IDE & API Inspector (`5470..5479`).
+pub const ACT_BLOCKS_IDE_TAB_BASE: ActionId = 5470;
+pub const ACT_BLOCKS_IDE_RUN: ActionId = 5474;
+pub const ACT_BLOCKS_IDE_COPY: ActionId = 5475;
+
+/// `workflow-01`: AI Agent Pipeline & Trace Studio (`5480..5489`).
+pub const ACT_BLOCKS_WF_NODE_BASE: ActionId = 5480;
+pub const ACT_BLOCKS_WF_TRACE_TOGGLE: ActionId = 5485;
+pub const ACT_BLOCKS_WF_ZOOM_OUT: ActionId = 5486;
+pub const ACT_BLOCKS_WF_ZOOM_IN: ActionId = 5487;
+
+/// `studio-01`: Media & Post-Production Studio (`5490..5499`).
+pub const ACT_BLOCKS_STUDIO_PLAY: ActionId = 5490;
+pub const ACT_BLOCKS_STUDIO_SPLIT_BASE: ActionId = 5491;
+pub const ACT_BLOCKS_STUDIO_ASPECT_BASE: ActionId = 5495;
+
+/// `checkout-01`: Multi-Currency Checkout & Contract Sign-Off (`5500..5511`).
+pub const ACT_BLOCKS_CHK_CCY_BASE: ActionId = 5500;
+pub const ACT_BLOCKS_CHK_QUICK_BASE: ActionId = 5504;
+pub const ACT_BLOCKS_CHK_SIGN_SAMPLE: ActionId = 5508;
+pub const ACT_BLOCKS_CHK_SIGN_CLEAR: ActionId = 5509;
+pub const ACT_BLOCKS_CHK_SUBMIT: ActionId = 5510;
+
+/// `data-ops-01`: Data Ops, Spreadsheet & Release Gantt (`5512..5539`).
+pub const ACT_BLOCKS_OPS_VIEW_BASE: ActionId = 5512;
+pub const ACT_BLOCKS_OPS_CELL_BASE: ActionId = 5516;
+pub const ACT_BLOCKS_OPS_GANTT_SEL_BASE: ActionId = 5532;
+pub const ACT_BLOCKS_OPS_GANTT_ADVANCE: ActionId = 5538;
+
 /// Single task item in the interactive Kanban board block.
 #[derive(Debug, Clone)]
 pub(crate) struct KanbanTask {
@@ -135,8 +173,8 @@ pub(crate) struct KanbanTask {
 #[derive(Debug, Clone)]
 pub(crate) struct BlocksState {
     pub active_category: usize,
-    pub show_code: [bool; 13],
-    pub viewport_mode: [u8; 13],
+    pub show_code: [bool; BLOCK_COUNT],
+    pub viewport_mode: [u8; BLOCK_COUNT],
     pub copied_block: Option<usize>,
 
     pub dash_nav: usize,
@@ -152,11 +190,14 @@ pub(crate) struct BlocksState {
     pub auth_mode: usize,
     pub auth_remember: bool,
     pub auth_show_pw: bool,
+    pub auth_pw: String,
+    pub auth_phone_country: usize,
     pub auth_submitted: Option<&'static str>,
 
     pub settings_tab: usize,
     pub settings_vsync: bool,
     pub settings_backend: usize,
+    pub settings_accent_idx: usize,
     pub settings_vim_mode: bool,
     pub settings_alerts: [bool; 3],
     pub settings_saved_count: u32,
@@ -192,14 +233,38 @@ pub(crate) struct BlocksState {
     pub prio_rail_ext: bool,
     pub prio_order: [usize; 4],
     pub prio_expanded: [bool; 4],
+
+    // 13: ide-01
+    pub ide_tab: usize,
+    pub ide_runs: u32,
+    pub ide_copied: bool,
+    // 14: workflow-01
+    pub wf_selected_node: usize,
+    pub wf_trace_open: bool,
+    pub wf_zoom: f32,
+    // 15: studio-01
+    pub studio_playing: bool,
+    pub studio_split: f32,
+    pub studio_aspect: usize,
+    // 16: checkout-01
+    pub chk_ccy_idx: usize,
+    pub chk_amount: String,
+    pub chk_signed: bool,
+    pub chk_submitted: bool,
+    // 17: data-ops-01
+    pub ops_view: usize,
+    pub ops_cell_row: usize,
+    pub ops_cell_col: usize,
+    pub ops_gantt_sel: usize,
+    pub ops_gantt_progress: [f32; 5],
 }
 
 impl Default for BlocksState {
     fn default() -> Self {
         Self {
             active_category: 0,
-            show_code: [false; 13],
-            viewport_mode: [0; 13],
+            show_code: [false; BLOCK_COUNT],
+            viewport_mode: [0; BLOCK_COUNT],
             copied_block: None,
 
             dash_nav: 0,
@@ -215,11 +280,14 @@ impl Default for BlocksState {
             auth_mode: 0,
             auth_remember: true,
             auth_show_pw: false,
+            auth_pw: "Wgpu#120fps!Rust".to_string(),
+            auth_phone_country: 0,
             auth_submitted: None,
 
             settings_tab: 0,
             settings_vsync: true,
             settings_backend: 2,
+            settings_accent_idx: 0,
             settings_vim_mode: false,
             settings_alerts: [true, true, false],
             settings_saved_count: 0,
@@ -291,6 +359,29 @@ impl Default for BlocksState {
             prio_rail_ext: false,
             prio_order: [0, 1, 2, 3],
             prio_expanded: [true, false, false, false],
+
+            ide_tab: 0,
+            ide_runs: 1,
+            ide_copied: false,
+
+            wf_selected_node: 1,
+            wf_trace_open: true,
+            wf_zoom: 1.0,
+
+            studio_playing: false,
+            studio_split: 0.5,
+            studio_aspect: 0,
+
+            chk_ccy_idx: 0,
+            chk_amount: "199.00".to_string(),
+            chk_signed: true,
+            chk_submitted: false,
+
+            ops_view: 0,
+            ops_cell_row: 1,
+            ops_cell_col: 1,
+            ops_gantt_sel: 1,
+            ops_gantt_progress: [1.0, 0.72, 0.45, 0.2, 0.0],
         }
     }
 }

@@ -49,6 +49,9 @@ pub(crate) const ACT_MP_JSON_EXPAND: ActionId = 13_150;
 pub(crate) const ACT_MP_JSON_COLLAPSE: ActionId = 13_151;
 pub(crate) const ACT_MP_JSON_COPY: ActionId = 13_152;
 pub(crate) const ACT_MP_JSON_FILTER_BASE: ActionId = 13_153; // +0..2
+pub(crate) const ACT_MP_JSON_COPY_PATH: ActionId = 13_156;
+pub(crate) const ACT_MP_JSON_SEARCH_FOCUS: ActionId = 13_157;
+pub(crate) const ACT_MP_JSON_SEARCH_CLEAR: ActionId = 13_158;
 
 pub(crate) const ACT_MP_DOC_PREV: ActionId = 13_160;
 pub(crate) const ACT_MP_DOC_NEXT: ActionId = 13_161;
@@ -171,6 +174,9 @@ pub(crate) struct MediaPreviewDemoState {
     pub(crate) json_collapsed: HashSet<String>,
     pub(crate) json_selected_path: Option<String>,
     pub(crate) json_filter: String,
+    pub(crate) json_copied: bool,
+    pub(crate) json_path_copied: bool,
+    pub(crate) json_search_focused: bool,
     // DocumentViewer
     pub(crate) doc_page: usize,
     pub(crate) doc_zoom: f32,
@@ -443,20 +449,47 @@ impl DocsApp {
                         mp.json_collapsed.insert(path.clone());
                     }
                 }
+                mp.json_copied = false;
+                mp.json_path_copied = false;
             }
-            ACT_MP_JSON_EXPAND => mp.json_collapsed.clear(),
+            ACT_MP_JSON_EXPAND => {
+                mp.json_collapsed.clear();
+                mp.json_copied = false;
+                mp.json_path_copied = false;
+            }
             ACT_MP_JSON_COLLAPSE => {
-                mp.json_collapsed.insert("$.renderer".to_string());
-                mp.json_collapsed.insert("$.widgets".to_string());
-                mp.json_collapsed.insert("$.metrics".to_string());
+                mp.json_collapsed = JsonViewer::new(SAMPLE_JSON)
+                    .all_container_paths()
+                    .into_iter()
+                    .collect();
+                mp.json_copied = false;
+                mp.json_path_copied = false;
             }
             ACT_MP_JSON_COPY => {
-                let out = mp.json_selected_path.as_deref().unwrap_or(SAMPLE_JSON);
+                copy_to_clipboard(SAMPLE_JSON);
+                mp.json_copied = true;
+                mp.json_path_copied = false;
+            }
+            ACT_MP_JSON_COPY_PATH => {
+                let out = mp.json_selected_path.as_deref().unwrap_or("$");
                 copy_to_clipboard(out);
+                mp.json_path_copied = true;
+                mp.json_copied = false;
+            }
+            ACT_MP_JSON_SEARCH_FOCUS => {
+                mp.json_search_focused = true;
+                self.focused_field = Some(FocusedField::JsonSearch);
+            }
+            ACT_MP_JSON_SEARCH_CLEAR => {
+                mp.json_filter.clear();
+                mp.json_copied = false;
+                mp.json_path_copied = false;
             }
             id if (ACT_MP_JSON_FILTER_BASE..ACT_MP_JSON_FILTER_BASE + 3).contains(&id) => {
                 const Q: [&str; 3] = ["", "gpu", "fps"];
                 mp.json_filter = Q[(id - ACT_MP_JSON_FILTER_BASE) as usize].to_string();
+                mp.json_copied = false;
+                mp.json_path_copied = false;
             }
             ACT_MP_DOC_PREV => mp.doc_page = mp.doc_page.saturating_sub(1),
             ACT_MP_DOC_NEXT => mp.doc_page = (mp.doc_page + 1).min(2),

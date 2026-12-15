@@ -3,11 +3,15 @@
 
 mod content;
 mod demos;
+mod demos_b;
+mod demos_c;
 
 use crate::{
-    ACT_NAV_HOME, ACT_NAV_MOTION, ANCHOR_MOTION_EASING, ANCHOR_MOTION_ENTRANCE,
-    ANCHOR_MOTION_GUIDE, ANCHOR_MOTION_LOOPS, ANCHOR_MOTION_OVERVIEW, ANCHOR_MOTION_PRESENCE,
-    ANCHOR_MOTION_SPRINGS, ANCHOR_MOTION_SWITCHER, ANCHOR_MOTION_TWEENS, DocsApp, Route,
+    ACT_NAV_HOME, ACT_NAV_MOTION, ANCHOR_MOTION_COMPONENTS, ANCHOR_MOTION_EASING,
+    ANCHOR_MOTION_ENTRANCE, ANCHOR_MOTION_GUIDE, ANCHOR_MOTION_KEYFRAMES, ANCHOR_MOTION_LAYOUT,
+    ANCHOR_MOTION_LOOPS, ANCHOR_MOTION_MICRO, ANCHOR_MOTION_OVERVIEW, ANCHOR_MOTION_PRESENCE,
+    ANCHOR_MOTION_REVEAL, ANCHOR_MOTION_SPRINGS, ANCHOR_MOTION_SWITCHER, ANCHOR_MOTION_TWEENS,
+    DocsApp, Route,
 };
 use eayui_components::{
     AnimatePreset, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Easing, Separator, Typeset,
@@ -22,6 +26,10 @@ pub(crate) const ACT_MOTION_PRESENCE_TOGGLE: ActionId = 9003;
 pub(crate) const ACT_MOTION_SWITCHER_NEXT: ActionId = 9004;
 pub(crate) const ACT_MOTION_SWITCHER_PREV: ActionId = 9005;
 pub(crate) const ACT_MOTION_LOOPS_TOGGLE: ActionId = 9006;
+pub(crate) const ACT_MOTION_SHUFFLE: ActionId = 9007;
+pub(crate) const ACT_MOTION_REDUCED: ActionId = 9008;
+pub(crate) const ACT_MOTION_BUMP: ActionId = 9009;
+pub(crate) const ACT_MOTION_KEYFRAMES: ActionId = 9040;
 pub(crate) const ACT_MOTION_EASING_BASE: ActionId = 9010;
 pub(crate) const ACT_MOTION_PRESET_BASE: ActionId = 9020;
 
@@ -39,6 +47,16 @@ pub(crate) struct MotionState {
     switcher_step: u64,
     switcher_forward: bool,
     loops_paused: bool,
+    /// Bumped by "Shuffle"; seeds the layout-animation demo order.
+    shuffle: u64,
+    /// Bumped by "New values"; drives the motion-components demo.
+    bump: u64,
+    /// Bumped by "Play"; replays the keyframe presets.
+    kf_play: u64,
+    /// Reduce-motion override; `None` follows the platform preference.
+    pub(crate) reduced: Option<bool>,
+    /// Platform preference mirrored from the arena by `view` (actions can't see the arena).
+    pub(crate) prefers: std::cell::Cell<bool>,
 }
 
 impl Default for MotionState {
@@ -53,6 +71,11 @@ impl Default for MotionState {
             switcher_step: 0,
             switcher_forward: true,
             loops_paused: false,
+            shuffle: 0,
+            bump: 0,
+            kf_play: 0,
+            reduced: None,
+            prefers: std::cell::Cell::new(false),
         }
     }
 }
@@ -85,6 +108,10 @@ impl DocsApp {
                 m.switcher_forward = false;
             }
             ACT_MOTION_LOOPS_TOGGLE => m.loops_paused = !m.loops_paused,
+            ACT_MOTION_SHUFFLE => m.shuffle += 1,
+            ACT_MOTION_BUMP => m.bump += 1,
+            ACT_MOTION_KEYFRAMES => m.kf_play += 1,
+            ACT_MOTION_REDUCED => m.reduced = Some(!m.reduced.unwrap_or(m.prefers.get())),
             id if (ACT_MOTION_EASING_BASE..ACT_MOTION_EASING_BASE + Easing::ALL.len() as u64)
                 .contains(&id) =>
             {
@@ -186,6 +213,46 @@ impl DocsApp {
             loops_demo,
             content::LOOPS_CODE,
         );
+        let micro_demo = self.demo_micro(arena);
+        let micro = self.motion_section(
+            arena,
+            ANCHOR_MOTION_MICRO,
+            content::MICRO_MD,
+            micro_demo,
+            content::MICRO_CODE,
+        );
+        let layout_demo = self.demo_layout(arena);
+        let layout = self.motion_section(
+            arena,
+            ANCHOR_MOTION_LAYOUT,
+            content::LAYOUT_MD,
+            layout_demo,
+            content::LAYOUT_CODE,
+        );
+        let reveal_demo = self.demo_reveal(arena);
+        let reveal = self.motion_section(
+            arena,
+            ANCHOR_MOTION_REVEAL,
+            content::REVEAL_MD,
+            reveal_demo,
+            content::REVEAL_CODE,
+        );
+        let components_demo = self.demo_components(arena);
+        let components = self.motion_section(
+            arena,
+            ANCHOR_MOTION_COMPONENTS,
+            content::COMPONENTS_MD,
+            components_demo,
+            content::COMPONENTS_CODE,
+        );
+        let keyframes_demo = self.demo_keyframes(arena);
+        let keyframes = self.motion_section(
+            arena,
+            ANCHOR_MOTION_KEYFRAMES,
+            content::KEYFRAMES_MD,
+            keyframes_demo,
+            content::KEYFRAMES_CODE,
+        );
         let guide_md = self.motion_md(arena, content::GUIDE_MD);
         let guide = div()
             .col()
@@ -200,7 +267,7 @@ impl DocsApp {
             .gap(t.space.md)
             .children([
                 crumb, title_row, subtitle, sep, overview, easing, tweens, springs, entrance,
-                presence, switcher, loops, guide,
+                presence, switcher, loops, micro, layout, reveal, components, keyframes, guide,
             ])
             .build(arena)
     }

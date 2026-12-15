@@ -3,9 +3,10 @@
 
 use crate::DocsApp;
 use crate::previews::{
-    ACT_PRO_DOCK_BOTTOM, ACT_PRO_DOCK_LEFT, ACT_PRO_DOCK_RIGHT, ACT_PRO_DR_CLEAR,
-    ACT_PRO_DR_DAY_BASE, ACT_PRO_DR_NEXT, ACT_PRO_DR_PRESET_BASE, ACT_PRO_DR_PREV, ACT_PRO_KB_ADD,
-    ACT_PRO_MD_FOCUS, ACT_PRO_MD_INSERT_BASE, ACT_PRO_MD_MODE_BASE, ACT_PRO_SEG_BASE,
+    ACT_PREVIEW_SECONDARY, ACT_PRO_DOCK_BOTTOM, ACT_PRO_DOCK_LEFT, ACT_PRO_DOCK_RIGHT,
+    ACT_PRO_DR_CLEAR, ACT_PRO_DR_DAY_BASE, ACT_PRO_DR_NEXT, ACT_PRO_DR_PRESET_BASE,
+    ACT_PRO_DR_PREV, ACT_PRO_KB_ADD, ACT_PRO_MD_FOCUS, ACT_PRO_MD_INSERT_BASE,
+    ACT_PRO_MD_MODE_BASE,
 };
 use eayui_components::{
     DateRangePicker, DateRangePreset, DockPane, DockPanel, IconKind, KanbanBoard, KanbanCard,
@@ -17,7 +18,6 @@ use eayui_core::{NodeId, UiArena, div, text, text_mono};
 impl DocsApp {
     pub(super) fn examples_segmented_control(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let active = self.preview.pro.seg_active;
 
         let sizes = div()
             .col()
@@ -26,21 +26,21 @@ impl DocsApp {
             .children([
                 SegmentedControl::new(
                     [
-                        SegmentOption::new("Day", ACT_PRO_SEG_BASE),
-                        SegmentOption::new("Week", ACT_PRO_SEG_BASE + 1),
-                        SegmentOption::new("Month", ACT_PRO_SEG_BASE + 2),
+                        SegmentOption::new("Day", ACT_PREVIEW_SECONDARY),
+                        SegmentOption::new("Week", ACT_PREVIEW_SECONDARY),
+                        SegmentOption::new("Month", ACT_PREVIEW_SECONDARY),
                     ],
-                    active % 3,
+                    0,
                 )
                 .size(SegmentedSize::Sm)
                 .build(arena, t),
                 SegmentedControl::new(
                     [
-                        SegmentOption::new("Code", ACT_PRO_SEG_BASE).icon(IconKind::Command),
-                        SegmentOption::new("Preview", ACT_PRO_SEG_BASE + 1).icon(IconKind::Eye),
-                        SegmentOption::new("Diff", ACT_PRO_SEG_BASE + 2).badge("+4"),
+                        SegmentOption::new("Code", ACT_PREVIEW_SECONDARY).icon(IconKind::Command),
+                        SegmentOption::new("Preview", ACT_PREVIEW_SECONDARY).icon(IconKind::Eye),
+                        SegmentOption::new("Diff", ACT_PREVIEW_SECONDARY).badge("+4"),
                     ],
-                    active % 3,
+                    1,
                 )
                 .size(SegmentedSize::Lg)
                 .build(arena, t),
@@ -54,10 +54,10 @@ impl DocsApp {
             .child(
                 SegmentedControl::new(
                     [
-                        SegmentOption::new("Monthly", ACT_PRO_SEG_BASE),
-                        SegmentOption::new("Annual", ACT_PRO_SEG_BASE + 1).badge("-20%"),
+                        SegmentOption::new("Monthly", ACT_PREVIEW_SECONDARY),
+                        SegmentOption::new("Annual", ACT_PREVIEW_SECONDARY).badge("-20%"),
                     ],
-                    active % 2,
+                    0,
                 )
                 .full_width(true)
                 .build(arena, t),

@@ -118,7 +118,7 @@ pub fn resolve_mention_input_style(
 /// Composer supporting `@user` and `#channel` live autocomplete popups and extracted token pills.
 pub struct MentionInput<'a> {
     field: crate::field_state::FieldState,
-    value: &'a str,
+    value: Cow<'a, str>,
     candidates: &'a [MentionCandidate<'a>],
     focused: bool,
     on_focus: Option<ActionId>,
@@ -134,7 +134,7 @@ impl<'a> MentionInput<'a> {
     pub fn new(value: &'a str, candidates: &'a [MentionCandidate<'a>]) -> Self {
         Self {
             field: crate::field_state::FieldState::default(),
-            value,
+            value: Cow::Borrowed(value),
             candidates,
             focused: false,
             on_focus: None,
@@ -207,6 +207,16 @@ impl<'a> MentionInput<'a> {
     /// Builds the field into `arena`.
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         self.focused &= !self.field.disabled;
+        if !self.field.disabled {
+            crate::text_input::auto_text(
+                arena,
+                &mut self.on_focus,
+                &mut self.value,
+                &mut self.focused,
+                [None, None],
+                None,
+            );
+        }
         let field = self.field.clone();
         let root = self.build_inner(arena, theme);
         field.finish(arena, theme, root)
@@ -220,8 +230,8 @@ impl<'a> MentionInput<'a> {
             arena.set_text_capture(true);
         }
 
-        let detected = extract_mentions(self.value);
-        let active_query = active_mention_query(self.value);
+        let detected = extract_mentions(&self.value);
+        let active_query = active_mention_query(&self.value);
 
         let display = if self.value.is_empty() {
             if self.focused {

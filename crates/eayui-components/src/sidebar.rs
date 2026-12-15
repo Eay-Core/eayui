@@ -234,7 +234,8 @@ impl<'a> Sidebar<'a> {
     }
 
     /// Emits the sidebar into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        crate::auto::sidebar(arena, &mut self.groups);
         let c = &theme.colors;
         let s = resolve_sidebar_style(theme, self.style);
         let fallback_id = self

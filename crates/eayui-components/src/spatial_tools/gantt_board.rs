@@ -1,12 +1,13 @@
 use crate::BORDER_W;
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text_medium, text_mono, text_semibold,
+    ActionId, CursorStyle, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text_medium, text_mono,
+    text_semibold,
 };
 use std::borrow::Cow;
 
 mod parts;
 #[allow(unused_imports)]
-pub(crate) use parts::*;
+pub use parts::*;
 
 /// Semantic bar colour for a [`GanttTask`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -106,6 +107,7 @@ pub struct GanttBoard<'a> {
     on_select_base: Option<ActionId>,
     on_zoom_base: Option<ActionId>,
     on_advance_progress: Option<ActionId>,
+    on_drag_base: Option<ActionId>,
     style: GanttBoardStyle,
 }
 
@@ -123,6 +125,7 @@ impl<'a> GanttBoard<'a> {
             on_select_base: None,
             on_zoom_base: None,
             on_advance_progress: None,
+            on_drag_base: None,
             style: GanttBoardStyle::default(),
         }
     }
@@ -175,6 +178,13 @@ impl<'a> GanttBoard<'a> {
         self
     }
 
+    /// Makes bars draggable: drag a bar (`base + i`) to move it, or its right edge
+    /// (`base + GANTT_RESIZE_OFFSET + i`) to resize. Decode drops with [`gantt_edit`].
+    pub fn on_drag_base(mut self, base: ActionId) -> Self {
+        self.on_drag_base = Some(base);
+        self
+    }
+
     /// Applies style overrides.
     pub fn style(mut self, style: GanttBoardStyle) -> Self {
         self.style = style;
@@ -185,11 +195,11 @@ impl<'a> GanttBoard<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let s = resolve_gantt_board_style(theme, self.style);
-        let day_w = match self.zoom {
-            GanttZoom::Sprint => 22.0,
-            GanttZoom::Days => 34.0,
-            GanttZoom::Detailed => 48.0,
-        };
+        let day_w = self.zoom.day_width();
+        let live = self.on_drag_base.and_then(|b| {
+            let d = arena.active_drag()?;
+            gantt_edit(&d, b, self.zoom, self.tasks.len())
+        });
         let label_col_w = 210.0;
         let row_h = 38.0;
         let timeline_w = (self.total_days as f32) * day_w;
@@ -412,7 +422,16 @@ impl<'a> GanttBoard<'a> {
             }
             grid_layers.push(row_bg.build(arena));
 
-            let bx = task.start_day * day_w + 2.0;
+            let live_row = live.filter(|e| e.index == idx);
+            let dragging = live_row.is_some();
+            let (start, dur) = match live_row {
+                Some(e) => {
+                    grid_layers.extend(drag_ghost(arena, theme, task, &e, (y, day_w), tone_col));
+                    e.preview(task)
+                }
+                None => (task.start_day, task.duration_days),
+            };
+            let bx = start * day_w + 2.0;
             if task.milestone {
                 let mut m = div()
                     .absolute()
@@ -423,13 +442,18 @@ impl<'a> GanttBoard<'a> {
                     .items_center()
                     .rounded(theme.radius.full)
                     .bg(tone_col)
-                    .child(text_mono(arena, format!("◆ {}", task.id), c.on_accent, 9.5));
-                if let Some(base) = self.on_select_base {
+                    .child(text_mono(arena, format!("• {}", task.id), c.on_accent, 9.5));
+                if let Some(base) = self.on_drag_base {
+                    m = m.on_drag(base + idx as ActionId).cursor(CursorStyle::Grab);
+                } else if let Some(base) = self.on_select_base {
                     m = m.on_click(base + idx as ActionId);
+                }
+                if dragging {
+                    m = m.box_shadow(theme.shadow.md).z_index(4);
                 }
                 grid_layers.push(m.build(arena));
             } else {
-                let bw = (task.duration_days * day_w - 4.0).max(24.0);
+                let bw = (dur * day_w - 4.0).max(24.0);
                 let fill_w = (bw * task.progress).clamp(0.0, bw);
                 let mut bar = div()
                     .absolute()
@@ -458,8 +482,18 @@ impl<'a> GanttBoard<'a> {
                             .child(text_medium(arena, task.id.as_ref(), c.on_accent, 9.5))
                             .build(arena),
                     );
-                if let Some(base) = self.on_select_base {
+                if let Some(base) = self.on_drag_base {
+                    let grip =
+                        resize_grip(arena, theme, base + GANTT_RESIZE_OFFSET + idx as ActionId);
+                    bar = bar
+                        .on_drag(base + idx as ActionId)
+                        .cursor(CursorStyle::Grab)
+                        .child(grip);
+                } else if let Some(base) = self.on_select_base {
                     bar = bar.on_click(base + idx as ActionId);
+                }
+                if dragging {
+                    bar = bar.box_shadow(theme.shadow.md).z_index(4);
                 }
                 grid_layers.push(bar.build(arena));
             }

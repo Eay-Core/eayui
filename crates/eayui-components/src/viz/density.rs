@@ -209,7 +209,7 @@ impl HexbinChart {
             let vx = xs.0 + (cx - plot.l) / plot.w() * (xs.1 - xs.0);
             let vy = ys.0 + (plot.b - cy) / plot.h() * (ys.1 - ys.0);
             let title = format!(
-                "x ≈ {}, y ≈ {}",
+                "x ~ {}, y ~ {}",
                 format_chart_value(vx, ""),
                 format_chart_value(vy, "")
             );
@@ -308,7 +308,7 @@ impl DensityChart {
             let vx = xs.0 + (xs.1 - xs.0) * ((i % gx) as f32 + 0.5) / gx as f32;
             let vy = ys.0 + (ys.1 - ys.0) * ((i / gx) as f32 + 0.5) / gy as f32;
             let title = format!(
-                "x ≈ {}, y ≈ {}",
+                "x ~ {}, y ~ {}",
                 format_chart_value(vx, ""),
                 format_chart_value(vy, "")
             );

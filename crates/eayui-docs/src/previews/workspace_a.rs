@@ -174,9 +174,10 @@ pub(super) fn build_workspace_a_preview(
         }
         ComponentId::Toolbar => {
             let tg = ToggleGroup::new([
-                ToggleGroupItem::new("B", true, ACT_PREVIEW_TABS_BASE),
-                ToggleGroupItem::new("I", false, ACT_PREVIEW_TABS_BASE + 1),
-                ToggleGroupItem::new("U", false, ACT_PREVIEW_TABS_BASE + 2),
+                // Two pressed = independent toggles (bold + italic), not single-select.
+                ToggleGroupItem::new("B", true, ACT_PREVIEW_SECONDARY),
+                ToggleGroupItem::new("I", true, ACT_PREVIEW_SECONDARY),
+                ToggleGroupItem::new("U", false, ACT_PREVIEW_SECONDARY),
             ])
             .size(ControlSize::Sm)
             .build(arena, theme);
@@ -371,6 +372,7 @@ pub(super) fn build_workspace_a_preview(
             let editor = CodeEditor::new(&buf.source)
                 .tabs(tabs, active_idx)
                 .cursor(buf.cursor_line, buf.cursor_col)
+                .selection(buf.selection_range())
                 .focused(ce.focused)
                 .line_numbers(ce.line_numbers)
                 .height(270.0)
@@ -384,7 +386,7 @@ pub(super) fn build_workspace_a_preview(
                 .build(arena, theme);
             let hint = text(
                 arena,
-                "Click any line to type · Enter auto-indents · Tab / Shift+Tab indents · Arrows, Home, End & Esc supported",
+                "Click to type · Cmd/Ctrl+A/C/X/V/Z (Select, Copy, Cut, Paste, Undo/Redo) · Shift+Arrows select · Alt+Arrows word jump · Tab/Shift+Tab indent",
                 theme.colors.text_muted,
                 11.0,
             );

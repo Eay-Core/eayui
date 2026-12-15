@@ -11,13 +11,14 @@ mod signature_pad;
 mod spreadsheet;
 
 pub use flow_editor::{
-    FlowEdge, FlowEditor, FlowEditorStyle, FlowNode, FlowNodeTone, ResolvedFlowEditorStyle,
+    FLOW_GRID_STEP, FlowEdge, FlowEdgeAnim, FlowEdgeCurve, FlowEditor, FlowEditorStyle, FlowNode,
+    FlowNodeMove, FlowNodeTone, FlowNodeVariant, ResolvedFlowEditorStyle, flow_node_move,
     hit_test_flow_node, resolve_flow_editor_style,
 };
 pub use formula::{col_index_to_label, evaluate_formula, parse_cell_ref};
 pub use gantt_board::{
-    GanttBoard, GanttBoardStyle, GanttTask, GanttTaskTone, GanttZoom, ResolvedGanttBoardStyle,
-    resolve_gantt_board_style,
+    GANTT_RESIZE_OFFSET, GanttBoard, GanttBoardStyle, GanttDragKind, GanttEdit, GanttTask,
+    GanttTaskTone, GanttZoom, ResolvedGanttBoardStyle, gantt_edit, resolve_gantt_board_style,
 };
 pub use signature_pad::{
     ResolvedSignaturePadStyle, SignaturePad, SignaturePadStyle, SignatureStroke,

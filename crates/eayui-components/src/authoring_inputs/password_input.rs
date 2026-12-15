@@ -172,7 +172,7 @@ pub fn resolve_password_input_style(
 /// Password field with visibility toggle, live strength/entropy meter, rule checklist, and generator.
 pub struct PasswordInput<'a> {
     field: crate::field_state::FieldState,
-    value: &'a str,
+    value: Cow<'a, str>,
     label: Cow<'a, str>,
     placeholder: Cow<'a, str>,
     revealed: bool,
@@ -189,7 +189,7 @@ impl<'a> PasswordInput<'a> {
     pub fn new(value: &'a str) -> Self {
         Self {
             field: crate::field_state::FieldState::default(),
-            value,
+            value: Cow::Borrowed(value),
             label: Cow::Borrowed("Password"),
             placeholder: Cow::Borrowed("Enter a strong password..."),
             revealed: false,
@@ -280,6 +280,16 @@ impl<'a> PasswordInput<'a> {
     /// Builds the field into `arena`.
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         self.focused &= !self.field.disabled;
+        if !self.field.disabled {
+            crate::text_input::auto_text(
+                arena,
+                &mut self.on_focus,
+                &mut self.value,
+                &mut self.focused,
+                [Some(&self.label), None],
+                None,
+            );
+        }
         let field = self.field.clone();
         let root = self.build_inner(arena, theme);
         field.finish(arena, theme, root)
@@ -292,7 +302,7 @@ impl<'a> PasswordInput<'a> {
         if self.focused {
             arena.set_text_capture(true);
         }
-        let analysis = analyze_password(self.value);
+        let analysis = analyze_password(&self.value);
         let (tier_label, tier_col) = match analysis.strength {
             PasswordStrength::Empty => ("Empty", c.text_muted),
             PasswordStrength::Weak => ("Weak", c.danger),
@@ -322,23 +332,27 @@ impl<'a> PasswordInput<'a> {
             }
         };
 
+        let txt = text_mono(
+            arena,
+            masked,
+            if self.value.is_empty() && !self.focused {
+                c.text_muted
+            } else {
+                c.text
+            },
+            12.5,
+        );
+        arena.nodes[txt].style.no_wrap = true;
         let mut field = div()
             .row()
             .grow(1.0)
+            .min_w(0.0)
             .h(36.0)
             .px(10.0)
+            .clip()
             .items_center()
             .cursor(CursorStyle::Text)
-            .child(text_mono(
-                arena,
-                masked,
-                if self.value.is_empty() && !self.focused {
-                    c.text_muted
-                } else {
-                    c.text
-                },
-                12.5,
-            ));
+            .child(txt);
         if let Some(act) = self.on_focus {
             field = field.on_click(act);
         }
@@ -479,12 +493,14 @@ impl<'a> PasswordInput<'a> {
                                 s.border
                             },
                         )
-                        .child(text_mono(
-                            arena,
-                            if ok { "✓" } else { "○" },
-                            if ok { c.success } else { c.text_muted },
-                            10.0,
-                        ))
+                        .child(if ok {
+                            crate::Icon::new(crate::IconKind::Check)
+                                .size(10.0)
+                                .color(c.success)
+                                .build(arena, theme)
+                        } else {
+                            text_mono(arena, "•", c.text_muted, 10.0)
+                        })
                         .child(text(
                             arena,
                             lbl,

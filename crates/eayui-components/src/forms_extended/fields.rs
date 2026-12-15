@@ -314,7 +314,25 @@ impl<'a> InputOtp<'a> {
     }
 
     /// Emits the OTP input into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if !self.state.disabled
+            && let Some(key) = crate::text_input::auto_text(
+                arena,
+                &mut self.on_click,
+                &mut self.value,
+                &mut self.state.focused,
+                [None, None],
+                Some(|c: char| c.is_ascii_alphanumeric()),
+            )
+        {
+            arena.truncate_auto_field(key, self.slots);
+            self.value = self
+                .value
+                .chars()
+                .take(self.slots)
+                .collect::<String>()
+                .into();
+        }
         let s = resolve_input_otp_style(theme, self.size, self.state, self.style);
         let chars = otp_slot_chars(self.value.as_ref(), self.slots);
         let active_idx = self.value.chars().count().min(self.slots.saturating_sub(1));

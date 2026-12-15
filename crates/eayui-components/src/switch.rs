@@ -262,7 +262,11 @@ impl<'a> Switch<'a> {
     }
 
     /// Emits the switch into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if !self.state.disabled {
+            let seed = ("switch", &*self.label);
+            crate::auto::bool_opt(arena, &mut self.on_click, &mut self.enabled, seed);
+        }
         let off_s = resolve_switch_style_ex(
             theme,
             false,

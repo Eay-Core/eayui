@@ -7,33 +7,38 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         slug: "flow-editor",
         name: "FlowEditor",
         category: Category::DataDisplay,
-        summary: "GPU node-graph & AI pipeline canvas with draggable nodes, typed ports, smooth vector edges, and zoom controls.",
+        summary: "GPU node-graph & AI pipeline canvas with polished cards, flexible bezier / orthogonal edges, edge motion (flow · dash · pulse), and zoom controls.",
         supports_control_matrix: false,
-        import_path: "use eayui_components::{FlowEdge, FlowEditor, FlowNode, FlowNodeTone};",
+        import_path: "use eayui_components::{FlowEdge, FlowEdgeAnim, FlowEdgeCurve, FlowEditor, FlowNode, FlowNodeTone};",
         code_example: r#"FlowEditor::new(&nodes, &edges)
     .selected(selected_idx)
     .zoom(zoom)
-    .size(680.0, 340.0)
-    .on_node_click_base(ACT_NODE_BASE)
-    .on_canvas_drag(ACT_CANVAS_DRAG)
+    .size(700.0, 360.0)
+    .edge_curve(FlowEdgeCurve::Soft)
+    .edge_anim(FlowEdgeAnim::Flow)
+    .on_node_drag_base(ACT_NODE_DRAG)
     .on_zoom(ACT_ZOOM_OUT, ACT_ZOOM_IN)
     .build(arena, theme)"#,
         props: &[
             (
                 "nodes",
                 "&[FlowNode]",
-                "Graph nodes with coordinates, ports, and semantic tones.",
+                "Graph nodes with coordinates, ports, tones, and card variants.",
             ),
             (
                 "edges",
                 "&[FlowEdge]",
-                "Directed connectors rendered via GPU SDF line curves.",
+                "Directed connectors; optional .curve / .anim / .dashed per edge.",
             ),
-            ("zoom", "f32", "Canvas zoom factor clamped to 0.6..=1.5."),
             (
-                "on_canvas_drag",
-                "ActionId",
-                "Enables smooth pointer drag repositioning of nodes.",
+                "edge_curve",
+                "FlowEdgeCurve",
+                "Smooth, Soft, Step, Orthogonal, or Straight routing.",
+            ),
+            (
+                "edge_anim",
+                "FlowEdgeAnim",
+                "None, Flow (packet), Dash (marching), or Pulse on hot edges.",
             ),
         ],
     },
@@ -374,6 +379,79 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "recent",
                 "&[usize]",
                 "Recently selected catalog indices pinned in the quick strip.",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::DragDrop,
+        slug: "drag-drop",
+        name: "DragDrop",
+        category: Category::LayoutViews,
+        summary: "Flutter-style Draggable sources and DragTarget drop areas: floating feedback that can become a different widget, slot placeholders, accept/reject zones, sortable lists and kanban moves.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{DragTarget, Draggable, DragFeedback, DragPlaceholder, DropZoneVariant};",
+        code_example: r#"DragTarget::new(ACT_COL_DONE, |arena, theme, state| column(arena, theme, state))
+    .accepts(|src| !is_blocked(src))
+    .variant(DropZoneVariant::Fill)
+    .build(arena, theme)
+
+// inside the column
+Draggable::new(ACT_CARD + id, |arena, theme| card(arena, theme, id))
+    .feedback(|arena, theme| card_preview(arena, theme, id))
+    .feedback_variant(DragFeedback::Tilt)
+    .placeholder(DragPlaceholder::Outline)
+    .build(arena, theme)
+
+// EayApp
+fn on_drop(&mut self, drop: DragSession) {
+    if drop.is_dragging() && drop.target == Some(ACT_COL_DONE) { /* move card */ }
+}"#,
+        props: &[
+            (
+                "Draggable::new(action, child)",
+                "ActionId, Fn(&mut UiArena, &EayTheme) -> NodeId",
+                "Drag source; the press starts the drag.",
+            ),
+            (
+                "feedback(build)",
+                "Fn(...) -> NodeId",
+                "Different widget shown under the pointer while dragging.",
+            ),
+            (
+                "feedback_variant",
+                "DragFeedback",
+                "Lift, Tilt, Ghost, Plain.",
+            ),
+            (
+                "placeholder",
+                "DragPlaceholder",
+                "What stays in the slot: Ghost, Outline, Hidden, Keep.",
+            ),
+            (
+                "axis",
+                "DragAxis",
+                "Free, Horizontal or Vertical feedback movement.",
+            ),
+            (
+                "DragTarget::new(action, builder)",
+                "ActionId, FnOnce(.., DropState) -> NodeId",
+                "Drop area rebuilt per state: Idle, Armed, Hover, Reject.",
+            ),
+            (
+                "accepts(pred)",
+                "Fn(ActionId) -> bool",
+                "Rejecting zones show a danger outline on hover.",
+            ),
+            ("variant", "DropZoneVariant", "Outline, Fill, Glow, Bare."),
+            (
+                "drop_position / move_item / drop_indicator",
+                "helpers",
+                "Before/after halves, list reordering, insertion bar.",
+            ),
+            (
+                "EayApp::on_drop(drop)",
+                "DragSession",
+                "Source, target, start/end pointer and bounds on release.",
             ),
         ],
     },

@@ -146,7 +146,8 @@ impl<'a> TreeView<'a> {
     }
 
     /// Emits the flattened interactive tree rows into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        crate::auto::tree(arena, &mut self.nodes);
         let s = resolve_tree_view_style(theme, self.style);
         let mut rows = Vec::new();
         for node in &self.nodes {

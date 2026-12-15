@@ -217,8 +217,8 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         category: Category::Navigation,
         summary: "Page navigation bar with Previous, clamped numbered page buttons, and Next.",
         supports_control_matrix: false,
-        import_path: "use eayui_components::Pagination;",
-        code_example: "Pagination::new(page, 10, ACT_PREV, ACT_NEXT, ACT_PAGE_BASE)\n    .build(arena, theme)",
+        import_path: "use eayui_components::{Pagination, PaginationVariant};",
+        code_example: "Pagination::new(page, 20, ACT_PREV, ACT_NEXT, ACT_PAGE_BASE)\n    .variant(PaginationVariant::Ellipsis)\n    .siblings(1)\n    .build(arena, theme)",
         props: &[
             (
                 "current / total",
@@ -231,6 +231,21 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Step backward / forward actions",
             ),
             ("on_page_base", "ActionId", "Dispatches base + (page - 1)"),
+            (
+                "variant",
+                "PaginationVariant",
+                "Numbered (default), Ellipsis, Compact, Dots",
+            ),
+            (
+                "max_visible(n)",
+                "usize",
+                "Page buttons in the Numbered window (default 5)",
+            ),
+            (
+                "siblings(n)",
+                "usize",
+                "Pages beside the current one in Ellipsis (default 1)",
+            ),
         ],
     },
     ComponentDoc {

@@ -31,15 +31,20 @@ impl DocsApp {
     pub(crate) fn handle_blocks_actions(&mut self, action_id: ActionId) -> bool {
         let b = &mut self.blocks;
         match action_id {
-            id if (ACT_BLOCKS_CAT_BASE..ACT_BLOCKS_CAT_BASE + 7).contains(&id) => {
+            id if (ACT_BLOCKS_CAT_BASE..ACT_BLOCKS_CAT_BASE + 10).contains(&id) => {
                 b.active_category = (id - ACT_BLOCKS_CAT_BASE) as usize;
                 b.copied_block = None;
             }
-            id if (ACT_BLOCKS_CODE_BASE..ACT_BLOCKS_CODE_BASE + 13).contains(&id) => {
+            id if (ACT_BLOCKS_CODE_BASE..ACT_BLOCKS_CODE_BASE + BLOCK_COUNT as u64)
+                .contains(&id) =>
+            {
                 let idx = (id - ACT_BLOCKS_CODE_BASE) as usize;
                 b.show_code[idx] = !b.show_code[idx];
             }
-            id if (ACT_BLOCKS_VIEWPORT_BASE..ACT_BLOCKS_VIEWPORT_BASE + 39).contains(&id) => {
+            id if (ACT_BLOCKS_VIEWPORT_BASE
+                ..ACT_BLOCKS_VIEWPORT_BASE + (BLOCK_COUNT * 3) as u64)
+                .contains(&id) =>
+            {
                 let offset = (id - ACT_BLOCKS_VIEWPORT_BASE) as usize;
                 let block_idx = offset / 3;
                 let mode = (offset % 3) as u8;
@@ -48,7 +53,9 @@ impl DocsApp {
                     b.show_code[block_idx] = false;
                 }
             }
-            id if (ACT_BLOCKS_COPY_BASE..ACT_BLOCKS_COPY_BASE + 13).contains(&id) => {
+            id if (ACT_BLOCKS_COPY_BASE..ACT_BLOCKS_COPY_BASE + BLOCK_COUNT as u64)
+                .contains(&id) =>
+            {
                 let idx = (id - ACT_BLOCKS_COPY_BASE) as usize;
                 b.copied_block = Some(idx);
                 let snippet = super::snippets::block_snippet(idx, self.code_syntax);
@@ -98,6 +105,15 @@ impl DocsApp {
             ACT_BLOCKS_AUTH_OAUTH => {
                 b.auth_submitted = Some("Connected with GitHub OAuth (@eay-core).");
             }
+            ACT_BLOCKS_AUTH_GEN_PW => {
+                b.auth_pw = eayui_components::generate_strong_password(
+                    0xE470 ^ (b.settings_saved_count as u64) ^ (b.auth_pw.len() as u64),
+                );
+                b.auth_show_pw = true;
+            }
+            ACT_BLOCKS_AUTH_PHONE_COUNTRY => {
+                b.auth_phone_country = (b.auth_phone_country + 1) % 5;
+            }
             id if (ACT_BLOCKS_SET_TAB_BASE..ACT_BLOCKS_SET_TAB_BASE + 4).contains(&id) => {
                 b.settings_tab = (id - ACT_BLOCKS_SET_TAB_BASE) as usize;
             }
@@ -116,6 +132,9 @@ impl DocsApp {
             }
             ACT_BLOCKS_SET_SAVE => {
                 b.settings_saved_count = b.settings_saved_count.saturating_add(1);
+            }
+            id if (ACT_BLOCKS_SET_ACCENT_BASE..ACT_BLOCKS_SET_ACCENT_BASE + 4).contains(&id) => {
+                b.settings_accent_idx = (id - ACT_BLOCKS_SET_ACCENT_BASE) as usize;
             }
             id if (ACT_BLOCKS_CHAT_THREAD_BASE..ACT_BLOCKS_CHAT_THREAD_BASE + 3).contains(&id) => {
                 b.chat_thread = (id - ACT_BLOCKS_CHAT_THREAD_BASE) as usize;
@@ -294,6 +313,80 @@ impl DocsApp {
             id if (ACT_BLOCKS_PRIO_EXP_BASE..ACT_BLOCKS_PRIO_EXP_BASE + 4).contains(&id) => {
                 let idx = (id - ACT_BLOCKS_PRIO_EXP_BASE) as usize;
                 b.prio_expanded[idx] = !b.prio_expanded[idx];
+            }
+            id if (ACT_BLOCKS_IDE_TAB_BASE..ACT_BLOCKS_IDE_TAB_BASE + 3).contains(&id) => {
+                b.ide_tab = (id - ACT_BLOCKS_IDE_TAB_BASE) as usize;
+                b.ide_copied = false;
+            }
+            ACT_BLOCKS_IDE_RUN => {
+                b.ide_runs = b.ide_runs.saturating_add(1);
+            }
+            ACT_BLOCKS_IDE_COPY => {
+                b.ide_copied = true;
+                copy_to_clipboard(r#"{"status":200,"engine":"eayui","fps":120}"#);
+            }
+            id if (ACT_BLOCKS_WF_NODE_BASE..ACT_BLOCKS_WF_NODE_BASE + 4).contains(&id) => {
+                b.wf_selected_node = (id - ACT_BLOCKS_WF_NODE_BASE) as usize;
+            }
+            ACT_BLOCKS_WF_TRACE_TOGGLE => {
+                b.wf_trace_open = !b.wf_trace_open;
+            }
+            ACT_BLOCKS_WF_ZOOM_OUT => {
+                b.wf_zoom = (b.wf_zoom - 0.15).clamp(0.7, 1.4);
+            }
+            ACT_BLOCKS_WF_ZOOM_IN => {
+                b.wf_zoom = (b.wf_zoom + 0.15).clamp(0.7, 1.4);
+            }
+            ACT_BLOCKS_STUDIO_PLAY => {
+                b.studio_playing = !b.studio_playing;
+            }
+            id if (ACT_BLOCKS_STUDIO_SPLIT_BASE..ACT_BLOCKS_STUDIO_SPLIT_BASE + 3)
+                .contains(&id) =>
+            {
+                const SPLITS: [f32; 3] = [0.25, 0.5, 0.75];
+                b.studio_split = SPLITS[(id - ACT_BLOCKS_STUDIO_SPLIT_BASE) as usize];
+            }
+            id if (ACT_BLOCKS_STUDIO_ASPECT_BASE..ACT_BLOCKS_STUDIO_ASPECT_BASE + 3)
+                .contains(&id) =>
+            {
+                b.studio_aspect = (id - ACT_BLOCKS_STUDIO_ASPECT_BASE) as usize;
+            }
+            id if (ACT_BLOCKS_CHK_CCY_BASE..ACT_BLOCKS_CHK_CCY_BASE + 4).contains(&id) => {
+                b.chk_ccy_idx = (id - ACT_BLOCKS_CHK_CCY_BASE) as usize;
+                b.chk_submitted = false;
+            }
+            id if (ACT_BLOCKS_CHK_QUICK_BASE..ACT_BLOCKS_CHK_QUICK_BASE + 3).contains(&id) => {
+                const AMTS: [&str; 3] = ["49.00", "199.00", "999.00"];
+                b.chk_amount = AMTS[(id - ACT_BLOCKS_CHK_QUICK_BASE) as usize].to_string();
+                b.chk_submitted = false;
+            }
+            ACT_BLOCKS_CHK_SIGN_SAMPLE => {
+                b.chk_signed = true;
+            }
+            ACT_BLOCKS_CHK_SIGN_CLEAR => {
+                b.chk_signed = false;
+                b.chk_submitted = false;
+            }
+            ACT_BLOCKS_CHK_SUBMIT => {
+                b.chk_submitted = b.chk_signed;
+            }
+            id if (ACT_BLOCKS_OPS_VIEW_BASE..ACT_BLOCKS_OPS_VIEW_BASE + 3).contains(&id) => {
+                b.ops_view = (id - ACT_BLOCKS_OPS_VIEW_BASE) as usize;
+            }
+            id if (ACT_BLOCKS_OPS_CELL_BASE..ACT_BLOCKS_OPS_CELL_BASE + 16).contains(&id) => {
+                let flat = (id - ACT_BLOCKS_OPS_CELL_BASE) as usize;
+                b.ops_cell_row = flat / 4;
+                b.ops_cell_col = flat % 4;
+            }
+            id if (ACT_BLOCKS_OPS_GANTT_SEL_BASE..ACT_BLOCKS_OPS_GANTT_SEL_BASE + 5)
+                .contains(&id) =>
+            {
+                b.ops_gantt_sel = (id - ACT_BLOCKS_OPS_GANTT_SEL_BASE) as usize;
+            }
+            ACT_BLOCKS_OPS_GANTT_ADVANCE => {
+                let idx = b.ops_gantt_sel.min(4);
+                let next = b.ops_gantt_progress[idx] + 0.15;
+                b.ops_gantt_progress[idx] = if next > 1.05 { 0.15 } else { next.min(1.0) };
             }
             _ => return false,
         }

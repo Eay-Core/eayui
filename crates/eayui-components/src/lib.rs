@@ -13,6 +13,7 @@ pub mod app_chrome;
 pub mod app_shell;
 pub mod attachment;
 pub mod authoring_inputs;
+mod auto;
 pub mod button;
 pub mod button_group;
 pub mod chart;
@@ -23,17 +24,20 @@ pub mod controls;
 pub mod data_display;
 pub mod data_table;
 pub mod display;
+pub mod drag_drop;
 mod field_state;
 pub mod form_controls;
 pub mod forms_extended;
 pub mod icons;
 pub mod input_group;
 pub mod item;
+pub mod keyframes;
 pub mod layout_nav;
 pub mod layout_views;
 pub mod media_preview;
 pub mod menus_overlays;
 pub mod motion;
+pub mod motion_text;
 mod mount;
 pub mod navigation;
 pub mod numeric_inputs;
@@ -136,6 +140,11 @@ pub use display::{
     resolve_alert_banner_style, resolve_badge_style, resolve_card_style,
     resolve_progress_bar_style, resolve_stat_tile_style,
 };
+pub use drag_drop::{
+    DRAG_FEEDBACK_Z_INDEX, DragAxis, DragDropStyle, DragFeedback, DragPlaceholder, DragTarget,
+    Draggable, DropPosition, DropState, DropZoneVariant, ResolvedDragDropStyle, drop_indicator,
+    drop_position, move_item, resolve_drag_drop_style,
+};
 pub use eayui_core::{
     BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow, CursorStyle, DecorateNode,
     DecoratedBox, DecorationImage, Easing, EdgeInsets, Gradient, GradientStop, ImageData, ImageFit,
@@ -163,7 +172,7 @@ pub use forms_extended::{
     resolve_input_otp_style, resolve_label_style, resolve_label_style_ex, week_of_year,
     weekday_of_day,
 };
-pub use icons::{Icon, IconKind};
+pub use icons::{Icon, IconKind, IconStyle};
 pub use input_group::{
     InputGroup, InputGroupAddon, InputGroupAlign, InputGroupButton, InputGroupButtonSize,
     InputGroupDirection, InputGroupInput, InputGroupStyle, InputGroupText, InputGroupTextarea,
@@ -174,11 +183,13 @@ pub use item::{
     ItemHeader, ItemMedia, ItemMediaVariant, ItemSeparator, ItemSize, ItemStyle, ItemTitle,
     ItemVariant, ResolvedItemStyle, resolve_item_style,
 };
+pub use keyframes::{KeyframePreset, KeyframeTrack, Keyframes, sample_keyframes};
 pub use layout_nav::{
-    AspectRatio, Collapsible, Pagination, RESIZABLE_HANDLE_GRIP, RESIZABLE_HANDLE_THIN, Resizable,
-    ResizableDirection, ResolvedSidebarStyle, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH, ScrollArea,
-    Sidebar, SidebarGroup, SidebarItem, SidebarStyle, SidebarSubItem, compute_aspect_height,
-    compute_split_sizes, pagination_window, resolve_sidebar_style,
+    AspectRatio, Collapsible, Pagination, PaginationVariant, RESIZABLE_HANDLE_GRIP,
+    RESIZABLE_HANDLE_THIN, Resizable, ResizableDirection, ResolvedSidebarStyle,
+    SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH, ScrollArea, Sidebar, SidebarGroup, SidebarItem,
+    SidebarStyle, SidebarSubItem, compute_aspect_height, compute_split_sizes, pagination_items,
+    pagination_window, resolve_sidebar_style,
 };
 pub use layout_views::{
     DismissAction, DismissDirection, Dismissible, GridDelegate, GridView, ListAxis, ListView,
@@ -216,6 +227,7 @@ pub use menus_overlays::{
     resolve_alert_dialog_style, resolve_popover_style,
 };
 pub use motion::{AnimateLoop, AnimatedSwitcher, LoopPreset, Presence};
+pub use motion_text::{AnimatedNumber, Marquee, Typewriter};
 pub use navigation::{
     Accordion, AccordionItem, AccordionStyle, Breadcrumb, BreadcrumbItem, BreadcrumbStyle,
     ResolvedAccordionStyle, ResolvedBreadcrumbStyle, ResolvedSelectStyle, SELECT_Z_INDEX, Select,
@@ -272,12 +284,14 @@ pub use shadcn_complete::{
 };
 pub use shadcn_extras::{Empty, Kbd, Spinner, ToggleGroup, ToggleGroupItem};
 pub use spatial_tools::{
-    FlowEdge, FlowEditor, FlowEditorStyle, FlowNode, FlowNodeTone, GanttBoard, GanttBoardStyle,
-    GanttTask, GanttTaskTone, GanttZoom, ResolvedFlowEditorStyle, ResolvedGanttBoardStyle,
-    ResolvedSignaturePadStyle, ResolvedSpreadsheetStyle, SignaturePad, SignaturePadStyle,
-    SignatureStroke, Spreadsheet, SpreadsheetStyle, col_index_to_label, evaluate_formula,
-    hit_test_flow_node, parse_cell_ref, resolve_flow_editor_style, resolve_gantt_board_style,
-    resolve_signature_pad_style, resolve_spreadsheet_style, sample_signature_strokes,
+    FLOW_GRID_STEP, FlowEdge, FlowEdgeAnim, FlowEdgeCurve, FlowEditor, FlowEditorStyle, FlowNode,
+    FlowNodeMove, FlowNodeTone, FlowNodeVariant, GANTT_RESIZE_OFFSET, GanttBoard, GanttBoardStyle,
+    GanttDragKind, GanttEdit, GanttTask, GanttTaskTone, GanttZoom, ResolvedFlowEditorStyle,
+    ResolvedGanttBoardStyle, ResolvedSignaturePadStyle, ResolvedSpreadsheetStyle, SignaturePad,
+    SignaturePadStyle, SignatureStroke, Spreadsheet, SpreadsheetStyle, col_index_to_label,
+    evaluate_formula, flow_node_move, gantt_edit, hit_test_flow_node, parse_cell_ref,
+    resolve_flow_editor_style, resolve_gantt_board_style, resolve_signature_pad_style,
+    resolve_spreadsheet_style, sample_signature_strokes,
 };
 pub use split_drawer::{DRAWER_DEFAULT_WIDTH, DRAWER_Z_INDEX, DrawerSide, SplitDrawer};
 pub use text_input::{ResolvedTextInputStyle, TextInput, TextInputStyle, resolve_text_input_style};

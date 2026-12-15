@@ -76,15 +76,46 @@ pub struct UiArena {
     pub modal_dismiss_action: Option<ActionId>,
     /// When `true`, Space is reserved for text entry instead of activating focus.
     pub text_capture: bool,
+    pub(crate) auto_fields: HashMap<u64, super::auto_field::AutoField>,
+    pub(crate) auto_field_seen: HashMap<u64, u32>,
+    pub(crate) auto_field_focus: Option<u64>,
+    pub(crate) auto_field_nodes: HashMap<u64, NodeId>,
+    /// Scroll container showing each uncontrolled field this frame (kept caret-visible).
+    pub(crate) auto_field_scrolls: HashMap<u64, NodeId>,
+    pub(crate) auto_field_last_press: super::auto_field::LastPress,
+    pub(crate) auto_bools: HashMap<u64, bool>,
+    pub(crate) auto_ints: HashMap<u64, (i64, i64, i64)>,
+    pub(crate) auto_ratios: HashMap<u64, f32>,
     /// Active theme motion tokens; runners copy `theme.motion` here every frame so
     /// motion widgets default to the theme's `normal_ms` duration.
     pub motion: crate::theme::MotionScale,
+    /// Live pointer drag maintained by the runner (survives per-frame `clear`).
+    pub drag: Option<super::DragSession>,
+    /// Drag released since the last layout (see [`Self::released_drag`]).
+    pub last_drop: Option<super::DragSession>,
+    pub(crate) layout_anims: HashMap<u64, super::layout_anim::LayoutAnim>,
+    pub(crate) layout_seeds: HashMap<u64, (f32, f32)>,
+    pub(crate) node_press_progress: HashMap<NodeId, f32>,
+    /// Skip non-essential motion: tweens, springs, staggers and layout animations
+    /// jump to their end value (ambient loops such as spinners keep running).
+    ///
+    /// Starts as [`Self::prefers_reduced_motion`]; apps may override it in `view`.
+    pub reduced_motion: bool,
+    /// The platform's reduce-motion preference (web: `prefers-reduced-motion`, read at startup).
+    pub prefers_reduced_motion: bool,
 }
 
 impl Default for UiArena {
     fn default() -> Self {
         Self {
             motion: crate::theme::MOTION_DEFAULT,
+            drag: None,
+            last_drop: None,
+            layout_anims: HashMap::new(),
+            layout_seeds: HashMap::new(),
+            node_press_progress: HashMap::new(),
+            reduced_motion: false,
+            prefers_reduced_motion: false,
             nodes: Vec::new(),
             paint_order: Vec::new(),
             hovered_action: None,
@@ -120,6 +151,15 @@ impl Default for UiArena {
             focus_trap_root: None,
             modal_dismiss_action: None,
             text_capture: false,
+            auto_fields: HashMap::new(),
+            auto_field_seen: HashMap::new(),
+            auto_field_focus: None,
+            auto_field_nodes: HashMap::new(),
+            auto_field_scrolls: HashMap::new(),
+            auto_field_last_press: Default::default(),
+            auto_bools: HashMap::new(),
+            auto_ints: HashMap::new(),
+            auto_ratios: HashMap::new(),
         }
     }
 }
@@ -134,6 +174,9 @@ impl UiArena {
         self.focus_trap_root = None;
         self.modal_dismiss_action = None;
         self.text_capture = false;
+        self.auto_field_seen.clear();
+        self.auto_field_nodes.clear();
+        self.auto_field_scrolls.clear();
         self.wants_continuous_frame = false;
         self.pointer.begin_frame();
     }

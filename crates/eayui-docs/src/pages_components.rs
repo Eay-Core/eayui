@@ -301,7 +301,7 @@ impl DocsApp {
                     .rounded(t.radius.sm)
                     .bg(c.surface)
                     .border(1.0, c.border)
-                    .child(text_mono(arena, "Enter ↵", c.text_muted, 10.0))
+                    .child(text_mono(arena, "Enter ⏎", c.text_muted, 10.0))
                     .build(arena),
             );
         }

@@ -267,7 +267,18 @@ impl<'a> Slider<'a> {
     }
 
     /// Emits the slider node tree into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if !self.state.disabled
+            && crate::auto::is_auto(self.on_change)
+            && crate::auto::is_auto(self.on_click)
+        {
+            let span = self.max - self.min;
+            let mut r = normalize_slider_ratio(self.value, self.min, self.max);
+            let seed = ("slider", self.min.to_bits(), self.max.to_bits());
+            self.on_change = Some(crate::auto::ratio(arena, &mut r, seed));
+            self.on_click = None;
+            self.value = self.min + r * span;
+        }
         let s = resolve_slider_style(theme, self.size, self.state, self.style);
         let snapped = step_slider_value(self.value, self.min, self.max, self.step);
         let raw_ratio = normalize_slider_ratio(snapped, self.min, self.max);

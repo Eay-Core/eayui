@@ -1,0 +1,163 @@
+//! Uncontrolled ("auto") widget state: when a component is built without app
+//! actions it keeps its bool / integer / ratio state here and gets reserved
+//! actions that the runner applies directly, so toggles, steppers, pagers and
+//! sliders work out of the box. Apps that pass their own actions are unaffected.
+//!
+//! Action layout: `[16-bit tag][32-bit key][16-bit payload]`.
+
+use super::{ActionId, UiArena};
+
+const TAG_SHIFT: u32 = 48;
+const TAG_TOGGLE: u64 = 0xA0F1;
+const TAG_SET: u64 = 0xA0F2;
+const TAG_STEP: u64 = 0xA0F3;
+const TAG_DRAG: u64 = 0xA0F4;
+const KEY_MASK: u64 = 0xFFFF_FFFF;
+
+/// Placeholder action meaning "no app handler": components given this (or no
+/// action) keep their own state in the arena instead. Apps never receive it
+/// from those components.
+pub const AUTO_ACTION: ActionId = u64::MAX;
+
+const fn pack(tag: u64, key: u64, payload: u16) -> ActionId {
+    (tag << TAG_SHIFT) | ((key & KEY_MASK) << 16) | payload as u64
+}
+
+const fn unpack(action: ActionId) -> (u64, u64, u16) {
+    (
+        action >> TAG_SHIFT,
+        (action >> 16) & KEY_MASK,
+        action as u16,
+    )
+}
+
+/// Click action that flips auto bool `key` (see [`UiArena::auto_bool`]).
+#[must_use]
+pub const fn auto_toggle_action(key: u64) -> ActionId {
+    pack(TAG_TOGGLE, key, 0)
+}
+
+/// Click action that sets auto integer `key` to `value` (see [`UiArena::auto_int`]).
+#[must_use]
+pub const fn auto_set_action(key: u64, value: u16) -> ActionId {
+    pack(TAG_SET, key, value)
+}
+
+/// Click action that adds `delta` to auto integer `key`, clamped to its range.
+#[must_use]
+pub const fn auto_step_action(key: u64, delta: i16) -> ActionId {
+    pack(TAG_STEP, key, delta as u16)
+}
+
+/// Drag action that writes the pointer ratio `0..=1` into auto float `key`.
+#[must_use]
+pub const fn auto_drag_action(key: u64) -> ActionId {
+    pack(TAG_DRAG, key, 0)
+}
+
+impl UiArena {
+    /// Stable 32-bit key for the next uncontrolled widget built from `seed` this
+    /// frame; repeated seeds get distinct keys by occurrence order.
+    pub fn auto_state_key(&mut self, seed: u64) -> u64 {
+        let n = self.auto_field_seen.entry(seed ^ 0x5157).or_insert(0);
+        *n += 1;
+        let mixed = seed ^ u64::from(*n).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        (mixed ^ (mixed >> 32)) & KEY_MASK
+    }
+
+    /// Bool state for `key`, seeded with `initial` on first sight.
+    pub fn auto_bool(&mut self, key: u64, initial: bool) -> bool {
+        *self.auto_bools.entry(key & KEY_MASK).or_insert(initial)
+    }
+
+    /// Integer state for `key` (seeded with `initial`), kept within `min..=max`.
+    pub fn auto_int(&mut self, key: u64, initial: i64, min: i64, max: i64) -> i64 {
+        let (min, max) = (min.min(max), max.max(min));
+        let slot = self
+            .auto_ints
+            .entry(key & KEY_MASK)
+            .or_insert((initial, min, max));
+        slot.1 = min;
+        slot.2 = max;
+        slot.0 = slot.0.clamp(min, max);
+        slot.0
+    }
+
+    /// Ratio state `0..=1` for `key`, seeded with `initial`.
+    pub fn auto_ratio(&mut self, key: u64, initial: f32) -> f32 {
+        *self
+            .auto_ratios
+            .entry(key & KEY_MASK)
+            .or_insert(initial.clamp(0.0, 1.0))
+    }
+
+    /// Last ratio written to `key` by a drag (or [`Self::set_auto_ratio`]), if any.
+    #[must_use]
+    pub fn auto_ratio_value(&self, key: u64) -> Option<f32> {
+        self.auto_ratios.get(&(key & KEY_MASK)).copied()
+    }
+
+    /// Overwrites ratio state `key`.
+    pub fn set_auto_ratio(&mut self, key: u64, ratio: f32) {
+        self.auto_ratios
+            .insert(key & KEY_MASK, ratio.clamp(0.0, 1.0));
+    }
+
+    /// Applies a toggle / set / step auto action; `false` for any other action.
+    pub fn auto_state_action(&mut self, action: ActionId) -> bool {
+        let (tag, key, payload) = unpack(action);
+        match tag {
+            TAG_TOGGLE => {
+                let v = self.auto_bools.entry(key).or_insert(false);
+                *v = !*v;
+            }
+            TAG_SET | TAG_STEP => {
+                let slot = self.auto_ints.entry(key).or_insert((0, 0, i64::MAX));
+                let next = if tag == TAG_SET {
+                    i64::from(payload)
+                } else {
+                    slot.0 + i64::from(payload as i16)
+                };
+                slot.0 = next.clamp(slot.1, slot.2);
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// Applies an auto drag action with pointer ratio `rx`; `false` otherwise.
+    pub fn auto_state_drag(&mut self, action: ActionId, rx: f32) -> bool {
+        let (tag, key, _) = unpack(action);
+        if tag != TAG_DRAG {
+            return false;
+        }
+        self.auto_ratios.insert(key, rx.clamp(0.0, 1.0));
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn toggle_set_step_and_drag_round_trip() {
+        let mut arena = UiArena::default();
+        let k = arena.auto_state_key(9);
+        assert_ne!(k, arena.auto_state_key(9));
+        assert!(!arena.auto_bool(k, false));
+        assert!(arena.auto_state_action(auto_toggle_action(k)));
+        assert!(arena.auto_bool(k, false));
+
+        assert_eq!(arena.auto_int(k, 3, 1, 5), 3);
+        arena.auto_state_action(auto_set_action(k, 9));
+        assert_eq!(arena.auto_int(k, 3, 1, 5), 5, "clamped to max");
+        arena.auto_state_action(auto_step_action(k, -10));
+        assert_eq!(arena.auto_int(k, 3, 1, 5), 1, "clamped to min");
+
+        assert!(arena.auto_state_drag(auto_drag_action(k), 0.25));
+        assert_eq!(arena.auto_ratio(k, 0.9), 0.25);
+        assert!(!arena.auto_state_action(42));
+        assert!(!arena.auto_state_drag(42, 0.5));
+    }
+}

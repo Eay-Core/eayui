@@ -2,11 +2,11 @@
 //! Row 3 Right (WASM Shader Builds Bar Chart + Live eayui Guide).
 
 use super::state::{
-    ACT_HOME_CHAT_INPUT_FOCUS, ACT_HOME_CHAT_PROMPT_BASE, ACT_HOME_CHAT_RESET, ACT_HOME_CHAT_SEND,
-    ACT_HOME_ORDER_VIEW_BASE, ACT_HOME_TEAM_PING_BASE, QUICK_CHAT_PROMPTS,
+    ACT_HOME_CHAT_PROMPT_BASE, ACT_HOME_CHAT_RESET, ACT_HOME_CHAT_SEND, ACT_HOME_ORDER_VIEW_BASE,
+    ACT_HOME_TEAM_PING_BASE, QUICK_CHAT_PROMPTS,
 };
 use super::studio_card;
-use crate::{DocsApp, FocusedField};
+use crate::DocsApp;
 use eayui_components::{
     Animate, AnimateLoop, AnimatePreset, Avatar, AvatarGroup, Button, ButtonSize, ButtonVariant,
     ControlSize, Icon, IconKind, LoopPreset, Separator, TextInput,
@@ -277,7 +277,6 @@ impl DocsApp {
             div().col().w_full().gap(2.0).children(lines).build(arena)
         };
 
-        let focused = self.focused_field == Some(FocusedField::HomeChatInput);
         let input = div()
             .col()
             .grow(1.0)
@@ -286,8 +285,7 @@ impl DocsApp {
             .child(
                 TextInput::new(h.chat_input.as_str())
                     .placeholder("Ask about ui!, shaders, DataTable...")
-                    .focused(focused)
-                    .on_click(ACT_HOME_CHAT_INPUT_FOCUS)
+                    .field_id(crate::fields::FIELD_HOME_CHAT)
                     .build(arena, t),
             )
             .build(arena);

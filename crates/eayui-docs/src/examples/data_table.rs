@@ -1,6 +1,7 @@
 use crate::DocsApp;
 use crate::anchors::{
-    ANCHOR_DT_FORMATTING, ANCHOR_DT_REORDER, ANCHOR_DT_RTL, ANCHOR_DT_STICKY, ANCHOR_DT_VISIBILITY,
+    ANCHOR_DT_FORMATTING, ANCHOR_DT_PAGINATION, ANCHOR_DT_REORDER, ANCHOR_DT_RTL, ANCHOR_DT_STICKY,
+    ANCHOR_DT_VISIBILITY,
 };
 use crate::previews::{
     ACT_PREVIEW_TABLE_EX_COL_DRAG, ACT_PREVIEW_TABLE_EX_ROW_DRAG,
@@ -355,6 +356,36 @@ impl DocsApp {
             ))
             .build(arena);
 
-        vec![sec_sticky, sec_reorder, sec_vis, sec_fmt, sec_rtl]
+        // Pagination: built-in footer and an external Ellipsis Pagination
+        let pg = &self.preview.pagination;
+        let footer = crate::previews::pagination_demo::footer_table(arena, t, pg);
+        let external = crate::previews::pagination_demo::external_table(arena, t, pg);
+        let sec_pages = div()
+            .col()
+            .w_full()
+            .gap(t.space.md)
+            .anchor(ANCHOR_DT_PAGINATION)
+            .child(self.example_frame(
+                arena,
+                "Built-in Pagination & Rows per Page",
+                "`.pagination(page, page_size, prev, next)` slices 23 rows client-side and renders the footer; `.page_sizes(&[5, 10, 20], base)` adds the rows-per-page chips.",
+                footer,
+            ))
+            .child(self.example_frame(
+                arena,
+                "External Pagination (Ellipsis)",
+                "Pass only the current slice of rows to the table and drive it with a standalone `Pagination` using `PaginationVariant::Ellipsis` — the pattern for server-side paging.",
+                external,
+            ))
+            .build(arena);
+
+        vec![
+            sec_sticky,
+            sec_pages,
+            sec_reorder,
+            sec_vis,
+            sec_fmt,
+            sec_rtl,
+        ]
     }
 }

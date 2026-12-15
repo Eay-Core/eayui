@@ -1,10 +1,11 @@
 use crate::BORDER_W;
 use eayui_core::{
     ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
-    text_semibold,
 };
 
+mod mark;
 mod parts;
+use mark::emoji_mark;
 #[allow(unused_imports)]
 pub(crate) use parts::*;
 
@@ -45,7 +46,8 @@ pub enum EmojiTone {
 /// A single GPU-safe crisp symbol/reaction entry in [`EMOJI_CATALOG`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EmojiItem {
-    /// Crisp Unicode glyph present in Inter/JetBrains Mono (zero missing-glyph boxes in WASM).
+    /// Unicode glyph (used for text insertion; rendering falls back to GPU icons/shapes
+    /// for symbols the bundled fonts lack).
     pub glyph: &'static str,
     /// Shortcode identifier (e.g. `":star:"`).
     pub shortcode: &'static str,

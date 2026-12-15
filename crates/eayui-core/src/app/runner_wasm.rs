@@ -54,6 +54,12 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                     if let Some(t) = window.theme() {
                         self.app.on_system_theme(t == winit::window::Theme::Dark);
                     }
+                    self.arena.prefers_reduced_motion = web_win
+                        .as_ref()
+                        .and_then(|w| w.match_media("(prefers-reduced-motion: reduce)").ok())
+                        .flatten()
+                        .is_some_and(|m| m.matches());
+                    self.arena.reduced_motion = self.arena.prefers_reduced_motion;
                     self.window = Some(window.clone());
                     if let Some(proxy) = self.proxy.clone() {
                         if let Some(win_ref) = web_win.clone() {
@@ -86,7 +92,6 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                                     on_paste.as_ref().unchecked_ref(),
                                 );
                                 on_paste.forget();
-                                self.wasm_paste_listener_ready = true;
                             }
                             on_resize.forget();
                         }
@@ -155,7 +160,19 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             }
             UserEvent::ClipboardPaste(text) => {
                 self.clipboard_text = text.clone();
-                self.app.on_paste(&text);
+                self.paste_text(text);
+                if let Some(win) = &self.window {
+                    win.request_redraw();
+                }
+            }
+            UserEvent::ClipboardRead(text) => {
+                // Empty means the browser denied/failed the read: use the in-app clipboard.
+                let text = if text.is_empty() {
+                    self.clipboard_text.clone()
+                } else {
+                    text
+                };
+                self.paste_text(text);
                 if let Some(win) = &self.window {
                     win.request_redraw();
                 }

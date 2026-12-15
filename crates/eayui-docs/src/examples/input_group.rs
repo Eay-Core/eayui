@@ -2,6 +2,7 @@
 
 use crate::DocsApp;
 use crate::anchors::*;
+use crate::fields::{FIELD_IG_BASE, field_focused};
 use crate::previews::*;
 use eayui_components::{
     AlertBanner, Badge, BadgeTone, ButtonVariant, Icon, IconKind, InputGroup, InputGroupAddon,
@@ -23,8 +24,7 @@ pub(crate) fn build_input_group_hero_preview(
     // 1. Search with icon & live result count
     let search_in = InputGroupInput::new(s.ig_search.as_str())
         .placeholder("Search...")
-        .focused(s.ig_focused_slot == Some(0))
-        .on_click(ACT_IG_FOCUS_BASE)
+        .field_id(FIELD_IG_BASE)
         .build(arena, theme);
     let results_lbl = if s.ig_search.is_empty() {
         "12 results".to_string()
@@ -32,7 +32,7 @@ pub(crate) fn build_input_group_hero_preview(
         format!("{} matches", (s.ig_search.len() % 7) + 1)
     };
     let g_search = InputGroup::new(search_in)
-        .focused(s.ig_focused_slot == Some(0))
+        .focused(field_focused(arena, FIELD_IG_BASE))
         .width(w)
         .addon(InputGroupAddon::single(
             Icon::new(IconKind::Search)
@@ -49,11 +49,10 @@ pub(crate) fn build_input_group_hero_preview(
     // 2. URL input with https:// prefix and trailing info icon
     let url_in = InputGroupInput::new(s.ig_url.as_str())
         .placeholder("example.com")
-        .focused(s.ig_focused_slot == Some(1))
-        .on_click(ACT_IG_FOCUS_BASE + 1)
+        .field_id(FIELD_IG_BASE + 1)
         .build(arena, theme);
     let g_url = InputGroup::new(url_in)
-        .focused(s.ig_focused_slot == Some(1))
+        .focused(field_focused(arena, FIELD_IG_BASE + 1))
         .width(w)
         .addon(InputGroupAddon::single(
             InputGroupText::new("https://")
@@ -77,8 +76,8 @@ pub(crate) fn build_input_group_hero_preview(
     let prompt_ta = InputGroupTextarea::new(s.ig_prompt.as_str())
         .placeholder("Ask, Search or Chat...")
         .min_height(64.0)
-        .focused(s.ig_focused_slot == Some(2))
-        .on_click(ACT_IG_FOCUS_BASE + 2)
+        .field_id(FIELD_IG_BASE + 2)
+        .submit_on_enter(true)
         .build(arena, theme);
 
     let plus_btn = InputGroupButton::icon_only(IconKind::Plus)
@@ -117,7 +116,7 @@ pub(crate) fn build_input_group_hero_preview(
         .build(arena);
 
     let g_prompt = InputGroup::new(prompt_ta)
-        .focused(s.ig_focused_slot == Some(2))
+        .focused(field_focused(arena, FIELD_IG_BASE + 2))
         .width(w)
         .addon(
             InputGroupAddon::new([left_tools, right_tools])

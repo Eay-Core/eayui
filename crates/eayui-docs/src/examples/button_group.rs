@@ -157,7 +157,7 @@ impl DocsApp {
         ])
         .build(arena, t);
         let state_grp = ToggleGroup::new([
-            ToggleGroupItem::new("Day", true, ACT_PREVIEW_PRIMARY),
+            ToggleGroupItem::new("Day", true, ACT_PREVIEW_SECONDARY),
             ToggleGroupItem::new("Week", false, ACT_PREVIEW_SECONDARY),
             ToggleGroupItem::new("Month", false, ACT_PREVIEW_SECONDARY),
         ])

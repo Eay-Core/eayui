@@ -32,6 +32,8 @@ enum UserEvent {
     GpuReady(Result<(Arc<Window>, GpuContext)>),
     ViewportResized(f64, f64),
     ClipboardPaste(String),
+    /// Result of an explicit `navigator.clipboard.readText()` on Cmd/Ctrl+V ("" on failure).
+    ClipboardRead(String),
 }
 
 /// Per-frame UI context passed to application callbacks.
@@ -61,6 +63,12 @@ pub trait EayApp {
     /// Dispatched when the pointer button is released after dragging a node with [`crate::DivBuilder::on_drag`].
     fn on_drag_end(&mut self, _action_id: ActionId) {}
 
+    /// Dispatched on release after a drag, just before [`Self::on_drag_end`].
+    ///
+    /// `drop.target` is the [`crate::DivBuilder::drop_target`] under the pointer,
+    /// and [`crate::DragSession::is_dragging`] tells a real drag from a click.
+    fn on_drop(&mut self, _drop: crate::DragSession) {}
+
     /// Dispatched when text characters are typed into the focused window.
     fn on_text_input(&mut self, _text: &str) {}
 
@@ -82,6 +90,18 @@ pub trait EayApp {
 
     /// Dispatched on `Cmd/Ctrl + V` or browser `paste` event with the pasted text.
     fn on_paste(&mut self, _text: &str) {}
+
+    /// Dispatched on `Cmd/Ctrl + Z` (`redo = false`) and `Cmd/Ctrl + Shift + Z` /
+    /// `Ctrl + Y` (`redo = true`) when no uncontrolled text field is focused.
+    fn on_undo(&mut self, _redo: bool) {}
+
+    /// Dispatched when the user edits a built-in text field; `field` is the id given
+    /// to `UiArena::text_field` (or the field's internal key when uncontrolled).
+    fn on_field_change(&mut self, _field: u64, _text: &str) {}
+
+    /// Dispatched when Enter submits a built-in text field (single-line fields, or
+    /// multi-line ones set to submit on Enter).
+    fn on_field_submit(&mut self, _field: u64) {}
 
     /// Dispatched with the OS / browser colour scheme (`true` = dark) when the
     /// window opens and whenever the user switches it. Use it to follow the system theme.
@@ -112,6 +132,7 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             modifiers: ModifiersState::default(),
             drag_target: None,
             scrollbar_drag: None,
+            auto_field_drag: None,
             touch_scroll: None,
             last_cursor: CursorStyle::Default,
             clipboard_text: String::new(),
@@ -144,11 +165,10 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             modifiers: ModifiersState::default(),
             drag_target: None,
             scrollbar_drag: None,
+            auto_field_drag: None,
             touch_scroll: None,
             last_cursor: CursorStyle::Default,
             clipboard_text: String::new(),
-            #[cfg(target_arch = "wasm32")]
-            wasm_paste_listener_ready: false,
             #[cfg(not(target_arch = "wasm32"))]
             last_frame: std::time::Instant::now(),
             #[cfg(target_arch = "wasm32")]

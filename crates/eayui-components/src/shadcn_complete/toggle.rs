@@ -99,7 +99,11 @@ impl<'a> Toggle<'a> {
     }
 
     /// Emits the toggle button into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if !self.disabled {
+            let seed = ("toggle", &*self.label);
+            crate::auto::bool_opt(arena, &mut self.on_click, &mut self.pressed, seed);
+        }
         let c = &theme.colors;
         let (px, py, fs) = match self.size {
             ControlSize::Sm => (theme.space.sm, 4.0, theme.type_scale.caption),

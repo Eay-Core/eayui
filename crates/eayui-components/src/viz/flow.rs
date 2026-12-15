@@ -117,7 +117,7 @@ impl<'a> SankeyChart<'a> {
             let col = pal[s % pal.len()];
             band(arena, &a, &b, col.with_alpha(0.32), &mut out);
             let m = a[a.len() / 2];
-            let title = format!("{} → {}", self.nodes[s], self.nodes[t]);
+            let title = format!("{} -> {}", self.nodes[s], self.nodes[t]);
             hits.push(
                 Hit::circle(m.0, m.1 + w * 0.5, (w * 0.5).max(4.0), title)
                     .num("Flow", v, col)

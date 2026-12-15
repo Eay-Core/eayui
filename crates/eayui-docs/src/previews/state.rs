@@ -263,7 +263,7 @@ pub struct PreviewState {
     /// Whether `Collapsible` is expanded.
     pub collapsible_open: bool,
     /// Active 1-based page for `Pagination`.
-    pub current_page: usize,
+    pub(crate) pagination: super::pagination_demo::PaginationDemo,
     /// Current primary horizontal split ratio for `Resizable`.
     pub resizable_ratio: f32,
     /// Nested vertical split ratio (`Two` / `Three`) for the main `Resizable` demo.
@@ -518,7 +518,7 @@ impl Default for PreviewState {
             menubar_active: Some(0),
             nav_menu_active: 0,
             collapsible_open: true,
-            current_page: 2,
+            pagination: Default::default(),
             resizable_ratio: 0.50,
             resizable_nested_ratio: 0.25,
             resizable_vert_ratio: 0.35,

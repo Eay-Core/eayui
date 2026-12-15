@@ -183,6 +183,17 @@ impl DocsApp {
             ComponentId::KanbanBoard => self.examples_kanban_board(arena),
             ComponentId::BoxDecoration => self.examples_box_decoration(arena),
             ComponentId::Image => self.examples_image(arena),
+            ComponentId::DragDrop => {
+                let (t, d) = (&self.theme, &self.preview.spatial_authoring.drag_drop);
+                let list = crate::previews::drag_drop_view::sortable(arena, t, d);
+                let canvas = crate::previews::drag_drop_view::palette_canvas(arena, t, d);
+                let looks = crate::previews::drag_drop_view::variants(arena, t, d);
+                vec![
+                    self.example_frame(arena, "Sortable List", "Vertical axis lock, ghost placeholder and an insertion bar from drop_position.", list),
+                    self.example_frame(arena, "Palette → Canvas", "Chips become real widgets while dragged (custom feedback); drop to place, drag again to move, or onto the bin to delete.", canvas),
+                    self.example_frame(arena, "Feedback & Zone Variants", "Lift, Tilt, Ghost, Plain feedback with Ghost, Outline, Hidden, Keep placeholders onto Outline, Fill, Glow and Bare zones.", looks),
+                ]
+            }
             ComponentId::RangeSlider
             | ComponentId::NumberInput
             | ComponentId::TimePicker

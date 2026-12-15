@@ -312,7 +312,7 @@ pub(super) fn build_extended_preview(
             div().col().w(bar_w).child(coll).build(arena)
         }
         ComponentId::Pagination => Pagination::new(
-            state.current_page,
+            state.pagination.current,
             10,
             ACT_PREVIEW_PAGE_PREV,
             ACT_PREVIEW_PAGE_NEXT,

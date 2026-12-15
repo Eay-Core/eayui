@@ -17,6 +17,11 @@ opacity are applied after layout and never re-flow siblings. Live docs: `#/motio
 | Enter **and** exit for conditional content | `Presence` |
 | Re-animate when content changes (steps, tabs) | `AnimatedSwitcher` |
 | Pulse / Spin / Float / Wiggle / Breathe | `AnimateLoop` + `LoopPreset` |
+| Entrance that waits until scrolled into view | `Animate::on_view(true)` / `AnimateGroup::on_view(true)` |
+| Multi-step timeline (shake, heartbeat, paths) | `Keyframes::new(key, child).translate_x([(0.0, 0.0), (0.5, 40.0)])` / `.preset(KeyframePreset::Shake)` |
+| Count-up number (KPIs, prices) | `AnimatedNumber::new(key, value)` |
+| Character reveal / AI streaming text | `Typewriter::new(key, text)` |
+| Endless scrolling strip (logos, ticker) | `Marquee::new(key, \|arena, theme\| ..)` |
 
 `Easing`: `Linear`, `EaseIn`, `EaseOut` (default), `EaseInOut`, `EaseOutBack`, `EaseOutElastic`,
 `EaseOutBounce`, `CubicBezier(x1, y1, x2, y2)`, `Easing::STANDARD`. `Spring`: `DEFAULT`

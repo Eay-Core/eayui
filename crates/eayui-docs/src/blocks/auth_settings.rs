@@ -3,8 +3,8 @@ use super::state::*;
 use crate::DocsApp;
 use eayui_components::{
     Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant, Checkbox, CheckboxState,
-    ControlSize, FormField, IconKind, InputOtp, Separator, Status, StatusKind, TextInput, Toast,
-    ToastTone, ui,
+    ControlSize, FormField, InputOtp, PasswordInput, PhoneInput, QrCode, Separator, Status,
+    StatusKind, TextInput, Toast, ToastTone, ui,
 };
 use eayui_core::{NodeId, UiArena};
 
@@ -47,6 +47,23 @@ impl DocsApp {
             CheckboxState::Unchecked
         };
 
+        let pw_field = PasswordInput::new(b.auth_pw.as_str())
+            .label("Password")
+            .revealed(b.auth_show_pw)
+            .on_toggle_reveal(ACT_BLOCKS_AUTH_SHOW_PW)
+            .on_generate(ACT_BLOCKS_AUTH_GEN_PW)
+            .build(arena, t);
+        let phone_field = PhoneInput::new("81234567890", b.auth_phone_country)
+            .label("Recovery Phone")
+            .on_toggle_dropdown(ACT_BLOCKS_AUTH_PHONE_COUNTRY)
+            .build(arena, t);
+        let qr_2fa = QrCode::new("otpauth://totp/eayui:ada@eay.core?secret=JBSWY3DPEHPK3PXP")
+            .size(116.0)
+            .rounded_modules(true)
+            .label("Authenticator QR")
+            .caption("Scan with 1Password / Authy")
+            .build(arena, t);
+
         let left_panel = ui!(arena, t =>
             Column(
                 grow: 1.0,
@@ -79,51 +96,33 @@ impl DocsApp {
                         1 => {
                             FormField("Full Name", TextInput("Ada Lovelace", placeholder: "Full name"), required: true),
                             FormField("Work Email", TextInput("ada@eay.core", placeholder: "name@company.com"), required: true),
-                            FormField(
-                                "Password",
-                                TextInput(
-                                    "wgpu-120fps!",
-                                    placeholder: "Create password",
-                                    password: !b.auth_show_pw,
-                                ),
-                                required: true,
-                            ),
+                            phone_field,
+                            pw_field,
                         }
                         2 => {
-                            FormField(
-                                "Authenticator Code",
-                                InputOtp("482910", 6, separator_after: Some(3), size: ControlSize::Sm),
-                                description: "Enter the 6-digit code from your hardware passkey or TOTP app.",
+                            Row(
+                                wrap,
+                                items_center,
+                                gap: 14.0,
+                                children: [
+                                    qr_2fa,
+                                    Column(
+                                        grow: 1.0,
+                                        gap: 8.0,
+                                        children: [
+                                            FormField(
+                                                "Authenticator Code",
+                                                InputOtp("482910", 6, separator_after: Some(3), size: ControlSize::Sm),
+                                                description: "Enter the 6-digit code from your hardware passkey or TOTP app.",
+                                            ),
+                                        ],
+                                    ),
+                                ],
                             )
                         }
                         _ => {
                             FormField("Email", TextInput("ada@eay.core", placeholder: "name@example.com"), required: true),
-                            FormField(
-                                "Password",
-                                Row(
-                                    w_full,
-                                    items_center,
-                                    gap: 6.0,
-                                    children: [
-                                        Container(
-                                            grow: 1.0,
-                                            child: TextInput(
-                                                "rust-sdf-2026",
-                                                placeholder: "Password",
-                                                password: !b.auth_show_pw,
-                                            ),
-                                        ),
-                                        Button(
-                                            if b.auth_show_pw { "Hide" } else { "Show" },
-                                            leading_icon: if b.auth_show_pw { IconKind::EyeOff } else { IconKind::Eye },
-                                            variant: ButtonVariant::Ghost,
-                                            size: ControlSize::Sm,
-                                            on_click: ACT_BLOCKS_AUTH_SHOW_PW,
-                                        ),
-                                    ],
-                                ),
-                                required: true,
-                            ),
+                            pw_field,
                         }
                     }
                     Checkbox(

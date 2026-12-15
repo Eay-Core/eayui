@@ -1,0 +1,57 @@
+//! Controlled built-in text fields (`.field_id(..)`): the arena edits them (caret,
+//! selection, newline, undo, clipboard, scrolling) and reports edits here, so the docs
+//! state keeps owning each value.
+
+use crate::DocsApp;
+use crate::ai::state::ACT_AI_PROMPT_SEND;
+use crate::home::state::ACT_HOME_CHAT_SEND;
+use crate::previews::ACT_IG_SEND_PROMPT;
+use eayui_core::{EayApp, UiArena};
+
+/// Input Group page fields (`+ slot`, `0..6`).
+pub(crate) const FIELD_IG_BASE: u64 = 0x00E1_F000;
+/// AI page "Prompt Input" composer.
+pub(crate) const FIELD_AI_PROMPT: u64 = 0x00E1_F100;
+/// Home page chat input.
+pub(crate) const FIELD_HOME_CHAT: u64 = 0x00E1_F101;
+
+/// Whether built-in field `id` holds keyboard focus.
+pub(crate) fn field_focused(arena: &UiArena, id: u64) -> bool {
+    arena.focused_auto_field() == Some(id)
+}
+
+impl DocsApp {
+    /// Stores an edit of a controlled field into the docs state.
+    pub(crate) fn handle_field_change(&mut self, field: u64, text: &str) {
+        let ig = &mut self.preview.ig_item;
+        let slot = field.wrapping_sub(FIELD_IG_BASE);
+        let target = match field {
+            FIELD_AI_PROMPT => &mut self.ai_demo.prompt_text,
+            FIELD_HOME_CHAT => &mut self.home.chat_input,
+            _ if slot < 6 => match slot {
+                0 => &mut ig.ig_search,
+                1 => &mut ig.ig_url,
+                2 => &mut ig.ig_prompt,
+                3 => {
+                    ig.ig_code_ran = false;
+                    &mut ig.ig_code_text
+                }
+                4 => &mut ig.ig_custom_note,
+                _ => &mut ig.ig_rtl_query,
+            },
+            _ => return,
+        };
+        text.clone_into(target);
+    }
+
+    /// Enter on a controlled field: runs its send action, if it has one.
+    pub(crate) fn handle_field_submit(&mut self, field: u64) {
+        let action = match field {
+            FIELD_AI_PROMPT => ACT_AI_PROMPT_SEND,
+            FIELD_HOME_CHAT => ACT_HOME_CHAT_SEND,
+            f if f == FIELD_IG_BASE + 2 => ACT_IG_SEND_PROMPT,
+            _ => return,
+        };
+        self.on_action(action);
+    }
+}

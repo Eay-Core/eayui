@@ -20,6 +20,19 @@ pub(crate) const ACT_SA_FLOW_RESET: ActionId = 14_024;
 pub(crate) const ACT_SA_GANTT_SELECT_BASE: ActionId = 14_040; // +0..12
 pub(crate) const ACT_SA_GANTT_ZOOM_BASE: ActionId = 14_055; // +0..3
 pub(crate) const ACT_SA_GANTT_ADVANCE: ActionId = 14_059;
+/// Flow node draggables (`+ node`).
+pub(crate) const ACT_SA_FLOW_NODE_DRAG_BASE: ActionId = 14_400; // +0..16
+/// Gantt bar drags (`+ row`, resize handles at `+ GANTT_RESIZE_OFFSET + row`).
+pub(crate) const ACT_SA_GANTT_DRAG_BASE: ActionId = 14_430; // ..14_954
+/// Initial `(start_day, duration_days)` of the six Gantt demo rows.
+pub(crate) const GANTT_DEMO_SCHEDULE: [(f32, f32); 6] = [
+    (0.0, 4.0),
+    (3.0, 5.0),
+    (5.0, 7.0),
+    (8.0, 6.0),
+    (13.0, 4.0),
+    (17.5, 1.0),
+];
 
 pub(crate) const ACT_SA_SHEET_CELL_BASE: ActionId = 14_070; // +0..48
 pub(crate) const ACT_SA_SHEET_FX_FOCUS: ActionId = 14_120;
@@ -97,6 +110,9 @@ pub(crate) struct SpatialAuthoringState {
     pub gantt_selected: Option<usize>,
     pub gantt_zoom: GanttZoom,
     pub gantt_progress: [f32; 6],
+    pub gantt_sched: [(f32, f32); 6],
+    // DragDrop page
+    pub drag_drop: super::drag_drop_demo::DragDropDemo,
     // Spreadsheet
     pub sheet_rows: Vec<Vec<String>>,
     pub sheet_row: usize,
@@ -261,6 +277,8 @@ impl Default for SpatialAuthoringState {
             gantt_selected: Some(1),
             gantt_zoom: GanttZoom::Days,
             gantt_progress: [1.0, 0.72, 0.45, 0.20, 0.0, 0.0],
+            gantt_sched: GANTT_DEMO_SCHEDULE,
+            drag_drop: Default::default(),
             sheet_rows: default_sheet_rows(),
             sheet_row: 5,
             sheet_col: 3,

@@ -347,7 +347,21 @@ impl<'a> Checkbox<'a> {
     }
 
     /// Emits the spring-animated checkbox node tree into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if !self.state.disabled && crate::auto::is_auto(self.on_click) {
+            let initial = self.checked != CheckboxState::Unchecked;
+            let mut on = initial;
+            let seed = ("checkbox", self.label.as_deref());
+            crate::auto::bool_opt(arena, &mut self.on_click, &mut on, seed);
+            // Indeterminate stays until the first click changes the value.
+            if on != initial {
+                self.checked = if on {
+                    CheckboxState::Checked
+                } else {
+                    CheckboxState::Unchecked
+                };
+            }
+        }
         let is_invalid = self.invalid || self.error.is_some();
         let s = resolve_checkbox_style_ex(
             theme,

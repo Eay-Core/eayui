@@ -319,7 +319,7 @@ impl<'a> Button<'a> {
         if !effective_state.disabled
             && let Some(action) = self.on_click
         {
-            builder = builder.on_click(action);
+            builder = builder.on_click(action).press_scale(0.97);
         }
 
         if let Some(bg) = resolved.bg {

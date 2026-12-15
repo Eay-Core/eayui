@@ -155,7 +155,7 @@ pub fn resolve_currency_input_style(
 /// Multi-currency formatted amount input with live thousands grouping and quick adjustment chips.
 pub struct CurrencyInput<'a> {
     field: crate::field_state::FieldState,
-    raw_amount: &'a str,
+    raw_amount: Cow<'a, str>,
     currency_idx: usize,
     label: Cow<'a, str>,
     focused: bool,
@@ -170,7 +170,7 @@ impl<'a> CurrencyInput<'a> {
     pub fn new(raw_amount: &'a str, currency_idx: usize) -> Self {
         Self {
             field: crate::field_state::FieldState::default(),
-            raw_amount,
+            raw_amount: Cow::Borrowed(raw_amount),
             currency_idx: currency_idx % CURRENCIES.len(),
             label: Cow::Borrowed("Transfer Amount"),
             focused: false,
@@ -241,6 +241,16 @@ impl<'a> CurrencyInput<'a> {
     /// Builds the field into `arena`.
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         self.focused &= !self.field.disabled;
+        if !self.field.disabled {
+            crate::text_input::auto_text(
+                arena,
+                &mut self.on_focus,
+                &mut self.raw_amount,
+                &mut self.focused,
+                [Some(&self.label), None],
+                Some(|c: char| c.is_ascii_digit() || c == '.'),
+            );
+        }
         let field = self.field.clone();
         let root = self.build_inner(arena, theme);
         field.finish(arena, theme, root)
@@ -254,7 +264,7 @@ impl<'a> CurrencyInput<'a> {
             arena.set_text_capture(true);
         }
         let spec = CURRENCIES[self.currency_idx];
-        let formatted = format_currency_amount(self.raw_amount, self.currency_idx);
+        let formatted = format_currency_amount(&self.raw_amount, self.currency_idx);
 
         // Currency pills
         let mut curr_pills = Vec::new();
@@ -291,24 +301,28 @@ impl<'a> CurrencyInput<'a> {
             formatted.clone()
         };
 
+        let txt = text_mono(
+            arena,
+            display,
+            if formatted.is_empty() && !self.focused {
+                c.text_muted
+            } else {
+                c.text
+            },
+            16.0,
+        );
+        arena.nodes[txt].style.no_wrap = true;
         let mut field = div()
             .row()
             .grow(1.0)
+            .min_w(0.0)
             .h(40.0)
             .px(10.0)
+            .clip()
             .items_center()
             .justify_end()
             .cursor(CursorStyle::Text)
-            .child(text_mono(
-                arena,
-                display,
-                if formatted.is_empty() && !self.focused {
-                    c.text_muted
-                } else {
-                    c.text
-                },
-                16.0,
-            ));
+            .child(txt);
         if let Some(act) = self.on_focus {
             field = field.on_click(act);
         }

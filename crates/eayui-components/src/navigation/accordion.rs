@@ -139,7 +139,11 @@ impl<'a> Accordion<'a> {
     }
 
     /// Emits the accordion node tree into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        for item in &mut self.items {
+            let seed = ("accordion", self.anim_id, item.title.to_string());
+            crate::auto::bool_req(arena, &mut item.on_toggle, &mut item.expanded, seed);
+        }
         let s = resolve_accordion_style(theme, self.style);
         let base_key = 0xACC0_0000_0000_0000 ^ (self.anim_id.wrapping_mul(0x9E37_79B9));
         let mut sections = Vec::with_capacity(self.items.len() * 2);

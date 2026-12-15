@@ -4,6 +4,7 @@
 mod code_block;
 mod code_editor;
 mod code_editor_buffer;
+mod code_editor_buffer_nav;
 mod code_editor_chrome;
 mod code_highlight;
 mod color_picker;
