@@ -360,7 +360,10 @@ fn push_split_words(text: &str, kind: CodeTokenKind, out: &mut Vec<CodeSpan>) {
             while i < chars.len() && (chars[i].1 == ' ' || chars[i].1 == '\t') {
                 i += 1;
             }
-            out.push(span(slice_to(text, &chars, sb, i), CodeTokenKind::Whitespace));
+            out.push(span(
+                slice_to(text, &chars, sb, i),
+                CodeTokenKind::Whitespace,
+            ));
         } else {
             i += 1;
             while i < chars.len() && chars[i].1 != ' ' && chars[i].1 != '\t' {
@@ -440,7 +443,11 @@ fn highlight_markdown_line(line: &str) -> Vec<CodeSpan> {
             if i < chars.len() {
                 i += 1;
             }
-            push_split_words(slice_to(rest, &chars, sb, i), CodeTokenKind::String, &mut out);
+            push_split_words(
+                slice_to(rest, &chars, sb, i),
+                CodeTokenKind::String,
+                &mut out,
+            );
         } else if ch == '*' && i + 1 < chars.len() && chars[i + 1].1 == '*' {
             i += 2;
             while i + 1 < chars.len() && !(chars[i].1 == '*' && chars[i + 1].1 == '*') {
@@ -511,26 +518,9 @@ fn is_keyword(word: &str, lang: Option<&str>) -> bool {
     }
 }
 
-const RUST_KW: &[&str] = &[
-    "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum", "extern",
-    "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub",
-    "ref", "return", "self", "Self", "static", "struct", "super", "trait", "true", "type",
-    "unsafe", "use", "var", "where", "while",
-];
-
-const JS_KW: &[&str] = &[
-    "async", "await", "break", "case", "catch", "class", "const", "continue", "debugger", "default",
-    "delete", "do", "else", "export", "extends", "false", "finally", "for", "from", "function",
-    "if", "import", "in", "instanceof", "let", "new", "null", "return", "static", "super",
-    "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with", "yield",
-    "of", "type", "interface", "enum",
-];
-
-const BASH_KW: &[&str] = &[
-    "if", "then", "else", "elif", "fi", "for", "while", "do", "done", "case", "esac", "function",
-    "return", "export", "local", "readonly", "cargo", "npm", "npx", "cd", "ls", "echo",
-    "wasm-bindgen",
-];
+#[path = "code_highlight_kw.rs"]
+mod kw;
+use kw::{BASH_KW, JS_KW, RUST_KW};
 
 #[cfg(test)]
 mod tests {

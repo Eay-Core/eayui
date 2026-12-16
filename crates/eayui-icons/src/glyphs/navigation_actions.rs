@@ -99,13 +99,26 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         IconKind::Milestone => {
             p.push(ctx.l24(12.0, 3.0, 12.0, 6.0));
             p.push(ctx.l24(12.0, 14.0, 12.0, 21.0));
-            let pts = [(4.0, 6.0), (17.5, 6.0), (21.0, 10.0), (17.5, 14.0), (4.0, 14.0)];
+            let pts = [
+                (4.0, 6.0),
+                (17.5, 6.0),
+                (21.0, 10.0),
+                (17.5, 14.0),
+                (4.0, 14.0),
+            ];
             ctx.fill_poly24(&mut p, &pts);
             ctx.p24(&mut p, &pts, true);
         }
         IconKind::Pin => {
             p.push(ctx.l24(12.0, 15.5, 12.0, 21.5));
-            let body = [(7.0, 4.0), (17.0, 4.0), (15.5, 10.0), (18.5, 14.5), (5.5, 14.5), (8.5, 10.0)];
+            let body = [
+                (7.0, 4.0),
+                (17.0, 4.0),
+                (15.5, 10.0),
+                (18.5, 14.5),
+                (5.5, 14.5),
+                (8.5, 10.0),
+            ];
             ctx.fill_poly24(&mut p, &body);
             ctx.p24(&mut p, &body, true);
         }
@@ -156,7 +169,14 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         }
         IconKind::CircleStop => {
             p.push(ctx.c24(12.0, 12.0, 9.0));
-            p.push(ctx.rect_fill(9.0 / 24.0, 9.0 / 24.0, 6.0 / 24.0, 6.0 / 24.0, 1.4 / 24.0, ctx.ink()));
+            p.push(ctx.rect_fill(
+                9.0 / 24.0,
+                9.0 / 24.0,
+                6.0 / 24.0,
+                6.0 / 24.0,
+                1.4 / 24.0,
+                ctx.ink(),
+            ));
         }
         IconKind::CircleArrowRight => {
             p.push(ctx.c24(12.0, 12.0, 9.0));
@@ -185,7 +205,14 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.dd24(12.0, 16.0, 1.1));
         }
         IconKind::ShieldAlert | IconKind::ShieldOff => {
-            let pts = [(12.0, 3.0), (19.5, 6.0), (19.0, 13.0), (12.0, 21.0), (5.0, 13.0), (4.5, 6.0)];
+            let pts = [
+                (12.0, 3.0),
+                (19.5, 6.0),
+                (19.0, 13.0),
+                (12.0, 21.0),
+                (5.0, 13.0),
+                (4.5, 6.0),
+            ];
             ctx.fill_poly24(&mut p, &pts);
             ctx.p24(&mut p, &pts, true);
             if kind == IconKind::ShieldAlert {
@@ -230,7 +257,15 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.c24(12.0, 12.0, 9.0));
             p.push(ctx.dd24(9.0, 9.8, 1.1));
             p.push(ctx.dd24(15.0, 9.8, 1.1));
-            p.push(ctx.arc_styled(0.50, 0.72, 0.16, -145.0, 110.0, ctx.stroke * 0.96, ctx.ink()));
+            p.push(ctx.arc_styled(
+                0.50,
+                0.72,
+                0.16,
+                -145.0,
+                110.0,
+                ctx.stroke * 0.96,
+                ctx.ink(),
+            ));
         }
         IconKind::Meh => {
             p.push(ctx.c24(12.0, 12.0, 9.0));

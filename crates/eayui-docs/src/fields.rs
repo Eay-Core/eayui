@@ -14,6 +14,8 @@ pub(crate) const FIELD_IG_BASE: u64 = 0x00E1_F000;
 pub(crate) const FIELD_AI_PROMPT: u64 = 0x00E1_F100;
 /// Home page chat input.
 pub(crate) const FIELD_HOME_CHAT: u64 = 0x00E1_F101;
+/// Pro Widgets `MarkdownEditor` live source pane.
+pub(crate) const FIELD_MD_EDITOR: u64 = 0x00E1_F102;
 
 /// Whether built-in field `id` holds keyboard focus.
 pub(crate) fn field_focused(arena: &UiArena, id: u64) -> bool {
@@ -28,6 +30,10 @@ impl DocsApp {
         let target = match field {
             FIELD_AI_PROMPT => &mut self.ai_demo.prompt_text,
             FIELD_HOME_CHAT => &mut self.home.chat_input,
+            FIELD_MD_EDITOR => {
+                self.preview.pro.md_copied = false;
+                &mut self.preview.pro.md_source
+            }
             _ if slot < 6 => match slot {
                 0 => &mut ig.ig_search,
                 1 => &mut ig.ig_url,

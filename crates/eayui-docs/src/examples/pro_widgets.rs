@@ -6,7 +6,7 @@ use crate::previews::{
     ACT_PREVIEW_SECONDARY, ACT_PRO_DOCK_BOTTOM, ACT_PRO_DOCK_LEFT, ACT_PRO_DOCK_RIGHT,
     ACT_PRO_DR_CLEAR, ACT_PRO_DR_DAY_BASE, ACT_PRO_DR_NEXT, ACT_PRO_DR_PRESET_BASE,
     ACT_PRO_DR_PREV, ACT_PRO_KB_ADD, ACT_PRO_MD_COMMENT_MODE_BASE, ACT_PRO_MD_COPY,
-    ACT_PRO_MD_FOCUS, ACT_PRO_MD_INSERT_BASE, ACT_PRO_MD_MODE_BASE,
+    ACT_PRO_MD_INSERT_BASE, ACT_PRO_MD_MODE_BASE,
 };
 use eayui_components::{
     DateRangePicker, DateRangePreset, DockPane, DockPanel, IconKind, KanbanBoard, KanbanCard,
@@ -196,10 +196,14 @@ Write clean **Markdown** with `eayui-components` formatting shortcuts.
             .w_full()
             .max_w(700.0)
             .child(
-                MarkdownEditor::editor_only(editor_only_doc, ACT_PRO_MD_FOCUS, ACT_PRO_MD_INSERT_BASE)
-                    .title("NOTES.md")
-                    .min_height(155.0)
-                    .build(arena, t),
+                MarkdownEditor::editor_only(
+                    editor_only_doc,
+                    eayui_core::AUTO_ACTION,
+                    ACT_PRO_MD_INSERT_BASE,
+                )
+                .title("NOTES.md")
+                .min_height(155.0)
+                .build(arena, t),
             )
             .build(arena);
 
@@ -221,7 +225,7 @@ Ships **141 GPU widgets** & `1,064` SDF icons.
                 MarkdownEditor::new(
                     split_doc,
                     MarkdownEditorMode::Split,
-                    ACT_PRO_MD_FOCUS,
+                    eayui_core::AUTO_ACTION,
                     ACT_PRO_MD_MODE_BASE,
                     ACT_PRO_MD_INSERT_BASE,
                 )
@@ -239,12 +243,16 @@ Ships **141 GPU widgets** & `1,064` SDF icons.
             .w_full()
             .max_w(700.0)
             .child(
-                MarkdownEditor::editor_only(minimal_doc, ACT_PRO_MD_FOCUS, ACT_PRO_MD_INSERT_BASE)
-                    .variant(MarkdownEditorVariant::Minimal)
-                    .show_line_numbers(false)
-                    .show_footer(false)
-                    .min_height(105.0)
-                    .build(arena, t),
+                MarkdownEditor::editor_only(
+                    minimal_doc,
+                    eayui_core::AUTO_ACTION,
+                    ACT_PRO_MD_INSERT_BASE,
+                )
+                .variant(MarkdownEditorVariant::Minimal)
+                .show_line_numbers(false)
+                .show_footer(false)
+                .min_height(105.0)
+                .build(arena, t),
             )
             .build(arena);
 
@@ -258,7 +266,7 @@ Ships **141 GPU widgets** & `1,064` SDF icons.
                 MarkdownEditor::new(
                     comment_doc,
                     p.md_comment_mode,
-                    ACT_PRO_MD_FOCUS,
+                    eayui_core::AUTO_ACTION,
                     ACT_PRO_MD_COMMENT_MODE_BASE,
                     ACT_PRO_MD_INSERT_BASE,
                 )

@@ -8,10 +8,16 @@ use super::prim::Ctx;
 pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
     let mut p = Vec::new();
     match kind {
-        IconKind::ChevronDown => ctx.poly(&mut p, &[(0.24, 0.38), (0.50, 0.64), (0.76, 0.38)], false),
+        IconKind::ChevronDown => {
+            ctx.poly(&mut p, &[(0.24, 0.38), (0.50, 0.64), (0.76, 0.38)], false);
+        }
         IconKind::ChevronUp => ctx.poly(&mut p, &[(0.24, 0.62), (0.50, 0.36), (0.76, 0.62)], false),
-        IconKind::ChevronRight => ctx.poly(&mut p, &[(0.38, 0.24), (0.64, 0.50), (0.38, 0.76)], false),
-        IconKind::ChevronLeft => ctx.poly(&mut p, &[(0.62, 0.24), (0.36, 0.50), (0.62, 0.76)], false),
+        IconKind::ChevronRight => {
+            ctx.poly(&mut p, &[(0.38, 0.24), (0.64, 0.50), (0.38, 0.76)], false);
+        }
+        IconKind::ChevronLeft => {
+            ctx.poly(&mut p, &[(0.62, 0.24), (0.36, 0.50), (0.62, 0.76)], false);
+        }
         IconKind::ChevronsLeft => {
             ctx.poly(&mut p, &[(0.48, 0.26), (0.24, 0.50), (0.48, 0.74)], false);
             ctx.poly(&mut p, &[(0.76, 0.26), (0.52, 0.50), (0.76, 0.74)], false);

@@ -27,7 +27,13 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         IconKind::CircleCheck => {
             p.push(ctx.circle(0.50, 0.50, 0.37));
             let col = ctx.ink();
-            ctx.poly_col(&mut p, &[(0.34, 0.52), (0.45, 0.63), (0.68, 0.39)], false, 0.96, col);
+            ctx.poly_col(
+                &mut p,
+                &[(0.34, 0.52), (0.45, 0.63), (0.68, 0.39)],
+                false,
+                0.96,
+                col,
+            );
         }
         IconKind::CircleX => {
             p.push(ctx.circle(0.50, 0.50, 0.37));
@@ -77,7 +83,13 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             // Angled rounded pencil body
             ctx.poly(
                 &mut p,
-                &[(0.18, 0.82), (0.24, 0.62), (0.68, 0.18), (0.82, 0.32), (0.38, 0.76)],
+                &[
+                    (0.18, 0.82),
+                    (0.24, 0.62),
+                    (0.68, 0.18),
+                    (0.82, 0.32),
+                    (0.38, 0.76),
+                ],
                 true,
             );
             p.push(ctx.seg((0.58, 0.28), (0.72, 0.42)));
@@ -125,7 +137,14 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             }
             ctx.poly(
                 &mut p,
-                &[(0.16, 0.22), (0.84, 0.22), (0.56, 0.54), (0.56, 0.78), (0.44, 0.84), (0.44, 0.54)],
+                &[
+                    (0.16, 0.22),
+                    (0.84, 0.22),
+                    (0.56, 0.54),
+                    (0.56, 0.78),
+                    (0.44, 0.84),
+                    (0.44, 0.54),
+                ],
                 true,
             );
         }

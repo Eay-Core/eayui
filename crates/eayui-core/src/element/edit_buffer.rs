@@ -209,6 +209,23 @@ impl EditBuffer {
         self.move_to(target, extend);
     }
 
+    /// Wraps the selection in `before` / `after` (keeping the inner text selected), or
+    /// inserts both around the caret. A leading `\n` in `before` is dropped when the
+    /// caret already starts a line, so line prefixes (`- `, `> `) don't add blank lines.
+    pub(crate) fn wrap(&mut self, before: &str, after: &str) {
+        let (lo, _) = self.selection().unwrap_or((self.caret, self.caret));
+        let at_line_start = lo == 0 || self.chars().get(lo - 1) == Some(&'\n');
+        let before = if at_line_start {
+            before.strip_prefix('\n').unwrap_or(before)
+        } else {
+            before
+        };
+        let inner = self.selected_text();
+        self.insert(&format!("{before}{inner}{after}"));
+        self.anchor = lo + before.chars().count();
+        self.caret = self.anchor + inner.chars().count();
+    }
+
     /// Selects everything.
     pub(crate) fn select_all(&mut self) {
         self.anchor = 0;
@@ -309,5 +326,27 @@ longer",
             "cd
 xy"
         );
+    }
+
+    #[test]
+    fn wrap_selection_or_caret_and_line_prefixes() {
+        let mut b = EditBuffer::new("make it bold");
+        b.move_to(8, false);
+        b.move_to(12, true);
+        b.wrap("**", "**");
+        assert_eq!(b.text, "make it **bold**");
+        assert_eq!(b.selected_text(), "bold", "inner text stays selected");
+        let mut b = EditBuffer::new("ab");
+        b.wrap("`", "`");
+        assert_eq!(
+            (b.text.as_str(), b.caret),
+            ("ab``", 3),
+            "caret between the pair"
+        );
+        b.wrap("\n- ", "");
+        assert_eq!(b.text, "ab`\n- `");
+        let mut b = EditBuffer::new("");
+        b.wrap("\n> ", "");
+        assert_eq!(b.text, "> ", "no blank line at the start");
     }
 }

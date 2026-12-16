@@ -213,9 +213,13 @@ pub(super) fn build_pro_widgets_preview(
                 ACT_PRO_MD_MODE_BASE,
                 ACT_PRO_MD_INSERT_BASE,
             )
+            .field_id(crate::fields::FIELD_MD_EDITOR)
             .variant(p.md_variant)
             .title("README.md")
-            .focused(state.md_editor_focused)
+            .focused(
+                state.md_editor_focused
+                    || crate::fields::field_focused(arena, crate::fields::FIELD_MD_EDITOR),
+            )
             .on_copy(ACT_PRO_MD_COPY, p.md_copied)
             .height(340.0)
             .scroll_ids(SCROLL_PRO_MD_SRC, SCROLL_PRO_MD_PREV)

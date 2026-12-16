@@ -237,7 +237,10 @@ mod tests {
             IconKind::Zap,
         ];
         for icon in getting_started {
-            assert!(seen.insert(icon), "duplicate getting-started icon: {icon:?}");
+            assert!(
+                seen.insert(icon),
+                "duplicate getting-started icon: {icon:?}"
+            );
         }
 
         // AI Components patterns

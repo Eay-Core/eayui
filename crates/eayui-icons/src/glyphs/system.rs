@@ -17,7 +17,10 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             for i in 0..8 {
                 let a = (i as f32) * (PI / 4.0);
                 let (ca, sa) = (a.cos(), a.sin());
-                p.push(ctx.seg((0.50 + ca * 0.32, 0.50 + sa * 0.32), (0.50 + ca * 0.42, 0.50 + sa * 0.42)));
+                p.push(ctx.seg(
+                    (0.50 + ca * 0.32, 0.50 + sa * 0.32),
+                    (0.50 + ca * 0.42, 0.50 + sa * 0.42),
+                ));
             }
         }
         IconKind::Moon => {
@@ -36,7 +39,14 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             }
             ctx.poly(
                 &mut p,
-                &[(0.56, 0.14), (0.22, 0.54), (0.50, 0.54), (0.44, 0.86), (0.78, 0.46), (0.50, 0.46)],
+                &[
+                    (0.56, 0.14),
+                    (0.22, 0.54),
+                    (0.50, 0.54),
+                    (0.44, 0.86),
+                    (0.78, 0.46),
+                    (0.50, 0.46),
+                ],
                 true,
             );
         }
@@ -77,7 +87,14 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         IconKind::Bluetooth => {
             ctx.poly(
                 &mut p,
-                &[(0.30, 0.32), (0.72, 0.68), (0.50, 0.86), (0.50, 0.14), (0.72, 0.32), (0.30, 0.68)],
+                &[
+                    (0.30, 0.32),
+                    (0.72, 0.68),
+                    (0.50, 0.86),
+                    (0.50, 0.14),
+                    (0.72, 0.32),
+                    (0.30, 0.68),
+                ],
                 false,
             );
         }
@@ -116,7 +133,14 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.detail_seg((0.50, 0.63), (0.50, 0.73)));
         }
         IconKind::Shield | IconKind::ShieldCheck => {
-            let pts = [(0.50, 0.14), (0.82, 0.26), (0.80, 0.54), (0.50, 0.86), (0.20, 0.54), (0.18, 0.26)];
+            let pts = [
+                (0.50, 0.14),
+                (0.82, 0.26),
+                (0.80, 0.54),
+                (0.50, 0.86),
+                (0.20, 0.54),
+                (0.18, 0.26),
+            ];
             if ctx.filled() {
                 let c = (0.50, 0.48);
                 for i in 0..pts.len() {
@@ -126,7 +150,13 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             ctx.poly(&mut p, &pts, true);
             if kind == IconKind::ShieldCheck {
                 let col = ctx.ink();
-                ctx.poly_col(&mut p, &[(0.36, 0.50), (0.46, 0.60), (0.66, 0.40)], false, 0.96, col);
+                ctx.poly_col(
+                    &mut p,
+                    &[(0.36, 0.50), (0.46, 0.60), (0.66, 0.40)],
+                    false,
+                    0.96,
+                    col,
+                );
             }
         }
         IconKind::Key => {
@@ -153,7 +183,10 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             for i in 0..8 {
                 let a = (i as f32) * (PI / 4.0);
                 let (ca, sa) = (a.cos(), a.sin());
-                p.push(ctx.seg((0.50 + ca * 0.27, 0.50 + sa * 0.27), (0.50 + ca * 0.38, 0.50 + sa * 0.38)));
+                p.push(ctx.seg(
+                    (0.50 + ca * 0.27, 0.50 + sa * 0.27),
+                    (0.50 + ca * 0.38, 0.50 + sa * 0.38),
+                ));
             }
         }
         IconKind::Sliders => {
@@ -180,7 +213,13 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.circle(0.50, 0.50, 0.37));
             let col = ctx.ink();
             p.push(ctx.tri_col((0.66, 0.34), (0.43, 0.43), (0.57, 0.57), col));
-            ctx.poly_col(&mut p, &[(0.66, 0.34), (0.57, 0.57), (0.34, 0.66), (0.43, 0.43)], true, 0.85, col);
+            ctx.poly_col(
+                &mut p,
+                &[(0.66, 0.34), (0.57, 0.57), (0.34, 0.66), (0.43, 0.43)],
+                true,
+                0.85,
+                col,
+            );
         }
         IconKind::Info => {
             p.push(ctx.circle(0.50, 0.50, 0.37));
@@ -215,7 +254,14 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         IconKind::Activity => {
             ctx.poly(
                 &mut p,
-                &[(0.10, 0.52), (0.28, 0.52), (0.40, 0.22), (0.58, 0.78), (0.72, 0.52), (0.90, 0.52)],
+                &[
+                    (0.10, 0.52),
+                    (0.28, 0.52),
+                    (0.40, 0.22),
+                    (0.58, 0.78),
+                    (0.72, 0.52),
+                    (0.90, 0.52),
+                ],
                 false,
             );
         }
@@ -230,14 +276,26 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         }
         IconKind::LineChart => {
             ctx.poly(&mut p, &[(0.16, 0.18), (0.16, 0.82), (0.84, 0.82)], false);
-            ctx.poly(&mut p, &[(0.28, 0.66), (0.46, 0.46), (0.62, 0.58), (0.82, 0.28)], false);
+            ctx.poly(
+                &mut p,
+                &[(0.28, 0.66), (0.46, 0.46), (0.62, 0.58), (0.82, 0.28)],
+                false,
+            );
         }
         IconKind::TrendingUp => {
-            ctx.poly(&mut p, &[(0.14, 0.72), (0.40, 0.46), (0.56, 0.60), (0.84, 0.28)], false);
+            ctx.poly(
+                &mut p,
+                &[(0.14, 0.72), (0.40, 0.46), (0.56, 0.60), (0.84, 0.28)],
+                false,
+            );
             ctx.poly(&mut p, &[(0.62, 0.28), (0.84, 0.28), (0.84, 0.50)], false);
         }
         IconKind::TrendingDown => {
-            ctx.poly(&mut p, &[(0.14, 0.28), (0.40, 0.54), (0.56, 0.40), (0.84, 0.72)], false);
+            ctx.poly(
+                &mut p,
+                &[(0.14, 0.28), (0.40, 0.54), (0.56, 0.40), (0.84, 0.72)],
+                false,
+            );
             ctx.poly(&mut p, &[(0.62, 0.72), (0.84, 0.72), (0.84, 0.50)], false);
         }
         IconKind::Gauge => {

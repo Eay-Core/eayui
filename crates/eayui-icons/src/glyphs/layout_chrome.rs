@@ -146,8 +146,20 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
                 }
                 IconKind::FileCode => {
                     let col = ctx.ink();
-                    ctx.poly_col(&mut p, &[(0.43, 0.48), (0.34, 0.58), (0.43, 0.68)], false, 0.9, col);
-                    ctx.poly_col(&mut p, &[(0.57, 0.48), (0.66, 0.58), (0.57, 0.68)], false, 0.9, col);
+                    ctx.poly_col(
+                        &mut p,
+                        &[(0.43, 0.48), (0.34, 0.58), (0.43, 0.68)],
+                        false,
+                        0.9,
+                        col,
+                    );
+                    ctx.poly_col(
+                        &mut p,
+                        &[(0.57, 0.48), (0.66, 0.58), (0.57, 0.68)],
+                        false,
+                        0.9,
+                        col,
+                    );
                 }
                 IconKind::FilePlus => {
                     p.push(ctx.detail_seg((0.50, 0.46), (0.50, 0.70)));
@@ -162,7 +174,13 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             let col = ctx.ink();
             ctx.poly_col(
                 &mut p,
-                &[(0.22, 0.74), (0.44, 0.52), (0.58, 0.64), (0.68, 0.54), (0.80, 0.70)],
+                &[
+                    (0.22, 0.74),
+                    (0.44, 0.52),
+                    (0.58, 0.64),
+                    (0.68, 0.54),
+                    (0.80, 0.70),
+                ],
                 false,
                 0.95,
                 col,
@@ -189,7 +207,14 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             }
         }
         IconKind::Package => {
-            let hex = [(0.50, 0.14), (0.82, 0.32), (0.82, 0.68), (0.50, 0.86), (0.18, 0.68), (0.18, 0.32)];
+            let hex = [
+                (0.50, 0.14),
+                (0.82, 0.32),
+                (0.82, 0.68),
+                (0.50, 0.86),
+                (0.18, 0.68),
+                (0.18, 0.32),
+            ];
             if ctx.filled() {
                 p.push(ctx.tri(hex[0], hex[1], hex[2]));
                 p.push(ctx.tri(hex[0], hex[2], hex[3]));
@@ -211,7 +236,14 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             let col = ctx.ink();
             ctx.poly_col(
                 &mut p,
-                &[(0.18, 0.56), (0.36, 0.56), (0.43, 0.66), (0.57, 0.66), (0.64, 0.56), (0.82, 0.56)],
+                &[
+                    (0.18, 0.56),
+                    (0.36, 0.56),
+                    (0.43, 0.66),
+                    (0.57, 0.66),
+                    (0.64, 0.56),
+                    (0.82, 0.56),
+                ],
                 false,
                 0.96,
                 col,

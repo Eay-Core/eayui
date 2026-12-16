@@ -78,7 +78,10 @@ pub(super) fn parse_inline_spans(input: &str) -> Vec<InlineSpan> {
             }
         }
         // Bold: **...** or __...__
-        if i + 1 < n && ((chars[i] == '*' && chars[i + 1] == '*') || (chars[i] == '_' && chars[i + 1] == '_')) {
+        if i + 1 < n
+            && ((chars[i] == '*' && chars[i + 1] == '*')
+                || (chars[i] == '_' && chars[i + 1] == '_'))
+        {
             let delim = chars[i];
             if let Some(end) = find_double_delim(&chars, i + 2, delim)
                 && end > i + 2
@@ -91,16 +94,17 @@ pub(super) fn parse_inline_spans(input: &str) -> Vec<InlineSpan> {
             }
         }
         // Strikethrough: ~~...~~
-        if i + 1 < n && chars[i] == '~' && chars[i + 1] == '~' {
-            if let Some(end) = find_double_delim(&chars, i + 2, '~')
-                && end > i + 2
-            {
-                flush(&mut buf, &mut out);
-                let s: String = chars[i + 2..end].iter().collect();
-                out.push(InlineSpan::Strike(s));
-                i = end + 2;
-                continue;
-            }
+        if i + 1 < n
+            && chars[i] == '~'
+            && chars[i + 1] == '~'
+            && let Some(end) = find_double_delim(&chars, i + 2, '~')
+            && end > i + 2
+        {
+            flush(&mut buf, &mut out);
+            let s: String = chars[i + 2..end].iter().collect();
+            out.push(InlineSpan::Strike(s));
+            i = end + 2;
+            continue;
         }
         // Italic: *...*
         if chars[i] == '*'
@@ -150,7 +154,14 @@ pub(super) fn render_inline_prose(
     muted_strike: bool,
 ) -> NodeId {
     if !muted_strike && !has_inline_syntax(content) {
-        return text_with_family(arena, content, base_fg, base_size, FontWeight::Regular, family);
+        return text_with_family(
+            arena,
+            content,
+            base_fg,
+            base_size,
+            FontWeight::Regular,
+            family,
+        );
     }
 
     let spans = parse_inline_spans(content);

@@ -140,7 +140,10 @@ impl DocsApp {
             for &kind in IconKind::ALL {
                 if IconsPageState::matches_query(kind, &q) {
                     all_matched += 1;
-                    if let Some(pos) = IconCategory::ALL.iter().position(|&cat| cat == kind.category()) {
+                    if let Some(pos) = IconCategory::ALL
+                        .iter()
+                        .position(|&cat| cat == kind.category())
+                    {
                         per_cat[pos] += 1;
                     }
                 }
@@ -148,38 +151,42 @@ impl DocsApp {
         } else {
             all_matched = total;
             for &kind in IconKind::ALL {
-                if let Some(pos) = IconCategory::ALL.iter().position(|&cat| cat == kind.category()) {
+                if let Some(pos) = IconCategory::ALL
+                    .iter()
+                    .position(|&cat| cat == kind.category())
+                {
                     per_cat[pos] += 1;
                 }
             }
         }
 
-        let chip = |arena: &mut UiArena, label: String, selected: bool, dimmed: bool, act: ActionId| {
-            let lbl_raw = text_mono(
-                arena,
-                label,
-                if selected {
-                    c.on_accent
-                } else if dimmed {
-                    c.text_muted.with_alpha(0.45)
-                } else {
-                    c.text_secondary
-                },
-                11.0,
-            );
-            let lbl = text_no_wrap(arena, lbl_raw);
-            div()
-                .px(10.0)
-                .py(5.0)
-                .rounded(t.radius.full)
-                .bg(if selected { c.accent } else { c.surface })
-                .border(1.0, if selected { c.accent } else { c.border })
-                .hover_bg(if selected { c.accent } else { c.elevated })
-                .cursor(CursorStyle::Pointer)
-                .on_click(act)
-                .child(lbl)
-                .build(arena)
-        };
+        let chip =
+            |arena: &mut UiArena, label: String, selected: bool, dimmed: bool, act: ActionId| {
+                let lbl_raw = text_mono(
+                    arena,
+                    label,
+                    if selected {
+                        c.on_accent
+                    } else if dimmed {
+                        c.text_muted.with_alpha(0.45)
+                    } else {
+                        c.text_secondary
+                    },
+                    11.0,
+                );
+                let lbl = text_no_wrap(arena, lbl_raw);
+                div()
+                    .px(10.0)
+                    .py(5.0)
+                    .rounded(t.radius.full)
+                    .bg(if selected { c.accent } else { c.surface })
+                    .border(1.0, if selected { c.accent } else { c.border })
+                    .hover_bg(if selected { c.accent } else { c.elevated })
+                    .cursor(CursorStyle::Pointer)
+                    .on_click(act)
+                    .child(lbl)
+                    .build(arena)
+            };
 
         let mut chips = Vec::with_capacity(IconCategory::ALL.len() + 1);
         chips.push(chip(
@@ -293,10 +300,7 @@ impl DocsApp {
             .grow(1.0)
             .min_w(200.0)
             .gap(4.0)
-            .children([
-                title_row,
-                text_mono(arena, snippet, c.text_secondary, 11.0),
-            ])
+            .children([title_row, text_mono(arena, snippet, c.text_secondary, 11.0)])
             .build(arena);
 
         let copy_btn = Button::new(if st.copied_idx == Some(st.selected_idx) {

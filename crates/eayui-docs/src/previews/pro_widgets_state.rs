@@ -237,9 +237,8 @@ impl DocsApp {
     /// Handles all actions (`7400..7499`) originating from the 5 Pro component previews.
     pub(crate) fn handle_pro_widgets_actions(&mut self, action_id: ActionId) -> bool {
         if action_id == ACT_PRO_MD_FOCUS {
-            let next = self.focused_field != Some(FocusedField::MarkdownEditor);
-            self.focused_field = next.then_some(FocusedField::MarkdownEditor);
-            self.preview.md_editor_focused = next;
+            self.focused_field = Some(FocusedField::MarkdownEditor);
+            self.preview.md_editor_focused = true;
             return true;
         }
         let p = &mut self.preview.pro;

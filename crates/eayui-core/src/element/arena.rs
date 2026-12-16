@@ -82,6 +82,8 @@ pub struct UiArena {
     pub(crate) auto_field_nodes: HashMap<u64, NodeId>,
     /// Scroll container showing each uncontrolled field this frame (kept caret-visible).
     pub(crate) auto_field_scrolls: HashMap<u64, NodeId>,
+    /// This frame's formatting buttons: `(field key, before, after)` by action index.
+    pub(crate) auto_field_wraps: Vec<(u64, &'static str, &'static str)>,
     pub(crate) auto_field_last_press: super::auto_field::LastPress,
     pub(crate) auto_bools: HashMap<u64, bool>,
     pub(crate) auto_ints: HashMap<u64, (i64, i64, i64)>,
@@ -156,6 +158,7 @@ impl Default for UiArena {
             auto_field_focus: None,
             auto_field_nodes: HashMap::new(),
             auto_field_scrolls: HashMap::new(),
+            auto_field_wraps: Vec::new(),
             auto_field_last_press: Default::default(),
             auto_bools: HashMap::new(),
             auto_ints: HashMap::new(),
@@ -177,6 +180,7 @@ impl UiArena {
         self.auto_field_seen.clear();
         self.auto_field_nodes.clear();
         self.auto_field_scrolls.clear();
+        self.auto_field_wraps.clear();
         self.wants_continuous_frame = false;
         self.pointer.begin_frame();
     }

@@ -35,7 +35,13 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         IconKind::Terminal => {
             p.push(ctx.rbox(0.12, 0.18, 0.76, 0.64, r_md));
             let col = ctx.ink();
-            ctx.poly_col(&mut p, &[(0.28, 0.38), (0.42, 0.50), (0.28, 0.62)], false, 0.96, col);
+            ctx.poly_col(
+                &mut p,
+                &[(0.28, 0.38), (0.42, 0.50), (0.28, 0.62)],
+                false,
+                0.96,
+                col,
+            );
             p.push(ctx.detail_seg((0.48, 0.62), (0.72, 0.62)));
         }
         IconKind::Code => {
@@ -45,8 +51,32 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         }
         IconKind::Braces => {
             // Smooth rounded curly braces `{ }`
-            ctx.poly(&mut p, &[(0.36, 0.18), (0.26, 0.24), (0.26, 0.44), (0.16, 0.50), (0.26, 0.56), (0.26, 0.76), (0.36, 0.82)], false);
-            ctx.poly(&mut p, &[(0.64, 0.18), (0.74, 0.24), (0.74, 0.44), (0.84, 0.50), (0.74, 0.56), (0.74, 0.76), (0.64, 0.82)], false);
+            ctx.poly(
+                &mut p,
+                &[
+                    (0.36, 0.18),
+                    (0.26, 0.24),
+                    (0.26, 0.44),
+                    (0.16, 0.50),
+                    (0.26, 0.56),
+                    (0.26, 0.76),
+                    (0.36, 0.82),
+                ],
+                false,
+            );
+            ctx.poly(
+                &mut p,
+                &[
+                    (0.64, 0.18),
+                    (0.74, 0.24),
+                    (0.74, 0.44),
+                    (0.84, 0.50),
+                    (0.74, 0.56),
+                    (0.74, 0.76),
+                    (0.64, 0.82),
+                ],
+                false,
+            );
         }
         IconKind::Bug => {
             p.push(ctx.rbox(0.32, 0.32, 0.36, 0.48, 0.18));
@@ -77,7 +107,13 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.dot(0.54, 0.16, 0.04));
         }
         IconKind::Rocket => {
-            let body = [(0.82, 0.18), (0.68, 0.52), (0.48, 0.72), (0.28, 0.52), (0.48, 0.32)];
+            let body = [
+                (0.82, 0.18),
+                (0.68, 0.52),
+                (0.48, 0.72),
+                (0.28, 0.52),
+                (0.48, 0.32),
+            ];
             if ctx.filled() {
                 p.push(ctx.tri(body[0], body[1], body[4]));
                 p.push(ctx.tri(body[1], body[2], body[3]));
@@ -218,7 +254,14 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.rbox(0.70, 0.54, 0.18, 0.28, 0.08));
         }
         IconKind::Volume2 | IconKind::Volume1 | IconKind::VolumeX => {
-            let speaker = [(0.14, 0.38), (0.30, 0.38), (0.50, 0.22), (0.50, 0.78), (0.30, 0.62), (0.14, 0.62)];
+            let speaker = [
+                (0.14, 0.38),
+                (0.30, 0.38),
+                (0.50, 0.22),
+                (0.50, 0.78),
+                (0.30, 0.62),
+                (0.14, 0.62),
+            ];
             if ctx.filled() {
                 p.push(ctx.rect_fill(0.14, 0.38, 0.18, 0.24, 0.05, ctx.fg));
                 p.push(ctx.tri((0.28, 0.50), (0.50, 0.22), (0.50, 0.78)));

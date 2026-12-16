@@ -21,7 +21,16 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
                 let ox = 12.0 + (ang + 0.35).cos() * 8.6;
                 let oy = 12.0 + (ang + 0.35).sin() * 8.6;
                 l24(ctx, &mut v, px, py, qx, qy);
-                bez24(ctx, &mut v, (px, py), (ox, oy), (12.0 + (ang + 1.15).cos() * 8.2, 12.0 + (ang + 1.15).sin() * 8.2));
+                bez24(
+                    ctx,
+                    &mut v,
+                    (px, py),
+                    (ox, oy),
+                    (
+                        12.0 + (ang + 1.15).cos() * 8.2,
+                        12.0 + (ang + 1.15).sin() * 8.2,
+                    ),
+                );
             }
         }
         IconKind::Claude => {
@@ -65,7 +74,17 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         IconKind::Perplexity => {
             l24(ctx, &mut v, 12.0, 3.0, 12.0, 21.0);
             p24(ctx, &mut v, &[(5.5, 5.0), (12.0, 10.0), (18.5, 5.0)]);
-            p24(ctx, &mut v, &[(5.5, 5.0), (5.5, 15.0), (12.0, 10.0), (18.5, 15.0), (18.5, 5.0)]);
+            p24(
+                ctx,
+                &mut v,
+                &[
+                    (5.5, 5.0),
+                    (5.5, 15.0),
+                    (12.0, 10.0),
+                    (18.5, 15.0),
+                    (18.5, 5.0),
+                ],
+            );
             p24(ctx, &mut v, &[(4.0, 10.0), (20.0, 10.0)]);
             p24(ctx, &mut v, &[(7.5, 19.0), (12.0, 14.0), (16.5, 19.0)]);
         }
@@ -128,7 +147,11 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         }
         // ---- Cloud & Infrastructure ----
         IconKind::Vercel => {
-            p24(ctx, &mut v, &[(12.0, 4.0), (21.0, 19.5), (3.0, 19.5), (12.0, 4.0)]);
+            p24(
+                ctx,
+                &mut v,
+                &[(12.0, 4.0), (21.0, 19.5), (3.0, 19.5), (12.0, 4.0)],
+            );
         }
         IconKind::Cloudflare => {
             a24(ctx, &mut v, 9.5, 13.5, 4.5, PI * 0.5, PI * 1.85);
@@ -138,11 +161,35 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             l24(ctx, &mut v, 19.0, 11.0, 21.5, 11.0);
         }
         IconKind::Firebase => {
-            p24(ctx, &mut v, &[(5.5, 18.0), (8.0, 4.0), (12.0, 11.0), (15.5, 6.5), (18.5, 18.0), (12.0, 21.0), (5.5, 18.0)]);
+            p24(
+                ctx,
+                &mut v,
+                &[
+                    (5.5, 18.0),
+                    (8.0, 4.0),
+                    (12.0, 11.0),
+                    (15.5, 6.5),
+                    (18.5, 18.0),
+                    (12.0, 21.0),
+                    (5.5, 18.0),
+                ],
+            );
             l24(ctx, &mut v, 5.5, 18.0, 15.5, 6.5);
         }
         IconKind::Supabase => {
-            p24(ctx, &mut v, &[(13.0, 3.0), (4.5, 13.5), (12.0, 13.5), (11.0, 21.0), (19.5, 10.5), (12.0, 10.5), (13.0, 3.0)]);
+            p24(
+                ctx,
+                &mut v,
+                &[
+                    (13.0, 3.0),
+                    (4.5, 13.5),
+                    (12.0, 13.5),
+                    (11.0, 21.0),
+                    (19.5, 10.5),
+                    (12.0, 10.5),
+                    (13.0, 3.0),
+                ],
+            );
         }
         IconKind::Docker => {
             // Whale body + container stack

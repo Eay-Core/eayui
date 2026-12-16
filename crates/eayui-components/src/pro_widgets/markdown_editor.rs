@@ -36,6 +36,19 @@ pub enum MarkdownEditorVariant {
     Document,
 }
 
+/// `(before, after)` Markdown each toolbar button wraps around the selection / caret
+/// (`H2 | B | I | Code | List | Task | Quote | Table`).
+const MARKDOWN_WRAPS: [(&str, &str); 8] = [
+    ("\n## ", ""),
+    ("**", "**"),
+    ("*", "*"),
+    ("`", "`"),
+    ("\n- ", ""),
+    ("\n- [ ] ", ""),
+    ("\n> ", ""),
+    ("\n| Column | Value |\n| --- | --- |\n| ", " |"),
+];
+
 /// Interactive pure-Rust Markdown editor & preview widget powered by [`crate::Typeset`].
 ///
 /// Supports standalone preview ([`MarkdownEditor::preview_only`]), dedicated editor
@@ -60,13 +73,15 @@ pub struct MarkdownEditor<'a> {
     pub(super) height: Option<f32>,
     pub(super) scroll_ids: Option<(ScrollId, ScrollId)>,
     pub(super) typeset_config: Option<TypesetConfig>,
+    pub(super) field_id: Option<u64>,
 }
 
 impl<'a> MarkdownEditor<'a> {
     /// Creates a full interactive [`MarkdownEditor`] bound to `value`.
     ///
     /// - `on_mode_base..+3` switches `Write`, `Split`, `Preview`.
-    /// - `on_insert_base..+8` inserts `H2`, `Bold`, `Italic`, `Code`, `List`, `Task`, `Quote`, `Table`.
+    /// - `on_insert_base..+8` inserts `H2`, `Bold`, `Italic`, `Code`, `List`, `Task`, `Quote`, `Table`
+    ///   (app-wired editors only; built-in ones format the selection themselves).
     #[must_use]
     pub const fn new(
         value: &'a str,
@@ -94,6 +109,7 @@ impl<'a> MarkdownEditor<'a> {
             height: None,
             scroll_ids: None,
             typeset_config: None,
+            field_id: None,
         }
     }
 
@@ -119,16 +135,13 @@ impl<'a> MarkdownEditor<'a> {
             height: None,
             scroll_ids: None,
             typeset_config: None,
+            field_id: None,
         }
     }
 
     /// Creates a dedicated editor-only Markdown composer (hides mode switcher & preview pane).
     #[must_use]
-    pub const fn editor_only(
-        value: &'a str,
-        on_focus: ActionId,
-        on_insert_base: ActionId,
-    ) -> Self {
+    pub const fn editor_only(value: &'a str, on_focus: ActionId, on_insert_base: ActionId) -> Self {
         Self {
             value,
             mode: MarkdownEditorMode::Write,
@@ -148,6 +161,7 @@ impl<'a> MarkdownEditor<'a> {
             height: None,
             scroll_ids: None,
             typeset_config: None,
+            field_id: None,
         }
     }
 
@@ -242,9 +256,40 @@ impl<'a> MarkdownEditor<'a> {
         self
     }
 
+    /// Connects the source pane to the built-in editing engine (`UiArena::text_field`)
+    /// so caret placement, drag selection, arrows, clipboard, and undo/redo work natively
+    /// while edits flow back to the app via `EayApp::on_field_change`.
+    #[must_use]
+    pub const fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
+    }
+
     /// Builds the GPU Markdown editor/preview tree.
     #[must_use]
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let mut value_cow = std::borrow::Cow::Borrowed(self.value);
+        let mut focus_opt = (self.on_focus != eayui_core::AUTO_ACTION).then_some(self.on_focus);
+        let auto_key = if self.mode == MarkdownEditorMode::Preview {
+            None
+        } else {
+            crate::text_input::field_text(
+                arena,
+                self.field_id,
+                &mut focus_opt,
+                &mut value_cow,
+                &mut self.focused,
+                [self.title, Some(self.placeholder)],
+                Some(|_| true),
+            )
+        };
+        if let Some(act) = focus_opt {
+            self.on_focus = act;
+        }
+        if self.focused && auto_key.is_none() {
+            arena.set_text_capture(true);
+        }
+        let live_value = value_cow.as_ref();
         let c = &theme.colors;
         let is_minimal = self.variant == MarkdownEditorVariant::Minimal;
         let is_borderless = self.variant == MarkdownEditorVariant::Borderless;
@@ -294,7 +339,15 @@ impl<'a> MarkdownEditor<'a> {
                 ];
                 let tool_count = if is_minimal { 5 } else { tools.len() };
                 for (i, &(lbl, icon_kind)) in tools.iter().take(tool_count).enumerate() {
-                    let act = self.on_insert_base + i as u64;
+                    // Built-in editing engine: format the selection / caret of this
+                    // editor's own field; otherwise the app's insert action.
+                    let act = match auto_key {
+                        Some(k) => {
+                            let (before, after) = MARKDOWN_WRAPS[i];
+                            arena.auto_field_wrap_action(k, before, after)
+                        }
+                        None => self.on_insert_base + i as u64,
+                    };
                     let icon_node = Icon::new(icon_kind)
                         .size(12.0)
                         .color(c.text_secondary)
@@ -371,7 +424,10 @@ impl<'a> MarkdownEditor<'a> {
                             .cursor(CursorStyle::Pointer)
                             .on_click(self.on_mode_base + i as u64)
                             .children([
-                                Icon::new(icon_kind).size(12.0).color(fg).build(arena, theme),
+                                Icon::new(icon_kind)
+                                    .size(12.0)
+                                    .color(fg)
+                                    .build(arena, theme),
                                 txt,
                             ])
                             .build(arena)
@@ -424,7 +480,7 @@ impl<'a> MarkdownEditor<'a> {
 
         let body = match self.mode {
             MarkdownEditorMode::Write => {
-                let pane = self.build_source_pane(arena, theme);
+                let pane = self.build_source_pane(arena, theme, live_value, auto_key);
                 let mut row = div().row().w_full().shrink_0().child(pane);
                 if let Some(h) = self.height {
                     row = row.h(h);
@@ -432,7 +488,7 @@ impl<'a> MarkdownEditor<'a> {
                 row.build(arena)
             }
             MarkdownEditorMode::Preview => {
-                let pane = self.build_preview_pane(arena, theme, is_document);
+                let pane = self.build_preview_pane(arena, theme, live_value, is_document);
                 let mut row = div().row().w_full().shrink_0().child(pane);
                 if let Some(h) = self.height {
                     row = row.h(h);
@@ -440,9 +496,9 @@ impl<'a> MarkdownEditor<'a> {
                 row.build(arena)
             }
             MarkdownEditorMode::Split => {
-                let src = self.build_source_pane(arena, theme);
+                let src = self.build_source_pane(arena, theme, live_value, auto_key);
                 let sep = div().w(1.0).shrink_0().bg(c.border).build(arena);
-                let prev = self.build_preview_pane(arena, theme, is_document);
+                let prev = self.build_preview_pane(arena, theme, live_value, is_document);
                 let mut row = div().row().w_full().shrink_0().children([src, sep, prev]);
                 if let Some(h) = self.height {
                     row = row.h(h);
@@ -454,15 +510,14 @@ impl<'a> MarkdownEditor<'a> {
 
         if self.show_footer {
             parts.push(div().w_full().h(1.0).shrink_0().bg(c.border).build(arena));
-            parts.push(self.build_footer(arena, theme));
+            parts.push(self.build_footer(arena, theme, live_value));
         }
 
-        let mut root = div()
-            .col()
-            .w_full()
-            .shrink_0()
-            .clip()
-            .bg(if is_borderless { c.canvas } else { c.surface });
+        let mut root = div().col().w_full().shrink_0().clip().bg(if is_borderless {
+            c.canvas
+        } else {
+            c.surface
+        });
         if !is_borderless {
             root = root
                 .border(

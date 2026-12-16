@@ -533,8 +533,7 @@ impl DocsApp {
                         .set(Some((self.current_main_scroll_id(), anchor)));
                 }
             }
-            id if (ACT_PALETTE_ITEM_BASE
-                ..ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 10)
+            id if (ACT_PALETTE_ITEM_BASE..ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 10)
                 .contains(&id) =>
             {
                 let idx = (id - ACT_PALETTE_ITEM_BASE) as usize;

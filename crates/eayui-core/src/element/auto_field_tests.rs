@@ -175,3 +175,25 @@ fn enter_submits_or_inserts_newline_by_field_kind() {
     assert_eq!(arena.text_field(2, "a\n", Some(|_| true)).0, "a\n");
     assert_eq!(arena.take_auto_field_submit(), None);
 }
+
+#[test]
+fn wrap_button_formats_its_own_field_and_focuses_it() {
+    let mut arena = UiArena::default();
+    arena.text_field(5, "bold", None);
+    arena.text_field(6, "other", None);
+    let bold = arena.auto_field_wrap_action(5, "**", "**");
+    arena.auto_field_click(Some(auto_field_action(6)));
+    arena.auto_field_select_all(); // selection lives in field 6 only
+    assert!(arena.auto_field_wrap_apply(bold));
+    assert_eq!(arena.focused_auto_field(), Some(5));
+    assert_eq!(
+        arena.take_auto_field_changes(),
+        vec![(5, "bold****".to_string())]
+    );
+    assert!(arena.auto_field_undo(false));
+    assert_eq!(arena.text_field(5, "bold****", None).0, "bold");
+    assert!(
+        !arena.auto_field_wrap_apply(42),
+        "other actions pass through"
+    );
+}

@@ -217,7 +217,11 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         IconKind::FishOff => {
             bez24(ctx, &mut v, (6.5, 12.0), (12.5, 6.5), (20.0, 12.0));
             bez24(ctx, &mut v, (6.5, 12.0), (12.5, 17.5), (20.0, 12.0));
-            p24(ctx, &mut v, &[(6.5, 12.0), (3.0, 8.5), (3.0, 15.5), (6.5, 12.0)]);
+            p24(
+                ctx,
+                &mut v,
+                &[(6.5, 12.0), (3.0, 8.5), (3.0, 15.5), (6.5, 12.0)],
+            );
             l24(ctx, &mut v, 2.0, 2.0, 22.0, 22.0);
         }
         IconKind::BugOff => {

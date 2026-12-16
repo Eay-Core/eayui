@@ -240,8 +240,9 @@ impl Typeset {
                     let rows: Vec<NodeId> = items
                         .into_iter()
                         .map(|raw| {
-                            let task_state = if let Some(rest) =
-                                raw.strip_prefix("[x] ").or_else(|| raw.strip_prefix("[X] "))
+                            let task_state = if let Some(rest) = raw
+                                .strip_prefix("[x] ")
+                                .or_else(|| raw.strip_prefix("[X] "))
                             {
                                 Some((true, rest))
                             } else {

@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docs: new DragDrop page (kanban board with a blocked-card reject rule, sortable list, palette → canvas where chips become real widgets, feedback/zone variant gallery); draggable Gantt and flow-editor previews; flow-editor variant examples.
 
 ### Fixed
+- **MarkdownEditor toolbar formats at the caret.** In editors using the built-in editing engine, H2 / B / I / Code / List / Task / Quote / Table now wrap the selection (keeping the inner text selected) or insert at the caret, inside that editor's own field. Each change is undoable. Before, every button appended a snippet to the end of the main demo's text, even from other example editors. New core API: `UiArena::auto_field_wrap_action`.
 - **Input & AI prompt text overflow:** added `.min_w(0.0)` and `.clip()` (plus flex-wrapping on multiline text nodes) across `InputPrompt`, `ChatBubble`, `TextInput`, `TextArea`, `InputGroupInput`, `InputGroupTextarea`, `PasswordInput`, `PhoneInput`, and `CurrencyInput` so long unbroken strings never bleed outside borders.
 - **Caret after a trailing newline.** After pressing Enter at the end of a text, the caret moves to the new empty line and the text grows by that line. Before, the caret stayed on the previous line or ended up clipped.
 - **Docs: Input Group, AI Prompt Input and Home chat fields.** These now use the built-in editing engine through `.field_id`, so caret, newline and selection behave like every other input.

@@ -9,8 +9,16 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
     let mut p = Vec::new();
     match kind {
         IconKind::Brackets => {
-            ctx.p24(&mut p, &[(9.0, 4.0), (5.0, 4.0), (5.0, 20.0), (9.0, 20.0)], false);
-            ctx.p24(&mut p, &[(15.0, 4.0), (19.0, 4.0), (19.0, 20.0), (15.0, 20.0)], false);
+            ctx.p24(
+                &mut p,
+                &[(9.0, 4.0), (5.0, 4.0), (5.0, 20.0), (9.0, 20.0)],
+                false,
+            );
+            ctx.p24(
+                &mut p,
+                &[(15.0, 4.0), (19.0, 4.0), (19.0, 20.0), (15.0, 20.0)],
+                false,
+            );
         }
         IconKind::Binary => {
             p.push(ctx.r24(14.0, 3.5, 5.0, 7.0, 2.0));
@@ -97,7 +105,14 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         }
         IconKind::FlaskConical => {
             p.push(ctx.l24(8.5, 3.5, 15.5, 3.5));
-            let pts = [(10.0, 3.5), (10.0, 9.0), (4.5, 19.0), (19.5, 19.0), (14.0, 9.0), (14.0, 3.5)];
+            let pts = [
+                (10.0, 3.5),
+                (10.0, 9.0),
+                (4.5, 19.0),
+                (19.5, 19.0),
+                (14.0, 9.0),
+                (14.0, 3.5),
+            ];
             ctx.fill_poly24(&mut p, &pts);
             ctx.p24(&mut p, &pts, false);
             p.push(ctx.dl24(7.2, 15.0, 16.8, 15.0));
@@ -153,7 +168,11 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.l24(10.5, 12.0, 20.5, 12.0));
             p.push(ctx.l24(10.5, 17.5, 20.5, 17.5));
             p.push(ctx.l24(5.5, 4.5, 5.5, 8.5));
-            ctx.p24(&mut p, &[(4.0, 11.0), (7.0, 11.0), (4.0, 14.0), (7.0, 14.0)], false);
+            ctx.p24(
+                &mut p,
+                &[(4.0, 11.0), (7.0, 11.0), (4.0, 14.0), (7.0, 14.0)],
+                false,
+            );
             ctx.p24(&mut p, &[(4.0, 16.5), (7.0, 17.5), (4.0, 19.0)], false);
         }
         IconKind::ListChecks => {
@@ -179,14 +198,26 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.c24(18.0, 6.0, 2.6));
         }
         IconKind::PenTool => {
-            let nib = [(4.0, 20.0), (8.0, 9.0), (15.0, 4.5), (19.5, 9.0), (15.0, 16.0)];
+            let nib = [
+                (4.0, 20.0),
+                (8.0, 9.0),
+                (15.0, 4.5),
+                (19.5, 9.0),
+                (15.0, 16.0),
+            ];
             ctx.fill_poly24(&mut p, &nib);
             ctx.p24(&mut p, &nib, true);
             p.push(ctx.dl24(4.5, 19.5, 11.5, 12.5));
             p.push(ctx.dd24(12.2, 11.8, 1.5));
         }
         IconKind::Eraser => {
-            let pts = [(3.5, 14.5), (13.0, 5.0), (20.5, 12.5), (13.0, 20.0), (7.5, 20.0)];
+            let pts = [
+                (3.5, 14.5),
+                (13.0, 5.0),
+                (20.5, 12.5),
+                (13.0, 20.0),
+                (7.5, 20.0),
+            ];
             ctx.fill_poly24(&mut p, &pts);
             ctx.p24(&mut p, &pts, true);
             p.push(ctx.dl24(8.5, 9.5, 16.0, 17.0));
@@ -233,7 +264,16 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.d24(19.5, 14.5, 1.3));
         }
         IconKind::Sparkle => {
-            let pts = [(12.0, 2.5), (14.6, 9.4), (21.5, 12.0), (14.6, 14.6), (12.0, 21.5), (9.4, 14.6), (2.5, 12.0), (9.4, 9.4)];
+            let pts = [
+                (12.0, 2.5),
+                (14.6, 9.4),
+                (21.5, 12.0),
+                (14.6, 14.6),
+                (12.0, 21.5),
+                (9.4, 14.6),
+                (2.5, 12.0),
+                (9.4, 9.4),
+            ];
             ctx.fill_poly24(&mut p, &pts);
             ctx.p24(&mut p, &pts, true);
         }

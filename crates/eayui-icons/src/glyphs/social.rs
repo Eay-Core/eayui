@@ -51,7 +51,13 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         IconKind::Mail => {
             p.push(ctx.rbox(0.12, 0.22, 0.76, 0.56, r_md));
             let col = ctx.ink();
-            ctx.poly_col(&mut p, &[(0.18, 0.30), (0.50, 0.54), (0.82, 0.30)], false, 0.96, col);
+            ctx.poly_col(
+                &mut p,
+                &[(0.18, 0.30), (0.50, 0.54), (0.82, 0.30)],
+                false,
+                0.96,
+                col,
+            );
         }
         IconKind::Bell => {
             p.push(ctx.dot(0.50, 0.16, 0.04));
@@ -137,7 +143,11 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
                 p.push(ctx.tri((0.84, 0.16), (0.56, 0.86), (0.46, 0.54)));
                 p.push(ctx.detail_seg((0.46, 0.54), (0.76, 0.24)));
             } else {
-                ctx.poly(&mut p, &[(0.84, 0.16), (0.16, 0.44), (0.46, 0.54), (0.56, 0.84)], true);
+                ctx.poly(
+                    &mut p,
+                    &[(0.84, 0.16), (0.16, 0.44), (0.46, 0.54), (0.56, 0.84)],
+                    true,
+                );
                 p.push(ctx.seg((0.82, 0.18), (0.46, 0.54)));
             }
         }
@@ -184,11 +194,27 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
                 p.push(ctx.seg((0.32, 0.16), (0.68, 0.16)));
                 p.push(ctx.arc(0.32, 0.24, 0.08, 180.0, 90.0));
                 p.push(ctx.arc(0.68, 0.24, 0.08, -90.0, 90.0));
-                ctx.poly(&mut p, &[(0.24, 0.24), (0.24, 0.84), (0.50, 0.68), (0.76, 0.84), (0.76, 0.24)], false);
+                ctx.poly(
+                    &mut p,
+                    &[
+                        (0.24, 0.24),
+                        (0.24, 0.84),
+                        (0.50, 0.68),
+                        (0.76, 0.84),
+                        (0.76, 0.24),
+                    ],
+                    false,
+                );
             }
         }
         IconKind::Tag => {
-            let pts = [(0.18, 0.18), (0.48, 0.18), (0.84, 0.54), (0.54, 0.84), (0.18, 0.48)];
+            let pts = [
+                (0.18, 0.18),
+                (0.48, 0.18),
+                (0.84, 0.54),
+                (0.54, 0.84),
+                (0.18, 0.48),
+            ];
             if ctx.filled() {
                 p.push(ctx.tri(pts[0], pts[1], pts[2]));
                 p.push(ctx.tri(pts[0], pts[2], pts[3]));
@@ -226,7 +252,18 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.detail_dot(0.71, 0.53, 0.038));
         }
         IconKind::ShoppingCart => {
-            ctx.poly(&mut p, &[(0.12, 0.20), (0.24, 0.20), (0.34, 0.62), (0.76, 0.62), (0.84, 0.32), (0.28, 0.32)], false);
+            ctx.poly(
+                &mut p,
+                &[
+                    (0.12, 0.20),
+                    (0.24, 0.20),
+                    (0.34, 0.62),
+                    (0.76, 0.62),
+                    (0.84, 0.32),
+                    (0.28, 0.32),
+                ],
+                false,
+            );
             if ctx.filled() {
                 p.push(ctx.tri((0.28, 0.32), (0.84, 0.32), (0.76, 0.62)));
                 p.push(ctx.tri((0.28, 0.32), (0.76, 0.62), (0.34, 0.62)));
@@ -263,7 +300,17 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         }
         IconKind::Award => {
             p.push(ctx.circle(0.50, 0.38, 0.24));
-            ctx.poly(&mut p, &[(0.36, 0.58), (0.30, 0.86), (0.50, 0.76), (0.70, 0.86), (0.64, 0.58)], false);
+            ctx.poly(
+                &mut p,
+                &[
+                    (0.36, 0.58),
+                    (0.30, 0.86),
+                    (0.50, 0.76),
+                    (0.70, 0.86),
+                    (0.64, 0.58),
+                ],
+                false,
+            );
         }
         _ => {}
     }

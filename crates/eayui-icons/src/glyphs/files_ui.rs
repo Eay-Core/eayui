@@ -18,14 +18,28 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.r24(3.0, 3.5, 18.0, 17.0, 3.0));
             p.push(ctx.dl24(4.0, 9.0, 20.0, 9.0));
             if ctx.filled() {
-                p.push(ctx.rect_fill(5.0 / 24.0, 10.5 / 24.0, 14.0 / 24.0, 8.0 / 24.0, 1.6 / 24.0, ctx.cut()));
+                p.push(ctx.rect_fill(
+                    5.0 / 24.0,
+                    10.5 / 24.0,
+                    14.0 / 24.0,
+                    8.0 / 24.0,
+                    1.6 / 24.0,
+                    ctx.cut(),
+                ));
             }
         }
         IconKind::PanelBottom => {
             p.push(ctx.r24(3.0, 3.5, 18.0, 17.0, 3.0));
             p.push(ctx.dl24(4.0, 15.0, 20.0, 15.0));
             if ctx.filled() {
-                p.push(ctx.rect_fill(5.0 / 24.0, 5.5 / 24.0, 14.0 / 24.0, 8.0 / 24.0, 1.6 / 24.0, ctx.cut()));
+                p.push(ctx.rect_fill(
+                    5.0 / 24.0,
+                    5.5 / 24.0,
+                    14.0 / 24.0,
+                    8.0 / 24.0,
+                    1.6 / 24.0,
+                    ctx.cut(),
+                ));
             }
         }
         IconKind::SidebarOpen | IconKind::SidebarClose => {
@@ -93,10 +107,20 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.rc24(3.0, 4.5, 8.5, 4.5, [2.2, 2.2, 0.0, 0.0]));
             p.push(ctx.ro24(3.0, 7.2, 18.0, 12.8, 3.0));
             match kind {
-                IconKind::FolderCheck => ctx.dp24(&mut p, &[(9.0, 13.8), (11.2, 16.0), (15.5, 11.5)], false),
+                IconKind::FolderCheck => {
+                    ctx.dp24(&mut p, &[(9.0, 13.8), (11.2, 16.0), (15.5, 11.5)], false);
+                }
                 IconKind::FolderMinus => p.push(ctx.dl24(9.0, 13.8, 15.0, 13.8)),
                 IconKind::FolderSearch => {
-                    p.push(ctx.arc_styled(0.48, 0.56, 0.10, 0.0, 360.0, ctx.stroke * 0.9, ctx.ink()));
+                    p.push(ctx.arc_styled(
+                        0.48,
+                        0.56,
+                        0.10,
+                        0.0,
+                        360.0,
+                        ctx.stroke * 0.9,
+                        ctx.ink(),
+                    ));
                     p.push(ctx.dl24(13.5, 15.2, 15.8, 17.2));
                 }
                 _ => {}
@@ -117,14 +141,24 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
                 ctx.p24(&mut p, &[(13.5, 3.2), (13.5, 8.2), (18.8, 8.2)], false);
             }
             match kind {
-                IconKind::FileCheck => ctx.dp24(&mut p, &[(8.8, 14.2), (11.2, 16.5), (15.5, 11.8)], false),
+                IconKind::FileCheck => {
+                    ctx.dp24(&mut p, &[(8.8, 14.2), (11.2, 16.5), (15.5, 11.8)], false);
+                }
                 IconKind::FileX => {
                     p.push(ctx.dl24(9.5, 11.8, 14.5, 16.8));
                     p.push(ctx.dl24(14.5, 11.8, 9.5, 16.8));
                 }
                 IconKind::FileMinus => p.push(ctx.dl24(9.0, 14.2, 15.0, 14.2)),
                 IconKind::FileSearch => {
-                    p.push(ctx.arc_styled(0.48, 0.58, 0.10, 0.0, 360.0, ctx.stroke * 0.9, ctx.ink()));
+                    p.push(ctx.arc_styled(
+                        0.48,
+                        0.58,
+                        0.10,
+                        0.0,
+                        360.0,
+                        ctx.stroke * 0.9,
+                        ctx.ink(),
+                    ));
                     p.push(ctx.dl24(13.4, 15.8, 15.6, 17.8));
                 }
                 IconKind::FileArchive => {
@@ -142,7 +176,11 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
                 }
                 IconKind::FileImage => {
                     p.push(ctx.dd24(9.2, 11.5, 1.2));
-                    ctx.dp24(&mut p, &[(7.5, 17.5), (11.5, 13.5), (14.0, 15.8), (16.5, 13.8)], false);
+                    ctx.dp24(
+                        &mut p,
+                        &[(7.5, 17.5), (11.5, 13.5), (14.0, 15.8), (16.5, 13.8)],
+                        false,
+                    );
                 }
                 IconKind::FileSpreadsheet => {
                     p.push(ctx.dl24(8.0, 12.5, 16.0, 12.5));
@@ -150,8 +188,16 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
                     p.push(ctx.dl24(12.0, 10.5, 12.0, 18.0));
                 }
                 IconKind::FileJson => {
-                    ctx.dp24(&mut p, &[(10.5, 11.0), (9.0, 12.5), (9.0, 16.0), (10.5, 17.5)], false);
-                    ctx.dp24(&mut p, &[(13.5, 11.0), (15.0, 12.5), (15.0, 16.0), (13.5, 17.5)], false);
+                    ctx.dp24(
+                        &mut p,
+                        &[(10.5, 11.0), (9.0, 12.5), (9.0, 16.0), (10.5, 17.5)],
+                        false,
+                    );
+                    ctx.dp24(
+                        &mut p,
+                        &[(13.5, 11.0), (15.0, 12.5), (15.0, 16.0), (13.5, 17.5)],
+                        false,
+                    );
                 }
                 _ => {}
             }
@@ -178,7 +224,12 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         }
         IconKind::BookmarkCheck => {
             p.push(ctx.rc24(5.5, 3.2, 13.0, 16.5, [2.4, 2.4, 0.0, 0.0]));
-            p.push(ctx.tri_col((5.5 / 24.0, 20.5 / 24.0), (18.5 / 24.0, 20.5 / 24.0), (12.0 / 24.0, 16.0 / 24.0), ctx.cut()));
+            p.push(ctx.tri_col(
+                (5.5 / 24.0, 20.5 / 24.0),
+                (18.5 / 24.0, 20.5 / 24.0),
+                (12.0 / 24.0, 16.0 / 24.0),
+                ctx.cut(),
+            ));
             ctx.dp24(&mut p, &[(9.0, 10.5), (11.2, 12.8), (15.2, 8.5)], false);
         }
         IconKind::Newspaper => {

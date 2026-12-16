@@ -43,7 +43,11 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         IconKind::Fish => {
             ctx.bez24(&mut p, (6.5, 12.0), (13.0, 4.0), (20.5, 12.0), 6);
             ctx.bez24(&mut p, (6.5, 12.0), (13.0, 20.0), (20.5, 12.0), 6);
-            ctx.p24(&mut p, &[(6.5, 12.0), (3.0, 7.5), (3.0, 16.5), (6.5, 12.0)], false);
+            ctx.p24(
+                &mut p,
+                &[(6.5, 12.0), (3.0, 7.5), (3.0, 16.5), (6.5, 12.0)],
+                false,
+            );
             p.push(ctx.d24(16.8, 11.2, 1.1));
         }
         IconKind::MousePointer => {
@@ -100,7 +104,11 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.c24(16.8, 11.8, 3.0));
             p.push(ctx.l24(10.2, 6.2, 10.2, 14.8));
             p.push(ctx.l24(13.8, 6.2, 13.8, 14.8));
-            ctx.p24(&mut p, &[(3.0, 17.5), (3.0, 19.5), (21.0, 19.5), (21.0, 17.5)], false);
+            ctx.p24(
+                &mut p,
+                &[(3.0, 17.5), (3.0, 19.5), (21.0, 19.5), (21.0, 17.5)],
+                false,
+            );
         }
         IconKind::Divide => {
             p.push(ctx.l24(4.5, 12.0, 19.5, 12.0));
@@ -112,7 +120,19 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.l24(5.0, 15.0, 19.0, 15.0));
         }
         IconKind::Sigma => {
-            ctx.p24(&mut p, &[(18.5, 5.5), (18.5, 4.5), (5.5, 4.5), (13.0, 12.0), (5.5, 19.5), (18.5, 19.5), (18.5, 18.5)], false);
+            ctx.p24(
+                &mut p,
+                &[
+                    (18.5, 5.5),
+                    (18.5, 4.5),
+                    (5.5, 4.5),
+                    (13.0, 12.0),
+                    (5.5, 19.5),
+                    (18.5, 19.5),
+                    (18.5, 18.5),
+                ],
+                false,
+            );
         }
         IconKind::Stethoscope => {
             p.push(ctx.l24(6.0, 4.0, 6.0, 9.5));
@@ -167,7 +187,12 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             for i in 0..8 {
                 let a = (i as f32) * (PI / 4.0);
                 let (ca, sa) = (a.cos(), a.sin());
-                p.push(ctx.l24(12.0 + ca * 7.2, 12.0 + sa * 7.2, 12.0 + ca * 9.4, 12.0 + sa * 9.4));
+                p.push(ctx.l24(
+                    12.0 + ca * 7.2,
+                    12.0 + sa * 7.2,
+                    12.0 + ca * 9.4,
+                    12.0 + sa * 9.4,
+                ));
             }
         }
         IconKind::Luggage => {

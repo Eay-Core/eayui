@@ -34,14 +34,30 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
         IconKind::UserCircle => {
             p.push(ctx.c24(12.0, 12.0, 9.0));
             p.push(ctx.dd24(12.0, 9.4, 2.4));
-            p.push(ctx.arc_styled(0.50, 0.80, 0.22, -152.0, 124.0, ctx.stroke * 0.95, ctx.ink()));
+            p.push(ctx.arc_styled(
+                0.50,
+                0.80,
+                0.22,
+                -152.0,
+                124.0,
+                ctx.stroke * 0.95,
+                ctx.ink(),
+            ));
         }
         IconKind::Contact => {
             p.push(ctx.r24(3.5, 4.0, 17.0, 16.5, 3.0));
             p.push(ctx.l24(8.0, 2.4, 8.0, 4.4));
             p.push(ctx.l24(16.0, 2.4, 16.0, 4.4));
             p.push(ctx.dd24(12.0, 10.2, 2.2));
-            p.push(ctx.arc_styled(0.50, 0.78, 0.18, -155.0, 130.0, ctx.stroke * 0.95, ctx.ink()));
+            p.push(ctx.arc_styled(
+                0.50,
+                0.78,
+                0.18,
+                -155.0,
+                130.0,
+                ctx.stroke * 0.95,
+                ctx.ink(),
+            ));
         }
         IconKind::MailOpen => {
             p.push(ctx.rc24(3.0, 9.5, 18.0, 11.0, [1.5, 1.5, 3.0, 3.0]));
@@ -71,7 +87,10 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
                 p.push(ctx.a24(12.0, 10.5, 8.8, -70.0, 45.0));
             }
         }
-        IconKind::PhoneCall | IconKind::PhoneIncoming | IconKind::PhoneOutgoing | IconKind::PhoneOff => {
+        IconKind::PhoneCall
+        | IconKind::PhoneIncoming
+        | IconKind::PhoneOutgoing
+        | IconKind::PhoneOff => {
             p.push(ctx.a24(14.5, 9.5, 8.2, 95.0, 80.0));
             p.push(ctx.r24(4.5, 4.0, 5.2, 5.6, 2.0));
             p.push(ctx.r24(13.8, 14.2, 5.6, 5.2, 2.0));
@@ -139,11 +158,29 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
                     p.push(ctx.dd24(9.2, 9.2, 1.1));
                     p.push(ctx.dd24(14.8, 14.8, 1.1));
                 }
-                IconKind::BadgeCheck => ctx.dp24(&mut p, &[(8.2, 12.2), (10.8, 14.8), (16.0, 9.5)], false),
+                IconKind::BadgeCheck => {
+                    ctx.dp24(&mut p, &[(8.2, 12.2), (10.8, 14.8), (16.0, 9.5)], false);
+                }
                 IconKind::BadgeDollarSign => {
                     p.push(ctx.dl24(12.0, 7.2, 12.0, 16.8));
-                    p.push(ctx.arc_styled(0.50, 0.43, 0.08, 90.0, 225.0, ctx.stroke * 0.9, ctx.ink()));
-                    p.push(ctx.arc_styled(0.50, 0.58, 0.08, -90.0, 225.0, ctx.stroke * 0.9, ctx.ink()));
+                    p.push(ctx.arc_styled(
+                        0.50,
+                        0.43,
+                        0.08,
+                        90.0,
+                        225.0,
+                        ctx.stroke * 0.9,
+                        ctx.ink(),
+                    ));
+                    p.push(ctx.arc_styled(
+                        0.50,
+                        0.58,
+                        0.08,
+                        -90.0,
+                        225.0,
+                        ctx.stroke * 0.9,
+                        ctx.ink(),
+                    ));
                 }
                 _ => {}
             }
@@ -166,7 +203,13 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.dot_col(21.5 / 24.0, 0.50, 1.8 / 24.0, ctx.cut()));
         }
         IconKind::Barcode => {
-            for (x, m) in [(3.5_f32, 1.1), (7.5, 0.8), (11.0, 1.3), (15.5, 0.8), (19.5, 1.2)] {
+            for (x, m) in [
+                (3.5_f32, 1.1),
+                (7.5, 0.8),
+                (11.0, 1.3),
+                (15.5, 0.8),
+                (19.5, 1.2),
+            ] {
                 p.push(ctx.seg_w((x / 24.0, 5.0 / 24.0), (x / 24.0, 19.0 / 24.0), m));
             }
         }
@@ -193,7 +236,15 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.dl24(12.0, 17.5, 12.0, 20.5));
         }
         IconKind::Crown => {
-            let pts = [(3.0, 18.5), (3.0, 8.0), (8.2, 12.2), (12.0, 5.5), (15.8, 12.2), (21.0, 8.0), (21.0, 18.5)];
+            let pts = [
+                (3.0, 18.5),
+                (3.0, 8.0),
+                (8.2, 12.2),
+                (12.0, 5.5),
+                (15.8, 12.2),
+                (21.0, 8.0),
+                (21.0, 18.5),
+            ];
             ctx.fill_poly24(&mut p, &pts);
             ctx.p24(&mut p, &pts, true);
         }
@@ -205,7 +256,13 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.l24(7.5, 20.0, 16.5, 20.0));
         }
         IconKind::Gem => {
-            let pts = [(6.5, 4.0), (17.5, 4.0), (21.5, 9.5), (12.0, 20.5), (2.5, 9.5)];
+            let pts = [
+                (6.5, 4.0),
+                (17.5, 4.0),
+                (21.5, 9.5),
+                (12.0, 20.5),
+                (2.5, 9.5),
+            ];
             ctx.fill_poly24(&mut p, &pts);
             ctx.p24(&mut p, &pts, true);
             p.push(ctx.dl24(3.2, 9.5, 20.8, 9.5));
@@ -215,8 +272,16 @@ pub(super) fn build(ctx: &mut Ctx<'_>, kind: IconKind) -> Vec<NodeId> {
             p.push(ctx.l24(12.0, 3.5, 12.0, 20.0));
             p.push(ctx.l24(7.0, 20.0, 17.0, 20.0));
             p.push(ctx.l24(4.5, 7.5, 19.5, 7.5));
-            ctx.p24(&mut p, &[(4.5, 7.5), (2.5, 13.5), (7.5, 13.5), (5.5, 7.5)], false);
-            ctx.p24(&mut p, &[(18.5, 7.5), (16.5, 13.5), (21.5, 13.5), (19.5, 7.5)], false);
+            ctx.p24(
+                &mut p,
+                &[(4.5, 7.5), (2.5, 13.5), (7.5, 13.5), (5.5, 7.5)],
+                false,
+            );
+            ctx.p24(
+                &mut p,
+                &[(18.5, 7.5), (16.5, 13.5), (21.5, 13.5), (19.5, 7.5)],
+                false,
+            );
         }
         _ => {}
     }

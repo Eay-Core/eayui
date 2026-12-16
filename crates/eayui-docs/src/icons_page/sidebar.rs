@@ -141,11 +141,7 @@ impl DocsApp {
                     .items_center()
                     .justify_center()
                     .rounded(t.radius.full)
-                    .bg(if selected {
-                        c.accent_subtle
-                    } else {
-                        c.surface
-                    })
+                    .bg(if selected { c.accent_subtle } else { c.surface })
                     .border(
                         if selected { 1.5 } else { 1.0 },
                         if selected { c.accent } else { c.border },
@@ -171,7 +167,11 @@ impl DocsApp {
             let raw = text_mono(
                 arena,
                 label,
-                if active { c.on_accent } else { c.text_secondary },
+                if active {
+                    c.on_accent
+                } else {
+                    c.text_secondary
+                },
                 11.0,
             );
             let lbl = text_no_wrap(arena, raw);
@@ -225,7 +225,12 @@ impl DocsApp {
             .enumerate()
             .map(|(i, sz)| {
                 let lbl_s = format!("{}", *sz as u32);
-                seg_btn(arena, &lbl_s, st.size_idx == i, ACT_ICONS_SIZE_BASE + i as u64)
+                seg_btn(
+                    arena,
+                    &lbl_s,
+                    st.size_idx == i,
+                    ACT_ICONS_SIZE_BASE + i as u64,
+                )
             })
             .collect();
         let size_row = div()
@@ -240,10 +245,20 @@ impl DocsApp {
                     .justify_between()
                     .children([
                         text(arena, "Size", c.text_secondary, 12.0),
-                        text_mono(arena, format!("{}px", st.active_size() as u32), c.text_muted, 11.0),
+                        text_mono(
+                            arena,
+                            format!("{}px", st.active_size() as u32),
+                            c.text_muted,
+                            11.0,
+                        ),
                     ])
                     .build(arena),
-                div().row().w_full().gap(5.0).children(size_btns).build(arena),
+                div()
+                    .row()
+                    .w_full()
+                    .gap(5.0)
+                    .children(size_btns)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -326,7 +341,10 @@ impl DocsApp {
             for &kind in IconKind::ALL {
                 if IconsPageState::matches_query(kind, &q) {
                     all_matched += 1;
-                    if let Some(pos) = IconCategory::ALL.iter().position(|&cat| cat == kind.category()) {
+                    if let Some(pos) = IconCategory::ALL
+                        .iter()
+                        .position(|&cat| cat == kind.category())
+                    {
                         per_cat[pos] += 1;
                     }
                 }
@@ -334,7 +352,10 @@ impl DocsApp {
         } else {
             all_matched = total;
             for &kind in IconKind::ALL {
-                if let Some(pos) = IconCategory::ALL.iter().position(|&cat| cat == kind.category()) {
+                if let Some(pos) = IconCategory::ALL
+                    .iter()
+                    .position(|&cat| cat == kind.category())
+                {
                     per_cat[pos] += 1;
                 }
             }

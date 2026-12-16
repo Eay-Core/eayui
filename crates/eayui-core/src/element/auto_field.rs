@@ -12,6 +12,8 @@ use winit::keyboard::NamedKey;
 /// High bits that mark an [`ActionId`] as an auto-field focus action.
 const AUTO_FIELD_TAG: ActionId = 0xA0F0 << 48;
 const AUTO_FIELD_MASK: ActionId = 0xFFFF << 48;
+/// High bits that mark an [`ActionId`] as a formatting (wrap) button of a field.
+const WRAP_TAG: ActionId = 0xA0F5 << 48;
 /// Max seconds between presses that still count as a double / triple click.
 const MULTI_CLICK_SECS: f32 = 0.4;
 /// Undo steps kept per field.
@@ -192,6 +194,36 @@ impl UiArena {
             f.enter_submits = enter_submits;
             f.submit_action = action;
         }
+    }
+
+    /// Click action for a formatting button of auto field `key` (valid this frame):
+    /// focuses the field and wraps its selection in `before` / `after`, or inserts
+    /// both around the caret (e.g. `("**", "**")`, `("\n- ", "")`). Undoable.
+    pub fn auto_field_wrap_action(
+        &mut self,
+        key: u64,
+        before: &'static str,
+        after: &'static str,
+    ) -> ActionId {
+        self.auto_field_wraps.push((key, before, after));
+        WRAP_TAG | (self.auto_field_wraps.len() - 1) as ActionId
+    }
+
+    /// Applies a [`Self::auto_field_wrap_action`] click; `false` for other actions.
+    pub fn auto_field_wrap_apply(&mut self, action: ActionId) -> bool {
+        if action & AUTO_FIELD_MASK != WRAP_TAG {
+            return false;
+        }
+        let idx = (action & !AUTO_FIELD_MASK) as usize;
+        let Some(&(key, before, after)) = self.auto_field_wraps.get(idx) else {
+            return false;
+        };
+        let Some(field) = self.auto_fields.get_mut(&key) else {
+            return false;
+        };
+        field.edit(EditKind::Other, |b| b.wrap(before, after));
+        self.auto_field_focus = Some(key);
+        true
     }
 
     /// Fields whose text changed since the last call, as `(key, text)`.
