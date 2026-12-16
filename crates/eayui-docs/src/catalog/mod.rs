@@ -1,4 +1,4 @@
-//! Metadata and documentation specs for all 105 `eayui-components` builders.
+//! Metadata and documentation specs for all 141 `eayui-components` builders.
 
 /// Category grouping for the left sidebar and `/docs/components` index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,7 +50,7 @@ impl Category {
     }
 }
 
-/// Identifier for one of the 105 documented `eayui-components` builders.
+/// Identifier for one of the 141 documented `eayui-components` builders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ComponentId {
     /// `Accordion` collapsible sections builder.
@@ -364,17 +364,17 @@ pub struct ComponentDoc {
 mod data_display;
 mod decoration;
 mod extended;
-mod extended_b;
 mod form;
 mod layout_views;
 mod media_preview;
+mod menus_layout;
 mod nav_overlays;
 mod pro_widgets;
 mod productivity;
+mod questionnaire;
+mod shell_surfaces;
 mod spatial_authoring;
-mod visuals_a;
-mod visuals_b;
-mod visuals_c;
+mod workspace_widgets;
 
 const fn build_components() -> [ComponentDoc; 141] {
     let groups: [&[ComponentDoc]; 14] = [
@@ -382,10 +382,10 @@ const fn build_components() -> [ComponentDoc; 141] {
         nav_overlays::DOCS,
         data_display::DOCS,
         extended::DOCS,
-        extended_b::DOCS,
-        visuals_a::DOCS,
-        visuals_b::DOCS,
-        visuals_c::DOCS,
+        menus_layout::DOCS,
+        shell_surfaces::DOCS,
+        workspace_widgets::DOCS,
+        questionnaire::DOCS,
         layout_views::DOCS,
         pro_widgets::DOCS,
         decoration::DOCS,

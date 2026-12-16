@@ -51,7 +51,7 @@ impl DocsApp {
 
         let lead = text(
             arena,
-            "Semantic design tokens, 7 official base colour families, single-source derived corner radii, and instant Dark / Light switching across all 105 native Rust components.",
+            "Semantic design tokens, 7 official base colour families, single-source derived corner radii, and instant Dark / Light switching across all 141 native Rust components.",
             c.text_muted,
             t.type_scale.body,
         );

@@ -98,39 +98,57 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         slug: "markdown-editor",
         name: "MarkdownEditor",
         category: Category::FormControls,
-        summary: "Pure Rust Markdown editor with formatting toolbar, Write/Split/Preview modes, live word count, and instant Typeset GPU rendering.",
+        summary: "Pure Rust Markdown editor & preview widget with Write/Split/Preview modes, preview_only & editor_only presets, chrome variants, rich inline Typeset rendering, and live word/read-time stats.",
         supports_control_matrix: false,
-        import_path: "use eayui_components::{MarkdownEditor, MarkdownEditorMode};",
-        code_example: r#"MarkdownEditor::new(
+        import_path: "use eayui_components::{MarkdownEditor, MarkdownEditorMode, MarkdownEditorVariant};",
+        code_example: r#"// Full Write | Split | Preview workbench:
+MarkdownEditor::new(
     &source_markdown,
     mode,
     ACT_MD_FOCUS,
     ACT_MD_MODE_BASE,
     ACT_MD_INSERT_BASE,
 )
+    .variant(MarkdownEditorVariant::Default)
+    .title("README.md")
     .focused(is_focused)
-    .min_height(240.0)
-    .build(arena, theme)"#,
+    .height(340.0)
+    .scroll_ids(SCROLL_SRC, SCROLL_PREV)
+    .build(arena, theme)
+
+// Standalone Preview Only or Editor Only:
+MarkdownEditor::preview_only(&doc).title("DOCS.md").build(arena, theme);
+MarkdownEditor::editor_only(&draft, ACT_FOCUS, ACT_INSERT).build(arena, theme);"#,
         props: &[
             (
-                "new(value, mode, ...)",
-                "&str, MarkdownEditorMode, ActionId...",
-                "Source Markdown, view mode, focus, mode, and toolbar bases",
+                "new / preview_only / editor_only",
+                "constructors",
+                "Full Write|Split|Preview workbench, standalone preview, or write-only composer",
             ),
             (
-                "focused(bool)",
+                "variant(MarkdownEditorVariant)",
+                "Default | Minimal | Borderless | Document",
+                "Switches chrome density, framing, and editorial preview padding",
+            ),
+            (
+                "title / placeholder / on_copy",
+                "&str / ActionId",
+                "Optional filename badge, empty hint text, and header Copy button",
+            ),
+            (
+                "show_toolbar / show_mode_switcher / show_footer / show_line_numbers",
                 "bool",
-                "Highlights source pane with focus ring and enables live typing",
+                "Fine-grained chrome toggles to compose any editor or preview layout",
             ),
             (
-                "min_height(px)",
-                "f32",
-                "Minimum logical height for source and preview panes",
+                "height / min_height / scroll_ids",
+                "f32 / (ScrollId, ScrollId)",
+                "Fixed scrollable pane height or fluid minimum height with independent scrollbars",
             ),
             (
-                "MarkdownEditorMode",
-                "Write | Split | Preview",
-                "Switches raw source, side-by-side split, or Typeset preview",
+                "typeset_config(TypesetConfig)",
+                "TypesetConfig",
+                "Customizes preview typography preset (Docs, Compact, Reading, Chat, Large)",
             ),
         ],
     },

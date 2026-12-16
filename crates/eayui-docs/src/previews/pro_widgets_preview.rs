@@ -6,8 +6,8 @@ use super::pro_widgets_state::*;
 use crate::catalog::ComponentId;
 use eayui_components::{
     Button, ButtonSize, ButtonVariant, CodeBlock, DateRangePicker, DateRangePreset, DockPane,
-    DockPanel, IconKind, KanbanBoard, KanbanCard, KanbanColumn, MarkdownEditor, SegmentOption,
-    SegmentedControl, SegmentedSize,
+    DockPanel, IconKind, KanbanBoard, KanbanCard, KanbanColumn, MarkdownEditor,
+    MarkdownEditorVariant, SegmentOption, SegmentedControl, SegmentedSize,
 };
 use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium, text_mono};
 
@@ -171,7 +171,7 @@ pub(super) fn build_pro_widgets_preview(
                     ),
                     text_mono(
                         arena,
-                        "[ok] 105 pure Rust GPU components ready",
+                        "[ok] 141 pure Rust GPU components ready",
                         c.text_muted,
                         11.0,
                     ),
@@ -213,23 +213,68 @@ pub(super) fn build_pro_widgets_preview(
                 ACT_PRO_MD_MODE_BASE,
                 ACT_PRO_MD_INSERT_BASE,
             )
+            .variant(p.md_variant)
+            .title("README.md")
             .focused(state.md_editor_focused)
-            .min_height(210.0)
+            .on_copy(ACT_PRO_MD_COPY, p.md_copied)
+            .height(340.0)
+            .scroll_ids(SCROLL_PRO_MD_SRC, SCROLL_PRO_MD_PREV)
             .build(arena, t);
 
-            let reset = Button::new("Reset Sample Markdown")
+            let variant_btns: Vec<NodeId> = [
+                ("Default", MarkdownEditorVariant::Default),
+                ("Minimal", MarkdownEditorVariant::Minimal),
+                ("Borderless", MarkdownEditorVariant::Borderless),
+                ("Document", MarkdownEditorVariant::Document),
+            ]
+            .into_iter()
+            .enumerate()
+            .map(|(i, (lbl, v))| {
+                Button::new(lbl)
+                    .variant(if p.md_variant == v {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Outline
+                    })
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_PRO_MD_VARIANT_BASE + i as u64)
+                    .build(arena, t)
+            })
+            .collect();
+
+            let reset = Button::new("Reset Sample")
+                .leading_icon(IconKind::RotateCcw)
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Xs)
                 .on_click(ACT_PRO_MD_RESET)
                 .build(arena, t);
 
+            let controls = div()
+                .row()
+                .wrap()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(8.0)
+                .children([
+                    div()
+                        .row()
+                        .wrap()
+                        .items_center()
+                        .gap(6.0)
+                        .children([text(arena, "Variant:", c.text_muted, 11.5)])
+                        .children(variant_btns)
+                        .build(arena),
+                    reset,
+                ])
+                .build(arena);
+
             div()
                 .col()
                 .w_full()
-                .max_w(680.0)
-                .items_end()
-                .gap(8.0)
-                .children([editor, reset])
+                .max_w(780.0)
+                .gap(10.0)
+                .children([editor, controls])
                 .build(arena)
         }
         ComponentId::DateRangePicker => {

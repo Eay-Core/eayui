@@ -20,7 +20,7 @@ WebGL2 fallback) with **zero HTML, zero CSS, and zero WebView**.
 
 - **Declarative `ui!` macro & layout rules** → read `references/ui-macro.md`
 - **`BoxDecoration`, gradients, shadows, glass blur, `DecorateNode`, `DecoratedBox`** → read `references/box-decoration.md`
-- **All 140+ components (incl. attachments, authoring inputs, media preview, spatial tools, code editor, AI) & 13 blocks**  → read `references/components.md`
+- **All 140+ components (incl. 1,064 rounded-line GPU icons across 47 categories, 12+ per category, incl. Languages & Frameworks and Brands & Tech, attachments, authoring inputs, media preview, spatial tools, code editor, AI) & 13 blocks**  → read `references/components.md`
 - **Adding a component (required pattern)** → read `references/component-cookbook.md`
 - **Motion: easing, tweens, springs, `Presence`, `AnimatedSwitcher`, `AnimateLoop`** → read `references/motion.md`
 - **Workspace architecture, WGSL shader rules & CI guardrails** → read `references/contributing.md`

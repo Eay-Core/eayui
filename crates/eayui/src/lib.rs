@@ -60,6 +60,9 @@
 /// Low-level GPU UI engine (`eayui-core`).
 pub use eayui_core as core;
 
+/// Smooth rounded-corner GPU SDF icon library (`eayui-icons`).
+pub use eayui_icons as icons;
+
 /// Themed widget & chart library (`eayui-components`).
 #[cfg(feature = "components")]
 pub use eayui_components as components;
@@ -68,6 +71,8 @@ pub use eayui_components as components;
 pub use eayui_components::*;
 pub use eayui_core::motion;
 pub use eayui_core::*;
+#[cfg(not(feature = "components"))]
+pub use eayui_icons::{Icon, IconCategory, IconKind, IconStyle};
 
 /// Common imports for building `eayui` applications.
 pub mod prelude {
@@ -81,6 +86,8 @@ pub mod prelude {
         ScrollId, Spring, UiArena, UiContext, UiMount, div, run_app, text, text_bold, text_medium,
         text_mono, text_semibold,
     };
+    #[cfg(not(feature = "components"))]
+    pub use eayui_icons::{Icon, IconCategory, IconKind, IconStyle};
 }
 
 #[cfg(test)]

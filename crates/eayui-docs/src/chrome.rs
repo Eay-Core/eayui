@@ -143,45 +143,56 @@ impl DocsApp {
                     .shortcut("Component")
             })
             .collect();
+        let extra_base = ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64;
         items.push(
-            CommandItem::new(
-                "Components Directory",
-                ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64,
-            )
-            .detail("Browse all 105 eayui-components")
-            .shortcut("/docs/components"),
+            CommandItem::new("Components Directory", extra_base)
+                .detail("Browse all 141 eayui-components")
+                .shortcut("/docs/components"),
         );
         items.push(
-            CommandItem::new(
-                "Typeset Docs & Builder",
-                ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 2,
-            )
-            .detail("Pure Rust typographic rhythm & Markdown builder")
-            .shortcut("/typeset"),
+            CommandItem::new("Icons Gallery", extra_base + 5)
+                .detail("Search 1,064 GPU SDF icons across 47 categories")
+                .shortcut("/icons"),
         );
         items.push(
-            CommandItem::new(
-                "GPU Stress Benchmarks",
-                ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 3,
-            )
-            .detail("10K VirtualList, 500 SDF Cards & Spring Storm")
-            .shortcut("/benchmarks"),
+            CommandItem::new("UI Blocks", extra_base + 6)
+                .detail("13 full-page SaaS, AI & workspace templates")
+                .shortcut("/blocks"),
         );
         items.push(
-            CommandItem::new(
-                "AI Components",
-                ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 4,
-            )
-            .detail("Agent thread patterns composed from eayui widgets")
-            .shortcut("/ai"),
+            CommandItem::new("Charts Gallery", extra_base + 7)
+                .detail("GPU-accelerated area, bar, line, pie & radar charts")
+                .shortcut("/charts"),
         );
         items.push(
-            CommandItem::new(
-                "Switch Theme Preset",
-                ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 1,
-            )
-            .detail("Cycle Dark / Light / Cobalt")
-            .shortcut("Theme"),
+            CommandItem::new("Theme Studio", extra_base + 8)
+                .detail("Live colour palettes, radius tokens & WCAG audit")
+                .shortcut("/themes"),
+        );
+        items.push(
+            CommandItem::new("Motion & Transitions", extra_base + 9)
+                .detail("120 FPS springs, choreography & reduced-motion")
+                .shortcut("/motion"),
+        );
+        items.push(
+            CommandItem::new("Typeset Docs & Builder", extra_base + 2)
+                .detail("Pure Rust typographic rhythm & Markdown builder")
+                .shortcut("/typeset"),
+        );
+        items.push(
+            CommandItem::new("GPU Stress Benchmarks", extra_base + 3)
+                .detail("10K VirtualList, 500 SDF Cards & Spring Storm")
+                .shortcut("/benchmarks"),
+        );
+        items.push(
+            CommandItem::new("AI Components", extra_base + 4)
+                .detail("Agent thread patterns composed from eayui widgets")
+                .shortcut("/ai"),
+        );
+        items.push(
+            CommandItem::new("Switch Theme Preset", extra_base + 1)
+                .detail("Toggle Dark / Light theme mode")
+                .shortcut("Theme"),
         );
         items
     }

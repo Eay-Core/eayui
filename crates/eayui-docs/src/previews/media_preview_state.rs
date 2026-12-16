@@ -211,7 +211,7 @@ fn default_terminal_lines() -> Vec<OwnedTerminalLine> {
         },
         OwnedTerminalLine {
             prefix: Some("[OK]".into()),
-            text: "wgpu instanced pipeline active · 130 GPU widgets ready".into(),
+            text: "wgpu instanced pipeline active · 141 GPU widgets ready".into(),
             tone: TerminalTone::Success,
         },
         OwnedTerminalLine {
@@ -251,7 +251,7 @@ impl MediaPreviewDemoState {
             "status" => {
                 self.term_lines.push(OwnedTerminalLine {
                     prefix: Some("[OK]".into()),
-                    text: "eayui v0.74.0 · 130 components · zero DOM · 120 FPS target".into(),
+                    text: "eayui v0.16.10 · 141 components · 1,064 icons · zero DOM".into(),
                     tone: TerminalTone::Success,
                 });
             }

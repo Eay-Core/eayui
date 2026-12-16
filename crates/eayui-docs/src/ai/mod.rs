@@ -1,13 +1,13 @@
 //! `/ai` agent-interface patterns using the same docs chrome & layout as Components.
 
 mod chat_demo;
-mod demos_a;
-mod demos_b;
-mod demos_c;
+mod demo_file_tree;
+mod demo_model_prompt;
+mod demo_plan_queue;
+mod demo_reasoning_sources;
+mod demo_subagent_suggestion;
+mod demo_terminal_tool;
 mod demos_citation;
-mod demos_d;
-mod demos_e;
-mod demos_f;
 mod demos_message;
 mod demos_stack;
 mod demos_task;
@@ -288,7 +288,7 @@ impl DocsApp {
                     arena,
                     t,
                     name,
-                    eayui_components::IconKind::Sparkles,
+                    crate::sidebar_icons::ai_pattern_icon(i),
                     active,
                     ACT_AI_BASE + i as ActionId,
                 )
@@ -385,22 +385,22 @@ impl DocsApp {
                 2 => elements_demo::checkpoint_code(arena, t),
                 3 => elements_demo::confirmation_code(arena, t),
                 4 => elements_demo::context_code(arena, t),
-                5 => demos_a::file_tree_code(arena, t),
+                5 => demo_file_tree::file_tree_code(arena, t),
                 6 => demos_citation::inline_citation_code(arena, t),
                 7 => demos_message::message_code(arena, t),
-                8 => demos_b::model_selector_code(arena, t),
-                9 => demos_c::plan_code(arena, t),
-                10 => demos_b::prompt_input_code(arena, t),
-                11 => demos_c::queue_code(arena, t),
-                12 => demos_d::reasoning_code(arena, t),
-                13 => demos_d::sources_code(arena, t),
+                8 => demo_model_prompt::model_selector_code(arena, t),
+                9 => demo_plan_queue::plan_code(arena, t),
+                10 => demo_model_prompt::prompt_input_code(arena, t),
+                11 => demo_plan_queue::queue_code(arena, t),
+                12 => demo_reasoning_sources::reasoning_code(arena, t),
+                13 => demo_reasoning_sources::sources_code(arena, t),
                 14 => demos_stack::stack_trace_code(arena, t),
-                15 => demos_e::subagent_code(arena, t),
-                16 => demos_e::suggestion_code(arena, t),
+                15 => demo_subagent_suggestion::subagent_code(arena, t),
+                16 => demo_subagent_suggestion::suggestion_code(arena, t),
                 17 => demos_task::task_code(arena, t),
-                18 => demos_f::terminal_code(arena, t),
+                18 => demo_terminal_tool::terminal_code(arena, t),
                 19 => demos_tests::test_results_code(arena, t),
-                _ => demos_f::tool_code(arena, t),
+                _ => demo_terminal_tool::tool_code(arena, t),
             }
         } else {
             div()

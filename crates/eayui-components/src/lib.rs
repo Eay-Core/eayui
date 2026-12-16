@@ -28,7 +28,8 @@ pub mod drag_drop;
 mod field_state;
 pub mod form_controls;
 pub mod forms_extended;
-pub mod icons;
+/// Smooth rounded-corner GPU SDF icons (`eayui-icons`).
+pub use eayui_icons as icons;
 pub mod input_group;
 pub mod item;
 pub mod keyframes;
@@ -172,7 +173,7 @@ pub use forms_extended::{
     resolve_input_otp_style, resolve_label_style, resolve_label_style_ex, week_of_year,
     weekday_of_day,
 };
-pub use icons::{Icon, IconKind, IconStyle};
+pub use icons::{Icon, IconCategory, IconKind, IconStyle};
 pub use input_group::{
     InputGroup, InputGroupAddon, InputGroupAlign, InputGroupButton, InputGroupButtonSize,
     InputGroupDirection, InputGroupInput, InputGroupStyle, InputGroupText, InputGroupTextarea,
@@ -249,8 +250,8 @@ pub use overlays::{
 };
 pub use pro_widgets::{
     DateRangePicker, DateRangePreset, DockPane, DockPanel, DockRegion, KanbanBoard, KanbanCard,
-    KanbanColumn, KanbanPriority, MarkdownEditor, MarkdownEditorMode, SegmentOption,
-    SegmentedControl, SegmentedSize, format_date_range,
+    KanbanColumn, KanbanPriority, MarkdownEditor, MarkdownEditorMode, MarkdownEditorVariant,
+    SegmentOption, SegmentedControl, SegmentedSize, format_date_range,
 };
 pub use productivity::{
     CircularProgress, CircularProgressStyle, CopyButton, CopyButtonStyle, DiffKind, DiffViewer,

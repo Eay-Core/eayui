@@ -38,8 +38,8 @@ pub(crate) mod spatial_authoring_state;
 mod spatial_authoring_view;
 mod state;
 mod visuals_shadcn;
-mod workspace_a;
-mod workspace_b;
+mod workspace_controls;
+mod workspace_editors;
 
 pub use actions::*;
 pub use app_chrome_state::*;
@@ -88,8 +88,8 @@ pub fn build_preview(
         .or_else(|| avatar_display::build_avatar_display_preview(arena, theme, id, state))
         .or_else(|| extended::build_extended_preview(arena, theme, id, state))
         .or_else(|| visuals_shadcn::build_visuals_shadcn_preview(arena, theme, id, state))
-        .or_else(|| workspace_a::build_workspace_a_preview(arena, theme, id, state))
-        .or_else(|| workspace_b::build_workspace_b_preview(arena, theme, id, state))
+        .or_else(|| workspace_editors::build_workspace_editors_preview(arena, theme, id, state))
+        .or_else(|| workspace_controls::build_workspace_controls_preview(arena, theme, id, state))
         .or_else(|| layout_views_preview::build_layout_views_preview(arena, theme, id, state))
         .or_else(|| scroll_gestures_preview::build_scroll_gestures_preview(arena, theme, id, state))
         .or_else(|| app_chrome_preview::build_app_chrome_preview(arena, theme, id, state))

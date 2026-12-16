@@ -350,6 +350,27 @@ fn highlight_line(line: &str, lang: Option<&str>) -> Vec<CodeSpan> {
     out
 }
 
+fn push_split_words(text: &str, kind: CodeTokenKind, out: &mut Vec<CodeSpan>) {
+    let chars: Vec<(usize, char)> = text.char_indices().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let sb = chars[i].0;
+        if chars[i].1 == ' ' || chars[i].1 == '\t' {
+            i += 1;
+            while i < chars.len() && (chars[i].1 == ' ' || chars[i].1 == '\t') {
+                i += 1;
+            }
+            out.push(span(slice_to(text, &chars, sb, i), CodeTokenKind::Whitespace));
+        } else {
+            i += 1;
+            while i < chars.len() && chars[i].1 != ' ' && chars[i].1 != '\t' {
+                i += 1;
+            }
+            out.push(span(slice_to(text, &chars, sb, i), kind));
+        }
+    }
+}
+
 fn highlight_markdown_line(line: &str) -> Vec<CodeSpan> {
     let trimmed = line.trim_start();
     let indent_len = line.len() - trimmed.len();
@@ -358,18 +379,36 @@ fn highlight_markdown_line(line: &str) -> Vec<CodeSpan> {
         out.push(span(&line[..indent_len], CodeTokenKind::Whitespace));
     }
     if trimmed.starts_with('#') {
-        out.push(span(trimmed, CodeTokenKind::Keyword));
+        push_split_words(trimmed, CodeTokenKind::Keyword, &mut out);
         return out;
     }
     if trimmed.starts_with("```") {
-        out.push(span(trimmed, CodeTokenKind::Attribute));
+        push_split_words(trimmed, CodeTokenKind::Attribute, &mut out);
         return out;
     }
-    if trimmed.starts_with('>') {
-        out.push(span(trimmed, CodeTokenKind::Comment));
-        return out;
-    }
-    let rest = if let Some(after) = trimmed
+    let rest = if let Some(after) = trimmed.strip_prefix("> ") {
+        out.push(span(">", CodeTokenKind::Punct));
+        out.push(span(" ", CodeTokenKind::Whitespace));
+        after
+    } else if let Some(after) = trimmed.strip_prefix('>') {
+        out.push(span(">", CodeTokenKind::Punct));
+        after
+    } else if let Some(after) = trimmed
+        .strip_prefix("- [x] ")
+        .or_else(|| trimmed.strip_prefix("- [X] "))
+    {
+        out.push(span("-", CodeTokenKind::Punct));
+        out.push(span(" ", CodeTokenKind::Whitespace));
+        out.push(span("[x]", CodeTokenKind::Attribute));
+        out.push(span(" ", CodeTokenKind::Whitespace));
+        after
+    } else if let Some(after) = trimmed.strip_prefix("- [ ] ") {
+        out.push(span("-", CodeTokenKind::Punct));
+        out.push(span(" ", CodeTokenKind::Whitespace));
+        out.push(span("[ ]", CodeTokenKind::Punct));
+        out.push(span(" ", CodeTokenKind::Whitespace));
+        after
+    } else if let Some(after) = trimmed
         .strip_prefix("- ")
         .or_else(|| trimmed.strip_prefix("* "))
     {
@@ -401,7 +440,7 @@ fn highlight_markdown_line(line: &str) -> Vec<CodeSpan> {
             if i < chars.len() {
                 i += 1;
             }
-            out.push(span(slice_to(rest, &chars, sb, i), CodeTokenKind::String));
+            push_split_words(slice_to(rest, &chars, sb, i), CodeTokenKind::String, &mut out);
         } else if ch == '*' && i + 1 < chars.len() && chars[i + 1].1 == '*' {
             i += 2;
             while i + 1 < chars.len() && !(chars[i].1 == '*' && chars[i + 1].1 == '*') {
@@ -412,7 +451,7 @@ fn highlight_markdown_line(line: &str) -> Vec<CodeSpan> {
             } else {
                 i = chars.len();
             }
-            out.push(span(slice_to(rest, &chars, sb, i), CodeTokenKind::Type));
+            push_split_words(slice_to(rest, &chars, sb, i), CodeTokenKind::Type, &mut out);
         } else {
             i += 1;
             while i < chars.len() && !matches!(chars[i].1, ' ' | '\t' | '`' | '*') {
@@ -480,76 +519,16 @@ const RUST_KW: &[&str] = &[
 ];
 
 const JS_KW: &[&str] = &[
-    "async",
-    "await",
-    "break",
-    "case",
-    "catch",
-    "class",
-    "const",
-    "continue",
-    "debugger",
-    "default",
-    "delete",
-    "do",
-    "else",
-    "export",
-    "extends",
-    "false",
-    "finally",
-    "for",
-    "from",
-    "function",
-    "if",
-    "import",
-    "in",
-    "instanceof",
-    "let",
-    "new",
-    "null",
-    "return",
-    "static",
-    "super",
-    "switch",
-    "this",
-    "throw",
-    "true",
-    "try",
-    "typeof",
-    "var",
-    "void",
-    "while",
-    "with",
-    "yield",
-    "of",
-    "type",
-    "interface",
-    "enum",
+    "async", "await", "break", "case", "catch", "class", "const", "continue", "debugger", "default",
+    "delete", "do", "else", "export", "extends", "false", "finally", "for", "from", "function",
+    "if", "import", "in", "instanceof", "let", "new", "null", "return", "static", "super",
+    "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with", "yield",
+    "of", "type", "interface", "enum",
 ];
 
 const BASH_KW: &[&str] = &[
-    "if",
-    "then",
-    "else",
-    "elif",
-    "fi",
-    "for",
-    "while",
-    "do",
-    "done",
-    "case",
-    "esac",
-    "function",
-    "return",
-    "export",
-    "local",
-    "readonly",
-    "cargo",
-    "npm",
-    "npx",
-    "cd",
-    "ls",
-    "echo",
+    "if", "then", "else", "elif", "fi", "for", "while", "do", "done", "case", "esac", "function",
+    "return", "export", "local", "readonly", "cargo", "npm", "npx", "cd", "ls", "echo",
     "wasm-bindgen",
 ];
 

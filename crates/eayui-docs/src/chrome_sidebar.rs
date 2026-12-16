@@ -1,6 +1,7 @@
 //! Left documentation sidebar with section icons and active rails.
 
-use crate::catalog::{COMPONENTS, Category, ComponentId};
+use crate::catalog::{COMPONENTS, Category};
+use crate::sidebar_icons::{category_icon, component_icon};
 use crate::{
     ACT_NAV_BENCHMARKS, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_MOTION,
     ACT_NAV_THEMES, ACT_NAV_TYPESET, ACT_SELECT_COMPONENT_BASE, ACT_SIDEBAR_SECTION_BASE, DocsApp,
@@ -21,7 +22,7 @@ impl DocsApp {
             arena,
             t,
             "Getting Started",
-            IconKind::Sparkles,
+            IconKind::Rocket,
             gs_open,
             ACT_SIDEBAR_SECTION_BASE,
         ));
@@ -31,7 +32,7 @@ impl DocsApp {
                     arena,
                     t,
                     "Overview",
-                    IconKind::Grid,
+                    IconKind::Home,
                     self.route == Route::Home,
                     ACT_NAV_HOME,
                 ),
@@ -39,7 +40,7 @@ impl DocsApp {
                     arena,
                     t,
                     "Introduction",
-                    IconKind::File,
+                    IconKind::BookOpen,
                     self.route == Route::Docs,
                     ACT_NAV_DOCS,
                 ),
@@ -47,7 +48,7 @@ impl DocsApp {
                     arena,
                     t,
                     &format!("All Components ({})", COMPONENTS.len()),
-                    IconKind::Menu,
+                    IconKind::Blocks,
                     self.route == Route::ComponentsIndex,
                     ACT_NAV_COMPONENTS,
                 ),
@@ -55,7 +56,7 @@ impl DocsApp {
                     arena,
                     t,
                     "Typeset",
-                    IconKind::File,
+                    IconKind::TypeOutline,
                     self.route == Route::Typeset,
                     ACT_NAV_TYPESET,
                 ),
@@ -63,7 +64,7 @@ impl DocsApp {
                     arena,
                     t,
                     "Motion & Transitions",
-                    IconKind::Sparkles,
+                    IconKind::Orbit,
                     self.route == Route::Motion,
                     ACT_NAV_MOTION,
                 ),
@@ -71,7 +72,7 @@ impl DocsApp {
                     arena,
                     t,
                     "Theming",
-                    IconKind::Settings,
+                    IconKind::Palette,
                     self.route == Route::Themes,
                     ACT_NAV_THEMES,
                 ),
@@ -79,7 +80,7 @@ impl DocsApp {
                     arena,
                     t,
                     "Benchmarks",
-                    IconKind::HardDrive,
+                    IconKind::Zap,
                     self.route == Route::Benchmarks,
                     ACT_NAV_BENCHMARKS,
                 ),
@@ -95,7 +96,7 @@ impl DocsApp {
             arena,
             t,
             "AI Components",
-            IconKind::Sparkles,
+            IconKind::BrainCircuit,
             ai_open,
             ACT_SIDEBAR_SECTION_BASE + ai_sec_idx as u64,
         ));
@@ -250,133 +251,4 @@ pub(crate) fn sidebar_link(
         row = row.bg(c.elevated);
     }
     row.build(arena)
-}
-
-fn category_icon(cat: Category) -> IconKind {
-    match cat {
-        Category::FormControls => IconKind::Settings,
-        Category::LayoutViews => IconKind::Grid,
-        Category::Navigation => IconKind::Menu,
-        Category::Overlays => IconKind::Sparkles,
-        Category::DataDisplay => IconKind::HardDrive,
-    }
-}
-
-fn component_icon(id: ComponentId) -> IconKind {
-    match id {
-        ComponentId::Button
-        | ComponentId::Toggle
-        | ComponentId::ToggleGroup
-        | ComponentId::Checkbox
-        | ComponentId::Switch
-        | ComponentId::CopyButton
-        | ComponentId::RadioGroup
-        | ComponentId::SplitButton => IconKind::Check,
-        ComponentId::TextInput
-        | ComponentId::TextArea
-        | ComponentId::InputOtp
-        | ComponentId::InputGroup
-        | ComponentId::Label
-        | ComponentId::FormField
-        | ComponentId::CodeBlock
-        | ComponentId::CodeEditor
-        | ComponentId::Typeset
-        | ComponentId::MarkdownEditor
-        | ComponentId::RichTextEditor
-        | ComponentId::TagInput
-        | ComponentId::PasswordInput
-        | ComponentId::PhoneInput
-        | ComponentId::CurrencyInput
-        | ComponentId::MentionInput
-        | ComponentId::NumberInput
-        | ComponentId::LogViewer
-        | ComponentId::DiffViewer
-        | ComponentId::Terminal => IconKind::File,
-        ComponentId::Calendar | ComponentId::DatePicker | ComponentId::DateRangePicker => {
-            IconKind::Calendar
-        }
-        ComponentId::CommandPalette
-        | ComponentId::Combobox
-        | ComponentId::MultiSelect
-        | ComponentId::Select => IconKind::Search,
-        ComponentId::Modal
-        | ComponentId::ModalDialog
-        | ComponentId::AlertDialog
-        | ComponentId::Sheet
-        | ComponentId::Drawer
-        | ComponentId::SplitDrawer
-        | ComponentId::Popover
-        | ComponentId::HoverCard
-        | ComponentId::Tooltip
-        | ComponentId::ContextMenu
-        | ComponentId::DropdownMenu => IconKind::Eye,
-        ComponentId::Chart
-        | ComponentId::Meter
-        | ComponentId::ProgressBar
-        | ComponentId::CircularProgress
-        | ComponentId::StatTile
-        | ComponentId::TreemapCanvas
-        | ComponentId::DataTable
-        | ComponentId::Table
-        | ComponentId::Spreadsheet
-        | ComponentId::CsvViewer
-        | ComponentId::GanttBoard => IconKind::HardDrive,
-        ComponentId::Avatar
-        | ComponentId::Badge
-        | ComponentId::Card
-        | ComponentId::Rating
-        | ComponentId::UserTile
-        | ComponentId::EmojiPicker => IconKind::Star,
-        ComponentId::Sidebar
-        | ComponentId::Navbar
-        | ComponentId::Breadcrumb
-        | ComponentId::Tabs
-        | ComponentId::InteractiveTabs
-        | ComponentId::Menubar
-        | ComponentId::NavigationMenu
-        | ComponentId::NavigationRail
-        | ComponentId::BottomNavigationBar
-        | ComponentId::Pagination
-        | ComponentId::AppShell
-        | ComponentId::DockPanel
-        | ComponentId::Toolbar
-        | ComponentId::SliverAppBar
-        | ComponentId::SegmentedControl => IconKind::Menu,
-        ComponentId::TreeView
-        | ComponentId::Dropzone
-        | ComponentId::Attachment
-        | ComponentId::FilePreview
-        | ComponentId::DocumentViewer
-        | ComponentId::JsonViewer => IconKind::Folder,
-        ComponentId::TimePicker
-        | ComponentId::Spinner
-        | ComponentId::Timeline
-        | ComponentId::Steps
-        | ComponentId::RefreshIndicator => IconKind::Clock,
-        ComponentId::AlertBanner
-        | ComponentId::Toast
-        | ComponentId::Sonner
-        | ComponentId::Status
-        | ComponentId::NotificationCenter
-        | ComponentId::StatusBar => IconKind::Info,
-        ComponentId::ColorPicker | ComponentId::PropertyInspector => IconKind::Settings,
-        ComponentId::Dismissible | ComponentId::Empty => IconKind::Trash,
-        ComponentId::Slider | ComponentId::RangeSlider | ComponentId::Stepper => IconKind::Minus,
-        ComponentId::FloatingActionButton | ComponentId::ButtonGroup => IconKind::Plus,
-        ComponentId::Animate | ComponentId::AnimateGroup => IconKind::Sparkles,
-        ComponentId::Image
-        | ComponentId::Carousel
-        | ComponentId::ImageCompare
-        | ComponentId::ImageCropper
-        | ComponentId::VideoPlayer
-        | ComponentId::AudioPlayer
-        | ComponentId::QrCode
-        | ComponentId::SignaturePad => IconKind::Eye,
-        ComponentId::Kbd => IconKind::Command,
-        _ => COMPONENTS
-            .iter()
-            .find(|d| d.id == id)
-            .map(|d| category_icon(d.category))
-            .unwrap_or(IconKind::ArrowRight),
-    }
 }

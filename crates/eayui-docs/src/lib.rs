@@ -43,6 +43,7 @@ mod pages;
 mod pages_components;
 mod playground;
 mod qpn_handlers;
+mod sidebar_icons;
 mod themes;
 mod typeset_page;
 mod view_host;

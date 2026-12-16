@@ -36,7 +36,7 @@ impl_ui_mount!(themed:
     CircularProgress, ColorField<'_>, ColorPicker<'_>, Combobox<'_>, CommandPalette<'_>, ContextMenu<'_>,
     CopyButton<'_>, DataTable<'_>, DiffViewer<'_>, Image,
     DatePicker<'_>, DragTarget<'_>, Draggable<'_>, Drawer<'_>, DropdownMenu<'_>, Dropzone<'_>, Empty<'_>, Field, FieldDescription<'_>, FieldError<'_>, FieldLabel<'_>, FormField<'_>,
-    HoverCard, Icon, InputGroup<'_>, InputOtp<'_>, InputPrompt<'_>, InteractiveTabs<'_>,
+    HoverCard, InputGroup<'_>, InputOtp<'_>, InputPrompt<'_>, InteractiveTabs<'_>,
     Kbd<'_>, Label<'_>, LayoutGrid, LogViewer<'_>, Menubar<'_>, Meter<'_>, Modal<'_>, ModalDialog<'_>,
     NotificationCenter<'_>, NumberInput<'_>,
     MultiSelect<'_>, Navbar, NavigationMenu<'_>, Pagination, Popover,     ProgressBar, PropertyInspector<'_>,

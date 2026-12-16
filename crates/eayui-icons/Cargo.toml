@@ -1,0 +1,18 @@
+[package]
+name = "eayui-icons"
+description = "1,064+ pure Rust GPU SDF rounded-line icons across 47 categories built on eayui-core."
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+eayui-core = { path = "../eayui-core", version = "0.16.0" }
+
+[lints]
+workspace = true

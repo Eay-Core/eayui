@@ -3,8 +3,8 @@
 
 mod content;
 mod demos;
-mod demos_b;
-mod demos_c;
+mod demos_micro_layout;
+mod demos_scroll_components;
 
 use crate::{
     ACT_NAV_HOME, ACT_NAV_MOTION, ANCHOR_MOTION_COMPONENTS, ANCHOR_MOTION_EASING,

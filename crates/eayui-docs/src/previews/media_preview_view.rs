@@ -544,7 +544,7 @@ pub(crate) fn sample_doc_pages() -> Vec<DocumentPage<'static>> {
             ],
         )
         .subtitle("Section 2 · Styling & Media")
-        .callout("All 130 widgets pull colours, spacing, and typography exclusively from EayTheme."),
+        .callout("All 141 widgets pull colours, spacing, and typography exclusively from EayTheme."),
         DocumentPage::new(
             "3. Accessibility & Keyboard Focus-Visible",
             [

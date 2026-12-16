@@ -16,13 +16,14 @@ mod parts;
 /// Returns the semantic accent colour and vector icon representing `cat`.
 fn category_visuals(theme: &EayTheme, cat: Category) -> (Rgba, IconKind) {
     let c = &theme.colors;
-    match cat {
-        Category::FormControls => (c.accent, IconKind::Settings),
-        Category::LayoutViews => (Rgba::hex(0x8B5CF6), IconKind::Grid),
-        Category::Navigation => (Rgba::hex(0x0EA5E9), IconKind::Menu),
-        Category::Overlays => (c.warning, IconKind::Sparkles),
-        Category::DataDisplay => (c.success, IconKind::HardDrive),
-    }
+    let color = match cat {
+        Category::FormControls => c.accent,
+        Category::LayoutViews => Rgba::hex(0x8B5CF6),
+        Category::Navigation => Rgba::hex(0x0EA5E9),
+        Category::Overlays => c.warning,
+        Category::DataDisplay => c.success,
+    };
+    (color, crate::sidebar_icons::category_icon(cat))
 }
 
 /// Returns `true` when `doc` matches the trimmed lowercase search `query`.
@@ -206,11 +207,14 @@ impl DocsApp {
                 for chunk in cat_items.chunks(cols) {
                     let mut row_cards = Vec::with_capacity(cols);
                     for &(idx, doc) in chunk {
-                        row_cards.push(
-                            self.render_component_card(
-                                arena, idx, doc, cat_col, cat_icon, dark_mode,
-                            ),
-                        );
+                        row_cards.push(self.render_component_card(
+                            arena,
+                            idx,
+                            doc,
+                            cat_col,
+                            crate::sidebar_icons::component_icon(doc.id),
+                            dark_mode,
+                        ));
                     }
                     for _ in chunk.len()..cols {
                         row_cards.push(div().basis_0().grow(1.0).min_w(0.0).build(arena));

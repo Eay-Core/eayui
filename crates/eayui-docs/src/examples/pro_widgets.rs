@@ -5,13 +5,13 @@ use crate::DocsApp;
 use crate::previews::{
     ACT_PREVIEW_SECONDARY, ACT_PRO_DOCK_BOTTOM, ACT_PRO_DOCK_LEFT, ACT_PRO_DOCK_RIGHT,
     ACT_PRO_DR_CLEAR, ACT_PRO_DR_DAY_BASE, ACT_PRO_DR_NEXT, ACT_PRO_DR_PRESET_BASE,
-    ACT_PRO_DR_PREV, ACT_PRO_KB_ADD, ACT_PRO_MD_FOCUS, ACT_PRO_MD_INSERT_BASE,
-    ACT_PRO_MD_MODE_BASE,
+    ACT_PRO_DR_PREV, ACT_PRO_KB_ADD, ACT_PRO_MD_COMMENT_MODE_BASE, ACT_PRO_MD_COPY,
+    ACT_PRO_MD_FOCUS, ACT_PRO_MD_INSERT_BASE, ACT_PRO_MD_MODE_BASE,
 };
 use eayui_components::{
     DateRangePicker, DateRangePreset, DockPane, DockPanel, IconKind, KanbanBoard, KanbanCard,
-    KanbanColumn, KanbanPriority, MarkdownEditor, MarkdownEditorMode, SegmentOption,
-    SegmentedControl, SegmentedSize,
+    KanbanColumn, KanbanPriority, MarkdownEditor, MarkdownEditorMode, MarkdownEditorVariant,
+    SegmentOption, SegmentedControl, SegmentedSize, TypesetConfig,
 };
 use eayui_core::{NodeId, UiArena, div, text, text_mono};
 
@@ -158,30 +158,183 @@ impl DocsApp {
 
     pub(super) fn examples_markdown_editor(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let note = "## Release Checklist\n\n- Verify **WebGPU** & WebGL2 shaders\n- Audit WCAG 2.1 contrast tokens\n\n> Ready for `v0.48.0` deploy.";
+        let p = &self.preview.pro;
+
+        // 1. Preview Only (Read-Only Document)
+        let preview_doc = "\
+## Architecture Overview
+
+Pure Rust GPU rendering powered by **wgpu**, *taffy Flexbox*, and `cosmic-text`. See [API Reference](https://eayui.dev).
+
+- [x] Zero HTML/DOM or WebView overhead
+- [x] Inline **bold**, *italic*, `code` & ~~legacy~~ formatting
+- [ ] Optional custom plugin hooks
+
+> Every surface pulls tokens directly from `EayTheme`.";
         let preview_only = div()
             .col()
             .w_full()
-            .max_w(580.0)
+            .max_w(700.0)
+            .child(
+                MarkdownEditor::preview_only(preview_doc)
+                    .title("ARCHITECTURE.md")
+                    .on_copy(ACT_PRO_MD_COPY, p.md_copied)
+                    .build(arena, t),
+            )
+            .build(arena);
+
+        // 2. Editor Only (Dedicated Write Mode)
+        let editor_only_doc = "\
+## Sprint Notes
+
+Write clean **Markdown** with `eayui-components` formatting shortcuts.
+
+- Focus click to type live
+- Use toolbar buttons for `H2`, **Bold**, *Italic*, `Code`, `Task`, and `Table`";
+        let editor_only = div()
+            .col()
+            .w_full()
+            .max_w(700.0)
+            .child(
+                MarkdownEditor::editor_only(editor_only_doc, ACT_PRO_MD_FOCUS, ACT_PRO_MD_INSERT_BASE)
+                    .title("NOTES.md")
+                    .min_height(155.0)
+                    .build(arena, t),
+            )
+            .build(arena);
+
+        // 3. Editor + Preview (Locked Split Workbench)
+        let split_doc = "\
+# Release v0.16.10
+
+Ships **141 GPU widgets** & `1,064` SDF icons.
+
+- [x] Standalone `eayui-icons` crate
+- [x] Rich inline `Typeset` preview
+
+> Instant side-by-side authoring.";
+        let split_workbench = div()
+            .col()
+            .w_full()
+            .max_w(740.0)
             .child(
                 MarkdownEditor::new(
-                    note,
-                    MarkdownEditorMode::Preview,
+                    split_doc,
+                    MarkdownEditorMode::Split,
                     ACT_PRO_MD_FOCUS,
                     ACT_PRO_MD_MODE_BASE,
                     ACT_PRO_MD_INSERT_BASE,
                 )
-                .min_height(150.0)
+                .title("RELEASE.md")
+                .show_mode_switcher(false)
+                .min_height(185.0)
                 .build(arena, t),
             )
             .build(arena);
 
-        vec![self.example_frame(
-            arena,
-            "Rendered Typeset Preview Mode",
-            "Switch directly to clean GPU-typeset output while keeping the formatting bar accessible.",
-            preview_only,
-        )]
+        // 4. Minimal Distraction-Free Writer (No Line Numbers, No Footer)
+        let minimal_doc = "Quick note: **Remember** to verify `wasm32-unknown-unknown` bundle size and *WCAG contrast* before tagging.";
+        let minimal_writer = div()
+            .col()
+            .w_full()
+            .max_w(700.0)
+            .child(
+                MarkdownEditor::editor_only(minimal_doc, ACT_PRO_MD_FOCUS, ACT_PRO_MD_INSERT_BASE)
+                    .variant(MarkdownEditorVariant::Minimal)
+                    .show_line_numbers(false)
+                    .show_footer(false)
+                    .min_height(105.0)
+                    .build(arena, t),
+            )
+            .build(arena);
+
+        // 5. Compact Comment Box (Interactive Write / Split / Preview Toggle)
+        let comment_doc = "Looks great! Verified `MarkdownEditor` inline **bold** + `code` pills and checked the footer layout — zero clipping now.";
+        let comment_box = div()
+            .col()
+            .w_full()
+            .max_w(700.0)
+            .child(
+                MarkdownEditor::new(
+                    comment_doc,
+                    p.md_comment_mode,
+                    ACT_PRO_MD_FOCUS,
+                    ACT_PRO_MD_COMMENT_MODE_BASE,
+                    ACT_PRO_MD_INSERT_BASE,
+                )
+                .variant(MarkdownEditorVariant::Minimal)
+                .show_line_numbers(false)
+                .min_height(115.0)
+                .build(arena, t),
+            )
+            .build(arena);
+
+        // 6. Rich Editorial Document Preview (Code Fence + GFM Table + Docs Rhythm)
+        let rich_doc = "\
+# Rendering Pipeline
+
+```rust
+let card = MarkdownEditor::preview_only(doc)
+    .variant(MarkdownEditorVariant::Document)
+    .build(arena, theme);
+```
+
+| Stage | Backend | Target |
+| --- | --- | --- |
+| Layout | `taffy` Flexbox | 120 FPS |
+| Glyphs | `cosmic-text` SDF | Crisp HiDPI |
+| Shaders | `wgpu` WGSL | Native + WASM |";
+        let rich_document = div()
+            .col()
+            .w_full()
+            .max_w(700.0)
+            .child(
+                MarkdownEditor::preview_only(rich_doc)
+                    .variant(MarkdownEditorVariant::Document)
+                    .typeset_config(TypesetConfig::docs())
+                    .show_footer(true)
+                    .build(arena, t),
+            )
+            .build(arena);
+
+        vec![
+            self.example_frame(
+                arena,
+                "Preview Only (Read-Only Document)",
+                "Standalone MarkdownEditor::preview_only(...) for docs, changelogs, and README cards with zero editor chrome.",
+                preview_only,
+            ),
+            self.example_frame(
+                arena,
+                "Editor Only (Focused Markdown Composer)",
+                "Dedicated MarkdownEditor::editor_only(...) with formatting toolbar, syntax highlighting, line numbers, and word count.",
+                editor_only,
+            ),
+            self.example_frame(
+                arena,
+                "Editor + Preview (Locked Split Workbench)",
+                "Side-by-side authoring with show_mode_switcher(false) so both Markdown source and live Typeset output stay visible.",
+                split_workbench,
+            ),
+            self.example_frame(
+                arena,
+                "Minimal Distraction-Free Writer",
+                "Compact MarkdownEditorVariant::Minimal hiding line numbers and footer for lightweight notes and forms.",
+                minimal_writer,
+            ),
+            self.example_frame(
+                arena,
+                "Compact Comment Box (Write / Preview Toggle)",
+                "Interactive PR & issue comment composer switching cleanly between Write, Split, and Preview modes.",
+                comment_box,
+            ),
+            self.example_frame(
+                arena,
+                "Editorial Document Surface (Code + Table)",
+                "MarkdownEditorVariant::Document paired with TypesetConfig::docs() for fenced code blocks, GFM tables, and reading stats.",
+                rich_document,
+            ),
+        ]
     }
 
     pub(super) fn examples_date_range_picker(&self, arena: &mut UiArena) -> Vec<NodeId> {

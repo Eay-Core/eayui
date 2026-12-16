@@ -232,6 +232,7 @@ impl DocsApp {
                 }
                 FocusedField::IconsSearch if self.icons.query.len() < 48 => {
                     self.icons.query.push_str(text_str);
+                    self.icons.pending_scroll_reset.set(true);
                 }
                 FocusedField::JsonSearch | FocusedField::IconsSearch => {}
                 FocusedField::SpatialAuthoring(slot) => {

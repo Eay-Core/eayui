@@ -104,7 +104,7 @@ pub fn parse_markdown(input: &str) -> Vec<TypesetBlock> {
             while i < lines.len() {
                 let t = lines[i].trim();
                 if let Some(rest) = t.strip_prefix('>') {
-                    quote_lines.push(clean_inline_markdown(rest.trim()));
+                    quote_lines.push(rest.trim().to_string());
                     i += 1;
                 } else {
                     break;
@@ -188,9 +188,7 @@ pub fn parse_markdown(input: &str) -> Vec<TypesetBlock> {
             i += 1;
         }
         if !para.is_empty() {
-            blocks.push(TypesetBlock::Paragraph(clean_inline_markdown(
-                &para.join(" "),
-            )));
+            blocks.push(TypesetBlock::Paragraph(para.join(" ")));
         }
     }
 
@@ -251,7 +249,7 @@ fn split_table_row(line: &str) -> Vec<String> {
     let trimmed = line.trim().trim_start_matches('|').trim_end_matches('|');
     trimmed
         .split('|')
-        .map(|cell| clean_inline_markdown(cell.trim()))
+        .map(|cell| cell.trim().to_string())
         .collect()
 }
 
@@ -294,16 +292,4 @@ pub fn clean_inline_markdown(input: &str) -> String {
         i += 1;
     }
     out
-}
-
-/// Splits a list item with a bold lead-in (`**Lead-in.** body`) into `(Some(lead), body)`.
-pub(super) fn split_bold_lead(raw: &str) -> (Option<String>, String) {
-    if let Some(after_open) = raw.strip_prefix("**")
-        && let Some(end_idx) = after_open.find("**")
-    {
-        let lead = clean_inline_markdown(&after_open[..end_idx]);
-        let rest = clean_inline_markdown(after_open[end_idx + 2..].trim_start());
-        return (Some(lead), rest);
-    }
-    (None, clean_inline_markdown(raw))
 }

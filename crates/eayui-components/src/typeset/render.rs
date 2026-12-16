@@ -1,8 +1,9 @@
 use eayui_core::{EayTheme, FontWeight, NodeId, Rgba, UiArena, div, text_mono, text_with_family};
 
-use super::parser::split_bold_lead;
-use super::{TypesetBlock, TypesetConfig, TypesetPreset, clean_inline_markdown, parse_markdown};
+use super::inline::render_inline_prose;
+use super::{TypesetBlock, TypesetConfig, TypesetPreset, parse_markdown};
 use crate::BORDER_W;
+use crate::icons::{Icon, IconKind};
 
 /// Per-instance style overrides for [`Typeset`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -187,12 +188,20 @@ impl Typeset {
                         weight,
                         cfg.heading_family,
                     );
-                    if level == 2 {
-                        let underline = div().w_full().h(BORDER_W).bg(s.border).build(arena);
+                    if level == 1 || level == 2 {
+                        let underline = div()
+                            .w_full()
+                            .h(BORDER_W)
+                            .bg(if level == 1 {
+                                s.border.with_alpha(0.9)
+                            } else {
+                                s.border.with_alpha(0.65)
+                            })
+                            .build(arena);
                         div()
                             .col()
                             .w_full()
-                            .gap((base_size * 0.45).max(6.0))
+                            .gap((base_size * 0.42).max(6.0))
                             .children([txt, underline])
                             .build(arena)
                     } else {
@@ -200,15 +209,17 @@ impl Typeset {
                     }
                 }
                 TypesetBlock::Paragraph(content) => {
-                    let txt = text_with_family(
+                    let body = render_inline_prose(
                         arena,
-                        content,
+                        theme,
+                        s,
+                        &content,
                         s.body_fg,
                         base_size,
-                        FontWeight::Regular,
                         cfg.body_family,
+                        false,
                     );
-                    div().col().w_full().py(lead_pad).child(txt).build(arena)
+                    div().col().w_full().py(lead_pad).child(body).build(arena)
                 }
                 TypesetBlock::CodeBlock { lang, code } => {
                     let mut block = crate::CodeBlock::new(code).line_numbers(true);
@@ -229,69 +240,97 @@ impl Typeset {
                     let rows: Vec<NodeId> = items
                         .into_iter()
                         .map(|raw| {
+                            let task_state = if let Some(rest) =
+                                raw.strip_prefix("[x] ").or_else(|| raw.strip_prefix("[X] "))
+                            {
+                                Some((true, rest))
+                            } else {
+                                raw.strip_prefix("[ ] ").map(|rest| (false, rest))
+                            };
+
+                            if let Some((checked, task_text)) = task_state {
+                                let box_sz = (base_size * 1.05).clamp(14.0, 18.0);
+                                let chk = if checked {
+                                    div()
+                                        .row()
+                                        .w(box_sz)
+                                        .h(box_sz)
+                                        .shrink_0()
+                                        .items_center()
+                                        .justify_center()
+                                        .rounded(4.0)
+                                        .bg(theme.colors.accent)
+                                        .child(
+                                            Icon::new(IconKind::Check)
+                                                .size((box_sz - 4.0).max(10.0))
+                                                .color(theme.colors.on_accent)
+                                                .build(arena, theme),
+                                        )
+                                        .build(arena)
+                                } else {
+                                    div()
+                                        .w(box_sz)
+                                        .h(box_sz)
+                                        .shrink_0()
+                                        .rounded(4.0)
+                                        .bg(theme.colors.canvas)
+                                        .border(1.2, theme.colors.border_strong)
+                                        .build(arena)
+                                };
+                                let marker = div()
+                                    .row()
+                                    .w((indent + 4.0).max(22.0))
+                                    .shrink_0()
+                                    .pt(2.0)
+                                    .items_center()
+                                    .child(chk)
+                                    .build(arena);
+                                let body = render_inline_prose(
+                                    arena,
+                                    theme,
+                                    s,
+                                    task_text,
+                                    if checked { s.muted_fg } else { s.body_fg },
+                                    base_size,
+                                    cfg.body_family,
+                                    checked,
+                                );
+                                let content_node =
+                                    div().col().grow(1.0).min_w(0.0).child(body).build(arena);
+                                return div()
+                                    .row()
+                                    .w_full()
+                                    .items_start()
+                                    .children([marker, content_node])
+                                    .build(arena);
+                            }
+
                             let bullet = div()
                                 .row()
                                 .w(indent)
+                                .shrink_0()
                                 .items_center()
                                 .child(text_with_family(
                                     arena,
                                     "•",
-                                    s.muted_fg,
+                                    theme.colors.accent,
                                     base_size,
                                     FontWeight::Bold,
                                     cfg.body_family,
                                 ))
                                 .build(arena);
-                            let content_node = match split_bold_lead(&raw) {
-                                (Some(lead), rest) if !rest.is_empty() => {
-                                    let lead_txt = text_with_family(
-                                        arena,
-                                        lead,
-                                        s.heading_fg,
-                                        base_size,
-                                        FontWeight::SemiBold,
-                                        cfg.body_family,
-                                    );
-                                    let rest_txt = text_with_family(
-                                        arena,
-                                        rest,
-                                        s.body_fg,
-                                        base_size,
-                                        FontWeight::Regular,
-                                        cfg.body_family,
-                                    );
-                                    div()
-                                        .col()
-                                        .grow(1.0)
-                                        .gap(2.0)
-                                        .children([lead_txt, rest_txt])
-                                        .build(arena)
-                                }
-                                (Some(lead), _) => div()
-                                    .col()
-                                    .grow(1.0)
-                                    .child(text_with_family(
-                                        arena,
-                                        lead,
-                                        s.heading_fg,
-                                        base_size,
-                                        FontWeight::SemiBold,
-                                        cfg.body_family,
-                                    ))
-                                    .build(arena),
-                                (None, clean) => div()
-                                    .col()
-                                    .grow(1.0)
-                                    .child(text_with_family(
-                                        arena,
-                                        clean,
-                                        s.body_fg,
-                                        base_size,
-                                        FontWeight::Regular,
-                                        cfg.body_family,
-                                    ))
-                                    .build(arena),
-                            };
+                            let body = render_inline_prose(
+                                arena,
+                                theme,
+                                s,
+                                &raw,
+                                s.body_fg,
+                                base_size,
+                                cfg.body_family,
+                                false,
+                            );
+                            let content_node =
+                                div().col().grow(1.0).min_w(0.0).child(body).build(arena);
                             div()
                                 .row()
                                 .w_full()
@@ -317,6 +356,7 @@ impl Typeset {
                             let num = div()
                                 .row()
                                 .w(indent)
+                                .shrink_0()
                                 .child(text_mono(
                                     arena,
                                     format!("{}.", n + 1),
@@ -324,18 +364,17 @@ impl Typeset {
                                     (base_size * 0.9).max(11.0),
                                 ))
                                 .build(arena);
-                            let body = div()
-                                .col()
-                                .grow(1.0)
-                                .child(text_with_family(
-                                    arena,
-                                    clean_inline_markdown(&raw),
-                                    s.body_fg,
-                                    base_size,
-                                    FontWeight::Regular,
-                                    cfg.body_family,
-                                ))
-                                .build(arena);
+                            let inner = render_inline_prose(
+                                arena,
+                                theme,
+                                s,
+                                &raw,
+                                s.body_fg,
+                                base_size,
+                                cfg.body_family,
+                                false,
+                            );
+                            let body = div().col().grow(1.0).min_w(0.0).child(inner).build(arena);
                             div()
                                 .row()
                                 .w_full()
@@ -352,26 +391,37 @@ impl Typeset {
                         .build(arena)
                 }
                 TypesetBlock::Blockquote(content) => {
-                    let rail = div().w(3.0).bg(s.quote_border).rounded(2.0).build(arena);
+                    let rail = div()
+                        .w(3.0)
+                        .shrink_0()
+                        .bg(theme.colors.accent)
+                        .rounded(2.0)
+                        .build(arena);
+                    let body = render_inline_prose(
+                        arena,
+                        theme,
+                        s,
+                        &content,
+                        s.body_fg,
+                        base_size,
+                        cfg.body_family,
+                        false,
+                    );
                     let txt = div()
                         .col()
                         .grow(1.0)
+                        .min_w(0.0)
                         .py(lead_pad.max(2.0))
-                        .child(text_with_family(
-                            arena,
-                            content,
-                            s.muted_fg,
-                            base_size,
-                            FontWeight::Regular,
-                            cfg.body_family,
-                        ))
+                        .child(body)
                         .build(arena);
                     div()
                         .row()
                         .w_full()
                         .gap(theme.space.md)
                         .px(theme.space.sm)
-                        .py(4.0)
+                        .py(6.0)
+                        .bg(theme.colors.elevated.with_alpha(0.55))
+                        .rounded(theme.radius.sm)
                         .children([rail, txt])
                         .build(arena)
                 }
@@ -424,19 +474,24 @@ impl Typeset {
                                 } else {
                                     s.body_fg
                                 };
+                                let cell_body = render_inline_prose(
+                                    arena,
+                                    theme,
+                                    s,
+                                    &val,
+                                    fg,
+                                    cell_size,
+                                    cfg.body_family,
+                                    false,
+                                );
+                                let _ = weight;
                                 div()
                                     .col()
                                     .grow(1.0)
+                                    .min_w(0.0)
                                     .px(theme.space.sm)
                                     .py(cell_py)
-                                    .child(text_with_family(
-                                        arena,
-                                        val,
-                                        fg,
-                                        cell_size,
-                                        weight,
-                                        cfg.body_family,
-                                    ))
+                                    .child(cell_body)
                                     .build(arena)
                             })
                             .collect();

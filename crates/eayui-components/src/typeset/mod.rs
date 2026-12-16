@@ -1,5 +1,6 @@
 //! Pure Rust GPU typographic rhythm & Markdown rendering system inspired by `shadcn/typeset`.
 
+mod inline;
 mod parser;
 mod render;
 #[cfg(test)]

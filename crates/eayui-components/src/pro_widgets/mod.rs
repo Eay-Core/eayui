@@ -1,14 +1,15 @@
 //! Pro productivity & workspace components (`SegmentedControl`, `DockPanel`,
 //! `MarkdownEditor`, `DateRangePicker`, and `KanbanBoard`).
 
+mod date_range_picker;
 mod kanban;
-mod markdown_date;
+mod markdown_editor;
+mod markdown_editor_panes;
 mod segmented_split;
 
+pub use date_range_picker::{DateRangePicker, DateRangePreset, format_date_range};
 pub use kanban::{KanbanBoard, KanbanCard, KanbanColumn, KanbanPriority};
-pub use markdown_date::{
-    DateRangePicker, DateRangePreset, MarkdownEditor, MarkdownEditorMode, format_date_range,
-};
+pub use markdown_editor::{MarkdownEditor, MarkdownEditorMode, MarkdownEditorVariant};
 pub use segmented_split::{
     DockPane, DockPanel, DockRegion, SegmentOption, SegmentedControl, SegmentedSize,
 };

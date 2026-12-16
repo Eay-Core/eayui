@@ -1,8 +1,13 @@
 //! Action IDs (`7400..7499`), interactive demo state, and handlers for the 5 Pro components.
 
-use crate::{DocsApp, FocusedField};
-use eayui_components::{KanbanPriority, MarkdownEditorMode};
-use eayui_core::ActionId;
+use crate::{DocsApp, FocusedField, copy_to_clipboard};
+use eayui_components::{KanbanPriority, MarkdownEditorMode, MarkdownEditorVariant};
+use eayui_core::{ActionId, ScrollId};
+
+/// Scroll ID for the main `MarkdownEditor` source pane.
+pub const SCROLL_PRO_MD_SRC: ScrollId = 290;
+/// Scroll ID for the main `MarkdownEditor` preview pane.
+pub const SCROLL_PRO_MD_PREV: ScrollId = 291;
 
 /// SegmentedControl active option (`7400..7404`).
 pub const ACT_PRO_SEG_BASE: ActionId = 7400;
@@ -24,10 +29,16 @@ pub const ACT_PRO_DOCK_FILE_BASE: ActionId = 7413;
 pub const ACT_PRO_MD_FOCUS: ActionId = 7420;
 /// MarkdownEditor mode buttons (`Write | Split | Preview`, `7421..7424`).
 pub const ACT_PRO_MD_MODE_BASE: ActionId = 7421;
-/// MarkdownEditor toolbar snippet inserts (`H2 | Bold | Code | List | Quote`, `7424..7429`).
-pub const ACT_PRO_MD_INSERT_BASE: ActionId = 7424;
 /// MarkdownEditor reset sample content.
 pub const ACT_PRO_MD_RESET: ActionId = 7429;
+/// MarkdownEditor toolbar snippet inserts (`H2 | B | I | Code | List | Task | Quote | Table`, `7520..7528`).
+pub const ACT_PRO_MD_INSERT_BASE: ActionId = 7520;
+/// MarkdownEditor copy raw Markdown source to clipboard.
+pub const ACT_PRO_MD_COPY: ActionId = 7528;
+/// MarkdownEditor live chrome variant selector (`Default | Minimal | Borderless | Document`, `7530..7534`).
+pub const ACT_PRO_MD_VARIANT_BASE: ActionId = 7530;
+/// Compact Comment Box variant mode toggle (`7534..7537`).
+pub const ACT_PRO_MD_COMMENT_MODE_BASE: ActionId = 7534;
 
 /// DateRangePicker month prev/next & clear (`7430..7433`).
 pub const ACT_PRO_DR_PREV: ActionId = 7430;
@@ -49,7 +60,30 @@ pub const ACT_PRO_KB_ADD: ActionId = 7492;
 /// KanbanBoard toggle compact density.
 pub const ACT_PRO_KB_COMPACT: ActionId = 7493;
 
-const DEFAULT_MD_DOC: &str = "# eayui Pro Markdown\n\nWrite pure Rust GPU prose with **live Typeset rendering**.\n\n- Instant SDF typography\n- Split Write & Preview panes\n- Zero DOM or WebView overhead\n\n> Built with `eayui-components` + `Typeset`.";
+const DEFAULT_MD_DOC: &str = "\
+# eayui Pro Markdown
+
+Write pure Rust GPU prose with **bold emphasis**, *italic accents*, `inline_code()`, and [clean links](https://eayui.dev).
+
+## Release Checklist
+
+- [x] Word-wrapped syntax highlighting with zero clipping
+- [x] Rich inline `Typeset` preview & GFM task lists
+- [ ] Ship `v0.16.10` WASM bundle
+
+```rust
+let editor = MarkdownEditor::preview_only(md)
+    .title(\"README.md\")
+    .build(arena, theme);
+```
+
+| Mode | Use Case |
+| --- | --- |
+| `Write` | Focused distraction-free authoring |
+| `Split` | Side-by-side editor + live GPU preview |
+| `Preview` | Clean read-only Markdown rendering |
+
+> Built natively with `eayui-components` + `Typeset` — zero DOM overhead.";
 
 /// Interactive card entry inside the `KanbanBoard` component preview.
 #[derive(Debug, Clone)]
@@ -91,6 +125,12 @@ pub struct ProWidgetsDemoState {
     pub md_source: String,
     /// Active `MarkdownEditor` view mode.
     pub md_mode: MarkdownEditorMode,
+    /// Active `MarkdownEditor` chrome variant in the main preview.
+    pub md_variant: MarkdownEditorVariant,
+    /// Whether the live Markdown source was just copied.
+    pub md_copied: bool,
+    /// Interactive mode for the Compact Comment Box example.
+    pub md_comment_mode: MarkdownEditorMode,
 
     /// Active calendar year for `DateRangePicker`.
     pub dr_year: i32,
@@ -123,6 +163,9 @@ impl Default for ProWidgetsDemoState {
 
             md_source: DEFAULT_MD_DOC.to_string(),
             md_mode: MarkdownEditorMode::Split,
+            md_variant: MarkdownEditorVariant::Default,
+            md_copied: false,
+            md_comment_mode: MarkdownEditorMode::Write,
 
             dr_year: 2026,
             dr_month: 12,
@@ -221,18 +264,44 @@ impl DocsApp {
                     _ => MarkdownEditorMode::Split,
                 };
             }
-            id if (ACT_PRO_MD_INSERT_BASE..ACT_PRO_MD_INSERT_BASE + 5).contains(&id) => {
+            id if (ACT_PRO_MD_INSERT_BASE..ACT_PRO_MD_INSERT_BASE + 8).contains(&id) => {
                 let snippet = match id - ACT_PRO_MD_INSERT_BASE {
-                    0 => "\n## Section Heading",
+                    0 => "\n\n## Section Heading",
                     1 => " **bold highlight**",
-                    2 => " `eayui::div()`",
-                    3 => "\n- New bullet point",
-                    _ => "\n> Pure Rust GPU UI block quote",
+                    2 => " *italic note*",
+                    3 => " `eayui::div()`",
+                    4 => "\n- New bullet point",
+                    5 => "\n- [ ] New checklist task",
+                    6 => "\n\n> Pure Rust GPU UI block quote with `Typeset`.",
+                    _ => "\n\n| Column | Value |\n| --- | --- |\n| Target | `wasm32` |",
                 };
                 p.md_source.push_str(snippet);
+                p.md_copied = false;
+            }
+            ACT_PRO_MD_COPY => {
+                copy_to_clipboard(&p.md_source);
+                p.md_copied = true;
+            }
+            id if (ACT_PRO_MD_VARIANT_BASE..ACT_PRO_MD_VARIANT_BASE + 4).contains(&id) => {
+                p.md_variant = match id - ACT_PRO_MD_VARIANT_BASE {
+                    1 => MarkdownEditorVariant::Minimal,
+                    2 => MarkdownEditorVariant::Borderless,
+                    3 => MarkdownEditorVariant::Document,
+                    _ => MarkdownEditorVariant::Default,
+                };
+            }
+            id if (ACT_PRO_MD_COMMENT_MODE_BASE..ACT_PRO_MD_COMMENT_MODE_BASE + 3)
+                .contains(&id) =>
+            {
+                p.md_comment_mode = match id - ACT_PRO_MD_COMMENT_MODE_BASE {
+                    0 => MarkdownEditorMode::Write,
+                    2 => MarkdownEditorMode::Preview,
+                    _ => MarkdownEditorMode::Split,
+                };
             }
             ACT_PRO_MD_RESET => {
                 p.md_source = DEFAULT_MD_DOC.to_string();
+                p.md_copied = false;
             }
             ACT_PRO_DR_PREV => {
                 if p.dr_month <= 1 {

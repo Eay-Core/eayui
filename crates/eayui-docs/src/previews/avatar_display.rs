@@ -421,7 +421,7 @@ pub(super) fn build_avatar_display_preview(
                     .tone(TreemapTone::Info)
                     .on_click(ACT_PREVIEW_TREEMAP_BASE + 2),
                 TreemapItem::new("eayui-widgets", 148.0)
-                    .subtitle("140 GPU components")
+                    .subtitle("141 GPU components")
                     .value_label("148 KB")
                     .delta("+4.1%")
                     .tone(TreemapTone::Success)

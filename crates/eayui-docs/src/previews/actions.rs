@@ -509,10 +509,10 @@ pub const ACT_PREVIEW_TREEMAP_PATTERN_BASE: ActionId = 2910;
 /// Action ID to replay the `TreemapCanvas` staggered entrance animation.
 pub const ACT_PREVIEW_TREEMAP_REPLAY: ActionId = 2916;
 /// Focuses the inline search box on `/docs/components`.
-pub const ACT_COMP_SEARCH_FOCUS: ActionId = 2920;
+pub const ACT_COMP_SEARCH_FOCUS: ActionId = 2940;
 /// Clears search query and category filter on `/docs/components`.
-pub const ACT_COMP_SEARCH_CLEAR: ActionId = 2921;
+pub const ACT_COMP_SEARCH_CLEAR: ActionId = 2941;
 /// Selects "All" categories on `/docs/components`.
-pub const ACT_COMP_CAT_ALL: ActionId = 2922;
-/// Base action ID for category filter pills on `/docs/components` (`2923..2928`).
-pub const ACT_COMP_CAT_BASE: ActionId = 2923;
+pub const ACT_COMP_CAT_ALL: ActionId = 2942;
+/// Base action ID for category filter pills on `/docs/components` (`2943..2948`).
+pub const ACT_COMP_CAT_BASE: ActionId = 2943;

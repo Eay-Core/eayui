@@ -418,6 +418,7 @@ version = "0.16.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
+ "eayui-icons",
 ]
 
 [[package]]
@@ -434,6 +435,7 @@ name = "eayui-components"
 version = "0.16.0"
 dependencies = [
  "eayui-core",
+ "eayui-icons",
  "eayui-macros",
 ]
 
@@ -491,6 +493,13 @@ dependencies = [
  "eayui-components",
  "eayui-core",
  "winit",
+]
+
+[[package]]
+name = "eayui-icons"
+version = "0.16.0"
+dependencies = [
+ "eayui-core",
 ]
 
 [[package]]

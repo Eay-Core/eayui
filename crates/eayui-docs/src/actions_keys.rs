@@ -162,6 +162,7 @@ impl DocsApp {
                         }
                         FocusedField::IconsSearch => {
                             self.icons.query.pop();
+                            self.icons.pending_scroll_reset.set(true);
                         }
                         FocusedField::SpatialAuthoring(slot) => {
                             self.handle_spatial_authoring_backspace(slot);
