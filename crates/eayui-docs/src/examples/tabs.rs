@@ -33,6 +33,7 @@ pub(crate) fn build_tabs_hero_preview(
             .build(arena, theme);
         let i1 = TextInput::new(&ft.tabs_account_name)
             .focused(ft.focused_slot == Some(13))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(13)))
             .on_click(ACT_FT_FOCUS_BASE + 13)
             .build(arena, theme);
         let f1 = Field::new([l1, i1]).build(arena, theme);
@@ -42,6 +43,7 @@ pub(crate) fn build_tabs_hero_preview(
             .build(arena, theme);
         let i2 = TextInput::new(&ft.tabs_account_user)
             .focused(ft.focused_slot == Some(14))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(14)))
             .on_click(ACT_FT_FOCUS_BASE + 14)
             .build(arena, theme);
         let f2 = Field::new([l2, i2]).build(arena, theme);
@@ -80,6 +82,7 @@ pub(crate) fn build_tabs_hero_preview(
             .build(arena, theme);
         let i1 = TextInput::new(&ft.tabs_pw_current)
             .focused(ft.focused_slot == Some(15))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(15)))
             .on_click(ACT_FT_FOCUS_BASE + 15)
             .build(arena, theme);
         let f1 = Field::new([l1, i1]).build(arena, theme);
@@ -90,6 +93,7 @@ pub(crate) fn build_tabs_hero_preview(
         let i2 = TextInput::new(&ft.tabs_pw_new)
             .placeholder("Enter new password")
             .focused(ft.focused_slot == Some(16))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(16)))
             .on_click(ACT_FT_FOCUS_BASE + 16)
             .build(arena, theme);
         let f2 = Field::new([l2, i2]).build(arena, theme);

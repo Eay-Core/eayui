@@ -252,7 +252,19 @@ impl DocsApp {
         let has_filters = !query.is_empty() || self.components_category.is_some();
 
         // Left side of search box: magnifier + typed query or placeholder
-        let text_node = if self.components_query.is_empty() && !search_focused {
+        let field = crate::fields_bridge::CustomField::new(
+            arena,
+            FocusedField::ComponentsSearch,
+            &self.components_query,
+            search_focused,
+            ACT_COMP_SEARCH_FOCUS,
+        );
+        let search_focused = field.focused;
+        let text_node = if !self.components_query.is_empty() && search_focused {
+            let node = text(arena, self.components_query.as_str(), c.text, 12.5);
+            field.bind(arena, t, node);
+            node
+        } else if self.components_query.is_empty() && !search_focused {
             text(
                 arena,
                 "Search components by name, category, or prop (e.g. treemap, dialog, formula)...",
@@ -348,7 +360,7 @@ impl DocsApp {
                 if search_focused { 1.5 } else { 1.0 },
                 if search_focused { c.accent } else { c.border },
             )
-            .on_click(ACT_COMP_SEARCH_FOCUS)
+            .on_click(field.click)
             .cursor(CursorStyle::Text)
             .child(
                 div()

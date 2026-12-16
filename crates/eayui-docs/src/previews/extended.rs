@@ -102,6 +102,9 @@ pub(super) fn build_extended_preview(
                 .highlighted(inst.highlighted)
                 .width(280.0)
                 .on_toggle(combo_act_toggle(COMBO_SLOT_DEMO))
+                .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
+                    COMBO_SLOT_DEMO,
+                )))
                 .on_input_click(combo_act_focus(COMBO_SLOT_DEMO))
                 .on_clear(combo_act_clear(COMBO_SLOT_DEMO))
                 .on_dismiss(combo_act_dismiss(COMBO_SLOT_DEMO))

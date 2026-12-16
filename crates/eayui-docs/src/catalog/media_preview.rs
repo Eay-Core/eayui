@@ -255,7 +255,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Interactive GPU CLI terminal emulator with semantic ANSI-toned log lines, blinking prompt caret, text capture, and quick-command chips.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{Terminal, TerminalLine, TerminalTone};",
-        code_example: "Terminal::new(\"zsh — eayui\", lines)\n    .cwd(\"~/eayui\")\n    .input(&state.draft)\n    .focused(state.focused)\n    .quick_commands([\"help\", \"status\", \"cargo check\", \"clear\"])\n    .on_focus(ACT_FOCUS)\n    .on_clear(ACT_CLEAR)\n    .build(arena, &theme);",
+        code_example: "Terminal::new(\"zsh — eayui\", lines)\n    .cwd(\"~/eayui\")\n    .input(&state.draft)\n    .field_id(FIELD_TERM) // edits -> on_field_change, Enter -> on_field_submit\n    .focused(state.focused)\n    .quick_commands([\"help\", \"status\", \"cargo check\", \"clear\"])\n    .on_focus(ACT_FOCUS)\n    .on_clear(ACT_CLEAR)\n    .build(arena, &theme);",
         props: &[
             (
                 "new(title, lines)",

@@ -121,9 +121,14 @@ fn build_popup_search_bar(
         if q_empty { c.text_muted } else { c.text },
         theme.type_scale.small,
     );
+    let bound = cb.auto_key.filter(|_| cb.focused && !q_empty);
+    if let Some(k) = bound {
+        crate::text_input::bind_text(arena, theme, k, q_text);
+    }
+    let show_caret = cb.focused && is_focused && bound.is_none();
     let mut input_kids = Vec::with_capacity(3);
     if rtl {
-        if cb.focused && is_focused {
+        if show_caret {
             input_kids.push(build_breathing_caret(arena, theme));
         }
         input_kids.push(q_text);
@@ -131,7 +136,7 @@ fn build_popup_search_bar(
     } else {
         input_kids.push(search_ic);
         input_kids.push(q_text);
-        if cb.focused && is_focused {
+        if show_caret {
             input_kids.push(build_breathing_caret(arena, theme));
         }
     }

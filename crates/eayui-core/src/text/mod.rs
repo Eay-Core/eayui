@@ -65,6 +65,8 @@ struct CachedGlyph {
     width: f32,
     height: f32,
     uv_rect: [f32; 4],
+    /// Byte offset in the source text of the cluster this glyph draws.
+    byte: u32,
 }
 
 fn hash_text(s: &str) -> u64 {
@@ -88,6 +90,8 @@ pub struct TextEngine {
     shape_cache: HashMap<ShapeCacheKey, Vec<CachedGlyph>>,
     line_height: f32,
     ui_family: FontFamily,
+    /// Source byte offset of each glyph appended by the last `shape_text_styled_into`.
+    last_glyph_bytes: Vec<u32>,
 }
 
 impl Default for TextEngine {
@@ -129,7 +133,14 @@ impl TextEngine {
             shape_cache: HashMap::new(),
             line_height: crate::theme::FONT_DEFAULT.line_height,
             ui_family: crate::theme::FONT_DEFAULT.ui_family,
+            last_glyph_bytes: Vec::new(),
         }
+    }
+
+    /// Source byte offset of each glyph the last `shape_*_into` call appended, in
+    /// order (for per-range colouring, see [`crate::BoxStyle::text_runs`]).
+    pub fn last_glyph_bytes(&self) -> &[u32] {
+        &self.last_glyph_bytes
     }
 
     /// Applies the theme's [`FontTokens`](crate::FontTokens) (line height and UI face).
@@ -395,6 +406,7 @@ impl TextEngine {
         color: [f32; 4],
         out: &mut Vec<GlyphInstance>,
     ) {
+        self.last_glyph_bytes.clear();
         if content.is_empty() {
             return;
         }
@@ -417,6 +429,7 @@ impl TextEngine {
         if let Some(cached) = self.shape_cache.get(&cache_key) {
             out.reserve(cached.len());
             for g in cached {
+                self.last_glyph_bytes.push(g.byte);
                 out.push(GlyphInstance {
                     rect: [origin_x + g.rel_x, origin_y + g.rel_y, g.width, g.height],
                     uv_rect: g.uv_rect,
@@ -487,7 +500,9 @@ impl TextEngine {
                         width,
                         height,
                         uv_rect,
+                        byte: glyph.start as u32,
                     });
+                    self.last_glyph_bytes.push(glyph.start as u32);
                     out.push(GlyphInstance {
                         rect: [origin_x + rel_x, origin_y + rel_y, width, height],
                         uv_rect,

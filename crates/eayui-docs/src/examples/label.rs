@@ -79,6 +79,9 @@ pub(crate) fn build_label_hero_preview(
         .placeholder("name@example.com")
         .focused(fd.label_email_focused)
         .width(panel_w)
+        .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(
+            LABEL_FIELD_EMAIL,
+        )))
         .on_click(email_act)
         .build(arena, theme);
     let email_field = Field::new([email_lbl, email_input]).build(arena, theme);
@@ -236,6 +239,7 @@ impl DocsApp {
                 .placeholder("user@example.com")
                 .focused(rtl_email_focused)
                 .width(card_w)
+                .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(LABEL_FIELD_RTL_EMAIL)))
                 .on_click(rtl_email_act)
                 .build(arena, t),
             FieldDescription::new(
@@ -294,6 +298,9 @@ impl DocsApp {
             .focused(self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_CARD_NAME)))
             .invalid(name_err)
             .width(inner_w)
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(
+                LABEL_FIELD_CARD_NAME,
+            )))
             .on_click(name_act)
             .build(arena, t);
         let mut name_slots = vec![
@@ -316,6 +323,9 @@ impl DocsApp {
             .focused(self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_CARD_NUM)))
             .invalid(num_err)
             .width(inner_w)
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(
+                LABEL_FIELD_CARD_NUM,
+            )))
             .on_click(num_act)
             .build(arena, t);
         let mut num_slots = vec![
@@ -376,6 +386,9 @@ impl DocsApp {
             .focused(self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_CVV)))
             .invalid(cvv_err)
             .width(86.0)
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(
+                LABEL_FIELD_CVV,
+            )))
             .on_click(cvv_act)
             .build(arena, t);
         let f_cvv = div()
@@ -432,6 +445,9 @@ impl DocsApp {
             .min_rows(3)
             .width(inner_w)
             .focused(self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_COMMENTS)))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(
+                LABEL_FIELD_COMMENTS,
+            )))
             .on_click(comments_act)
             .build(arena, t);
         let f_comments = Field::new([

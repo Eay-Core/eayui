@@ -201,6 +201,7 @@ pub(super) fn build_pro_widgets_preview(
                     ACT_PRO_DOCK_BOTTOM,
                 ))
                 .height(310.0)
+                .status("Drag a splitter to resize · panes scroll")
                 .build(arena, t);
 
             div().col().w_full().max_w(680.0).child(dock).build(arena)

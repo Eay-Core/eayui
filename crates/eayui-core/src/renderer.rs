@@ -1,5 +1,7 @@
 #[path = "renderer_emit.rs"]
 mod emit;
+#[path = "renderer_emit_text.rs"]
+mod emit_text;
 
 use crate::element::{ImageId, NodeId, Rect, UiArena};
 use crate::text::{GlyphInstance, TextEngine};

@@ -42,6 +42,7 @@ pub(crate) fn build_field_hero_preview(
     let name_in = TextInput::new(&ft.hero_card_name)
         .placeholder("Evil Rabbit")
         .focused(ft.focused_slot == Some(0))
+        .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(0)))
         .on_click(ACT_FT_FOCUS_BASE)
         .build(arena, theme);
     let name_field = Field::new([name_lbl, name_in]).build(arena, theme);
@@ -53,6 +54,7 @@ pub(crate) fn build_field_hero_preview(
     let num_in = TextInput::new(&ft.hero_card_number)
         .placeholder("1234 5678 9012 3411")
         .focused(ft.focused_slot == Some(1))
+        .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(1)))
         .on_click(ACT_FT_FOCUS_BASE + 1)
         .build(arena, theme);
     let num_desc = FieldDescription::new("Enter your 16-digit card number").build(arena, theme);
@@ -103,6 +105,7 @@ pub(crate) fn build_field_hero_preview(
         .placeholder("123")
         .size(ControlSize::Sm)
         .focused(ft.focused_slot == Some(2))
+        .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(2)))
         .on_click(ACT_FT_FOCUS_BASE + 2)
         .build(arena, theme);
     let cvv_field = div()
@@ -151,6 +154,7 @@ pub(crate) fn build_field_hero_preview(
             focused: ft.focused_slot == Some(3),
             disabled: false,
         })
+        .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(3)))
         .on_click(ACT_FT_FOCUS_BASE + 3)
         .build(arena, theme);
     let comm_field = Field::new([comm_lbl, comm_area]).build(arena, theme);
@@ -265,6 +269,7 @@ impl DocsApp {
         let inp = TextInput::new(&ft.demo_username)
             .placeholder("Max Leiter")
             .focused(ft.focused_slot == Some(4))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(4)))
             .on_click(ACT_FT_FOCUS_BASE + 4)
             .build(arena, t);
         let desc =
@@ -298,6 +303,7 @@ impl DocsApp {
                 focused: ft.focused_slot == Some(5),
                 disabled: false,
             })
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(5)))
             .on_click(ACT_FT_FOCUS_BASE + 5)
             .build(arena, t);
         let desc = FieldDescription::new("Share your thoughts about our service.").build(arena, t);
@@ -391,6 +397,7 @@ impl DocsApp {
         let st_in = TextInput::new(&ft.demo_street)
             .placeholder("123 Main St")
             .focused(ft.focused_slot == Some(6))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(6)))
             .on_click(ACT_FT_FOCUS_BASE + 6)
             .build(arena, t);
         let st_field = Field::new([st_lbl, st_in]).build(arena, t);
@@ -401,6 +408,7 @@ impl DocsApp {
         let city_in = TextInput::new(&ft.demo_city)
             .placeholder("New York")
             .focused(ft.focused_slot == Some(7))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(7)))
             .on_click(ACT_FT_FOCUS_BASE + 7)
             .build(arena, t);
         let city_wrap = div()
@@ -415,6 +423,7 @@ impl DocsApp {
         let zip_in = TextInput::new(&ft.demo_zip)
             .placeholder("90502")
             .focused(ft.focused_slot == Some(8))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(8)))
             .on_click(ACT_FT_FOCUS_BASE + 8)
             .build(arena, t);
         let zip_wrap = div()

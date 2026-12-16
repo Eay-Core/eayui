@@ -3,10 +3,9 @@
 
 use crate::DocsApp;
 use crate::previews::{
-    ACT_PREVIEW_SECONDARY, ACT_PRO_DOCK_BOTTOM, ACT_PRO_DOCK_LEFT, ACT_PRO_DOCK_RIGHT,
-    ACT_PRO_DR_CLEAR, ACT_PRO_DR_DAY_BASE, ACT_PRO_DR_NEXT, ACT_PRO_DR_PRESET_BASE,
-    ACT_PRO_DR_PREV, ACT_PRO_KB_ADD, ACT_PRO_MD_COMMENT_MODE_BASE, ACT_PRO_MD_COPY,
-    ACT_PRO_MD_INSERT_BASE, ACT_PRO_MD_MODE_BASE,
+    ACT_PREVIEW_SECONDARY, ACT_PRO_DR_CLEAR, ACT_PRO_DR_DAY_BASE, ACT_PRO_DR_NEXT,
+    ACT_PRO_DR_PRESET_BASE, ACT_PRO_DR_PREV, ACT_PRO_KB_ADD, ACT_PRO_MD_COMMENT_MODE_BASE,
+    ACT_PRO_MD_COPY, ACT_PRO_MD_INSERT_BASE, ACT_PRO_MD_MODE_BASE,
 };
 use eayui_components::{
     DateRangePicker, DateRangePreset, DockPane, DockPanel, IconKind, KanbanBoard, KanbanCard,
@@ -97,13 +96,19 @@ impl DocsApp {
             .max_w(580.0)
             .child(
                 DockPanel::new("Compact Inspector Layout", "lib.rs", center)
-                    .left_pane(DockPane::new("Files", true, 130.0, left, ACT_PRO_DOCK_LEFT))
+                    .left_pane(DockPane::new(
+                        "Files",
+                        true,
+                        130.0,
+                        left,
+                        eayui_core::AUTO_ACTION,
+                    ))
                     .bottom_pane(DockPane::new(
                         "Output",
                         true,
                         56.0,
                         bottom,
-                        ACT_PRO_DOCK_BOTTOM,
+                        eayui_core::AUTO_ACTION,
                     ))
                     .height(230.0)
                     .build(arena, t),
@@ -133,7 +138,7 @@ impl DocsApp {
                         true,
                         160.0,
                         right_props,
-                        ACT_PRO_DOCK_RIGHT,
+                        eayui_core::AUTO_ACTION,
                     ))
                     .height(200.0)
                     .build(arena, t),

@@ -532,7 +532,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Multi-tag chip input with live keyboard entry, Backspace deletion, focus ring, max counter, and quick-add suggestions.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{TagInput, add_unique_tag};",
-        code_example: "TagInput::new(&state.tags, &state.draft, ACT_FOCUS, ACT_REMOVE_BASE)\n    .focused(is_focused)\n    .max_tags(8)\n    .suggestions([(\"taffy\", ACT_SUG_0), (\"sdf\", ACT_SUG_1)])\n    .build(arena, theme)",
+        code_example: "TagInput::new(&state.tags, &state.draft, ACT_FOCUS, ACT_REMOVE_BASE)\n    .field_id(FIELD_TAG_DRAFT) // edits -> on_field_change, Enter -> on_field_submit\n    .focused(is_focused)\n    .max_tags(8)\n    .suggestions([(\"taffy\", ACT_SUG_0), (\"sdf\", ACT_SUG_1)])\n    .build(arena, theme)",
         props: &[
             (
                 "new(tags, draft, on_focus, on_remove_base)",

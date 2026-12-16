@@ -44,6 +44,7 @@ impl DocsApp {
             .size(ControlSize::Sm)
             .focused(hex_focused)
             .invalid(adv.hex_error)
+            .field_id(crate::fields_bridge::fid(FocusedField::ThemeAccentHex))
             .on_click(ACT_TH_HEX_FOCUS)
             .build(arena, t);
         let apply_hex = Button::new("Apply accent")
@@ -109,6 +110,7 @@ impl DocsApp {
             .min_rows(6)
             .focused(import_focused)
             .invalid(adv.import_error.is_some())
+            .field_id(crate::fields_bridge::fid(FocusedField::ThemeImport))
             .on_click(ACT_TH_IMPORT_FOCUS)
             .build(arena, t);
         let import_btns = div()

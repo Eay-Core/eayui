@@ -72,7 +72,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Autocomplete input with a spring-animated list of suggestions, multi-select chips, groups, custom items, clear button, auto-highlight, popup mode, input-group addons, and RTL.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{Combobox, ComboboxDirection, ComboboxOption};",
-        code_example: "Combobox::new(options, selected, &query)\n    .placeholder(\"Select a framework\")\n    .show_clear(true)\n    .auto_highlight(true)\n    .open(is_open)\n    .on_toggle(ACT_TOGGLE)\n    .on_clear(ACT_CLEAR)\n    .on_dismiss(ACT_DISMISS)\n    .build(arena, theme)",
+        code_example: "Combobox::new(options, selected, &query)\n    .field_id(FIELD_QUERY) // query edits -> EayApp::on_field_change\n    .placeholder(\"Select a framework\")\n    .show_clear(true)\n    .auto_highlight(true)\n    .open(is_open)\n    .on_toggle(ACT_TOGGLE)\n    .on_clear(ACT_CLEAR)\n    .on_dismiss(ACT_DISMISS)\n    .build(arena, theme)",
         props: &[
             (
                 "options",

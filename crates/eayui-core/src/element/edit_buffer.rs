@@ -28,7 +28,7 @@ impl EditBuffer {
         self.text.chars().collect()
     }
 
-    fn len(&self) -> usize {
+    pub(crate) fn len(&self) -> usize {
         self.text.chars().count()
     }
 
@@ -125,6 +125,63 @@ impl EditBuffer {
         (i.min(c.len())..c.len())
             .find(|&k| c[k] == '\n')
             .unwrap_or(c.len())
+    }
+
+    /// Leading spaces / tabs of the caret's line, up to the caret (auto-indent).
+    pub(crate) fn indent_prefix(&self) -> String {
+        let ls = self.line_start(self.caret);
+        let c = self.chars();
+        c[ls..self.caret.min(c.len())]
+            .iter()
+            .take_while(|&&ch| ch == ' ' || ch == '\t')
+            .collect()
+    }
+
+    /// Tab / Shift+Tab over a selection spanning lines: (out)dents every selected
+    /// line. `false` when the selection is within one line.
+    pub(crate) fn indent_lines(&mut self, out: bool) -> bool {
+        let Some((lo, hi)) = self.selection() else {
+            return false;
+        };
+        let c = self.chars();
+        if !c[lo..hi].contains(&'\n') {
+            return false;
+        }
+        let mut starts = vec![self.line_start(lo)];
+        // A line the selection only touches at its very start is left alone.
+        starts.extend(
+            (lo..hi)
+                .filter(|&k| c[k] == '\n' && k + 1 < hi)
+                .map(|k| k + 1),
+        );
+        for &ls in starts.iter().rev() {
+            if out {
+                self.outdent_at(ls);
+            } else {
+                self.text.insert_str(self.byte(ls), "    ");
+                let shift = |i: usize| if i >= ls { i + 4 } else { i };
+                (self.caret, self.anchor) = (shift(self.caret), shift(self.anchor));
+            }
+        }
+        true
+    }
+
+    /// Shift+Tab: removes one indent level (a tab or up to 4 spaces) from the caret's line.
+    pub(crate) fn outdent(&mut self) {
+        self.outdent_at(self.line_start(self.caret));
+    }
+
+    fn outdent_at(&mut self, ls: usize) {
+        let c = self.chars();
+        let n = if c.get(ls) == Some(&'\t') {
+            1
+        } else {
+            c[ls..].iter().take(4).take_while(|&&ch| ch == ' ').count()
+        };
+        let (a, b) = (self.byte(ls), self.byte(ls + n));
+        self.text.replace_range(a..b, "");
+        let shift = |i: usize| if i >= ls + n { i - n } else { i.min(ls) };
+        (self.caret, self.anchor) = (shift(self.caret), shift(self.anchor));
     }
 
     /// Backspace: deletes the selection, else the previous char (or word).

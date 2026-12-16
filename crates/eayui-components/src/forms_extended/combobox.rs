@@ -176,6 +176,8 @@ pub struct Combobox<'a> {
     pub(super) anim_id: Option<u64>,
     pub(super) on_toggle: Option<ActionId>,
     pub(super) on_input_click: Option<ActionId>,
+    pub(super) field_id: Option<u64>,
+    pub(super) auto_key: Option<u64>,
     pub(super) on_clear: Option<ActionId>,
     pub(super) on_remove_chip_base: Option<ActionId>,
     pub(super) on_dismiss: Option<ActionId>,
@@ -215,6 +217,8 @@ impl<'a> Combobox<'a> {
             anim_id: None,
             on_toggle: None,
             on_input_click: None,
+            field_id: None,
+            auto_key: None,
             on_clear: None,
             on_remove_chip_base: None,
             on_dismiss: None,
@@ -386,6 +390,15 @@ impl<'a> Combobox<'a> {
         self
     }
 
+    /// Makes the search input a built-in controlled text field (`UiArena::text_field`):
+    /// the arena edits the query and reports edits via `EayApp::on_field_change`.
+    /// The [`on_input_click`](Self::on_input_click) action still runs on focus.
+    #[must_use]
+    pub const fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
+    }
+
     /// Sets backdrop scrim dismissal action.
     #[must_use]
     pub const fn on_dismiss(mut self, action: ActionId) -> Self {
@@ -401,7 +414,18 @@ impl<'a> Combobox<'a> {
     }
 
     /// Emits the smoothly spring-animated combobox into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if self.field_id.is_some() && !self.disabled {
+            self.auto_key = crate::text_input::field_text(
+                arena,
+                self.field_id,
+                &mut self.on_input_click,
+                &mut self.query,
+                &mut self.focused,
+                [None, None],
+                Some(|c: char| c != '\n'),
+            );
+        }
         render_combobox(self, arena, theme)
     }
 }

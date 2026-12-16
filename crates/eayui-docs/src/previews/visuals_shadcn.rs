@@ -359,7 +359,37 @@ pub(super) fn build_visuals_shadcn_preview(
                     .on_click(ACT_PREVIEW_PRIMARY)
                     .build(arena, theme)])
                 .build(arena, theme);
-            div().col().w(stage_w).child(nav).build(arena)
+            // A small sidebar so the hamburger visibly collapses / expands something.
+            let side = Sidebar::new([SidebarGroup::new(
+                "Workspace",
+                [
+                    SidebarItem::new("Analytics", true, ACT_PREVIEW_SECONDARY).icon(IconKind::Grid),
+                    SidebarItem::new("Reports", false, ACT_PREVIEW_SECONDARY).icon(IconKind::Copy),
+                ],
+            )])
+            .id(4)
+            .width(180.0)
+            .collapsed(state.sidebar_collapsed)
+            .build(arena, theme);
+            let body = div()
+                .grow(1.0)
+                .min_h(120.0)
+                .bg(theme.colors.surface)
+                .border(1.0, theme.colors.border)
+                .rounded(theme.radius.md)
+                .build(arena);
+            let shell = div()
+                .row()
+                .w_full()
+                .gap(theme.space.sm)
+                .children([side, body])
+                .build(arena);
+            div()
+                .col()
+                .w(stage_w)
+                .gap(theme.space.sm)
+                .children([nav, shell])
+                .build(arena)
         }
         ComponentId::UserTile => div()
             .col()

@@ -106,6 +106,9 @@ impl DocsApp {
         .highlighted(basic_inst.highlighted)
         .width(280.0)
         .on_toggle(combo_act_toggle(COMBO_SLOT_BASIC))
+        .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
+            COMBO_SLOT_BASIC,
+        )))
         .on_input_click(combo_act_focus(COMBO_SLOT_BASIC))
         .on_dismiss(combo_act_dismiss(COMBO_SLOT_BASIC))
         .build(arena, t);
@@ -144,6 +147,9 @@ impl DocsApp {
         .highlighted(multi_inst.highlighted)
         .width(340.0)
         .on_toggle(combo_act_toggle(COMBO_SLOT_MULTI))
+        .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
+            COMBO_SLOT_MULTI,
+        )))
         .on_input_click(combo_act_focus(COMBO_SLOT_MULTI))
         .on_clear(combo_act_clear(COMBO_SLOT_MULTI))
         .on_remove_chip_base(combo_act_chip_base(COMBO_SLOT_MULTI))
@@ -180,6 +186,9 @@ impl DocsApp {
         .highlighted(clear_inst.highlighted)
         .width(280.0)
         .on_toggle(combo_act_toggle(COMBO_SLOT_CLEAR))
+        .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
+            COMBO_SLOT_CLEAR,
+        )))
         .on_input_click(combo_act_focus(COMBO_SLOT_CLEAR))
         .on_clear(combo_act_clear(COMBO_SLOT_CLEAR))
         .on_dismiss(combo_act_dismiss(COMBO_SLOT_CLEAR))
@@ -223,6 +232,9 @@ impl DocsApp {
             .highlighted(grp_inst.highlighted)
             .width(300.0)
             .on_toggle(combo_act_toggle(COMBO_SLOT_GROUPS))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
+                COMBO_SLOT_GROUPS,
+            )))
             .on_input_click(combo_act_focus(COMBO_SLOT_GROUPS))
             .on_clear(combo_act_clear(COMBO_SLOT_GROUPS))
             .on_dismiss(combo_act_dismiss(COMBO_SLOT_GROUPS))
@@ -266,6 +278,9 @@ impl DocsApp {
             .highlighted(cust_inst.highlighted)
             .width(330.0)
             .on_toggle(combo_act_toggle(COMBO_SLOT_CUSTOM))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
+                COMBO_SLOT_CUSTOM,
+            )))
             .on_input_click(combo_act_focus(COMBO_SLOT_CUSTOM))
             .on_clear(combo_act_clear(COMBO_SLOT_CUSTOM))
             .on_dismiss(combo_act_dismiss(COMBO_SLOT_CUSTOM))

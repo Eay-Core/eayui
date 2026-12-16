@@ -3,13 +3,18 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_mono, text_no_wrap};
+use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div};
 
 use super::code_editor_chrome::{
     HeaderSpec, build_diag_strip, build_editor_header, build_editor_status_bar,
 };
-use super::code_highlight::{highlight_single_line, render_code_line_nodes};
 use crate::BORDER_W;
+
+#[cfg(doc)]
+use super::CodeEditorBuffer;
+
+#[path = "code_editor_canvas.rs"]
+mod canvas;
 
 /// File tab entry displayed along the top bar of a [`CodeEditor`].
 #[derive(Debug, Clone)]
@@ -147,6 +152,7 @@ pub struct CodeEditor<'a> {
     copied: bool,
     on_toggle_lines: Option<ActionId>,
     on_reset: Option<ActionId>,
+    field_id: Option<u64>,
     style: CodeEditorStyle,
 }
 
@@ -176,6 +182,7 @@ impl<'a> CodeEditor<'a> {
             copied: false,
             on_toggle_lines: None,
             on_reset: None,
+            field_id: None,
             style: CodeEditorStyle::default(),
         }
     }
@@ -312,6 +319,17 @@ impl<'a> CodeEditor<'a> {
         self
     }
 
+    /// Edits with the built-in text engine (`UiArena::text_field`) instead of an
+    /// app-driven [`CodeEditorBuffer`]: caret, selection, undo, clipboard, Tab indent
+    /// and auto-indent come from the core, edits arrive via `EayApp::on_field_change`,
+    /// and [`on_focus`](Self::on_focus) still runs when it gains focus. The cursor and
+    /// selection props are then ignored.
+    #[must_use]
+    pub const fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
+    }
+
     /// Applies per-instance colour/radius overrides.
     #[must_use]
     pub const fn style(mut self, style: CodeEditorStyle) -> Self {
@@ -321,7 +339,31 @@ impl<'a> CodeEditor<'a> {
 
     /// Builds the GPU [`CodeEditor`] node tree.
     #[must_use]
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let mut source = Cow::Borrowed(self.source);
+        let auto_key = if self.read_only {
+            None
+        } else {
+            self.field_id.and_then(|_| {
+                crate::text_input::field_text(
+                    arena,
+                    self.field_id,
+                    &mut self.on_focus,
+                    &mut source,
+                    &mut self.focused,
+                    [None, None],
+                    Some(|_| true),
+                )
+            })
+        };
+        if let Some(key) = auto_key {
+            arena.set_auto_field_code(key, true);
+            let caret = arena.auto_field_caret(key).unwrap_or(0);
+            let before: String = source.chars().take(caret).collect();
+            self.cursor_line = before.matches('\n').count();
+            self.cursor_col = before.rsplit('\n').next().map_or(0, |l| l.chars().count());
+            self.selection = None;
+        }
         if self.focused && !self.read_only {
             arena.set_text_capture(true);
         }
@@ -333,8 +375,7 @@ impl<'a> CodeEditor<'a> {
             .map(|t| t.language.as_ref())
             .or(self.language.as_deref());
 
-        let lines: Vec<&str> = self
-            .source
+        let lines: Vec<&str> = source
             .split('\n')
             .map(|l| l.strip_suffix('\r').unwrap_or(l))
             .collect();
@@ -362,143 +403,10 @@ impl<'a> CodeEditor<'a> {
             },
         );
 
-        let font = theme.type_scale.small;
-        let line_h = (font * 1.38).ceil();
-        let digits = ((line_count as f32).log10().floor() as usize + 1).max(2);
-        let gutter_w = (digits as f32) * 8.0 + 22.0;
-        let caret_alpha = if self.focused && !self.read_only {
-            if arena.loop_phase(1.05) < 0.58 {
-                1.0
-            } else {
-                0.15
-            }
-        } else {
-            0.0
+        let canvas_node = match auto_key {
+            Some(key) => self.field_canvas(arena, theme, &s, &source, key, active_lang),
+            None => self.legacy_canvas(arena, theme, &s, &lines, cur_line, cur_col, active_lang),
         };
-
-        let mut row_nodes = Vec::with_capacity(line_count);
-        for (idx, line_str) in lines.iter().enumerate() {
-            let line_no = idx + 1;
-            let is_active = idx == cur_line;
-            let diag = self.diagnostics.iter().find(|d| d.line == line_no);
-            let spans = highlight_single_line(line_str, active_lang);
-            let caret = (is_active && self.focused && !self.read_only).then_some(cur_col);
-            let tokens = render_code_line_nodes(arena, theme, &spans, font, caret, caret_alpha);
-
-            let bar_col = if let Some(d) = diag {
-                if d.is_error { c.danger } else { c.warning }
-            } else if is_active && self.focused {
-                c.accent
-            } else if is_active {
-                c.border_strong
-            } else {
-                Rgba::rgba8(0, 0, 0, 0)
-            };
-            let mut parts = vec![div().w(2.0).h(line_h).shrink_0().bg(bar_col).build(arena)];
-
-            if self.line_numbers {
-                let mut gutter_kids = Vec::new();
-                if let Some(d) = diag {
-                    gutter_kids.push(
-                        div()
-                            .w(6.0)
-                            .h(6.0)
-                            .shrink_0()
-                            .rounded(theme.radius.full)
-                            .bg(if d.is_error { c.danger } else { c.warning })
-                            .build(arena),
-                    );
-                }
-                let num_col = if is_active { c.text } else { c.text_muted };
-                let num_raw = text_mono(
-                    arena,
-                    format!("{line_no}"),
-                    num_col,
-                    theme.type_scale.caption,
-                );
-                gutter_kids.push(text_no_wrap(arena, num_raw));
-                parts.push(
-                    div()
-                        .row()
-                        .w(gutter_w)
-                        .shrink_0()
-                        .pr(8.0)
-                        .pl(4.0)
-                        .gap(4.0)
-                        .justify_end()
-                        .items_center()
-                        .children(gutter_kids)
-                        .build(arena),
-                );
-                parts.push(
-                    div()
-                        .w(BORDER_W)
-                        .h(line_h)
-                        .shrink_0()
-                        .bg(s.border.with_alpha(0.55))
-                        .build(arena),
-                );
-            }
-
-            parts.push(
-                div()
-                    .row()
-                    .grow(1.0)
-                    .basis_0()
-                    .min_w(0.0)
-                    .pl(10.0)
-                    .pr(12.0)
-                    .items_center()
-                    .clip()
-                    .children(tokens)
-                    .build(arena),
-            );
-
-            let mut row = div()
-                .row()
-                .w_full()
-                .items_center()
-                .py(1.5)
-                .hover_bg(c.hover.with_alpha(0.32))
-                .children(parts);
-            let is_selected = self
-                .selection
-                .is_some_and(|((sl, _), (el, _))| idx >= sl && idx <= el);
-            if is_selected {
-                row = row.bg(c.accent.with_alpha(if self.focused { 0.24 } else { 0.14 }));
-            } else if let Some(d) = diag {
-                let tint = if d.is_error { c.danger } else { c.warning };
-                row = row.bg(tint.with_alpha(if is_active { 0.14 } else { 0.08 }));
-            } else if is_active {
-                row = row.bg(if self.focused {
-                    c.accent.with_alpha(0.09)
-                } else {
-                    c.hover.with_alpha(0.45)
-                });
-            }
-            if let Some(base) = self.on_line_click_base {
-                row = row.on_click(base + idx as ActionId);
-            } else if let Some(focus_act) = self.on_focus {
-                row = row.on_click(focus_act);
-            }
-            row_nodes.push(row.build(arena));
-        }
-
-        let mut canvas = div()
-            .col()
-            .w_full()
-            .h(self.height)
-            .py(6.0)
-            .bg(s.bg)
-            .clip()
-            .children(row_nodes);
-        if let Some(sid) = self.scroll_id {
-            canvas = canvas.scroll_y(sid);
-        }
-        if let Some(focus_act) = self.on_focus {
-            canvas = canvas.on_click(focus_act);
-        }
-        let canvas_node = canvas.build(arena);
 
         let mut sections = vec![
             header,
@@ -561,5 +469,21 @@ mod tests {
             .diagnostics([CodeDiagnostic::warning(2, "unused variable `x`")])
             .build(&mut arena, &theme);
         assert_eq!(arena.nodes[id].children.len(), 7);
+    }
+
+    #[test]
+    fn field_mode_edits_with_the_core_engine() {
+        let mut arena = UiArena::default();
+        let theme = EayTheme::dark();
+        let _ = CodeEditor::new("fn a() {")
+            .field_id(77)
+            .build(&mut arena, &theme);
+        let key = eayui_core::auto_field_of(eayui_core::auto_field_action(77)).unwrap();
+        arena.auto_field_click(Some(eayui_core::auto_field_action(key)));
+        assert!(arena.auto_field_insert("}"));
+        assert_eq!(
+            arena.take_auto_field_changes(),
+            vec![(key, "fn a() {}".into())]
+        );
     }
 }

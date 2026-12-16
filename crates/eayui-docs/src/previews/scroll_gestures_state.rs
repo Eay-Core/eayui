@@ -41,6 +41,17 @@ pub const ACT_SG_REFRESH_PULL_DRAG: ActionId = 7191;
 /// Reset `RefreshIndicator` feed counter and state.
 pub const ACT_SG_REFRESH_RESET: ActionId = 7192;
 
+/// Base action for jumping the `VirtualList` preview to a preset row (`+0..3`).
+pub const ACT_SG_VIRTUAL_JUMP_BASE: ActionId = 7193;
+/// Clears the `VirtualList` preview selection.
+pub const ACT_SG_VIRTUAL_CLEAR: ActionId = 7196;
+/// Base action for selecting row `i` of the 1,000,000-row `VirtualList` preview.
+pub const ACT_SG_VIRTUAL_ROW_BASE: ActionId = 0x5649_0000_0000;
+/// Rows in the `VirtualList` preview.
+pub const VIRTUAL_PREVIEW_ROWS: usize = 1_000_000;
+/// Jump presets of the `VirtualList` preview.
+pub const VIRTUAL_JUMPS: [usize; 3] = [0, 500_000, 999_999];
+
 /// Persistent scroll ID for `ReorderableListView` hero preview.
 pub const SCROLL_SG_REORDER_HERO: ScrollId = 9220;
 /// Persistent scroll ID for `SliverAppBar` hero preview.
@@ -89,6 +100,10 @@ pub struct ScrollGesturesDemoState {
     pub refresh_count: u32,
     /// Current drag pull progress (`0.0..=1.0`) while dragging down.
     pub refresh_pull_progress: f32,
+    /// Selected row of the `VirtualList` preview.
+    pub virtual_selected: Option<usize>,
+    /// Row the `VirtualList` preview should scroll into view on the next frame.
+    pub virtual_jump: std::cell::Cell<Option<usize>>,
 }
 
 impl Default for ScrollGesturesDemoState {
@@ -110,6 +125,8 @@ impl Default for ScrollGesturesDemoState {
             refresh_state: RefreshState::Idle,
             refresh_count: 1,
             refresh_pull_progress: 0.0,
+            virtual_selected: None,
+            virtual_jump: std::cell::Cell::new(None),
         }
     }
 }

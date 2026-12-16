@@ -48,6 +48,10 @@ pub(crate) struct AutoField {
     submitted: bool,
     /// Action dispatched when Enter submits (e.g. a chat composer's send).
     submit_action: Option<ActionId>,
+    /// App action dispatched when the field gains focus (its original `on_click`).
+    focus_action: Option<ActionId>,
+    /// Code editing: Tab / Shift+Tab indent, Enter keeps the line's indent.
+    code: bool,
 }
 
 impl AutoField {
@@ -226,6 +230,49 @@ impl UiArena {
         true
     }
 
+    /// Dispatches the app's `action` whenever auto field `key` gains focus, so app
+    /// focus state (e.g. opening a combobox popup) follows the built-in field.
+    pub fn set_auto_field_focus_action(&mut self, key: u64, action: Option<ActionId>) {
+        if let Some(f) = self.auto_fields.get_mut(&key) {
+            f.focus_action = action;
+        }
+    }
+
+    /// Code editing for auto field `key`: Tab inserts 4 spaces and Shift+Tab
+    /// outdents (instead of moving focus), and Enter keeps the current indent.
+    pub fn set_auto_field_code(&mut self, key: u64, code: bool) {
+        if let Some(f) = self.auto_fields.get_mut(&key) {
+            f.code = code;
+        }
+    }
+
+    /// Gives auto field `key` keyboard focus (e.g. a modal's search input on open).
+    pub fn focus_auto_field(&mut self, key: u64) {
+        if self.auto_fields.contains_key(&key) {
+            self.auto_field_focus = Some(key);
+        }
+    }
+
+    /// Drops focus from auto field `key` (no-op when another field is focused),
+    /// e.g. when the app moved its own focus elsewhere.
+    pub fn blur_auto_field(&mut self, key: u64) {
+        if self.auto_field_focus == Some(key) {
+            self.auto_field_focus = None;
+        }
+    }
+
+    /// Focus change since the last call: `(blurred, focused, focus action)`.
+    pub fn take_auto_field_focus_change(
+        &mut self,
+    ) -> Option<(Option<u64>, Option<u64>, Option<ActionId>)> {
+        let now = self.auto_field_focus;
+        let before = std::mem::replace(&mut self.auto_field_reported_focus, now);
+        (before != now).then(|| {
+            let action = now.and_then(|k| self.auto_fields.get(&k)?.focus_action);
+            (before, now, action)
+        })
+    }
+
     /// Fields whose text changed since the last call, as `(key, text)`.
     pub fn take_auto_field_changes(&mut self) -> Vec<(u64, String)> {
         let mut out = Vec::new();
@@ -256,10 +303,23 @@ impl UiArena {
             && let Some(field) = self.auto_fields.get(&key)
             && let Some(n) = self.nodes.get_mut(node)
         {
+            // Blink (~1 s period), solid again right after every caret move.
+            let (c, a, now) = (field.buf.caret, field.buf.anchor, self.elapsed_secs);
+            let mark = (key, c, a);
+            if (
+                self.auto_field_blink.0,
+                self.auto_field_blink.1,
+                self.auto_field_blink.2,
+            ) != mark
+            {
+                self.auto_field_blink = (mark.0, mark.1, mark.2, now);
+            }
+            let on = ((now - self.auto_field_blink.3) / 1.06).fract() < 0.5;
+            self.wants_continuous_frame = true;
             n.style.text_edit = Some(TextEdit {
-                caret: field.buf.caret,
-                anchor: field.buf.anchor,
-                caret_color: caret,
+                caret: c,
+                anchor: a,
+                caret_color: if on { caret } else { caret.with_alpha(0.0) },
                 selection_color: selection,
             });
         }
@@ -293,56 +353,6 @@ impl UiArena {
     #[must_use]
     pub const fn focused_auto_field(&self) -> Option<u64> {
         self.auto_field_focus
-    }
-
-    /// Routes a click: focuses the auto field `action` belongs to and returns `true`,
-    /// or blurs any focused auto field and returns `false` (the app handles it).
-    pub fn auto_field_click(&mut self, action: Option<ActionId>) -> bool {
-        self.auto_field_focus = action.and_then(auto_field_of);
-        self.auto_field_focus.is_some()
-    }
-
-    /// Pointer press at char `index` of field `key`: focuses it and places the caret
-    /// (`extend` = Shift-click). Double-click selects a word, triple-click all.
-    pub fn auto_field_press(&mut self, key: u64, index: usize, extend: bool) {
-        self.auto_field_focus = Some(key);
-        let now = self.elapsed_secs;
-        let prev = self.auto_field_last_press;
-        let count = if prev.count > 0
-            && prev.key == key
-            && prev.index.abs_diff(index) <= 1
-            && now - prev.at <= MULTI_CLICK_SECS
-        {
-            prev.count % 3 + 1
-        } else {
-            1
-        };
-        self.auto_field_last_press = LastPress {
-            key,
-            index,
-            at: now,
-            count,
-        };
-        let Some(field) = self.auto_fields.get_mut(&key) else {
-            return;
-        };
-        field.last = EditKind::Other;
-        field.goal_x = None;
-        match count {
-            2 => field.buf.select_word(index),
-            3 => field.buf.select_all(),
-            _ => field.buf.move_to(index, extend),
-        }
-    }
-
-    /// Pointer drag to char `index` while pressed: extends the selection.
-    pub fn auto_field_drag(&mut self, key: u64, index: usize) {
-        if self.auto_field_last_press.count > 1 {
-            return; // keep the word / all selection of a double / triple click
-        }
-        if let Some(field) = self.auto_fields.get_mut(&key) {
-            field.buf.move_to(index, true);
-        }
     }
 
     /// Caps auto field `key` at `max` characters (e.g. OTP slots).
@@ -409,10 +419,23 @@ impl UiArena {
         if self.auto_field_focus.is_none() {
             return false;
         }
+        if key == NamedKey::Tab
+            && let Some(f) = self.focused_field_mut()
+            && f.code
+        {
+            f.edit(EditKind::Other, |b| {
+                if !b.indent_lines(shift) {
+                    if shift { b.outdent() } else { b.insert("    ") }
+                }
+            });
+            return true;
+        }
         if matches!(key, NamedKey::Escape | NamedKey::Tab) {
-            self.auto_field_focus = None;
+            // Controlled fields let the app see Escape too (close its popup / modal);
             // Tab still moves focus to the next control.
-            return key == NamedKey::Escape;
+            let controlled = self.focused_field_mut().is_some_and(|f| f.synced.is_some());
+            self.auto_field_focus = None;
+            return key == NamedKey::Escape && !controlled;
         }
         if key == NamedKey::Space {
             return self.auto_field_insert(" ");
@@ -423,7 +446,12 @@ impl UiArena {
             };
             // Multi-line: newline, unless Enter submits (then Shift+Enter is the newline).
             if f.accepts('\n') && (shift || !f.enter_submits) {
-                return self.auto_field_insert("\n");
+                let indent = if f.code {
+                    f.buf.indent_prefix()
+                } else {
+                    String::new()
+                };
+                return self.auto_field_insert(&format!("\n{indent}"));
             }
             f.submitted = true;
             return true;
@@ -432,8 +460,11 @@ impl UiArena {
             return false;
         };
         match key {
+            // Empty field: let the app handle it (e.g. Backspace removes the last tag).
+            NamedKey::Backspace | NamedKey::Delete if field.buf.text.is_empty() => return false,
             NamedKey::Backspace => field.edit(EditKind::Deleting, |b| b.backspace(word)),
             NamedKey::Delete => field.edit(EditKind::Deleting, |b| b.delete(word)),
+            NamedKey::ArrowUp | NamedKey::ArrowDown if !field.accepts('\n') => return false,
             _ => {
                 field.last = EditKind::Other;
                 field.goal_x = None;
@@ -448,75 +479,10 @@ impl UiArena {
     pub fn auto_field_undo(&mut self, redo: bool) -> bool {
         self.focused_field_mut().map(|f| f.undo(redo)).is_some()
     }
-
-    /// Up / Down by *visual* line (wrapped text included) using the laid-out caret
-    /// `stops` of the focused field; `line` (Cmd) jumps to the start / end. `false`
-    /// when no auto field is focused or `stops` does not match its text.
-    pub fn auto_field_vertical(
-        &mut self,
-        stops: &[crate::text::CaretStop],
-        down: bool,
-        extend: bool,
-        line: bool,
-    ) -> bool {
-        let Some(field) = self.focused_field_mut() else {
-            return false;
-        };
-        let len = field.buf.text.chars().count();
-        if stops.len() != len + 1 {
-            return false;
-        }
-        field.last = EditKind::Other;
-        if line {
-            field.goal_x = None;
-            field.buf.move_to(if down { len } else { 0 }, extend);
-            return true;
-        }
-        let cur = stops[field.buf.caret.min(len)];
-        let x = *field.goal_x.get_or_insert(cur.x);
-        let half = cur.height * 0.5;
-        // Nearest visual line above / below the caret's line.
-        let target_top = stops
-            .iter()
-            .map(|s| s.top)
-            .filter(|&t| {
-                if down {
-                    t > cur.top + half
-                } else {
-                    t < cur.top - half
-                }
-            })
-            .reduce(|a, b| if down == (b < a) { b } else { a });
-        let target = match target_top {
-            None => {
-                if down {
-                    len
-                } else {
-                    0
-                }
-            }
-            Some(top) => (0..=len)
-                .filter(|&i| (stops[i].top - top).abs() < half)
-                .min_by(|&a, &b| (stops[a].x - x).abs().total_cmp(&(stops[b].x - x).abs()))
-                .unwrap_or(0),
-        };
-        field.buf.move_to(target, extend);
-        true
-    }
-
-    fn navigate(buf: &mut EditBuffer, key: NamedKey, shift: bool, word: bool, line: bool) -> bool {
-        match key {
-            NamedKey::ArrowLeft => buf.step(false, shift, word, line),
-            NamedKey::ArrowRight => buf.step(true, shift, word, line),
-            NamedKey::ArrowUp => buf.vertical(false, shift),
-            NamedKey::ArrowDown => buf.vertical(true, shift),
-            NamedKey::Home => buf.home_end(false, shift),
-            NamedKey::End => buf.home_end(true, shift),
-            _ => return false,
-        }
-        true
-    }
 }
+
+#[path = "auto_field_nav.rs"]
+mod nav;
 
 #[cfg(test)]
 #[path = "auto_field_tests.rs"]

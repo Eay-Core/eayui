@@ -303,7 +303,9 @@ pub use typeset::{
     ResolvedTypesetStyle, Typeset, TypesetBlock, TypesetConfig, TypesetPreset, TypesetStyle,
     clean_inline_markdown, parse_markdown, resolve_typeset_style,
 };
-pub use virtual_list::{DEFAULT_OVERSCAN, VirtualList, VirtualWindow, compute_virtual_window};
+pub use virtual_list::{
+    DEFAULT_OVERSCAN, VirtualList, VirtualWindow, compute_virtual_window, virtual_reveal,
+};
 pub use visuals::{
     Carousel, CarouselAlign, CarouselApi, CarouselDirection, CarouselItem, CarouselNavButton,
     CarouselOptions, CarouselOrientation, Chart, ChartConfig, ChartConfigEntry, ChartCurve,
@@ -340,7 +342,7 @@ pub use workspace_primitives::{
     render_code_line_nodes, resolve_code_block_style, resolve_code_editor_style,
     resolve_color_picker_style, resolve_meter_style, resolve_meter_tone, resolve_rating_style,
     resolve_sheet_style, resolve_steps_style, resolve_timeline_style, resolve_tree_view_style,
-    syntax_token_color,
+    syntax_runs, syntax_token_color,
 };
 
 /// Height of the progress bar track and fill.

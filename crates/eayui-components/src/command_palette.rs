@@ -81,6 +81,7 @@ pub struct CommandPalette<'a> {
     scroll_id: Option<ScrollId>,
     on_dismiss: ActionId,
     on_focus_input: Option<ActionId>,
+    field_id: Option<u64>,
 }
 
 impl<'a> CommandPalette<'a> {
@@ -99,6 +100,7 @@ impl<'a> CommandPalette<'a> {
             scroll_id: Some(PALETTE_DEFAULT_SCROLL_ID),
             on_dismiss,
             on_focus_input: None,
+            field_id: None,
         }
     }
 
@@ -120,10 +122,31 @@ impl<'a> CommandPalette<'a> {
         self
     }
 
+    /// Makes the search a built-in controlled text field (`UiArena::text_field`),
+    /// focused while the palette is shown: real caret, selection, undo and clipboard;
+    /// edits arrive via `EayApp::on_field_change`, Enter via `EayApp::on_field_submit`.
+    /// Escape and ArrowUp / ArrowDown still reach the app. Blur it when closing.
+    pub fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
+    }
+
     /// Build the command palette modal overlay into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
-        let filtered = filter_commands(self.items, self.query);
+        let mut bound = None;
+        let query = match self.field_id {
+            Some(id) => {
+                let (shown, _) = arena.text_field(id, self.query, Some(|ch: char| ch != '\n'));
+                let key =
+                    eayui_core::auto_field_of(eayui_core::auto_field_action(id)).unwrap_or(id);
+                arena.focus_auto_field(key);
+                bound = Some(key);
+                std::borrow::Cow::Owned(shown)
+            }
+            None => std::borrow::Cow::Borrowed(self.query),
+        };
+        let filtered = filter_commands(self.items, &query);
         let clamped_selected = if filtered.is_empty() {
             0
         } else {
@@ -142,7 +165,7 @@ impl<'a> CommandPalette<'a> {
             .bg(c.accent)
             .rounded(1.0)
             .build(arena);
-        let query_inner = if self.query.is_empty() {
+        let query_inner = if query.is_empty() {
             let ph = text(arena, self.placeholder, c.text_muted, theme.type_scale.body);
             div()
                 .row()
@@ -153,14 +176,21 @@ impl<'a> CommandPalette<'a> {
                 .children([caret, ph])
                 .build(arena)
         } else {
-            let q = text(arena, self.query, c.text, theme.type_scale.body);
+            let q = text(arena, query.as_ref(), c.text, theme.type_scale.body);
+            let kids = match bound {
+                Some(key) => {
+                    crate::text_input::bind_text(arena, theme, key, q);
+                    vec![q]
+                }
+                None => vec![q, caret],
+            };
             div()
                 .row()
                 .items_center()
                 .grow(1.0)
                 .min_w(0.0)
                 .gap(1.0)
-                .children([q, caret])
+                .children(kids)
                 .build(arena)
         };
         let esc_txt = text_mono(arena, "Esc", c.text_muted, 11.0);
@@ -188,7 +218,9 @@ impl<'a> CommandPalette<'a> {
             .px(16.0)
             .py(13.0)
             .children([search_icon, query_inner, esc_cap]);
-        if let Some(focus_action) = self.on_focus_input {
+        if let Some(key) = bound {
+            search_bar = search_bar.on_click(eayui_core::auto_field_action(key));
+        } else if let Some(focus_action) = self.on_focus_input {
             search_bar = search_bar.on_click(focus_action);
         }
         let search_header = search_bar.build(arena);

@@ -276,6 +276,30 @@ pub fn build_media_preview(
                 .build(arena)
         }
         ComponentId::JsonViewer => {
+            let field = crate::fields_bridge::CustomField::new(
+                arena,
+                crate::FocusedField::JsonSearch,
+                &mp.json_filter,
+                mp.json_search_focused,
+                ACT_MP_JSON_SEARCH_FOCUS,
+            );
+            let query_txt = text_mono(
+                arena,
+                if mp.json_filter.is_empty() {
+                    "Filter keys or values (click & type)..."
+                } else {
+                    mp.json_filter.as_str()
+                },
+                if mp.json_filter.is_empty() {
+                    c.text_muted
+                } else {
+                    c.text
+                },
+                11.0,
+            );
+            if field.focused && !mp.json_filter.is_empty() {
+                field.bind(arena, theme, query_txt);
+            }
             let search_left = div()
                 .row()
                 .items_center()
@@ -285,20 +309,7 @@ pub fn build_media_preview(
                         .size(12.0)
                         .color(c.text_muted)
                         .build(arena, theme),
-                    text_mono(
-                        arena,
-                        if mp.json_filter.is_empty() {
-                            "Filter keys or values (click & type)..."
-                        } else {
-                            mp.json_filter.as_str()
-                        },
-                        if mp.json_filter.is_empty() {
-                            c.text_muted
-                        } else {
-                            c.text
-                        },
-                        11.0,
-                    ),
+                    query_txt,
                 ])
                 .build(arena);
             let mut search_children = vec![search_left];
@@ -330,16 +341,9 @@ pub fn build_media_preview(
                 .py(6.0)
                 .rounded(theme.radius.md)
                 .bg(c.surface)
-                .border(
-                    1.0,
-                    if mp.json_search_focused {
-                        c.accent
-                    } else {
-                        c.border
-                    },
-                )
+                .border(1.0, if field.focused { c.accent } else { c.border })
                 .hover_bg(c.elevated)
-                .on_click(ACT_MP_JSON_SEARCH_FOCUS)
+                .on_click(field.click)
                 .children(search_children)
                 .build(arena);
 
@@ -416,6 +420,9 @@ pub fn build_media_preview(
             Terminal::new("zsh — eayui workspace", lines)
                 .cwd("~/eayui")
                 .input(mp.term_input.as_str())
+                .field_id(crate::fields_bridge::fid(
+                    crate::FocusedField::TerminalInput,
+                ))
                 .focused(mp.term_focused)
                 .quick_commands(TERM_QUICK_CMDS)
                 .on_focus(ACT_MP_TERM_FOCUS)

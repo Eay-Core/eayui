@@ -463,6 +463,7 @@ fn preview_tag_input(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState)
         ACT_AC_TAG_FOCUS,
         ACT_AC_TAG_REMOVE_BASE,
     )
+    .field_id(crate::fields_bridge::fid(crate::FocusedField::TagInput))
     .focused(ac.tag_focused)
     .max_tags(8)
     .suggestions(sugs)

@@ -103,6 +103,9 @@ pub trait EayApp {
     /// multi-line ones set to submit on Enter).
     fn on_field_submit(&mut self, _field: u64) {}
 
+    /// Dispatched when a built-in text field gains (`true`) or loses keyboard focus.
+    fn on_field_focus(&mut self, _field: u64, _focused: bool) {}
+
     /// Dispatched with the OS / browser colour scheme (`true` = dark) when the
     /// window opens and whenever the user switches it. Use it to follow the system theme.
     fn on_system_theme(&mut self, _dark: bool) {}

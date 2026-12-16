@@ -33,6 +33,7 @@ mod detail;
 mod drag_handlers;
 mod examples;
 mod fields;
+mod fields_bridge;
 mod forms_demo_handlers;
 mod ft_handlers;
 mod home;
@@ -536,6 +537,10 @@ impl EayApp for DocsApp {
         self.handle_field_submit(field);
     }
 
+    fn on_field_focus(&mut self, field: u64, focused: bool) {
+        self.bridge_field_focus(field, focused);
+    }
+
     fn on_undo(&mut self, redo: bool) {
         self.handle_undo(redo);
     }
@@ -543,6 +548,7 @@ impl EayApp for DocsApp {
     fn view(&self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
         self.motion.prefers.set(arena.prefers_reduced_motion);
         arena.reduced_motion = self.motion.reduced.unwrap_or(arena.prefers_reduced_motion);
+        self.release_fields_for_palette(arena);
         self.render_root_view(arena)
     }
 }

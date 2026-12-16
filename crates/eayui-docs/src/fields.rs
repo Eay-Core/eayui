@@ -16,6 +16,8 @@ pub(crate) const FIELD_AI_PROMPT: u64 = 0x00E1_F100;
 pub(crate) const FIELD_HOME_CHAT: u64 = 0x00E1_F101;
 /// Pro Widgets `MarkdownEditor` live source pane.
 pub(crate) const FIELD_MD_EDITOR: u64 = 0x00E1_F102;
+/// Command palette (`Cmd+K`) search.
+pub(crate) const FIELD_PALETTE: u64 = 0x00E1_F103;
 
 /// Whether built-in field `id` holds keyboard focus.
 pub(crate) fn field_focused(arena: &UiArena, id: u64) -> bool {
@@ -28,6 +30,11 @@ impl DocsApp {
         let ig = &mut self.preview.ig_item;
         let slot = field.wrapping_sub(FIELD_IG_BASE);
         let target = match field {
+            FIELD_PALETTE => {
+                self.palette_selected = 0;
+                self.palette_scroll_sync.set(true);
+                &mut self.palette_query
+            }
             FIELD_AI_PROMPT => &mut self.ai_demo.prompt_text,
             FIELD_HOME_CHAT => &mut self.home.chat_input,
             FIELD_MD_EDITOR => {
@@ -45,7 +52,10 @@ impl DocsApp {
                 4 => &mut ig.ig_custom_note,
                 _ => &mut ig.ig_rtl_query,
             },
-            _ => return,
+            _ => {
+                self.bridge_field_change(field, text);
+                return;
+            }
         };
         text.clone_into(target);
     }
@@ -56,7 +66,12 @@ impl DocsApp {
             FIELD_AI_PROMPT => ACT_AI_PROMPT_SEND,
             FIELD_HOME_CHAT => ACT_HOME_CHAT_SEND,
             f if f == FIELD_IG_BASE + 2 => ACT_IG_SEND_PROMPT,
-            _ => return,
+            // Enter runs the highlighted command (legacy palette key handling).
+            FIELD_PALETTE => {
+                use winit::keyboard::{ModifiersState, NamedKey};
+                return self.on_key_named(NamedKey::Enter, ModifiersState::empty());
+            }
+            _ => return self.bridge_field_submit(field),
         };
         self.on_action(action);
     }

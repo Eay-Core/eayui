@@ -137,6 +137,7 @@ pub struct Terminal<'a> {
     max_lines: usize,
     scroll_id: Option<eayui_core::ScrollId>,
     on_focus: Option<ActionId>,
+    field_id: Option<u64>,
     on_clear: Option<ActionId>,
     on_copy: Option<ActionId>,
     on_quick_cmd_base: Option<ActionId>,
@@ -161,6 +162,7 @@ impl<'a> Terminal<'a> {
             max_lines: 16,
             scroll_id: None,
             on_focus: None,
+            field_id: None,
             on_clear: None,
             on_copy: None,
             on_quick_cmd_base: None,
@@ -228,6 +230,15 @@ impl<'a> Terminal<'a> {
         self
     }
 
+    /// Makes the prompt a built-in controlled text field (`UiArena::text_field`):
+    /// the arena edits it, reports edits via `EayApp::on_field_change` and Enter via
+    /// `EayApp::on_field_submit`. [`on_focus`](Self::on_focus) still runs on focus.
+    #[must_use]
+    pub const fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
+    }
+
     /// Action fired when clicking Clear.
     #[must_use]
     pub const fn on_clear(mut self, action: ActionId) -> Self {
@@ -258,7 +269,19 @@ impl<'a> Terminal<'a> {
 
     /// Emits the GPU [`Terminal`] node tree into `arena`.
     #[must_use]
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let auto_key = self.field_id.and_then(|_| {
+            crate::text_input::field_text(
+                arena,
+                self.field_id,
+                &mut self.on_focus,
+                &mut self.input,
+                &mut self.focused,
+                [Some(self.prompt.as_ref()), None],
+                Some(|ch: char| ch != '\n'),
+            )
+        });
+        let bound = auto_key.filter(|_| self.focused && !self.input.is_empty());
         if self.focused {
             arena.set_text_capture(true);
             arena.wants_continuous_frame = true;
@@ -404,7 +427,7 @@ impl<'a> Terminal<'a> {
         } else {
             0.35
         };
-        let prompt_parts = vec![
+        let mut prompt_parts = vec![
             text_mono(
                 arena,
                 self.prompt.as_ref(),
@@ -425,13 +448,19 @@ impl<'a> Terminal<'a> {
                 },
                 11.5,
             ),
-            div()
-                .w(7.0)
-                .h(13.0)
-                .rounded(1.0)
-                .bg(Rgba::rgba8(250, 250, 252, (caret_alpha * 255.0) as u8))
-                .build(arena),
         ];
+        if let Some(k) = bound {
+            crate::text_input::bind_text(arena, theme, k, prompt_parts[1]);
+        } else {
+            prompt_parts.push(
+                div()
+                    .w(7.0)
+                    .h(13.0)
+                    .rounded(1.0)
+                    .bg(Rgba::rgba8(250, 250, 252, (caret_alpha * 255.0) as u8))
+                    .build(arena),
+            );
+        }
         out_nodes.push(
             div()
                 .row()

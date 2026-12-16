@@ -189,8 +189,15 @@ impl<A: EayApp> EayWindowRunner<A> {
     pub(super) fn handle_named_key(&mut self, named: NamedKey) {
         let m = self.modifiers;
         let word = m.alt_key() || m.control_key();
-        let vertical = matches!(named, NamedKey::ArrowUp | NamedKey::ArrowDown)
-            && self.auto_field_vertical_key(named == NamedKey::ArrowDown);
+        let vertical = match named {
+            NamedKey::ArrowUp | NamedKey::ArrowDown => {
+                self.auto_field_vertical_key(named == NamedKey::ArrowDown)
+            }
+            NamedKey::Home | NamedKey::End if !m.super_key() && !m.control_key() => {
+                self.auto_field_home_end_key(named == NamedKey::End)
+            }
+            _ => false,
+        };
         let mut consumed = vertical
             || self
                 .arena
@@ -282,15 +289,29 @@ impl<A: EayApp> EayWindowRunner<A> {
     }
 
     /// Char index in auto field `key` under logical point `(x, y)`, using the same
-    /// shaping as the renderer. `0` when the field shows no bound text (placeholder).
+    /// shaping as the renderer. The text end (`usize::MAX`, clamped by the field) when
+    /// no text node is bound (placeholder, or formatted text shown only while unfocused).
     pub(super) fn auto_field_index_at(&mut self, key: u64, x: f32, y: f32) -> usize {
-        self.auto_field_stops(key).map_or(0, |(stops, bx, by)| {
-            crate::text::caret_index_at(&stops, x - bx, y - by)
-        })
+        self.auto_field_stops(key)
+            .map_or(usize::MAX, |(stops, bx, by)| {
+                crate::text::caret_index_at(&stops, x - bx, y - by)
+            })
     }
 
     /// Forwards built-in text field edits / submits to the app.
     pub(super) fn flush_auto_field_events(&mut self) {
+        if let Some((blurred, focused, action)) = self.arena.take_auto_field_focus_change() {
+            if let Some(field) = blurred {
+                self.app.on_field_focus(field, false);
+            }
+            if let Some(field) = focused {
+                // App focus action first: some toggle focus based on the previous state.
+                if let Some(action) = action {
+                    self.app.on_action(action);
+                }
+                self.app.on_field_focus(field, true);
+            }
+        }
         for (field, text) in self.arena.take_auto_field_changes() {
             self.app.on_field_change(field, &text);
         }
@@ -374,6 +395,17 @@ impl<A: EayApp> EayWindowRunner<A> {
         let m = self.modifiers;
         self.arena
             .auto_field_vertical(&stops, down, m.shift_key(), m.super_key())
+    }
+
+    fn auto_field_home_end_key(&mut self, end: bool) -> bool {
+        let Some(key) = self.arena.focused_auto_field() else {
+            return false;
+        };
+        let Some((stops, _, _)) = self.auto_field_stops(key) else {
+            return false;
+        };
+        let shift = self.modifiers.shift_key();
+        self.arena.auto_field_home_end(&stops, end, shift)
     }
 
     pub(super) fn handle_shortcut(&mut self, ch: &str) {

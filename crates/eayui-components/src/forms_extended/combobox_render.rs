@@ -406,8 +406,12 @@ fn build_single_input_area(
         c.text
     };
     let txt = text(arena, display_str, fg, theme.type_scale.small);
+    let bound = cb.auto_key.filter(|_| cb.focused && !cb.query.is_empty());
+    if let Some(k) = bound {
+        crate::text_input::bind_text(arena, theme, k, txt);
+    }
     let mut kids = Vec::with_capacity(2);
-    if cb.focused && is_focused && !cb.disabled {
+    if cb.focused && is_focused && !cb.disabled && bound.is_none() {
         let caret = build_breathing_caret(arena, theme);
         if rtl {
             kids.push(caret);
@@ -521,10 +525,15 @@ fn build_chips_area(
             c.text
         };
         let mut prompt_kids = Vec::with_capacity(2);
+        let bound = cb.auto_key.filter(|_| cb.focused && !cb.query.is_empty());
         if !prompt_str.is_empty() {
-            prompt_kids.push(text(arena, prompt_str, fg, theme.type_scale.small));
+            let t = text(arena, prompt_str, fg, theme.type_scale.small);
+            if let Some(k) = bound {
+                crate::text_input::bind_text(arena, theme, k, t);
+            }
+            prompt_kids.push(t);
         }
-        if cb.focused && is_focused && !cb.disabled {
+        if cb.focused && is_focused && !cb.disabled && bound.is_none() {
             prompt_kids.push(build_breathing_caret(arena, theme));
         }
         if !prompt_kids.is_empty() {

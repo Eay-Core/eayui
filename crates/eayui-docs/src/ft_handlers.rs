@@ -147,7 +147,7 @@ impl DocsApp {
         false
     }
 
-    fn ft_slot_mut(&mut self, slot: u8) -> Option<&mut String> {
+    pub(crate) fn ft_slot_mut(&mut self, slot: u8) -> Option<&mut String> {
         let ft = &mut self.preview.ft;
         Some(match slot {
             0 => &mut ft.hero_card_name,

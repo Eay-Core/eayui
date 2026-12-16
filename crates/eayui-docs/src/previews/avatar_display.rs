@@ -458,44 +458,96 @@ pub(super) fn build_avatar_display_preview(
                 .build(arena, theme)
         }
         ComponentId::VirtualList => {
-            let hdr = text(
-                arena,
-                "1,000,000 virtual rows (scroll with mouse wheel)",
-                theme.colors.text_muted,
-                theme.type_scale.small,
-            );
+            use super::scroll_gestures_state::{
+                ACT_SG_VIRTUAL_CLEAR, ACT_SG_VIRTUAL_JUMP_BASE, ACT_SG_VIRTUAL_ROW_BASE,
+                VIRTUAL_JUMPS, VIRTUAL_PREVIEW_ROWS,
+            };
+            let sg = &state.scroll_gestures;
+            let (row_h, gap, view_h) = (28.0, 2.0, 220.0);
+            if let Some(row) = sg.virtual_jump.take() {
+                // Inner viewport: list height minus padding and border.
+                let inner = view_h - theme.space.sm * 2.0 - 2.0;
+                eayui_components::virtual_reveal(
+                    arena,
+                    SCROLL_PREVIEW_VIRTUAL,
+                    row,
+                    row_h,
+                    gap,
+                    inner,
+                );
+            }
+            let selected = sg.virtual_selected;
             let list = VirtualList::new(
-                1_000_000,
-                26.0,
-                180.0,
+                VIRTUAL_PREVIEW_ROWS,
+                row_h,
+                view_h,
                 SCROLL_PREVIEW_VIRTUAL,
                 |a, t, idx| {
-                    let row_bg = if idx % 2 == 0 {
-                        t.colors.surface
-                    } else {
-                        t.colors.elevated
-                    };
-                    let left = text(
+                    let c = &t.colors;
+                    let id_txt = eayui_core::text_mono(a, format!("#{idx:07}"), c.text_muted, 11.0);
+                    let label = text(
                         a,
-                        format!("Row #{idx:07} — O(viewport) arena nodes"),
-                        t.colors.text,
+                        format!("Event {idx} · O(viewport) arena nodes"),
+                        c.text,
                         t.type_scale.small,
                     );
                     div()
                         .row()
-                        .h(26.0)
+                        .w_full()
+                        .h_full()
+                        .items_center()
+                        .gap(10.0)
                         .px(t.space.sm)
-                        .py(4.0)
-                        .bg(row_bg)
-                        .child(left)
+                        .children([id_txt, label])
                         .build(a)
                 },
             )
+            .row_gap(gap)
+            .selected(selected)
+            .on_row_click_base(ACT_SG_VIRTUAL_ROW_BASE)
             .build(arena, theme);
+
+            let mut controls: Vec<NodeId> = ["Top", "Row 500,000", "Last row"]
+                .iter()
+                .enumerate()
+                .map(|(i, lbl)| {
+                    Button::new(*lbl)
+                        .variant(if selected == Some(VIRTUAL_JUMPS[i]) {
+                            ButtonVariant::Secondary
+                        } else {
+                            ButtonVariant::Outline
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_SG_VIRTUAL_JUMP_BASE + i as ActionId)
+                        .build(arena, theme)
+                })
+                .collect();
+            if selected.is_some() {
+                controls.push(
+                    Button::new("Clear")
+                        .variant(ButtonVariant::Ghost)
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_SG_VIRTUAL_CLEAR)
+                        .build(arena, theme),
+                );
+            }
+            let status = match selected {
+                Some(i) => format!("Selected row #{i} of 1,000,000 — click any row, or jump"),
+                None => "1,000,000 rows, only the visible ones are built — click a row to select"
+                    .to_string(),
+            };
+            let hdr = text(
+                arena,
+                status,
+                theme.colors.text_muted,
+                theme.type_scale.small,
+            );
+            let controls = div().row().wrap().gap(6.0).children(controls).build(arena);
             div()
                 .col()
-                .gap(theme.space.xs)
-                .children([hdr, list])
+                .w(stage_w)
+                .gap(theme.space.sm)
+                .children([hdr, controls, list])
                 .build(arena)
         }
         _ => return None,

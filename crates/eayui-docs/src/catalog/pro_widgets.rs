@@ -64,7 +64,11 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .right_pane(DockPane::new("Inspector", right_open, 184.0, props_node, ACT_RIGHT))
     .bottom_pane(DockPane::new("Console", bottom_open, 92.0, logs_node, ACT_BOTTOM))
     .height(320.0)
-    .build(arena, theme)"#,
+    .status("Ln 12, Col 4") // splitters are drag-resizable by default
+    .build(arena, theme)
+
+// Uncontrolled: pass AUTO_ACTION and the panel keeps the open state itself.
+DockPane::new("Explorer", true, 176.0, tree_node, AUTO_ACTION)"#,
         props: &[
             (
                 "new(title, center_title, body)",

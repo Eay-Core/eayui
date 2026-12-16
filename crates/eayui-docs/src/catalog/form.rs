@@ -304,7 +304,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Multi-line text input container with configurable min_rows, caret, focus ring, and invalid state.",
         supports_control_matrix: true,
         import_path: "use eayui_components::TextArea;",
-        code_example: "TextArea::new(&notes)\n    .label(\"Release Notes\")\n    .placeholder(\"Describe your changes...\")\n    .min_rows(4)\n    .invalid(has_error)\n    .on_click(ACT_FOCUS_AREA)\n    .build(arena, theme)",
+        code_example: "TextArea::new(&notes)\n    .label(\"Release Notes\")\n    .placeholder(\"Describe your changes...\")\n    .min_rows(4)\n    .invalid(has_error)\n    .field_id(FIELD_NOTES) // edits -> EayApp::on_field_change\n    .build(arena, theme)",
         props: &[
             (
                 "value / placeholder",
@@ -337,7 +337,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Single-line text field with hairline border, 2px focus ring, caret, and invalid state.",
         supports_control_matrix: true,
         import_path: "use eayui_components::TextInput;",
-        code_example: "TextInput::new(&value)\n    .placeholder(\"Filter crate...\")\n    .label(\"Workspace Crate\")\n    .invalid(has_error)\n    .on_click(ACT_INPUT)\n    .build(arena, theme)",
+        code_example: "TextInput::new(&value)\n    .placeholder(\"Filter crate...\")\n    .label(\"Workspace Crate\")\n    .invalid(has_error)\n    .field_id(FIELD_CRATE) // edits -> EayApp::on_field_change\n    .build(arena, theme)",
         props: &[
             (
                 "value / placeholder",

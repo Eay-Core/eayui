@@ -1,5 +1,7 @@
 use crate::BORDER_W;
-use eayui_core::{EayTheme, NodeId, ScrollId, UiArena, div, text, text_bold, text_semibold};
+use eayui_core::{
+    BorderSides, EayTheme, NodeId, ScrollId, UiArena, div, text, text_bold, text_semibold,
+};
 
 /// Scroll collapse behaviour for [`SliverAppBar`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -7,9 +9,10 @@ pub enum SliverAppBarMode {
     /// Header shrinks smoothly from `expanded_height` to `collapsed_height` and stays pinned.
     #[default]
     Pinned,
-    /// Header collapses cleanly to a compact floating bar with elevated border.
+    /// Header scrolls away with the content; the compact toolbar slides back in on
+    /// any upward scroll and hides again on scroll down.
     Floating,
-    /// Expanded hero banner with high-contrast accent surface wash and crisp collapse transition.
+    /// Pinned, with a stronger accent wash; overscrolling at the top stretches the hero.
     Stretch,
 }
 
@@ -143,7 +146,8 @@ impl SliverAppBar {
         self
     }
 
-    /// Sets a custom animation key for independent spring smoothing.
+    /// Sets the state key (floating-toolbar bookkeeping); defaults to one derived
+    /// from the scroll id, so only needed for two bars sharing a scroll id.
     #[must_use]
     pub fn id(mut self, anim_id: u64) -> Self {
         self.anim_id = anim_id;
@@ -151,36 +155,55 @@ impl SliverAppBar {
     }
 
     /// Builds the collapsing [`SliverAppBar`] and scrollable body into `arena`.
+    ///
+    /// The body scrolls in one container under the header, which sits on top: the
+    /// header shrinks by exactly the scrolled distance, so its bottom edge stays glued
+    /// to the content (collapse first, then scroll) instead of both moving at once.
     #[must_use]
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let expanded_h = self.expanded_height.max(self.collapsed_height + 16.0);
         let collapsed_h = self.collapsed_height;
-        let scroll_y = self
+        // The visual (spring-damped) offset: the header follows the content exactly.
+        let y = self
             .scroll_override
-            .unwrap_or_else(|| arena.scroll_offset(self.scroll_id));
+            .unwrap_or_else(|| arena.visual_scroll_offset(self.scroll_id));
+        let span = expanded_h - collapsed_h;
 
-        let raw_t = compute_sliver_progress(scroll_y, expanded_h, collapsed_h);
-        let t = arena.animate_spring(self.anim_id, raw_t).clamp(0.0, 1.0);
-
-        let cur_h = match self.mode {
-            SliverAppBarMode::Floating if t > 0.85 => collapsed_h * 0.92,
-            _ => expanded_h - (expanded_h - collapsed_h) * t,
+        let (cur_h, slide) = match self.mode {
+            SliverAppBarMode::Pinned => ((expanded_h - y).clamp(collapsed_h, expanded_h), 0.0),
+            // Overscroll at the top (negative offset) stretches the hero.
+            SliverAppBarMode::Stretch => ((expanded_h - y).max(collapsed_h), 0.0),
+            SliverAppBarMode::Floating => {
+                // Toolbar reveal `0..=collapsed_h`: scrolling down hides it, any
+                // scroll up brings it back, wherever the content is.
+                let (last_key, reveal_key) =
+                    (self.anim_id ^ 0x4C41_5354, self.anim_id ^ 0x5245_5645);
+                let last = arena.auto_f32(last_key, y);
+                let reveal =
+                    (arena.auto_f32(reveal_key, collapsed_h) - (y - last)).clamp(0.0, collapsed_h);
+                arena.set_auto_f32(last_key, y);
+                arena.set_auto_f32(reveal_key, reveal);
+                let h = (expanded_h - y).max(reveal).clamp(0.0, expanded_h);
+                (h.max(collapsed_h), (collapsed_h - h).max(0.0))
+            }
         };
+        let t = ((expanded_h - cur_h) / span).clamp(0.0, 1.0);
+        let stretch = ((cur_h - expanded_h) / expanded_h).max(0.0);
 
-        // Top toolbar row (always visible: leading + compact title when collapsed + actions)
+        // Toolbar: leading + compact title (fades in near collapse) + actions.
         let mut left_items = Vec::new();
         if let Some(lead) = self.leading {
             left_items.push(lead);
         }
-        if t > 0.55 {
-            let compact_title = text_semibold(
+        let compact_a = ((t - 0.6) / 0.4).clamp(0.0, 1.0);
+        if compact_a > 0.01 {
+            left_items.push(text_semibold(
                 arena,
                 &self.title,
-                c.text.with_alpha(((t - 0.55) / 0.45).clamp(0.0, 1.0)),
+                c.text.with_alpha(compact_a),
                 theme.type_scale.label,
-            );
-            left_items.push(compact_title);
+            ));
         }
         let left_group = div()
             .row()
@@ -198,81 +221,94 @@ impl SliverAppBar {
             .row()
             .w_full()
             .h(collapsed_h)
+            .shrink_0()
             .items_center()
             .justify_between()
             .px(theme.space.md)
             .children([left_group, right_group])
             .build(arena);
 
-        // Expanded flexible title block (fades smoothly as user scrolls down)
-        let expand_alpha = (1.0 - t * 1.45).clamp(0.0, 1.0);
+        // Hero title: shrinks and fades out as the header collapses.
         let mut header_children = vec![toolbar];
-        if expand_alpha > 0.04 && cur_h > collapsed_h + 12.0 {
-            let title_size = 22.0 - 5.0 * t;
-            let mut hero_items = vec![text_bold(
+        let hero_a = (1.0 - t * 1.6).clamp(0.0, 1.0);
+        if hero_a > 0.02 {
+            let size = (24.0 - 6.0 * t) * (1.0 + stretch * 0.25);
+            let mut hero = vec![text_bold(
                 arena,
                 &self.title,
-                c.text.with_alpha(expand_alpha),
-                title_size,
+                c.text.with_alpha(hero_a),
+                size,
             )];
             if let Some(sub) = &self.subtitle {
-                hero_items.push(text(
+                hero.push(text(
                     arena,
                     sub,
-                    c.text_muted.with_alpha(expand_alpha),
+                    c.text_muted.with_alpha(hero_a),
                     theme.type_scale.small,
                 ));
             }
-            let hero_block = div()
-                .col()
-                .w_full()
-                .px(theme.space.md)
-                .py(theme.space.xs)
-                .gap(3.0)
-                .translate(0.0, -8.0 * t)
-                .children(hero_items)
-                .build(arena);
-            header_children.push(hero_block);
+            header_children.push(
+                div()
+                    .col()
+                    .w_full()
+                    .px(theme.space.md)
+                    .pb(theme.space.md)
+                    .gap(3.0)
+                    .translate(0.0, 10.0 * t)
+                    .children(hero)
+                    .build(arena),
+            );
         }
 
-        let header_bg = if self.accent_banner {
-            let tint = match self.mode {
-                SliverAppBarMode::Stretch => 0.16 * (1.0 - t),
-                _ => 0.09 * (1.0 - t),
-            };
-            if tint > 0.01 {
-                c.surface.lerp(c.accent, tint)
-            } else {
-                c.elevated
-            }
-        } else if t > 0.4 {
-            c.elevated
+        let wash = match self.mode {
+            SliverAppBarMode::Stretch => 0.18,
+            _ => 0.10,
+        } * (1.0 - t);
+        let header_bg = if self.accent_banner && wash > 0.005 {
+            c.surface.lerp(c.accent, wash)
         } else {
             c.surface
         };
-
-        let header = div()
+        let mut header = div()
             .col()
             .w_full()
             .h(cur_h)
-            .shrink_0()
             .justify_between()
             .clip()
             .bg(header_bg)
-            .border(BORDER_W, if t > 0.3 { c.border_strong } else { c.border })
-            .children(header_children)
+            .translate(0.0, -slide)
+            .border_sides(BorderSides::only(
+                0.0,
+                0.0,
+                BORDER_W,
+                0.0,
+                c.border.with_alpha(0.4 + 0.6 * t),
+            ))
+            .children(header_children);
+        if t > 0.98 {
+            header = header.shadow(10.0, 2.0, eayui_core::Rgba::rgba8(0, 0, 0, 46));
+        }
+        let header = div()
+            .absolute()
+            .inset(Some(0.0), Some(0.0), None, Some(0.0))
+            .child(header.build(arena))
             .build(arena);
 
-        let body_h = (self.viewport_height - cur_h).max(60.0);
-        let scroll_body = div()
+        // Spacer = expanded header, so content starts right under it.
+        let spacer = div().h(expanded_h).shrink_0().build(arena);
+        let body = div()
             .col()
             .w_full()
-            .h(body_h)
-            .min_h(0.0)
             .p(theme.space.sm)
             .gap(theme.space.sm)
-            .scroll_y(self.scroll_id)
             .children(self.body_children)
+            .build(arena);
+        let scroll = div()
+            .col()
+            .w_full()
+            .h(self.viewport_height)
+            .scroll_y(self.scroll_id)
+            .children([spacer, body])
             .build(arena);
 
         let mut root = div()
@@ -282,11 +318,57 @@ impl SliverAppBar {
             .bg(c.canvas)
             .border(BORDER_W, c.border)
             .rounded(theme.radius.lg);
-        if let Some(w) = self.width {
-            root = root.w(w);
-        } else {
-            root = root.w_full();
+        root = match self.width {
+            Some(w) => root.w(w),
+            None => root.w_full(),
+        };
+        root.children([scroll, header]).build(arena)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn header_height(arena: &UiArena, root: NodeId) -> f32 {
+        let overlay = arena.nodes[root].children[1];
+        let header = arena.nodes[overlay].children[0];
+        arena.nodes[header]
+            .style
+            .height
+            .expect("fixed header height")
+    }
+
+    #[test]
+    fn pinned_header_shrinks_by_the_scrolled_distance() {
+        let theme = EayTheme::dark();
+        for (y, want) in [(0.0, 136.0), (40.0, 96.0), (500.0, 48.0)] {
+            let mut arena = UiArena::default();
+            let root = SliverAppBar::new("Inbox", 9, [])
+                .scroll_override(Some(y))
+                .build(&mut arena, &theme);
+            assert_eq!(header_height(&arena, root), want, "scroll {y}");
         }
-        root.children([header, scroll_body]).build(arena)
+    }
+
+    #[test]
+    fn floating_toolbar_hides_on_scroll_down_and_returns_on_scroll_up() {
+        let theme = EayTheme::dark();
+        let mut arena = UiArena::default();
+        let frame = |arena: &mut UiArena, y: f32| {
+            arena.clear();
+            let root = SliverAppBar::new("Feed", 4, [])
+                .mode(SliverAppBarMode::Floating)
+                .scroll_override(Some(y))
+                .build(arena, &theme);
+            let overlay = arena.nodes[root].children[1];
+            arena.nodes[arena.nodes[overlay].children[0]]
+                .style
+                .translate_y
+        };
+        assert_eq!(frame(&mut arena, 0.0), 0.0);
+        assert_eq!(frame(&mut arena, 400.0), -48.0, "scrolled down: hidden");
+        assert_eq!(frame(&mut arena, 380.0), -28.0, "scrolling up reveals it");
+        assert_eq!(frame(&mut arena, 300.0), 0.0, "fully back");
     }
 }

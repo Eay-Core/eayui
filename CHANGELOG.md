@@ -7,6 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-16
+
+### Added
+- **Standalone `eayui-icons` crate:** extracted 1,064+ pure-Rust GPU SDF rounded-line icons across 47 categories into a dedicated `eayui-icons` crate, paired with an upgraded categorized `/icons` docs browser.
+- **`DateRangePicker` & `MarkdownEditor` overhaul:** standalone `DateRangePicker` widget, full inline `Typeset` Markdown rendering (bold, italic, inline code, strikethrough, links, GFM task lists), and built-in text editing engine (`.field_id` + uncontrolled `AUTO_ACTION`) for `MarkdownEditor`.
+- **More controlled fields.** `.field_id(id)` now also works on `Combobox` (search query), `TagInput` (draft), `Terminal` (prompt), `PasswordInput`, `PhoneInput`, `CurrencyInput` and `MentionInput`, which now paint the built-in caret and selection. The component's own focus action still runs when the field gains focus. If the app drops focus, for example when a combobox closes after a pick, the field blurs too.
+- `EayApp::on_field_focus(field, focused)`, `UiArena::blur_auto_field` and `UiArena::auto_field_home_end`.
+- Text fields:
+  - Home/End move by visual (wrapped) line.
+  - Drag-selecting past the edge of a scrolling field keeps scrolling it.
+  - The caret blinks and goes solid again after every move.
+- **One editing core for code.** `MarkdownEditor` and `CodeEditor` (new `.field_id(id)`) now share the built-in text engine and one code surface:
+  - line numbers and the active-line tint
+  - per-token syntax colours drawn on the single bound text node
+  - core caret, selection, undo, clipboard, Home/End and autoscroll
+- Code editing uses the new `UiArena::set_auto_field_code`: Tab inserts 4 spaces, Shift+Tab outdents and Enter keeps the line's indent.
+- In code mode, Tab and Shift+Tab apply to every line of a multi-line selection. In `field_id` mode, `CodeEditor` shows diagnostics as gutter dots and row tints.
+- `CommandPalette::field_id`: the search is a built-in field that focuses itself on open. Also `UiArena::focus_auto_field`.
+- Escape on a controlled field blurs it and still reaches the app, so the app can close its popup or modal and clean up legacy state.
+- `CodeEditorBuffer` still drives `CodeEditor` when no `field_id` is set.
+- **`VirtualList`:**
+  - Rows sit in fixed slots, so they no longer drift from the window.
+  - The window covers both the scroll target and the visual offset, so fast scrolls don't flash blank rows.
+  - New options: `.selected(index)`, `.on_row_click_base(base)` (hover feedback, click to select) and `.empty_text(..)`.
+  - New `virtual_reveal(..)` keeps a row in view.
+- **`SliverAppBar`:**
+  - The header now collapses by exactly the scrolled distance while the content scrolls under it. Before, both moved at once and the content appeared to move at double speed.
+  - It follows the visual scroll offset, with no extra spring lag.
+  - `Floating` hides the toolbar on scroll down and slides it back in on any scroll up.
+  - `Stretch` grows the hero on overscroll.
+  - The collapsed header gets a soft shadow.
+- **`DockPanel`** (moved to its own module):
+  - Panes resize by dragging their splitters (column/row resize cursor, accent while dragging), and the sizes persist.
+  - Pane and centre content scroll.
+  - Panes stay uncontrolled when `on_toggle` is `AUTO_ACTION`.
+  - Icon pane toggles and an icon close button.
+  - `.status(..)`, `.resizable(..)` and `.id(..)`.
+- `UiArena::auto_f32`, `set_auto_f32` and `take_auto_f32`: persisted floats for component state.
+- `BoxStyle::text_runs`: per-range glyph colours for a text node, `(end byte, colour)` sorted by end, which drives syntax highlighting.
+- `TextEngine::last_glyph_bytes` and `syntax_runs(theme, text, language)`.
+- Fully transparent text nodes no longer emit glyphs.
+
+### Changed
+- Single-line fields leave ArrowUp/Down to the app (combobox options, terminal history).
+- Backspace/Delete in an empty field are passed to the app, so Backspace can remove the last tag.
+- Clicking a field that shows formatted text puts the caret at the end.
+- Docs: every legacy text input (Field/Label, Combobox, TagInput, Terminal, JSON and Components search, Charts search, date inputs, Spatial authoring inputs) now runs on the built-in engine.
+- Docs: the Navbar preview has a sidebar that its hamburger toggles.
+- Docs: the Input Group "+" inserts an `@` mention.
+- Docs: Code-tab snippets show `.field_id(..)`.
+
 ## [0.16.0] - 2026-12-15
 
 ### Added

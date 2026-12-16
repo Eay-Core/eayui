@@ -309,6 +309,7 @@ impl DocsApp {
                 ACT_CLOSE_PALETTE,
             )
             .scroll_y(SCROLL_COMMAND_PALETTE)
+            .field_id(crate::fields::FIELD_PALETTE)
             .build(arena, &self.theme);
             root_children.push(palette);
         }

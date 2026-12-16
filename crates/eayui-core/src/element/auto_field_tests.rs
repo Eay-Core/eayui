@@ -115,7 +115,7 @@ fn vertical_moves_by_wrapped_visual_line_and_keeps_goal_x() {
         })
         .collect();
     let mut arena = UiArena::default();
-    arena.auto_field(1, "abcdefghij", None);
+    arena.auto_field(1, "abcdefghij", Some(|_| true));
     arena.auto_field_click(Some(auto_field_action(1)));
     arena.auto_field_press(1, 3, false); // line 0, x = 30
     let caret = |a: &UiArena| a.auto_fields[&1].buf.caret;
@@ -132,6 +132,12 @@ fn vertical_moves_by_wrapped_visual_line_and_keeps_goal_x() {
     assert_eq!(caret(&arena), 0, "Up on the first line goes to start");
     arena.auto_field_vertical(&stops, true, false, true);
     assert_eq!(caret(&arena), 10, "Cmd+Down goes to the end");
+    arena.auto_field_press(1, 5, false); // middle visual line
+    assert!(arena.auto_field_home_end(&stops, false, false));
+    assert_eq!(caret(&arena), 4, "Home: start of the visual line");
+    arena.auto_field_home_end(&stops, true, true);
+    assert_eq!(caret(&arena), 7, "End: last stop on the visual line");
+    assert_eq!(arena.auto_field_copy(false).as_deref(), Some("efg"));
 }
 
 #[test]
@@ -196,4 +202,62 @@ fn wrap_button_formats_its_own_field_and_focuses_it() {
         !arena.auto_field_wrap_apply(42),
         "other actions pass through"
     );
+}
+
+#[test]
+fn focus_changes_are_reported_once_with_the_focus_action() {
+    let mut arena = UiArena::default();
+    arena.text_field(3, "", None);
+    arena.set_auto_field_focus_action(3, Some(99));
+    assert_eq!(arena.take_auto_field_focus_change(), None);
+    arena.auto_field_click(Some(auto_field_action(3)));
+    assert_eq!(
+        arena.take_auto_field_focus_change(),
+        Some((None, Some(3), Some(99)))
+    );
+    assert_eq!(arena.take_auto_field_focus_change(), None);
+    // Single-line: Up / Down are left to the app.
+    assert!(!arena.auto_field_key_named(NamedKey::ArrowDown, false, false, false));
+    // Empty: Backspace is left to the app (e.g. remove the last tag).
+    assert!(!arena.auto_field_key_named(NamedKey::Backspace, false, false, false));
+    // App moved focus away: blurring is reported like a click elsewhere.
+    arena.blur_auto_field(3);
+    assert_eq!(
+        arena.take_auto_field_focus_change(),
+        Some((Some(3), None, None))
+    );
+}
+
+#[test]
+fn code_fields_indent_with_tab_and_keep_indent_on_enter() {
+    let mut arena = UiArena::default();
+    arena.text_field(5, "fn a() {", Some(|_| true));
+    arena.set_auto_field_code(5, true);
+    arena.auto_field_click(Some(auto_field_action(5)));
+    arena.auto_field_key_named(NamedKey::Enter, false, false, false);
+    assert!(arena.auto_field_key_named(NamedKey::Tab, false, false, false));
+    arena.auto_field_insert("x");
+    arena.auto_field_key_named(NamedKey::Enter, false, false, false);
+    assert_eq!(arena.auto_fields[&5].buf.text, "fn a() {\n    x\n    ");
+    arena.auto_field_key_named(NamedKey::Tab, true, false, false);
+    assert_eq!(arena.auto_fields[&5].buf.text, "fn a() {\n    x\n");
+    assert_eq!(
+        arena.focused_auto_field(),
+        Some(5),
+        "Tab keeps focus in code fields"
+    );
+}
+
+#[test]
+fn code_tab_indents_every_selected_line() {
+    let mut arena = UiArena::default();
+    arena.text_field(6, "a\nb\nc", Some(|_| true));
+    arena.set_auto_field_code(6, true);
+    arena.auto_field_click(Some(auto_field_action(6)));
+    arena.auto_field_press(6, 0, false);
+    arena.auto_field_drag(6, 3); // "a\nb" selected, "c" untouched
+    arena.auto_field_key_named(NamedKey::Tab, false, false, false);
+    assert_eq!(arena.auto_fields[&6].buf.text, "    a\n    b\nc");
+    arena.auto_field_key_named(NamedKey::Tab, true, false, false);
+    assert_eq!(arena.auto_fields[&6].buf.text, "a\nb\nc");
 }

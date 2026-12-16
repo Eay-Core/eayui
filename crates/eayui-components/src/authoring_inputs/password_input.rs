@@ -179,6 +179,8 @@ pub struct PasswordInput<'a> {
     focused: bool,
     show_rules: bool,
     on_focus: Option<ActionId>,
+    field_id: Option<u64>,
+    auto_key: Option<u64>,
     on_toggle_reveal: Option<ActionId>,
     on_generate: Option<ActionId>,
     style: PasswordInputStyle,
@@ -196,6 +198,8 @@ impl<'a> PasswordInput<'a> {
             focused: false,
             show_rules: true,
             on_focus: None,
+            field_id: None,
+            auto_key: None,
             on_toggle_reveal: None,
             on_generate: None,
             style: PasswordInputStyle::default(),
@@ -235,6 +239,16 @@ impl<'a> PasswordInput<'a> {
     /// Action dispatched on clicking the input box.
     pub fn on_focus(mut self, action: ActionId) -> Self {
         self.on_focus = Some(action);
+        self
+    }
+
+    /// Makes this a controlled built-in field with app-chosen `id` (low 48 bits): it
+    /// edits like any built-in input (caret, selection, undo, clipboard) while the app
+    /// owns the value via `EayApp::on_field_change`. [`Self::on_focus`] still runs
+    /// when the field gains focus.
+    #[must_use]
+    pub fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
         self
     }
 
@@ -281,8 +295,9 @@ impl<'a> PasswordInput<'a> {
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         self.focused &= !self.field.disabled;
         if !self.field.disabled {
-            crate::text_input::auto_text(
+            self.auto_key = crate::text_input::field_text(
                 arena,
+                self.field_id,
                 &mut self.on_focus,
                 &mut self.value,
                 &mut self.focused,
@@ -297,6 +312,10 @@ impl<'a> PasswordInput<'a> {
 
     /// Builds the password input into `arena`.
     fn build_inner(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        // Focused built-in field: the core paints caret + selection on the raw text.
+        let bound = self
+            .auto_key
+            .filter(|_| self.focused && !self.value.is_empty());
         let c = &theme.colors;
         let s = resolve_password_input_style(theme, self.style);
         if self.focused {
@@ -332,6 +351,13 @@ impl<'a> PasswordInput<'a> {
             }
         };
 
+        let masked = match bound {
+            Some(_) => masked
+                .strip_suffix('|')
+                .map(str::to_owned)
+                .unwrap_or(masked),
+            None => masked,
+        };
         let txt = text_mono(
             arena,
             masked,
@@ -343,6 +369,9 @@ impl<'a> PasswordInput<'a> {
             12.5,
         );
         arena.nodes[txt].style.no_wrap = true;
+        if let Some(k) = bound {
+            crate::text_input::bind_text(arena, theme, k, txt);
+        }
         let mut field = div()
             .row()
             .grow(1.0)

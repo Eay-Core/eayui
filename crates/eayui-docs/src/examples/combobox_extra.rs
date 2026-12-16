@@ -38,6 +38,9 @@ impl DocsApp {
         .highlighted(inv_inst.highlighted)
         .width(280.0)
         .on_toggle(combo_act_toggle(COMBO_SLOT_INVALID))
+        .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
+            COMBO_SLOT_INVALID,
+        )))
         .on_input_click(combo_act_focus(COMBO_SLOT_INVALID))
         .on_clear(combo_act_clear(COMBO_SLOT_INVALID))
         .on_dismiss(combo_act_dismiss(COMBO_SLOT_INVALID));
@@ -85,6 +88,9 @@ impl DocsApp {
         .highlighted(hi_inst.highlighted)
         .width(300.0)
         .on_toggle(combo_act_toggle(COMBO_SLOT_AUTOHI))
+        .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
+            COMBO_SLOT_AUTOHI,
+        )))
         .on_input_click(combo_act_focus(COMBO_SLOT_AUTOHI))
         .on_clear(combo_act_clear(COMBO_SLOT_AUTOHI))
         .on_dismiss(combo_act_dismiss(COMBO_SLOT_AUTOHI))
@@ -155,6 +161,9 @@ impl DocsApp {
             .highlighted(pop_inst.highlighted)
             .width(260.0)
             .on_toggle(combo_act_toggle(COMBO_SLOT_POPUP))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
+                COMBO_SLOT_POPUP,
+            )))
             .on_input_click(combo_act_focus(COMBO_SLOT_POPUP))
             .on_dismiss(combo_act_dismiss(COMBO_SLOT_POPUP))
             .build(arena, t);
@@ -190,6 +199,9 @@ impl DocsApp {
             .highlighted(ig_inst.highlighted)
             .width(290.0)
             .on_toggle(combo_act_toggle(COMBO_SLOT_INPUT_GROUP))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
+                COMBO_SLOT_INPUT_GROUP,
+            )))
             .on_input_click(combo_act_focus(COMBO_SLOT_INPUT_GROUP))
             .on_clear(combo_act_clear(COMBO_SLOT_INPUT_GROUP))
             .on_dismiss(combo_act_dismiss(COMBO_SLOT_INPUT_GROUP))
@@ -230,6 +242,9 @@ impl DocsApp {
         .highlighted(rtl_inst.highlighted)
         .width(290.0)
         .on_toggle(combo_act_toggle(COMBO_SLOT_RTL))
+        .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
+            COMBO_SLOT_RTL,
+        )))
         .on_input_click(combo_act_focus(COMBO_SLOT_RTL))
         .on_clear(combo_act_clear(COMBO_SLOT_RTL))
         .on_dismiss(combo_act_dismiss(COMBO_SLOT_RTL))

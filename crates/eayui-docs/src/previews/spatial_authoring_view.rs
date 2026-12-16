@@ -153,6 +153,9 @@ pub(super) fn build_spatial_authoring_preview(
                     .label("Workspace Vault Password")
                     .revealed(sa.pw_revealed)
                     .focused(active_slot == Some(SLOT_PASSWORD))
+                    .field_id(crate::fields_bridge::fid(
+                        crate::FocusedField::SpatialAuthoring(SLOT_PASSWORD),
+                    ))
                     .on_focus(ACT_SA_PW_FOCUS)
                     .on_toggle_reveal(ACT_SA_PW_REVEAL)
                     .on_generate(ACT_SA_PW_GEN)
@@ -166,6 +169,9 @@ pub(super) fn build_spatial_authoring_preview(
                     .label("Verification Phone")
                     .focused(active_slot == Some(SLOT_PHONE))
                     .dropdown_open(sa.phone_dropdown)
+                    .field_id(crate::fields_bridge::fid(
+                        crate::FocusedField::SpatialAuthoring(SLOT_PHONE),
+                    ))
                     .on_focus(ACT_SA_PHONE_FOCUS)
                     .on_toggle_dropdown(ACT_SA_PHONE_DROPDOWN)
                     .on_select_country_base(ACT_SA_PHONE_COUNTRY_BASE)
@@ -179,6 +185,9 @@ pub(super) fn build_spatial_authoring_preview(
                 CurrencyInput::new(&sa.curr_amount, sa.curr_idx)
                     .label("Payout Amount")
                     .focused(active_slot == Some(SLOT_CURRENCY))
+                    .field_id(crate::fields_bridge::fid(
+                        crate::FocusedField::SpatialAuthoring(SLOT_CURRENCY),
+                    ))
                     .on_focus(ACT_SA_CURR_FOCUS)
                     .on_currency_base(ACT_SA_CURR_CODE_BASE)
                     .on_quick_base(ACT_SA_CURR_QUICK_BASE)
@@ -200,6 +209,9 @@ pub(super) fn build_spatial_authoring_preview(
                 .child(
                     MentionInput::new(&sa.mention_value, &candidates)
                         .focused(active_slot == Some(SLOT_MENTION))
+                        .field_id(crate::fields_bridge::fid(
+                            crate::FocusedField::SpatialAuthoring(SLOT_MENTION),
+                        ))
                         .on_focus(ACT_SA_MENTION_FOCUS)
                         .on_pick_base(ACT_SA_MENTION_PICK_BASE)
                         .on_triggers(ACT_SA_MENTION_AT, ACT_SA_MENTION_HASH, ACT_SA_MENTION_CLEAR)

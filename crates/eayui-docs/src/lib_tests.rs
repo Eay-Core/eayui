@@ -280,3 +280,52 @@ fn audit_untypeable_fields() {
     }
     println!("TOTAL untypeable: {total}");
 }
+
+#[test]
+fn palette_search_types_immediately_and_lets_go_when_closed() {
+    use crate::fields::FIELD_PALETTE;
+    let theme = EayTheme::dark();
+    let mut arena = UiArena::default();
+    let mut app = DocsApp::default();
+    app.on_key_named(NamedKey::F1, ModifiersState::SUPER); // Cmd+K
+    assert!(app.palette_open);
+    app.view(&mut arena, &theme);
+    assert_eq!(
+        arena.focused_auto_field(),
+        Some(FIELD_PALETTE),
+        "focused on open"
+    );
+    arena.auto_field_insert("but");
+    for (f, t) in arena.take_auto_field_changes() {
+        app.on_field_change(f, &t);
+    }
+    assert_eq!(app.palette_query, "but");
+    // Escape blurs the field and still reaches the app, which closes the palette.
+    assert!(!arena.auto_field_key_named(NamedKey::Escape, false, false, false));
+    app.on_key_named(NamedKey::Escape, ModifiersState::empty());
+    assert!(!app.palette_open);
+    arena.clear();
+    app.view(&mut arena, &theme);
+    assert_eq!(arena.focused_auto_field(), None);
+}
+
+#[test]
+fn virtual_list_rows_select_and_jump() {
+    use crate::previews::{ACT_SG_VIRTUAL_JUMP_BASE, ACT_SG_VIRTUAL_ROW_BASE};
+    let theme = EayTheme::dark();
+    let mut arena = UiArena::default();
+    let mut app = DocsApp::default();
+    let idx = COMPONENTS
+        .iter()
+        .position(|d| d.name == "VirtualList")
+        .unwrap();
+    app.on_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
+    app.view(&mut arena, &theme);
+    app.on_action(ACT_SG_VIRTUAL_ROW_BASE + 42);
+    assert_eq!(app.preview.scroll_gestures.virtual_selected, Some(42));
+    app.on_action(ACT_SG_VIRTUAL_JUMP_BASE + 1);
+    arena.clear();
+    app.view(&mut arena, &theme);
+    assert_eq!(app.preview.scroll_gestures.virtual_selected, Some(500_000));
+    assert!(arena.scroll_offset(crate::previews::SCROLL_PREVIEW_VIRTUAL) > 14_000_000.0);
+}

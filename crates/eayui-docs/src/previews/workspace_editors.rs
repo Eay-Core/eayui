@@ -369,7 +369,9 @@ pub(super) fn build_workspace_editors_preview(
                         .modified(ce.buffers[i].dirty)
                 })
                 .collect();
+            let field = crate::fields_bridge::fid(crate::FocusedField::CodeEditor);
             let editor = CodeEditor::new(&buf.source)
+                .field_id(field + active_idx as u64)
                 .tabs(tabs, active_idx)
                 .cursor(buf.cursor_line, buf.cursor_col)
                 .selection(buf.selection_range())

@@ -160,6 +160,8 @@ pub struct CurrencyInput<'a> {
     label: Cow<'a, str>,
     focused: bool,
     on_focus: Option<ActionId>,
+    field_id: Option<u64>,
+    auto_key: Option<u64>,
     on_currency_base: Option<ActionId>,
     on_quick_base: Option<ActionId>,
     style: CurrencyInputStyle,
@@ -175,6 +177,8 @@ impl<'a> CurrencyInput<'a> {
             label: Cow::Borrowed("Transfer Amount"),
             focused: false,
             on_focus: None,
+            field_id: None,
+            auto_key: None,
             on_currency_base: None,
             on_quick_base: None,
             style: CurrencyInputStyle::default(),
@@ -196,6 +200,16 @@ impl<'a> CurrencyInput<'a> {
     /// Action dispatched when clicking the amount box.
     pub fn on_focus(mut self, action: ActionId) -> Self {
         self.on_focus = Some(action);
+        self
+    }
+
+    /// Makes this a controlled built-in field with app-chosen `id` (low 48 bits): it
+    /// edits like any built-in input (caret, selection, undo, clipboard) while the app
+    /// owns the value via `EayApp::on_field_change`. [`Self::on_focus`] still runs
+    /// when the field gains focus.
+    #[must_use]
+    pub fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
         self
     }
 
@@ -242,8 +256,9 @@ impl<'a> CurrencyInput<'a> {
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         self.focused &= !self.field.disabled;
         if !self.field.disabled {
-            crate::text_input::auto_text(
+            self.auto_key = crate::text_input::field_text(
                 arena,
+                self.field_id,
                 &mut self.on_focus,
                 &mut self.raw_amount,
                 &mut self.focused,
@@ -258,6 +273,10 @@ impl<'a> CurrencyInput<'a> {
 
     /// Builds the currency input into `arena`.
     fn build_inner(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        // Focused built-in field: the core paints caret + selection on the raw text.
+        let bound = self
+            .auto_key
+            .filter(|_| self.focused && !self.raw_amount.is_empty());
         let c = &theme.colors;
         let s = resolve_currency_input_style(theme, self.style);
         if self.focused {
@@ -295,6 +314,8 @@ impl<'a> CurrencyInput<'a> {
             } else {
                 "0".to_string()
             }
+        } else if bound.is_some() {
+            self.raw_amount.to_string()
         } else if self.focused {
             format!("{formatted}|")
         } else {
@@ -311,6 +332,9 @@ impl<'a> CurrencyInput<'a> {
             },
             16.0,
         );
+        if let Some(k) = bound {
+            crate::text_input::bind_text(arena, theme, k, txt);
+        }
         arena.nodes[txt].style.no_wrap = true;
         let mut field = div()
             .row()

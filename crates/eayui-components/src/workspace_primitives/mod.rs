@@ -7,6 +7,7 @@ mod code_editor_buffer;
 mod code_editor_buffer_nav;
 mod code_editor_chrome;
 mod code_highlight;
+mod code_surface;
 mod color_picker;
 mod meter;
 mod rating;
@@ -27,6 +28,8 @@ pub use code_highlight::{
     CodeSpan, CodeTokenKind, highlight_code, highlight_single_line, render_code_line_nodes,
     syntax_token_color,
 };
+pub use code_surface::syntax_runs;
+pub(crate) use code_surface::{CodeSurface, code_surface_body};
 pub use color_picker::{
     ColorPicker, ColorPickerStyle, ColorSwatch, ResolvedColorPickerStyle, format_rgba_hex,
     resolve_color_picker_style,

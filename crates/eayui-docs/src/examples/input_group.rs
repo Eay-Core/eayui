@@ -80,10 +80,13 @@ pub(crate) fn build_input_group_hero_preview(
         .submit_on_enter(true)
         .build(arena, theme);
 
+    // "+" inserts an `@` context mention into the prompt (focuses it, undoable).
+    let prompt_key = eayui_core::auto_field_of(eayui_core::auto_field_action(FIELD_IG_BASE + 2))
+        .unwrap_or(FIELD_IG_BASE + 2);
     let plus_btn = InputGroupButton::icon_only(IconKind::Plus)
         .variant(ButtonVariant::Outline)
         .rounded_full(true)
-        .on_click(ACT_IG_FOCUS_BASE + 2)
+        .on_click(arena.auto_field_wrap_action(prompt_key, "@", ""))
         .build(arena, theme);
     let mode_btn = InputGroupButton::new(mode_lbl)
         .trailing_icon(IconKind::ChevronDown)

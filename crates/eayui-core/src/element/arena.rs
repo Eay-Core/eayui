@@ -84,10 +84,16 @@ pub struct UiArena {
     pub(crate) auto_field_scrolls: HashMap<u64, NodeId>,
     /// This frame's formatting buttons: `(field key, before, after)` by action index.
     pub(crate) auto_field_wraps: Vec<(u64, &'static str, &'static str)>,
+    /// Focused auto field last reported to the app (`EayApp::on_field_focus`).
+    pub(crate) auto_field_reported_focus: Option<u64>,
+    /// Caret blink restart: `(key, caret, anchor, at elapsed secs)`.
+    pub(crate) auto_field_blink: (u64, usize, usize, f32),
     pub(crate) auto_field_last_press: super::auto_field::LastPress,
     pub(crate) auto_bools: HashMap<u64, bool>,
     pub(crate) auto_ints: HashMap<u64, (i64, i64, i64)>,
     pub(crate) auto_ratios: HashMap<u64, f32>,
+    /// Free-form persisted floats (`UiArena::auto_f32`).
+    pub(crate) auto_floats: HashMap<u64, f32>,
     /// Active theme motion tokens; runners copy `theme.motion` here every frame so
     /// motion widgets default to the theme's `normal_ms` duration.
     pub motion: crate::theme::MotionScale,
@@ -159,10 +165,13 @@ impl Default for UiArena {
             auto_field_nodes: HashMap::new(),
             auto_field_scrolls: HashMap::new(),
             auto_field_wraps: Vec::new(),
+            auto_field_reported_focus: None,
+            auto_field_blink: (0, 0, 0, 0.0),
             auto_field_last_press: Default::default(),
             auto_bools: HashMap::new(),
             auto_ints: HashMap::new(),
             auto_ratios: HashMap::new(),
+            auto_floats: HashMap::new(),
         }
     }
 }

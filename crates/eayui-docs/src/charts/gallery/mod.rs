@@ -90,6 +90,9 @@ impl DocsApp {
             .size(ControlSize::Sm)
             .width(200.0)
             .focused(focused)
+            .field_id(crate::fields_bridge::fid(
+                crate::FocusedField::ChartsGallerySearch,
+            ))
             .on_click(ACT_CHARTS_GALLERY_SEARCH_FOCUS)
             .build(arena, t);
         let chips: Vec<NodeId> = std::iter::once("All types")

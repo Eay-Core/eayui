@@ -1,3 +1,4 @@
+use super::emit_text::{emit_text_edit, recolor_runs};
 use super::{BackdropBlurCmd, FrameDrawList, ImageDrawItem, ImageInstance, RectInstance};
 use crate::element::{
     BorderRadius, BorderStyle, BoxShadow, GpuShape, Gradient, ImageFit, NodeId, NodeKind, Rect,
@@ -499,13 +500,15 @@ pub(super) fn emit_single_node(
     } = &node.kind
     {
         let start = draw_list.glyphs.len() as u32;
+        // Fully transparent text (layout-only shadows) emits no glyphs.
+        let invisible = color.a <= 0.0 && node.style.text_runs.is_none();
         let max_width = if node.style.no_wrap {
             None
         } else {
             (bounds.width > 0.0).then_some(bounds.width + 1.0)
         };
         text_engine.shape_text_styled_into(
-            content,
+            if invisible { "" } else { content },
             bounds.x,
             bounds.y,
             max_width,
@@ -516,6 +519,10 @@ pub(super) fn emit_single_node(
             color.with_alpha(color.a * node_opacity).to_array(),
             &mut draw_list.glyphs,
         );
+        if let Some(runs) = &node.style.text_runs {
+            let glyphs = &mut draw_list.glyphs[start as usize..];
+            recolor_runs(glyphs, text_engine.last_glyph_bytes(), runs, node_opacity);
+        }
         if let Some(edit) = node.style.text_edit {
             let stops = text_engine.caret_stops(content, *font_size, *weight, *family, max_width);
             emit_text_edit(
@@ -537,63 +544,5 @@ pub(super) fn emit_single_node(
             }
         }
         draw_list.push_glyph_range(node.clip_rect, start, end);
-    }
-}
-
-/// Paints the selection highlight (one rect per visual line) and the caret bar.
-fn emit_text_edit(
-    draw_list: &mut FrameDrawList,
-    clip: Option<Rect>,
-    bounds: Rect,
-    stops: &[crate::text::CaretStop],
-    edit: crate::element::TextEdit,
-    opacity: f32,
-) {
-    let solid = |x: f32, y: f32, w: f32, h: f32, color: crate::Rgba| RectInstance {
-        rect: [bounds.x + x, bounds.y + y, w, h],
-        fill_color: color.with_alpha(color.a * opacity).to_array(),
-        border_color: [0.0; 4],
-        params: [0.0; 4],
-        radii: [1.0; 4],
-        border_widths: [0.0; 4],
-        transform: [0.0, 0.0, 1.0, 0.0],
-        clip_rect: [0.0; 4],
-        clip_radii: [0.0; 4],
-        grad_color1: [0.0; 4],
-        grad_color2: [0.0; 4],
-        grad_params: [0.0; 4],
-    };
-    let last = stops.len().saturating_sub(1);
-    let (lo, hi) = (
-        edit.caret.min(edit.anchor).min(last),
-        edit.caret.max(edit.anchor).min(last),
-    );
-    let mut i = lo;
-    while i < hi {
-        // Extend over stops on the same visual line.
-        let line_top = stops[i].top;
-        let mut j = i;
-        while j < hi && stops[j + 1].top == line_top {
-            j += 1;
-        }
-        let (x0, x1) = (stops[i].x, stops[j].x.max(stops[i].x + 3.0));
-        let s = stops[i];
-        draw_list.push_rect(
-            clip,
-            solid(x0, s.top, x1 - x0, s.height, edit.selection_color),
-        );
-        i = j + 1;
-    }
-    if let Some(c) = stops.get(edit.caret.min(last)) {
-        draw_list.push_rect(
-            clip,
-            solid(
-                c.x - 0.75,
-                c.top + 1.0,
-                1.5,
-                c.height - 2.0,
-                edit.caret_color,
-            ),
-        );
     }
 }

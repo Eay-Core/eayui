@@ -210,6 +210,7 @@ impl DocsApp {
         let em_in = TextInput::new(&ft.demo_group_email)
             .placeholder("alex@example.com")
             .focused(ft.focused_slot == Some(9))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(9)))
             .on_click(ACT_FT_FOCUS_BASE + 9)
             .build(arena, t);
         let em_field = Field::new([em_lbl, em_in]).build(arena, t);
@@ -241,6 +242,7 @@ impl DocsApp {
             .build(arena, t);
         let inp = TextInput::new(&ft.demo_rtl_name)
             .focused(ft.focused_slot == Some(10))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(10)))
             .on_click(ACT_FT_FOCUS_BASE + 10)
             .build(arena, t);
         let f1 = Field::new([lbl, inp])
@@ -329,6 +331,7 @@ impl DocsApp {
         let content = FieldContent::new([lbl, desc]).build(arena, t);
         let inp = TextInput::new(&ft.demo_resp_name)
             .focused(ft.focused_slot == Some(11))
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(11)))
             .on_click(ACT_FT_FOCUS_BASE + 11)
             .build(arena, t);
         let inp_wrap = div().col().w(200.0).shrink_0().child(inp).build(arena);
@@ -392,6 +395,7 @@ impl DocsApp {
             .placeholder("you@company.com")
             .focused(ft.focused_slot == Some(12))
             .invalid(is_invalid)
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(12)))
             .on_click(ACT_FT_FOCUS_BASE + 12)
             .build(arena, t);
         let feedback = match ft.demo_val_mode {

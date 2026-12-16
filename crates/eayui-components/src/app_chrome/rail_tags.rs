@@ -298,6 +298,7 @@ pub struct TagInput<'a> {
     on_remove_base: ActionId,
     suggestions: Vec<(&'a str, ActionId)>,
     width: Option<f32>,
+    field_id: Option<u64>,
 }
 
 impl<'a> TagInput<'a> {
@@ -319,7 +320,17 @@ impl<'a> TagInput<'a> {
             on_remove_base,
             suggestions: Vec::new(),
             width: None,
+            field_id: None,
         }
+    }
+
+    /// Makes the draft a built-in controlled text field (`UiArena::text_field`):
+    /// the arena edits it, reports edits via `EayApp::on_field_change` and Enter via
+    /// `EayApp::on_field_submit`. The focus action still runs when it gains focus.
+    #[must_use]
+    pub const fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
     }
 
     /// Sets placeholder hint shown when `draft` is empty.
@@ -359,9 +370,24 @@ impl<'a> TagInput<'a> {
 
     /// Builds the [`TagInput`] field into `arena`.
     #[must_use]
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let mut pills = Vec::with_capacity(self.tags.len() + 1);
+        let mut draft = std::borrow::Cow::Borrowed(self.draft);
+        let mut on_focus = Some(self.on_focus);
+        let auto_key = self.field_id.and_then(|_| {
+            crate::text_input::field_text(
+                arena,
+                self.field_id,
+                &mut on_focus,
+                &mut draft,
+                &mut self.focused,
+                [Some(self.placeholder), None],
+                Some(|ch: char| ch != '\n'),
+            )
+        });
+        let on_focus = on_focus.unwrap_or(self.on_focus);
+        let draft = draft.as_ref();
 
         for (idx, tag) in self.tags.iter().enumerate() {
             let raw_tag = text_medium(arena, tag, c.text, theme.type_scale.caption);
@@ -396,7 +422,12 @@ impl<'a> TagInput<'a> {
             );
         }
 
-        let input_text = if self.draft.is_empty() {
+        let bound = auto_key.filter(|_| self.focused && !draft.is_empty());
+        let input_text = if let Some(k) = bound {
+            let t = text(arena, draft, c.text, theme.type_scale.small);
+            crate::text_input::bind_text(arena, theme, k, t);
+            t
+        } else if draft.is_empty() {
             if self.focused {
                 text(arena, "|", c.accent, theme.type_scale.small)
             } else {
@@ -408,14 +439,9 @@ impl<'a> TagInput<'a> {
                 )
             }
         } else if self.focused {
-            text(
-                arena,
-                format!("{}|", self.draft),
-                c.text,
-                theme.type_scale.small,
-            )
+            text(arena, format!("{draft}|"), c.text, theme.type_scale.small)
         } else {
-            text(arena, self.draft, c.text, theme.type_scale.small)
+            text(arena, draft, c.text, theme.type_scale.small)
         };
         pills.push(
             div()
@@ -442,7 +468,7 @@ impl<'a> TagInput<'a> {
                 if self.focused { c.focus_ring } else { c.border },
             )
             .rounded(theme.radius.md)
-            .on_click(self.on_focus)
+            .on_click(on_focus)
             .children(pills)
             .build(arena);
 

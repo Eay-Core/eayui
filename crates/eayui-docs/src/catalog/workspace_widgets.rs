@@ -261,7 +261,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Interactive GPU code editor with file tabs, live syntax highlighting, inline blinking caret, auto-indent, diagnostics, and IDE status bar.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{CodeEditor, CodeEditorBuffer, CodeEditorTab, CodeDiagnostic};",
-        code_example: "CodeEditor::new(&buf.source)\n    .filename(\"main.rs\")\n    .language(\"rust\")\n    .cursor(buf.cursor_line, buf.cursor_col)\n    .focused(is_focused)\n    .on_focus(ACT_FOCUS)\n    .on_line_click_base(ACT_LINE_BASE)\n    .on_copy(ACT_COPY)\n    .build(arena, theme)",
+        code_example: "CodeEditor::new(&source)\n    .filename(\"main.rs\")\n    .language(\"rust\")\n    .field_id(FIELD_MAIN_RS) // built-in editing; edits -> EayApp::on_field_change\n    .on_copy(ACT_COPY)\n    .build(arena, theme)",
         props: &[
             (
                 "tabs / filename",

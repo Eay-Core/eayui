@@ -201,6 +201,7 @@ impl DocsApp {
         let input_field = TextInput::new(&p.dp_input_text)
             .placeholder("June 13, 2026 or 2026-06-13")
             .focused(input_focused)
+            .field_id(crate::fields_bridge::fid(crate::FocusedField::DateInput))
             .on_click(ACT_DP_INPUT_FOCUS)
             .build(arena, t);
         let input_cal_btn = div()
@@ -291,6 +292,18 @@ impl DocsApp {
             .size(14.0)
             .color(c.text_muted)
             .build(arena, t);
+        let field = crate::fields_bridge::CustomField::new(
+            arena,
+            FocusedField::DateTimeInput,
+            &p.dp_time_text,
+            time_focused,
+            ACT_DP_TIME_FOCUS,
+        );
+        let time_focused = field.focused;
+        let time_txt = text_mono(arena, &p.dp_time_text, c.text, t.type_scale.small);
+        if time_focused && !p.dp_time_text.is_empty() {
+            field.bind(arena, t, time_txt);
+        }
         let time_field = div()
             .row()
             .w(118.0)
@@ -302,11 +315,8 @@ impl DocsApp {
             .hover_bg(c.hover)
             .border(1.0, if time_focused { c.accent } else { c.border })
             .rounded(t.radius.md)
-            .on_click(ACT_DP_TIME_FOCUS)
-            .children([
-                clock_ic,
-                text_mono(arena, &p.dp_time_text, c.text, t.type_scale.small),
-            ])
+            .on_click(field.click)
+            .children([clock_ic, time_txt])
             .build(arena);
         let dec_btn = Button::new("-15m")
             .variant(ButtonVariant::Outline)
@@ -376,6 +386,9 @@ impl DocsApp {
         let nat_input = TextInput::new(&p.dp_nat_text)
             .placeholder("Tomorrow, in 2 days, next monday...")
             .focused(nat_focused)
+            .field_id(crate::fields_bridge::fid(
+                crate::FocusedField::DateNaturalInput,
+            ))
             .on_click(ACT_DP_NAT_FOCUS)
             .build(arena, t);
         let nat_cal_btn = div()

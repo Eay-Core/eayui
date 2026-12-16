@@ -1,7 +1,7 @@
 //! Viewport-windowed virtual list capable of rendering 1,000,000+ rows at 120 FPS.
 
 use crate::BORDER_W;
-use eayui_core::{EayTheme, NodeId, ScrollId, UiArena, div};
+use eayui_core::{ActionId, CursorStyle, EayTheme, NodeId, ScrollId, UiArena, div, text};
 use std::ops::Range;
 
 /// Default overscan rows rendered above and below the visible viewport.
@@ -67,7 +67,30 @@ pub fn compute_virtual_window(
     }
 }
 
+/// Scrolls `scroll_id` just enough to bring row `index` of a [`VirtualList`]
+/// fully into its `viewport_height` (e.g. after keyboard selection).
+pub fn virtual_reveal(
+    arena: &mut UiArena,
+    scroll_id: ScrollId,
+    index: usize,
+    row_height: f32,
+    row_gap: f32,
+    viewport_height: f32,
+) {
+    let stride = (row_height.max(1.0) + row_gap.max(0.0)).max(1.0);
+    let (top, bottom) = (index as f32 * stride, index as f32 * stride + row_height);
+    let cur = arena.scroll_offset(scroll_id);
+    if top < cur {
+        arena.set_scroll_offset(scroll_id, top);
+    } else if bottom > cur + viewport_height {
+        arena.set_scroll_offset(scroll_id, bottom - viewport_height);
+    }
+}
+
 /// Viewport-windowed list builder that only allocates UI nodes for visible rows.
+///
+/// Every row sits in a slot of exactly `row_height + row_gap`, so rows never drift
+/// from the computed window whatever the row builder returns.
 pub struct VirtualList<F> {
     total_items: usize,
     row_height: f32,
@@ -76,6 +99,9 @@ pub struct VirtualList<F> {
     overscan: usize,
     scroll_id: ScrollId,
     render_row: F,
+    selected: Option<usize>,
+    on_row_click_base: Option<ActionId>,
+    empty_text: String,
 }
 
 impl<F> VirtualList<F>
@@ -98,6 +124,9 @@ where
             overscan: DEFAULT_OVERSCAN,
             scroll_id,
             render_row,
+            selected: None,
+            on_row_click_base: None,
+            empty_text: "No items".into(),
         }
     }
 
@@ -113,39 +142,114 @@ where
         self
     }
 
+    /// Highlights row `index` (accent tint + outline).
+    pub fn selected(mut self, index: Option<usize>) -> Self {
+        self.selected = index;
+        self
+    }
+
+    /// Makes rows clickable (with hover feedback): row `i` dispatches `base + i`.
+    pub fn on_row_click_base(mut self, base: ActionId) -> Self {
+        self.on_row_click_base = Some(base);
+        self
+    }
+
+    /// Message shown when `total_items` is `0`.
+    pub fn empty_text(mut self, text: impl Into<String>) -> Self {
+        self.empty_text = text.into();
+        self
+    }
+
     /// Build the scrollable container with only the visible window of rows materialized.
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let scroll_y = arena.scroll_offset(self.scroll_id);
-        let window = compute_virtual_window(
-            self.total_items,
-            self.row_height,
-            self.row_gap,
-            self.viewport_height,
-            scroll_y,
-            self.overscan,
+        let c = &theme.colors;
+        let pad = theme.space.sm;
+        let inner_h = (self.viewport_height - pad * 2.0 - BORDER_W * 2.0).max(1.0);
+        // Cover both the scroll target and the spring-animated visual offset, so a
+        // fast fling never shows blank space before the window catches up.
+        let (target, visual) = (
+            arena.scroll_offset(self.scroll_id),
+            arena.visual_scroll_offset(self.scroll_id),
         );
+        let window_at = |y: f32| {
+            compute_virtual_window(
+                self.total_items,
+                self.row_height,
+                self.row_gap,
+                inner_h,
+                (y - pad).max(0.0),
+                self.overscan,
+            )
+        };
+        let (a, b) = (window_at(target.min(visual)), window_at(target.max(visual)));
+        let range = a.visible_range.start..b.visible_range.end.max(a.visible_range.end);
+        let stride = (self.row_height.max(1.0) + self.row_gap).max(1.0);
 
-        let mut children = Vec::with_capacity(window.visible_range.len() + 2);
-        if window.top_spacer_h > 0.0 {
-            children.push(div().h(window.top_spacer_h).build(arena));
+        let mut children = Vec::with_capacity(range.len() + 2);
+        if self.total_items == 0 {
+            let msg = text(
+                arena,
+                &self.empty_text,
+                c.text_muted,
+                theme.type_scale.small,
+            );
+            children.push(
+                div()
+                    .row()
+                    .w_full()
+                    .h(inner_h)
+                    .items_center()
+                    .justify_center()
+                    .child(msg)
+                    .build(arena),
+            );
         }
-
-        for idx in window.visible_range {
-            let row_node = (self.render_row)(arena, theme, idx);
-            children.push(row_node);
+        if range.start > 0 {
+            children.push(div().h(range.start as f32 * stride).shrink_0().build(arena));
         }
-
-        if window.bottom_spacer_h > 0.0 {
-            children.push(div().h(window.bottom_spacer_h).build(arena));
+        for idx in range.clone() {
+            let row = (self.render_row)(arena, theme, idx);
+            let mut cell = div()
+                .row()
+                .w_full()
+                .h(self.row_height)
+                .shrink_0()
+                .clip()
+                .rounded(theme.radius.sm)
+                .child(row);
+            if self.selected == Some(idx) {
+                cell = cell
+                    .bg(c.accent.with_alpha(0.16))
+                    .border(BORDER_W, c.accent.with_alpha(0.5));
+            }
+            if let Some(base) = self.on_row_click_base {
+                cell = cell
+                    .hover_bg(c.hover)
+                    .cursor(CursorStyle::Pointer)
+                    .on_click(base + idx as ActionId);
+            }
+            let cell = cell.build(arena);
+            children.push(
+                div()
+                    .col()
+                    .w_full()
+                    .h(stride)
+                    .shrink_0()
+                    .child(cell)
+                    .build(arena),
+            );
+        }
+        let rest = self.total_items.saturating_sub(range.end);
+        if rest > 0 {
+            children.push(div().h(rest as f32 * stride).shrink_0().build(arena));
         }
 
         div()
             .col()
-            .gap(self.row_gap)
-            .p(theme.space.sm)
+            .p(pad)
             .h(self.viewport_height)
-            .bg(theme.colors.canvas)
-            .border(BORDER_W, theme.colors.border)
+            .bg(c.canvas)
+            .border(BORDER_W, c.border)
             .rounded(theme.radius.md)
             .scroll_y(self.scroll_id)
             .children(children)
@@ -156,7 +260,6 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eayui_core::text;
 
     #[test]
     fn compute_virtual_window_should_bound_nodes_for_one_million_rows() {
@@ -185,7 +288,19 @@ mod tests {
         })
         .build(&mut arena, &theme);
 
-        // Even with 1,000,000 logical items, arena holds only ~15 visible nodes + spacers.
-        assert!(arena.nodes.len() < 30);
+        // Even with 1,000,000 logical items, arena holds only the visible slots + spacers.
+        assert!(arena.nodes.len() < 60);
+    }
+
+    #[test]
+    fn virtual_reveal_scrolls_minimally() {
+        let mut arena = UiArena::default();
+        virtual_reveal(&mut arena, 5, 20, 28.0, 4.0, 200.0);
+        // Row 20 spans 640..668: scrolled so its bottom meets the viewport bottom.
+        assert_eq!(arena.scroll_offset(5), 468.0);
+        virtual_reveal(&mut arena, 5, 18, 28.0, 4.0, 200.0);
+        assert_eq!(arena.scroll_offset(5), 468.0, "already visible: no jump");
+        virtual_reveal(&mut arena, 5, 2, 28.0, 4.0, 200.0);
+        assert_eq!(arena.scroll_offset(5), 64.0);
     }
 }

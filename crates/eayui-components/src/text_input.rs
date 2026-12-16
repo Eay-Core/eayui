@@ -44,7 +44,16 @@ pub(crate) fn field_text<'a>(
     use std::hash::{Hash, Hasher};
     let (key, (text, has_focus)) = if let Some(id) = field_id {
         let key = eayui_core::auto_field_of(eayui_core::auto_field_action(id)).unwrap_or(id);
-        (key, arena.text_field(id, value, accept))
+        // The app's own click action still runs when the field gains focus.
+        let app_click = on_click.filter(|&a| a != eayui_core::AUTO_ACTION);
+        if app_click.is_some() && !*focused {
+            // The app tracks focus and moved it away (e.g. combobox closed on pick):
+            // blur so the next click refocuses and re-runs the app action.
+            arena.blur_auto_field(key);
+        }
+        let shown = arena.text_field(id, value, accept);
+        arena.set_auto_field_focus_action(key, app_click);
+        (key, shown)
     } else {
         if on_click.is_some() {
             return None;

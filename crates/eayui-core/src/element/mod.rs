@@ -249,6 +249,10 @@ pub struct BoxStyle {
     pub hover_lift: f32,
     /// Caret / selection drawn over a text node (editable fields).
     pub text_edit: Option<TextEdit>,
+    /// Per-range colours of a text node as `(end byte, colour)`, sorted by end: a glyph
+    /// takes the first run ending after its byte offset, else the node colour. Used
+    /// for syntax highlighting in one shaped (and caret-mappable) node.
+    pub text_runs: Option<std::sync::Arc<[(u32, Rgba)]>>,
     /// Key for automatic layout (FLIP) animation; see [`crate::DivBuilder::layout_key`].
     pub layout_key: Option<u64>,
     /// When `true`, this subtree ignores ancestor clips (drag feedback, floating overlays).
@@ -327,6 +331,7 @@ impl Default for BoxStyle {
             press_scale: 1.0,
             hover_lift: 0.0,
             text_edit: None,
+            text_runs: None,
             z_index: 0,
             position_absolute: false,
             inset: [None; 4],

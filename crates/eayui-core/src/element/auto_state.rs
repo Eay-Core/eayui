@@ -103,6 +103,22 @@ impl UiArena {
             .insert(key & KEY_MASK, ratio.clamp(0.0, 1.0));
     }
 
+    /// Persisted float for `key` (pane sizes, scroll bookkeeping), seeded with
+    /// `initial`. Survives frames like the other auto state.
+    pub fn auto_f32(&mut self, key: u64, initial: f32) -> f32 {
+        *self.auto_floats.entry(key).or_insert(initial)
+    }
+
+    /// Overwrites persisted float `key`.
+    pub fn set_auto_f32(&mut self, key: u64, value: f32) {
+        self.auto_floats.insert(key, value);
+    }
+
+    /// Removes and returns persisted float `key`.
+    pub fn take_auto_f32(&mut self, key: u64) -> Option<f32> {
+        self.auto_floats.remove(&key)
+    }
+
     /// Applies a toggle / set / step auto action; `false` for any other action.
     pub fn auto_state_action(&mut self, action: ActionId) -> bool {
         let (tag, key, payload) = unpack(action);

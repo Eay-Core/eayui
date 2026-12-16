@@ -118,6 +118,12 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
 
 impl<A: EayApp> EayWindowRunner<A> {
     pub(super) fn handle_window_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
+        self.handle_window_event_inner(event_loop, event);
+        // Clicks, keys and paste can all change built-in field focus / text.
+        self.flush_auto_field_events();
+    }
+
+    fn handle_window_event_inner(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::ThemeChanged(t) => {
@@ -157,6 +163,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 if let Some(key) = self.auto_field_drag {
                     let index = self.auto_field_index_at(key, cx, cy);
                     self.arena.auto_field_drag(key, index);
+                    self.reveal_auto_field_caret();
                     if let Some(win) = &self.window {
                         win.request_redraw();
                     }
@@ -421,6 +428,13 @@ impl<A: EayApp> EayWindowRunner<A> {
                 }
             }
             WindowEvent::RedrawRequested => {
+                if let Some(key) = self.auto_field_drag {
+                    // Drag-select past the box edge keeps scrolling (via the pending
+                    // scroll redraw) until the caret reaches the text end.
+                    let index = self.auto_field_index_at(key, self.cursor_pos.0, self.cursor_pos.1);
+                    self.arena.auto_field_drag(key, index);
+                    self.reveal_auto_field_caret();
+                }
                 if let (Some(win), Some(gpu)) = (&self.window, &mut self.gpu) {
                     let size = win.inner_size();
                     if size.width == 0 || size.height == 0 {

@@ -119,8 +119,8 @@ pub(crate) fn curated_ui_example(id: ComponentId) -> Option<&'static str> {
         label: "Work Email",
         placeholder: "ada@eay.core",
         hint: "We will send your API token here.",
-        focused: is_focused,
-        on_click: ACT_FOCUS_EMAIL,
+        // Built-in editing; edits arrive in `EayApp::on_field_change(FIELD_EMAIL, text)`.
+        field_id: FIELD_EMAIL,
     )
 )"#
         }

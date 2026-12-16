@@ -47,6 +47,18 @@ impl DocsApp {
             id if (ACT_SG_SLIVER_SNAP_BASE..ACT_SG_SLIVER_SNAP_BASE + 4).contains(&id) => {
                 sg.sliver_snap_idx = (id - ACT_SG_SLIVER_SNAP_BASE) as usize;
             }
+            id if (ACT_SG_VIRTUAL_ROW_BASE
+                ..ACT_SG_VIRTUAL_ROW_BASE + VIRTUAL_PREVIEW_ROWS as u64)
+                .contains(&id) =>
+            {
+                sg.virtual_selected = Some((id - ACT_SG_VIRTUAL_ROW_BASE) as usize);
+            }
+            id if (ACT_SG_VIRTUAL_JUMP_BASE..ACT_SG_VIRTUAL_JUMP_BASE + 3).contains(&id) => {
+                let row = VIRTUAL_JUMPS[(id - ACT_SG_VIRTUAL_JUMP_BASE) as usize];
+                sg.virtual_selected = Some(row);
+                sg.virtual_jump.set(Some(row));
+            }
+            ACT_SG_VIRTUAL_CLEAR => sg.virtual_selected = None,
             ACT_SG_SLIVER_BANNER => {
                 sg.sliver_banner = !sg.sliver_banner;
             }

@@ -122,6 +122,8 @@ pub struct MentionInput<'a> {
     candidates: &'a [MentionCandidate<'a>],
     focused: bool,
     on_focus: Option<ActionId>,
+    field_id: Option<u64>,
+    auto_key: Option<u64>,
     on_pick_base: Option<ActionId>,
     on_trigger_at: Option<ActionId>,
     on_trigger_hash: Option<ActionId>,
@@ -138,6 +140,8 @@ impl<'a> MentionInput<'a> {
             candidates,
             focused: false,
             on_focus: None,
+            field_id: None,
+            auto_key: None,
             on_pick_base: None,
             on_trigger_at: None,
             on_trigger_hash: None,
@@ -155,6 +159,16 @@ impl<'a> MentionInput<'a> {
     /// Action dispatched when clicking the composer body.
     pub fn on_focus(mut self, action: ActionId) -> Self {
         self.on_focus = Some(action);
+        self
+    }
+
+    /// Makes this a controlled built-in field with app-chosen `id` (low 48 bits): it
+    /// edits like any built-in input (caret, selection, undo, clipboard) while the app
+    /// owns the value via `EayApp::on_field_change`. [`Self::on_focus`] still runs
+    /// when the field gains focus.
+    #[must_use]
+    pub fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
         self
     }
 
@@ -208,8 +222,9 @@ impl<'a> MentionInput<'a> {
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         self.focused &= !self.field.disabled;
         if !self.field.disabled {
-            crate::text_input::auto_text(
+            self.auto_key = crate::text_input::field_text(
                 arena,
+                self.field_id,
                 &mut self.on_focus,
                 &mut self.value,
                 &mut self.focused,
@@ -224,6 +239,10 @@ impl<'a> MentionInput<'a> {
 
     /// Builds the mention composer into `arena`.
     fn build_inner(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        // Focused built-in field: the core paints caret + selection on the raw text.
+        let bound = self
+            .auto_key
+            .filter(|_| self.focused && !self.value.is_empty());
         let c = &theme.colors;
         let s = resolve_mention_input_style(theme, self.style);
         if self.focused {
@@ -239,12 +258,27 @@ impl<'a> MentionInput<'a> {
             } else {
                 "Type @ to mention someone or # for channels...".to_string()
             }
+        } else if bound.is_some() {
+            self.value.to_string()
         } else if self.focused {
             format!("{}|", self.value)
         } else {
             self.value.to_string()
         };
 
+        let body_txt = text(
+            arena,
+            display,
+            if self.value.is_empty() && !self.focused {
+                c.text_muted
+            } else {
+                c.text
+            },
+            13.0,
+        );
+        if let Some(k) = bound {
+            crate::text_input::bind_text(arena, theme, k, body_txt);
+        }
         let mut body = div()
             .col()
             .w_full()
@@ -252,16 +286,7 @@ impl<'a> MentionInput<'a> {
             .p(12.0)
             .bg(c.canvas)
             .cursor(CursorStyle::Text)
-            .child(text(
-                arena,
-                display,
-                if self.value.is_empty() && !self.focused {
-                    c.text_muted
-                } else {
-                    c.text
-                },
-                13.0,
-            ));
+            .child(body_txt);
         if let Some(act) = self.on_focus {
             body = body.on_click(act);
         }

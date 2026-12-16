@@ -79,6 +79,7 @@ impl DocsApp {
                 TextInput::new(h.goal_name.as_str())
                     .placeholder("Add task and press Enter...")
                     .focused(focused)
+                    .field_id(crate::fields_bridge::fid(crate::FocusedField::HomeGoalName))
                     .on_click(ACT_HOME_GOAL_NAME_FOCUS)
                     .build(arena, t),
             )
