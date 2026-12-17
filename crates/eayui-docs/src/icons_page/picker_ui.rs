@@ -1,9 +1,7 @@
 //! Interactive Solid, Two-Tone, and 2–5 colour Gradient custom picker UI for `/icons`.
 
 use crate::DocsApp;
-use eayui_components::{
-    ColorField, ColorFieldStyle, ColorFieldVariant, Icon, IconKind, Slider,
-};
+use eayui_components::{ColorField, ColorFieldStyle, ColorFieldVariant, Icon, IconKind, Slider};
 use eayui_core::{
     ActionId, CursorStyle, NodeId, Rgba, UiArena, div, text, text_mono, text_no_wrap,
 };
@@ -128,7 +126,11 @@ impl DocsApp {
         let raw = text_mono(
             arena,
             label,
-            if active { c.on_accent } else { c.text_secondary },
+            if active {
+                c.on_accent
+            } else {
+                c.text_secondary
+            },
             10.5,
         );
         let lbl = text_no_wrap(arena, raw);
@@ -266,7 +268,12 @@ impl DocsApp {
                 )
             })
             .collect();
-        let kind_row = div().row().w_full().gap(4.0).children(kind_btns).build(arena);
+        let kind_row = div()
+            .row()
+            .w_full()
+            .gap(4.0)
+            .children(kind_btns)
+            .build(arena);
 
         // 2. Live Gradient Preview Bar
         let bar = div()
@@ -286,7 +293,11 @@ impl DocsApp {
                 let raw = text_mono(
                     arena,
                     format!("{n}"),
-                    if active { c.on_accent } else { c.text_secondary },
+                    if active {
+                        c.on_accent
+                    } else {
+                        c.text_secondary
+                    },
                     10.5,
                 );
                 let lbl = text_no_wrap(arena, raw);
@@ -414,7 +425,12 @@ impl DocsApp {
                     .justify_between()
                     .children([
                         text(arena, "Direction", c.text_secondary, 11.5),
-                        text_mono(arena, format!("{:.0}°", p.grad_angle_deg), c.text_muted, 11.0),
+                        text_mono(
+                            arena,
+                            format!("{:.0}°", p.grad_angle_deg),
+                            c.text_muted,
+                            11.0,
+                        ),
                     ])
                     .build(arena);
 
@@ -423,7 +439,11 @@ impl DocsApp {
                     let norm = p.grad_angle_deg.rem_euclid(360.0);
                     let diff = (norm - deg).abs();
                     let active = diff < 1.5 || (360.0 - diff) < 1.5;
-                    let fg = if active { c.on_accent } else { c.text_secondary };
+                    let fg = if active {
+                        c.on_accent
+                    } else {
+                        c.text_secondary
+                    };
                     let raw = text_mono(arena, format!("{deg:.0}°"), fg, 9.5);
                     let lbl = text_no_wrap(arena, raw);
                     div()
@@ -439,10 +459,7 @@ impl DocsApp {
                         .hover_bg(if active { c.accent } else { c.elevated })
                         .cursor(CursorStyle::Pointer)
                         .on_click(ACT_ICONS_GRAD_DIR_BASE + i as u64)
-                        .children([
-                            Icon::new(icon_k).size(11.0).color(fg).build(arena, t),
-                            lbl,
-                        ])
+                        .children([Icon::new(icon_k).size(11.0).color(fg).build(arena, t), lbl])
                         .build(arena)
                 };
                 let row1: Vec<NodeId> = GRADIENT_DIRECTIONS[..4]
@@ -479,7 +496,12 @@ impl DocsApp {
                     .justify_between()
                     .children([
                         text(arena, "Start angle", c.text_secondary, 11.5),
-                        text_mono(arena, format!("{:.0}°", p.grad_angle_deg), c.text_muted, 11.0),
+                        text_mono(
+                            arena,
+                            format!("{:.0}°", p.grad_angle_deg),
+                            c.text_muted,
+                            11.0,
+                        ),
                     ])
                     .build(arena);
                 let slider = Slider::new(p.grad_angle_deg, 0.0, 360.0)

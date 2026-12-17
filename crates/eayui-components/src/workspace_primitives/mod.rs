@@ -29,7 +29,6 @@ pub use code_highlight::{
     syntax_token_color,
 };
 pub use code_surface::syntax_runs;
-pub(crate) use code_surface::{CodeSurface, code_surface_body};
 pub use color_picker::{
     ColorPicker, ColorPickerStyle, ColorSwatch, ResolvedColorPickerStyle, format_rgba_hex,
     resolve_color_picker_style,

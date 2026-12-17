@@ -139,6 +139,27 @@ pub(crate) fn load_theme_prefs() -> Option<SavedThemePrefs> {
     }
 }
 
+/// Saves one small preference string to browser `localStorage` (no-op on native).
+pub(crate) fn save_pref(key: &str, val: &str) {
+    #[cfg(target_arch = "wasm32")]
+    wasm_bridge::storage_set(key, val);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = (key, val);
+}
+
+/// Loads a preference saved with [`save_pref`] (`None` on native).
+pub(crate) fn load_pref(key: &str) -> Option<String> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        wasm_bridge::storage_get(key)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = key;
+        None
+    }
+}
+
 /// Updates the browser URL hash programmatically without triggering a Back/Forward echo.
 pub(crate) fn push_browser_hash(hash: &str) {
     #[cfg(target_arch = "wasm32")]

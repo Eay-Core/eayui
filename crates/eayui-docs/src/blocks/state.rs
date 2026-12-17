@@ -6,16 +6,16 @@ pub const SCROLL_BLK_MEDIA_FEED: ScrollId = 9240;
 pub const SCROLL_BLK_INBOX: ScrollId = 9241;
 
 /// Total number of interactive showcase blocks on `/blocks`.
-pub const BLOCK_COUNT: usize = 18;
+pub const BLOCK_COUNT: usize = 20;
 
-/// Category filter tabs on `/blocks` (`0..10`).
+/// Category filter tabs on `/blocks` (`0..11`).
 pub const ACT_BLOCKS_CAT_BASE: ActionId = 5000;
-/// Toggle `Preview` vs `Code` on block `0..18` (`5300..5318`).
+/// Toggle `Preview` vs `Code` on block `0..20` (`5300..5319`).
 pub const ACT_BLOCKS_CODE_BASE: ActionId = 5300;
-/// Set viewport mode (`block_idx * 3 + mode`, `0=Desktop, 1=Tablet, 2=Mobile`, `5320..5374`).
+/// Set viewport mode (`block_idx * 3 + mode`, `0=Desktop, 1=Tablet, 2=Mobile`, `5320..5379`).
 pub const ACT_BLOCKS_VIEWPORT_BASE: ActionId = 5320;
-/// Copy Rust snippet for block `0..18` (`5376..5394`).
-pub const ACT_BLOCKS_COPY_BASE: ActionId = 5376;
+/// Copy Rust snippet for block `0..20` (`5380..5399`).
+pub const ACT_BLOCKS_COPY_BASE: ActionId = 5380;
 
 /// `dashboard-01`: sidebar item click (`0..7`).
 pub const ACT_BLOCKS_DASH_NAV_BASE: ActionId = 5070;

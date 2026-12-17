@@ -1,7 +1,7 @@
 //! Classic Rust Builder snippets for all 18 `/blocks` templates.
 
-/// Classic Rust Builder equivalents for all 18 showcase blocks.
-pub(super) const BLOCK_BUILDER_SNIPPETS: [&str; 18] = [
+/// Classic Rust Builder equivalents for all 20 showcase blocks.
+pub(super) const BLOCK_BUILDER_SNIPPETS: [&str; 20] = [
     // 0: dashboard-01
     r#"use eayui_components::{AppShell, LayoutGrid, Navbar, Sidebar, StatTile};
 use eayui_core::div;
@@ -289,5 +289,34 @@ let ops = div()
         GanttBoard::new("v0.15 Release Timeline", &tasks).total_days(20).build(arena, theme),
         CsvViewer::new(telemetry_csv).filename("cluster_telemetry.csv").build(arena, theme),
     ])
+    .build(arena);"#,
+    // 18: dock-01
+    r#"use eayui_components::{CodeEditor, DockPane, DockPanel, Terminal, TreeView};
+use eayui_core::AUTO_ACTION;
+
+// Panes resize by dragging, collapse from the top bar and remember their size.
+// Below 768px the side panes slide over the editor as drawers.
+let dock = DockPanel::new("eayui workspace", "main.rs", editor)
+    .left_pane(DockPane::new("Explorer", true, 220.0, file_tree, AUTO_ACTION))
+    .right_pane(DockPane::new("Outline", true, 240.0, outline, AUTO_ACTION))
+    .bottom_pane(DockPane::new("Terminal", true, 140.0, terminal, AUTO_ACTION))
+    .height(460.0)
+    .status("main · rust-analyzer ready")
+    .build(arena, theme);"#,
+    // 19: glass-01
+    r#"use eayui_components::{LiquidGlass, Slider};
+use eayui_core::div;
+
+const GLASS: LiquidGlass = LiquidGlass::REGULAR.dark(true);
+
+// Glass over glass works too: each surface refracts what is already drawn.
+let card = div()
+    .col()
+    .w(292.0)
+    .p(18.0)
+    .gap(10.0)
+    .rounded(30.0)
+    .liquid_glass(GLASS)
+    .children([art, title, Slider::new(0.42, 0.0, 1.0).build(arena, theme), controls])
     .build(arena);"#,
 ];

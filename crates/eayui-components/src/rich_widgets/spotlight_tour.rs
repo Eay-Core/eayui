@@ -320,7 +320,12 @@ impl<'a> SpotlightTour<'a> {
                 .justify_center()
                 .rounded(theme.radius.sm)
                 .bg(s.accent.with_alpha(0.14))
-                .child(Icon::new(kind).size(15.0).color(s.accent).build(arena, theme))
+                .child(
+                    Icon::new(kind)
+                        .size(15.0)
+                        .color(s.accent)
+                        .build(arena, theme),
+                )
                 .build(arena);
             title_row_kids.push(icon_box);
         }
@@ -337,7 +342,12 @@ impl<'a> SpotlightTour<'a> {
             .children(title_row_kids)
             .build(arena);
 
-        let body_text = text(arena, step.body.as_ref(), s.text_muted, theme.type_scale.small);
+        let body_text = text(
+            arena,
+            step.body.as_ref(),
+            s.text_muted,
+            theme.type_scale.small,
+        );
 
         let mut dots = Vec::with_capacity(total);
         for i in 0..total {
@@ -354,11 +364,18 @@ impl<'a> SpotlightTour<'a> {
                     s.border
                 });
             if let Some(base) = self.on_step_base {
-                dot = dot.on_click(base + i as ActionId).cursor(CursorStyle::Pointer);
+                dot = dot
+                    .on_click(base + i as ActionId)
+                    .cursor(CursorStyle::Pointer);
             }
             dots.push(dot.build(arena));
         }
-        let dots_row = div().row().items_center().gap(5.0).children(dots).build(arena);
+        let dots_row = div()
+            .row()
+            .items_center()
+            .gap(5.0)
+            .children(dots)
+            .build(arena);
 
         let mut skip_btn = div()
             .row()
@@ -367,7 +384,12 @@ impl<'a> SpotlightTour<'a> {
             .rounded(theme.radius.sm)
             .hover_bg(s.subtle_bg)
             .cursor(CursorStyle::Pointer)
-            .child(text_medium(arena, "Skip tour", s.text_muted, theme.type_scale.caption));
+            .child(text_medium(
+                arena,
+                "Skip tour",
+                s.text_muted,
+                theme.type_scale.caption,
+            ));
         if let Some(act) = self.on_skip {
             skip_btn = skip_btn.on_click(act);
         }
@@ -502,7 +524,12 @@ impl<'a> SpotlightTour<'a> {
                             .col()
                             .gap(2.0)
                             .children([
-                                text_semibold(arena, "Walkthrough complete", s.text, theme.type_scale.small),
+                                text_semibold(
+                                    arena,
+                                    "Walkthrough complete",
+                                    s.text,
+                                    theme.type_scale.small,
+                                ),
                                 text(
                                     arena,
                                     "You are ready to explore the workspace.",

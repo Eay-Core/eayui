@@ -36,17 +36,46 @@ fn encode_gradient(grad: Gradient, opacity: f32) -> EncGrad {
         stops.map(|s| s.color.with_alpha(s.color.a * opacity).to_array())
     };
     match grad {
-        Gradient::Linear { angle_deg, stops, stop_count } => EncGrad {
+        Gradient::Linear {
+            angle_deg,
+            stops,
+            stop_count,
+        } => EncGrad {
             c: map(stops),
-            p: [1.0 + (stop_count.clamp(2, 5) - 2) as f32 * 10.0, angle_deg.to_radians(), stops[1].offset, 0.0],
+            p: [
+                1.0 + (stop_count.clamp(2, 5) - 2) as f32 * 10.0,
+                angle_deg.to_radians(),
+                stops[1].offset,
+                0.0,
+            ],
         },
-        Gradient::Radial { center, radius, stops, stop_count } => EncGrad {
+        Gradient::Radial {
+            center,
+            radius,
+            stops,
+            stop_count,
+        } => EncGrad {
             c: map(stops),
-            p: [2.0 + (stop_count.clamp(2, 5) - 2) as f32 * 10.0, center[0], center[1], radius.max(0.01)],
+            p: [
+                2.0 + (stop_count.clamp(2, 5) - 2) as f32 * 10.0,
+                center[0],
+                center[1],
+                radius.max(0.01),
+            ],
         },
-        Gradient::Conic { center, start_deg, stops, stop_count } => EncGrad {
+        Gradient::Conic {
+            center,
+            start_deg,
+            stops,
+            stop_count,
+        } => EncGrad {
             c: map(stops),
-            p: [3.0 + (stop_count.clamp(2, 5) - 2) as f32 * 10.0, center[0], center[1], start_deg.to_radians()],
+            p: [
+                3.0 + (stop_count.clamp(2, 5) - 2) as f32 * 10.0,
+                center[0],
+                center[1],
+                start_deg.to_radians(),
+            ],
         },
     }
 }
@@ -238,15 +267,20 @@ pub(super) fn emit_single_node(
     }
 
     // 2. Frosted-glass Backdrop Blur (flushes everything painted before this node!)
-    if node.style.backdrop_blur > 0.0 && bounds.width > 0.5 && bounds.height > 0.5 {
+    let glass = node.style.liquid_glass;
+    if (node.style.backdrop_blur > 0.0 || glass.is_some())
+        && bounds.width > 0.5
+        && bounds.height > 0.5
+    {
         draw_list.push_backdrop_blur(BackdropBlurCmd {
             clip_rect: node.clip_rect,
             rect: [bounds.x, bounds.y, bounds.width, bounds.height],
             radii: radii.to_array(),
-            blur_radius: node.style.backdrop_blur,
+            blur_radius: glass.map_or(node.style.backdrop_blur, |g| g.blur),
             rounded_clip_rect: rc.0,
             rounded_clip_radii: rc.1,
             transform: xform,
+            glass,
         });
     }
 
@@ -256,7 +290,13 @@ pub(super) fn emit_single_node(
             Some(encode_gradient(grad, node_opacity))
         } else {
             effective_bg.map(|col| EncGrad {
-                c: [col.with_alpha(col.a * node_opacity).to_array(), [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]],
+                c: [
+                    col.with_alpha(col.a * node_opacity).to_array(),
+                    [0.0; 4],
+                    [0.0; 4],
+                    [0.0; 4],
+                    [0.0; 4],
+                ],
                 p: [0.0; 4],
             })
         };
@@ -356,7 +396,10 @@ pub(super) fn emit_single_node(
             let fill = effective_bg
                 .map(|c| c.with_alpha(c.a * node_opacity).to_array())
                 .unwrap_or([0.0; 4]);
-            EncGrad { c: [fill, [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]], p: [0.0; 4] }
+            EncGrad {
+                c: [fill, [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]],
+                p: [0.0; 4],
+            }
         };
         if arena.active_node == Some(node_id) && gp.c[0][3] > 0.0 && node.style.gradient.is_none() {
             gp.c[0][0] *= 0.92;
@@ -371,8 +414,16 @@ pub(super) fn emit_single_node(
                 RectInstance {
                     rect: [bounds.x, bounds.y, bounds.width, bounds.height],
                     fill_color: gp.c[0],
-                    border_color: if separate_border { [0.0; 4] } else { border_rgba },
-                    params: if separate_border { [0.0; 4] } else { [0.0, dash_p, gap_p, 0.0] },
+                    border_color: if separate_border {
+                        [0.0; 4]
+                    } else {
+                        border_rgba
+                    },
+                    params: if separate_border {
+                        [0.0; 4]
+                    } else {
+                        [0.0, dash_p, gap_p, 0.0]
+                    },
                     radii: radii.to_array(),
                     border_widths: if separate_border { [0.0; 4] } else { bw },
                     transform: xform,

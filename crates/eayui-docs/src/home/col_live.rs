@@ -5,7 +5,6 @@ use super::state::{
     ACT_HOME_CHAT_PROMPT_BASE, ACT_HOME_CHAT_RESET, ACT_HOME_CHAT_SEND, ACT_HOME_ORDER_VIEW_BASE,
     ACT_HOME_TEAM_PING_BASE, QUICK_CHAT_PROMPTS,
 };
-use super::studio_card;
 use crate::DocsApp;
 use eayui_components::{
     Animate, AnimateLoop, AnimatePreset, Avatar, AvatarGroup, Button, ButtonSize, ButtonVariant,
@@ -195,7 +194,7 @@ impl DocsApp {
             ])
             .build(arena);
 
-        studio_card(arena, t, tint, false, vec![hdr, rows_col, sep, crew_row])
+        self.studio_card(arena, tint, false, vec![hdr, rows_col, sep, crew_row])
     }
 
     /// Row 3 Right: Interactive WASM Shader Builds Bar Chart + Quick eayui Guide Scratchpad.
@@ -302,9 +301,8 @@ impl DocsApp {
             .children([input, send_btn])
             .build(arena);
 
-        studio_card(
+        self.studio_card(
             arena,
-            t,
             tint,
             false,
             vec![bars, sep, guide_hdr, chip_row, feed, input_row],

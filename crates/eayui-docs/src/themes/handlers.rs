@@ -2,7 +2,7 @@
 
 use super::state::*;
 use crate::{DocsApp, ThemePreset, copy_to_clipboard};
-use eayui_core::{ActionId, BaseColor, ThemeMode};
+use eayui_core::{ActionId, BaseColor, NamedTheme, ThemeMode};
 
 impl DocsApp {
     /// Handles all `/themes` page actions (`8400..8500`). Returns `true` if handled.
@@ -31,6 +31,22 @@ impl DocsApp {
                 self.preset = ThemePreset::Dark;
                 self.accent_idx = 0;
                 self.radius_idx = 3;
+                self.rebuild_theme();
+            }
+            id if (ACT_TH_NAMED_BASE..ACT_TH_NAMED_BASE + 6).contains(&id) => {
+                let n = NamedTheme::ALL[(id - ACT_TH_NAMED_BASE) as usize];
+                let ts = &mut self.theme_studio;
+                ts.adv.imported = None;
+                ts.base_color = n.base();
+                ts.adv.custom_accent = Some(n.accent());
+                // Snap to the closest studio radius chip.
+                ts.radius_idx = (0..RADIUS_PRESETS.len())
+                    .min_by(|&a, &b| {
+                        let d = |i: usize| (RADIUS_PRESETS[i].base_px - n.radius_px()).abs();
+                        d(a).total_cmp(&d(b))
+                    })
+                    .unwrap_or(3);
+                self.radius_idx = ts.radius_idx;
                 self.rebuild_theme();
             }
             id if (ACT_TH_BASE_COLOR_BASE..ACT_TH_BASE_COLOR_BASE + 7).contains(&id) => {

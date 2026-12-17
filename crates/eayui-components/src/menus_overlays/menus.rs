@@ -167,8 +167,11 @@ impl<'a> DropdownMenu<'a> {
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         if crate::auto::is_auto(self.on_toggle) {
             let seed = ("dropdown", &*self.trigger_label);
-            let all_items_auto =
-                !self.items.is_empty() && self.items.iter().all(|it| crate::auto::is_auto(Some(it.on_click)));
+            let all_items_auto = !self.items.is_empty()
+                && self
+                    .items
+                    .iter()
+                    .all(|it| crate::auto::is_auto(Some(it.on_click)));
             if all_items_auto {
                 let mut sel = None;
                 let item_actions = self.items.iter_mut().map(|it| &mut it.on_click).collect();

@@ -1,5 +1,6 @@
 mod gpu;
 mod gpu_effects;
+mod gpu_glass;
 mod runner;
 mod runner_input;
 #[cfg(target_arch = "wasm32")]

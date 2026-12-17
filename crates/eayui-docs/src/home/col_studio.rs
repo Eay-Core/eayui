@@ -1,7 +1,6 @@
 //! Home Bento Row 2 Right: Interactive Daily Focus Checklist with live TextInput.
 
 use super::state::{ACT_HOME_GOAL_CREATE, ACT_HOME_GOAL_NAME_FOCUS, ACT_HOME_TASK_TOGGLE_BASE};
-use super::studio_card;
 use crate::{DocsApp, FocusedField};
 use eayui_components::{
     Button, ButtonSize, ButtonVariant, Checkbox, CheckboxState, Easing, ProgressBar, TextInput,
@@ -97,6 +96,6 @@ impl DocsApp {
             .children([input, add_btn])
             .build(arena);
 
-        studio_card(arena, t, tint, false, vec![hdr, meter, list, add_row])
+        self.studio_card(arena, tint, false, vec![hdr, meter, list, add_row])
     }
 }

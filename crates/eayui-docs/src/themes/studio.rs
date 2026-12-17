@@ -4,7 +4,8 @@ use super::state::*;
 use crate::DocsApp;
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind, Separator};
 use eayui_core::{
-    BaseColor, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap, text_semibold,
+    BaseColor, Gradient, NamedTheme, NodeId, UiArena, div, text, text_medium, text_mono,
+    text_no_wrap, text_semibold,
 };
 
 impl DocsApp {
@@ -149,6 +150,49 @@ impl DocsApp {
                     .rounded(t.radius.md)
                     .on_click(ACT_TH_BASE_COLOR_BASE + i as u64)
                     .children([dot_a, dot_b, lbl])
+                    .build(arena)
+            })
+            .collect();
+
+        // --- Named theme recipes (core `NamedTheme`) ---
+        let named_btns: Vec<NodeId> = NamedTheme::ALL
+            .iter()
+            .enumerate()
+            .map(|(i, &n)| {
+                let is_active =
+                    ts.base_color == n.base() && ts.adv.custom_accent == Some(n.accent());
+                let dot = div()
+                    .w(12.0)
+                    .h(12.0)
+                    .bg_gradient(Gradient::linear_stops(
+                        135.0,
+                        &[n.accent(), n.base().swatch()],
+                    ))
+                    .rounded(t.radius.full)
+                    .build(arena);
+                let lbl_raw = text_medium(
+                    arena,
+                    n.label(),
+                    if is_active { c.text } else { c.text_secondary },
+                    t.type_scale.caption,
+                );
+                let lbl = text_no_wrap(arena, lbl_raw);
+                div()
+                    .row()
+                    .shrink_0()
+                    .items_center()
+                    .gap(6.0)
+                    .px(10.0)
+                    .py(6.0)
+                    .bg(if is_active { c.elevated } else { c.canvas })
+                    .hover_bg(c.hover)
+                    .border(
+                        if is_active { 1.5 } else { 1.0 },
+                        if is_active { c.accent } else { c.border },
+                    )
+                    .rounded(t.radius.md)
+                    .on_click(ACT_TH_NAMED_BASE + i as u64)
+                    .children([dot, lbl])
                     .build(arena)
             })
             .collect();
@@ -318,6 +362,19 @@ impl DocsApp {
                 Separator::horizontal().build(arena, t),
                 text_medium(arena, "Appearance", c.text_secondary, t.type_scale.caption),
                 mode_row,
+                text_medium(
+                    arena,
+                    "Named Themes (EayTheme::named)",
+                    c.text_secondary,
+                    t.type_scale.caption,
+                ),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(6.0)
+                    .children(named_btns)
+                    .build(arena),
                 text_medium(
                     arena,
                     "Base Color (7 Official Palettes)",

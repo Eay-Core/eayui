@@ -2,7 +2,6 @@
 //! switcher-animated track title, tweened progress) + Quick Navigation links.
 
 use super::state::{ACT_HOME_PLAYER_TOGGLE, ACT_HOME_PLAYER_TRACK_BASE, AMBIENT_TRACKS};
-use super::studio_card;
 use crate::{ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_THEMES, DocsApp};
 use eayui_components::{
     AnimateLoop, AnimatePreset, AnimatedSwitcher, BorderRadius, BorderSides, BoxDecoration,
@@ -276,13 +275,7 @@ impl DocsApp {
             .children(nav_rows)
             .build(arena);
 
-        studio_card(
-            arena,
-            t,
-            tint,
-            false,
-            vec![top, prog, mood_row, sep, nav_col],
-        )
+        self.studio_card(arena, tint, false, vec![top, prog, mood_row, sep, nav_col])
     }
 }
 

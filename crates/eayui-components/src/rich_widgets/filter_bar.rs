@@ -275,7 +275,12 @@ impl<'a> FilterBar<'a> {
                 .cursor(CursorStyle::Pointer)
                 .children([
                     plus,
-                    text_medium(arena, self.add_label.as_ref(), s.text, theme.type_scale.caption),
+                    text_medium(
+                        arena,
+                        self.add_label.as_ref(),
+                        s.text,
+                        theme.type_scale.caption,
+                    ),
                 ]);
             if let Some(act) = self.on_add {
                 add = add.on_click(act);
@@ -299,7 +304,12 @@ impl<'a> FilterBar<'a> {
             } else {
                 format!("{count} matches")
             };
-            right_items.push(text_medium(arena, label, s.text_muted, theme.type_scale.caption));
+            right_items.push(text_medium(
+                arena,
+                label,
+                s.text_muted,
+                theme.type_scale.caption,
+            ));
         }
         if !self.chips.is_empty() {
             let mut clear = div()
@@ -309,7 +319,12 @@ impl<'a> FilterBar<'a> {
                 .rounded(theme.radius.sm)
                 .hover_bg(s.inactive_chip_bg)
                 .cursor(CursorStyle::Pointer)
-                .child(text_medium(arena, "Clear all", s.text_muted, theme.type_scale.caption));
+                .child(text_medium(
+                    arena,
+                    "Clear all",
+                    s.text_muted,
+                    theme.type_scale.caption,
+                ));
             if let Some(act) = self.on_clear_all {
                 clear = clear.on_click(act);
             }
@@ -374,7 +389,11 @@ impl<'a> FilterBar<'a> {
                     .child(text_medium(
                         arena,
                         preset.label.as_ref(),
-                        if preset.active { s.accent } else { s.text_muted },
+                        if preset.active {
+                            s.accent
+                        } else {
+                            s.text_muted
+                        },
                         theme.type_scale.caption,
                     ));
                 if let Some(base) = self.on_preset_base {
@@ -417,8 +436,18 @@ impl<'a> FilterBar<'a> {
             .gap(4.0)
             .cursor(CursorStyle::Pointer)
             .children([
-                text(arena, chip.field.as_ref(), s.text_muted, theme.type_scale.caption),
-                text(arena, chip.operator.as_ref(), s.text_subtle, theme.type_scale.caption),
+                text(
+                    arena,
+                    chip.field.as_ref(),
+                    s.text_muted,
+                    theme.type_scale.caption,
+                ),
+                text(
+                    arena,
+                    chip.operator.as_ref(),
+                    s.text_subtle,
+                    theme.type_scale.caption,
+                ),
                 text_semibold(
                     arena,
                     chip.value.as_ref(),
@@ -442,7 +471,12 @@ impl<'a> FilterBar<'a> {
                     .hover_bg(s.bg)
                     .cursor(CursorStyle::Pointer)
                     .on_click(base + idx as ActionId)
-                    .child(text_medium(arena, "×", s.text_muted, theme.type_scale.caption))
+                    .child(text_medium(
+                        arena,
+                        "×",
+                        s.text_muted,
+                        theme.type_scale.caption,
+                    ))
                     .build(arena),
             );
         }

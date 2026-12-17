@@ -12,11 +12,13 @@ mod builder;
 pub mod contrast;
 #[cfg(feature = "theme-file")]
 mod file;
+mod named;
 mod presets;
 mod roles;
 mod scales;
 
 pub use builder::EayThemeBuilder;
+pub use named::{Density, NamedTheme};
 pub use presets::{BaseColor, ThemeMode};
 pub use roles::ColorRole;
 pub use scales::{

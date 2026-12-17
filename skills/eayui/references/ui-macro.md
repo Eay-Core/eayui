@@ -3,7 +3,7 @@
 Enable the macro via the default `macros` feature on `eayui-components`:
 
 ```toml
-eayui-components = { version = "0.13", features = ["macros"] }
+eayui-components = { version = "0.17", features = ["macros"] }
 ```
 
 ```rust
@@ -119,6 +119,7 @@ ui!(arena, theme =>
 - **Children stretch across a `Column`** (default cross-axis stretch): a lone `Button` becomes full width. Wrap it in `Row(children: [button])` or give the column `items_start`.
 - **Shrinkable text in a row:** a `grow: 1.0` child holding `no_wrap` text needs `min_w: 0.0` (plus `clip`) to shrink and truncate instead of pushing siblings out.
 - **Too-tall auto-width boxes:** an auto-width container of wrapping text placed beside a sibling can be measured at its min-content width and end up far taller than its content (a `Card` header subtitle does this). Give it a definite width: `Card(.., width: w)` or `Container(w: w, child: Text(..))`.
+- **Responsive layouts:** branch on `arena.is_compact()` / `arena.breakpoint()` and pick values with `Responsive::new(1).md(2).xl(4).get(arena)`; full guide in `references/responsive.md`.
 - **Fixed-pixel widgets** (`ProgressBar::new(width, ratio)`, `TreemapCanvas::new(items, w, h)`, `VirtualList` height) need widths you compute from `arena.viewport_width` minus the surrounding chrome. `Card` insets its content by 16 px (`CardSize::Default`; 12 for `CardSize::Sm`).
 - Prevent buttons/badges from squishing inside tight rows with `shrink_0` and `no_wrap` on text labels.
 - Use `basis_0` with `grow: 1.0` for equal-width split columns regardless of intrinsic content width; add `min_w:` to make them wrap (with `wrap` on the row) instead of crushing.

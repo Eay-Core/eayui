@@ -236,6 +236,8 @@ pub struct BoxStyle {
     pub shadows: Vec<BoxShadow>,
     /// Optional frosted-glass backdrop blur radius in logical pixels (`0.0` = disabled).
     pub backdrop_blur: f32,
+    /// Optional refracting [`LiquidGlass`] material.
+    pub liquid_glass: Option<LiquidGlass>,
     /// Whether descendants are scissored (and rounded-clipped when `radii` is non-zero) to this container's bounds.
     pub clip: bool,
     /// Optional vertical scroll identifier for retaining scroll position.
@@ -331,6 +333,7 @@ impl Default for BoxStyle {
             shadow_color: None,
             shadows: Vec::new(),
             backdrop_blur: 0.0,
+            liquid_glass: None,
             clip: false,
             scroll_id: None,
             scroll_x_id: None,
@@ -506,6 +509,7 @@ mod arena_motion;
 mod arena_scroll;
 mod auto_field;
 mod auto_state;
+mod breakpoint;
 mod builder;
 mod builder_decoration;
 mod decorate_node;
@@ -514,6 +518,7 @@ mod decoration_media;
 mod drag;
 mod edit_buffer;
 mod layout_anim;
+mod liquid_glass;
 mod micro;
 mod pointer;
 #[cfg(test)]
@@ -525,6 +530,7 @@ pub use auto_field::{auto_field_action, auto_field_of};
 pub use auto_state::{
     AUTO_ACTION, auto_drag_action, auto_set_action, auto_step_action, auto_toggle_action,
 };
+pub use breakpoint::{Breakpoint, Responsive};
 pub use builder::{
     DivBuilder, UiMount, div, text, text_bold, text_medium, text_mono, text_no_wrap, text_semibold,
     text_weighted, text_with_family,
@@ -539,4 +545,5 @@ pub use decoration_media::{
 };
 pub use drag::{DRAG_SLOP, DragSession};
 pub use layout_anim::drag_layout_key;
+pub use liquid_glass::LiquidGlass;
 pub use pointer::PointerTracker;

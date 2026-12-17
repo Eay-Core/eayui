@@ -31,7 +31,7 @@ impl DocsApp {
     pub(crate) fn handle_blocks_actions(&mut self, action_id: ActionId) -> bool {
         let b = &mut self.blocks;
         match action_id {
-            id if (ACT_BLOCKS_CAT_BASE..ACT_BLOCKS_CAT_BASE + 10).contains(&id) => {
+            id if (ACT_BLOCKS_CAT_BASE..ACT_BLOCKS_CAT_BASE + 11).contains(&id) => {
                 b.active_category = (id - ACT_BLOCKS_CAT_BASE) as usize;
                 b.copied_block = None;
             }

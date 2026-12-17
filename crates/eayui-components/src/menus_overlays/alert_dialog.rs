@@ -128,7 +128,7 @@ impl<'a> AlertDialog<'a> {
 
         let dialog = div()
             .col()
-            .w(s.width)
+            .w(arena.fit_width(s.width, 16.0))
             .gap(theme.space.md)
             .p(theme.space.lg)
             .bg(s.bg)

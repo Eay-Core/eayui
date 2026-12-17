@@ -20,12 +20,7 @@ impl<'a> MarkdownEditor<'a> {
         if let Some(k) = auto_key {
             let is_empty = value.is_empty();
             let display = if is_empty { self.placeholder } else { value };
-            // Non-empty: the bound node is transparent; `built_in_lines` paints the text.
-            let fg = if is_empty {
-                c.text_muted
-            } else {
-                c.text.with_alpha(0.0)
-            };
+            let fg = if is_empty { c.text_muted } else { c.text };
             let txt = text_mono(arena, display, fg, font);
             arena.nodes[txt].style.min_width = Some(0.0);
             arena.nodes[txt].style.flex_grow = 1.0;
@@ -58,32 +53,15 @@ impl<'a> MarkdownEditor<'a> {
                     .child(txt)
                     .build(arena)
             };
-            let inner = if is_empty {
-                div()
-                    .col()
-                    .w_full()
-                    .min_w(0.0)
-                    .shrink_0()
-                    .px(14.0)
-                    .py(12.0)
-                    .child(content)
-                    .build(arena)
-            } else {
-                crate::workspace_primitives::code_surface_body(
-                    arena,
-                    theme,
-                    crate::workspace_primitives::CodeSurface {
-                        value,
-                        key: k,
-                        txt,
-                        font,
-                        language: Some("md"),
-                        line_numbers: self.show_line_numbers,
-                        py: 12.0,
-                        markers: &[],
-                    },
-                )
-            };
+            let inner = div()
+                .col()
+                .w_full()
+                .min_w(0.0)
+                .shrink_0()
+                .px(14.0)
+                .py(12.0)
+                .child(content)
+                .build(arena);
             let mut pane = div()
                 .col()
                 .grow(1.0)
@@ -97,11 +75,7 @@ impl<'a> MarkdownEditor<'a> {
             } else {
                 pane = pane.min_h(self.min_height).clip();
             }
-            let pane = pane.child(inner).build(arena);
-            if self.scroll_ids.is_some() {
-                arena.bind_auto_field_scroll(k, pane);
-            }
-            return pane;
+            return pane.child(inner).build(arena);
         }
 
         let caret_alpha = if self.focused {
@@ -327,37 +301,5 @@ impl<'a> MarkdownEditor<'a> {
                 stats,
             ])
             .build(arena)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::super::markdown_editor::{MarkdownEditor, MarkdownEditorMode};
-    use eayui_core::{AUTO_ACTION, EayTheme, UiArena};
-
-    #[test]
-    fn built_in_editor_toolbar_formats_its_own_field() {
-        let t = EayTheme::dark();
-        let mut arena = UiArena::default();
-        let _ = MarkdownEditor::new("hi", MarkdownEditorMode::Write, AUTO_ACTION, 100, 200)
-            .build(&mut arena, &t);
-        let clicks: Vec<u64> = arena.nodes.iter().filter_map(|n| n.on_click).collect();
-        assert!(
-            !clicks.iter().any(|a| (200..208).contains(a)),
-            "no app insert actions"
-        );
-        let bold = clicks
-            .iter()
-            .copied()
-            .filter(|a| a >> 48 == 0xA0F5)
-            .nth(1)
-            .expect("B button");
-        assert!(arena.auto_field_wrap_apply(bold));
-        let changes = arena.take_auto_field_changes();
-        assert_eq!(changes.len(), 1);
-        assert_eq!(
-            changes[0].1, "hi****",
-            "caret sits between the inserted pair"
-        );
     }
 }

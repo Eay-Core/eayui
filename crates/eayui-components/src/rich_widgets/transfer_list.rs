@@ -260,14 +260,8 @@ impl<'a> TransferList<'a> {
             .iter()
             .filter(|i| i.in_target && i.selected && !i.disabled)
             .count();
-        let src_movable = self
-            .items
-            .iter()
-            .any(|i| !i.in_target && !i.disabled);
-        let dst_movable = self
-            .items
-            .iter()
-            .any(|i| i.in_target && !i.disabled);
+        let src_movable = self.items.iter().any(|i| !i.in_target && !i.disabled);
+        let dst_movable = self.items.iter().any(|i| i.in_target && !i.disabled);
 
         let left_pane = self.build_pane(
             arena,
@@ -359,14 +353,10 @@ impl<'a> TransferList<'a> {
         let count_text = format!("{selected_count}/{total_count}");
         let all_checked = total_count > 0 && selected_count == total_count;
 
-        let mut hdr_left = div()
-            .row()
-            .items_center()
-            .gap(theme.space.xs)
-            .children([
-                mini_check(arena, theme, s, all_checked, total_count == 0),
-                text_semibold(arena, title, s.text, theme.type_scale.small),
-            ]);
+        let mut hdr_left = div().row().items_center().gap(theme.space.xs).children([
+            mini_check(arena, theme, s, all_checked, total_count == 0),
+            text_semibold(arena, title, s.text, theme.type_scale.small),
+        ]);
         if let Some(act) = toggle_all_action
             && total_count > 0
         {
@@ -418,14 +408,15 @@ impl<'a> TransferList<'a> {
             } else {
                 s.pane_bg.with_alpha(0.0)
             };
-            let label_col = if item.disabled {
-                s.text_muted
-            } else {
-                s.text
-            };
+            let label_col = if item.disabled { s.text_muted } else { s.text };
             let mut row_kids = vec![
                 mini_check(arena, theme, s, item.selected, item.disabled),
-                text_medium(arena, item.label.as_ref(), label_col, theme.type_scale.small),
+                text_medium(
+                    arena,
+                    item.label.as_ref(),
+                    label_col,
+                    theme.type_scale.small,
+                ),
             ];
             let left_grp = div()
                 .row()
@@ -480,7 +471,12 @@ impl<'a> TransferList<'a> {
                     .h(self.pane_height - 24.0)
                     .items_center()
                     .justify_center()
-                    .child(text(arena, empty_msg, s.text_muted, theme.type_scale.caption))
+                    .child(text(
+                        arena,
+                        empty_msg,
+                        s.text_muted,
+                        theme.type_scale.caption,
+                    ))
                     .build(arena),
             );
         }
@@ -546,7 +542,10 @@ fn shuttle_btn(
     action: Option<ActionId>,
 ) -> NodeId {
     let icon_color = if enabled { s.text } else { s.text_muted };
-    let glyph = Icon::new(icon).size(14.0).color(icon_color).build(arena, theme);
+    let glyph = Icon::new(icon)
+        .size(14.0)
+        .color(icon_color)
+        .build(arena, theme);
     let mut b = div()
         .row()
         .w(34.0)
@@ -587,7 +586,9 @@ mod tests {
         let mut arena = UiArena::default();
         let items = [
             TransferItem::new("Read metrics").selected(true),
-            TransferItem::new("Deploy builds").in_target(true).meta("admin"),
+            TransferItem::new("Deploy builds")
+                .in_target(true)
+                .meta("admin"),
         ];
         let root = TransferList::new(&items)
             .on_toggle_base(100)

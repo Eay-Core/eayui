@@ -487,7 +487,9 @@ impl DocsApp {
                     ("Release History", ANCHOR_CL_HISTORY),
                 ];
                 let version_labels = ["v0.17.0", "v0.16.0", "v0.15.0", "v0.14.0", "v0.13.1"];
-                let count = crate::changelog::parser::releases().len().min(version_labels.len());
+                let count = crate::changelog::parser::releases()
+                    .len()
+                    .min(version_labels.len());
                 for (i, lbl) in version_labels.into_iter().take(count).enumerate() {
                     entries.push((lbl, ANCHOR_CL_REL_BASE + i as u64));
                 }

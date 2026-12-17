@@ -503,7 +503,11 @@ impl<'a> DataTable<'a> {
             .build(arena);
         // Wrap body rows with a transparent vertical drag rail overlay when row_drag is enabled.
         let body_section = if let (Some(rd), true) = (self.row_drag, has_rows) {
-            let (right_in, left_in) = if is_rtl { (Some(0.0), None) } else { (None, Some(0.0)) };
+            let (right_in, left_in) = if is_rtl {
+                (Some(0.0), None)
+            } else {
+                (None, Some(0.0))
+            };
             let drag_rail = div()
                 .absolute()
                 .inset(Some(0.0), right_in, Some(0.0), left_in)
@@ -511,7 +515,11 @@ impl<'a> DataTable<'a> {
                 .z_index(4)
                 .on_drag(rd.action_id)
                 .build(arena);
-            div().col().w_full().children([rows_col, drag_rail]).build(arena)
+            div()
+                .col()
+                .w_full()
+                .children([rows_col, drag_rail])
+                .build(arena)
         } else {
             rows_col
         };

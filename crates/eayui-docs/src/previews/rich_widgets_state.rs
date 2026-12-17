@@ -1,9 +1,7 @@
 //! Interactive preview state & handlers for the 6 rich workspace/data components.
 
 use crate::DocsApp;
-use eayui_components::{
-    SparklineTone, SparklineVariant, rotary_value_from_drag,
-};
+use eayui_components::{SparklineTone, SparklineVariant, rotary_value_from_drag};
 use eayui_core::ActionId;
 
 // Dedicated non-overlapping action ID range: 15_000..15_200

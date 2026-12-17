@@ -117,6 +117,12 @@ impl EayThemeBuilder {
         self
     }
 
+    /// Scales the current spacing scale for `density` (see [`super::Density`]).
+    pub fn density(mut self, density: super::Density) -> Self {
+        self.theme.space = self.theme.space.scaled(density.factor());
+        self
+    }
+
     /// Replaces the font size scale.
     pub fn type_scale(mut self, type_scale: TypeScale) -> Self {
         self.theme.type_scale = type_scale;

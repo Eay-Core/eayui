@@ -4,7 +4,7 @@
 use crate::catalog::{Category, ComponentId};
 use eayui_components::IconKind;
 
-/// Distinct section-header icons for the 5 component categories.
+/// Distinct section-header icons for the 6 component categories.
 #[must_use]
 pub(crate) fn category_icon(cat: Category) -> IconKind {
     match cat {
@@ -13,6 +13,7 @@ pub(crate) fn category_icon(cat: Category) -> IconKind {
         Category::Navigation => IconKind::Compass,
         Category::Overlays => IconKind::Layers,
         Category::DataDisplay => IconKind::BarChart,
+        Category::Effects => IconKind::Wand,
     }
 }
 
@@ -163,6 +164,17 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::Toast => IconKind::Bell,
         ComponentId::Tooltip => IconKind::Info,
         ComponentId::SpotlightTour => IconKind::Focus,
+        ComponentId::BentoGrid => IconKind::Grid,
+        ComponentId::GlowCard => IconKind::Flashlight,
+        ComponentId::BorderBeam => IconKind::Rainbow,
+        ComponentId::Countdown => IconKind::Hourglass,
+        ComponentId::IconDock => IconKind::ZoomIn,
+        ComponentId::OrbitingCircles => IconKind::Atom,
+        ComponentId::PulseRings => IconKind::RadioTower,
+        ComponentId::AnimatedIcon => IconKind::Fan,
+        ComponentId::GlassPanel => IconKind::Droplet,
+        ComponentId::PatternBackground => IconKind::GripHorizontal,
+        ComponentId::WordRotate => IconKind::Shuffle,
 
         // ---- Data & Display (38) ----
         ComponentId::Attachment => IconKind::Paperclip,

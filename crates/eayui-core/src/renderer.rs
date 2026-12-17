@@ -74,6 +74,8 @@ pub struct BackdropBlurCmd {
     pub rounded_clip_radii: [f32; 4],
     /// 2D transform `[pivot_x, pivot_y, scale, rotate_rad]`.
     pub transform: [f32; 4],
+    /// Refracting glass drawn over the (optionally blurred) backdrop.
+    pub glass: Option<crate::LiquidGlass>,
 }
 
 /// Ordered GPU draw command interleaving SDF rects, textured images, backdrop blurs, and glyphs.

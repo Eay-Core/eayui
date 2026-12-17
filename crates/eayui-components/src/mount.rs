@@ -50,6 +50,8 @@ impl_ui_mount!(themed:
 
 impl_ui_mount!(themed: AnimatedNumber, Marquee<'_>, Typewriter);
 
+impl_ui_mount!(themed: AnimatedIcon, BentoGrid, GlassPanel, BorderBeam, Countdown, GlowCard, IconDock<'_>, OrbitingCircles, PatternBackground, PulseRings, WordRotate<'_>);
+
 impl_ui_mount!(themed:
     AudioPlayer<'_>, CodeEditor<'_>, CsvViewer<'_>, CurrencyInput<'_>, DocumentViewer<'_>,
     EmojiPicker<'_>, FilePreview<'_>, FlowEditor<'_>, GanttBoard<'_>, ImageCompare<'_>,

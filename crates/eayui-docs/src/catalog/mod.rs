@@ -1,4 +1,4 @@
-//! Metadata and documentation specs for all 147 `eayui-components` builders.
+//! Metadata and documentation specs for all 158 `eayui-components` builders.
 
 /// Category grouping for the left sidebar and `/docs/components` index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -13,16 +13,19 @@ pub enum Category {
     Overlays,
     /// Data presentation, metrics, and loading placeholders.
     DataDisplay,
+    /// Visual effects, glass, and motion helpers.
+    Effects,
 }
 
 impl Category {
     /// All categories in display order.
-    pub const ALL: [Category; 5] = [
+    pub const ALL: [Category; 6] = [
         Category::FormControls,
         Category::LayoutViews,
         Category::Navigation,
         Category::Overlays,
         Category::DataDisplay,
+        Category::Effects,
     ];
 
     /// Display heading for this category.
@@ -34,6 +37,7 @@ impl Category {
             Category::Navigation => "Navigation",
             Category::Overlays => "Overlays & Feedback",
             Category::DataDisplay => "Data & Display",
+            Category::Effects => "Effects & Motion",
         }
     }
 
@@ -46,12 +50,13 @@ impl Category {
             Category::Navigation => 202,
             Category::Overlays => 203,
             Category::DataDisplay => 204,
+            Category::Effects => 205,
         }
     }
 }
 
-/// Identifier for one of the 147 documented `eayui-components` builders.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Identifier for one of the 158 documented `eayui-components` builders.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ComponentId {
     /// `Accordion` collapsible sections builder.
     Accordion,
@@ -347,6 +352,28 @@ pub enum ComponentId {
     ShortcutInput,
     /// Multi-step interactive `SpotlightTour` onboarding card.
     SpotlightTour,
+    /// Responsive `BentoGrid` with multi-column tiles.
+    BentoGrid,
+    /// Pointer-following spotlight `GlowCard`.
+    GlowCard,
+    /// Animated orbiting `BorderBeam` border.
+    BorderBeam,
+    /// Rolling-digit `Countdown` tiles.
+    Countdown,
+    /// macOS-style magnifying `IconDock`.
+    IconDock,
+    /// Animated `OrbitingCircles` decoration.
+    OrbitingCircles,
+    /// Expanding `PulseRings` beacon.
+    PulseRings,
+    /// Cycling `WordRotate` headline word.
+    WordRotate,
+    /// Looping / hover `AnimatedIcon`.
+    AnimatedIcon,
+    /// Refracting `GlassPanel` (liquid glass).
+    GlassPanel,
+    /// Dot / grid / plus `PatternBackground`.
+    PatternBackground,
 }
 
 /// Static specification for a component documentation page.
@@ -375,6 +402,7 @@ pub struct ComponentDoc {
 /// Complete catalog of all 106 `eayui-components` & core decoration builders.
 mod data_display;
 mod decoration;
+mod effects;
 mod extended;
 mod form;
 mod layout_views;
@@ -389,8 +417,8 @@ mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 147] {
-    let groups: [&[ComponentDoc]; 15] = [
+const fn build_components() -> [ComponentDoc; 158] {
+    let groups: [&[ComponentDoc]; 16] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
@@ -406,8 +434,9 @@ const fn build_components() -> [ComponentDoc; 147] {
         media_preview::DOCS,
         spatial_authoring::DOCS,
         rich_widgets::DOCS,
+        effects::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 147];
+    let mut out = [form::DOCS[0]; 158];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -419,12 +448,14 @@ const fn build_components() -> [ComponentDoc; 147] {
         }
         g += 1;
     }
-    assert!(dst == 147, "COMPONENTS count mismatch");
+    assert!(dst == 158, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 147 documented `eayui` builders.
-pub const COMPONENTS: [ComponentDoc; 147] = build_components();
+/// Complete ordered catalog of all 158 documented `eayui` builders.
+// Const keeps `COMPONENTS.len()` usable in const contexts; it is built once at compile time.
+#[allow(clippy::large_const_arrays)]
+pub const COMPONENTS: [ComponentDoc; 158] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -452,11 +483,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_147_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 147);
+    fn catalog_should_cover_all_158_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 158);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 147);
+        assert_eq!(slugs.len(), 158);
     }
 }

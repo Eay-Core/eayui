@@ -97,8 +97,16 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_click(ACT_KNOB_STEP)
     .build(arena, theme)"#,
         props: &[
-            ("value", "f32", "Current numeric parameter value inside `[min, max]`."),
-            ("range", "(f32, f32)", "Inclusive minimum and maximum bounds."),
+            (
+                "value",
+                "f32",
+                "Current numeric parameter value inside `[min, max]`.",
+            ),
+            (
+                "range",
+                "(f32, f32)",
+                "Inclusive minimum and maximum bounds.",
+            ),
             (
                 "size / tone",
                 "RotaryKnobSize / Tone",

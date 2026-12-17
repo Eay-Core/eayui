@@ -18,8 +18,7 @@ use eayui_core::{
     text_no_wrap, text_semibold,
 };
 use parser::{
-    GITHUB_RELEASES_URL, PUBLISHED_CRATES, SectionKind, WORKSPACE_VERSION, latest_release,
-    releases,
+    GITHUB_RELEASES_URL, PUBLISHED_CRATES, SectionKind, WORKSPACE_VERSION, latest_release, releases,
 };
 
 pub(crate) const ACT_CL_FILTER_ALL: ActionId = 18_600;

@@ -2,6 +2,7 @@
 
 //! Shared navigation chrome: top navbar, left/right sidebars, code blocks, and command palette items.
 
+use crate::chrome_sidebar::PANEL_INSET;
 use crate::{ACT_NAV_THEMES, ACT_TOC_SECTION_BASE, DocsApp};
 use eayui_components::{Button, ButtonVariant, ControlSize};
 use eayui_core::{NodeId, UiArena, div, text, text_medium, text_semibold};
@@ -74,20 +75,26 @@ impl DocsApp {
             .children([promo_title, promo_desc, promo_cta])
             .build(arena);
 
-        let toc_col = div().col().w_full().gap(2.0).children(links).build(arena);
+        let toc_col = crate::chrome_sidebar::floating_panel(t)
+            .p(t.space.sm)
+            .gap(2.0)
+            .children(links)
+            .build(arena);
 
         div()
             .col()
-            .w(208.0)
-            .min_w(208.0)
-            .max_w(208.0)
+            .w(220.0)
+            .min_w(220.0)
+            .max_w(220.0)
             .shrink_0()
             .h_full()
             .min_h(0.0)
             .clip()
-            .px(t.space.md)
-            .py(t.space.lg)
-            .gap(t.space.lg)
+            .pr(PANEL_INSET)
+            .pl(t.space.sm)
+            .py(PANEL_INSET)
+            .pt(PANEL_INSET + self.glass_top())
+            .gap(PANEL_INSET)
             .children([toc_col, promo_card])
             .build(arena)
     }

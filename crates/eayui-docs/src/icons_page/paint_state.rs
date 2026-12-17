@@ -173,9 +173,7 @@ impl IconPaintState {
         let prev = self.grad_count;
         let next = count.clamp(2, 5);
         self.grad_count = next;
-        if next > prev {
-            self.grad_active_stop = next - 1;
-        } else if self.grad_active_stop >= next {
+        if next > prev || self.grad_active_stop >= next {
             self.grad_active_stop = next - 1;
         }
         self.grad_preset_idx = None;
@@ -286,8 +284,8 @@ impl IconPaintState {
     pub(crate) fn gradient_value(&self) -> Gradient {
         let n = self.grad_count.clamp(2, 5);
         let mut colors = [Rgba::rgba8(0, 0, 0, 0); 5];
-        for i in 0..n {
-            colors[i] = self.grad_stops[i].to_rgba();
+        for (c, s) in colors.iter_mut().zip(&self.grad_stops).take(n) {
+            *c = s.to_rgba();
         }
         match self.grad_kind {
             IconGradientKind::Linear => Gradient::linear_stops(self.grad_angle_deg, &colors[..n]),

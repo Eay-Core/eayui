@@ -2,7 +2,6 @@
 //! Pricing (tweened price + presence badge + keyed switcher).
 
 use super::state::{ACT_HOME_BILLING_BASE, ACT_HOME_NOTIF_DISMISS_BASE, ACT_HOME_NOTIF_RESTORE};
-use super::studio_card;
 use crate::{ACT_NAV_MOTION, DocsApp};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Easing,
@@ -106,7 +105,7 @@ impl DocsApp {
             c.text_muted,
             11.5,
         ));
-        studio_card(arena, t, tint, false, nodes)
+        self.studio_card(arena, tint, false, nodes)
     }
 
     /// Row 4 Center: notification stack whose rows slide out and collapse on dismiss.
@@ -231,7 +230,7 @@ impl DocsApp {
         {
             nodes.push(empty);
         }
-        studio_card(arena, t, tint, false, nodes)
+        self.studio_card(arena, tint, false, nodes)
     }
 
     /// Row 4 Right: billing toggle with a tweened price counter and presence badge.
@@ -333,12 +332,6 @@ impl DocsApp {
             .variant(ButtonVariant::Primary)
             .size(ButtonSize::Sm)
             .build(arena, t);
-        studio_card(
-            arena,
-            t,
-            tint,
-            false,
-            vec![hdr, price_row, billed, list, cta],
-        )
+        self.studio_card(arena, tint, false, vec![hdr, price_row, billed, list, cta])
     }
 }

@@ -35,8 +35,8 @@ impl IconGradientPreset {
     pub(crate) fn to_gradient(self) -> Gradient {
         let mut colors = [Rgba::rgba8(0, 0, 0, 0); 5];
         let n = self.stops.len().min(5);
-        for i in 0..n {
-            colors[i] = Rgba::hex(self.stops[i]);
+        for (c, &hex) in colors.iter_mut().zip(self.stops).take(n) {
+            *c = Rgba::hex(hex);
         }
         Gradient::linear_stops(self.angle_deg, &colors[..n])
     }
@@ -194,7 +194,13 @@ pub(crate) const ICON_GRADIENT_PRESETS: [IconGradientPreset; 8] = [
 ];
 
 impl DocsApp {
-    fn swatch_ring(&self, arena: &mut UiArena, inner: NodeId, selected: bool, act: ActionId) -> NodeId {
+    fn swatch_ring(
+        &self,
+        arena: &mut UiArena,
+        inner: NodeId,
+        selected: bool,
+        act: ActionId,
+    ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
         div()
@@ -248,7 +254,13 @@ impl DocsApp {
             .gap(5.0)
             .children([
                 text(arena, "Presets", c.text_muted, 11.0),
-                div().row().wrap().w_full().gap(6.0).children(swatches).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(6.0)
+                    .children(swatches)
+                    .build(arena),
             ])
             .build(arena)
     }
@@ -282,7 +294,13 @@ impl DocsApp {
             .gap(5.0)
             .children([
                 text(arena, "Quick pairs", c.text_muted, 11.0),
-                div().row().wrap().w_full().gap(6.0).children(swatches).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(6.0)
+                    .children(swatches)
+                    .build(arena),
             ])
             .build(arena)
     }
@@ -312,7 +330,13 @@ impl DocsApp {
             .gap(5.0)
             .children([
                 text(arena, "Quick gradients", c.text_muted, 11.0),
-                div().row().wrap().w_full().gap(6.0).children(swatches).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(6.0)
+                    .children(swatches)
+                    .build(arena),
             ])
             .build(arena)
     }

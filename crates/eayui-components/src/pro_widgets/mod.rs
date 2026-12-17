@@ -3,6 +3,7 @@
 
 mod date_range_picker;
 mod dock_panel;
+mod dock_panel_parts;
 mod kanban;
 mod markdown_editor;
 mod markdown_editor_panes;

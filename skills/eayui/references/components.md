@@ -1,4 +1,4 @@
-# `eayui-components` Catalog Reference (140+ Components & 13 Blocks)
+# `eayui-components` Catalog Reference (158 Documented Components & 20 Blocks)
 
 All components live in `eayui_components` (most re-exported at the crate root) and follow the Builder + `*Style` pattern or declarative `ui!(arena, theme => ...)`.
 
@@ -20,7 +20,8 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 ## Data Display (25)
 - **Surfaces & Metrics:** `Card` (`CardHeader`, `CardContent`, `CardFooter`, `CardAction`), `StatTile` (`.sparkline([...])`), `Badge` (`BadgeVariant::{Solid, Soft, Outline}`), `Avatar` (`AvatarGroup`, `AvatarBadge`, `AvatarImage::from_encoded`), `Image`, `UserTile` (`.status` / `.show_status_label` / `.selected` / `.show_chevron` / `.bordered` / `.compact`), `Item` (`ItemMedia`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`)
 - **Tables & Lists:** `DataTable`, `Table`, `Timeline`, `Empty`, `Skeleton`
-- **Charts & Visuals:** `Chart` (Area, Bar, GroupedBar, StackedBar, Line, Pie, Donut, Radar, Radial), `Sparkline` (`SparklineVariant::{Area, Line, Bars}`, `SparklineTone`, `sparkline_delta`, compact inline KPI trend sparkline), `TreemapCanvas` (squarified layout, `.pattern(TreemapPattern::{Hatched, CrossHatch, Dots, Auto, Solid})`, `.animate(bool)`, `.anim_id(u64)`), `Carousel`, `KanbanBoard`
+- **Effects (`effects`):** `GlowCard::new(key, child)` (pointer-following radial glow, `.color` / `.size`), `BorderBeam::new(child)` (orbiting conic beam border, `.width` / `.period_secs` / `.colors(tail, head)`; static under `arena.reduced_motion`), `Countdown::new(key, remaining_secs)` (rolling day/hour/min/sec tiles, `.show_days` / `.labels` / `.size`; `split_duration`), `IconDock::new(key, [DockItem::new(icon, label, action).active(bool).color(rgba).badge(n).divider()])` (magnifying launcher, `.sizes(base, max)`, `.glass(LiquidGlass)`), `OrbitingCircles::new(center).orbit(radius, period_secs, items)` (`.item_size` / `.show_paths`), `PulseRings::new(core)` (`.size` / `.rings` / `.period_secs` / `.color`), `WordRotate::new(key, words)` (`.interval_secs` / `.size` / `.color`), `GlassPanel::new(child)` (liquid glass, `.material(LiquidGlass::{REGULAR, CLEAR, THICK, LENS})` / `.radius` / `.padding` / `.dark`; any div: `.liquid_glass(LiquidGlass::CLEAR)`, needs a busy backdrop and an empty `bg`), `AnimatedIcon::new(IconKind)` / `::from_icon(icon, size)` (`.motion(IconMotion::{Spin, Pulse, Bounce, Wiggle, Beat, Fade})` / `.period` / `.size`; `.on_hover(key)` animates only while hovered); `PatternBackground::new(w, h)` (`.kind(PatternKind::{Dots, Grid, Plus})` / `.gap` / `.size` / `.fade` / `.focus` / `.offset` for parallax / `.interactive(key)` pointer lens); ambient effects freeze under `arena.reduced_motion`
+- **Charts & Visuals:** `Chart` (Area, Bar, GroupedBar, StackedBar, Line, Pie, Donut, Radar, Radial), `Sparkline` (`SparklineVariant::{Area, Line, Bars}`, `SparklineTone`, `sparkline_delta`, compact inline KPI trend sparkline), `TreemapCanvas` (squarified layout, `.pattern(TreemapPattern::{Hatched, CrossHatch, Dots, Auto, Solid})`, `.animate(bool)`, `.anim_id(u64)`), `Carousel`, `KanbanBoard` (`KanbanCard::new(..).id(u64)`; cards glide between columns)
 - **Viz charts (`eayui_components::viz`):** `ScatterChart`, `ComposedChart`, `HistogramChart`, `EcdfChart`, `WaterfallChart`, `LollipopChart`, `DumbbellChart`, `SlopeChart`, `BumpChart`, `DivergingBarChart`, `ErrorBarChart`, `BoxPlot`, `ViolinPlot`, `RidgelinePlot`, `BeeswarmChart`, `HeatmapChart`, `CalendarHeatmap`, `HexbinChart`, `DensityChart`, `VectorFieldChart`, `CandlestickChart`, `GanttChart`, `GaugeChart`, `FunnelChart`, `SunburstChart`, `MarimekkoChart`, `WaffleChart`, `SankeyChart`, `StreamChart`, `TreeChart`, `NetworkChart`. All follow `X::new(data).size(w, h).colors(..).show_labels(bool).build(arena, theme)`, plus `.id(u64)` (stable entrance key; change it to replay), `.animate(bool)`, and `.show_tooltip(bool)`; live examples in `/charts` → Gallery.
 - **Attachments (`ui!`-mountable):** `Attachment::new(name)` (`.meta` / `.description` / `.state(AttachmentState)` / `.size(AttachmentSize)` / `.orientation(AttachmentOrientation)` / `.icon` / `.image_id` / `.on_remove` / `.trigger`), or `Attachment::compose()` + parts `AttachmentMedia::{icon, image, image_id}`, `AttachmentContent`, `AttachmentTitle`, `AttachmentDescription`, `AttachmentActions` / `AttachmentAction::{new, icon}`; horizontal scroller `AttachmentGroup::new(items).on_scroll(prev, next)`
 - **Images:** `Image::{new(ImageId), asset, memory, file, network, cached_network, empty}` (`.fit`, `.shape(ImageShape)`, `.aspect_ratio`, `.phase(ImagePhase)` for loading/error fallbacks, `.caption`, `.cache_key` / `.cache_policy(ImageCachePolicy)`), `ImageSource`, `ImageCache::new(max_entries, max_bytes)` (LRU `put_rgba` / `put_encoded` / `evict` / `stats`), `image_id_for_key` / `image_id_for_bytes`; full-screen `ImageLightbox::new(open, image, on_close)` (`.on_navigate`, `.on_zoom_controls`, `clamp_zoom`; Builder-only: `build` returns `Option<NodeId>`)
@@ -30,22 +31,23 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 - **Progress, Code & Prose:** `ProgressBar` (`.indeterminate(bool)` via `loop_phase`), `CircularProgress`, `Meter`, `CodeBlock` (`.language`, `.highlight`, token colours via `highlight_code`), `CodeEditor::new(source)` (`.filename` / `.language` / `.tabs([CodeEditorTab])` / `.diagnostics([CodeDiagnostic::{error, warning}])`; text editing state in `CodeEditorBuffer`; Builder-only), `LogViewer`, `DiffViewer` (`line_diff`), `Kbd`, `ChatBubble` / `ChatMessage`, `Typeset` (Markdown prose; fenced code uses `CodeBlock`)
 
 ## Layout & Views (20)
-- **Core Layout & Decoration:** `BoxDecoration` (`DecorateNode`, `DecoratedBox`), `Separator`, `AspectRatio`, `Stack`, `Positioned`, `Wrap`, `LayoutGrid`, `AppShell`, `DockPanel`, `Resizable`, `PropertyInspector`
+- **Core Layout & Decoration:** `BoxDecoration` (`DecorateNode`, `DecoratedBox`), `Separator`, `AspectRatio`, `Stack`, `Positioned`, `Wrap`, `LayoutGrid` (`.breakpoints(Responsive)`), `BentoGrid` + `BentoItem` (`.span` / `.height`, columns per breakpoint), `AppShell` (`.compact_drawer(open, on_dismiss)`: sidebar becomes a drawer below 768px), `DockPanel` (`DockPane::new(title, open, size, body, on_toggle)`, `.tabs(&[(label, body)])` + optional `.active_tab(i, on_tab_base)` for tabbed panes; side panes become drawers below 768px), `Resizable`, `PropertyInspector`
 - **Scroll & Virtualized Views:** `ScrollArea`, `VirtualList`, `ListView`, `GridView`, `MasonryGrid`, `PageView`, `ReorderableListView`, `SliverAppBar`, `Dismissible`, `RefreshIndicator`
 
 ## Navigation (20)
 - **App Chrome:** `Navbar`, `Sidebar`, `Toolbar`, `StatusBar`, `Menubar`, `NavigationMenu`, `NavigationRail`, `BottomNavigationBar`, `FloatingActionButton`
 - **In-Page Navigation:** `Tabs`, `InteractiveTabs`, `Breadcrumb`, `Pagination` (`.variant(PaginationVariant::{Numbered, Ellipsis, Compact, Dots})`, `.max_visible`, `.siblings`; pair with `DataTable::pagination` for client-side paging or slice rows yourself for server-side), `Steps`, `TreeView`, `Accordion`, `Collapsible`, `ExpansionTile`
-- **Motion Helpers:** `Animate`, `AnimateGroup` (`.on_view` scroll reveal), `AnimatedNumber`, `Typewriter`, `Marquee`, `Keyframes`
+- **Launchers:** `IconDock` (`DockItem`, macOS-style magnifying dock)
+- **Motion Helpers:** `Animate`, `AnimateGroup` (`.on_view` scroll reveal), `AnimatedNumber`, `Typewriter`, `Marquee`, `Keyframes`, `WordRotate`
 
 ## Overlays & Feedback (18)
 - **Dialogs & Drawers:** `Modal`, `ModalDialog`, `AlertDialog`, `Drawer`, `SplitDrawer`, `Sheet`, `CommandPalette`
 - **Menus & Popovers:** `DropdownMenu`, `ContextMenu`, `Popover`, `HoverCard`, `Tooltip`
-- **Status & Notifications:** `AlertBanner`, `Toast`, `Sonner`, `NotificationCenter`, `Spinner`, `Status`, `SpotlightTour` (`TourStep`, multi-step onboarding coachmark card with progress bar & completion state)
+- **Status & Notifications:** `AlertBanner`, `Toast`, `Sonner`, `NotificationCenter`, `Spinner`, `Status`, `SpotlightTour` (`TourStep`, multi-step onboarding coachmark card with progress bar & completion state), `PulseRings` (live / recording beacon)
 
 ### Builder-only components & `*_base` actions
-Types not listed in `mount.rs` (authoring inputs, media preview, spatial tools, `CodeEditor`, `ImageLightbox`) have no `UiMount`; call `.build(arena, theme)` and pass the `NodeId` into `children: [...]`.
-They are **controlled**: the app owns all state (value, focus, selection, zoom) and passes it in every frame. Methods named `on_*_base(base)` emit `base + i` for item `i` — reserve a contiguous `ActionId` range and decode it in `on_action`:
+Only `ImageLightbox` (its `build` returns `Option<NodeId>`) and closure-based helpers like `Presence` lack `UiMount`; call `.build(..)` and pass the `NodeId` into `children: [...]`.
+Authoring inputs, media preview and spatial tools are mostly **controlled**: the app owns all state (value, focus, selection, zoom) and passes it in every frame. Methods named `on_*_base(base)` emit `base + i` for item `i` — reserve a contiguous `ActionId` range and decode it in `on_action`:
 
 ```rust
 const ACT_EMOJI_PICK: ActionId = 9_000; // 9_000..9_000 + EMOJI_CATALOG.len()
@@ -92,5 +94,5 @@ if let Some(modal) = Modal::new("Delete Project", ACT_CLOSE)
 }
 ```
 
-### 13 Ready-Made Composable Blocks (`eayui-docs` `/blocks`)
-`dashboard-01`, `sidebar-07`, `login-04`, `chat-01`, `settings-01`, `kanban-01`, `pricing-01`, `booking-01`, `footer-01`, `media-feed-01`, `inbox-01`, `onboarding-01`, `priority-01` — each available in both `ui!` Macro and Builder syntax.
+### 20 Ready-Made Composable Blocks (`eayui-docs` `/blocks`)
+`dashboard-01`, `glass-01` (full liquid-glass desktop), `sidebar-07`, `login-04`, `chat-01`, `settings-01`, `kanban-01`, `dock-01` (responsive IDE dock with tabbed bottom pane), `ide-01`, `workflow-01`, `studio-01`, `checkout-01`, `data-ops-01`, `pricing-01`, `booking-01`, `footer-01`, `media-feed-01`, `inbox-01`, `onboarding-01`, `priority-01` — each available in both `ui!` Macro and Builder syntax. The Desktop / Tablet / Mobile switch renders through `arena.with_viewport_width`, so component breakpoints react too.

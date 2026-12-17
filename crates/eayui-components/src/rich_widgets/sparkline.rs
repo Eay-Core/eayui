@@ -254,10 +254,20 @@ impl<'a> Sparkline<'a> {
 
         let mut left = Vec::new();
         if let Some(lbl) = &self.label {
-            left.push(text(arena, lbl.as_ref(), s.text_muted, theme.type_scale.caption));
+            left.push(text(
+                arena,
+                lbl.as_ref(),
+                s.text_muted,
+                theme.type_scale.caption,
+            ));
         }
         if let Some(val) = &self.value_text {
-            left.push(text_semibold(arena, val.as_ref(), s.text, theme.type_scale.small));
+            left.push(text_semibold(
+                arena,
+                val.as_ref(),
+                s.text,
+                theme.type_scale.small,
+            ));
         }
 
         let mut hdr_kids = vec![
@@ -377,7 +387,9 @@ impl<'a> Sparkline<'a> {
                         .rounded(bar_w.min(4.0) * 0.45)
                         .bg(col);
                     if let Some(base) = self.on_select_base {
-                        bar = bar.on_click(base + i as ActionId).cursor(CursorStyle::Pointer);
+                        bar = bar
+                            .on_click(base + i as ActionId)
+                            .cursor(CursorStyle::Pointer);
                     }
                     layers.push(bar.build(arena));
                 }
@@ -466,7 +478,12 @@ impl<'a> Sparkline<'a> {
             }
         }
 
-        div().row().w(self.width).h(self.height).children(layers).build(arena)
+        div()
+            .row()
+            .w(self.width)
+            .h(self.height)
+            .children(layers)
+            .build(arena)
     }
 }
 

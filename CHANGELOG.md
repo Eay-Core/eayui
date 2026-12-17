@@ -7,6 +7,77 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-17
+
+### Added
+- **Breakpoints.** Breakpoint support was added in `eayui-core`:
+  - `Breakpoint` covers `Xs` / `Sm` / `Md` / `Lg` / `Xl` at 0, 640, 768, 1024 and 1280 px.
+  - `Responsive<T>` holds a separate value for each breakpoint, mobile-first.
+  - `UiArena` gains `breakpoint`, `is_compact`, `at_least`, `fit_width` and `with_viewport_width`.
+- **Responsive components.**
+  - `Modal`, `ModalDialog`, `AlertDialog` and `Sheet` shrink to fit narrow viewports.
+  - `Navbar` drops its centre slot on phones.
+  - `LayoutGrid::breakpoints(Responsive)` sets the column count per breakpoint.
+  - `AppShell::compact_drawer(open, on_dismiss)` turns the sidebar into a slide-over drawer below 768px.
+- **`DockPanel` on phones.** Below 768px the left and right panes slide over the centre as drawers, and the top-bar toggles shrink to icons.
+- **Themes.**
+  - `NamedTheme` adds six curated recipes: Ocean, Forest, Sunset, Grape, Rose and Graphite. Each combines a base, an accent, a radius and a chart palette. Use `EayTheme::named(theme, mode)`.
+  - `Density` (Compact / Default / Comfortable) scales spacing through `EayTheme::with_density`, `EayThemeBuilder::density` and `SpaceScale::scaled`.
+- **New components** in the `effects` module:
+  - `BentoGrid` / `BentoItem`: tiles that span columns, with the column count set per breakpoint.
+  - `GlowCard`: a glow that follows the pointer.
+  - `BorderBeam`: a beam that orbits the border.
+  - `Countdown`: tiles that roll on change, plus `split_duration`.
+- **More `effects` components** (docs now cover 155 components):
+  - `IconDock` / `DockItem`: a macOS-style launcher. Icons magnify near the pointer, push their neighbours aside and show their label. Also adds `dock_magnification`.
+  - `OrbitingCircles`: rings of icons orbiting a centre, with alternate rings counter-rotating. Also adds `orbit_position`.
+  - `PulseRings`: an expanding beacon.
+  - `WordRotate`: a cycling headline word.
+  - `LiquidGlass` material (`div().liquid_glass(LiquidGlass::REGULAR | CLEAR | THICK | LENS)`) and `GlassPanel`: refracting glass with colour dispersion, rim light and dark edge, drawn by a new GPU pass. The optics are ported from rust-glass (MIT/Apache-2.0). `BoxDecoration::liquid_glass` brings it to every component (`.decoration(..)` or `.decorate(arena, ..)`), and the GlassPanel docs page has an interactive playground: presets, shapes, dark glass, 8 optical sliders, and glass that follows the pointer.
+  - `IconDock` additions: `DockItem::color` (app-style tile), `.badge(n)` and `.divider()`; `IconDock::glass(LiquidGlass)` renders the bar as liquid glass. Magnified icons now rise out of a fixed-height bar instead of making the bar taller.
+  - `AnimatedIcon`: any icon with spin, pulse, bounce, wiggle, beat or fade motion, looping or on hover only.
+  - All of them hold still under reduced motion.
+- `GlowCard`'s glow is now round on wide cards. It is painted in a square layer centred on the pointer.
+- **Tabbed dock panes.** `DockPane::tabs(&[(label, body)])` adds tabs to a pane, with an optional `.active_tab(index, on_tab_base)`. Without it, the panel tracks the active tab itself. `dock-01` shows Terminal / Problems / Output tabs.
+- `KanbanCard::id(u64)` gives a card a stable identity for its move animation.
+- Escape closes the docs mobile nav menu. Named-theme chips also apply the theme's chart palette.
+- **Motion.** `KanbanBoard` cards glide to their new slot when moved (FLIP layout animation).
+- **Docs.**
+  - New `dock-01` "Dock Workspace Layout" block. The Desktop / Tablet / Mobile switch also triggers component breakpoints.
+  - Route changes slide the article in.
+  - Named-theme chips in the Theme Studio.
+  - Pages for the 4 effect components (151 documented components).
+
+### Changed
+- Docs: new `glass-01` block "Liquid Glass Desktop", shown second in Featured and under its own "Liquid Glass" category. It is a fully interactive liquid-glass desktop over a calm dusk wallpaper with mountain ridges:
+  - macOS-style widgets: clock, weather that cycles cities on click, music with play/pause, skip and live progress, a calendar, and reminders you can tick off.
+  - A dismissible notification.
+  - App windows opened from the dock. Settings toggles Wi-Fi and Focus and dims the wallpaper with a brightness slider.
+  - A magnifying glass dock with app-coloured tiles, an unread badge and dividers.
+  - An "Adjust glass" toggle above the block opens a settings panel. It scales refraction, edge depth, dispersion, blur, rim and saturation for every glass surface, and switches between light and dark glass. Reset restores the defaults.
+- Docs: glass mode. Toggle it with the droplet icon in the header or the "Glass" button on Overview. The header becomes liquid glass floating over the page, and content on every page scrolls underneath it. Overview swaps its backdrop for a landscape wallpaper (dusk in dark theme, dawn in light theme), and its release pill and secondary CTA turn into glass. The Icons page body height now accounts for the announcement bar.
+- `PatternBackground` (effects): dot, grid or plus pattern with an elliptical edge fade (`.fade`, `.focus`), scroll offset and an optional pointer lens (`.interactive(key)`) that swells and tints nearby marks. Docs page with Dots / Grid / Plus demos.
+- Docs: unified viewport-fixed Overview backdrop shared by both Normal and Liquid Glass modes, combining accent-reactive ambient orbs, a live cursor-tracking pointer spotlight, and a scroll-parallax retro ASCII architectural matrix. In Glass mode, all Overview showcase cards and hero controls render as refracting Liquid Glass surfaces gliding over the fixed backdrop.
+- Docs: glass mode on Overview leads the showcase with a "Liquid glass" bento card (refraction, edge depth, dispersion, blur, rim light, saturation, Reset). It tunes every glass surface on the page and shares its values with the `glass-01` block. Glass mode and these values are saved in `localStorage` and restored on reload. Overview glass cards use less refraction and dispersion and more blur, so the ASCII backdrop frosts over instead of smearing.
+- Docs: inset side panels. The left sidebar and the right "On this page" list float as rounded cards, 12px away from the header and window edges.
+- Docs: Overview hero redesign. The hero is left-aligned with a short pitch, and the accent, theme and glass controls sit beside it. The proof bar (with its placeholder metrics) is gone. The showcase cards come straight after the hero, and the big "Write it. See it." card moves below them. The glass wallpaper uses soft rolling dunes instead of angular ridges.
+- Docs: new "Effects & Motion" component category (all effects, GlassPanel, AnimatedIcon, Animate, AnimateGroup). Sidebar section headers stay pinned at the top while you scroll through their section.
+- **Docs top bar redesigned** in the style of shadcn.io:
+  - A dismissible announcement bar sits above the header.
+  - The header is frosted glass (translucent plus backdrop blur) with only a bottom hairline.
+  - The brand mark is larger and now uses transparent light and dark variants (`assets/brand/eayui-mark-256.png`, `eayui-mark-light-256.png`), so it no longer disappears on the dark bar.
+  - The active nav link gets an accent underline.
+  - Search is an input-style field ("Search documentation..." with ⌘K).
+  - The right side has a GitHub label, the theme toggle and a "Get Started" CTA.
+  - Below 900px a hamburger opens a full-width menu.
+  - Page bodies size themselves from `DocsApp::chrome_h()` instead of a hard-coded 56px.
+- Docs: the mobile layout switch in the docs pages now uses `arena.is_compact()` instead of hand-written 760/800px checks.
+- Docs: the page background now has soft accent and info glows instead of a flat canvas fill. The sidebar is semi-transparent so the glow shows through.
+
+### Fixed
+- `main` passes `cargo fmt` and `clippy -D warnings` again after the rich-widgets merge.
+- `previews/state.rs` is back under the 600 LOC limit.
+
 ## [0.17.0] - 2026-12-16
 
 ### Added

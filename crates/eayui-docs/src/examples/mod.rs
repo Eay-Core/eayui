@@ -29,6 +29,7 @@ mod decoration;
 mod dialog;
 mod display_more;
 mod drawer;
+mod effects;
 pub(crate) mod field;
 mod field_extra;
 mod forms_extra;
@@ -232,6 +233,17 @@ impl DocsApp {
             | ComponentId::Sparkline
             | ComponentId::ShortcutInput
             | ComponentId::SpotlightTour => self.examples_rich_widgets(arena, id),
+            ComponentId::BentoGrid
+            | ComponentId::GlowCard
+            | ComponentId::BorderBeam
+            | ComponentId::Countdown
+            | ComponentId::IconDock
+            | ComponentId::OrbitingCircles
+            | ComponentId::PulseRings
+            | ComponentId::WordRotate
+            | ComponentId::AnimatedIcon
+            | ComponentId::GlassPanel
+            | ComponentId::PatternBackground => self.examples_effects(arena, id),
         };
 
         let mut children = Vec::with_capacity(cards.len() + 2);

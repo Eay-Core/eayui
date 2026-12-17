@@ -337,7 +337,12 @@ pub(crate) fn build_rich_widgets_preview(
                 .on_reset(ACT_RW_SHORTCUT_RESET)
                 .build(arena, theme);
 
-            let presets = ["⌘ + Shift + P", "⌘ + K (Conflict)", "Ctrl + Alt + R", "Shift + Space"];
+            let presets = [
+                "⌘ + Shift + P",
+                "⌘ + K (Conflict)",
+                "Ctrl + Alt + R",
+                "Shift + Space",
+            ];
             let preset_row = div()
                 .row()
                 .wrap()

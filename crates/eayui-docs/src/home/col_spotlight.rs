@@ -1,8 +1,8 @@
 //! Home top-row "Write it → See it" code/preview card and the auto-sliding chart
 //! variants carousel section.
 
+use super::CHART_SLIDES;
 use super::state::{ACT_HOME_CHART_NEXT, ACT_HOME_CHART_PREV, ACT_HOME_CHART_SCRUB};
-use super::{CHART_SLIDES, studio_card};
 use crate::{ACT_NAV_CHARTS, DocsApp};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonSize, ButtonVariant, CandlestickChart, Card, Carousel, Chart,
@@ -101,7 +101,7 @@ impl DocsApp {
             div().col().w_full().gap(12.0).children([editor, stage])
         }
         .build(arena);
-        studio_card(arena, t, tint, true, vec![hdr, body])
+        self.studio_card(arena, tint, true, vec![hdr, body])
     }
 
     /// "Charts" section: header + auto-sliding, draggable carousel of popular chart types.
@@ -255,7 +255,7 @@ impl DocsApp {
                     .children([title, kind])
                     .build(arena);
                 let chart = div().w(chart_w).h(CHART_H).clip().child(chart).build(arena);
-                studio_card(arena, t, tint, i == 0, vec![hdr, chart])
+                self.studio_card(arena, tint, i == 0, vec![hdr, chart])
             })
             .collect();
 

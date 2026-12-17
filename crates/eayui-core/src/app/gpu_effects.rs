@@ -1,3 +1,4 @@
+use super::gpu_glass::GlassPass;
 use crate::element::{ImageId, ImageRegistry};
 use crate::renderer::{BackdropBlurCmd, ImageInstance};
 use bytemuck::{Pod, Zeroable, bytes_of};
@@ -24,10 +25,10 @@ pub(super) struct CachedGpuImage {
 pub(super) struct OffscreenTargets {
     pub(super) width: u32,
     pub(super) height: u32,
-    pub(super) _scene_tex: wgpu::Texture,
+    pub(super) scene_tex: wgpu::Texture,
     pub(super) scene_view: wgpu::TextureView,
     pub(super) scene_bg: wgpu::BindGroup,
-    pub(super) _temp_tex: wgpu::Texture,
+    pub(super) temp_tex: wgpu::Texture,
     pub(super) temp_view: wgpu::TextureView,
     pub(super) temp_bg: wgpu::BindGroup,
 }
@@ -41,6 +42,7 @@ pub(super) struct GpuEffects {
     linear_sampler: wgpu::Sampler,
     pub(super) images: HashMap<ImageId, CachedGpuImage>,
     pub(super) offscreen: Option<OffscreenTargets>,
+    glass: GlassPass,
 }
 
 impl GpuEffects {
@@ -207,7 +209,9 @@ impl GpuEffects {
             cache: None,
         });
 
+        let glass = GlassPass::new(device, format, globals_bgl, &tex_bgl);
         Self {
+            glass,
             image_pipeline,
             blur_pipeline,
             blit_pipeline,
@@ -317,7 +321,9 @@ impl GpuEffects {
                     dimension: wgpu::TextureDimension::D2,
                     format,
                     usage: wgpu::TextureUsages::RENDER_ATTACHMENT
-                        | wgpu::TextureUsages::TEXTURE_BINDING,
+                        | wgpu::TextureUsages::TEXTURE_BINDING
+                        | wgpu::TextureUsages::COPY_SRC
+                        | wgpu::TextureUsages::COPY_DST,
                     view_formats: &[],
                 })
             };
@@ -356,10 +362,10 @@ impl GpuEffects {
             self.offscreen = Some(OffscreenTargets {
                 width,
                 height,
-                _scene_tex: scene_tex,
+                scene_tex,
                 scene_view,
                 scene_bg,
-                _temp_tex: temp_tex,
+                temp_tex,
                 temp_view,
                 temp_bg,
             });
@@ -367,8 +373,45 @@ impl GpuEffects {
         self.offscreen.as_ref().expect("offscreen created")
     }
 
+    /// Runs a backdrop command: the Gaussian blur (when it has a radius), then
+    /// the [`crate::LiquidGlass`] pass on top of the blurred backdrop.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn run_backdrop_blur(
+        &self,
+        device: &wgpu::Device,
+        encoder: &mut wgpu::CommandEncoder,
+        globals_bg: &wgpu::BindGroup,
+        cmd: &BackdropBlurCmd,
+        scale_factor: f32,
+        fb_width: u32,
+        fb_height: u32,
+    ) {
+        if cmd.blur_radius > 0.05 {
+            self.blur_passes(
+                device,
+                encoder,
+                globals_bg,
+                cmd,
+                scale_factor,
+                fb_width,
+                fb_height,
+            );
+        }
+        if let (Some(glass), Some(targets)) = (&cmd.glass, &self.offscreen) {
+            self.glass.run(
+                device,
+                encoder,
+                globals_bg,
+                targets,
+                cmd,
+                glass,
+                scale_factor,
+            );
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn blur_passes(
         &self,
         device: &wgpu::Device,
         encoder: &mut wgpu::CommandEncoder,

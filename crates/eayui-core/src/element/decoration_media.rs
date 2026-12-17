@@ -166,6 +166,8 @@ pub struct BoxDecoration {
     pub outline: Option<Outline>,
     /// Optional frosted-glass backdrop blur radius in logical pixels.
     pub backdrop_blur: Option<f32>,
+    /// Optional refracting [`crate::LiquidGlass`] material.
+    pub liquid_glass: Option<crate::LiquidGlass>,
 }
 
 impl BoxDecoration {
@@ -235,6 +237,15 @@ impl BoxDecoration {
     #[must_use]
     pub fn backdrop_blur(mut self, blur: f32) -> Self {
         self.backdrop_blur = Some(blur.max(0.0));
+        self
+    }
+
+    /// Turns the surface into refracting [`crate::LiquidGlass`]. Unless this
+    /// decoration also sets a `color` or `gradient`, the node's own fill is
+    /// removed so the glass shows (e.g. on a `Button` or `Card`).
+    #[must_use]
+    pub fn liquid_glass(mut self, glass: crate::LiquidGlass) -> Self {
+        self.liquid_glass = Some(glass);
         self
     }
 }

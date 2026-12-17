@@ -29,12 +29,18 @@ pub enum FocusNav {
 
 impl FocusNav {
     fn accepts(self, key: NamedKey) -> bool {
-        match (self, key) {
-            (_, NamedKey::Home | NamedKey::End) => true,
-            (Self::Horizontal | Self::Both, NamedKey::ArrowLeft | NamedKey::ArrowRight) => true,
-            (Self::Vertical | Self::Both, NamedKey::ArrowUp | NamedKey::ArrowDown) => true,
-            _ => false,
-        }
+        matches!(
+            (self, key),
+            (_, NamedKey::Home | NamedKey::End)
+                | (
+                    Self::Horizontal | Self::Both,
+                    NamedKey::ArrowLeft | NamedKey::ArrowRight
+                )
+                | (
+                    Self::Vertical | Self::Both,
+                    NamedKey::ArrowUp | NamedKey::ArrowDown
+                )
+        )
     }
 }
 
@@ -184,17 +190,17 @@ impl UiArena {
             return FocusGroupStep::Unhandled;
         }
 
-        let current_idx = self
-            .keyboard_focus_action
-            .and_then(|act| items.iter().position(|&id| self.nodes[id].on_click == Some(act)));
+        let current_idx = self.keyboard_focus_action.and_then(|act| {
+            items
+                .iter()
+                .position(|&id| self.nodes[id].on_click == Some(act))
+        });
 
         let len = items.len();
         let next_idx = match key {
             NamedKey::Home => 0,
             NamedKey::End => len - 1,
-            NamedKey::ArrowRight | NamedKey::ArrowDown => {
-                current_idx.map_or(0, |i| (i + 1) % len)
-            }
+            NamedKey::ArrowRight | NamedKey::ArrowDown => current_idx.map_or(0, |i| (i + 1) % len),
             NamedKey::ArrowLeft | NamedKey::ArrowUp => {
                 current_idx.map_or(len - 1, |i| if i == 0 { len - 1 } else { i - 1 })
             }
@@ -347,9 +353,11 @@ impl UiArena {
                 let mut trapped = Vec::new();
                 self.collect_focusable(trap_root, true, &mut seen, &mut trapped);
 
-                let already_inside = self
-                    .keyboard_focus_action
-                    .is_some_and(|act| trapped.iter().any(|&id| self.nodes[id].on_click == Some(act)));
+                let already_inside = self.keyboard_focus_action.is_some_and(|act| {
+                    trapped
+                        .iter()
+                        .any(|&id| self.nodes[id].on_click == Some(act))
+                });
                 if !already_inside {
                     if let Some(key) = self.auto_field_focus
                         && trapped

@@ -112,17 +112,34 @@ impl<'a> Ctx<'a> {
 
     /// Applies solid or projected icon-wide gradient paint onto a primitive [`DivBuilder`].
     #[allow(clippy::too_many_arguments)]
-    fn paint_prim(&self, b: DivBuilder, px_x: f32, px_y: f32, px_w: f32, px_h: f32, col: Rgba) -> DivBuilder {
+    fn paint_prim(
+        &self,
+        b: DivBuilder,
+        px_x: f32,
+        px_y: f32,
+        px_w: f32,
+        px_h: f32,
+        col: Rgba,
+    ) -> DivBuilder {
         let inv = 1.0 / self.s.max(1.0);
         let (bx, by, bw, bh) = (px_x * inv, px_y * inv, px_w * inv, px_h * inv);
         if self.duotone_fill_pass {
             let use_grad = self.paint.gradient.is_some() && self.paint.secondary.is_none();
             let fallback = self.paint.secondary.unwrap_or(self.fg);
-            self.paint
-                .apply_paint(b, bx, by, bw, bh, fallback, use_grad, self.paint.secondary_opacity)
+            self.paint.apply_paint(
+                b,
+                bx,
+                by,
+                bw,
+                bh,
+                fallback,
+                use_grad,
+                self.paint.secondary_opacity,
+            )
         } else {
             let use_grad = self.paint.gradient.is_some() && self.paint.is_primary_ink(col);
-            self.paint.apply_paint(b, bx, by, bw, bh, col, use_grad, 1.0)
+            self.paint
+                .apply_paint(b, bx, by, bw, bh, col, use_grad, 1.0)
         }
     }
 
@@ -133,7 +150,12 @@ impl<'a> Ctx<'a> {
             return self.noop_node();
         }
         let t = self.stroke_for_mode();
-        self.line_px((a.0 * self.s, a.1 * self.s), (b.0 * self.s, b.1 * self.s), t, self.fg)
+        self.line_px(
+            (a.0 * self.s, a.1 * self.s),
+            (b.0 * self.s, b.1 * self.s),
+            t,
+            self.fg,
+        )
     }
 
     pub(crate) fn seg_w(&mut self, a: (f32, f32), b: (f32, f32), mult: f32) -> NodeId {
@@ -141,7 +163,12 @@ impl<'a> Ctx<'a> {
             return self.noop_node();
         }
         let t = (self.stroke * mult).max(1.0);
-        self.line_px((a.0 * self.s, a.1 * self.s), (b.0 * self.s, b.1 * self.s), t, self.fg)
+        self.line_px(
+            (a.0 * self.s, a.1 * self.s),
+            (b.0 * self.s, b.1 * self.s),
+            t,
+            self.fg,
+        )
     }
 
     pub(crate) fn seg_col(&mut self, a: (f32, f32), b: (f32, f32), mult: f32, col: Rgba) -> NodeId {
@@ -149,7 +176,12 @@ impl<'a> Ctx<'a> {
             return self.noop_node();
         }
         let t = (self.stroke * mult).max(1.0);
-        self.line_px((a.0 * self.s, a.1 * self.s), (b.0 * self.s, b.1 * self.s), t, col)
+        self.line_px(
+            (a.0 * self.s, a.1 * self.s),
+            (b.0 * self.s, b.1 * self.s),
+            t,
+            col,
+        )
     }
 
     pub(crate) fn detail_seg(&mut self, a: (f32, f32), b: (f32, f32)) -> NodeId {
@@ -307,7 +339,8 @@ impl<'a> Ctx<'a> {
                 p1: [(bx - min_x) / w, (by - min_y) / h],
                 p2: [(cx - min_x) / w, (cy - min_y) / h],
             });
-        self.paint_prim(b, min_x, min_y, w, h, color).build(self.arena)
+        self.paint_prim(b, min_x, min_y, w, h, color)
+            .build(self.arena)
     }
 
     pub(crate) fn dot(&mut self, cx: f32, cy: f32, r: f32) -> NodeId {
@@ -335,7 +368,8 @@ impl<'a> Ctx<'a> {
             .w(d)
             .h(d)
             .rounded(half);
-        self.paint_prim(b, px_x, px_y, d, d, color).build(self.arena)
+        self.paint_prim(b, px_x, px_y, d, d, color)
+            .build(self.arena)
     }
 
     pub(crate) fn circle(&mut self, cx: f32, cy: f32, r: f32) -> NodeId {

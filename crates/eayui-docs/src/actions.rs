@@ -31,6 +31,15 @@ impl DocsApp {
             return;
         }
         match action_id {
+            crate::navbar::ACT_DISMISS_ANNOUNCE => self.nav.announce_dismissed = true,
+            crate::navbar::ACT_TOGGLE_NAV_MENU => self.nav.menu_open = !self.nav.menu_open,
+            crate::navbar::ACT_TOGGLE_GLASS => {
+                self.nav.glass = !self.nav.glass;
+                crate::browser_interop::save_pref(
+                    crate::navbar::GLASS_PREF_KEY,
+                    if self.nav.glass { "1" } else { "0" },
+                );
+            }
             ACT_NAV_HOME => self.navigate_to(Route::Home),
             ACT_NAV_DOCS => self.navigate_to(Route::Docs),
             ACT_NAV_COMPONENTS => self.navigate_to(Route::ComponentsIndex),
@@ -77,7 +86,9 @@ impl DocsApp {
                 copy_to_clipboard("npx skills add eay-core/eayui --skill eayui");
             }
             ACT_OPEN_GITHUB => {
-                crate::browser_interop::open_external_url(crate::changelog::parser::GITHUB_REPO_URL);
+                crate::browser_interop::open_external_url(
+                    crate::changelog::parser::GITHUB_REPO_URL,
+                );
             }
             ACT_OPEN_CRATES_IO => {
                 crate::browser_interop::open_external_url(

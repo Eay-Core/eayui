@@ -50,6 +50,7 @@ impl DocsApp {
             }
             NamedKey::Escape => {
                 self.palette_open = false;
+                self.nav.menu_open = false;
                 self.kbd_focus_ring_active = false;
                 self.preview.drawer_open = false;
                 self.preview.modal_open = false;

@@ -352,7 +352,7 @@ impl DocsApp {
         let vw = arena.viewport_width;
         let (prop_col_w, type_col_w) = if vw >= 1120.0 {
             (176.0, 204.0)
-        } else if vw >= 760.0 {
+        } else if !arena.is_compact() {
             (152.0, 172.0)
         } else {
             (132.0, 148.0)

@@ -111,8 +111,8 @@ pub fn rotary_value_from_drag(
     step: Option<f32>,
 ) -> f32 {
     let span = (max - min).max(f32::EPSILON);
-    let t = (0.65 * (1.0 - ratio_y.clamp(0.0, 1.0)) + 0.35 * ratio_x.clamp(0.0, 1.0))
-        .clamp(0.0, 1.0);
+    let t =
+        (0.65 * (1.0 - ratio_y.clamp(0.0, 1.0)) + 0.35 * ratio_x.clamp(0.0, 1.0)).clamp(0.0, 1.0);
     let raw = min + t * span;
     if let Some(st) = step
         && st > 0.0
@@ -390,7 +390,8 @@ mod tests {
     #[test]
     fn resolve_rotary_knob_style_respects_tones() {
         let theme = EayTheme::dark();
-        let s = resolve_rotary_knob_style(&theme, RotaryKnobTone::Success, RotaryKnobStyle::default());
+        let s =
+            resolve_rotary_knob_style(&theme, RotaryKnobTone::Success, RotaryKnobStyle::default());
         assert_eq!(s.fill, theme.colors.success);
         assert_eq!(s.track, theme.colors.border);
     }
