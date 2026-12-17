@@ -3,7 +3,7 @@
 use crate::icons::{Icon, IconKind};
 use crate::{Badge, BadgeTone};
 use eayui_core::{
-    ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold,
+    ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold,
 };
 
 /// Size variant for [`SegmentedControl`].
@@ -190,6 +190,8 @@ impl<'a> SegmentedControl<'a> {
             .bg(c.elevated)
             .border(1.0, c.border)
             .rounded(theme.radius.md)
+            .focus_nav(FocusNav::Horizontal)
+            .focus_nav_activate(true)
             .children(items);
         if self.full_width {
             track = track.w_full();

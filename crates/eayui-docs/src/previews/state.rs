@@ -13,6 +13,7 @@ use super::media_preview_state::MediaPreviewDemoState;
 use super::pro_widgets_state::ProWidgetsDemoState;
 use super::productivity_state::ProductivityDemoState;
 use super::qpn_state::QpnDemoState;
+use super::rich_widgets_state::RichWidgetsDemoState;
 use super::scroll_gestures_state::ScrollGesturesDemoState;
 use super::spatial_authoring_state::SpatialAuthoringState;
 use eayui_components::{
@@ -21,12 +22,11 @@ use eayui_components::{
     TypesetPreset,
 };
 use eayui_core::ActionId;
-
 /// Interactive state shared by component live previews.
 pub struct PreviewState {
-    /// Selected `ControlSize` for interactive matrix previews.
+    /// Selected `ControlSize` / `ControlState` for interactive matrix previews.
     pub size: ControlSize,
-    /// Selected `ControlState` for interactive matrix previews.
+    /// Active interactive matrix control state.
     pub control_state: ControlState,
     /// Whether `TextInput` / `TextArea` invalid state is active.
     pub input_invalid: bool,
@@ -400,19 +400,18 @@ pub struct PreviewState {
     pub(crate) media_preview: MediaPreviewDemoState,
     /// Interactive state for the 10 Spatial Tools & Authoring Inputs pages.
     pub(crate) spatial_authoring: SpatialAuthoringState,
+    /// Interactive state for the 6 Rich Workspace & Data components.
+    pub(crate) rich_widgets: RichWidgetsDemoState,
 }
 
 impl Default for PreviewState {
     fn default() -> Self {
-        Self {
-            size: ControlSize::Md,
-            control_state: ControlState::default(),
+        Self { size: ControlSize::Md, control_state: ControlState::default(),
             input_invalid: false,
             switch_on: true,
             active_tab: 0,
             input_value: "eayui-core".to_string(),
-            textarea_value: "Pure Rust GPU UI engine powered by wgpu, taffy, and cosmic-text."
-                .to_string(),
+            textarea_value: "Pure Rust GPU UI engine powered by wgpu, taffy, and cosmic-text.".into(),
             button_clicks: 0,
             treemap_selected: Some(0),
             treemap_pattern: TreemapPattern::Hatched,
@@ -594,6 +593,7 @@ impl Default for PreviewState {
             code_editor: CodeEditorDemoState::default(),
             media_preview: MediaPreviewDemoState::default(),
             spatial_authoring: SpatialAuthoringState::default(),
+            rich_widgets: RichWidgetsDemoState::default(),
         }
     }
 }

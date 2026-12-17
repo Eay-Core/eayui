@@ -19,7 +19,50 @@ use crate::{
     ANCHOR_THEMES_TOKENS, DocsApp,
 };
 use eayui_components::{Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Icon, IconKind, Separator};
-use eayui_core::{NodeId, UiArena, div, text, text_bold};
+use eayui_core::{ColorRole, EayTheme, NodeId, UiArena, div, text, text_bold};
+
+/// Theme preset options cycled by the top-right theme switcher.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThemePreset {
+    /// Default monochrome dark preset.
+    Dark,
+    /// Monochrome light preset.
+    Light,
+    /// Cobalt accent dark preset.
+    Cobalt,
+}
+
+impl ThemePreset {
+    #[allow(dead_code)]
+    pub(crate) fn next(self) -> Self {
+        match self {
+            Self::Dark => Self::Light,
+            Self::Light => Self::Cobalt,
+            Self::Cobalt => Self::Dark,
+        }
+    }
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Dark => "Dark",
+            Self::Light => "Light",
+            Self::Cobalt => "Cobalt",
+        }
+    }
+
+    pub(crate) fn build_theme(self) -> EayTheme {
+        match self {
+            Self::Dark => EayTheme::dark(),
+            Self::Light => EayTheme::light(),
+            Self::Cobalt => EayTheme::dark()
+                .to_builder()
+                .accent_hex("#3E63DD")
+                .color_hex(ColorRole::FocusRing, "#3E63DD")
+                .build()
+                .unwrap_or_else(|_| EayTheme::dark()),
+        }
+    }
+}
 
 impl DocsApp {
     /// Renders the complete `/themes` page: Visual Theme Studio, Live Preview Matrix,

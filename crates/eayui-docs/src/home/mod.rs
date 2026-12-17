@@ -15,7 +15,8 @@ pub(crate) mod state;
 pub(crate) use state::{ACT_HOME_GOAL_CREATE, HomeState};
 
 use crate::{
-    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_THEMES, ACT_OPEN_GITHUB, DocsApp, SCROLL_HOME,
+    ACT_NAV_CHANGELOG, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_THEMES, ACT_OPEN_CRATES_IO,
+    ACT_OPEN_GITHUB, DocsApp, SCROLL_HOME,
 };
 use eayui_components::{
     Animate, AnimatePreset, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,
@@ -275,6 +276,18 @@ impl DocsApp {
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
                     .on_click(ACT_NAV_THEMES)
+                    .build(arena, t),
+                Button::new("Changelog")
+                    .leading_icon(IconKind::History)
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_NAV_CHANGELOG)
+                    .build(arena, t),
+                Button::new("crates.io")
+                    .leading_icon(IconKind::Package)
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Xs)
+                    .on_click(ACT_OPEN_CRATES_IO)
                     .build(arena, t),
                 Button::new("GitHub")
                     .leading_icon(IconKind::GitHub)

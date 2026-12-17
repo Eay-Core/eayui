@@ -59,6 +59,11 @@ impl_ui_mount!(themed:
 );
 
 impl_ui_mount!(themed:
+    FilterBar<'_>, RotaryKnob<'_>, ShortcutInput<'_>, Sparkline<'_>, SpotlightTour<'_>,
+    TransferList<'_>,
+);
+
+impl_ui_mount!(themed:
     BeeswarmChart<'_>, BoxPlot<'_>, BumpChart<'_>, CandlestickChart<'_>, ComposedChart<'_>,
     DensityChart, DivergingBarChart<'_>, DumbbellChart<'_>, EcdfChart, ErrorBarChart<'_>,
     CalendarHeatmap, FunnelChart<'_>, GanttChart<'_>, GaugeChart<'_>, HeatmapChart<'_>, HexbinChart,

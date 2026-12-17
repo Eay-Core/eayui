@@ -179,6 +179,8 @@ impl DocsApp {
             self.palette_query.push_str(text_str);
             self.palette_selected = 0;
             self.palette_scroll_sync.set(true);
+        } else if self.handle_rich_widgets_text_input(text_str) {
+            return;
         } else if let Some(field) = self.focused_field {
             match field {
                 FocusedField::TextInput => self.preview.input_value.push_str(text_str),

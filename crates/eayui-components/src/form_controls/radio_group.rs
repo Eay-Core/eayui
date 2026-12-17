@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
+use eayui_core::{ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
 
@@ -328,8 +328,14 @@ impl<'a> RadioGroup<'a> {
         }
 
         let group = match self.orientation {
-            RadioOrientation::Vertical => div().col(),
-            RadioOrientation::Horizontal => div().row(),
+            RadioOrientation::Vertical => div()
+                .col()
+                .focus_nav(FocusNav::Vertical)
+                .focus_nav_activate(true),
+            RadioOrientation::Horizontal => div()
+                .row()
+                .focus_nav(FocusNav::Horizontal)
+                .focus_nav_activate(true),
         };
 
         group.gap(s.gap).children(item_nodes).build(arena)

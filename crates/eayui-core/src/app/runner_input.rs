@@ -252,8 +252,25 @@ impl<A: EayApp> EayWindowRunner<A> {
             }
             NamedKey::Escape => {
                 if let Some(action) = self.arena.modal_dismiss_action {
-                    self.app.on_action(action);
+                    self.dispatch_action(action);
                     consumed = true;
+                }
+            }
+            NamedKey::ArrowUp
+            | NamedKey::ArrowDown
+            | NamedKey::ArrowLeft
+            | NamedKey::ArrowRight
+            | NamedKey::Home
+            | NamedKey::End => {
+                match self.arena.focus_group_key(named) {
+                    crate::element::FocusGroupStep::Unhandled => {}
+                    crate::element::FocusGroupStep::Moved(_) => {
+                        consumed = true;
+                    }
+                    crate::element::FocusGroupStep::MovedAndActivate(action) => {
+                        self.dispatch_action(action);
+                        consumed = true;
+                    }
                 }
             }
             _ => {}

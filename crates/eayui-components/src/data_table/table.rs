@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text};
+use eayui_core::{ActionId, EayTheme, FocusNav, NodeId, ScrollId, UiArena, div, text};
 
 use super::helpers::{
     build_action_header_cell, build_action_row_cell, build_body_cell, build_checkbox_cell,
@@ -495,14 +495,15 @@ impl<'a> DataTable<'a> {
             }
         }
 
+        let rows_col = div()
+            .col()
+            .w_full()
+            .focus_nav(FocusNav::Vertical)
+            .children(body_rows)
+            .build(arena);
         // Wrap body rows with a transparent vertical drag rail overlay when row_drag is enabled.
         let body_section = if let (Some(rd), true) = (self.row_drag, has_rows) {
-            let rows_col = div().col().w_full().children(body_rows).build(arena);
-            let (right_in, left_in) = if is_rtl {
-                (Some(0.0), None)
-            } else {
-                (None, Some(0.0))
-            };
+            let (right_in, left_in) = if is_rtl { (Some(0.0), None) } else { (None, Some(0.0)) };
             let drag_rail = div()
                 .absolute()
                 .inset(Some(0.0), right_in, Some(0.0), left_in)
@@ -510,13 +511,9 @@ impl<'a> DataTable<'a> {
                 .z_index(4)
                 .on_drag(rd.action_id)
                 .build(arena);
-            div()
-                .col()
-                .w_full()
-                .children([rows_col, drag_rail])
-                .build(arena)
+            div().col().w_full().children([rows_col, drag_rail]).build(arena)
         } else {
-            div().col().w_full().children(body_rows).build(arena)
+            rows_col
         };
 
         // 6. Assemble table frame (sticky header + scrollable body vs full fixed scroll vs standard)

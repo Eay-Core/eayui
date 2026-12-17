@@ -16,10 +16,12 @@ impl DocsApp {
         self.kbd_focus_ring_active = false;
         if self.handle_ai_action(action_id)
             || self.handle_icons_action(action_id)
+            || self.handle_changelog_action(action_id)
             || self.handle_attachment_action(action_id)
             || self.handle_image_action(action_id)
             || self.handle_media_preview_action(action_id)
             || self.handle_spatial_authoring_action(action_id)
+            || self.handle_rich_widgets_action(action_id)
             || self.handle_code_editor_action(action_id)
             || self.handle_select_example_action(action_id)
             || self.handle_playground_actions(action_id)
@@ -36,6 +38,7 @@ impl DocsApp {
             ACT_NAV_AI => self.navigate_to(Route::Ai),
             ACT_NAV_CHARTS => self.navigate_to(Route::Charts),
             ACT_NAV_ICONS => self.navigate_to(Route::Icons),
+            ACT_NAV_CHANGELOG => self.navigate_to(Route::Changelog),
             ACT_NAV_THEMES => self.navigate_to(Route::Themes),
             ACT_NAV_BENCHMARKS => self.navigate_to(Route::Benchmarks),
             ACT_DETAIL_TAB_PREVIEW => {
@@ -74,7 +77,21 @@ impl DocsApp {
                 copy_to_clipboard("npx skills add eay-core/eayui --skill eayui");
             }
             ACT_OPEN_GITHUB => {
-                crate::browser_interop::open_external_url("https://github.com/Eay-Core/eayui");
+                crate::browser_interop::open_external_url(crate::changelog::parser::GITHUB_REPO_URL);
+            }
+            ACT_OPEN_CRATES_IO => {
+                crate::browser_interop::open_external_url(
+                    crate::changelog::parser::CRATES_IO_ROOT_URL,
+                );
+            }
+            ACT_OPEN_DOCS_RS => {
+                crate::browser_interop::open_external_url(
+                    crate::changelog::parser::DOCS_RS_ROOT_URL,
+                );
+            }
+            ACT_COPY_CARGO_ADD => {
+                copy_to_clipboard("cargo add eayui");
+                self.changelog.copied_key = Some(0);
             }
             ACT_CYCLE_THEME => {
                 self.theme_studio.mode = self.theme_studio.mode.toggle();
@@ -478,7 +495,9 @@ impl DocsApp {
         }
         if self.handle_media_preview_drag(action_id, ratio_x, ratio_y)
             || self.handle_spatial_authoring_drag(action_id, ratio_x, ratio_y)
+            || self.handle_rich_widgets_drag(action_id, ratio_x, ratio_y)
             || self.handle_color_field_drag(action_id, ratio_x, ratio_y)
+            || self.handle_icons_drag(action_id, ratio_x, ratio_y)
         {
             return;
         }

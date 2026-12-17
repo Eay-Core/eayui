@@ -1,6 +1,6 @@
 //! Smooth GPU spring-animated rendering for [`ContextMenu`] panels, indicators, and submenus.
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
+use eayui_core::{ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
 
@@ -79,17 +79,20 @@ pub(super) fn render_context_menu(
         }
     }
 
-    if cm.open
-        && let Some(dismiss) = cm.on_dismiss
-    {
-        children.push(
-            div()
-                .absolute()
-                .inset_all(0.0)
-                .z_index(SELECT_Z_INDEX)
-                .on_click(dismiss)
-                .build(arena),
-        );
+    if cm.open {
+        arena.set_focus_trap(panel);
+        if let Some(dismiss) = cm.on_dismiss {
+            arena.set_modal_dismiss(dismiss);
+            children.push(
+                div()
+                    .absolute()
+                    .inset_all(0.0)
+                    .z_index(SELECT_Z_INDEX)
+                    .tab_stop(false)
+                    .on_click(dismiss)
+                    .build(arena),
+            );
+        }
     }
 
     let horizontal = matches!(
@@ -252,6 +255,7 @@ fn build_context_panel(
         .rounded(theme.radius.md)
         .box_shadow(theme.shadow.md)
         .z_index(z_index)
+        .focus_nav(FocusNav::Vertical)
         .children(rows)
         .build(arena)
 }

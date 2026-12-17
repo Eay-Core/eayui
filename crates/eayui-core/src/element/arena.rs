@@ -68,10 +68,16 @@ pub struct UiArena {
     ///
     /// Enabled by keyboard navigation (`Tab` / `Shift+Tab`) and cleared on pointer clicks.
     pub keyboard_focus_visible: bool,
+    /// Root [`NodeId`] of the current frame (populated by [`crate::layout::compute_layout`]).
+    pub root_node: Option<NodeId>,
     /// Clickable [`NodeId`]s for the current frame (rebuilt by [`Self::rebuild_focus_order`]).
     pub focus_order: Vec<NodeId>,
     /// When set, Tab cycles only among clickable descendants of this root (modal focus trap).
     pub focus_trap_root: Option<NodeId>,
+    /// Whether a focus trap was active on the previous frame (for open/close transitions).
+    pub(crate) focus_trap_was_active: bool,
+    /// Saved `(action, keyboard_focus_visible)` to restore when the active focus trap closes.
+    pub(crate) focus_trap_restore: Option<(ActionId, bool)>,
     /// Escape dismisses this action while a modal (or similar) is open.
     pub modal_dismiss_action: Option<ActionId>,
     /// When `true`, Space is reserved for text entry instead of activating focus.
@@ -155,8 +161,11 @@ impl Default for UiArena {
             images: ImageRegistry::default(),
             keyboard_focus_action: None,
             keyboard_focus_visible: false,
+            root_node: None,
             focus_order: Vec::new(),
             focus_trap_root: None,
+            focus_trap_was_active: false,
+            focus_trap_restore: None,
             modal_dismiss_action: None,
             text_capture: false,
             auto_fields: HashMap::new(),
@@ -182,6 +191,7 @@ impl UiArena {
     pub fn clear(&mut self) {
         self.nodes.clear();
         self.paint_order.clear();
+        self.root_node = None;
         self.focus_order.clear();
         self.focus_trap_root = None;
         self.modal_dismiss_action = None;

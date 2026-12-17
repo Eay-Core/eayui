@@ -15,6 +15,7 @@ echo "==> Building eayui-docs for wasm32-unknown-unknown (release)..."
 cargo build -p eayui-docs --lib --target wasm32-unknown-unknown --release --manifest-path "${ROOT_DIR}/Cargo.toml"
 
 mkdir -p "${OUT_DIR}"
+rm -rf "${OUT_DIR}/snippets"
 echo "==> Generating JS bindings into ${OUT_DIR}..."
 wasm-bindgen \
   --target web \

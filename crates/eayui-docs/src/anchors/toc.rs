@@ -480,6 +480,19 @@ impl DocsApp {
                 ("Preview", ANCHOR_COMP_PREVIEW),
                 ("Usage", ANCHOR_COMP_USAGE),
             ],
+            Route::Changelog => {
+                let mut entries = vec![
+                    ("Latest Release", ANCHOR_CL_LATEST),
+                    ("Published Crates", ANCHOR_CL_CRATES),
+                    ("Release History", ANCHOR_CL_HISTORY),
+                ];
+                let version_labels = ["v0.17.0", "v0.16.0", "v0.15.0", "v0.14.0", "v0.13.1"];
+                let count = crate::changelog::parser::releases().len().min(version_labels.len());
+                for (i, lbl) in version_labels.into_iter().take(count).enumerate() {
+                    entries.push((lbl, ANCHOR_CL_REL_BASE + i as u64));
+                }
+                entries
+            }
             Route::Home | Route::Blocks | Route::Charts | Route::Icons | Route::Benchmarks => {
                 vec![
                     ("Overview", ANCHOR_DOCS_OVERVIEW),

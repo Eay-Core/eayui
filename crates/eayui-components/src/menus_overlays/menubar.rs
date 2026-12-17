@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div};
+use eayui_core::{ActionId, EayTheme, FocusNav, NodeId, UiArena, div};
 
 use super::menus::{MenuItem, build_menu_panel};
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
@@ -58,6 +58,7 @@ impl<'a> Menubar<'a> {
         let c = &theme.colors;
         let mut triggers = Vec::with_capacity(self.menus.len());
         let mut active_items = None;
+        let mut active_toggle = None;
 
         for (idx, menu) in self.menus.into_iter().enumerate() {
             let is_active = self.active_menu == Some(idx);
@@ -73,6 +74,7 @@ impl<'a> Menubar<'a> {
             triggers.push(btn);
             if is_active {
                 active_items = Some(menu.items);
+                active_toggle = Some(menu.on_toggle);
             }
         }
 
@@ -84,11 +86,15 @@ impl<'a> Menubar<'a> {
             .bg(c.surface)
             .border(BORDER_W, c.border)
             .rounded(theme.radius.md)
+            .focus_nav(FocusNav::Horizontal)
             .children(triggers)
             .build(arena);
 
         if let Some(items) = active_items {
             let panel = build_menu_panel(arena, theme, items, 200.0, SELECT_Z_INDEX + 1);
+            if let Some(toggle) = active_toggle {
+                arena.set_modal_dismiss(toggle);
+            }
             return div()
                 .col()
                 .gap(theme.space.xs)

@@ -1,6 +1,6 @@
 use super::{
-    ActionId, Align, BoxStyle, CursorStyle, FlexDir, FontFamily, FontWeight, GpuShape, Justify,
-    NodeId, NodeKind, Rect, ScrollId, UiArena, UiNode,
+    ActionId, Align, BoxStyle, CursorStyle, FlexDir, FocusNav, FontFamily, FontWeight, GpuShape,
+    Justify, NodeId, NodeKind, Rect, ScrollId, UiArena, UiNode,
 };
 use crate::theme::{EayTheme, Rgba};
 
@@ -403,6 +403,24 @@ impl DivBuilder {
     /// Renders this container as a specialized GPU SDF vector primitive (`Arc`, `Line`, `AreaTrap`, `Triangle`).
     pub fn gpu_shape(mut self, shape: GpuShape) -> Self {
         self.style.gpu_shape = Some(shape);
+        self
+    }
+
+    /// Marks this container as an arrow-key roving focus navigation group (`Tabs`, `DropdownMenu`, `RadioGroup`, `TreeView`).
+    pub fn focus_nav(mut self, nav: FocusNav) -> Self {
+        self.style.focus_nav = Some(nav);
+        self
+    }
+
+    /// When `true`, arrow-key navigation inside this [`FocusNav`] group immediately dispatches the newly focused item's `on_click`.
+    pub fn focus_nav_activate(mut self, activate: bool) -> Self {
+        self.style.focus_nav_activate = activate;
+        self
+    }
+
+    /// Controls whether this clickable node is included in `Tab` / `Shift+Tab` traversal (`false` = `tabindex="-1"`).
+    pub fn tab_stop(mut self, enabled: bool) -> Self {
+        self.style.tab_stop = enabled;
         self
     }
 

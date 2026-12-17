@@ -32,6 +32,8 @@ pub(crate) mod pro_widgets_state;
 mod productivity_preview;
 mod productivity_state;
 mod qpn_state;
+pub(crate) mod rich_widgets_state;
+mod rich_widgets_view;
 mod scroll_gestures_preview;
 mod scroll_gestures_state;
 pub(crate) mod spatial_authoring_state;
@@ -100,5 +102,6 @@ pub fn build_preview(
         .or_else(|| {
             spatial_authoring_view::build_spatial_authoring_preview(arena, theme, id, state)
         })
+        .or_else(|| rich_widgets_view::build_rich_widgets_preview(arena, theme, id, state))
         .expect("every ComponentId has a preview builder")
 }

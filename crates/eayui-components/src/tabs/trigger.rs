@@ -2,7 +2,9 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap};
+use eayui_core::{
+    ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text, text_medium, text_no_wrap,
+};
 
 use crate::{BORDER_W, ControlSize, Icon, IconKind};
 
@@ -316,8 +318,20 @@ impl TabsList {
         }
 
         let mut list = match self.orientation {
-            TabsOrientation::Horizontal => div().row().wrap().items_center().gap(theme.space.xs),
-            TabsOrientation::Vertical => div().col().gap(theme.space.xs).w(168.0).shrink_0(),
+            TabsOrientation::Horizontal => div()
+                .row()
+                .wrap()
+                .items_center()
+                .gap(theme.space.xs)
+                .focus_nav(FocusNav::Horizontal)
+                .focus_nav_activate(true),
+            TabsOrientation::Vertical => div()
+                .col()
+                .gap(theme.space.xs)
+                .w(168.0)
+                .shrink_0()
+                .focus_nav(FocusNav::Vertical)
+                .focus_nav_activate(true),
         };
 
         if self.w_full {

@@ -3,13 +3,13 @@
 use crate::DocsApp;
 use eayui_components::{Icon, IconCategory, IconKind, IconStyle, Separator};
 use eayui_core::{
-    ActionId, CursorStyle, NodeId, Rgba, UiArena, div, text, text_bold, text_mono, text_no_wrap,
+    ActionId, CursorStyle, NodeId, UiArena, div, text, text_bold, text_mono, text_no_wrap,
 };
 
 use super::{
-    ACT_ICONS_CAT_ALL, ACT_ICONS_CAT_BASE, ACT_ICONS_COLOR_BASE, ACT_ICONS_RESET,
-    ACT_ICONS_SIZE_BASE, ACT_ICONS_STROKE_BASE, ACT_ICONS_STYLE_FILL, ACT_ICONS_STYLE_OUTLINE,
-    ICON_COLOR_PRESETS, ICON_SIZES, IconsPageState, SCROLL_ICONS_SIDEBAR, STROKE_PRESETS,
+    ACT_ICONS_CAT_ALL, ACT_ICONS_CAT_BASE, ACT_ICONS_RESET, ACT_ICONS_SIZE_BASE,
+    ACT_ICONS_STROKE_BASE, ACT_ICONS_STYLE_DUOTONE, ACT_ICONS_STYLE_FILL, ACT_ICONS_STYLE_OUTLINE,
+    ICON_SIZES, IconsPageState, SCROLL_ICONS_SIDEBAR, STROKE_PRESETS,
 };
 
 impl DocsApp {
@@ -42,13 +42,11 @@ impl DocsApp {
             .build(arena)
     }
 
-    /// Renders the live Customizer controls (Color swatches, Style, Size, Stroke, Reset).
+    /// Renders the live Customizer controls (Style, interactive HSV/Two-Tone/Gradient picker, Size, Stroke, Reset).
     pub(super) fn render_icons_customizer_panel(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
         let st = &self.icons;
-        let active_preset = st.active_color_preset();
-        let active_rgba = st.resolve_color(t);
         let customized = st.has_customizations();
 
         let reset_lbl_raw = text_mono(
@@ -85,84 +83,6 @@ impl DocsApp {
             .children([text_bold(arena, "Customizer", c.text, 13.0), reset_btn])
             .build(arena);
 
-        // Color swatches
-        let color_dot = div()
-            .w(10.0)
-            .h(10.0)
-            .rounded(t.radius.full)
-            .bg(active_rgba)
-            .border(1.0, c.border_strong)
-            .build(arena);
-        let color_txt = if active_preset.hex_u32.is_some() {
-            format!("{} · {}", active_preset.name, active_preset.hex_label)
-        } else {
-            active_preset.name.to_string()
-        };
-        let color_val_raw = text_mono(arena, color_txt, c.text_secondary, 10.5);
-        let color_val = text_no_wrap(arena, color_val_raw);
-        let color_header = div()
-            .row()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .children([
-                text(arena, "Color", c.text_secondary, 12.0),
-                div()
-                    .row()
-                    .items_center()
-                    .gap(5.0)
-                    .children([color_dot, color_val])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        let swatches: Vec<NodeId> = ICON_COLOR_PRESETS
-            .iter()
-            .enumerate()
-            .map(|(i, p)| {
-                let sw_color = if let Some(hex) = p.hex_u32 {
-                    Rgba::hex(hex)
-                } else if p.use_accent {
-                    c.accent
-                } else {
-                    c.text
-                };
-                let selected = st.color_idx == i;
-                let inner = div()
-                    .w(18.0)
-                    .h(18.0)
-                    .rounded(t.radius.full)
-                    .bg(sw_color)
-                    .border(1.0, c.border_strong)
-                    .build(arena);
-                div()
-                    .w(28.0)
-                    .h(28.0)
-                    .items_center()
-                    .justify_center()
-                    .rounded(t.radius.full)
-                    .bg(if selected { c.accent_subtle } else { c.surface })
-                    .border(
-                        if selected { 1.5 } else { 1.0 },
-                        if selected { c.accent } else { c.border },
-                    )
-                    .hover_bg(c.elevated)
-                    .press_scale(0.93)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_ICONS_COLOR_BASE + i as u64)
-                    .child(inner)
-                    .build(arena)
-            })
-            .collect();
-        let swatch_grid = div()
-            .row()
-            .wrap()
-            .w_full()
-            .gap(8.0)
-            .children(swatches)
-            .build(arena);
-
-        // Style segmented toggle
         let seg_btn = |arena: &mut UiArena, label: &str, active: bool, act: ActionId| {
             let raw = text_mono(
                 arena,
@@ -172,7 +92,7 @@ impl DocsApp {
                 } else {
                     c.text_secondary
                 },
-                11.0,
+                10.5,
             );
             let lbl = text_no_wrap(arena, raw);
             div()
@@ -200,7 +120,7 @@ impl DocsApp {
                 div()
                     .row()
                     .w_full()
-                    .gap(6.0)
+                    .gap(5.0)
                     .children([
                         seg_btn(
                             arena,
@@ -214,12 +134,19 @@ impl DocsApp {
                             st.style == IconStyle::Fill,
                             ACT_ICONS_STYLE_FILL,
                         ),
+                        seg_btn(
+                            arena,
+                            "Duotone",
+                            st.style == IconStyle::Duotone,
+                            ACT_ICONS_STYLE_DUOTONE,
+                        ),
                     ])
                     .build(arena),
             ])
             .build(arena);
 
-        // Size selector
+        let paint_section = self.render_icons_paint_section(arena);
+
         let size_btns: Vec<NodeId> = ICON_SIZES
             .iter()
             .enumerate()
@@ -262,7 +189,6 @@ impl DocsApp {
             ])
             .build(arena);
 
-        // Stroke selector
         let stroke_btns: Vec<NodeId> = STROKE_PRESETS
             .iter()
             .enumerate()
@@ -312,18 +238,7 @@ impl DocsApp {
             .rounded(t.radius.lg)
             .bg(c.surface)
             .border(1.0, c.border)
-            .children([
-                header,
-                div()
-                    .col()
-                    .w_full()
-                    .gap(8.0)
-                    .children([color_header, swatch_grid])
-                    .build(arena),
-                style_row,
-                size_row,
-                stroke_row,
-            ])
+            .children([header, style_row, paint_section, size_row, stroke_row])
             .build(arena)
     }
 

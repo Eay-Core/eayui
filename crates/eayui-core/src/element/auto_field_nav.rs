@@ -1,7 +1,7 @@
 //! Pointer and caret navigation for auto text fields: click / press / drag,
 //! visual-line Up / Down and Home / End, and plain key navigation.
 
-use super::{EditBuffer, EditKind, LastPress, MULTI_CLICK_SECS, auto_field_of};
+use super::{EditBuffer, EditKind, LastPress, MULTI_CLICK_SECS, auto_field_action, auto_field_of};
 use crate::element::{ActionId, UiArena};
 use winit::keyboard::NamedKey;
 
@@ -10,13 +10,19 @@ impl UiArena {
     /// or blurs any focused auto field and returns `false` (the app handles it).
     pub fn auto_field_click(&mut self, action: Option<ActionId>) -> bool {
         self.auto_field_focus = action.and_then(auto_field_of);
-        self.auto_field_focus.is_some()
+        if let Some(key) = self.auto_field_focus {
+            self.set_pointer_focus_action(Some(auto_field_action(key)));
+            true
+        } else {
+            false
+        }
     }
 
     /// Pointer press at char `index` of field `key`: focuses it and places the caret
     /// (`extend` = Shift-click). Double-click selects a word, triple-click all.
     pub fn auto_field_press(&mut self, key: u64, index: usize, extend: bool) {
         self.auto_field_focus = Some(key);
+        self.set_pointer_focus_action(Some(auto_field_action(key)));
         let index = self
             .auto_fields
             .get(&key)

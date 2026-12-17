@@ -29,6 +29,7 @@ pub fn compute_layout(
     if root >= arena.nodes.len() {
         return Err(EayError::InvalidRootNode(root));
     }
+    arena.root_node = Some(root);
 
     let mut is_non_shrinking_child = vec![false; arena.nodes.len()];
     for node in &arena.nodes {

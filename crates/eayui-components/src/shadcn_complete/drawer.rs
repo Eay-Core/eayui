@@ -438,6 +438,7 @@ impl<'a> Drawer<'a> {
             return Some(anchored_panel);
         }
         if open {
+            arena.set_focus_trap(anchored_panel);
             arena.set_modal_dismiss(on_dismiss);
         }
 
@@ -451,7 +452,7 @@ impl<'a> Drawer<'a> {
         if open {
             scrim = scrim.blocks_pointer();
             if !lock_dismiss {
-                scrim = scrim.on_click(on_dismiss);
+                scrim = scrim.tab_stop(false).on_click(on_dismiss);
             }
         }
 

@@ -240,6 +240,7 @@ pub struct Popover {
     direction: PopoverDirection,
     anim_id: Option<u64>,
     on_dismiss: Option<ActionId>,
+    trap_focus: bool,
     style: PopoverStyle,
 }
 
@@ -257,6 +258,7 @@ impl Popover {
             direction: PopoverDirection::Ltr,
             anim_id: None,
             on_dismiss: None,
+            trap_focus: true,
             style: PopoverStyle::default(),
         }
     }
@@ -317,6 +319,13 @@ impl Popover {
         self
     }
 
+    /// Controls whether keyboard `Tab` focus is trapped inside the popover while open (default `true`).
+    #[must_use]
+    pub fn trap_focus(mut self, trap_focus: bool) -> Self {
+        self.trap_focus = trap_focus;
+        self
+    }
+
     /// Applies per-instance style overrides.
     #[must_use]
     pub fn style(mut self, style: PopoverStyle) -> Self {
@@ -371,17 +380,22 @@ impl Popover {
             .build(arena);
 
         let mut children = Vec::with_capacity(3);
-        if self.open
-            && let Some(dismiss) = self.on_dismiss
-        {
-            children.push(
-                div()
-                    .absolute()
-                    .inset_all(0.0)
-                    .z_index(POPOVER_Z_INDEX)
-                    .on_click(dismiss)
-                    .build(arena),
-            );
+        if self.open {
+            if self.trap_focus {
+                arena.set_focus_trap(panel);
+            }
+            if let Some(dismiss) = self.on_dismiss {
+                arena.set_modal_dismiss(dismiss);
+                children.push(
+                    div()
+                        .absolute()
+                        .inset_all(0.0)
+                        .z_index(POPOVER_Z_INDEX)
+                        .tab_stop(false)
+                        .on_click(dismiss)
+                        .build(arena),
+                );
+            }
         }
 
         let visual_align = match (self.align, rtl) {
@@ -485,6 +499,7 @@ impl HoverCard {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let mut p = Popover::new(self.trigger, self.content)
             .open(self.visible)
+            .trap_focus(false)
             .style(self.style);
         if let Some(id) = self.anim_id {
             p = p.anim_id(id);

@@ -1,13 +1,23 @@
-//! Dedicated `/icons` gallery page with 47-category sidebar, live coloring, and 3-mode copy.
+//! Dedicated `/icons` gallery page with 47-category sidebar, live HSV customizer, two-tone, gradients, and 3-mode copy.
 
 mod grid;
+mod paint_state;
 mod parts;
+mod picker_ui;
+mod presets;
 mod sidebar;
 
 use crate::{DocsApp, FocusedField, SCROLL_MAIN, copy_to_clipboard};
-use eayui_components::{Badge, BadgeTone, Icon, IconCategory, IconKind, IconStyle};
+use eayui_components::{
+    Badge, BadgeTone, Icon, IconCategory, IconKind, IconStyle, slider_value_from_ratio,
+};
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_bold, text_mono};
 use std::cell::Cell;
+
+pub(super) use paint_state::{
+    DuotoneSlot, IconGradientKind, IconPaintMode, IconPaintState, rgba_to_hex_u32,
+};
+pub(super) use presets::{ICON_COLOR_PRESETS, ICON_DUOTONE_PRESETS, ICON_GRADIENT_PRESETS};
 
 pub(super) const SCROLL_ICONS_GRID: u64 = SCROLL_MAIN + 107;
 pub(super) const SCROLL_ICONS_SIDEBAR: u64 = SCROLL_MAIN + 108;
@@ -19,104 +29,50 @@ pub(super) const ACT_ICONS_STYLE_FILL: ActionId = 16_003;
 pub(super) const ACT_ICONS_SIZE_BASE: ActionId = 16_004; // +0..4 (16, 20, 24, 32)
 pub(super) const ACT_ICONS_COPY_MODE: ActionId = 16_008;
 pub(super) const ACT_ICONS_STROKE_BASE: ActionId = 16_009; // +0..4 (Auto, 1.5, 2.0, 2.5)
+pub(super) const ACT_ICONS_STYLE_DUOTONE: ActionId = 16_014;
 pub(super) const ACT_ICONS_RESET: ActionId = 16_015;
 pub(super) const ACT_ICONS_COPY_INSPECTOR: ActionId = 16_016;
 pub(super) const ACT_ICONS_VIEW_TOGGLE: ActionId = 16_017;
-pub(super) const ACT_ICONS_COLOR_BASE: ActionId = 16_020; // +0..12 color presets
+pub(super) const ACT_ICONS_COLOR_BASE: ActionId = 16_020; // +0..12 solid color presets
+pub(super) const ACT_ICONS_DUOTONE_BASE: ActionId = 16_032; // +0..6 two-tone pairs
+pub(super) const ACT_ICONS_GRADIENT_BASE: ActionId = 16_090; // +0..8 gradient presets
 pub(super) const ACT_ICONS_CAT_ALL: ActionId = 16_040;
 pub(super) const ACT_ICONS_CAT_BASE: ActionId = 16_041; // +0..47 icon categories
 pub(super) const ACT_ICONS_PICK_BASE: ActionId = 16_100; // +0..IconKind::ALL.len()
 
+// Custom HSV / Two-Tone / Gradient editor actions (17_200..17_340)
+pub(super) const ACT_ICONS_PAINT_SOLID: ActionId = 17_200;
+pub(super) const ACT_ICONS_PAINT_DUOTONE: ActionId = 17_201;
+pub(super) const ACT_ICONS_PAINT_GRADIENT: ActionId = 17_202;
+pub(super) const ACT_ICONS_DUO_SLOT_PRIMARY: ActionId = 17_203;
+pub(super) const ACT_ICONS_DUO_SLOT_SECONDARY: ActionId = 17_204;
+pub(super) const ACT_ICONS_DUO_SWAP: ActionId = 17_205;
+pub(super) const ACT_ICONS_GRAD_REVERSE: ActionId = 17_210;
+pub(super) const ACT_ICONS_DRAG_OPACITY: ActionId = 17_220;
+pub(super) const ACT_ICONS_DRAG_ANGLE: ActionId = 17_221;
+pub(super) const ACT_ICONS_DRAG_RADIUS: ActionId = 17_222;
+pub(super) const ACT_ICONS_CF_BASE: ActionId = 17_240; // reserves 48 IDs (17_240..17_288)
+pub(super) const ACT_ICONS_GRAD_KIND_BASE: ActionId = 17_290; // +0..3 (Linear, Radial, Conic)
+pub(super) const ACT_ICONS_GRAD_COUNT_BASE: ActionId = 17_294; // +0..4 (2, 3, 4, 5 colors)
+pub(super) const ACT_ICONS_GRAD_STOP_BASE: ActionId = 17_300; // +0..5 (stop 0..4)
+pub(super) const ACT_ICONS_GRAD_DIR_BASE: ActionId = 17_310; // +0..8 (8-way compass)
+
 pub(super) const ICON_SIZES: [f32; 4] = [16.0, 20.0, 24.0, 32.0];
+pub(super) const GRADIENT_DIRECTIONS: [(f32, IconKind); 8] = [
+    (0.0, IconKind::ArrowUp),
+    (45.0, IconKind::ArrowUpRight),
+    (90.0, IconKind::ArrowRight),
+    (135.0, IconKind::ArrowDownRight),
+    (180.0, IconKind::ArrowDown),
+    (225.0, IconKind::ArrowDownLeft),
+    (270.0, IconKind::ArrowLeft),
+    (315.0, IconKind::ArrowUpLeft),
+];
 pub(super) const STROKE_PRESETS: [(Option<f32>, &str); 4] = [
     (None, "Auto"),
     (Some(1.45), "1.5"),
     (Some(1.95), "2.0"),
     (Some(2.45), "2.5"),
-];
-
-/// Curated live tint swatch for the `/icons` customizer.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct IconColorPreset {
-    pub name: &'static str,
-    pub hex_label: &'static str,
-    pub hex_u32: Option<u32>,
-    pub use_accent: bool,
-}
-
-pub(super) const ICON_COLOR_PRESETS: [IconColorPreset; 12] = [
-    IconColorPreset {
-        name: "Default",
-        hex_label: "Theme",
-        hex_u32: None,
-        use_accent: false,
-    },
-    IconColorPreset {
-        name: "Accent",
-        hex_label: "Accent",
-        hex_u32: None,
-        use_accent: true,
-    },
-    IconColorPreset {
-        name: "Coral",
-        hex_label: "#F56565",
-        hex_u32: Some(0xF56565),
-        use_accent: false,
-    },
-    IconColorPreset {
-        name: "Rose",
-        hex_label: "#F43F5E",
-        hex_u32: Some(0xF43F5E),
-        use_accent: false,
-    },
-    IconColorPreset {
-        name: "Orange",
-        hex_label: "#F97316",
-        hex_u32: Some(0xF97316),
-        use_accent: false,
-    },
-    IconColorPreset {
-        name: "Amber",
-        hex_label: "#F59E0B",
-        hex_u32: Some(0xF59E0B),
-        use_accent: false,
-    },
-    IconColorPreset {
-        name: "Emerald",
-        hex_label: "#10B981",
-        hex_u32: Some(0x10B981),
-        use_accent: false,
-    },
-    IconColorPreset {
-        name: "Teal",
-        hex_label: "#14B8A6",
-        hex_u32: Some(0x14B8A6),
-        use_accent: false,
-    },
-    IconColorPreset {
-        name: "Cyan",
-        hex_label: "#06B6D4",
-        hex_u32: Some(0x06B6D4),
-        use_accent: false,
-    },
-    IconColorPreset {
-        name: "Sky",
-        hex_label: "#38BDF8",
-        hex_u32: Some(0x38BDF8),
-        use_accent: false,
-    },
-    IconColorPreset {
-        name: "Indigo",
-        hex_label: "#6366F1",
-        hex_u32: Some(0x6366F1),
-        use_accent: false,
-    },
-    IconColorPreset {
-        name: "Violet",
-        hex_label: "#A855F7",
-        hex_u32: Some(0xA855F7),
-        use_accent: false,
-    },
 ];
 
 /// Output format copied to the clipboard when clicking an icon on `/icons`.
@@ -150,14 +106,14 @@ impl CopyMode {
     }
 }
 
-/// Interactive filter, style, category, stroke, color, and copy state for `/icons`.
+/// Interactive filter, style, category, stroke, custom paint, and copy state for `/icons`.
 #[derive(Debug, Clone)]
 pub(crate) struct IconsPageState {
     pub query: String,
     pub style: IconStyle,
     pub size_idx: usize,
     pub stroke_idx: usize,
-    pub color_idx: usize,
+    pub paint: IconPaintState,
     pub show_labels: bool,
     pub category: Option<IconCategory>,
     pub copy_mode: CopyMode,
@@ -178,7 +134,7 @@ impl Default for IconsPageState {
             style: IconStyle::Outline,
             size_idx: 2, // 24px default
             stroke_idx: 0,
-            color_idx: 0,
+            paint: IconPaintState::default(),
             show_labels: false,
             category: None,
             copy_mode: CopyMode::Builder,
@@ -199,30 +155,23 @@ impl IconsPageState {
         STROKE_PRESETS[self.stroke_idx % STROKE_PRESETS.len()].0
     }
 
-    pub(super) fn active_color_preset(&self) -> &'static IconColorPreset {
-        &ICON_COLOR_PRESETS[self.color_idx % ICON_COLOR_PRESETS.len()]
+    pub(super) fn has_custom_paint(&self) -> bool {
+        self.paint.is_custom()
     }
 
     pub(super) fn resolve_color(&self, theme: &EayTheme) -> Rgba {
-        let preset = self.active_color_preset();
-        if let Some(hex) = preset.hex_u32 {
-            Rgba::hex(hex)
-        } else if preset.use_accent {
-            theme.colors.accent
-        } else {
-            theme.colors.text
-        }
+        self.paint.resolve_primary(theme)
     }
 
     pub(super) fn has_customizations(&self) -> bool {
-        self.color_idx != 0
+        self.paint.is_custom()
             || self.size_idx != 2
             || self.stroke_idx != 0
             || self.style != IconStyle::Outline
     }
 
     pub(super) fn reset_customizer(&mut self) {
-        self.color_idx = 0;
+        self.paint = IconPaintState::default();
         self.size_idx = 2;
         self.stroke_idx = 0;
         self.style = IconStyle::Outline;
@@ -244,38 +193,87 @@ impl IconsPageState {
 
     pub(super) fn snippet_for(&self, kind: IconKind) -> String {
         let size = self.active_size();
+        let p = &self.paint;
         match self.copy_mode {
             CopyMode::Enum => format!("IconKind::{kind:?}"),
             CopyMode::UiMacro => {
                 let mut args = vec![format!("IconKind::{kind:?}")];
-                if self.style == IconStyle::Fill {
-                    args.push("style: IconStyle::Fill".to_string());
+                match self.style {
+                    IconStyle::Outline => {}
+                    IconStyle::Fill => args.push("style: IconStyle::Fill".to_string()),
+                    IconStyle::Duotone => args.push("style: IconStyle::Duotone".to_string()),
                 }
                 if let Some(sw) = self.active_stroke() {
                     args.push(format!("stroke_width: {sw:.1}"));
                 }
-                let preset = self.active_color_preset();
-                if let Some(hex) = preset.hex_u32 {
-                    args.push(format!("color: Rgba::hex(0x{hex:06X})"));
-                } else if preset.use_accent {
-                    args.push("color: theme.colors.accent".to_string());
+                match p.mode {
+                    IconPaintMode::Gradient => {
+                        args.push(format!("gradient: {}", p.gradient_rust_expr()));
+                    }
+                    IconPaintMode::TwoTone => {
+                        let p_hex = rgba_to_hex_u32(p.duo_primary.to_rgba());
+                        let s_hex = rgba_to_hex_u32(p.duo_secondary.to_rgba());
+                        args.push(format!("color: Rgba::hex(0x{p_hex:06X})"));
+                        args.push(format!("secondary_color: Rgba::hex(0x{s_hex:06X})"));
+                        if (p.duo_opacity - 0.24).abs() > 0.015 {
+                            args.push(format!("secondary_opacity: {:.2}", p.duo_opacity));
+                        }
+                    }
+                    IconPaintMode::Solid => match p.solid_preset_idx {
+                        Some(idx) => {
+                            let preset = &ICON_COLOR_PRESETS[idx % ICON_COLOR_PRESETS.len()];
+                            if let Some(hex) = preset.hex_u32 {
+                                args.push(format!("color: Rgba::hex(0x{hex:06X})"));
+                            } else if preset.use_accent {
+                                args.push("color: theme.colors.accent".to_string());
+                            }
+                        }
+                        None => {
+                            let hex = rgba_to_hex_u32(p.solid_hsv.to_rgba());
+                            args.push(format!("color: Rgba::hex(0x{hex:06X})"));
+                        }
+                    },
                 }
                 args.push(format!("size: {size:.1}"));
                 format!("Icon({})", args.join(", "))
             }
             CopyMode::Builder => {
-                let mut s = format!("Icon::new(IconKind::{kind:?})");
-                if self.style == IconStyle::Fill {
-                    s.push_str(".style(IconStyle::Fill)");
-                }
+                let mut s = match self.style {
+                    IconStyle::Outline => format!("Icon::new(IconKind::{kind:?})"),
+                    IconStyle::Fill => format!("Icon::filled(IconKind::{kind:?})"),
+                    IconStyle::Duotone => format!("Icon::duotone(IconKind::{kind:?})"),
+                };
                 if let Some(sw) = self.active_stroke() {
                     s.push_str(&format!(".stroke_width({sw:.1})"));
                 }
-                let preset = self.active_color_preset();
-                if let Some(hex) = preset.hex_u32 {
-                    s.push_str(&format!(".color(Rgba::hex(0x{hex:06X}))"));
-                } else if preset.use_accent {
-                    s.push_str(".color(theme.colors.accent)");
+                match p.mode {
+                    IconPaintMode::Gradient => {
+                        s.push_str(&format!(".gradient({})", p.gradient_rust_expr()));
+                    }
+                    IconPaintMode::TwoTone => {
+                        let p_hex = rgba_to_hex_u32(p.duo_primary.to_rgba());
+                        let s_hex = rgba_to_hex_u32(p.duo_secondary.to_rgba());
+                        s.push_str(&format!(
+                            ".color(Rgba::hex(0x{p_hex:06X})).secondary_color(Rgba::hex(0x{s_hex:06X}))"
+                        ));
+                        if (p.duo_opacity - 0.24).abs() > 0.015 {
+                            s.push_str(&format!(".secondary_opacity({:.2})", p.duo_opacity));
+                        }
+                    }
+                    IconPaintMode::Solid => match p.solid_preset_idx {
+                        Some(idx) => {
+                            let preset = &ICON_COLOR_PRESETS[idx % ICON_COLOR_PRESETS.len()];
+                            if let Some(hex) = preset.hex_u32 {
+                                s.push_str(&format!(".color(Rgba::hex(0x{hex:06X}))"));
+                            } else if preset.use_accent {
+                                s.push_str(".color(theme.colors.accent)");
+                            }
+                        }
+                        None => {
+                            let hex = rgba_to_hex_u32(p.solid_hsv.to_rgba());
+                            s.push_str(&format!(".color(Rgba::hex(0x{hex:06X}))"));
+                        }
+                    },
                 }
                 s.push_str(&format!(".size({size:.1}).build(arena, theme)"));
                 s
@@ -288,16 +286,70 @@ impl IconsPageState {
         if let Some(sw) = self.active_stroke() {
             icon = icon.stroke_width(sw);
         }
+        match self.paint.mode {
+            IconPaintMode::Gradient => {
+                if let Some(g) = self.paint.active_gradient() {
+                    icon = icon.gradient(g);
+                }
+            }
+            IconPaintMode::TwoTone => {
+                icon = icon
+                    .color(self.paint.duo_primary.to_rgba())
+                    .secondary_color(self.paint.duo_secondary.to_rgba())
+                    .secondary_opacity(self.paint.duo_opacity);
+            }
+            IconPaintMode::Solid => {
+                if self.paint.solid_preset_idx.is_none() {
+                    icon = icon.color(self.paint.solid_hsv.to_rgba());
+                }
+            }
+        }
         icon
     }
 }
 
 impl DocsApp {
+    /// Handles drag events from the `/icons` HSV picker, opacity slider, and gradient angle slider.
+    pub(crate) fn handle_icons_drag(
+        &mut self,
+        action_id: ActionId,
+        ratio_x: f32,
+        ratio_y: f32,
+    ) -> bool {
+        if self.icons.paint.handle_cf_drag(ACT_ICONS_CF_BASE, action_id, ratio_x, ratio_y) {
+            return true;
+        }
+        match action_id {
+            ACT_ICONS_DRAG_OPACITY => {
+                self.icons.paint.duo_opacity =
+                    slider_value_from_ratio(ratio_x, 0.08, 0.80, Some(0.02));
+                true
+            }
+            ACT_ICONS_DRAG_ANGLE => {
+                self.icons.paint.grad_angle_deg =
+                    slider_value_from_ratio(ratio_x, 0.0, 360.0, Some(5.0));
+                self.icons.paint.grad_preset_idx = None;
+                true
+            }
+            ACT_ICONS_DRAG_RADIUS => {
+                self.icons.paint.grad_radius =
+                    slider_value_from_ratio(ratio_x, 0.35, 1.20, Some(0.02));
+                self.icons.paint.grad_preset_idx = None;
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Handles click actions originating from `/icons`.
     pub(crate) fn handle_icons_action(&mut self, action_id: ActionId) -> bool {
         if !(16_000..=18_500).contains(&action_id) {
             return false;
         }
+        if self.icons.paint.handle_cf_click(ACT_ICONS_CF_BASE, action_id) {
+            return true;
+        }
+        let theme = self.theme.clone();
         let st = &mut self.icons;
         match action_id {
             ACT_ICONS_SEARCH_FOCUS => {
@@ -310,6 +362,43 @@ impl DocsApp {
             }
             ACT_ICONS_STYLE_OUTLINE => st.style = IconStyle::Outline,
             ACT_ICONS_STYLE_FILL => st.style = IconStyle::Fill,
+            ACT_ICONS_STYLE_DUOTONE => st.style = IconStyle::Duotone,
+            ACT_ICONS_PAINT_SOLID => st.paint.mode = IconPaintMode::Solid,
+            ACT_ICONS_PAINT_DUOTONE => {
+                st.paint.mode = IconPaintMode::TwoTone;
+                if st.style == IconStyle::Outline {
+                    st.style = IconStyle::Duotone;
+                }
+            }
+            ACT_ICONS_PAINT_GRADIENT => st.paint.mode = IconPaintMode::Gradient,
+            ACT_ICONS_DUO_SLOT_PRIMARY => st.paint.duo_slot = DuotoneSlot::Primary,
+            ACT_ICONS_DUO_SLOT_SECONDARY => st.paint.duo_slot = DuotoneSlot::Secondary,
+            ACT_ICONS_DUO_SWAP => st.paint.swap_duotone(),
+            ACT_ICONS_GRAD_REVERSE => st.paint.reverse_gradient(),
+            id if (ACT_ICONS_GRAD_KIND_BASE
+                ..ACT_ICONS_GRAD_KIND_BASE + IconGradientKind::ALL.len() as u64)
+                .contains(&id) =>
+            {
+                let i = (id - ACT_ICONS_GRAD_KIND_BASE) as usize;
+                st.paint.grad_kind = IconGradientKind::ALL[i];
+                st.paint.grad_preset_idx = None;
+            }
+            id if (ACT_ICONS_GRAD_COUNT_BASE..ACT_ICONS_GRAD_COUNT_BASE + 4).contains(&id) => {
+                st.paint
+                    .set_grad_count(2 + (id - ACT_ICONS_GRAD_COUNT_BASE) as usize);
+            }
+            id if (ACT_ICONS_GRAD_STOP_BASE..ACT_ICONS_GRAD_STOP_BASE + 5).contains(&id) => {
+                st.paint
+                    .select_grad_stop((id - ACT_ICONS_GRAD_STOP_BASE) as usize);
+            }
+            id if (ACT_ICONS_GRAD_DIR_BASE
+                ..ACT_ICONS_GRAD_DIR_BASE + GRADIENT_DIRECTIONS.len() as u64)
+                .contains(&id) =>
+            {
+                let i = (id - ACT_ICONS_GRAD_DIR_BASE) as usize;
+                st.paint.grad_angle_deg = GRADIENT_DIRECTIONS[i].0;
+                st.paint.grad_preset_idx = None;
+            }
             id if (ACT_ICONS_SIZE_BASE..ACT_ICONS_SIZE_BASE + ICON_SIZES.len() as u64)
                 .contains(&id) =>
             {
@@ -327,7 +416,23 @@ impl DocsApp {
                 ..ACT_ICONS_COLOR_BASE + ICON_COLOR_PRESETS.len() as u64)
                 .contains(&id) =>
             {
-                st.color_idx = (id - ACT_ICONS_COLOR_BASE) as usize;
+                st.paint
+                    .select_solid_preset((id - ACT_ICONS_COLOR_BASE) as usize, &theme);
+            }
+            id if (ACT_ICONS_DUOTONE_BASE
+                ..ACT_ICONS_DUOTONE_BASE + ICON_DUOTONE_PRESETS.len() as u64)
+                .contains(&id) =>
+            {
+                st.paint
+                    .select_duotone_preset((id - ACT_ICONS_DUOTONE_BASE) as usize);
+                st.style = IconStyle::Duotone;
+            }
+            id if (ACT_ICONS_GRADIENT_BASE
+                ..ACT_ICONS_GRADIENT_BASE + ICON_GRADIENT_PRESETS.len() as u64)
+                .contains(&id) =>
+            {
+                st.paint
+                    .select_gradient_preset((id - ACT_ICONS_GRADIENT_BASE) as usize);
             }
             ACT_ICONS_CAT_ALL => {
                 st.category = None;
@@ -402,7 +507,7 @@ impl DocsApp {
                     format!(
                         "{total} GPU SDF icons · {} categories · {}",
                         IconCategory::ALL.len(),
-                        st.active_color_preset().hex_label,
+                        st.paint.summary_label(),
                     ),
                     c.text_muted,
                     11.0,

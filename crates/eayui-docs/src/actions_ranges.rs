@@ -533,7 +533,7 @@ impl DocsApp {
                         .set(Some((self.current_main_scroll_id(), anchor)));
                 }
             }
-            id if (ACT_PALETTE_ITEM_BASE..ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 10)
+            id if (ACT_PALETTE_ITEM_BASE..ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 12)
                 .contains(&id) =>
             {
                 let idx = (id - ACT_PALETTE_ITEM_BASE) as usize;
@@ -560,6 +560,10 @@ impl DocsApp {
                         7 => self.navigate_to(Route::Charts),
                         8 => self.navigate_to(Route::Themes),
                         9 => self.navigate_to(Route::Motion),
+                        10 => self.navigate_to(Route::Changelog),
+                        11 => crate::browser_interop::open_external_url(
+                            crate::changelog::parser::CRATES_IO_ROOT_URL,
+                        ),
                         _ => {}
                     }
                 }

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Standalone `eayui-icons` crate:** extracted 1,064+ pure-Rust GPU SDF rounded-line icons across 47 categories into a dedicated `eayui-icons` crate, paired with an upgraded categorized `/icons` docs browser.
+- **Two-Tone icons & 2–5 stop GPU Gradients:** added `IconStyle::Duotone` (`Icon::duotone`, `.secondary_color`, `.secondary_opacity`), icon-wide sub-box GPU gradient projection (`.gradient`, `.linear_gradient`), upgraded `eayui_core::Gradient` to 2–5 colour stops (`linear_stops`, `radial_stops`, `conic_stops`) across Linear/Radial/Conic modes, and added an interactive HSV colour picker, 8-way direction compass, and stop editor to `/icons`.
 - **`DateRangePicker` & `MarkdownEditor` overhaul:** standalone `DateRangePicker` widget, full inline `Typeset` Markdown rendering (bold, italic, inline code, strikethrough, links, GFM task lists), and built-in text editing engine (`.field_id` + uncontrolled `AUTO_ACTION`) for `MarkdownEditor`.
 - **More controlled fields.** `.field_id(id)` now also works on `Combobox` (search query), `TagInput` (draft), `Terminal` (prompt), `PasswordInput`, `PhoneInput`, `CurrencyInput` and `MentionInput`, which now paint the built-in caret and selection. The component's own focus action still runs when the field gains focus. If the app drops focus, for example when a combobox closes after a pick, the field blurs too.
 - `EayApp::on_field_focus(field, focused)`, `UiArena::blur_auto_field` and `UiArena::auto_field_home_end`.
@@ -271,7 +272,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/Eay-Core/eayui/compare/v0.16.0...v0.17.0
+[0.16.0]: https://github.com/Eay-Core/eayui/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Eay-Core/eayui/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Eay-Core/eayui/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/Eay-Core/eayui/compare/v0.13.0...v0.13.1

@@ -3,9 +3,9 @@
 use crate::catalog::{COMPONENTS, Category};
 use crate::sidebar_icons::{category_icon, component_icon};
 use crate::{
-    ACT_NAV_BENCHMARKS, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_MOTION,
-    ACT_NAV_THEMES, ACT_NAV_TYPESET, ACT_SELECT_COMPONENT_BASE, ACT_SIDEBAR_SECTION_BASE, DocsApp,
-    Route, SCROLL_SIDEBAR,
+    ACT_NAV_BENCHMARKS, ACT_NAV_CHANGELOG, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME,
+    ACT_NAV_MOTION, ACT_NAV_THEMES, ACT_NAV_TYPESET, ACT_SELECT_COMPONENT_BASE,
+    ACT_SIDEBAR_SECTION_BASE, DocsApp, Route, SCROLL_SIDEBAR,
 };
 use eayui_components::{Icon, IconKind};
 use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold};
@@ -83,6 +83,14 @@ impl DocsApp {
                     IconKind::Zap,
                     self.route == Route::Benchmarks,
                     ACT_NAV_BENCHMARKS,
+                ),
+                sidebar_link(
+                    arena,
+                    t,
+                    "Changelog",
+                    IconKind::History,
+                    self.route == Route::Changelog,
+                    ACT_NAV_CHANGELOG,
                 ),
             ];
             div().col().w_full().gap(2.0).children(items).build(arena)

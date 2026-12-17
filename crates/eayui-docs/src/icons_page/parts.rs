@@ -224,45 +224,34 @@ impl DocsApp {
         let kind = IconKind::ALL[st.selected_idx % IconKind::ALL.len()];
         let snippet = st.snippet_for(kind);
         let active_color = st.resolve_color(t);
-        let fill_color = if st.color_idx != 0 {
+        let accent_color = if st.has_custom_paint() {
             active_color
         } else {
             c.accent
         };
 
+        let preview_box = |arena: &mut UiArena, style: IconStyle, col: eayui_core::Rgba| {
+            let active = st.style == style;
+            div()
+                .w(48.0)
+                .h(48.0)
+                .items_center()
+                .justify_center()
+                .rounded(t.radius.md)
+                .bg(c.canvas)
+                .border(1.0, if active { c.accent } else { c.border })
+                .child(st.make_icon(kind, style, 26.0).color(col).build(arena, t))
+                .build(arena)
+        };
+
         let previews = div()
             .row()
             .items_center()
-            .gap(10.0)
+            .gap(8.0)
             .children([
-                div()
-                    .w(50.0)
-                    .h(50.0)
-                    .items_center()
-                    .justify_center()
-                    .rounded(t.radius.md)
-                    .bg(c.canvas)
-                    .border(1.0, c.border)
-                    .child(
-                        st.make_icon(kind, IconStyle::Outline, 28.0)
-                            .color(active_color)
-                            .build(arena, t),
-                    )
-                    .build(arena),
-                div()
-                    .w(50.0)
-                    .h(50.0)
-                    .items_center()
-                    .justify_center()
-                    .rounded(t.radius.md)
-                    .bg(c.canvas)
-                    .border(1.0, c.border)
-                    .child(
-                        st.make_icon(kind, IconStyle::Fill, 28.0)
-                            .color(fill_color)
-                            .build(arena, t),
-                    )
-                    .build(arena),
+                preview_box(arena, IconStyle::Outline, active_color),
+                preview_box(arena, IconStyle::Fill, accent_color),
+                preview_box(arena, IconStyle::Duotone, accent_color),
                 div()
                     .row()
                     .items_center()

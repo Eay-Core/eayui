@@ -225,6 +225,10 @@ pub struct RectInstance {
     pub grad_color2: [f32; 4],
     /// Gradient config `[kind, p1, p2, p3]` or inset shadow `[ox, oy, spread, 0]`.
     pub grad_params: [f32; 4],
+    /// Gradient stop 3 RGBA (used for 4- and 5-stop gradients).
+    pub grad_color3: [f32; 4],
+    /// Gradient stop 4 RGBA (used for 5-stop gradients).
+    pub grad_color4: [f32; 4],
 }
 
 /// Global uniform buffer shared across SDF rect, image, blur, and glyph shaders.
@@ -321,6 +325,8 @@ fn emit_scrollbar(arena: &UiArena, node_id: NodeId, draw_list: &mut FrameDrawLis
         grad_color1: [0.0; 4],
         grad_color2: [0.0; 4],
         grad_params: [0.0; 4],
+        grad_color3: [0.0; 4],
+        grad_color4: [0.0; 4],
     };
     if let Some(scroll_id) = node.style.scroll_id
         && let Some((track, thumb)) = UiArena::scrollbar_rects(

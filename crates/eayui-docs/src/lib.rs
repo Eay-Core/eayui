@@ -19,6 +19,7 @@ mod benchmarks;
 mod blocks;
 mod browser_interop;
 mod calendar_handlers;
+mod changelog;
 mod charts;
 mod charts_handlers;
 mod chrome;
@@ -52,12 +53,12 @@ mod view_overlays;
 
 pub(crate) use anchors::*;
 pub(crate) use browser_interop::copy_to_clipboard;
+pub use themes::ThemePreset;
 
 use catalog::{ComponentId, find_by_id, find_by_slug};
 use eayui_components::{TypesetConfig, TypesetPreset};
 use eayui_core::{
-    ActionId, BaseColor, ColorRole, EayApp, EayTheme, NodeId, Result, ScrollId, ThemeMode, UiArena,
-    run_app,
+    ActionId, BaseColor, EayApp, EayTheme, NodeId, Result, ScrollId, ThemeMode, UiArena, run_app,
 };
 use previews::PreviewState;
 use std::cell::Cell;
@@ -90,6 +91,8 @@ pub enum Route {
     Benchmarks,
     /// `/ai` agent-interface patterns composed from existing widgets.
     Ai,
+    /// `/changelog` release notes, crates.io registry, and version history.
+    Changelog,
 }
 
 /// Active tab inside a component detail page (`Preview`, `Code`, or `Playground`).
@@ -138,49 +141,6 @@ pub(crate) enum FocusedField {
     ThemeAccentHex,
     /// `theme.toml` import textarea in the Theme Studio.
     ThemeImport,
-}
-
-/// Theme preset options cycled by the top-right theme switcher.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ThemePreset {
-    /// Default monochrome dark preset.
-    Dark,
-    /// Monochrome light preset.
-    Light,
-    /// Cobalt accent dark preset.
-    Cobalt,
-}
-
-impl ThemePreset {
-    #[allow(dead_code)]
-    pub(crate) fn next(self) -> Self {
-        match self {
-            Self::Dark => Self::Light,
-            Self::Light => Self::Cobalt,
-            Self::Cobalt => Self::Dark,
-        }
-    }
-
-    pub(crate) fn label(self) -> &'static str {
-        match self {
-            Self::Dark => "Dark",
-            Self::Light => "Light",
-            Self::Cobalt => "Cobalt",
-        }
-    }
-
-    pub(crate) fn build_theme(self) -> EayTheme {
-        match self {
-            Self::Dark => EayTheme::dark(),
-            Self::Light => EayTheme::light(),
-            Self::Cobalt => EayTheme::dark()
-                .to_builder()
-                .accent_hex("#3E63DD")
-                .color_hex(ColorRole::FocusRing, "#3E63DD")
-                .build()
-                .unwrap_or_else(|_| EayTheme::dark()),
-        }
-    }
 }
 
 /// Root `EayApp` state for `eayui-docs`.
@@ -232,6 +192,7 @@ pub struct DocsApp {
     ai_context_open: bool,
     ai_context_step: u8,
     ai_demo: ai::AiDemoState,
+    changelog: changelog::ChangelogState,
 }
 
 impl Default for DocsApp {
@@ -314,6 +275,7 @@ impl DocsApp {
             ai_context_open: true,
             ai_context_step: 1,
             ai_demo: ai::AiDemoState::default(),
+            changelog: changelog::ChangelogState::default(),
         };
         app.apply_theme_from_studio(false);
         app
@@ -327,6 +289,7 @@ impl DocsApp {
             Route::Typeset => SCROLL_MAIN + 102,
             Route::Motion => SCROLL_MAIN + 103,
             Route::Ai => SCROLL_MAIN + 106,
+            Route::Changelog => SCROLL_MAIN + 109,
             Route::ComponentDetail(id) => SCROLL_MAIN + 200 + id as ScrollId,
             _ => SCROLL_MAIN,
         }
@@ -400,6 +363,9 @@ impl DocsApp {
         if trimmed == "ai" {
             return Route::Ai;
         }
+        if trimmed == "changelog" || trimmed == "releases" {
+            return Route::Changelog;
+        }
         if let Some(slug) = trimmed.strip_prefix("docs/components/") {
             if slug == "field" {
                 return Route::ComponentDetail(ComponentId::FormField);
@@ -427,6 +393,7 @@ impl DocsApp {
             Route::Themes => "#/themes".to_string(),
             Route::Benchmarks => "#/benchmarks".to_string(),
             Route::Ai => "#/ai".to_string(),
+            Route::Changelog => "#/changelog".to_string(),
         }
     }
 
@@ -447,6 +414,7 @@ impl DocsApp {
         self.detail_tab = DetailTab::Preview;
         self.code_copied = false;
         self.skill_copied = false;
+        self.changelog.copied_key = None;
         self.focused_field = None;
         self.preview.md_editor_focused = false;
         self.preview.app_chrome.tag_focused = false;
@@ -588,7 +556,9 @@ pub fn wasm_start() {
             }
         }
     }));
-    let _ = run();
+    if web_sys::window().is_some() {
+        let _ = run();
+    }
 }
 
 #[cfg(test)]

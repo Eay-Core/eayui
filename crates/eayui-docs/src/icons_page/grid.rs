@@ -40,7 +40,7 @@ impl DocsApp {
                 let is_copied = st.copied_idx == Some(idx);
                 let is_selected = st.selected_idx == idx;
                 let hovered = arena.hover_factor(act) > 0.05;
-                let tile_icon_color = if st.color_idx != 0 {
+                let tile_icon_color = if st.has_custom_paint() {
                     icon_color
                 } else if is_copied || is_selected {
                     c.accent

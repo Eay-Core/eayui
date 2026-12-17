@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_semibold};
+use eayui_core::{
+    ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text_medium, text_semibold,
+};
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 
@@ -161,6 +163,7 @@ impl<'a> TreeView<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(theme.radius.md)
+            .focus_nav(FocusNav::Vertical)
             .children(rows)
             .build(arena)
     }

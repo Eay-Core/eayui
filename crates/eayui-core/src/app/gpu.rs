@@ -35,26 +35,85 @@ impl GpuContext {
         let size = window.inner_size();
         let scale_factor = (window.scale_factor() as f32).max(0.1);
         #[cfg(not(target_arch = "wasm32"))]
-        let instance = wgpu::Instance::default();
+        let (surface, adapter) = {
+            let instance = wgpu::Instance::default();
+            let surface = instance.create_surface(window)?;
+            let adapter = instance
+                .request_adapter(&wgpu::RequestAdapterOptions {
+                    power_preference: wgpu::PowerPreference::HighPerformance,
+                    compatible_surface: Some(&surface),
+                    force_fallback_adapter: false,
+                })
+                .await
+                .ok_or(EayError::NoGpuAdapter)?;
+            (surface, adapter)
+        };
         #[cfg(target_arch = "wasm32")]
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
-            backends: wgpu::Backends::BROWSER_WEBGPU | wgpu::Backends::GL,
-            ..Default::default()
-        });
-        let surface = instance.create_surface(window)?;
-        let adapter = instance
-            .request_adapter(&wgpu::RequestAdapterOptions {
-                power_preference: wgpu::PowerPreference::HighPerformance,
-                compatible_surface: Some(&surface),
-                force_fallback_adapter: false,
-            })
-            .await
-            .ok_or(EayError::NoGpuAdapter)?;
+        let (surface, adapter) = {
+            let webgpu = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+                backends: wgpu::Backends::BROWSER_WEBGPU,
+                ..Default::default()
+            });
+            let has_webgpu = webgpu
+                .request_adapter(&wgpu::RequestAdapterOptions {
+                    power_preference: wgpu::PowerPreference::HighPerformance,
+                    compatible_surface: None,
+                    force_fallback_adapter: false,
+                })
+                .await
+                .is_some();
+            let mut found = None;
+            if has_webgpu
+                && let Ok(surface) = webgpu.create_surface(window.clone())
+                && let Some(adapter) = webgpu
+                    .request_adapter(&wgpu::RequestAdapterOptions {
+                        power_preference: wgpu::PowerPreference::HighPerformance,
+                        compatible_surface: Some(&surface),
+                        force_fallback_adapter: false,
+                    })
+                    .await
+            {
+                found = Some((surface, adapter));
+            }
+            if found.is_none() {
+                let gl = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+                    backends: wgpu::Backends::GL,
+                    ..Default::default()
+                });
+                if let Ok(surface) = gl.create_surface(window) {
+                    let mut adapter = gl
+                        .request_adapter(&wgpu::RequestAdapterOptions {
+                            power_preference: wgpu::PowerPreference::HighPerformance,
+                            compatible_surface: Some(&surface),
+                            force_fallback_adapter: false,
+                        })
+                        .await;
+                    if adapter.is_none() {
+                        adapter = gl
+                            .request_adapter(&wgpu::RequestAdapterOptions {
+                                power_preference: wgpu::PowerPreference::LowPower,
+                                compatible_surface: Some(&surface),
+                                force_fallback_adapter: true,
+                            })
+                            .await;
+                    }
+                    if let Some(adapter) = adapter {
+                        found = Some((surface, adapter));
+                    }
+                }
+            }
+            found.ok_or(EayError::NoGpuAdapter)?
+        };
 
         #[cfg(not(target_arch = "wasm32"))]
         let limits = wgpu::Limits::default();
         #[cfg(target_arch = "wasm32")]
-        let limits = wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits());
+        let limits = {
+            let adapter_limits = adapter.limits();
+            let mut l = wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter_limits.clone());
+            l.max_inter_stage_shader_components = adapter_limits.max_inter_stage_shader_components;
+            l
+        };
 
         let (device, queue) = adapter
             .request_device(
@@ -162,6 +221,7 @@ impl GpuContext {
                         0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4,
                         4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4,
                         8 => Float32x4, 9 => Float32x4, 10 => Float32x4, 11 => Float32x4,
+                        12 => Float32x4, 13 => Float32x4,
                     ],
                 }],
                 compilation_options: Default::default(),

@@ -20,6 +20,8 @@ struct RectInput {
     @location(9) grad_color1: vec4<f32>,   // gradient stop 1 RGBA
     @location(10) grad_color2: vec4<f32>,  // gradient stop 2 RGBA
     @location(11) grad_params: vec4<f32>,  // [kind, p1, p2, p3] or inset [ox, oy, spread, 0]
+    @location(12) grad_color3: vec4<f32>,  // gradient stop 3 RGBA (4- & 5-stop)
+    @location(13) grad_color4: vec4<f32>,  // gradient stop 4 RGBA (5-stop)
 };
 
 struct VertexOutput {
@@ -36,6 +38,8 @@ struct VertexOutput {
     @location(9) grad_color1: vec4<f32>,
     @location(10) grad_color2: vec4<f32>,
     @location(11) grad_params: vec4<f32>,
+    @location(12) grad_color3: vec4<f32>,
+    @location(13) grad_color4: vec4<f32>,
 };
 
 @vertex
@@ -83,6 +87,8 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: RectInput) -> VertexOutput {
     out.grad_color1 = inst.grad_color1;
     out.grad_color2 = inst.grad_color2;
     out.grad_params = inst.grad_params;
+    out.grad_color3 = inst.grad_color3;
+    out.grad_color4 = inst.grad_color4;
     return out;
 }
 
@@ -124,14 +130,23 @@ fn eval_clip_alpha(pixel_pos: vec2<f32>, scale: f32, clip_rect: vec4<f32>, clip_
     return 1.0 - smoothstep(-0.75, 0.75, d);
 }
 
-fn eval_gradient(uv: vec2<f32>, c0: vec4<f32>, c1: vec4<f32>, c2: vec4<f32>, gp: vec4<f32>) -> vec4<f32> {
+fn eval_gradient(
+    uv: vec2<f32>,
+    c0: vec4<f32>,
+    c1: vec4<f32>,
+    c2: vec4<f32>,
+    c3: vec4<f32>,
+    c4: vec4<f32>,
+    gp: vec4<f32>,
+) -> vec4<f32> {
     let kind = gp.x;
     if (kind < 0.5) {
         return c0;
     }
     var t = 0.0;
-    let is_three = kind > 10.0;
-    let base_kind = select(kind, kind - 10.0, is_three);
+    let tier = floor(kind / 10.0);
+    let n_stops = clamp(tier + 2.0, 2.0, 5.0);
+    let base_kind = kind - tier * 10.0;
     if (base_kind < 1.5) {
         // Linear gradient: gp.y = angle_rad (CSS: 0=up, 90=right, 180=down)
         let dir = vec2<f32>(sin(gp.y), -cos(gp.y));
@@ -149,13 +164,17 @@ fn eval_gradient(uv: vec2<f32>, c0: vec4<f32>, c1: vec4<f32>, c2: vec4<f32>, gp:
         let tau = 6.2831853;
         t = fract(a / tau);
     }
-    if (is_three) {
-        if (t <= 0.5) {
-            return mix(c0, c1, t * 2.0);
-        }
-        return mix(c1, c2, (t - 0.5) * 2.0);
+    let scaled = clamp(t, 0.0, 1.0) * (n_stops - 1.0);
+    if (scaled <= 1.0) {
+        return mix(c0, c1, scaled);
     }
-    return mix(c0, c1, t);
+    if (scaled <= 2.0) {
+        return mix(c1, c2, scaled - 1.0);
+    }
+    if (scaled <= 3.0) {
+        return mix(c2, c3, scaled - 2.0);
+    }
+    return mix(c3, c4, clamp(scaled - 3.0, 0.0, 1.0));
 }
 
 // Approximate arc-length parameter around a rounded box perimeter for uniform dashed/dotted borders.
@@ -286,10 +305,12 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         }
         let alpha = (1.0 - smoothstep(-0.75, 0.75, d)) * clip_alpha;
         if (alpha <= 0.001) { discard; }
-        return vec4<f32>(in.fill_color.rgb, in.fill_color.a * alpha);
+        let box_uv = clamp((local_pos + half_size) / max(half_size * 2.0, vec2<f32>(0.001)), vec2<f32>(0.0), vec2<f32>(1.0));
+        let col = eval_gradient(box_uv, in.fill_color, in.grad_color1, in.grad_color2, in.grad_color3, in.grad_color4, in.grad_params);
+        return vec4<f32>(col.rgb, col.a * alpha);
     }
 
-    // Mode 2: Anti-aliased SDF Line Segment (Solid or Dashed)
+    // Mode 2: Anti-aliased SDF Line Segment (Solid, Dashed, or Gradient)
     if (mode >= 1.5 && mode < 2.5) {
         let size = half_size * 2.0;
         let a = (in.border_color.xy - vec2<f32>(0.5, 0.5)) * size;
@@ -310,7 +331,9 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         }
         alpha = alpha * clip_alpha;
         if (alpha <= 0.001) { discard; }
-        return vec4<f32>(in.fill_color.rgb, in.fill_color.a * alpha);
+        let box_uv = clamp((local_pos + half_size) / max(size, vec2<f32>(0.001)), vec2<f32>(0.0), vec2<f32>(1.0));
+        let col = eval_gradient(box_uv, in.fill_color, in.grad_color1, in.grad_color2, in.grad_color3, in.grad_color4, in.grad_params);
+        return vec4<f32>(col.rgb, col.a * alpha);
     }
 
     // Mode 3: Anti-aliased Vertical-Gradient Area Trapezoid
@@ -328,8 +351,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         return vec4<f32>(col.rgb, col.a * alpha);
     }
 
-    // Mode 4: Anti-aliased Filled Triangle
-    if (mode >= 3.5) {
+    // Mode 4: Anti-aliased Filled Triangle (Solid or Gradient)
+    if (mode >= 3.5 && mode < 4.5) {
         let size = half_size * 2.0;
         let p0 = (in.border_color.xy - vec2<f32>(0.5, 0.5)) * size;
         let p1 = (in.border_color.zw - vec2<f32>(0.5, 0.5)) * size;
@@ -337,7 +360,22 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         let d = sd_triangle(local_pos, p0, p1, p2);
         let alpha = (1.0 - smoothstep(-0.75, 0.75, d)) * clip_alpha;
         if (alpha <= 0.001) { discard; }
-        return vec4<f32>(in.fill_color.rgb, in.fill_color.a * alpha);
+        let box_uv = clamp((local_pos + half_size) / max(size, vec2<f32>(0.001)), vec2<f32>(0.0), vec2<f32>(1.0));
+        let col = eval_gradient(box_uv, in.fill_color, in.grad_color1, in.grad_color2, in.grad_color3, in.grad_color4, in.grad_params);
+        return vec4<f32>(col.rgb, col.a * alpha);
+    }
+
+    // Mode 5: Anti-aliased Hollow Rounded Box Stroke (Solid or Gradient)
+    if (mode >= 4.5) {
+        let r_phys = in.radii * scale;
+        let d_out = sd_rounded_box_4(local_pos, half_size, r_phys);
+        let sw = max(in.params.x * scale, 1.0);
+        let d_in = d_out + sw;
+        let alpha = (1.0 - smoothstep(-0.75, 0.75, d_out)) * smoothstep(-0.75, 0.75, d_in) * clip_alpha;
+        if (alpha <= 0.001) { discard; }
+        let box_uv = clamp((local_pos + half_size) / max(half_size * 2.0, vec2<f32>(0.001)), vec2<f32>(0.0), vec2<f32>(1.0));
+        let col = eval_gradient(box_uv, in.fill_color, in.grad_color1, in.grad_color2, in.grad_color3, in.grad_color4, in.grad_params);
+        return vec4<f32>(col.rgb, col.a * alpha);
     }
 
     // Mode 0: Full BoxDecoration (Per-Corner SDF, Gradients, Per-Side/Dashed/Dotted Border, Drop & Inset Shadow)
@@ -380,7 +418,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
 
     // Fill colour (Solid or Linear/Radial/Conic Gradient)
     let box_uv = clamp((local_pos + half_size) / max(half_size * 2.0, vec2<f32>(0.001)), vec2<f32>(0.0), vec2<f32>(1.0));
-    let base_fill = eval_gradient(box_uv, in.fill_color, in.grad_color1, in.grad_color2, in.grad_params);
+    let base_fill = eval_gradient(box_uv, in.fill_color, in.grad_color1, in.grad_color2, in.grad_color3, in.grad_color4, in.grad_params);
     var color = base_fill;
 
     // Per-side Border (Solid, Dashed, or Dotted)

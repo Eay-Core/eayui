@@ -36,6 +36,10 @@ pub(crate) const ACT_OPEN_GITHUB: ActionId = 32;
 pub(crate) const ACT_NAV_MOTION: ActionId = 33;
 pub(crate) const ACT_NAV_AI: ActionId = 34;
 pub(crate) const ACT_NAV_ICONS: ActionId = 35;
+pub(crate) const ACT_NAV_CHANGELOG: ActionId = 36;
+pub(crate) const ACT_OPEN_CRATES_IO: ActionId = 37;
+pub(crate) const ACT_OPEN_DOCS_RS: ActionId = 38;
+pub(crate) const ACT_COPY_CARGO_ADD: ActionId = 39;
 pub(crate) const ACT_SIDEBAR_SECTION_BASE: ActionId = 40;
 
 pub(crate) const ACT_SELECT_COMPONENT_BASE: ActionId = 100;
@@ -380,5 +384,10 @@ pub(crate) const ANCHOR_IMAGE_ERRORS: u64 = 0xA620_0004;
 pub(crate) const ANCHOR_IMAGE_FIT: u64 = 0xA620_0005;
 pub(crate) const ANCHOR_IMAGE_OVERLAYS: u64 = 0xA620_0006;
 pub(crate) const ANCHOR_IMAGE_LIGHTBOX: u64 = 0xA620_0007;
+
+pub(crate) const ANCHOR_CL_LATEST: u64 = 0xA630_0001;
+pub(crate) const ANCHOR_CL_CRATES: u64 = 0xA630_0002;
+pub(crate) const ANCHOR_CL_HISTORY: u64 = 0xA630_0003;
+pub(crate) const ANCHOR_CL_REL_BASE: u64 = 0xA630_0010;
 
 pub(crate) const ACT_PALETTE_ITEM_BASE: ActionId = 1000;

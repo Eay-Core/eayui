@@ -1,4 +1,4 @@
-//! Metadata and documentation specs for all 141 `eayui-components` builders.
+//! Metadata and documentation specs for all 147 `eayui-components` builders.
 
 /// Category grouping for the left sidebar and `/docs/components` index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,7 +50,7 @@ impl Category {
     }
 }
 
-/// Identifier for one of the 141 documented `eayui-components` builders.
+/// Identifier for one of the 147 documented `eayui-components` builders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ComponentId {
     /// `Accordion` collapsible sections builder.
@@ -335,6 +335,18 @@ pub enum ComponentId {
     MentionInput,
     /// Categorized searchable GPU `EmojiPicker` with tone presets.
     EmojiPicker,
+    /// Dual-pane `TransferList` shuttle picker.
+    TransferList,
+    /// Structured faceted `FilterBar` with saved presets.
+    FilterBar,
+    /// Pure-GPU SDF circular `RotaryKnob` dial control.
+    RotaryKnob,
+    /// Compact inline GPU `Sparkline` trend chart.
+    Sparkline,
+    /// Interactive keyboard `ShortcutInput` hotkey recorder.
+    ShortcutInput,
+    /// Multi-step interactive `SpotlightTour` onboarding card.
+    SpotlightTour,
 }
 
 /// Static specification for a component documentation page.
@@ -372,12 +384,13 @@ mod nav_overlays;
 mod pro_widgets;
 mod productivity;
 mod questionnaire;
+mod rich_widgets;
 mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 141] {
-    let groups: [&[ComponentDoc]; 14] = [
+const fn build_components() -> [ComponentDoc; 147] {
+    let groups: [&[ComponentDoc]; 15] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
@@ -392,8 +405,9 @@ const fn build_components() -> [ComponentDoc; 141] {
         productivity::DOCS,
         media_preview::DOCS,
         spatial_authoring::DOCS,
+        rich_widgets::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 141];
+    let mut out = [form::DOCS[0]; 147];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -405,12 +419,12 @@ const fn build_components() -> [ComponentDoc; 141] {
         }
         g += 1;
     }
-    assert!(dst == 141, "COMPONENTS count mismatch");
+    assert!(dst == 147, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 141 documented `eayui` builders.
-pub const COMPONENTS: [ComponentDoc; 141] = build_components();
+/// Complete ordered catalog of all 147 documented `eayui` builders.
+pub const COMPONENTS: [ComponentDoc; 147] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -438,11 +452,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_141_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 141);
+    fn catalog_should_cover_all_147_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 147);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 141);
+        assert_eq!(slugs.len(), 147);
     }
 }

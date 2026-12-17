@@ -26,50 +26,28 @@ fn rounded_clip_arrays(rc: Option<(Rect, BorderRadius)>) -> ([f32; 4], [f32; 4])
     }
 }
 
-fn encode_gradient(grad: Gradient, opacity: f32) -> ([f32; 4], [f32; 4], [f32; 4], [f32; 4]) {
-    let rgba = |c: crate::theme::Rgba| c.with_alpha(c.a * opacity).to_array();
+struct EncGrad {
+    c: [[f32; 4]; 5],
+    p: [f32; 4],
+}
+
+fn encode_gradient(grad: Gradient, opacity: f32) -> EncGrad {
+    let map = |stops: [crate::element::GradientStop; 5]| {
+        stops.map(|s| s.color.with_alpha(s.color.a * opacity).to_array())
+    };
     match grad {
-        Gradient::Linear {
-            angle_deg,
-            stops,
-            stop_count,
-        } => {
-            let kind = if stop_count >= 3 { 11.0 } else { 1.0 };
-            (
-                rgba(stops[0].color),
-                rgba(stops[1].color),
-                rgba(stops[2].color),
-                [kind, angle_deg.to_radians(), stops[1].offset, 0.0],
-            )
-        }
-        Gradient::Radial {
-            center,
-            radius,
-            stops,
-            stop_count,
-        } => {
-            let kind = if stop_count >= 3 { 12.0 } else { 2.0 };
-            (
-                rgba(stops[0].color),
-                rgba(stops[1].color),
-                rgba(stops[2].color),
-                [kind, center[0], center[1], radius.max(0.01)],
-            )
-        }
-        Gradient::Conic {
-            center,
-            start_deg,
-            stops,
-            stop_count,
-        } => {
-            let kind = if stop_count >= 3 { 13.0 } else { 3.0 };
-            (
-                rgba(stops[0].color),
-                rgba(stops[1].color),
-                rgba(stops[2].color),
-                [kind, center[0], center[1], start_deg.to_radians()],
-            )
-        }
+        Gradient::Linear { angle_deg, stops, stop_count } => EncGrad {
+            c: map(stops),
+            p: [1.0 + (stop_count.clamp(2, 5) - 2) as f32 * 10.0, angle_deg.to_radians(), stops[1].offset, 0.0],
+        },
+        Gradient::Radial { center, radius, stops, stop_count } => EncGrad {
+            c: map(stops),
+            p: [2.0 + (stop_count.clamp(2, 5) - 2) as f32 * 10.0, center[0], center[1], radius.max(0.01)],
+        },
+        Gradient::Conic { center, start_deg, stops, stop_count } => EncGrad {
+            c: map(stops),
+            p: [3.0 + (stop_count.clamp(2, 5) - 2) as f32 * 10.0, center[0], center[1], start_deg.to_radians()],
+        },
     }
 }
 
@@ -114,6 +92,8 @@ fn emit_drop_shadow(
             grad_color1: [0.0; 4],
             grad_color2: [0.0; 4],
             grad_params: [0.0; 4],
+            grad_color3: [0.0; 4],
+            grad_color4: [0.0; 4],
         },
     );
 }
@@ -145,6 +125,8 @@ fn emit_inset_shadow(
             grad_color1: [0.0; 4],
             grad_color2: [0.0; 4],
             grad_params: [shadow.offset_x, shadow.offset_y, shadow.spread, 0.0],
+            grad_color3: [0.0; 4],
+            grad_color4: [0.0; 4],
         },
     );
 }
@@ -270,9 +252,16 @@ pub(super) fn emit_single_node(
 
     // 3. Main shape / fill / image / inset shadows / borders / outline
     if let Some(shape) = node.style.gpu_shape {
-        if let Some(col) = effective_bg {
-            let fill = col.with_alpha(col.a * node_opacity).to_array();
-            let (aux, params) = match shape {
+        let shape_paint = if let Some(grad) = node.style.gradient {
+            Some(encode_gradient(grad, node_opacity))
+        } else {
+            effective_bg.map(|col| EncGrad {
+                c: [col.with_alpha(col.a * node_opacity).to_array(), [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]],
+                p: [0.0; 4],
+            })
+        };
+        if let Some(gp) = shape_paint {
+            let (aux, params, shape_radii) = match shape {
                 GpuShape::Arc {
                     inner_ratio,
                     start_rad,
@@ -282,13 +271,18 @@ pub(super) fn emit_single_node(
                 } => (
                     [gap_px, if rounded_caps { 1.0 } else { 0.0 }, 0.0, 0.0],
                     [inner_ratio, start_rad, sweep_rad, 1.0],
+                    [0.0; 4],
                 ),
                 GpuShape::Line {
                     p0,
                     p1,
                     thickness,
                     dash,
-                } => ([p0[0], p0[1], p1[0], p1[1]], [thickness, dash, 0.0, 2.0]),
+                } => (
+                    [p0[0], p0[1], p1[0], p1[1]],
+                    [thickness, dash, 0.0, 2.0],
+                    [0.0; 4],
+                ),
                 GpuShape::AreaTrap {
                     y0,
                     y1,
@@ -298,26 +292,34 @@ pub(super) fn emit_single_node(
                         .with_alpha(bottom_color.a * node_opacity)
                         .to_array(),
                     [y0, y1, 0.0, 3.0],
+                    [0.0; 4],
                 ),
-                GpuShape::Triangle { p0, p1, p2 } => {
-                    ([p0[0], p0[1], p1[0], p1[1]], [p2[0], p2[1], 0.0, 4.0])
+                GpuShape::Triangle { p0, p1, p2 } => (
+                    [p0[0], p0[1], p1[0], p1[1]],
+                    [p2[0], p2[1], 0.0, 4.0],
+                    [0.0; 4],
+                ),
+                GpuShape::RoundedStroke { stroke } => {
+                    ([0.0; 4], [stroke, 0.0, 0.0, 5.0], radii.to_array())
                 }
             };
             draw_list.push_rect(
                 node.clip_rect,
                 RectInstance {
                     rect: [bounds.x, bounds.y, bounds.width, bounds.height],
-                    fill_color: fill,
+                    fill_color: gp.c[0],
                     border_color: aux,
                     params,
-                    radii: [0.0; 4],
+                    radii: shape_radii,
                     border_widths: [0.0; 4],
                     transform: xform,
                     clip_rect: rc.0,
                     clip_radii: rc.1,
-                    grad_color1: [0.0; 4],
-                    grad_color2: [0.0; 4],
-                    grad_params: [0.0; 4],
+                    grad_color1: gp.c[1],
+                    grad_color2: gp.c[2],
+                    grad_params: gp.p,
+                    grad_color3: gp.c[3],
+                    grad_color4: gp.c[4],
                 },
             );
         }
@@ -348,22 +350,18 @@ pub(super) fn emit_single_node(
             })
             .unwrap_or([0.0; 4]);
 
-        let (mut fill, grad1, grad2, grad_p) = if let Some(grad) = node.style.gradient {
+        let mut gp = if let Some(grad) = node.style.gradient {
             encode_gradient(grad, node_opacity)
         } else {
-            (
-                effective_bg
-                    .map(|c| c.with_alpha(c.a * node_opacity).to_array())
-                    .unwrap_or([0.0; 4]),
-                [0.0; 4],
-                [0.0; 4],
-                [0.0; 4],
-            )
+            let fill = effective_bg
+                .map(|c| c.with_alpha(c.a * node_opacity).to_array())
+                .unwrap_or([0.0; 4]);
+            EncGrad { c: [fill, [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]], p: [0.0; 4] }
         };
-        if arena.active_node == Some(node_id) && fill[3] > 0.0 && node.style.gradient.is_none() {
-            fill[0] *= 0.92;
-            fill[1] *= 0.92;
-            fill[2] *= 0.92;
+        if arena.active_node == Some(node_id) && gp.c[0][3] > 0.0 && node.style.gradient.is_none() {
+            gp.c[0][0] *= 0.92;
+            gp.c[0][1] *= 0.92;
+            gp.c[0][2] *= 0.92;
         }
 
         let separate_border = has_image || has_inset;
@@ -372,25 +370,19 @@ pub(super) fn emit_single_node(
                 node.clip_rect,
                 RectInstance {
                     rect: [bounds.x, bounds.y, bounds.width, bounds.height],
-                    fill_color: fill,
-                    border_color: if separate_border {
-                        [0.0; 4]
-                    } else {
-                        border_rgba
-                    },
-                    params: if separate_border {
-                        [0.0; 4]
-                    } else {
-                        [0.0, dash_p, gap_p, 0.0]
-                    },
+                    fill_color: gp.c[0],
+                    border_color: if separate_border { [0.0; 4] } else { border_rgba },
+                    params: if separate_border { [0.0; 4] } else { [0.0, dash_p, gap_p, 0.0] },
                     radii: radii.to_array(),
                     border_widths: if separate_border { [0.0; 4] } else { bw },
                     transform: xform,
                     clip_rect: rc.0,
                     clip_radii: rc.1,
-                    grad_color1: grad1,
-                    grad_color2: grad2,
-                    grad_params: grad_p,
+                    grad_color1: gp.c[1],
+                    grad_color2: gp.c[2],
+                    grad_params: gp.p,
+                    grad_color3: gp.c[3],
+                    grad_color4: gp.c[4],
                 },
             );
         }
@@ -453,6 +445,8 @@ pub(super) fn emit_single_node(
                     grad_color1: [0.0; 4],
                     grad_color2: [0.0; 4],
                     grad_params: [0.0; 4],
+                    grad_color3: [0.0; 4],
+                    grad_color4: [0.0; 4],
                 },
             );
         }
@@ -486,6 +480,8 @@ pub(super) fn emit_single_node(
                 grad_color1: [0.0; 4],
                 grad_color2: [0.0; 4],
                 grad_params: [0.0; 4],
+                grad_color3: [0.0; 4],
+                grad_color4: [0.0; 4],
             },
         );
     }

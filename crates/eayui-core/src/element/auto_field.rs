@@ -250,6 +250,7 @@ impl UiArena {
     pub fn focus_auto_field(&mut self, key: u64) {
         if self.auto_fields.contains_key(&key) {
             self.auto_field_focus = Some(key);
+            self.keyboard_focus_action = Some(auto_field_action(key));
         }
     }
 
@@ -432,8 +433,14 @@ impl UiArena {
         }
         if matches!(key, NamedKey::Escape | NamedKey::Tab) {
             // Controlled fields let the app see Escape too (close its popup / modal);
-            // Tab still moves focus to the next control.
+            // Tab preserves the current focus anchor so `focus_next` / `focus_prev`
+            // advances from this field instead of restarting at the top of the page.
             let controlled = self.focused_field_mut().is_some_and(|f| f.synced.is_some());
+            if key == NamedKey::Tab
+                && let Some(field_key) = self.auto_field_focus
+            {
+                self.keyboard_focus_action = Some(auto_field_action(field_key));
+            }
             self.auto_field_focus = None;
             return key == NamedKey::Escape && !controlled;
         }

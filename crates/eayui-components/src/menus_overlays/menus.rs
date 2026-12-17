@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
+use eayui_core::{ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
 #[cfg(doc)]
@@ -102,6 +102,7 @@ pub(super) fn build_menu_panel(
         .rounded(theme.radius.md)
         .box_shadow(theme.shadow.md)
         .z_index(z_index)
+        .focus_nav(FocusNav::Vertical)
         .children(rows)
         .build(arena)
 }
@@ -166,8 +167,24 @@ impl<'a> DropdownMenu<'a> {
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         if crate::auto::is_auto(self.on_toggle) {
             let seed = ("dropdown", &*self.trigger_label);
-            crate::auto::bool_opt(arena, &mut self.on_toggle, &mut self.open, seed);
-            self.on_dismiss = self.on_toggle;
+            let all_items_auto =
+                !self.items.is_empty() && self.items.iter().all(|it| crate::auto::is_auto(Some(it.on_click)));
+            if all_items_auto {
+                let mut sel = None;
+                let item_actions = self.items.iter_mut().map(|it| &mut it.on_click).collect();
+                crate::auto::select_popup(
+                    arena,
+                    &mut self.on_toggle,
+                    &mut self.on_dismiss,
+                    item_actions,
+                    &mut self.open,
+                    &mut sel,
+                    seed,
+                );
+            } else {
+                crate::auto::bool_opt(arena, &mut self.on_toggle, &mut self.open, seed);
+                self.on_dismiss = self.on_toggle;
+            }
         }
         let mut btn = Button::new(self.trigger_label)
             .variant(ButtonVariant::Secondary)
@@ -184,17 +201,15 @@ impl<'a> DropdownMenu<'a> {
                         .absolute()
                         .inset_all(0.0)
                         .z_index(SELECT_Z_INDEX)
+                        .tab_stop(false)
                         .on_click(dismiss)
                         .build(arena),
                 );
+                arena.set_modal_dismiss(dismiss);
             }
-            children.push(build_menu_panel(
-                arena,
-                theme,
-                self.items,
-                self.width,
-                SELECT_Z_INDEX + 1,
-            ));
+            let panel = build_menu_panel(arena, theme, self.items, self.width, SELECT_Z_INDEX + 1);
+            arena.set_focus_trap(panel);
+            children.push(panel);
         }
         div()
             .col()

@@ -44,6 +44,8 @@ pub(super) fn emit_text_edit(
         grad_color1: [0.0; 4],
         grad_color2: [0.0; 4],
         grad_params: [0.0; 4],
+        grad_color3: [0.0; 4],
+        grad_color4: [0.0; 4],
     };
     let last = stops.len().saturating_sub(1);
     let (lo, hi) = (

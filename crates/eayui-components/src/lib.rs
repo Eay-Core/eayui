@@ -57,12 +57,24 @@ pub mod tabs;
 pub mod text_input;
 pub mod treemap_canvas;
 pub mod typeset;
+pub mod rich_widgets;
 pub mod virtual_list;
 pub mod visuals;
 pub mod viz;
 pub mod widgets;
 pub mod workspace_primitives;
 
+pub use rich_widgets::{
+    FilterBar, FilterBarStyle, FilterChip, FilterPreset, ResolvedFilterBarStyle,
+    ResolvedRotaryKnobStyle, ResolvedShortcutInputStyle, ResolvedSparklineStyle,
+    ResolvedSpotlightTourStyle, ResolvedTransferListStyle, RotaryKnob, RotaryKnobSize,
+    RotaryKnobStyle, RotaryKnobTone, ShortcutInput, ShortcutInputStyle, Sparkline, SparklineStyle,
+    SparklineTone, SparklineVariant, SpotlightTour, SpotlightTourStyle, TourStep, TransferItem,
+    TransferList, TransferListStyle, format_shortcut_keys, resolve_filter_bar_style,
+    resolve_rotary_knob_style, resolve_shortcut_input_style, resolve_sparkline_style,
+    resolve_spotlight_tour_style, resolve_transfer_list_style, rotary_value_from_drag,
+    sparkline_delta,
+};
 pub use action_primitives::{
     ChipItem, Chips, Dropzone, MultiSelect, MultiSelectOption, Status, StatusKind, Toolbar,
 };

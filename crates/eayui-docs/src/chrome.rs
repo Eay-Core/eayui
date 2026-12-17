@@ -1,10 +1,12 @@
 //! Shared navigation chrome: top navbar, left/right sidebars, code blocks, and command palette items.
 
 use crate::catalog::COMPONENTS;
+use crate::changelog::parser::WORKSPACE_VERSION;
 use crate::{
-    ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS,
-    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_ICONS, ACT_NAV_MOTION, ACT_NAV_THEMES,
-    ACT_NAV_TYPESET, ACT_OPEN_GITHUB, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE, DocsApp, Route,
+    ACT_COPY_CODE, ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHANGELOG,
+    ACT_NAV_CHARTS, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_ICONS, ACT_NAV_MOTION,
+    ACT_NAV_THEMES, ACT_NAV_TYPESET, ACT_OPEN_GITHUB, ACT_OPEN_PALETTE, ACT_PALETTE_ITEM_BASE,
+    DocsApp, Route,
 };
 use eayui_components::{
     Button, ButtonVariant, CommandItem, ControlSize, Icon, IconKind, Image, Separator,
@@ -190,6 +192,16 @@ impl DocsApp {
                 .shortcut("/ai"),
         );
         items.push(
+            CommandItem::new("Changelog & Releases", extra_base + 10)
+                .detail("Latest v0.17.0 release notes, crates.io packages & version history")
+                .shortcut("/changelog"),
+        );
+        items.push(
+            CommandItem::new("Open on crates.io", extra_base + 11)
+                .detail("View published eayui crate registry page on crates.io")
+                .shortcut("crates.io"),
+        );
+        items.push(
             CommandItem::new("Switch Theme Preset", extra_base + 1)
                 .detail("Toggle Dark / Light theme mode")
                 .shortcut("Theme"),
@@ -218,6 +230,47 @@ impl DocsApp {
             .hover_bg(c.hover)
             .on_click(ACT_NAV_HOME)
             .children([brand_mark, brand_word])
+            .build(arena);
+
+        let cl_active = self.route == Route::Changelog;
+        let ver_txt = text_mono(
+            arena,
+            format!("v{WORKSPACE_VERSION}"),
+            if cl_active { c.accent } else { c.text_muted },
+            11.0,
+        );
+        let ver_txt = text_no_wrap(arena, ver_txt);
+        let version_pill = div()
+            .row()
+            .shrink_0()
+            .items_center()
+            .px(7.0)
+            .py(2.5)
+            .bg(if cl_active {
+                c.accent.with_alpha(0.14)
+            } else {
+                c.canvas
+            })
+            .hover_bg(c.hover)
+            .border(
+                1.0,
+                if cl_active {
+                    c.accent.with_alpha(0.55)
+                } else {
+                    c.border
+                },
+            )
+            .rounded(99.0)
+            .on_click(ACT_NAV_CHANGELOG)
+            .child(ver_txt)
+            .build(arena);
+
+        let brand_cluster = div()
+            .row()
+            .shrink_0()
+            .items_center()
+            .gap(6.0)
+            .children([brand, version_pill])
             .build(arena);
 
         let nav_div = div().w(1.0).h(16.0).shrink_0().bg(c.border).build(arena);
@@ -290,7 +343,7 @@ impl DocsApp {
             .shrink_0()
             .items_center()
             .gap(if is_tight { 8.0 } else { 12.0 })
-            .children([brand, nav_div, nav_strip])
+            .children([brand_cluster, nav_div, nav_strip])
             .build(arena);
 
         let search_icon = Icon::new(IconKind::Search)

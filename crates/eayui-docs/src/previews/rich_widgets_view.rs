@@ -1,0 +1,425 @@
+//! Live interactive preview stages for `TransferList`, `FilterBar`, `RotaryKnob`,
+//! `Sparkline`, `ShortcutInput`, and `SpotlightTour`.
+
+use super::rich_widgets_state::*;
+use super::state::PreviewState;
+use crate::catalog::ComponentId;
+use eayui_components::{
+    Button, ButtonSize, ButtonVariant, FilterBar, FilterChip, FilterPreset, IconKind, RotaryKnob,
+    RotaryKnobSize, RotaryKnobTone, ShortcutInput, Sparkline, SparklineTone, SparklineVariant,
+    SpotlightTour, TourStep, TransferItem, TransferList, sparkline_delta,
+};
+use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium};
+
+const SPARK_SERIES: [f32; 12] = [
+    14.2, 16.8, 15.1, 19.4, 23.0, 20.5, 26.8, 25.1, 31.4, 29.2, 34.6, 38.9,
+];
+
+/// Builds the live interactive preview for any of the 6 rich workspace/data components.
+pub(crate) fn build_rich_widgets_preview(
+    arena: &mut UiArena,
+    theme: &EayTheme,
+    id: ComponentId,
+    state: &PreviewState,
+) -> Option<NodeId> {
+    let rw = &state.rich_widgets;
+    let c = &theme.colors;
+
+    let node = match id {
+        ComponentId::TransferList => {
+            let items: Vec<TransferItem<'_>> = TRANSFER_LABELS
+                .iter()
+                .enumerate()
+                .map(|(i, &(label, meta))| {
+                    TransferItem::new(label)
+                        .meta(meta)
+                        .selected(rw.transfer_selected[i])
+                        .in_target(rw.transfer_in_target[i])
+                })
+                .collect();
+
+            let widget = TransferList::new(&items)
+                .titles("Available Scopes", "Assigned Scopes")
+                .width(560.0)
+                .pane_height(210.0)
+                .on_toggle_base(ACT_RW_TRANSFER_TOGGLE_BASE)
+                .on_move(
+                    ACT_RW_TRANSFER_RIGHT,
+                    ACT_RW_TRANSFER_LEFT,
+                    ACT_RW_TRANSFER_ALL_RIGHT,
+                    ACT_RW_TRANSFER_ALL_LEFT,
+                )
+                .on_toggle_all(ACT_RW_TRANSFER_ALL_SRC, ACT_RW_TRANSFER_ALL_DST)
+                .build(arena, theme);
+
+            let assigned = rw.transfer_in_target.iter().filter(|&&v| v).count();
+            let footer = div()
+                .row()
+                .w(560.0)
+                .items_center()
+                .justify_between()
+                .children([
+                    text(
+                        arena,
+                        format!("{assigned} of 6 scopes assigned to service role"),
+                        c.text_muted,
+                        theme.type_scale.caption,
+                    ),
+                    Button::new("Reset")
+                        .variant(ButtonVariant::Ghost)
+                        .size(ButtonSize::Sm)
+                        .on_click(ACT_RW_TRANSFER_RESET)
+                        .build(arena, theme),
+                ])
+                .build(arena);
+
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([widget, footer])
+                .build(arena)
+        }
+
+        ComponentId::FilterBar => {
+            let chips: Vec<FilterChip<'_>> = rw
+                .filters
+                .iter()
+                .map(|(f, op, v, active)| {
+                    FilterChip::new(f.as_str(), op.as_str(), v.as_str()).active(*active)
+                })
+                .collect();
+            let presets = [
+                FilterPreset::new("Prod Core", rw.filter_preset == Some(0)),
+                FilterPreset::new("High Latency", rw.filter_preset == Some(1)),
+                FilterPreset::new("Zero Errors", rw.filter_preset == Some(2)),
+            ];
+            let active_count = rw.filters.iter().filter(|f| f.3).count();
+            let matches = (148usize).saturating_sub(active_count * 29).max(6);
+
+            let bar = FilterBar::new(&chips)
+                .presets(&presets)
+                .result_count(matches)
+                .width(580.0)
+                .on_toggle_base(ACT_RW_FILTER_TOGGLE_BASE)
+                .on_remove_base(ACT_RW_FILTER_REMOVE_BASE)
+                .on_preset_base(ACT_RW_FILTER_PRESET_BASE)
+                .on_add(ACT_RW_FILTER_ADD)
+                .on_clear_all(ACT_RW_FILTER_CLEAR)
+                .build(arena, theme);
+
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([
+                    bar,
+                    text(
+                        arena,
+                        "Click any filter pill to toggle it, × to dismiss, or pick a saved preset.",
+                        c.text_muted,
+                        theme.type_scale.caption,
+                    ),
+                ])
+                .build(arena)
+        }
+
+        ComponentId::RotaryKnob => {
+            let dials = div()
+                .row()
+                .items_center()
+                .justify_center()
+                .gap(theme.space.xl)
+                .children([
+                    RotaryKnob::new(rw.knob_gain)
+                        .range(0.0, 100.0)
+                        .label("Master Gain")
+                        .unit("%")
+                        .size(RotaryKnobSize::Lg)
+                        .tone(RotaryKnobTone::Accent)
+                        .on_drag(ACT_RW_KNOB_GAIN_DRAG)
+                        .on_click(ACT_RW_KNOB_GAIN_CLICK)
+                        .build(arena, theme),
+                    RotaryKnob::new(rw.knob_freq)
+                        .range(20.0, 2000.0)
+                        .label("Low-Pass")
+                        .unit(" Hz")
+                        .size(RotaryKnobSize::Md)
+                        .tone(RotaryKnobTone::Success)
+                        .on_drag(ACT_RW_KNOB_FREQ_DRAG)
+                        .on_click(ACT_RW_KNOB_FREQ_CLICK)
+                        .build(arena, theme),
+                    RotaryKnob::new(rw.knob_mix)
+                        .range(0.0, 100.0)
+                        .label("Reverb Mix")
+                        .unit("%")
+                        .size(RotaryKnobSize::Md)
+                        .tone(RotaryKnobTone::Warning)
+                        .on_drag(ACT_RW_KNOB_MIX_DRAG)
+                        .on_click(ACT_RW_KNOB_MIX_CLICK)
+                        .build(arena, theme),
+                ])
+                .build(arena);
+
+            let bar = div()
+                .row()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([
+                    text(
+                        arena,
+                        "Drag upward/rightward or click any dial to adjust.",
+                        c.text_muted,
+                        theme.type_scale.caption,
+                    ),
+                    Button::new("Reset")
+                        .variant(ButtonVariant::Ghost)
+                        .size(ButtonSize::Sm)
+                        .on_click(ACT_RW_KNOB_RESET)
+                        .build(arena, theme),
+                ])
+                .build(arena);
+
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.md)
+                .children([dials, bar])
+                .build(arena)
+        }
+
+        ComponentId::Sparkline => {
+            let delta = sparkline_delta(&SPARK_SERIES).unwrap_or(0.0);
+            let delta_str = format!("{delta:+.1}%");
+            let sel_idx = rw.spark_selected.unwrap_or(SPARK_SERIES.len() - 1);
+            let sel_val = SPARK_SERIES[sel_idx.min(SPARK_SERIES.len() - 1)];
+
+            let spark = Sparkline::new(&SPARK_SERIES)
+                .variant(rw.spark_variant)
+                .tone(rw.spark_tone)
+                .size(340.0, 84.0)
+                .label("Throughput (req/s)")
+                .value_text(format!("{sel_val:.1}k"))
+                .delta_text(delta_str)
+                .show_baseline(rw.spark_baseline)
+                .show_minmax(rw.spark_minmax)
+                .selected(rw.spark_selected)
+                .on_select_base(ACT_RW_SPARK_POINT_BASE)
+                .build(arena, theme);
+
+            let variants = [
+                ("Area", SparklineVariant::Area, 0),
+                ("Line", SparklineVariant::Line, 1),
+                ("Bars", SparklineVariant::Bars, 2),
+            ];
+            let mut ctrl_kids = Vec::new();
+            for (lbl, v, idx) in variants {
+                ctrl_kids.push(
+                    Button::new(lbl)
+                        .variant(if rw.spark_variant == v {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        })
+                        .size(ButtonSize::Sm)
+                        .on_click(ACT_RW_SPARK_VARIANT_BASE + idx)
+                        .build(arena, theme),
+                );
+            }
+            ctrl_kids.push(
+                Button::new(if rw.spark_baseline {
+                    "Baseline: On"
+                } else {
+                    "Baseline: Off"
+                })
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_RW_SPARK_BASELINE)
+                .build(arena, theme),
+            );
+            ctrl_kids.push(
+                Button::new(if rw.spark_minmax {
+                    "Min/Max: On"
+                } else {
+                    "Min/Max: Off"
+                })
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(ACT_RW_SPARK_MINMAX)
+                .build(arena, theme),
+            );
+
+            let tones = [
+                ("Accent", SparklineTone::Accent, 0),
+                ("Success", SparklineTone::Success, 1),
+                ("Warning", SparklineTone::Warning, 2),
+                ("Danger", SparklineTone::Danger, 3),
+            ];
+            let tone_row = div()
+                .row()
+                .wrap()
+                .items_center()
+                .justify_center()
+                .gap(theme.space.xs)
+                .children(tones.into_iter().map(|(lbl, tone, idx)| {
+                    Button::new(lbl)
+                        .variant(if rw.spark_tone == tone {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .size(ButtonSize::Sm)
+                        .on_click(ACT_RW_SPARK_TONE_BASE + idx)
+                        .build(arena, theme)
+                }))
+                .build(arena);
+
+            let controls = div()
+                .col()
+                .items_center()
+                .gap(theme.space.xs)
+                .children([
+                    div()
+                        .row()
+                        .wrap()
+                        .items_center()
+                        .justify_center()
+                        .gap(theme.space.xs)
+                        .children(ctrl_kids)
+                        .build(arena),
+                    tone_row,
+                ])
+                .build(arena);
+
+            let card = div()
+                .col()
+                .items_center()
+                .gap(theme.space.md)
+                .p(theme.space.md)
+                .bg(c.surface)
+                .border(1.0, c.border)
+                .rounded(theme.radius.md)
+                .children([spark, controls])
+                .build(arena);
+
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.xs)
+                .children([
+                    card,
+                    text(
+                        arena,
+                        format!("Selected point #{} = {sel_val:.1}k req/s — click any point to inspect.", sel_idx + 1),
+                        c.text_muted,
+                        theme.type_scale.caption,
+                    ),
+                ])
+                .build(arena)
+        }
+
+        ComponentId::ShortcutInput => {
+            let key_refs: Vec<&str> = rw.shortcut_keys.iter().map(String::as_str).collect();
+            let conflict = if key_refs == ["⌘", "K"] {
+                Some("Conflicts with global Command Palette (⌘ + K)")
+            } else {
+                None
+            };
+
+            let input = ShortcutInput::new(&key_refs)
+                .label("Quick Action Palette")
+                .hint("Click the field and press any key, or choose a preset below.")
+                .conflict(conflict)
+                .recording(rw.shortcut_recording)
+                .width(380.0)
+                .on_toggle_record(ACT_RW_SHORTCUT_RECORD)
+                .on_clear(ACT_RW_SHORTCUT_CLEAR)
+                .on_reset(ACT_RW_SHORTCUT_RESET)
+                .build(arena, theme);
+
+            let presets = ["⌘ + Shift + P", "⌘ + K (Conflict)", "Ctrl + Alt + R", "Shift + Space"];
+            let preset_row = div()
+                .row()
+                .wrap()
+                .items_center()
+                .justify_center()
+                .gap(theme.space.xs)
+                .children(presets.iter().enumerate().map(|(i, &lbl)| {
+                    Button::new(lbl)
+                        .variant(ButtonVariant::Outline)
+                        .size(ButtonSize::Sm)
+                        .on_click(ACT_RW_SHORTCUT_PRESET_BASE + i as u64)
+                        .build(arena, theme)
+                }))
+                .build(arena);
+
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.md)
+                .children([input, preset_row])
+                .build(arena)
+        }
+
+        ComponentId::SpotlightTour => {
+            let steps = [
+                TourStep::new(
+                    "Instant GPU Theme Switching",
+                    "Toggle Dark, Light, or custom token palettes in a single frame with zero layout thrash.",
+                )
+                .target_label("Theme Studio")
+                .icon(IconKind::Sparkles)
+                .badge("Step 1"),
+                TourStep::new(
+                    "Keyboard-First Navigation",
+                    "Use Tab, Arrow keys, and Cmd+K anywhere to jump across all 147 GPU components.",
+                )
+                .target_label("Command Bar")
+                .icon(IconKind::Keyboard)
+                .badge("Pro Tip"),
+                TourStep::new(
+                    "Composable ui! Macro DSL",
+                    "Every widget implements UiMount so you can mix declarative trees with Rust builders.",
+                )
+                .target_label("Code Tab")
+                .icon(IconKind::Code)
+                .badge("DSL"),
+                TourStep::new(
+                    "Native & WebAssembly Parity",
+                    "Compile the exact same Rust UI code to Metal, Vulkan, DX12, WebGPU, and WebGL2.",
+                )
+                .target_label("Build Target")
+                .icon(IconKind::Rocket)
+                .badge("Ready"),
+            ];
+
+            let tour = SpotlightTour::new(&steps)
+                .current(rw.tour_step)
+                .completed(rw.tour_completed)
+                .width(420.0)
+                .on_nav(ACT_RW_TOUR_PREV, ACT_RW_TOUR_NEXT, ACT_RW_TOUR_SKIP)
+                .on_step_base(ACT_RW_TOUR_STEP_BASE)
+                .on_restart(ACT_RW_TOUR_RESTART)
+                .build(arena, theme);
+
+            div()
+                .col()
+                .items_center()
+                .gap(theme.space.xs)
+                .children([
+                    tour,
+                    text_medium(
+                        arena,
+                        "Use Next / Back, click progress dots, or press Left / Right arrows.",
+                        c.text_muted,
+                        theme.type_scale.caption,
+                    ),
+                ])
+                .build(arena)
+        }
+
+        _ => return None,
+    };
+
+    Some(node)
+}

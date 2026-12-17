@@ -81,6 +81,7 @@ impl DocsApp {
                 self.preview.spatial_authoring.active_slot = None;
                 self.preview.spatial_authoring.phone_dropdown = false;
                 self.preview.spatial_authoring.rich_slash_open = false;
+                self.preview.rich_widgets.shortcut_recording = false;
                 self.preview.image_demo.lightbox_open = false;
                 self.close_qpn_overlays();
                 self.close_ft_overlays();
@@ -354,6 +355,11 @@ impl DocsApp {
             ComponentId::SegmentedControl => {
                 self.preview.pro.seg_active =
                     ((self.preview.pro.seg_active as isize + delta + 4) % 4) as usize;
+            }
+            ComponentId::SpotlightTour => {
+                self.preview.rich_widgets.tour_completed = false;
+                self.preview.rich_widgets.tour_step =
+                    (self.preview.rich_widgets.tour_step as isize + delta).clamp(0, 3) as usize;
             }
             _ => {}
         }

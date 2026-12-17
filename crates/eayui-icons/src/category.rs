@@ -8,6 +8,8 @@ pub enum IconStyle {
     Outline,
     /// Solid filled shapes with crisp interior cutouts.
     Fill,
+    /// Two-tone rendering: soft translucent secondary fill layered beneath crisp primary outlines.
+    Duotone,
 }
 
 /// Complete 47-category icon taxonomy for sidebar navigation and filtering.

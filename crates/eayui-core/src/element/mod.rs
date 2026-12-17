@@ -133,6 +133,11 @@ pub enum GpuShape {
         /// Normalized vertex 2 `(x, y)` inside node bounds (`0.0..=1.0`).
         p2: [f32; 2],
     },
+    /// Anti-aliased hollow rounded-rectangle stroke supporting solid or gradient fills.
+    RoundedStroke {
+        /// Stroke width in logical pixels (uses the node's per-corner `radii`).
+        stroke: f32,
+    },
 }
 
 /// Caret and selection painted on an editable text node (char indices).
@@ -275,6 +280,12 @@ pub struct BoxStyle {
     pub rotate_deg: f32,
     /// Optional GPU SDF vector primitive overriding standard rounded-box rendering.
     pub gpu_shape: Option<GpuShape>,
+    /// Optional arrow-key roving focus navigation mode for clickable descendants.
+    pub focus_nav: Option<FocusNav>,
+    /// When `true`, arrow-key navigation inside a [`FocusNav`] group immediately dispatches the newly focused item's `on_click`.
+    pub focus_nav_activate: bool,
+    /// Whether this clickable node participates in `Tab` / `Shift+Tab` traversal (default `true`; set `false` for `tabindex="-1"`).
+    pub tab_stop: bool,
 }
 
 impl Default for BoxStyle {
@@ -341,6 +352,9 @@ impl Default for BoxStyle {
             scale: 1.0,
             rotate_deg: 0.0,
             gpu_shape: None,
+            focus_nav: None,
+            focus_nav_activate: false,
+            tab_stop: true,
         }
     }
 }
@@ -506,6 +520,7 @@ mod pointer;
 mod tests;
 
 pub use arena::UiArena;
+pub use arena_focus::{FocusGroupStep, FocusNav};
 pub use auto_field::{auto_field_action, auto_field_of};
 pub use auto_state::{
     AUTO_ACTION, auto_drag_action, auto_set_action, auto_step_action, auto_toggle_action,

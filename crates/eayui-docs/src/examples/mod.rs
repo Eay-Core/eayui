@@ -51,6 +51,7 @@ pub(crate) mod questionnaire;
 mod questionnaire_extra;
 mod questionnaire_mid;
 pub(crate) mod resizable;
+mod rich_widgets;
 mod scroll_gestures;
 mod select;
 mod shell_chat;
@@ -225,6 +226,12 @@ impl DocsApp {
             | ComponentId::CurrencyInput
             | ComponentId::MentionInput
             | ComponentId::EmojiPicker => self.examples_spatial_authoring(arena, id),
+            ComponentId::TransferList
+            | ComponentId::FilterBar
+            | ComponentId::RotaryKnob
+            | ComponentId::Sparkline
+            | ComponentId::ShortcutInput
+            | ComponentId::SpotlightTour => self.examples_rich_widgets(arena, id),
         };
 
         let mut children = Vec::with_capacity(cards.len() + 2);

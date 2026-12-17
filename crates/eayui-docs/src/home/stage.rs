@@ -3,10 +3,12 @@
 
 use super::HERO_ACCENT_MAP;
 use super::state::{ACT_HOME_HERO_ACCENT_BASE, ACT_HOME_REPLAY_MOTION};
-use crate::{ACT_CYCLE_THEME, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, DocsApp};
+use crate::changelog::parser::WORKSPACE_VERSION;
+use crate::{ACT_CYCLE_THEME, ACT_NAV_CHANGELOG, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, DocsApp};
 use eayui_components::{
-    Animate, AnimatePreset, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,
-    ButtonSize, ButtonVariant, ControlSize, Easing, Gradient, IconKind, decorate_node,
+    Animate, AnimatePreset, Badge, BadgeTone, BorderRadius, BorderSides, BoxDecoration, BoxShadow,
+    Button, ButtonSize, ButtonVariant, ControlSize, Easing, Gradient, Icon, IconKind,
+    decorate_node,
 };
 use eayui_core::{
     ActionId, NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_mono, text_no_wrap,
@@ -96,13 +98,43 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
 
+        let release_pill = div()
+            .row()
+            .wrap()
+            .items_center()
+            .justify_center()
+            .gap(8.0)
+            .px(10.0)
+            .py(5.0)
+            .bg(c.surface)
+            .hover_bg(c.hover)
+            .border(1.0, c.border_strong)
+            .rounded(99.0)
+            .on_click(ACT_NAV_CHANGELOG)
+            .children([
+                Badge::new(format!("v{WORKSPACE_VERSION}"))
+                    .tone(BadgeTone::Accent)
+                    .build(arena, t),
+                text_medium(
+                    arena,
+                    "1,064+ Icons, Duotone & 5-Stop Gradients · Published on crates.io",
+                    c.text_secondary,
+                    12.0,
+                ),
+                Icon::new(IconKind::ArrowRight)
+                    .size(13.0)
+                    .color(c.text_muted)
+                    .build(arena, t),
+            ])
+            .build(arena);
+
         let kicker = text_medium(
             arena,
             format!(
                 "Pure Rust GPU UI  ·  {} Native Components  ·  Desktop & WebAssembly",
                 crate::catalog::COMPONENTS.len()
             ),
-            c.text_secondary,
+            c.text_muted,
             12.0,
         );
 
@@ -157,10 +189,10 @@ impl DocsApp {
             .col()
             .w_full()
             .items_center()
-            .pt(30.0)
+            .pt(26.0)
             .pb(18.0)
-            .gap(14.0)
-            .children([kicker, title_col, hero_sub, cta_row])
+            .gap(13.0)
+            .children([release_pill, kicker, title_col, hero_sub, cta_row])
             .build(arena);
 
         Animate::new(0x484F_4D45_0001 ^ (anim_gen << 16), inner)

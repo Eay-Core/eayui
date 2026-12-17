@@ -359,16 +359,16 @@ impl GradientStop {
     }
 }
 
-/// GPU-accelerated linear, radial, or conic (sweep) gradient supporting 2 or 3 colour stops.
+/// GPU-accelerated linear, radial, or conic (sweep) gradient supporting 2 to 5 colour stops.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Gradient {
     /// Directional linear gradient with CSS-style `angle_deg` (`0` = bottom-to-top, `90` = left-to-right, `180` = top-to-bottom).
     Linear {
         /// Gradient direction in degrees (CSS convention: `90` = to right, `135` = to bottom-right, `180` = to bottom).
         angle_deg: f32,
-        /// Up to 3 colour stops (`start`, optional `mid`, `end`).
-        stops: [GradientStop; 3],
-        /// Number of active stops (`2` or `3`).
+        /// Up to 5 evenly-spaced colour stops.
+        stops: [GradientStop; 5],
+        /// Number of active stops (`2..=5`).
         stop_count: u8,
     },
     /// Elliptical/circular radial gradient radiating from normalized `center` (`0.0..=1.0`).
@@ -377,9 +377,9 @@ pub enum Gradient {
         center: [f32; 2],
         /// Normalized radius relative to box size (`0.5` = touches closest edge, `0.75` = corner fill).
         radius: f32,
-        /// Up to 3 colour stops.
-        stops: [GradientStop; 3],
-        /// Number of active stops (`2` or `3`).
+        /// Up to 5 evenly-spaced colour stops.
+        stops: [GradientStop; 5],
+        /// Number of active stops (`2..=5`).
         stop_count: u8,
     },
     /// Sweep / conic gradient rotating clockwise around normalized `center` starting at `start_deg`.
@@ -388,14 +388,38 @@ pub enum Gradient {
         center: [f32; 2],
         /// Starting angle in degrees (`0` = 12 o'clock / top).
         start_deg: f32,
-        /// Up to 3 colour stops around `0..360` degrees.
-        stops: [GradientStop; 3],
-        /// Number of active stops (`2` or `3`).
+        /// Up to 5 evenly-spaced colour stops around `0..360` degrees.
+        stops: [GradientStop; 5],
+        /// Number of active stops (`2..=5`).
         stop_count: u8,
     },
 }
 
 impl Gradient {
+    fn pack_stops(colors: &[Rgba]) -> ([GradientStop; 5], u8) {
+        let first = colors.first().copied().unwrap_or(Rgba::rgba8(0, 0, 0, 0));
+        let last = colors.last().copied().unwrap_or(first);
+        if colors.len() <= 1 {
+            return (
+                [
+                    GradientStop::new(0.0, first),
+                    GradientStop::new(1.0, last),
+                    GradientStop::new(1.0, last),
+                    GradientStop::new(1.0, last),
+                    GradientStop::new(1.0, last),
+                ],
+                2,
+            );
+        }
+        let n = colors.len().min(5);
+        let denom = (n - 1) as f32;
+        let mut out = [GradientStop::new(1.0, colors[n - 1]); 5];
+        for (i, slot) in out.iter_mut().take(n).enumerate() {
+            *slot = GradientStop::new(i as f32 / denom, colors[i]);
+        }
+        (out, n as u8)
+    }
+
     /// Creates a 2-stop linear gradient at `angle_deg` (CSS convention: `90` = left-to-right, `135` = diagonal).
     #[must_use]
     pub const fn linear(angle_deg: f32, start: Rgba, end: Rgba) -> Self {
@@ -403,6 +427,8 @@ impl Gradient {
             angle_deg,
             stops: [
                 GradientStop::new(0.0, start),
+                GradientStop::new(1.0, end),
+                GradientStop::new(1.0, end),
                 GradientStop::new(1.0, end),
                 GradientStop::new(1.0, end),
             ],
@@ -419,8 +445,21 @@ impl Gradient {
                 GradientStop::new(0.0, start),
                 GradientStop::new(0.5, mid),
                 GradientStop::new(1.0, end),
+                GradientStop::new(1.0, end),
+                GradientStop::new(1.0, end),
             ],
             stop_count: 3,
+        }
+    }
+
+    /// Creates a 2-to-5-stop evenly spaced linear gradient at `angle_deg`.
+    #[must_use]
+    pub fn linear_stops(angle_deg: f32, colors: &[Rgba]) -> Self {
+        let (stops, stop_count) = Self::pack_stops(colors);
+        Self::Linear {
+            angle_deg,
+            stops,
+            stop_count,
         }
     }
 
@@ -438,6 +477,8 @@ impl Gradient {
             radius,
             stops: [
                 GradientStop::new(0.0, inner),
+                GradientStop::new(1.0, outer),
+                GradientStop::new(1.0, outer),
                 GradientStop::new(1.0, outer),
                 GradientStop::new(1.0, outer),
             ],
@@ -461,8 +502,22 @@ impl Gradient {
                 GradientStop::new(0.0, inner),
                 GradientStop::new(0.5, mid),
                 GradientStop::new(1.0, outer),
+                GradientStop::new(1.0, outer),
+                GradientStop::new(1.0, outer),
             ],
             stop_count: 3,
+        }
+    }
+
+    /// Creates a positioned 2-to-5-stop evenly spaced radial gradient.
+    #[must_use]
+    pub fn radial_stops(center: [f32; 2], radius: f32, colors: &[Rgba]) -> Self {
+        let (stops, stop_count) = Self::pack_stops(colors);
+        Self::Radial {
+            center,
+            radius,
+            stops,
+            stop_count,
         }
     }
 
@@ -474,6 +529,8 @@ impl Gradient {
             start_deg,
             stops: [
                 GradientStop::new(0.0, start),
+                GradientStop::new(1.0, end),
+                GradientStop::new(1.0, end),
                 GradientStop::new(1.0, end),
                 GradientStop::new(1.0, end),
             ],
@@ -491,8 +548,22 @@ impl Gradient {
                 GradientStop::new(0.0, c0),
                 GradientStop::new(0.5, c1),
                 GradientStop::new(1.0, c2),
+                GradientStop::new(1.0, c2),
+                GradientStop::new(1.0, c2),
             ],
             stop_count: 3,
+        }
+    }
+
+    /// Creates a centered 2-to-5-stop evenly spaced conic / sweep gradient starting at `start_deg`.
+    #[must_use]
+    pub fn conic_stops(start_deg: f32, colors: &[Rgba]) -> Self {
+        let (stops, stop_count) = Self::pack_stops(colors);
+        Self::Conic {
+            center: [0.5, 0.5],
+            start_deg,
+            stops,
+            stop_count,
         }
     }
 }

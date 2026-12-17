@@ -1,6 +1,10 @@
-//! Keyboard focus order for clickable nodes (Tab / Shift+Tab / Enter / Space).
+//! Keyboard focus traversal, focus-trap restoration, scroll-into-view, and
+//! arrow-key roving [`FocusNav`] groups (`Tab` / `Shift+Tab` / Arrows / `Home` / `End`).
 
-use super::{ActionId, NodeId, Outline, UiArena};
+use std::collections::HashSet;
+use winit::keyboard::NamedKey;
+
+use super::{ActionId, NodeId, Outline, UiArena, auto_field_action, auto_field_of};
 use crate::theme::Rgba;
 
 /// Default focus-ring stroke width in logical pixels.
@@ -9,73 +13,117 @@ const FOCUS_OUTLINE_W: f32 = 1.5;
 const FOCUS_OUTLINE_OFFSET: f32 = 1.0;
 /// Opacity multiplier applied to the global keyboard focus ring so it stays crisp without glaring.
 const FOCUS_OUTLINE_ALPHA: f32 = 0.65;
+/// Breathing margin (logical px) kept around a control scrolled into view by keyboard focus.
+const REVEAL_MARGIN: f32 = 12.0;
+
+/// Arrow-key roving focus behavior for a composite container widget.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FocusNav {
+    /// `ArrowLeft` / `ArrowRight` (+ `Home` / `End`) cycle focus among clickable descendants.
+    Horizontal,
+    /// `ArrowUp` / `ArrowDown` (+ `Home` / `End`) cycle focus among clickable descendants.
+    Vertical,
+    /// All four arrow keys (+ `Home` / `End`) cycle focus among clickable descendants.
+    Both,
+}
+
+impl FocusNav {
+    fn accepts(self, key: NamedKey) -> bool {
+        match (self, key) {
+            (_, NamedKey::Home | NamedKey::End) => true,
+            (Self::Horizontal | Self::Both, NamedKey::ArrowLeft | NamedKey::ArrowRight) => true,
+            (Self::Vertical | Self::Both, NamedKey::ArrowUp | NamedKey::ArrowDown) => true,
+            _ => false,
+        }
+    }
+}
+
+/// Outcome of routing an arrow / `Home` / `End` key through a [`FocusNav`] container.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FocusGroupStep {
+    /// No [`FocusNav`] container matched the current focus and pressed key.
+    Unhandled,
+    /// Focus moved to a sibling inside the group (activate with `Enter` / `Space`).
+    Moved(ActionId),
+    /// Focus moved and the group uses automatic activation (`Tabs`, `RadioGroup`).
+    MovedAndActivate(ActionId),
+}
 
 impl UiArena {
-    /// Rebuilds [`Self::focus_order`] from nodes that currently have `on_click`.
+    /// Rebuilds [`Self::focus_order`] from clickable nodes with `tab_stop == true`.
     ///
-    /// Uses allocation order (document order for this immediate-mode frame).
-    /// When [`Self::focus_trap_root`] is set, only descendants of that root are included.
+    /// Traverses in document tree DFS pre-order from [`Self::focus_trap_root`] (when set)
+    /// or [`Self::root_node`], falling back to allocation order when no root is recorded.
     pub fn rebuild_focus_order(&mut self) {
         self.focus_order.clear();
-        let trap = self.focus_trap_root;
-        for id in 0..self.nodes.len() {
-            if self.nodes[id].on_click.is_none() {
-                continue;
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        if let Some(root) = self.focus_trap_root.or(self.root_node) {
+            self.collect_focusable(root, true, &mut seen, &mut out);
+        } else {
+            for id in 0..self.nodes.len() {
+                let n = &self.nodes[id];
+                if let Some(act) = n.on_click
+                    && n.style.tab_stop
+                    && n.effective_opacity > 0.01
+                    && seen.insert(act)
+                {
+                    out.push(id);
+                }
             }
-            if let Some(root) = trap
-                && !self.is_descendant(root, id)
-            {
-                continue;
-            }
-            self.focus_order.push(id);
         }
+        self.focus_order = out;
         // Drop stale focus when the action disappeared this frame.
         if let Some(act) = self.keyboard_focus_action
             && !self
                 .focus_order
                 .iter()
                 .any(|&id| self.nodes[id].on_click == Some(act))
+            && !self.is_action_in_scope(act)
         {
             self.keyboard_focus_action = None;
             self.keyboard_focus_visible = false;
         }
     }
 
-    /// Pins Tab cycling to clickable descendants of `root` (e.g. a modal panel).
+    /// Pins `Tab` cycling to clickable descendants of `root` (e.g. a modal, drawer, or menu).
     pub fn set_focus_trap(&mut self, root: NodeId) {
         self.focus_trap_root = Some(root);
     }
 
-    /// Registers the Escape dismiss action while an overlay owns the keyboard.
+    /// Registers the `Escape` dismiss action while an overlay owns the keyboard.
     pub fn set_modal_dismiss(&mut self, action: ActionId) {
         self.modal_dismiss_action = Some(action);
     }
 
-    /// Marks that a focused text field owns Space / character input this frame.
+    /// Marks that a focused text field owns `Space` / character input this frame.
     pub fn set_text_capture(&mut self, capture: bool) {
         self.text_capture = capture;
     }
 
-    /// Moves keyboard focus to the next clickable control (wraps) and shows the focus ring.
+    /// Moves keyboard focus to the next focusable control (wraps), syncs auto text fields,
+    /// scrolls the target into view, and shows the keyboard focus ring.
     pub fn focus_next(&mut self) {
         self.rebuild_focus_order();
         if self.focus_order.is_empty() {
             self.keyboard_focus_action = None;
             self.keyboard_focus_visible = false;
+            self.auto_field_focus = None;
             return;
         }
         let idx = self.focus_index().map(|i| (i + 1) % self.focus_order.len());
         let next = idx.unwrap_or(0);
-        self.keyboard_focus_action = self.nodes[self.focus_order[next]].on_click;
-        self.keyboard_focus_visible = self.keyboard_focus_action.is_some();
+        self.set_focus_to_node(self.focus_order[next], true);
     }
 
-    /// Moves keyboard focus to the previous clickable control (wraps) and shows the focus ring.
+    /// Moves keyboard focus to the previous focusable control (wraps), syncs auto text fields,
+    /// scrolls the target into view, and shows the keyboard focus ring.
     pub fn focus_prev(&mut self) {
         self.rebuild_focus_order();
         if self.focus_order.is_empty() {
             self.keyboard_focus_action = None;
             self.keyboard_focus_visible = false;
+            self.auto_field_focus = None;
             return;
         }
         let len = self.focus_order.len();
@@ -83,8 +131,150 @@ impl UiArena {
             .focus_index()
             .map(|i| if i == 0 { len - 1 } else { i - 1 });
         let prev = idx.unwrap_or(len - 1);
-        self.keyboard_focus_action = self.nodes[self.focus_order[prev]].on_click;
-        self.keyboard_focus_visible = self.keyboard_focus_action.is_some();
+        self.set_focus_to_node(self.focus_order[prev], true);
+    }
+
+    /// Routes an arrow / `Home` / `End` key when the focused node (or active focus trap)
+    /// belongs to a matching [`FocusNav`] container.
+    pub fn focus_group_key(&mut self, key: NamedKey) -> FocusGroupStep {
+        if !matches!(
+            key,
+            NamedKey::ArrowUp
+                | NamedKey::ArrowDown
+                | NamedKey::ArrowLeft
+                | NamedKey::ArrowRight
+                | NamedKey::Home
+                | NamedKey::End
+        ) {
+            return FocusGroupStep::Unhandled;
+        }
+        let search_root = self.focus_trap_root.or(self.root_node);
+        let focused_node = self.focused_node_in_scope();
+
+        // 1. Walk ancestors of the currently focused node (innermost first) for a matching group.
+        let group = focused_node
+            .and_then(|target| {
+                let root = search_root?;
+                let mut path = Vec::new();
+                if self.find_node_path(root, target, &mut path) {
+                    path.iter()
+                        .rev()
+                        .skip(1)
+                        .copied()
+                        .find(|&id| self.nodes[id].style.focus_nav.is_some_and(|n| n.accepts(key)))
+                } else {
+                    None
+                }
+            })
+            // 2. Fallback: when a focus trap (e.g. DropdownMenu / ContextMenu) just opened via
+            // pointer click and has no focused item yet, enter its first matching FocusNav group.
+            .or_else(|| {
+                let trap = self.focus_trap_root?;
+                self.find_first_focus_group(trap, key)
+            });
+
+        let Some(group_id) = group else {
+            return FocusGroupStep::Unhandled;
+        };
+
+        let mut seen = HashSet::new();
+        let mut items = Vec::new();
+        self.collect_focusable(group_id, false, &mut seen, &mut items);
+        if items.is_empty() {
+            return FocusGroupStep::Unhandled;
+        }
+
+        let current_idx = self
+            .keyboard_focus_action
+            .and_then(|act| items.iter().position(|&id| self.nodes[id].on_click == Some(act)));
+
+        let len = items.len();
+        let next_idx = match key {
+            NamedKey::Home => 0,
+            NamedKey::End => len - 1,
+            NamedKey::ArrowRight | NamedKey::ArrowDown => {
+                current_idx.map_or(0, |i| (i + 1) % len)
+            }
+            NamedKey::ArrowLeft | NamedKey::ArrowUp => {
+                current_idx.map_or(len - 1, |i| if i == 0 { len - 1 } else { i - 1 })
+            }
+            _ => return FocusGroupStep::Unhandled,
+        };
+
+        let target_node = items[next_idx];
+        let Some(act) = self.nodes[target_node].on_click else {
+            return FocusGroupStep::Unhandled;
+        };
+        let activate = self.nodes[group_id].style.focus_nav_activate;
+        self.set_focus_to_node(target_node, true);
+        if activate {
+            FocusGroupStep::MovedAndActivate(act)
+        } else {
+            FocusGroupStep::Moved(act)
+        }
+    }
+
+    /// Scrolls any ancestor scroll containers so the currently focused node is visible.
+    pub fn reveal_focused_node(&mut self) {
+        let (Some(root), Some(target)) = (self.root_node, self.focused_node_in_scope()) else {
+            return;
+        };
+        let mut path = Vec::new();
+        if !self.find_node_path(root, target, &mut path) {
+            return;
+        }
+        let tb = self.nodes[target].computed_bounds;
+        if tb.width <= 0.0 && tb.height <= 0.0 {
+            return;
+        }
+        let mut scroll_updates_y: Vec<(u64, f32)> = Vec::new();
+        let mut scroll_updates_x: Vec<(u64, f32)> = Vec::new();
+
+        for &anc_id in path.iter().take(path.len().saturating_sub(1)) {
+            let anc = &self.nodes[anc_id];
+            let b = anc.computed_bounds;
+            let pad = anc.style.padding;
+            if let Some(sid) = anc.style.scroll_id
+                && anc.max_scroll_y > 0.5
+            {
+                let top = b.y + pad.top + REVEAL_MARGIN;
+                let bot = b.y + b.height - pad.bottom - REVEAL_MARGIN;
+                let delta = if tb.y < top {
+                    tb.y - top
+                } else if tb.y + tb.height > bot {
+                    (tb.y + tb.height) - bot
+                } else {
+                    0.0
+                };
+                if delta.abs() > 0.5 {
+                    let next = (anc.scroll_offset_y + delta).clamp(0.0, anc.max_scroll_y);
+                    scroll_updates_y.push((sid, next));
+                }
+            }
+            if let Some(sid) = anc.style.scroll_x_id
+                && anc.max_scroll_x > 0.5
+            {
+                let left = b.x + pad.left + REVEAL_MARGIN;
+                let right = b.x + b.width - pad.right - REVEAL_MARGIN;
+                let delta = if tb.x < left {
+                    tb.x - left
+                } else if tb.x + tb.width > right {
+                    (tb.x + tb.width) - right
+                } else {
+                    0.0
+                };
+                if delta.abs() > 0.5 {
+                    let next = (anc.scroll_offset_x + delta).clamp(0.0, anc.max_scroll_x);
+                    scroll_updates_x.push((sid, next));
+                }
+            }
+        }
+        for (sid, next) in scroll_updates_y {
+            self.set_scroll_offset(sid, next);
+        }
+        for (sid, next) in scroll_updates_x {
+            self.set_scroll_offset_x(sid, next);
+        }
     }
 
     /// Returns the `on_click` action of the focused control, if any.
@@ -119,7 +309,8 @@ impl UiArena {
         self.keyboard_focus_visible = false;
     }
 
-    /// Applies a subtle theme-coloured outline on the keyboard-focused node (`:focus-visible`).
+    /// Applies a subtle theme-coloured outline on the keyboard-focused node (`:focus-visible`)
+    /// and reconciles focus-trap open/close restoration.
     ///
     /// Skips drawing when focus came from a pointer click or when the node already defines
     /// an explicit [`Outline`].
@@ -130,21 +321,171 @@ impl UiArena {
 
     /// Applies a custom-width/offset outline on the keyboard-focused node (`:focus-visible`).
     pub fn apply_keyboard_focus_ring_styled(&mut self, width: f32, offset: f32, color: Rgba) {
+        self.reconcile_focus_trap();
         self.rebuild_focus_order();
         if !self.keyboard_focus_visible || width <= 0.0 {
             return;
         }
-        let Some(act) = self.keyboard_focus_action else {
+        let Some(node_id) = self.focused_node_in_scope() else {
             return;
         };
-        for &id in &self.focus_order {
-            if self.nodes[id].on_click == Some(act) {
-                if self.nodes[id].style.outline.is_none() {
-                    self.nodes[id].style.outline = Some(Outline::new(width, offset, color));
+        if self.nodes[node_id].style.outline.is_none() {
+            self.nodes[node_id].style.outline = Some(Outline::new(width, offset, color));
+        }
+    }
+
+    fn reconcile_focus_trap(&mut self) {
+        if let Some(trap_root) = self.focus_trap_root {
+            if !self.focus_trap_was_active {
+                self.focus_trap_was_active = true;
+                let prev = self
+                    .keyboard_focus_action
+                    .map(|a| (a, self.keyboard_focus_visible));
+                self.focus_trap_restore = prev;
+
+                let mut seen = HashSet::new();
+                let mut trapped = Vec::new();
+                self.collect_focusable(trap_root, true, &mut seen, &mut trapped);
+
+                let already_inside = self
+                    .keyboard_focus_action
+                    .is_some_and(|act| trapped.iter().any(|&id| self.nodes[id].on_click == Some(act)));
+                if !already_inside {
+                    if let Some(key) = self.auto_field_focus
+                        && trapped
+                            .iter()
+                            .any(|&id| self.nodes[id].on_click == Some(auto_field_action(key)))
+                    {
+                        self.keyboard_focus_action = Some(auto_field_action(key));
+                    } else if self.keyboard_focus_visible
+                        && let Some(&first) = trapped.first()
+                    {
+                        self.set_focus_to_node(first, true);
+                    } else {
+                        self.keyboard_focus_action = None;
+                        self.keyboard_focus_visible = false;
+                        self.auto_field_focus = None;
+                    }
                 }
-                break;
+            }
+        } else if self.focus_trap_was_active {
+            self.focus_trap_was_active = false;
+            if let Some((prev_act, prev_vis)) = self.focus_trap_restore.take() {
+                self.rebuild_focus_order();
+                if self
+                    .focus_order
+                    .iter()
+                    .any(|&id| self.nodes[id].on_click == Some(prev_act))
+                {
+                    self.keyboard_focus_action = Some(prev_act);
+                    self.keyboard_focus_visible = prev_vis;
+                    self.auto_field_focus =
+                        auto_field_of(prev_act).filter(|k| self.auto_fields.contains_key(k));
+                }
             }
         }
+    }
+
+    fn set_focus_to_node(&mut self, node_id: NodeId, visible: bool) {
+        let act = self.nodes.get(node_id).and_then(|n| n.on_click);
+        self.keyboard_focus_action = act;
+        self.keyboard_focus_visible = visible && act.is_some();
+        if let Some(key) = act.and_then(auto_field_of)
+            && self.auto_fields.contains_key(&key)
+        {
+            self.auto_field_focus = Some(key);
+        } else {
+            self.auto_field_focus = None;
+        }
+        self.reveal_focused_node();
+    }
+
+    fn collect_focusable(
+        &self,
+        node_id: NodeId,
+        respect_tab_stop: bool,
+        seen: &mut HashSet<ActionId>,
+        out: &mut Vec<NodeId>,
+    ) {
+        let Some(node) = self.nodes.get(node_id) else {
+            return;
+        };
+        if node.effective_opacity <= 0.01 {
+            return;
+        }
+        if let Some(act) = node.on_click
+            && (!respect_tab_stop || node.style.tab_stop)
+            && seen.insert(act)
+        {
+            out.push(node_id);
+        }
+        for &child in &node.children {
+            self.collect_focusable(child, respect_tab_stop, seen, out);
+        }
+    }
+
+    fn find_node_path(&self, cur: NodeId, target: NodeId, path: &mut Vec<NodeId>) -> bool {
+        path.push(cur);
+        if cur == target {
+            return true;
+        }
+        if let Some(node) = self.nodes.get(cur) {
+            for &child in &node.children {
+                if self.find_node_path(child, target, path) {
+                    return true;
+                }
+            }
+        }
+        path.pop();
+        false
+    }
+
+    fn find_first_focus_group(&self, cur: NodeId, key: NamedKey) -> Option<NodeId> {
+        let node = self.nodes.get(cur)?;
+        if node.effective_opacity <= 0.01 {
+            return None;
+        }
+        if node.style.focus_nav.is_some_and(|n| n.accepts(key)) {
+            return Some(cur);
+        }
+        for &child in &node.children {
+            if let Some(found) = self.find_first_focus_group(child, key) {
+                return Some(found);
+            }
+        }
+        None
+    }
+
+    fn focused_node_in_scope(&self) -> Option<NodeId> {
+        let act = self.keyboard_focus_action?;
+        if let Some(&id) = self
+            .focus_order
+            .iter()
+            .find(|&&id| self.nodes.get(id).and_then(|n| n.on_click) == Some(act))
+        {
+            return Some(id);
+        }
+        // Fallback for clickable nodes with `tab_stop == false` inside the active scope.
+        let scope = self.focus_trap_root.or(self.root_node);
+        if let Some(root) = scope {
+            let mut seen = HashSet::new();
+            let mut all = Vec::new();
+            self.collect_focusable(root, false, &mut seen, &mut all);
+            return all
+                .into_iter()
+                .find(|&id| self.nodes[id].on_click == Some(act));
+        }
+        (0..self.nodes.len()).find(|&id| self.nodes[id].on_click == Some(act))
+    }
+
+    fn is_action_in_scope(&self, act: ActionId) -> bool {
+        let Some(root) = self.focus_trap_root.or(self.root_node) else {
+            return self.nodes.iter().any(|n| n.on_click == Some(act));
+        };
+        let mut seen = HashSet::new();
+        let mut all = Vec::new();
+        self.collect_focusable(root, false, &mut seen, &mut all);
+        all.iter().any(|&id| self.nodes[id].on_click == Some(act))
     }
 
     fn focus_index(&self) -> Option<usize> {
@@ -153,84 +494,8 @@ impl UiArena {
             .iter()
             .position(|&id| self.nodes.get(id).and_then(|n| n.on_click) == Some(act))
     }
-
-    fn is_descendant(&self, ancestor: NodeId, node: NodeId) -> bool {
-        if node == ancestor {
-            return true;
-        }
-        let Some(n) = self.nodes.get(ancestor) else {
-            return false;
-        };
-        n.children
-            .iter()
-            .any(|&child| self.is_descendant(child, node))
-    }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::element::div;
-
-    #[test]
-    fn tab_should_cycle_clickable_actions_and_enter_returns_focus() {
-        let mut arena = UiArena::default();
-        let _a = div().on_click(10).build(&mut arena);
-        let _b = div().on_click(20).build(&mut arena);
-        let _c = div().on_click(30).build(&mut arena);
-        let _skip = div().build(&mut arena);
-
-        arena.focus_next();
-        assert_eq!(arena.focused_action(), Some(10));
-        assert!(arena.is_keyboard_focus_visible());
-        arena.focus_next();
-        assert_eq!(arena.focused_action(), Some(20));
-        arena.focus_next();
-        assert_eq!(arena.focused_action(), Some(30));
-        arena.focus_next();
-        assert_eq!(arena.focused_action(), Some(10));
-
-        arena.focus_prev();
-        assert_eq!(arena.focused_action(), Some(30));
-
-        arena.apply_keyboard_focus_ring(Rgba::hex(0xFFFFFF));
-        let focused = arena
-            .focus_order
-            .iter()
-            .copied()
-            .find(|&id| arena.nodes[id].on_click == Some(30))
-            .expect("focused node");
-        assert!(arena.nodes[focused].style.outline.is_some());
-    }
-
-    #[test]
-    fn pointer_focus_should_suppress_keyboard_focus_ring() {
-        let mut arena = UiArena::default();
-        let btn = div().on_click(10).build(&mut arena);
-
-        arena.set_pointer_focus_action(Some(10));
-        assert_eq!(arena.focused_action(), Some(10));
-        assert!(!arena.is_keyboard_focus_visible());
-
-        arena.apply_keyboard_focus_ring(Rgba::hex(0xFFFFFF));
-        assert!(arena.nodes[btn].style.outline.is_none());
-    }
-
-    #[test]
-    fn focus_trap_should_limit_tab_cycle_to_descendants() {
-        let mut arena = UiArena::default();
-        let outside = div().on_click(1).build(&mut arena);
-        let inner_a = div().on_click(10).build(&mut arena);
-        let inner_b = div().on_click(20).build(&mut arena);
-        let trap = div().children([inner_a, inner_b]).build(&mut arena);
-        let _ = outside;
-
-        arena.set_focus_trap(trap);
-        arena.focus_next();
-        assert_eq!(arena.focused_action(), Some(10));
-        arena.focus_next();
-        assert_eq!(arena.focused_action(), Some(20));
-        arena.focus_next();
-        assert_eq!(arena.focused_action(), Some(10));
-    }
-}
+#[path = "arena_focus_tests.rs"]
+mod tests;

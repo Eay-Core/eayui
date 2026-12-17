@@ -315,7 +315,7 @@ impl<'a> Modal<'a> {
             .bg(s.scrim_bg.with_alpha(s.scrim_bg.a * t))
             .z_index(s.z_index);
         if interactive {
-            scrim = scrim.blocks_pointer().on_click(self.on_dismiss);
+            scrim = scrim.blocks_pointer().tab_stop(false).on_click(self.on_dismiss);
         }
 
         div()

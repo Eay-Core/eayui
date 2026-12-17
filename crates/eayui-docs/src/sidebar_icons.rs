@@ -92,6 +92,10 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::SignaturePad => IconKind::PenTool,
         ComponentId::ImageCropper => IconKind::Crop,
         ComponentId::Questionnaire => IconKind::ClipboardPlus,
+        ComponentId::TransferList => IconKind::Repeat,
+        ComponentId::FilterBar => IconKind::ArrowDownWideNarrow,
+        ComponentId::RotaryKnob => IconKind::Radio,
+        ComponentId::ShortcutInput => IconKind::ArrowBigUp,
 
         // ---- Layout & Views (21) ----
         ComponentId::AppShell => IconKind::AppWindow,
@@ -158,6 +162,7 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::Status => IconKind::Activity,
         ComponentId::Toast => IconKind::Bell,
         ComponentId::Tooltip => IconKind::Info,
+        ComponentId::SpotlightTour => IconKind::Focus,
 
         // ---- Data & Display (38) ----
         ComponentId::Attachment => IconKind::Paperclip,
@@ -198,6 +203,7 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::Typeset => IconKind::Type,
         ComponentId::UserTile => IconKind::IdCard,
         ComponentId::VideoPlayer => IconKind::Video,
+        ComponentId::Sparkline => IconKind::LineChart,
     }
 }
 
