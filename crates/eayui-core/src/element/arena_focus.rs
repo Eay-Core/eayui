@@ -67,8 +67,7 @@ impl UiArena {
         if let Some(root) = self.focus_trap_root.or(self.root_node) {
             self.collect_focusable(root, true, &mut seen, &mut out);
         } else {
-            for id in 0..self.nodes.len() {
-                let n = &self.nodes[id];
+            for (id, n) in self.nodes.iter().enumerate() {
                 if let Some(act) = n.on_click
                     && n.style.tab_stop
                     && n.effective_opacity > 0.01
