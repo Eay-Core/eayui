@@ -316,7 +316,11 @@ impl DocsApp {
         ratio_x: f32,
         ratio_y: f32,
     ) -> bool {
-        if self.icons.paint.handle_cf_drag(ACT_ICONS_CF_BASE, action_id, ratio_x, ratio_y) {
+        if self
+            .icons
+            .paint
+            .handle_cf_drag(ACT_ICONS_CF_BASE, action_id, ratio_x, ratio_y)
+        {
             return true;
         }
         match action_id {
@@ -346,10 +350,14 @@ impl DocsApp {
         if !(16_000..=18_500).contains(&action_id) {
             return false;
         }
-        if self.icons.paint.handle_cf_click(ACT_ICONS_CF_BASE, action_id) {
+        if self
+            .icons
+            .paint
+            .handle_cf_click(ACT_ICONS_CF_BASE, action_id)
+        {
             return true;
         }
-        let theme = self.theme.clone();
+        let theme = self.theme;
         let st = &mut self.icons;
         match action_id {
             ACT_ICONS_SEARCH_FOCUS => {
@@ -535,7 +543,7 @@ impl DocsApp {
             .children(main_children)
             .build(arena);
 
-        let body_h = (arena.viewport_height - 56.0).max(120.0);
+        let body_h = (arena.viewport_height - self.chrome_h()).max(120.0);
         if show_sidebar {
             let sidebar = self.render_icons_sidebar(arena, total);
             let rail_sep = div()
@@ -552,6 +560,7 @@ impl DocsApp {
                 .h_full()
                 .min_h(0.0)
                 .clip()
+                .pt(self.glass_top())
                 .scroll_y(SCROLL_ICONS_GRID)
                 .child(main_inner)
                 .build(arena);
@@ -581,6 +590,7 @@ impl DocsApp {
                 .h(body_h)
                 .min_h(0.0)
                 .clip()
+                .pt(self.glass_top())
                 .scroll_y(SCROLL_ICONS_GRID)
                 .child(main_inner)
                 .build(arena)

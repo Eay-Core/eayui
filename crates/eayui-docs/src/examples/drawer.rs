@@ -256,7 +256,7 @@ impl DocsApp {
             .build(arena);
 
         // 7. Responsive Dialog / Drawer
-        let is_desktop = arena.viewport_width >= 768.0;
+        let is_desktop = !arena.is_compact();
         let resp_action = if is_desktop {
             ACT_PREVIEW_DIALOG_PRESET_BASE
         } else {
@@ -274,7 +274,7 @@ impl DocsApp {
         let resp_hint = text(
             arena,
             format!(
-                "Viewport width: {:.0}px (uses Dialog >= 768px, Drawer < 768px).",
+                "Viewport width: {:.0}px (arena.is_compact(): Drawer below 768px, Dialog above).",
                 arena.viewport_width
             ),
             c.text_muted,
@@ -293,7 +293,7 @@ impl DocsApp {
             .child(self.example_frame(
                 arena,
                 "Responsive",
-                "Check arena.viewport_width to render a centered ModalDialog on desktop and a bottom Drawer on compact viewports.",
+                "Check arena.is_compact() to render a centered ModalDialog on desktop and a bottom Drawer on compact viewports.",
                 resp_body,
             ))
             .build(arena);

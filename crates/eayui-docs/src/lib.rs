@@ -41,6 +41,7 @@ mod home;
 mod icons_page;
 mod input_group_item_handlers;
 mod motion_page;
+mod navbar;
 mod pages;
 mod pages_components;
 mod playground;
@@ -65,7 +66,7 @@ use std::cell::Cell;
 use winit::keyboard::{ModifiersState, NamedKey};
 
 /// Active route inside `eayui-docs`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Route {
     /// `/` shadcn/ui-inspired Landing Page with live bento component previews.
     Home,
@@ -165,7 +166,7 @@ pub struct DocsApp {
     components_query: String,
     components_category: Option<catalog::Category>,
     kbd_focus_ring_active: bool,
-    sidebar_sections_open: [bool; 7],
+    sidebar_sections_open: [bool; 8],
     typeset_builder_mode: bool,
     typeset_preset: Option<TypesetPreset>,
     typeset_config: TypesetConfig,
@@ -176,6 +177,7 @@ pub struct DocsApp {
     preview: PreviewState,
     playground: playground::PlaygroundState,
     home: home::HomeState,
+    nav: navbar::NavChrome,
     blocks: blocks::BlocksState,
     icons: icons_page::IconsPageState,
     benchmarks: benchmarks::BenchmarksState,
@@ -248,7 +250,7 @@ impl DocsApp {
             components_query: String::new(),
             components_category: None,
             kbd_focus_ring_active: false,
-            sidebar_sections_open: [true; 7],
+            sidebar_sections_open: [true; 8],
             typeset_builder_mode: false,
             typeset_preset: Some(TypesetPreset::Docs),
             typeset_config: TypesetConfig::docs(),
@@ -259,6 +261,10 @@ impl DocsApp {
             preview: PreviewState::default(),
             playground: playground::PlaygroundState::default(),
             home: home::HomeState::default(),
+            nav: navbar::NavChrome {
+                glass: browser_interop::load_pref(navbar::GLASS_PREF_KEY).as_deref() == Some("1"),
+                ..navbar::NavChrome::default()
+            },
             blocks: blocks::BlocksState::default(),
             icons: icons_page::IconsPageState::default(),
             benchmarks: benchmarks::BenchmarksState::default(),
@@ -411,6 +417,7 @@ impl DocsApp {
 
     fn navigate_internal(&mut self, route: Route, push_hash: bool) {
         self.route = route;
+        self.nav.menu_open = false;
         self.detail_tab = DetailTab::Preview;
         self.code_copied = false;
         self.skill_copied = false;

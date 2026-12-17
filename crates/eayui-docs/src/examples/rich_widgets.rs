@@ -20,7 +20,10 @@ impl DocsApp {
         match id {
             ComponentId::TransferList => {
                 let locked = [
-                    TransferItem::new("Core GPU Pipeline").in_target(true).disabled(true).meta("required"),
+                    TransferItem::new("Core GPU Pipeline")
+                        .in_target(true)
+                        .disabled(true)
+                        .meta("required"),
                     TransferItem::new("WebGL2 Fallback").in_target(true),
                     TransferItem::new("Font Atlas Cache").selected(true),
                     TransferItem::new("SVG Rasterizer").meta("optional"),
@@ -237,9 +240,12 @@ impl DocsApp {
             }
             ComponentId::SpotlightTour => {
                 let steps = [
-                    TourStep::new("Compact Coachmark", "Disable the top progress bar for lightweight feature callouts.")
-                        .icon(IconKind::Info)
-                        .badge("Tip"),
+                    TourStep::new(
+                        "Compact Coachmark",
+                        "Disable the top progress bar for lightweight feature callouts.",
+                    )
+                    .icon(IconKind::Info)
+                    .badge("Tip"),
                     TourStep::new("Step Two", "Second step body."),
                 ];
                 let compact = SpotlightTour::new(&steps)

@@ -1,9 +1,9 @@
-//! Ready-to-copy `ui!` macro and classic Builder snippets for all 18 `/blocks` templates.
+//! Ready-to-copy `ui!` macro and classic Builder snippets for all 19 `/blocks` templates.
 
 use super::snippets_builder::BLOCK_BUILDER_SNIPPETS;
 use crate::code_syntax::CodeSyntax;
 
-/// Returns the formatted Rust snippet for block `index` (`0..18`) in the active `syntax`.
+/// Returns the formatted Rust snippet for block `index` (`0..19`) in the active `syntax`.
 pub(super) fn block_snippet(index: usize, syntax: CodeSyntax) -> &'static str {
     let idx = index.min(BLOCK_UI_SNIPPETS.len() - 1);
     match syntax {
@@ -12,8 +12,8 @@ pub(super) fn block_snippet(index: usize, syntax: CodeSyntax) -> &'static str {
     }
 }
 
-/// Declarative `ui!(arena, theme => ...)` snippets for all 18 showcase blocks.
-pub(super) const BLOCK_UI_SNIPPETS: [&str; 18] = [
+/// Declarative `ui!(arena, theme => ...)` snippets for all 20 showcase blocks.
+pub(super) const BLOCK_UI_SNIPPETS: [&str; 20] = [
     // 0: dashboard-01
     r#"use eayui_components::{
     AppShell, Badge, BadgeTone, Button, ButtonVariant, Chart, ControlSize, DataTable,
@@ -509,5 +509,33 @@ let csv = CsvViewer::new(telemetry_csv).filename("cluster_telemetry.csv").build(
 
 let ops = ui!(arena, theme =>
     Column(w_full, gap: 12.0, children: [sheet, gantt, csv])
+);"#,
+    // 18: dock-01
+    r#"use eayui_components::{CodeEditor, DockPane, DockPanel, Terminal, TreeView};
+use eayui_core::AUTO_ACTION;
+
+// Panes resize by dragging, collapse from the top bar and remember their size.
+// Below 768px the side panes slide over the editor as drawers.
+let dock = DockPanel::new("eayui workspace", "main.rs", editor)
+    .left_pane(DockPane::new("Explorer", true, 220.0, file_tree, AUTO_ACTION))
+    .right_pane(DockPane::new("Outline", true, 240.0, outline, AUTO_ACTION))
+    .bottom_pane(DockPane::new("Terminal", true, 140.0, terminal, AUTO_ACTION))
+    .height(460.0)
+    .status("main · rust-analyzer ready")
+    .build(arena, theme);"#,
+    // 19: glass-01
+    r#"use eayui_components::{LiquidGlass, Slider, Switch, ui};
+use eayui_core::{BoxDecoration, div};
+
+// Any container becomes glass; components take it through `.decoration`.
+const GLASS: LiquidGlass = LiquidGlass::REGULAR.dark(true);
+
+let tile = div().col().p(14.0).gap(10.0).rounded(22.0)
+    .liquid_glass(GLASS)
+    .children([wifi_row, Slider::new(0.7, 0.0, 1.0).build(arena, theme)])
+    .build(arena);
+
+let scene = ui!(arena, theme =>
+    Column(w_full, p: 18.0, gap: 18.0, children: [menu_bar, cards, dock])
 );"#,
 ];

@@ -96,7 +96,9 @@ impl DocsApp {
             ACT_COMP_CAT_ALL => {
                 self.components_category = None;
             }
-            id if (ACT_COMP_CAT_BASE..ACT_COMP_CAT_BASE + 5).contains(&id) => {
+            id if (ACT_COMP_CAT_BASE..ACT_COMP_CAT_BASE + Category::ALL.len() as u64)
+                .contains(&id) =>
+            {
                 let idx = (id - ACT_COMP_CAT_BASE) as usize;
                 if let Some(&cat) = Category::ALL.get(idx) {
                     self.components_category = if self.components_category == Some(cat) {
@@ -412,7 +414,7 @@ impl DocsApp {
                 let idx = (id - ACT_PREVIEW_SONNER_DISMISS_BASE) as usize;
                 self.preview.sonner_dismissed[idx] = true;
             }
-            id if (ACT_SIDEBAR_SECTION_BASE..ACT_SIDEBAR_SECTION_BASE + 7).contains(&id) => {
+            id if (ACT_SIDEBAR_SECTION_BASE..ACT_SIDEBAR_SECTION_BASE + 8).contains(&id) => {
                 let idx = (id - ACT_SIDEBAR_SECTION_BASE) as usize;
                 self.sidebar_sections_open[idx] = !self.sidebar_sections_open[idx];
             }

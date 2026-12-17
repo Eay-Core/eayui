@@ -110,7 +110,8 @@ impl GpuContext {
         #[cfg(target_arch = "wasm32")]
         let limits = {
             let adapter_limits = adapter.limits();
-            let mut l = wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter_limits.clone());
+            let mut l =
+                wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter_limits.clone());
             l.max_inter_stage_shader_components = adapter_limits.max_inter_stage_shader_components;
             l
         };

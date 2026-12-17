@@ -1,21 +1,14 @@
-use super::app_chrome_state::AppChromeDemoState;
-use super::attachment_state::AttachmentDemoState;
-use super::calendar_state::CalendarDemoState;
-use super::charts_state::ChartsShowcaseState;
-use super::code_editor_state::CodeEditorDemoState;
-use super::context_menu_state::ContextMenuDemoState;
-use super::forms_demo_state::FormsDemoState;
-use super::ft_state::FtDemoState;
-use super::image_state::ImageDemoState;
-use super::input_group_item_state::InputGroupItemDemoState;
-use super::layout_views_state::LayoutViewsDemoState;
-use super::media_preview_state::MediaPreviewDemoState;
-use super::pro_widgets_state::ProWidgetsDemoState;
-use super::productivity_state::ProductivityDemoState;
-use super::qpn_state::QpnDemoState;
-use super::rich_widgets_state::RichWidgetsDemoState;
-use super::scroll_gestures_state::ScrollGesturesDemoState;
-use super::spatial_authoring_state::SpatialAuthoringState;
+use super::{
+    app_chrome_state::AppChromeDemoState, attachment_state::AttachmentDemoState,
+    calendar_state::CalendarDemoState, charts_state::ChartsShowcaseState,
+    code_editor_state::CodeEditorDemoState, context_menu_state::ContextMenuDemoState,
+    forms_demo_state::FormsDemoState, ft_state::FtDemoState, image_state::ImageDemoState,
+    input_group_item_state::InputGroupItemDemoState, layout_views_state::LayoutViewsDemoState,
+    media_preview_state::MediaPreviewDemoState, pro_widgets_state::ProWidgetsDemoState,
+    productivity_state::ProductivityDemoState, qpn_state::QpnDemoState,
+    rich_widgets_state::RichWidgetsDemoState, scroll_gestures_state::ScrollGesturesDemoState,
+    spatial_authoring_state::SpatialAuthoringState,
+};
 use eayui_components::{
     AvatarShape, AvatarSize, CheckboxState, ControlSize, ControlState, DialogSize, DialogTone,
     DrawerSwipeDirection, SheetSide, SortDirection, TabVariant, TooltipPlacement, TreemapPattern,
@@ -406,12 +399,15 @@ pub struct PreviewState {
 
 impl Default for PreviewState {
     fn default() -> Self {
-        Self { size: ControlSize::Md, control_state: ControlState::default(),
+        Self {
+            size: ControlSize::Md,
+            control_state: ControlState::default(),
             input_invalid: false,
             switch_on: true,
             active_tab: 0,
             input_value: "eayui-core".to_string(),
-            textarea_value: "Pure Rust GPU UI engine powered by wgpu, taffy, and cosmic-text.".into(),
+            textarea_value: "Pure Rust GPU UI engine powered by wgpu, taffy, and cosmic-text."
+                .into(),
             button_clicks: 0,
             treemap_selected: Some(0),
             treemap_pattern: TreemapPattern::Hatched,

@@ -1,6 +1,7 @@
 //! Interactive, GPU-lit Home Landing Page (`/`) with atmospheric studio backdrop
 //! and asymmetric 3-row architectural bento showcase.
 
+mod ascii_logo;
 mod col_charts;
 mod col_controls;
 mod col_live;
@@ -14,14 +15,15 @@ pub(crate) mod state;
 
 pub(crate) use state::{ACT_HOME_GOAL_CREATE, HomeState};
 
+use crate::blocks::Tune;
 use crate::{
     ACT_NAV_CHANGELOG, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_THEMES, ACT_OPEN_CRATES_IO,
     ACT_OPEN_GITHUB, DocsApp, SCROLL_HOME,
 };
 use eayui_components::{
     Animate, AnimatePreset, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,
-    ButtonSize, ButtonVariant, Gradient, IconKind, MasonryGrid, MasonryItem, Separator,
-    decorate_node,
+    ButtonSize, ButtonVariant, Gradient, IconKind, LiquidGlass, MasonryGrid, MasonryItem,
+    Separator, decorate_node,
 };
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text};
 
@@ -48,132 +50,175 @@ pub(super) fn active_ambient_tint(theme: &EayTheme, accent_idx: usize) -> Rgba {
     }
 }
 
-/// Sculpted GPU studio card shell with subtle directional gradient, top-edge specular rim,
-/// soft elevation shadow, and subtle accent-reactive ambient sheen (zero flat boxes).
-pub(super) fn studio_card(
-    arena: &mut UiArena,
-    t: &EayTheme,
-    accent_tint: Rgba,
-    highlight_top: bool,
-    children: Vec<NodeId>,
-) -> NodeId {
-    let c = &t.colors;
-    let is_dark = t.is_dark();
-    let top_bg = if is_dark {
-        c.elevated.with_alpha(0.92)
-    } else {
-        c.surface
-    };
-    let bot_bg = if is_dark {
-        c.surface.with_alpha(0.96)
-    } else {
-        c.canvas
-    };
-    let rim = if is_dark {
-        Rgba::rgba8(255, 255, 255, if highlight_top { 36 } else { 22 })
-    } else {
-        Rgba::rgba8(255, 255, 255, 210)
-    };
-    let drop_col = if is_dark {
-        Rgba::rgba8(0, 0, 0, 108)
-    } else {
-        Rgba::rgba8(15, 23, 42, 22)
-    };
-    let sheen_alpha = if is_dark {
-        if highlight_top { 0.085 } else { 0.03 }
-    } else if highlight_top {
-        0.045
-    } else {
-        0.015
-    };
+impl DocsApp {
+    /// Sculpted GPU studio card shell. In Glass mode (`self.nav.glass`), transforms
+    /// every overview widget card into refracting Liquid Glass over the retro ASCII
+    /// backdrop; otherwise renders the standard directional-gradient studio card.
+    pub(super) fn studio_card(
+        &self,
+        arena: &mut UiArena,
+        accent_tint: Rgba,
+        highlight_top: bool,
+        children: Vec<NodeId>,
+    ) -> NodeId {
+        let t = &self.theme;
+        let c = &t.colors;
+        let is_dark = t.is_dark();
+        let drop_col = if is_dark {
+            Rgba::rgba8(0, 0, 0, 112)
+        } else {
+            Rgba::rgba8(15, 23, 42, 24)
+        };
 
-    let mut dec = BoxDecoration::new()
-        .gradient(Gradient::linear(180.0, top_bg, bot_bg))
-        .border_radius(BorderRadius::circular(t.radius.lg.max(12.0)))
-        .border(BorderSides::all(1.0, c.border))
-        .shadow(BoxShadow::new(0.0, 14.0, 32.0, -6.0, drop_col))
-        .shadow(BoxShadow::inset(0.0, 1.0, 0.0, 0.0, rim));
+        let dec = if self.nav.glass {
+            let glass = LiquidGlass {
+                // Low refraction/dispersion + more blur: fine ASCII glyphs behind
+                // the cards frost over instead of smearing into rainbow streaks.
+                refraction: 12.0,
+                depth: 16.0,
+                outer_refraction: 2.0,
+                outer_depth: 4.5,
+                dispersion: 0.04,
+                blur: if highlight_top { 11.0 } else { 10.0 },
+                saturation: 1.45,
+                light_range: (0.68, 1.0),
+                dark_range: (0.06, 0.42),
+                rim: if highlight_top { 0.90 } else { 0.78 },
+                rim_width: 0.9,
+                rim_base: 0.36,
+                dark_edge: 0.22,
+                inner_glow: if highlight_top { 0.18 } else { 0.13 },
+                inner_shadow: 0.06,
+                tint: Some(if is_dark {
+                    accent_tint.with_alpha(if highlight_top { 0.09 } else { 0.045 })
+                } else {
+                    accent_tint.with_alpha(if highlight_top { 0.06 } else { 0.03 })
+                }),
+                dark: is_dark,
+            };
+            BoxDecoration::new()
+                .border_radius(BorderRadius::circular(t.radius.lg.max(16.0)))
+                .shadow(BoxShadow::new(0.0, 16.0, 36.0, -8.0, drop_col))
+                .liquid_glass(glass)
+        } else {
+            let top_bg = if is_dark {
+                c.elevated.with_alpha(0.92)
+            } else {
+                c.surface
+            };
+            let bot_bg = if is_dark {
+                c.surface.with_alpha(0.96)
+            } else {
+                c.canvas
+            };
+            let rim = if is_dark {
+                Rgba::rgba8(255, 255, 255, if highlight_top { 36 } else { 22 })
+            } else {
+                Rgba::rgba8(255, 255, 255, 210)
+            };
+            let sheen_alpha = if is_dark {
+                if highlight_top { 0.085 } else { 0.03 }
+            } else if highlight_top {
+                0.045
+            } else {
+                0.015
+            };
+            let mut d = BoxDecoration::new()
+                .gradient(Gradient::linear(180.0, top_bg, bot_bg))
+                .border_radius(BorderRadius::circular(t.radius.lg.max(12.0)))
+                .border(BorderSides::all(1.0, c.border))
+                .shadow(BoxShadow::new(0.0, 14.0, 32.0, -6.0, drop_col))
+                .shadow(BoxShadow::inset(0.0, 1.0, 0.0, 0.0, rim));
+            if sheen_alpha > 0.0 {
+                d = d.shadow(BoxShadow::inset(
+                    0.0,
+                    24.0,
+                    40.0,
+                    -22.0,
+                    accent_tint.with_alpha(sheen_alpha),
+                ));
+            }
+            d
+        };
 
-    if sheen_alpha > 0.0 {
-        dec = dec.shadow(BoxShadow::inset(
-            0.0,
-            24.0,
-            40.0,
-            -22.0,
-            accent_tint.with_alpha(sheen_alpha),
-        ));
+        let raw = div()
+            .col()
+            .w_full()
+            .min_w(0.0)
+            .clip()
+            .gap(12.0)
+            .p(18.0)
+            .children(children)
+            .build(arena);
+        decorate_node(arena, raw, dec)
     }
 
-    let raw = div()
-        .col()
-        .w_full()
-        .min_w(0.0)
-        .clip()
-        .gap(12.0)
-        .p(18.0)
-        .children(children)
-        .build(arena);
-    decorate_node(arena, raw, dec)
-}
-
-impl DocsApp {
-    /// Renders the atmospheric GPU Home Landing Page (`/`) with radial lighting,
-    /// architectural drafting grid, hero stage, live accent + proof strip, and asymmetric bento.
+    /// Renders the atmospheric GPU Home Landing Page (`/`) with a viewport-fixed,
+    /// scroll-parallax & ASCII brand-mark backdrop, hero stage, and asymmetric bento.
     pub(crate) fn render_home_landing(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let vw = arena.viewport_width;
+        let body_h = (arena.viewport_height - self.chrome_h()).max(120.0);
+        let scroll_y = arena.scroll_offset(SCROLL_HOME);
         let anim_gen = self.home.anim_generation;
         let tint = active_ambient_tint(t, self.theme_studio.accent_idx);
 
-        let backdrop = self.render_home_backdrop(arena, vw, tint);
+        let backdrop = self.render_home_backdrop(arena, vw, body_h, tint, scroll_y);
+        // Glass mode: every glass surface below follows the tuning card.
+        let tune = self.nav.glass.then(|| Tune::read(arena));
+        let first_glass = arena.nodes.len();
         let hero = self.render_home_hero(arena, vw, anim_gen);
-        let proof_bar = self.render_home_accent_proof_bar(arena, vw, tint);
 
-        let content_w = (vw - if vw < 760.0 { 32.0 } else { 80.0 }).clamp(300.0, 1280.0);
-        let bento = self.render_home_bento_rows(arena, vw, content_w, anim_gen, tint);
+        let content_w = (vw - if arena.is_compact() { 32.0 } else { 80.0 }).clamp(300.0, 1280.0);
+        let bento = self.render_home_bento_rows(arena, content_w, anim_gen, tint, tune);
         let footer = self.render_home_footer(arena);
+        if let Some(tune) = tune {
+            tune.apply(arena, first_glass..arena.nodes.len(), false);
+        }
 
-        let page_px = if vw < 760.0 { 16.0 } else { 40.0 };
+        let page_px = if arena.is_compact() { 16.0 } else { 40.0 };
         let foreground = div()
             .col()
             .w_full()
             .max_w(1360.0)
             .min_w(0.0)
-            .z_index(2)
             .gap(20.0)
             .px(page_px)
             .py(18.0)
-            .children([hero, proof_bar, bento, footer])
+            .children([hero, bento, footer])
             .build(arena);
 
-        let stage = div()
+        let scroll_view = div()
             .col()
             .w_full()
+            .h(body_h)
+            .min_h(0.0)
+            .z_index(2)
             .items_center()
-            .children([backdrop, foreground])
+            .pt(self.glass_top())
+            .scroll_y(SCROLL_HOME)
+            .child(foreground)
             .build(arena);
 
-        let body_h = (arena.viewport_height - 56.0).max(120.0);
         div()
             .col()
             .w_full()
             .h(body_h)
             .min_h(0.0)
-            .items_center()
-            .scroll_y(SCROLL_HOME)
-            .child(stage)
+            .clip()
+            .children([backdrop, scroll_view])
             .build(arena)
     }
 
-    /// Full-width "Write it. See it." hero card, a balanced masonry of showcase cards
-    /// (shadcn-style: columns pack tightly, no row gaps), then the Charts carousel.
+    /// A balanced masonry of showcase cards (shadcn-style: columns pack tightly,
+    /// no row gaps), then the full-width "Write it. See it." card and the Charts carousel.
     fn render_home_bento_rows(
         &self,
         arena: &mut UiArena,
-        vw: f32,
         content_w: f32,
         anim_gen: u64,
         tint: Rgba,
+        tune: Option<Tune>,
     ) -> NodeId {
         const GAP: f32 = 16.0;
         let cols: usize = match content_w {
@@ -194,8 +239,8 @@ impl DocsApp {
                 .build(arena)
         };
 
-        let hero = self.render_home_code_preview_card(arena, tint, vw >= 760.0);
-        let hero = anim(arena, 1, 60, hero);
+        let hero = self.render_home_code_preview_card(arena, tint, !arena.is_compact());
+        let hero = anim(arena, 1, 520, hero);
 
         // shortcut: heights are hand estimates for column balancing; re-tune when cards change.
         let cards: [(NodeId, f32); 14] = [
@@ -220,17 +265,26 @@ impl DocsApp {
             (self.render_home_motion_lab_card(arena, tint), 340.0),
             (self.render_home_pricing_card(arena, tint), 400.0),
         ];
-        let items: Vec<MasonryItem> = cards
+        // Glass mode leads with the glass tuning card (its own tracking key).
+        let tuner = tune.map(|tune| {
+            let body = crate::blocks::tuning_card_body(arena, &self.theme, tune, col_w - 44.0);
+            let card = self.studio_card(arena, tint, true, body);
+            let key = 0xEA_0A4F;
+            let h = arena.tracked_bounds(key).map_or(400.0, |r| r.height);
+            let card = anim(arena, 0x7E, 80, card);
+            let card = div().w_full().track_bounds(key).child(card).build(arena);
+            MasonryItem::new(card, h)
+        });
+        let items: Vec<MasonryItem> = tuner
             .into_iter()
-            .enumerate()
-            .map(|(i, (node, h))| {
+            .chain(cards.into_iter().enumerate().map(|(i, (node, h))| {
                 // Pack by last frame's measured height (falls back to the estimate on frame 1).
                 let key = 0xEA_0A50 + i as u64;
                 let h = arena.tracked_bounds(key).map_or(h, |r| r.height);
                 let node = anim(arena, 2 + i as u64, 100 + 30 * i as u32, node);
                 let node = div().w_full().track_bounds(key).child(node).build(arena);
                 MasonryItem::new(node, h)
-            })
+            }))
             .collect();
         let masonry = MasonryGrid::new(cols, items)
             .spacing(GAP)
@@ -244,7 +298,7 @@ impl DocsApp {
             .col()
             .w_full()
             .gap(GAP)
-            .children([hero, masonry, charts])
+            .children([masonry, hero, charts])
             .build(arena)
     }
 

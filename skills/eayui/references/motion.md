@@ -22,6 +22,16 @@ opacity are applied after layout and never re-flow siblings. Live docs: `#/motio
 | Count-up number (KPIs, prices) | `AnimatedNumber::new(key, value)` |
 | Character reveal / AI streaming text | `Typewriter::new(key, text)` |
 | Endless scrolling strip (logos, ticker) | `Marquee::new(key, \|arena, theme\| ..)` |
+| Reorder / move items smoothly (FLIP) | `.layout_key(stable_id)` on each item's `div()` (used by `KanbanBoard`) |
+| Route / page transition | wrap the page in `AnimatedSwitcher::new(id, route_key, page).preset(AnimatePreset::SlideUp)` |
+| Cycling headline word | `WordRotate::new(key, ["web", "desktop"])` |
+| Spinning / ringing / beating icon | `AnimatedIcon::new(IconKind::BellRing).motion(IconMotion::Wiggle)`, add `.on_hover(key)` for hover-only |
+| Orbiting logos / avatars | `OrbitingCircles::new(center).orbit(radius, period_secs, items)` |
+| Live / recording beacon | `PulseRings::new(core)` |
+| Animated gradient border | `BorderBeam::new(child)` |
+| Pointer-following spotlight | `GlowCard::new(key, child)` |
+| Rolling countdown digits | `Countdown::new(key, remaining_secs)` |
+| Magnifying launcher | `IconDock::new(key, items)` |
 
 `Easing`: `Linear`, `EaseIn`, `EaseOut` (default), `EaseInOut`, `EaseOutBack`, `EaseOutElastic`,
 `EaseOutBounce`, `CubicBezier(x1, y1, x2, y2)`, `Easing::STANDARD`. `Spring`: `DEFAULT`
@@ -66,3 +76,5 @@ through the Builder API.
 - Tweens and springs redraw at full refresh rate only while moving. `loop_phase` / `AnimateLoop`
   request ambient frames (~30 fps on native), so `.paused(true)` loops that are off-screen.
 - Don't keep animation clocks in app state. `arena.elapsed_secs` is the shared clock.
+- The ambient effects (`OrbitingCircles`, `PulseRings`, `BorderBeam`, `WordRotate`, `AnimatedIcon`) hold still when `arena.reduced_motion` is set; custom `loop_phase` loops should check it too.
+- `WordRotate` (and anything that sets `arena.wants_continuous_frame`) keeps frames flowing while on screen; keep it to hero areas.

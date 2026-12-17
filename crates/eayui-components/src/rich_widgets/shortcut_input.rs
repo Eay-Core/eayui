@@ -190,7 +190,12 @@ impl<'a> ShortcutInput<'a> {
         let mut stack = Vec::new();
 
         if let Some(lbl) = &self.label {
-            stack.push(text_medium(arena, lbl.as_ref(), s.text, theme.type_scale.small));
+            stack.push(text_medium(
+                arena,
+                lbl.as_ref(),
+                s.text,
+                theme.type_scale.small,
+            ));
         }
 
         let leading = Icon::new(IconKind::Keyboard)
@@ -267,7 +272,9 @@ impl<'a> ShortcutInput<'a> {
         }
 
         let mut trailing_kids = Vec::new();
-        if !self.disabled && let Some(act) = self.on_reset {
+        if !self.disabled
+            && let Some(act) = self.on_reset
+        {
             let icon = Icon::new(IconKind::RefreshCw)
                 .size(12.0)
                 .color(s.text_muted)
@@ -287,7 +294,10 @@ impl<'a> ShortcutInput<'a> {
                     .build(arena),
             );
         }
-        if !self.disabled && !self.keys.is_empty() && let Some(act) = self.on_clear {
+        if !self.disabled
+            && !self.keys.is_empty()
+            && let Some(act) = self.on_clear
+        {
             trailing_kids.push(
                 div()
                     .row()
@@ -299,7 +309,12 @@ impl<'a> ShortcutInput<'a> {
                     .hover_bg(s.keycap_bg)
                     .cursor(CursorStyle::Pointer)
                     .on_click(act)
-                    .child(text_medium(arena, "×", s.text_muted, theme.type_scale.small))
+                    .child(text_medium(
+                        arena,
+                        "×",
+                        s.text_muted,
+                        theme.type_scale.small,
+                    ))
                     .build(arena),
             );
         }
@@ -354,12 +369,22 @@ impl<'a> ShortcutInput<'a> {
                     .gap(4.0)
                     .children([
                         warn,
-                        text_medium(arena, conflict.as_ref(), s.conflict, theme.type_scale.caption),
+                        text_medium(
+                            arena,
+                            conflict.as_ref(),
+                            s.conflict,
+                            theme.type_scale.caption,
+                        ),
                     ])
                     .build(arena),
             );
         } else if let Some(hint) = &self.hint {
-            stack.push(text(arena, hint.as_ref(), s.text_muted, theme.type_scale.caption));
+            stack.push(text(
+                arena,
+                hint.as_ref(),
+                s.text_muted,
+                theme.type_scale.caption,
+            ));
         }
 
         div().col().gap(theme.space.xs).children(stack).build(arena)

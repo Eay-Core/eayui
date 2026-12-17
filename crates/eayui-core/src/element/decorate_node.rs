@@ -42,6 +42,10 @@ pub(crate) fn apply_decoration_to_style(style: &mut BoxStyle, deco: BoxDecoratio
     if let Some(blur) = deco.backdrop_blur {
         style.backdrop_blur = blur.max(0.0);
     }
+    if let Some(glass) = deco.liquid_glass {
+        let keep = deco.color.is_some() || deco.gradient.is_some();
+        super::liquid_glass::apply_glass(style, glass, keep);
+    }
 }
 
 /// Applies `deco` directly onto the root [`UiNode`](super::UiNode) of any built widget `node`.

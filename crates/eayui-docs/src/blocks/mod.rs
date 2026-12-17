@@ -7,8 +7,13 @@ mod chrome;
 mod commerce_booking;
 mod dashboard;
 mod devtools_blocks;
+mod dock_workspace;
 mod finance_ops_blocks;
 mod footer;
+mod glass_block;
+mod glass_tuning;
+mod glass_widgets;
+mod glass_windows;
 mod handlers;
 mod mobile_priority;
 mod mobile_views;
@@ -20,6 +25,7 @@ mod state;
 mod studio_blocks;
 mod workspace_kanban;
 
+pub(crate) use glass_tuning::{Tune, tuning_card_body};
 pub(crate) use state::BlocksState;
 
 use crate::previews::ACT_CHARTS_TOGGLE_TOOLTIPS;
@@ -30,12 +36,13 @@ use eayui_components::{
 use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap};
 use state::ACT_BLOCKS_CAT_BASE;
 
-const BLOCK_CATEGORIES: [(&str, &str); 10] = [
-    ("Featured", "18"),
+const BLOCK_CATEGORIES: [(&str, &str); 11] = [
+    ("Featured", "20"),
+    ("Liquid Glass", "1"),
     ("Dashboard", "1"),
     ("Sidebar", "1"),
     ("Authentication", "1"),
-    ("Workspace", "3"),
+    ("Workspace", "4"),
     ("DevTools", "2"),
     ("Media Studio", "1"),
     ("Finance & Ops", "2"),
@@ -50,7 +57,11 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let vw = arena.viewport_width;
-        let page_px = if vw < 800.0 { t.space.md } else { t.space.xl };
+        let page_px = if arena.is_compact() {
+            t.space.md
+        } else {
+            t.space.xl
+        };
         let content_w = (vw - page_px * 2.0).clamp(320.0, 1240.0);
         let max_preview_w = (content_w - 34.0).max(300.0);
 
@@ -62,7 +73,7 @@ impl DocsApp {
             .gap(t.space.sm)
             .py(t.space.md)
             .children([
-                Badge::new("18 Interactive Pure-Rust Blocks")
+                Badge::new("20 Interactive Pure-Rust Blocks")
                     .tone(BadgeTone::Accent)
                     .build(arena, t),
                 text_bold(arena, "Building Blocks for Native & Web", c.text, 34.0),
@@ -180,36 +191,40 @@ impl DocsApp {
 
         match active_cat {
             1 => {
-                push_block(arena, Self::render_block_dashboard_01);
+                push_block(arena, Self::render_block_glass_01);
             }
             2 => {
-                push_block(arena, Self::render_block_sidebar_07);
+                push_block(arena, Self::render_block_dashboard_01);
             }
             3 => {
-                push_block(arena, Self::render_block_login_04);
+                push_block(arena, Self::render_block_sidebar_07);
             }
             4 => {
+                push_block(arena, Self::render_block_login_04);
+            }
+            5 => {
                 push_block(arena, Self::render_block_chat_01);
                 push_block(arena, Self::render_block_settings_01);
                 push_block(arena, Self::render_block_kanban_01);
+                push_block(arena, Self::render_block_dock_01);
             }
-            5 => {
+            6 => {
                 push_block(arena, Self::render_block_ide_01);
                 push_block(arena, Self::render_block_workflow_01);
             }
-            6 => {
+            7 => {
                 push_block(arena, Self::render_block_studio_01);
             }
-            7 => {
+            8 => {
                 push_block(arena, Self::render_block_checkout_01);
                 push_block(arena, Self::render_block_data_ops_01);
             }
-            8 => {
+            9 => {
                 push_block(arena, Self::render_block_pricing_01);
                 push_block(arena, Self::render_block_booking_01);
                 push_block(arena, Self::render_block_footer_01);
             }
-            9 => {
+            10 => {
                 push_block(arena, Self::render_block_media_feed_01);
                 push_block(arena, Self::render_block_inbox_01);
                 push_block(arena, Self::render_block_onboarding_01);
@@ -217,11 +232,13 @@ impl DocsApp {
             }
             _ => {
                 push_block(arena, Self::render_block_dashboard_01);
+                push_block(arena, Self::render_block_glass_01);
                 push_block(arena, Self::render_block_sidebar_07);
                 push_block(arena, Self::render_block_login_04);
                 push_block(arena, Self::render_block_chat_01);
                 push_block(arena, Self::render_block_settings_01);
                 push_block(arena, Self::render_block_kanban_01);
+                push_block(arena, Self::render_block_dock_01);
                 push_block(arena, Self::render_block_ide_01);
                 push_block(arena, Self::render_block_workflow_01);
                 push_block(arena, Self::render_block_studio_01);
@@ -250,13 +267,14 @@ impl DocsApp {
             .children(page_items)
             .build(arena);
 
-        let body_h = (arena.viewport_height - 56.0).max(120.0);
+        let body_h = (arena.viewport_height - self.chrome_h()).max(120.0);
         div()
             .col()
             .w_full()
             .h(body_h)
             .min_h(0.0)
             .items_center()
+            .pt(self.glass_top())
             .scroll_y(SCROLL_MAIN + 102)
             .child(container)
             .build(arena)

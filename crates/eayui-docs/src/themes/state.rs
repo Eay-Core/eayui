@@ -38,6 +38,8 @@ pub(crate) const ACT_TH_PREVIEW_SIDEBAR_BASE: ActionId = 8470;
 pub(crate) const ACT_TH_WCAG_FG_BASE: ActionId = 8475;
 /// Base action for WCAG contrast inspector background token picker (`8482..8487`).
 pub(crate) const ACT_TH_WCAG_BG_BASE: ActionId = 8482;
+/// Apply one of the six core `NamedTheme` recipes (`8490..8496`).
+pub(crate) const ACT_TH_NAMED_BASE: ActionId = 8490;
 
 /// Metadata for an accent preset selectable in the Theme Studio.
 #[derive(Debug, Clone, Copy)]

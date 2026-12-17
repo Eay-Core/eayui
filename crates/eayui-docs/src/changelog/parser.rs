@@ -166,14 +166,13 @@ fn parse_changelog(src: &str) -> Vec<ReleaseEntry> {
     let mut current_release: Option<ReleaseEntry> = None;
     let mut current_section: Option<ReleaseSection> = None;
 
-    let flush_section =
-        |rel: &mut Option<ReleaseEntry>, sec: &mut Option<ReleaseSection>| {
-            if let (Some(r), Some(s)) = (rel.as_mut(), sec.take())
-                && !s.items.is_empty()
-            {
-                r.sections.push(s);
-            }
-        };
+    let flush_section = |rel: &mut Option<ReleaseEntry>, sec: &mut Option<ReleaseSection>| {
+        if let (Some(r), Some(s)) = (rel.as_mut(), sec.take())
+            && !s.items.is_empty()
+        {
+            r.sections.push(s);
+        }
+    };
 
     for line in src.lines() {
         if let Some(rest) = line.strip_prefix("## [") {

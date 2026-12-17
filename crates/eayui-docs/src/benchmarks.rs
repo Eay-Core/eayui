@@ -105,7 +105,6 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let b = &self.benchmarks;
-        let vw = arena.viewport_width;
 
         // Update smoothed frame timing
         let now = now_ms();
@@ -342,7 +341,11 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let page_px = if vw < 760.0 { t.space.md } else { t.space.xl };
+        let page_px = if arena.is_compact() {
+            t.space.md
+        } else {
+            t.space.xl
+        };
         let container = div()
             .col()
             .w_full()
@@ -360,13 +363,14 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let body_h = (arena.viewport_height - 56.0).max(120.0);
+        let body_h = (arena.viewport_height - self.chrome_h()).max(120.0);
         div()
             .col()
             .w_full()
             .h(body_h)
             .min_h(0.0)
             .items_center()
+            .pt(self.glass_top())
             .scroll_y(SCROLL_BENCH_PAGE)
             .child(container)
             .build(arena)

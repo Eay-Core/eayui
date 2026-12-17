@@ -20,14 +20,15 @@ WebGL2 fallback) with **zero HTML, zero CSS, and zero WebView**.
 
 - **Declarative `ui!` macro & layout rules** → read `references/ui-macro.md`
 - **`BoxDecoration`, gradients, shadows, glass blur, `DecorateNode`, `DecoratedBox`** → read `references/box-decoration.md`
-- **All 140+ components (incl. 1,064 rounded-line GPU icons across 47 categories, 12+ per category, incl. Languages & Frameworks and Brands & Tech, attachments, authoring inputs, media preview, spatial tools, code editor, AI) & 13 blocks**  → read `references/components.md`
+- **All 158 documented components (incl. 1,064 rounded-line GPU icons across 47 categories, attachments, authoring inputs, media preview, spatial tools, code editor, AI, visual effects) & 20 blocks** → read `references/components.md`
+- **Responsive layouts: `Breakpoint`, `Responsive<T>`, `is_compact`, `fit_width`, which components adapt on phones** → read `references/responsive.md`
 - **Adding a component (required pattern)** → read `references/component-cookbook.md`
-- **Motion: easing, tweens, springs, `Presence`, `AnimatedSwitcher`, `AnimateLoop`** → read `references/motion.md`
+- **Motion: easing, tweens, springs, `Presence`, `AnimatedSwitcher`, `AnimateLoop`, FLIP, ambient effects** → read `references/motion.md`
 - **Workspace architecture, WGSL shader rules & CI guardrails** → read `references/contributing.md`
 
 ## Dependency
 
-Use the umbrella crate: `eayui = "0.15"` (features `components` + `macros` default, optional `theme-file`), then `use eayui::prelude::*;` — it brings `EayApp`, `UiArena`, `EayTheme`, `BoxDecoration`, `div`, `ui!`, and every component. Individual crates (`eayui-core`, `eayui-components`) still work.
+Use the umbrella crate: `eayui = "0.17"` (features `components` + `macros` default, optional `theme-file`), then `use eayui::prelude::*;` — it brings `EayApp`, `UiArena`, `EayTheme`, `BoxDecoration`, `div`, `ui!`, and every component. Individual crates (`eayui-core`, `eayui-components`) still work.
 
 ---
 
@@ -36,7 +37,8 @@ Use the umbrella crate: `eayui = "0.15"` (features `components` + `macros` defau
 1. **Immediate-mode per-frame tree (`UiArena`):** Every frame, `EayApp::view(&self, arena, theme) -> NodeId` allocates nodes into a flat `UiArena` and returns the root `NodeId`.
 2. **Action-ID event dispatch (`ActionId = u64`):** Omit the action (or pass `AUTO_ACTION`) and text fields, toggles, steppers, pagers, sliders, menus and trees run uncontrolled with arena-owned state; pass an action when the app must own the value. Interactive nodes attach `.on_click(ACT_ID)` or `.on_drag(ACT_ID)` and mutate app state inside `EayApp::on_action(&mut self, action_id)`. For drag and drop, mark areas with `.drop_target(ACT_ID)` and handle `EayApp::on_drop(&mut self, drop: DragSession)`; views read the live drag from `arena.active_drag()` / `arena.dragging(action)`, and `.escape_clip()` lets drag feedback paint outside clipped parents. Give list items a stable `.layout_key(id)` to animate reorders/insertions automatically (FLIP); `.press_scale(0.97)` / `.hover_lift(3.0)` add micro-interactions; set `arena.reduced_motion` in `view` (defaults to `arena.prefers_reduced_motion`) to honour reduce-motion.
 3. **Token-driven styling (`EayTheme`):** Never hardcode raw greys/spacing when a theme token exists (`theme.colors.*`, `theme.space.*`, `theme.radius.*`, `theme.type_scale.*`).
-4. **Two ergonomic authoring styles (interchangeable):**
+4. **Responsive by breakpoint:** branch on `arena.is_compact()` / `arena.breakpoint()` and `Responsive::new(..).md(..).get(arena)`; dialogs, sheets, `AppShell`, `DockPanel`, `LayoutGrid` and `BentoGrid` already adapt (see `references/responsive.md`).
+5. **Two ergonomic authoring styles (interchangeable):**
    - **`ui!` macro (preferred for layouts & screens):** Flutter/SwiftUI-style declarative tree (`use eayui_components::ui;`).
    - **Builder API:** Plain Rust method chaining (`Button::new("Save").variant(...).build(arena, theme)`).
 
@@ -67,6 +69,7 @@ Use the exact field names on `theme.colors` (`ColorTokens`):
 - Scales: `theme.space.{xs, sm, md, lg, xl}`, `theme.radius.{sm, md, lg, full}`, `theme.type_scale.{caption, small, body, label, heading, title}`
 - Elevation: `theme.shadow.{sm, md, lg}` (`BoxShadow`) → `div().box_shadow(theme.shadow.md)` (don't hardcode shadows)
 - Motion: `theme.motion.{fast_ms, normal_ms, slow_ms, easing}` — `Animate` / `AnimateGroup` / `AnimatedSwitcher` default to `normal_ms` automatically; `.motion(theme.motion)` also applies the theme easing
+- Presets: `EayTheme::from_base_color(BaseColor, ThemeMode)`, curated `EayTheme::named(NamedTheme::{Ocean, Forest, Sunset, Grape, Rose, Graphite}, mode)` (base + accent + radius + chart palette), and `.with_density(Density::{Compact, Default, Comfortable})` / `EayThemeBuilder::density` to scale every `theme.space` step
 - Font: `theme.font.{ui_family, line_height, heading_weight}` — runners apply family/line height to all text; titles use `text_weighted(.., theme.font.heading_weight)`
 
 Customize a theme via `EayTheme::dark().to_builder().accent_hex("#3B82F6").radius(RadiusScale::from_base(8.0)).chart_palette([..]).motion(..).font(..).shadow(..).build()?`, or load a `theme.toml` (`feature = "theme-file"`, sections `[colors]` incl. `info`/`chart_1..5`, `[space]`, `[radius]`, `[type_scale]`, `[shadow]`, `[motion]`, `[font]`). Follow the OS dark/light setting with `EayApp::on_system_theme(&mut self, dark: bool)`.
@@ -92,4 +95,6 @@ All widgets support `BoxDecoration` via three complementary patterns (see `refer
 6. **`view()` is the per-frame hot path:** it rebuilds the whole tree every frame, so keep it to reading state. Do file IO, `path.is_dir()`-style syscalls, hashing, and network in `on_action` or on a background thread, and let `view()` read a cheap snapshot (e.g. an `Arc` clone or atomics for progress). Lists longer than a screen use `VirtualList` (fixed row height) so only visible rows are built.
 7. **Layout surprises** (full-width buttons, cards taller than their content, panes that never scroll): see the Flexbox cheatsheet in `references/ui-macro.md`.
 8. **Builder-only widgets:** almost every component implements `UiMount` and can be used directly inside `ui!`; only `ImageLightbox` is still Builder-only (`.build(arena, theme)`, then pass the `NodeId`). Controlled widgets' `on_*_base(base)` callbacks emit `base + index`, so reserve a contiguous `ActionId` range (see `references/components.md`).
-9. **File length & docs:** When editing the `eayui` repo itself, every `.rs` file must be `<= 600` lines and every `pub` item in `eayui-core` / `eayui-components` must have `///` doc comments (`#![deny(missing_docs)]`).
+9. **Struct literals:** build `DockPane`, `KanbanCard` and other descriptors with `::new(..)` plus setters; their public field sets grow between releases, so `Type { .. }` literals break.
+10. **Hand-rolled width checks:** use `arena.is_compact()` / `Breakpoint` instead of `viewport_width >= 768.0` so every screen flips at the same widths.
+11. **File length & docs:** When editing the `eayui` repo itself, every `.rs` file must be `<= 600` lines and every `pub` item in `eayui-core` / `eayui-components` must have `///` doc comments (`#![deny(missing_docs)]`).

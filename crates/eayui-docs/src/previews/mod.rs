@@ -15,10 +15,12 @@ mod date_picker_actions;
 pub(crate) mod decoration_preview;
 pub(crate) mod drag_drop_demo;
 pub(crate) mod drag_drop_view;
+mod effects_view;
 mod extended;
 mod form_nav;
 mod forms_demo_state;
 pub(crate) mod ft_state;
+mod glass_playground;
 pub(crate) mod image_state;
 pub(crate) mod image_textures;
 mod input_group_item_state;
@@ -51,6 +53,7 @@ pub use charts_state::*;
 pub use code_editor_state::*;
 pub use context_menu_state::*;
 pub use date_picker_actions::*;
+pub(crate) use effects_view::{feature_tile, glass_backdrop, glass_showcase, pattern_stage};
 pub use forms_demo_state::*;
 pub use ft_state::*;
 pub use image_state::*;
@@ -103,5 +106,6 @@ pub fn build_preview(
             spatial_authoring_view::build_spatial_authoring_preview(arena, theme, id, state)
         })
         .or_else(|| rich_widgets_view::build_rich_widgets_preview(arena, theme, id, state))
+        .or_else(|| effects_view::build_effects_preview(arena, theme, id))
         .expect("every ComponentId has a preview builder")
 }

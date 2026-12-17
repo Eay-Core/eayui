@@ -6,8 +6,8 @@ use super::state::{ACCENT_PRESETS, RADIUS_PRESETS, ThemeStudioState};
 use crate::{DocsApp, FocusedField, ThemePreset};
 use eayui_core::theme::contrast::mix;
 use eayui_core::{
-    ActionId, ColorRole, Easing, EayTheme, FontFamily, FontWeight, MotionScale, RadiusScale, Rgba,
-    ThemeMode,
+    ActionId, ColorRole, Easing, EayTheme, FontFamily, FontWeight, MotionScale, NamedTheme,
+    RadiusScale, Rgba, ThemeMode,
 };
 use winit::keyboard::NamedKey;
 
@@ -172,6 +172,14 @@ pub(crate) fn studio_theme(ts: &ThemeStudioState) -> EayTheme {
             .color_hex(ColorRole::FocusRing, acc);
     }
     let mut t = b.build().unwrap_or(base);
+    // A named-theme chip sets base + accent; also carry its chart palette.
+    if a.imported.is_none()
+        && let Some(&n) = NamedTheme::ALL
+            .iter()
+            .find(|n| n.base() == ts.base_color && a.custom_accent == Some(n.accent()))
+    {
+        t.colors.chart = EayTheme::named(n, ts.mode).colors.chart;
+    }
     apply_scales(&mut t, &a.opts);
     t
 }

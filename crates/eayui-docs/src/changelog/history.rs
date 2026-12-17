@@ -298,14 +298,7 @@ impl DocsApp {
             .col()
             .w_full()
             .bg(c.surface)
-            .border(
-                1.0,
-                if is_latest {
-                    c.border_strong
-                } else {
-                    c.border
-                },
-            )
+            .border(1.0, if is_latest { c.border_strong } else { c.border })
             .rounded(t.radius.lg)
             .clip()
             .children(card_children);
@@ -357,10 +350,20 @@ fn render_release_section(arena: &mut UiArena, t: &EayTheme, sec: &ReleaseSectio
         if let Some(lead) = item.lead.as_deref() {
             text_col_items.push(text_semibold(arena, lead, c.text, t.type_scale.small));
             if !item.body.is_empty() {
-                text_col_items.push(text(arena, &item.body, c.text_secondary, t.type_scale.small));
+                text_col_items.push(text(
+                    arena,
+                    &item.body,
+                    c.text_secondary,
+                    t.type_scale.small,
+                ));
             }
         } else {
-            text_col_items.push(text(arena, &item.body, c.text_secondary, t.type_scale.small));
+            text_col_items.push(text(
+                arena,
+                &item.body,
+                c.text_secondary,
+                t.type_scale.small,
+            ));
         }
 
         if !item.sub_items.is_empty() {

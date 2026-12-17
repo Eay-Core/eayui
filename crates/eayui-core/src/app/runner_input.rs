@@ -261,18 +261,16 @@ impl<A: EayApp> EayWindowRunner<A> {
             | NamedKey::ArrowLeft
             | NamedKey::ArrowRight
             | NamedKey::Home
-            | NamedKey::End => {
-                match self.arena.focus_group_key(named) {
-                    crate::element::FocusGroupStep::Unhandled => {}
-                    crate::element::FocusGroupStep::Moved(_) => {
-                        consumed = true;
-                    }
-                    crate::element::FocusGroupStep::MovedAndActivate(action) => {
-                        self.dispatch_action(action);
-                        consumed = true;
-                    }
+            | NamedKey::End => match self.arena.focus_group_key(named) {
+                crate::element::FocusGroupStep::Unhandled => {}
+                crate::element::FocusGroupStep::Moved(_) => {
+                    consumed = true;
                 }
-            }
+                crate::element::FocusGroupStep::MovedAndActivate(action) => {
+                    self.dispatch_action(action);
+                    consumed = true;
+                }
+            },
             _ => {}
         }
         if !consumed {

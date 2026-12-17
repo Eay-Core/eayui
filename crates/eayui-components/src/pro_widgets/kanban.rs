@@ -59,6 +59,9 @@ pub struct KanbanCard<'a> {
     pub on_move_left: Option<ActionId>,
     /// Optional action to move card to the next column.
     pub on_move_right: Option<ActionId>,
+    /// Stable identity for the move animation; defaults to a hash of
+    /// title + tag + assignee.
+    pub id: Option<u64>,
 }
 
 impl<'a> KanbanCard<'a> {
@@ -73,6 +76,7 @@ impl<'a> KanbanCard<'a> {
             progress: 0.0,
             on_move_left: None,
             on_move_right: None,
+            id: None,
         }
     }
 
@@ -87,6 +91,14 @@ impl<'a> KanbanCard<'a> {
     #[must_use]
     pub const fn progress(mut self, progress: f32) -> Self {
         self.progress = progress;
+        self
+    }
+
+    /// Sets a stable id so the card glides to its new slot when moved, even if
+    /// another card has the same title, tag and assignee.
+    #[must_use]
+    pub const fn id(mut self, id: u64) -> Self {
+        self.id = Some(id);
         self
     }
 
@@ -238,6 +250,16 @@ impl<'a> KanbanBoard<'a> {
                 );
             } else {
                 for card in col.cards {
+                    // Cards glide to their new column/slot when moved (FLIP).
+                    let card_key =
+                        card.id
+                            .map(|id| id ^ 0x4B41_4E42_0000_0000)
+                            .unwrap_or_else(|| {
+                                use std::hash::{DefaultHasher, Hash, Hasher};
+                                let mut h = DefaultHasher::new();
+                                ("kanban", card.title, card.tag, card.assignee).hash(&mut h);
+                                h.finish()
+                            });
                     let top_badges = div()
                         .row()
                         .w_full()
@@ -299,6 +321,7 @@ impl<'a> KanbanBoard<'a> {
                             .border(1.0, c.border)
                             .hover_bg(c.elevated)
                             .rounded(theme.radius.md)
+                            .layout_key(card_key)
                             .children([top_badges, title_node, prog, card_foot])
                             .build(arena),
                     );

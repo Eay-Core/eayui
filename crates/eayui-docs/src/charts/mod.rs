@@ -36,7 +36,11 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let vw = arena.viewport_width;
-        let page_px = if vw < 800.0 { t.space.md } else { t.space.xl };
+        let page_px = if arena.is_compact() {
+            t.space.md
+        } else {
+            t.space.xl
+        };
         let content_w = (vw - page_px * 2.0).clamp(320.0, 1220.0);
         let cols: usize = if content_w >= 1040.0 {
             3
@@ -154,13 +158,14 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let body_h = (arena.viewport_height - 56.0).max(120.0);
+        let body_h = (arena.viewport_height - self.chrome_h()).max(120.0);
         div()
             .col()
             .w_full()
             .h(body_h)
             .min_h(0.0)
             .items_center()
+            .pt(self.glass_top())
             .scroll_y(SCROLL_MAIN + 103)
             .child(container)
             .build(arena)

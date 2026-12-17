@@ -1,4 +1,4 @@
-//! Atmospheric GPU studio backdrop, Hero stage, and live Accent + Proof bar
+//! Atmospheric GPU studio backdrop and the hero (copy + accent/theme tools)
 //! for the Home landing page (`/`).
 
 use super::HERO_ACCENT_MAP;
@@ -6,163 +6,192 @@ use super::state::{ACT_HOME_HERO_ACCENT_BASE, ACT_HOME_REPLAY_MOTION};
 use crate::changelog::parser::WORKSPACE_VERSION;
 use crate::{ACT_CYCLE_THEME, ACT_NAV_CHANGELOG, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, DocsApp};
 use eayui_components::{
-    Animate, AnimatePreset, Badge, BadgeTone, BorderRadius, BorderSides, BoxDecoration, BoxShadow,
-    Button, ButtonSize, ButtonVariant, ControlSize, Easing, Gradient, Icon, IconKind,
-    decorate_node,
+    Animate, AnimatePreset, Badge, BadgeTone, BoxDecoration, Button, ButtonSize, ButtonVariant,
+    ControlSize, Gradient, Icon, IconKind, LiquidGlass,
 };
-use eayui_core::{
-    ActionId, NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_mono, text_no_wrap,
-};
+use eayui_core::{ActionId, NodeId, Rgba, UiArena, div, text, text_bold, text_medium};
 
 impl DocsApp {
-    /// Renders a clean, grid-free atmospheric silk gradient backdrop that responds
-    /// subtly to the active theme accent without visual clutter.
-    pub(super) fn render_home_backdrop(&self, arena: &mut UiArena, _vw: f32, tint: Rgba) -> NodeId {
-        let is_dark = self.theme.is_dark();
-        let mut layers = Vec::with_capacity(3);
+    /// Renders a unified, viewport-fixed atmospheric backdrop shared by both
+    /// Normal and Liquid Glass modes: soft accent-reactive studio orbs and a
+    /// large ASCII brand mark that assembles itself, with scroll parallax.
+    pub(super) fn render_home_backdrop(
+        &self,
+        arena: &mut UiArena,
+        vw: f32,
+        vh: f32,
+        tint: Rgba,
+        scroll_y: f32,
+    ) -> NodeId {
+        let t = &self.theme;
+        let c = &t.colors;
+        let is_dark = t.is_dark();
 
-        // 1. Wide, whisper-soft zenith studio glow anchored smoothly above the Hero
-        let hero_core = tint.with_alpha(if is_dark { 0.15 } else { 0.085 });
-        let hero_mid = tint.with_alpha(if is_dark { 0.045 } else { 0.025 });
-        let hero_glow_raw = div()
-            .absolute()
-            .inset(Some(-80.0), Some(0.0), None, Some(0.0))
-            .h(680.0)
-            .build(arena);
-        layers.push(decorate_node(
-            arena,
-            hero_glow_raw,
-            BoxDecoration::new().gradient(Gradient::radial_3(
-                [0.5, 0.06],
-                0.86,
-                hero_core,
-                hero_mid,
-                tint.with_alpha(0.0),
-            )),
-        ));
+        let orb_shift = (scroll_y * 0.05).min(140.0);
+        let pattern_shift = scroll_y * 0.11;
 
-        // 2. Subtle complementary tonal wash on the upper-right for quiet depth
-        let sec_base = if is_dark {
-            Rgba::hex(0x818CF8)
+        let mut layers = Vec::with_capacity(7);
+
+        // 1. Soft studio ambient orbs (gentle scroll parallax for layered depth).
+        let glow_a = tint.with_alpha(if is_dark { 0.16 } else { 0.095 });
+        let glow_b = if is_dark {
+            Rgba::hex(0x818CF8).with_alpha(0.085)
         } else {
-            Rgba::hex(0x6366F1)
+            Rgba::hex(0x6366F1).with_alpha(0.055)
         };
-        let sec_col = sec_base.with_alpha(if is_dark { 0.065 } else { 0.035 });
-        let sec_glow_raw = div()
-            .absolute()
-            .inset(Some(80.0), Some(0.0), None, Some(0.0))
-            .h(620.0)
-            .build(arena);
-        layers.push(decorate_node(
+        layers.push(
+            div()
+                .absolute()
+                .inset(Some(-60.0 - orb_shift * 0.5), Some(0.0), None, Some(0.0))
+                .h(640.0)
+                .bg_gradient(Gradient::radial_3(
+                    [0.50, 0.08],
+                    0.84,
+                    glow_a,
+                    tint.with_alpha(if is_dark { 0.048 } else { 0.028 }),
+                    tint.with_alpha(0.0),
+                ))
+                .build(arena),
+        );
+        layers.push(
+            div()
+                .absolute()
+                .inset(Some(vh * 0.34 - orb_shift), Some(0.0), None, Some(0.0))
+                .h(620.0)
+                .bg_gradient(Gradient::radial_at(
+                    [0.16, 0.45],
+                    0.56,
+                    glow_b,
+                    glow_b.with_alpha(0.0),
+                ))
+                .build(arena),
+        );
+        layers.push(
+            div()
+                .absolute()
+                .inset(
+                    Some(vh * 0.52 + orb_shift * 0.4),
+                    Some(0.0),
+                    None,
+                    Some(0.0),
+                )
+                .h(620.0)
+                .bg_gradient(Gradient::radial_at(
+                    [0.84, 0.48],
+                    0.56,
+                    tint.with_alpha(if is_dark { 0.11 } else { 0.065 }),
+                    tint.with_alpha(0.0),
+                ))
+                .build(arena),
+        );
+
+        // 2. One large ASCII brand mark beside the hero: assembles on first
+        //    render, shimmers when idle, drifts with scroll.
+        layers.push(super::ascii_logo::ascii_logo_field(
             arena,
-            sec_glow_raw,
-            BoxDecoration::new().gradient(Gradient::radial_at(
-                [0.82, 0.24],
-                0.62,
-                sec_col,
-                sec_col.with_alpha(0.0),
-            )),
+            t,
+            vw,
+            tint,
+            pattern_shift,
+            self.home.anim_generation,
         ));
 
-        // 3. Soft vertical studio top-light veil dissolving into the neutral canvas
-        let veil_top = if is_dark {
-            Rgba::rgba8(255, 255, 255, 7)
-        } else {
-            Rgba::rgba8(15, 23, 42, 6)
-        };
-        let veil_raw = div()
-            .absolute()
-            .inset(Some(0.0), Some(0.0), None, Some(0.0))
-            .h(220.0)
-            .build(arena);
-        layers.push(decorate_node(
-            arena,
-            veil_raw,
-            BoxDecoration::new().gradient(Gradient::linear(
-                180.0,
-                veil_top,
-                veil_top.with_alpha(0.0),
-            )),
-        ));
+        // 3. Soft top & bottom canvas veils so the matrix dissolves cleanly at edges.
+        layers.push(
+            div()
+                .absolute()
+                .inset(Some(0.0), Some(0.0), None, Some(0.0))
+                .h(110.0)
+                .bg_gradient(Gradient::linear(
+                    180.0,
+                    c.canvas.with_alpha(0.68),
+                    c.canvas.with_alpha(0.0),
+                ))
+                .build(arena),
+        );
+        layers.push(
+            div()
+                .absolute()
+                .inset(None, Some(0.0), Some(0.0), Some(0.0))
+                .h(96.0)
+                .bg_gradient(Gradient::linear(
+                    0.0,
+                    c.canvas.with_alpha(0.62),
+                    c.canvas.with_alpha(0.0),
+                ))
+                .build(arena),
+        );
 
         div()
             .absolute()
-            .inset(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+            .inset_all(0.0)
             .clip()
             .z_index(0)
             .children(layers)
             .build(arena)
     }
 
+    /// Left-aligned hero: release pill, headline, one-line pitch and CTAs, with
+    /// the accent / theme / glass controls docked on the right (below on narrow).
     pub(super) fn render_home_hero(&self, arena: &mut UiArena, vw: f32, anim_gen: u64) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
+        let wide = vw >= 920.0;
 
+        let glass = LiquidGlass::REGULAR.dark(t.is_dark()).tinted(
+            t.colors
+                .accent
+                .with_alpha(if t.is_dark() { 0.08 } else { 0.05 }),
+        );
         let release_pill = div()
             .row()
-            .wrap()
             .items_center()
-            .justify_center()
             .gap(8.0)
-            .px(10.0)
-            .py(5.0)
-            .bg(c.surface)
-            .hover_bg(c.hover)
-            .border(1.0, c.border_strong)
-            .rounded(99.0)
+            .px(6.0)
+            .pr(10.0)
+            .py(4.0)
+            .rounded(99.0);
+        let release_pill = if self.nav.glass {
+            release_pill.liquid_glass(glass)
+        } else {
+            release_pill
+                .bg(c.surface)
+                .hover_bg(c.hover)
+                .border(1.0, c.border)
+        };
+        let release_pill = release_pill
             .on_click(ACT_NAV_CHANGELOG)
             .children([
                 Badge::new(format!("v{WORKSPACE_VERSION}"))
                     .tone(BadgeTone::Accent)
                     .build(arena, t),
-                text_medium(
-                    arena,
-                    "1,064+ Icons, Duotone & 5-Stop Gradients · Published on crates.io",
-                    c.text_secondary,
-                    12.0,
-                ),
+                text_medium(arena, "Now on crates.io", c.text_secondary, 12.0),
                 Icon::new(IconKind::ArrowRight)
-                    .size(13.0)
+                    .size(12.0)
                     .color(c.text_muted)
                     .build(arena, t),
             ])
             .build(arena);
 
-        let kicker = text_medium(
-            arena,
-            format!(
-                "Pure Rust GPU UI  ·  {} Native Components  ·  Desktop & WebAssembly",
-                crate::catalog::COMPONENTS.len()
-            ),
-            c.text_muted,
-            12.0,
-        );
-
         let h_size = if vw < 680.0 {
-            28.0
+            30.0
         } else if vw < 1040.0 {
-            36.0
+            40.0
         } else {
-            44.0
+            52.0
         };
         let line1 = text_bold(arena, "Native-speed interfaces,", c.text, h_size);
-        let line2 = text_bold(arena, "engineered in pure Rust.", c.text, h_size);
-        let title_col = div()
-            .col()
-            .items_center()
-            .gap(2.0)
-            .children([line1, line2])
-            .build(arena);
+        let line2 = text_bold(arena, "engineered in pure Rust.", c.text_muted, h_size);
+        let title_col = div().col().children([line1, line2]).build(arena);
 
         let hero_sub = div()
             .col()
-            .max_w(580.0)
-            .items_center()
+            .max_w(500.0)
             .child(text(
                 arena,
-                "Build low-latency desktop and web interfaces from a single Rust codebase — powered by wgpu SDF rendering, taffy Flexbox, and cosmic-text shaping.",
+                "One Rust codebase for desktop and the web. GPU-rendered with wgpu, laid out with taffy.",
                 c.text_secondary,
-                14.5,
+                15.0,
             ))
             .build(arena);
 
@@ -171,29 +200,41 @@ impl DocsApp {
             .size(ControlSize::Md)
             .on_click(ACT_NAV_DOCS)
             .build(arena, t);
-        let cta_components = Button::new("Explore Components")
+        let mut cta_components = Button::new("Components")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Md)
-            .on_click(ACT_NAV_COMPONENTS)
-            .build(arena, t);
+            .on_click(ACT_NAV_COMPONENTS);
+        if self.nav.glass {
+            cta_components = cta_components.decoration(BoxDecoration::new().liquid_glass(glass));
+        }
+        let cta_components = cta_components.build(arena, t);
         let cta_row = div()
             .row()
             .wrap()
             .items_center()
-            .justify_center()
             .gap(10.0)
+            .pt(6.0)
             .children([cta_start, cta_components])
             .build(arena);
 
-        let inner = div()
+        let copy = div()
             .col()
-            .w_full()
-            .items_center()
-            .pt(26.0)
-            .pb(18.0)
-            .gap(13.0)
-            .children([release_pill, kicker, title_col, hero_sub, cta_row])
+            .items_start()
+            .gap(16.0)
+            .children([release_pill, title_col, hero_sub, cta_row])
             .build(arena);
+        let tools = self.render_home_hero_tools(arena, wide);
+
+        let inner = if wide {
+            div().row().justify_between().items_end().gap(32.0)
+        } else {
+            div().col().items_start().gap(24.0)
+        }
+        .w_full()
+        .pt(if wide { 72.0 } else { 36.0 })
+        .pb(if wide { 40.0 } else { 20.0 })
+        .children([copy, tools])
+        .build(arena);
 
         Animate::new(0x484F_4D45_0001 ^ (anim_gen << 16), inner)
             .preset(AnimatePreset::SlideUp)
@@ -203,12 +244,8 @@ impl DocsApp {
             .build(arena)
     }
 
-    pub(super) fn render_home_accent_proof_bar(
-        &self,
-        arena: &mut UiArena,
-        vw: f32,
-        tint: Rgba,
-    ) -> NodeId {
+    /// Accent swatches plus theme / glass / replay toggles, without a card.
+    fn render_home_hero_tools(&self, arena: &mut UiArena, wide: bool) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
         let is_dark = t.is_dark();
@@ -218,28 +255,25 @@ impl DocsApp {
             let act = ACT_HOME_HERO_ACCENT_BASE + slot as ActionId;
             let active = self.theme_studio.accent_idx == preset_idx;
             let hover = arena.hover_factor(act);
-            let fill = if slot == 0 {
-                if is_dark {
-                    Rgba::hex(0x18181B)
-                } else {
-                    Rgba::hex(0xE4E4E7)
-                }
-            } else {
-                col
+            let fill = match (slot, is_dark) {
+                (0, true) => Rgba::hex(0x18181B),
+                (0, false) => Rgba::hex(0xE4E4E7),
+                _ => col,
             };
-            let box_dot = div()
-                .w(18.0)
-                .h(18.0)
-                .bg(fill)
-                .border(
-                    if active { 2.0 } else { 1.0 },
-                    if active { c.text } else { c.border_strong },
-                )
-                .rounded(5.0)
-                .translate(0.0, -1.5 * hover)
-                .on_click(act)
-                .build(arena);
-            sw_nodes.push(box_dot);
+            sw_nodes.push(
+                div()
+                    .w(20.0)
+                    .h(20.0)
+                    .bg(fill)
+                    .border(
+                        if active { 2.0 } else { 1.0 },
+                        if active { c.text } else { c.border_strong },
+                    )
+                    .rounded(99.0)
+                    .translate(0.0, -1.5 * hover)
+                    .on_click(act)
+                    .build(arena),
+            );
         }
         let swatch_row = div()
             .row()
@@ -248,51 +282,8 @@ impl DocsApp {
             .children(sw_nodes)
             .build(arena);
 
-        let metrics = [
-            (120.0, "FPS"),
-            (crate::catalog::COMPONENTS.len() as f32, "Widgets"),
-            (0.0, "DOM Nodes"),
-            (6.0, "SDF Modes"),
-        ];
-        let count_key = 0x484F_5052_0000_0000 ^ (self.home.anim_generation << 8);
-        let mut metric_nodes = Vec::with_capacity(metrics.len() * 2);
-        for (idx, (val, lbl)) in metrics.into_iter().enumerate() {
-            if idx > 0 {
-                metric_nodes.push(div().w(1.0).h(14.0).bg(c.border).build(arena));
-            }
-            let shown =
-                arena.animate_tween_from(count_key ^ idx as u64, 0.0, val, 0.9, Easing::EaseOut);
-            let raw_v = text_mono(arena, format!("{shown:.0}"), c.text, 12.5);
-            let v_node = text_no_wrap(arena, raw_v);
-            let v_node = div()
-                .row()
-                .min_w(24.0)
-                .justify_end()
-                .child(v_node)
-                .build(arena);
-            let raw_l = text(arena, lbl, c.text_muted, 12.0);
-            let l_node = text_no_wrap(arena, raw_l);
-            metric_nodes.push(
-                div()
-                    .row()
-                    .shrink_0()
-                    .items_center()
-                    .gap(5.0)
-                    .children([v_node, l_node])
-                    .build(arena),
-            );
-        }
-        let metrics_row = div()
+        let buttons = div()
             .row()
-            .wrap()
-            .items_center()
-            .gap(14.0)
-            .children(metric_nodes)
-            .build(arena);
-
-        let right_tools = div()
-            .row()
-            .shrink_0()
             .items_center()
             .gap(6.0)
             .children([
@@ -301,76 +292,39 @@ impl DocsApp {
                     .size(ButtonSize::Xs)
                     .on_click(ACT_CYCLE_THEME)
                     .build(arena, t),
+                Button::new("Glass")
+                    .leading_icon(IconKind::Droplet)
+                    .variant(if self.nav.glass {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Ghost
+                    })
+                    .size(ButtonSize::Xs)
+                    .on_click(crate::navbar::ACT_TOGGLE_GLASS)
+                    .build(arena, t),
                 Button::new("Replay")
                     .leading_icon(IconKind::Sparkles)
-                    .variant(ButtonVariant::Outline)
+                    .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
                     .on_click(ACT_HOME_REPLAY_MOTION)
                     .build(arena, t),
             ])
             .build(arena);
 
-        let bar_raw = if vw < 920.0 {
-            div()
-                .col()
-                .w_full()
-                .gap(10.0)
-                .px(14.0)
-                .py(10.0)
-                .children([
-                    div()
-                        .row()
-                        .w_full()
-                        .items_center()
-                        .justify_between()
-                        .children([swatch_row, right_tools])
-                        .build(arena),
-                    metrics_row,
-                ])
-                .build(arena)
+        let col = div().col().gap(10.0);
+        let col = if wide {
+            col.items_end()
         } else {
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap(16.0)
-                .px(16.0)
-                .py(10.0)
-                .children([swatch_row, metrics_row, right_tools])
-                .build(arena)
+            col.items_start()
         };
-
-        let bar_dec = BoxDecoration::new()
-            .gradient(Gradient::linear(
-                180.0,
-                if is_dark {
-                    c.elevated.with_alpha(0.86)
-                } else {
-                    c.surface
-                },
-                c.surface.with_alpha(0.92),
-            ))
-            .border_radius(BorderRadius::circular(t.radius.lg.max(12.0)))
-            .border(BorderSides::all(1.0, c.border))
-            .shadow(BoxShadow::inset(
-                0.0,
-                1.0,
-                0.0,
-                0.0,
-                if is_dark {
-                    Rgba::rgba8(255, 255, 255, 26)
-                } else {
-                    Rgba::rgba8(255, 255, 255, 210)
-                },
-            ))
-            .shadow(BoxShadow::new(
-                0.0,
-                10.0,
-                24.0,
-                -6.0,
-                tint.with_alpha(if is_dark { 0.14 } else { 0.08 }),
-            ));
-        decorate_node(arena, bar_raw, bar_dec)
+        let col = if self.nav.glass {
+            let glass = LiquidGlass::REGULAR
+                .dark(is_dark)
+                .tinted(c.accent.with_alpha(if is_dark { 0.07 } else { 0.04 }));
+            col.px(14.0).py(10.0).rounded(16.0).liquid_glass(glass)
+        } else {
+            col
+        };
+        col.shrink_0().children([swatch_row, buttons]).build(arena)
     }
 }

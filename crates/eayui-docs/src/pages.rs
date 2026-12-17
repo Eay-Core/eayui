@@ -9,8 +9,8 @@ use crate::{
 };
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, DropdownMenu, IconKind, Kbd,
-    MenuItem, RadioGroup, RadioItem, SegmentOption, SegmentedControl, Separator, Switch,
-    TextInput, TreeNode, TreeView,
+    MenuItem, RadioGroup, RadioItem, SegmentOption, SegmentedControl, Separator, Switch, TextInput,
+    TreeNode, TreeView,
 };
 use eayui_core::{AUTO_ACTION, NodeId, UiArena, div, text, text_bold, text_mono, text_semibold};
 
@@ -210,14 +210,7 @@ impl DocsApp {
             .col()
             .w_full()
             .gap(t.space.md)
-            .children([
-                title,
-                lead,
-                release_card,
-                engine_card,
-                kbd_card,
-                skill_card,
-            ])
+            .children([title, lead, release_card, engine_card, kbd_card, skill_card])
             .build(arena)
     }
 
@@ -238,9 +231,7 @@ impl DocsApp {
                 Badge::new("Published on crates.io & GitHub")
                     .tone(BadgeTone::Neutral)
                     .build(arena, t),
-                Badge::new("MIT")
-                    .tone(BadgeTone::Neutral)
-                    .build(arena, t),
+                Badge::new("MIT").tone(BadgeTone::Neutral).build(arena, t),
             ])
             .build(arena);
 
@@ -304,9 +295,11 @@ impl DocsApp {
             ])
             .build(arena);
 
-        Card::new(format!("Quick Install & Latest Release (v{WORKSPACE_VERSION})"))
-            .children([badges, install_bar, links_row])
-            .build(arena, t)
+        Card::new(format!(
+            "Quick Install & Latest Release (v{WORKSPACE_VERSION})"
+        ))
+        .children([badges, install_bar, links_row])
+        .build(arena, t)
     }
 
     fn render_keyboard_focus_card(&self, arena: &mut UiArena) -> NodeId {

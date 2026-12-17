@@ -25,6 +25,7 @@ pub mod data_display;
 pub mod data_table;
 pub mod display;
 pub mod drag_drop;
+pub mod effects;
 mod field_state;
 pub mod form_controls;
 pub mod forms_extended;
@@ -47,6 +48,7 @@ pub mod pro_widgets;
 pub mod productivity;
 pub mod questionnaire;
 pub mod resizable;
+pub mod rich_widgets;
 pub mod shadcn_complete;
 pub mod shadcn_extras;
 pub mod sidebar;
@@ -57,24 +59,12 @@ pub mod tabs;
 pub mod text_input;
 pub mod treemap_canvas;
 pub mod typeset;
-pub mod rich_widgets;
 pub mod virtual_list;
 pub mod visuals;
 pub mod viz;
 pub mod widgets;
 pub mod workspace_primitives;
 
-pub use rich_widgets::{
-    FilterBar, FilterBarStyle, FilterChip, FilterPreset, ResolvedFilterBarStyle,
-    ResolvedRotaryKnobStyle, ResolvedShortcutInputStyle, ResolvedSparklineStyle,
-    ResolvedSpotlightTourStyle, ResolvedTransferListStyle, RotaryKnob, RotaryKnobSize,
-    RotaryKnobStyle, RotaryKnobTone, ShortcutInput, ShortcutInputStyle, Sparkline, SparklineStyle,
-    SparklineTone, SparklineVariant, SpotlightTour, SpotlightTourStyle, TourStep, TransferItem,
-    TransferList, TransferListStyle, format_shortcut_keys, resolve_filter_bar_style,
-    resolve_rotary_knob_style, resolve_shortcut_input_style, resolve_sparkline_style,
-    resolve_spotlight_tour_style, resolve_transfer_list_style, rotary_value_from_drag,
-    sparkline_delta,
-};
 pub use action_primitives::{
     ChipItem, Chips, Dropzone, MultiSelect, MultiSelectOption, Status, StatusKind, Toolbar,
 };
@@ -161,10 +151,16 @@ pub use drag_drop::{
 pub use eayui_core::{
     BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow, CursorStyle, DecorateNode,
     DecoratedBox, DecorationImage, Easing, EdgeInsets, Gradient, GradientStop, ImageData, ImageFit,
-    ImageId, ImageRegistry, Outline, Spring, decorate_node,
+    ImageId, ImageRegistry, LiquidGlass, Outline, Spring, decorate_node,
 };
 #[cfg(feature = "macros")]
 pub use eayui_macros::ui;
+pub use effects::{
+    AnimatedIcon, BentoGrid, BentoItem, BorderBeam, Countdown, DockItem, GlassPanel, GlowCard,
+    IconDock, IconMotion, IconTrigger, OrbitingCircles, PatternBackground, PatternKind, PulseRings,
+    WordRotate, dock_magnification, icon_motion_at, orbit_position, pattern_lens, pattern_mask,
+    split_duration,
+};
 pub use form_controls::{
     Checkbox, CheckboxDirection, CheckboxState, CheckboxStyle, RadioGroup, RadioGroupStyle,
     RadioItem, RadioOrientation, ResolvedCheckboxStyle, ResolvedRadioGroupStyle,
@@ -291,6 +287,17 @@ pub use questionnaire::{
     QuestionnaireShortcutKind, QuestionnaireSkip, QuestionnaireState, QuestionnaireStep,
     QuestionnaireStepKind, QuestionnaireStyle, QuestionnaireSubmit, QuestionnaireTitle,
     ResolvedQuestionnaireStyle, resolve_questionnaire_style,
+};
+pub use rich_widgets::{
+    FilterBar, FilterBarStyle, FilterChip, FilterPreset, ResolvedFilterBarStyle,
+    ResolvedRotaryKnobStyle, ResolvedShortcutInputStyle, ResolvedSparklineStyle,
+    ResolvedSpotlightTourStyle, ResolvedTransferListStyle, RotaryKnob, RotaryKnobSize,
+    RotaryKnobStyle, RotaryKnobTone, ShortcutInput, ShortcutInputStyle, Sparkline, SparklineStyle,
+    SparklineTone, SparklineVariant, SpotlightTour, SpotlightTourStyle, TourStep, TransferItem,
+    TransferList, TransferListStyle, format_shortcut_keys, resolve_filter_bar_style,
+    resolve_rotary_knob_style, resolve_shortcut_input_style, resolve_sparkline_style,
+    resolve_spotlight_tour_style, resolve_transfer_list_style, rotary_value_from_drag,
+    sparkline_delta,
 };
 pub use shadcn_complete::{
     Drawer, DrawerSwipeDirection, Sonner, SonnerItem, Table, Toggle, ToggleStyle, ToggleVariant,

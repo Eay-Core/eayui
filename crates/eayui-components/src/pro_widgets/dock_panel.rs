@@ -1,12 +1,11 @@
 //! `DockPanel`: multi-pane dockable IDE / workspace frame with resizable,
 //! collapsible and scrollable `Left` / `Right` / `Bottom` panes around a centre.
 
+pub use super::dock_panel_parts::DockPane;
+use super::dock_panel_parts::{pane_header, splitter_action};
 use crate::icons::{Icon, IconKind};
 use crate::{Button, ButtonSize, ButtonVariant};
-use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, UiArena, auto_drag_action, div, text, text_medium,
-    text_semibold,
-};
+use eayui_core::{CursorStyle, EayTheme, NodeId, UiArena, div, text, text_semibold};
 
 /// Dockable region identifier for [`DockPanel`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -20,7 +19,7 @@ pub enum DockRegion {
 }
 
 impl DockRegion {
-    const fn salt(self) -> u64 {
+    pub(super) const fn salt(self) -> u64 {
         match self {
             Self::Left => 0x4C,
             Self::Right => 0x52,
@@ -45,47 +44,12 @@ impl DockRegion {
     }
 }
 
-/// Content descriptor for one collapsible pane inside [`DockPanel`].
-#[derive(Debug, Clone, Copy)]
-pub struct DockPane<'a> {
-    /// Pane header title.
-    pub title: &'a str,
-    /// Whether this pane is currently visible (initial state when uncontrolled).
-    pub open: bool,
-    /// Preferred pane dimension (width for left/right, height for bottom); the
-    /// starting size when the user can resize it.
-    pub size: f32,
-    /// Pre-built content node rendered inside this pane.
-    pub body: NodeId,
-    /// Action dispatched when the pane toggle/close control is clicked; pass
-    /// `AUTO_ACTION` to let the panel keep the open state itself.
-    pub on_toggle: ActionId,
-}
-
-impl<'a> DockPane<'a> {
-    /// Creates a new [`DockPane`] descriptor.
-    #[must_use]
-    pub const fn new(
-        title: &'a str,
-        open: bool,
-        size: f32,
-        body: NodeId,
-        on_toggle: ActionId,
-    ) -> Self {
-        Self {
-            title,
-            open,
-            size,
-            body,
-            on_toggle,
-        }
-    }
-}
-
 /// Multi-pane dockable IDE/workspace frame (`Left` explorer, `Center` editor,
 /// `Right` inspector, and `Bottom` console). Panes collapse from the top-bar
 /// toggles or their close button, resize by dragging the splitter between them
-/// (sizes persist in the arena) and scroll their own content.
+/// (sizes persist in the arena) and scroll their own content. On compact
+/// viewports (< 768px) the side panes slide over the centre as drawers and
+/// the top-bar toggles shrink to icons.
 #[derive(Debug, Clone)]
 pub struct DockPanel<'a> {
     title: &'a str,
@@ -179,6 +143,7 @@ impl<'a> DockPanel<'a> {
             h.finish()
         });
         let frame_h = self.height.max(180.0);
+        let compact = arena.is_compact();
         for (region, pane) in [
             (DockRegion::Left, &mut self.left),
             (DockRegion::Right, &mut self.right),
@@ -200,7 +165,7 @@ impl<'a> DockPanel<'a> {
         ] {
             if let Some(p) = pane {
                 toggles.push(
-                    Button::new(p.title)
+                    Button::new(if compact { "" } else { p.title })
                         .leading_icon(region.icon())
                         .variant(if p.open {
                             ButtonVariant::Secondary
@@ -238,12 +203,22 @@ impl<'a> DockPanel<'a> {
             .build(arena);
 
         let mut mid = Vec::new();
-        if let Some(lp) = self.left.filter(|p| p.open) {
+        let mut drawers = Vec::new();
+        if compact {
+            for (region, pane) in [
+                (DockRegion::Left, self.left),
+                (DockRegion::Right, self.right),
+            ] {
+                if let Some(p) = pane.filter(|p| p.open) {
+                    drawers.extend(self.drawer(arena, theme, base, region, p));
+                }
+            }
+        } else if let Some(lp) = self.left.filter(|p| p.open) {
             let w = self.pane_size(arena, base, DockRegion::Left, lp.size, frame_h);
             mid.push(self.pane(arena, theme, base, DockRegion::Left, lp, Some(w)));
             mid.push(self.splitter(arena, theme, base, DockRegion::Left));
         }
-        let center_hdr = pane_header(arena, theme, self.center_title, None);
+        let center_hdr = pane_header(arena, theme, self.center_title, &[], None);
         let center_area = div()
             .col()
             .w_full()
@@ -270,7 +245,7 @@ impl<'a> DockPanel<'a> {
                 .children(center)
                 .build(arena),
         );
-        if let Some(rp) = self.right.filter(|p| p.open) {
+        if let Some(rp) = self.right.filter(|p| p.open && !compact) {
             let w = self.pane_size(arena, base, DockRegion::Right, rp.size, frame_h);
             mid.push(self.splitter(arena, theme, base, DockRegion::Right));
             mid.push(self.pane(arena, theme, base, DockRegion::Right, rp, Some(w)));
@@ -280,7 +255,7 @@ impl<'a> DockPanel<'a> {
             .w_full()
             .grow(1.0)
             .min_h(0.0)
-            .children(mid)
+            .children(mid.into_iter().chain(drawers))
             .build(arena);
 
         let open = [self.left, self.right, self.bottom]
@@ -322,6 +297,40 @@ impl<'a> DockPanel<'a> {
             .rounded(theme.radius.lg)
             .children([top_bar, workspace, status_foot])
             .build(arena)
+    }
+
+    /// Compact-mode side pane: a scrim that closes it plus the pane floating
+    /// over the centre, pinned to its own edge.
+    fn drawer(
+        &self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        base: u64,
+        region: DockRegion,
+        p: DockPane<'_>,
+    ) -> [NodeId; 2] {
+        let scrim = div()
+            .absolute()
+            .inset_all(0.0)
+            .bg(theme.colors.canvas.with_alpha(0.52))
+            .on_click(p.on_toggle)
+            .build(arena);
+        let w = arena.fit_width(p.size.max(220.0), 24.0);
+        let pane = self.pane(arena, theme, base, region, p, Some(w));
+        let (left, right) = match region {
+            DockRegion::Left => (Some(0.0), None),
+            _ => (None, Some(0.0)),
+        };
+        let wrap = div()
+            .col()
+            .absolute()
+            .inset(Some(0.0), right, Some(0.0), left)
+            .border(1.0, theme.colors.border)
+            .box_shadow(theme.shadow.lg)
+            .blocks_pointer()
+            .child(pane)
+            .build(arena);
+        [scrim, wrap]
     }
 
     /// Current size of `region`: the app's preferred size, or the size the user
@@ -408,7 +417,8 @@ impl<'a> DockPanel<'a> {
         p: DockPane<'_>,
         size: Option<f32>,
     ) -> NodeId {
-        let hdr = pane_header(arena, theme, p.title, Some(p.on_toggle));
+        let (tabs, content) = p.resolve_tabs(arena, (base, region));
+        let hdr = pane_header(arena, theme, p.title, &tabs, Some(p.on_toggle));
         let body = div()
             .col()
             .w_full()
@@ -416,7 +426,7 @@ impl<'a> DockPanel<'a> {
             .min_h(0.0)
             .p(8.0)
             .scroll_y(base ^ (region.salt() << 32))
-            .child(p.body)
+            .child(content)
             .build(arena);
         let mut col = div()
             .col()
@@ -430,52 +440,6 @@ impl<'a> DockPanel<'a> {
         };
         col.build(arena)
     }
-}
-
-fn splitter_action(base: u64, region: DockRegion) -> ActionId {
-    auto_drag_action((base ^ region.salt()) & 0xFFFF_FFFF)
-}
-
-fn pane_header(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    lbl: &str,
-    close: Option<ActionId>,
-) -> NodeId {
-    let c = &theme.colors;
-    let mut kids = vec![text_medium(arena, lbl, c.text_secondary, 11.0)];
-    if let Some(act) = close {
-        let x = Icon::new(IconKind::Close)
-            .size(11.0)
-            .color(c.text_muted)
-            .build(arena, theme);
-        kids.push(
-            div()
-                .row()
-                .w(20.0)
-                .h(20.0)
-                .items_center()
-                .justify_center()
-                .rounded(theme.radius.sm)
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(act)
-                .child(x)
-                .build(arena),
-        );
-    }
-    div()
-        .row()
-        .w_full()
-        .h(28.0)
-        .shrink_0()
-        .items_center()
-        .justify_between()
-        .px(10.0)
-        .bg(c.surface)
-        .border_sides(eayui_core::BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-        .children(kids)
-        .build(arena)
 }
 
 #[cfg(test)]
@@ -512,5 +476,34 @@ mod tests {
         assert_eq!(size(&mut arena), 240.0, "committed on release");
         assert_eq!(size(&mut arena), 240.0, "and kept");
         let _ = panel(&mut arena).build(&mut arena, &theme);
+    }
+
+    #[test]
+    fn tabbed_pane_should_show_the_active_tab_body() {
+        let mut arena = UiArena::default();
+        let (a, b) = (div().build(&mut arena), div().build(&mut arena));
+        let tabs = [("Terminal", a), ("Problems", b)];
+        let auto = DockPane::new("Panel", true, 120.0, a, AUTO_ACTION).tabs(&tabs);
+        let (strip, body) = auto.resolve_tabs(&mut arena, (7, DockRegion::Bottom));
+        assert_eq!((strip.len(), body), (2, a));
+        assert!(strip[0].2 && !strip[1].2);
+        let controlled = auto.active_tab(1, 900);
+        let (strip, body) = controlled.resolve_tabs(&mut arena, (7, DockRegion::Bottom));
+        assert_eq!((body, strip[0].1, strip[1].2), (b, 900, true));
+    }
+
+    #[test]
+    fn compact_viewport_turns_side_panes_into_drawers() {
+        let theme = EayTheme::dark();
+        let mut arena = UiArena::default();
+        arena.viewport_width = 390.0;
+        let body = div().build(&mut arena);
+        let left = div().build(&mut arena);
+        let frame = DockPanel::new("IDE", "main.rs", body)
+            .left_pane(DockPane::new("Explorer", true, 240.0, left, 5))
+            .build(&mut arena, &theme);
+        let workspace = arena.nodes[frame].children[1];
+        // centre column + scrim + floating pane, no splitter.
+        assert_eq!(arena.nodes[workspace].children.len(), 3);
     }
 }

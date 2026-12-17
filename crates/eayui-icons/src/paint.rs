@@ -177,7 +177,11 @@ impl IconPaint {
         } else {
             self.fg
         };
-        Self::lerp_rgba(surface, tint, (self.secondary_opacity * 0.85).clamp(0.0, 0.6))
+        Self::lerp_rgba(
+            surface,
+            tint,
+            (self.secondary_opacity * 0.85).clamp(0.0, 0.6),
+        )
     }
 
     /// Applies either the projected icon gradient or solid `fallback` onto a [`DivBuilder`].
@@ -195,13 +199,11 @@ impl IconPaint {
         use_gradient: bool,
         alpha_mult: f32,
     ) -> DivBuilder {
-        if use_gradient {
-            if let Some(grad) = self.gradient {
-                return match Self::project_gradient(grad, bx, by, bw, bh, alpha_mult) {
-                    Ok(sub) => b.bg_gradient(sub),
-                    Err(solid) => b.bg(solid),
-                };
-            }
+        if use_gradient && let Some(grad) = self.gradient {
+            return match Self::project_gradient(grad, bx, by, bw, bh, alpha_mult) {
+                Ok(sub) => b.bg_gradient(sub),
+                Err(solid) => b.bg(solid),
+            };
         }
         b.bg(Self::scale_alpha(fallback, alpha_mult))
     }

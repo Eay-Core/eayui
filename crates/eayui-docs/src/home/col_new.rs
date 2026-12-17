@@ -1,7 +1,6 @@
 //! Home masonry cards for the newest components: authoring inputs, agent trace,
 //! QR share, waveform audio player, and a live formula spreadsheet.
 
-use super::studio_card;
 use crate::{ACT_NAV_AI, DocsApp};
 use eayui_components::{
     Attachment, AttachmentState, AudioPlayer, Badge, BadgeTone, Button, ButtonSize, ButtonVariant,
@@ -34,7 +33,7 @@ impl DocsApp {
         let money = CurrencyInput::new("1250000", 1)
             .label("Monthly budget")
             .build(arena, t);
-        studio_card(arena, t, tint, true, vec![hdr, pw, phone, money])
+        self.studio_card(arena, tint, true, vec![hdr, pw, phone, money])
     }
 
     pub(super) fn render_home_agent_card(&self, arena: &mut UiArena, tint: Rgba) -> NodeId {
@@ -70,7 +69,7 @@ impl DocsApp {
         ]
         .map(|a| a.build(arena, t));
         let files = div().row().w_full().gap(8.0).children(files).build(arena);
-        studio_card(arena, t, tint, false, vec![hdr, trace, files])
+        self.studio_card(arena, tint, false, vec![hdr, trace, files])
     }
 
     pub(super) fn render_home_chat_card(&self, arena: &mut UiArena, tint: Rgba) -> NodeId {
@@ -100,7 +99,7 @@ impl DocsApp {
             .placeholder("Ask about your UI…")
             .model_badge("eay-agent")
             .build(arena, t);
-        studio_card(arena, t, tint, false, vec![hdr, marker, ask, reply, prompt])
+        self.studio_card(arena, tint, false, vec![hdr, marker, ask, reply, prompt])
     }
 
     pub(super) fn render_home_qr_card(
@@ -118,7 +117,7 @@ impl DocsApp {
             .caption("Scan to open on your phone")
             .build(arena, t);
         let center = div().col().w_full().items_center().child(qr).build(arena);
-        studio_card(arena, t, tint, false, vec![hdr, center])
+        self.studio_card(arena, tint, false, vec![hdr, center])
     }
 
     pub(super) fn render_home_audio_card(
@@ -142,7 +141,7 @@ impl DocsApp {
             .peaks(peaks)
             .width(col_w - 40.0)
             .build(arena, t);
-        studio_card(arena, t, tint, false, vec![hdr, player])
+        self.studio_card(arena, tint, false, vec![hdr, player])
     }
 
     pub(super) fn render_home_sheet_card(
@@ -168,7 +167,7 @@ impl DocsApp {
             .col_width(((col_w - 90.0) / 4.0).max(56.0))
             .scroll_x_id(KEY ^ 2)
             .build(arena, t);
-        studio_card(arena, t, tint, false, vec![hdr, sheet])
+        self.studio_card(arena, tint, false, vec![hdr, sheet])
     }
 }
 

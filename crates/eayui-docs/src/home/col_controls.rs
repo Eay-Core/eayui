@@ -6,7 +6,6 @@ use super::state::{
     ACT_HOME_CTRL_SLIDER, ACT_HOME_CTRL_SPIN_TOGGLE, ACT_HOME_CTRL_TAB_BASE,
     ACT_HOME_PREF_TOGGLE_BASE, ACT_HOME_SURFACE_GLOW_TOGGLE, ACT_HOME_SURFACE_PRESET_BASE,
 };
-use super::studio_card;
 use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,
@@ -93,7 +92,7 @@ impl DocsApp {
             .duration_ms(260)
             .build(arena);
 
-        studio_card(arena, t, tint, true, vec![hdr, seg_bar, banner, panel])
+        self.studio_card(arena, tint, true, vec![hdr, seg_bar, banner, panel])
     }
 
     /// Gradient banner whose colours and glow tween between presets instead of snapping.

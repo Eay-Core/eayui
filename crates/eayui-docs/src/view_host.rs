@@ -8,11 +8,14 @@ use crate::previews::{
 };
 use crate::{DocsApp, Route};
 use eayui_components::{
-    AlertDialog, Avatar, AvatarDetailPopup, AvatarFallback, AvatarImage, AvatarShape, AvatarSize,
-    Button, ButtonVariant, CommandPalette, ControlSize, DialogTone, DrawerSide, IconKind, Kbd,
-    Modal, ModalDialog, Sheet, SplitDrawer, filter_commands,
+    AlertDialog, AnimatePreset, AnimatedSwitcher, Avatar, AvatarDetailPopup, AvatarFallback,
+    AvatarImage, AvatarShape, AvatarSize, Button, ButtonVariant, CommandPalette, ControlSize,
+    DialogTone, DrawerSide, IconKind, Kbd, Modal, ModalDialog, Sheet, SplitDrawer, filter_commands,
 };
-use eayui_core::{NodeId, UiArena, div, text};
+use eayui_core::{Gradient, NodeId, UiArena, div, text};
+
+/// `AnimatedSwitcher` id for the article area's route-change transition.
+const ROUTE_MOTION_ID: u64 = 0x0052_4F55_5445;
 
 impl DocsApp {
     pub(crate) fn render_root_view(&self, arena: &mut UiArena) -> NodeId {
@@ -30,6 +33,7 @@ impl DocsApp {
             Route::Icons => self.render_icons_page(arena),
             Route::Benchmarks => self.render_benchmarks_page(arena),
             _ => {
+                let route_key = self.route_motion_key();
                 let vw = arena.viewport_width;
                 let show_left = vw >= 820.0;
                 let show_right = vw >= 1120.0;
@@ -40,7 +44,7 @@ impl DocsApp {
                 };
 
                 let route_scroll_id = self.current_main_scroll_id();
-                let body_h = (arena.viewport_height - 56.0).max(120.0);
+                let body_h = (arena.viewport_height - self.chrome_h()).max(120.0);
                 let main_content = match self.route {
                     Route::Home
                     | Route::Blocks
@@ -58,6 +62,12 @@ impl DocsApp {
                     Route::Ai => self.render_ai_page(arena),
                     Route::Changelog => self.render_changelog_page(arena),
                 };
+                // Only the article slides in; the sidebars stay put between routes.
+                let main_content = AnimatedSwitcher::new(ROUTE_MOTION_ID, route_key, main_content)
+                    .preset(AnimatePreset::SlideUp)
+                    .distance(10.0)
+                    .motion(self.theme.motion)
+                    .build(arena);
                 let main_scroll = div()
                     .col()
                     .grow(1.0)
@@ -66,6 +76,7 @@ impl DocsApp {
                     .min_h(0.0)
                     .clip()
                     .p(main_pad)
+                    .pt(main_pad + self.glass_top())
                     .scroll_y(route_scroll_id)
                     .child(main_content)
                     .build(arena);
@@ -73,14 +84,6 @@ impl DocsApp {
                 let mut col_children = Vec::with_capacity(4);
                 if show_left {
                     col_children.push(self.render_left_sidebar(arena));
-                    let rail_sep = div()
-                        .w(1.0)
-                        .min_w(1.0)
-                        .h_full()
-                        .shrink_0()
-                        .bg(self.theme.colors.border)
-                        .build(arena);
-                    col_children.push(rail_sep);
                 }
                 col_children.push(main_scroll);
                 if show_right {
@@ -110,7 +113,18 @@ impl DocsApp {
             }
         };
 
-        let mut root_children = vec![navbar, body];
+        // Glass mode: the header floats over the page so content scrolls under it.
+        let mut root_children = if self.nav.glass {
+            let overlay = div()
+                .absolute()
+                .inset(Some(0.0), Some(0.0), None, Some(0.0))
+                .z_index(50)
+                .child(navbar)
+                .build(arena);
+            vec![body, overlay]
+        } else {
+            vec![navbar, body]
+        };
 
         {
             let info = text(
@@ -417,6 +431,12 @@ impl DocsApp {
         if let Some(lightbox) = self.build_image_lightbox_overlay(arena) {
             root_children.push(lightbox);
         }
+        if let Some(menu) = self.render_nav_menu(arena) {
+            root_children.push(menu);
+        }
+
+        // Decorative backdrop: painted first so every page/overlay sits on top.
+        root_children.insert(0, self.render_backdrop(arena));
 
         div()
             .col()
@@ -424,6 +444,41 @@ impl DocsApp {
             .grow(1.0)
             .bg(self.theme.colors.canvas)
             .children(root_children)
+            .build(arena)
+    }
+
+    /// Stable key for the current route; a change replays the page transition.
+    fn route_motion_key(&self) -> u64 {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        let mut h = DefaultHasher::new();
+        self.route.hash(&mut h);
+        h.finish()
+    }
+
+    /// Soft accent glows + a faint top wash so the canvas is not a flat fill.
+    fn render_backdrop(&self, arena: &mut UiArena) -> NodeId {
+        let c = &self.theme.colors;
+        let strength = if self.theme.is_dark() { 1.0 } else { 0.6 };
+        let glow = |center: [f32; 2], radius: f32, color: eayui_core::Rgba, a: f32| {
+            div()
+                .absolute()
+                .inset_all(0.0)
+                .bg_gradient(Gradient::radial_stops(
+                    center,
+                    radius,
+                    &[color.with_alpha(a * strength), color.with_alpha(0.0)],
+                ))
+        };
+        let layers = vec![
+            glow([0.12, 0.0], 0.55, c.accent, 0.16).build(arena),
+            glow([0.92, 0.08], 0.45, c.info, 0.10).build(arena),
+            glow([0.55, 1.05], 0.6, c.accent, 0.06).build(arena),
+        ];
+        div()
+            .absolute()
+            .inset_all(0.0)
+            .clip()
+            .children(layers)
             .build(arena)
     }
 }

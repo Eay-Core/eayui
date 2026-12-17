@@ -4,7 +4,7 @@
 mod user_tile;
 pub use user_tile::{ResolvedUserTileStyle, UserTile, UserTileStyle, resolve_user_tile_style};
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div};
+use eayui_core::{ActionId, EayTheme, NodeId, Responsive, Rgba, UiArena, div};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -170,7 +170,10 @@ impl Navbar {
             .build(arena);
 
         let mut bar_children = vec![left_group];
-        if let Some(mid) = self.center {
+        // The centre slot (search, tabs) is dropped on phones so left/right never collide.
+        if let Some(mid) = self.center
+            && !arena.is_compact()
+        {
             bar_children.push(mid);
         }
         bar_children.push(right_group);
@@ -208,6 +211,7 @@ pub fn compute_grid_columns(available_width: f32, min_col_width: f32, max_column
 #[derive(Debug, Clone)]
 pub struct LayoutGrid {
     columns: usize,
+    breakpoints: Option<Responsive<usize>>,
     gap: Option<f32>,
     children: Vec<NodeId>,
 }
@@ -218,6 +222,7 @@ impl LayoutGrid {
     pub fn new(columns: usize, children: impl IntoIterator<Item = NodeId>) -> Self {
         Self {
             columns: columns.max(1),
+            breakpoints: None,
             gap: None,
             children: children.into_iter().collect(),
         }
@@ -236,6 +241,14 @@ impl LayoutGrid {
         Self::new(cols, children)
     }
 
+    /// Picks the column count per viewport [`eayui_core::Breakpoint`] at build
+    /// time, e.g. `Responsive::new(1).md(2).xl(4)`.
+    #[must_use]
+    pub fn breakpoints(mut self, columns: Responsive<usize>) -> Self {
+        self.breakpoints = Some(columns);
+        self
+    }
+
     /// Sets the uniform row and column gap in logical pixels (defaults to `theme.space.md`).
     #[must_use]
     pub fn gap(mut self, gap: f32) -> Self {
@@ -246,7 +259,10 @@ impl LayoutGrid {
     /// Emits the grid rows into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let gap = self.gap.unwrap_or(theme.space.md);
-        let cols = self.columns.max(1);
+        let cols = self
+            .breakpoints
+            .map_or(self.columns, |r| r.get(arena))
+            .max(1);
 
         let mut rows = Vec::new();
         for chunk in self.children.chunks(cols) {
@@ -284,6 +300,7 @@ pub struct AppShell {
     navbar: NodeId,
     content: NodeId,
     padding: Option<f32>,
+    drawer: Option<(bool, ActionId)>,
 }
 
 impl AppShell {
@@ -295,6 +312,7 @@ impl AppShell {
             navbar,
             content,
             padding: None,
+            drawer: None,
         }
     }
 
@@ -305,10 +323,24 @@ impl AppShell {
         self
     }
 
+    /// On compact viewports (< 768px) the sidebar leaves the row and becomes a
+    /// slide-over drawer shown while `open`; tapping the scrim fires `on_dismiss`.
+    /// Without this call the sidebar is simply hidden on phones.
+    #[must_use]
+    pub fn compact_drawer(mut self, open: bool, on_dismiss: ActionId) -> Self {
+        self.drawer = Some((open, on_dismiss));
+        self
+    }
+
     /// Emits the app shell into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
-        let pad = self.padding.unwrap_or(theme.space.md);
+        let compact = arena.is_compact();
+        let pad = self.padding.unwrap_or(if compact {
+            theme.space.sm
+        } else {
+            theme.space.md
+        });
 
         let body = div()
             .col()
@@ -326,6 +358,30 @@ impl AppShell {
             .children([self.navbar, body])
             .build(arena);
 
+        let mut children = vec![main_col];
+        if !compact {
+            children.insert(0, self.sidebar);
+        } else if let Some((true, on_dismiss)) = self.drawer {
+            let scrim = div()
+                .absolute()
+                .inset_all(0.0)
+                .bg(c.canvas.with_alpha(0.52))
+                .on_click(on_dismiss)
+                .build(arena);
+            let panel = div()
+                .col()
+                .absolute()
+                .inset(Some(0.0), None, Some(0.0), Some(0.0))
+                .max_w(arena.fit_width(320.0, 24.0))
+                .bg(c.surface)
+                .border(BORDER_W, c.border)
+                .box_shadow(theme.shadow.lg)
+                .blocks_pointer()
+                .child(self.sidebar)
+                .build(arena);
+            children.extend([scrim, panel]);
+        }
+
         div()
             .row()
             .w_full()
@@ -333,7 +389,7 @@ impl AppShell {
             .border(BORDER_W, c.border)
             .rounded(theme.radius.lg)
             .clip()
-            .children([self.sidebar, main_col])
+            .children(children)
             .build(arena)
     }
 }
@@ -373,5 +429,33 @@ mod tests {
         let side = div().w(200.0).build(&mut arena);
         let shell = AppShell::new(side, nav, grid).build(&mut arena, &t);
         assert_eq!(arena.nodes[shell].children.len(), 2);
+    }
+
+    #[test]
+    fn app_shell_should_swap_sidebar_for_drawer_on_compact_viewports() {
+        let t = EayTheme::dark();
+        let mut arena = UiArena::default();
+        arena.viewport_width = 390.0;
+        let parts = |a: &mut UiArena| (div().w(200.0).build(a), div().build(a), div().build(a));
+        let (side, nav, body) = parts(&mut arena);
+        let closed = AppShell::new(side, nav, body).build(&mut arena, &t);
+        assert_eq!(arena.nodes[closed].children.len(), 1);
+        let (side, nav, body) = parts(&mut arena);
+        let open = AppShell::new(side, nav, body)
+            .compact_drawer(true, 9)
+            .build(&mut arena, &t);
+        assert_eq!(arena.nodes[open].children.len(), 3);
+    }
+
+    #[test]
+    fn layout_grid_breakpoints_should_follow_viewport() {
+        let t = EayTheme::dark();
+        let mut arena = UiArena::default();
+        arena.viewport_width = 1300.0;
+        let kids: Vec<_> = (0..8).map(|_| div().build(&mut arena)).collect();
+        let grid = LayoutGrid::new(1, kids)
+            .breakpoints(Responsive::new(1).md(2).xl(4))
+            .build(&mut arena, &t);
+        assert_eq!(arena.nodes[grid].children.len(), 2);
     }
 }

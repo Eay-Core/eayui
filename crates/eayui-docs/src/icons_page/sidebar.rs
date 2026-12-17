@@ -26,6 +26,7 @@ impl DocsApp {
             .gap(14.0)
             .px(14.0)
             .py(16.0)
+            .pt(16.0 + self.glass_top())
             .children([customizer, sep, categories])
             .build(arena);
 

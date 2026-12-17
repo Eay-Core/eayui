@@ -355,6 +355,10 @@ impl DivBuilder {
         if let Some(blur) = deco.backdrop_blur {
             self = self.backdrop_blur(blur);
         }
+        if let Some(glass) = deco.liquid_glass {
+            let keep = deco.color.is_some() || deco.gradient.is_some();
+            super::liquid_glass::apply_glass(&mut self.style, glass, keep);
+        }
         self
     }
 }

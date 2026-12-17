@@ -239,12 +239,18 @@ impl<'a> Sheet<'a> {
             .z_index(s.z_index + 1);
 
         panel = match self.side {
-            SheetSide::Right => panel
-                .w(s.extent)
-                .inset(Some(0.0), Some(0.0), Some(0.0), None),
-            SheetSide::Left => panel
-                .w(s.extent)
-                .inset(Some(0.0), None, Some(0.0), Some(0.0)),
+            SheetSide::Right => panel.w(arena.fit_width(s.extent, 24.0)).inset(
+                Some(0.0),
+                Some(0.0),
+                Some(0.0),
+                None,
+            ),
+            SheetSide::Left => panel.w(arena.fit_width(s.extent, 24.0)).inset(
+                Some(0.0),
+                None,
+                Some(0.0),
+                Some(0.0),
+            ),
             SheetSide::Top => panel
                 .h(s.extent)
                 .inset(Some(0.0), Some(0.0), None, Some(0.0)),

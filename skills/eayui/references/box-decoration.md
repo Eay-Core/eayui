@@ -1,6 +1,6 @@
 # `BoxDecoration` & Universal Widget Styling Reference
 
-`eayui` provides a full CSS & Flutter-grade GPU decoration system evaluated per-pixel in WGSL SDF shaders, usable on `div()` and **all 140+ widgets**.
+`eayui` provides a full CSS & Flutter-grade GPU decoration system evaluated per-pixel in WGSL SDF shaders, usable on `div()` and **every widget**.
 
 All types are re-exported from both `eayui_core` and `eayui_components`:
 
@@ -53,7 +53,7 @@ ui!(arena, theme =>
 ```
 
 ### 2. Universal `DecorateNode` Trait on Any Built `NodeId`
-Works on **every single one of the 140+ components** without modifying the component:
+Works on **every component** without modifying the component:
 
 ```rust
 use eayui_components::{BoxDecoration, BoxShadow, DecorateNode, Gradient};
@@ -136,3 +136,10 @@ let wrapped = DecoratedBox::new(
 ### Frosted-Glass Backdrop Blur (`backdrop_blur`)
 - `BoxDecoration::new().color(c.surface.with_alpha(0.55)).backdrop_blur(14.0)`
 - Runs a 2-pass separable Gaussian blur over the live framebuffer behind the box, clipped cleanly to its per-corner `BorderRadius`.
+
+### Liquid Glass (`liquid_glass`)
+- `div().liquid_glass(LiquidGlass::REGULAR).rounded(24.0)`: refracting glass. The curved edge bends the backdrop inwards, with colour dispersion, a specular rim and a dark inner edge. Presets are `REGULAR`, `CLEAR`, `THICK` and `LENS`; `.tinted(color)` and `.dark(bool)` adjust them, and every field is public.
+- It runs the material's own blur first (`LiquidGlass::blur`, `0` = clear), then a glass shader pass. Leave `bg` empty or translucent so the glass shows. It only looks like glass over a busy backdrop such as images, gradients or text.
+- On any component: `Button::new("Go").decoration(BoxDecoration::new().liquid_glass(LiquidGlass::CLEAR))`, or `.decorate(arena, BoxDecoration::new().liquid_glass(..))` on any built `NodeId`. The component's own fill is dropped and its hover fill becomes a faint sheen, unless the same decoration sets `color` or `gradient`, which then acts as a tint.
+- Scale and translate work. Rotation is ignored by the refraction.
+- Prefer `GlassPanel` from `eayui-components` when you want padding plus theme-aware dark/light glass.

@@ -485,7 +485,7 @@ impl<'a> ModalDialog<'a> {
             .col()
             .gap(theme.space.md)
             .p(s.padding)
-            .w(s.width)
+            .w(arena.fit_width(s.width, 16.0))
             .bg(s.bg.with_alpha(s.bg.a * t))
             .border(BORDER_W, s.border.with_alpha(s.border.a * t))
             .rounded(s.radius)
