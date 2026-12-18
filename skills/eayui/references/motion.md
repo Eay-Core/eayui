@@ -73,6 +73,7 @@ through the Builder API.
 - **Tween** colours, opacity, and designed durations (150–250 ms feedback, 250–400 ms panels).
   **Spring** anything the user can interrupt (drawers, toggles, drag release).
 - Prefer `opacity` / `translate` / `scale` / `rotate`. Width and height animations relayout every frame.
+- Layout is sub-pixel (taffy rounding is off), so springing a width, height or `left` inset moves smoothly instead of stepping 1px; text still snaps to device pixels when drawn.
 - Tweens and springs redraw at full refresh rate only while moving. `loop_phase` / `AnimateLoop`
   request ambient frames (~30 fps on native), so `.paused(true)` loops that are off-screen.
 - Don't keep animation clocks in app state. `arena.elapsed_secs` is the shared clock.

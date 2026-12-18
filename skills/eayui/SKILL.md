@@ -20,7 +20,7 @@ WebGL2 fallback) with **zero HTML, zero CSS, and zero WebView**.
 
 - **Declarative `ui!` macro & layout rules** → read `references/ui-macro.md`
 - **`BoxDecoration`, gradients, shadows, glass blur, `DecorateNode`, `DecoratedBox`** → read `references/box-decoration.md`
-- **All 158 documented components (incl. 1,064 rounded-line GPU icons across 47 categories, attachments, authoring inputs, media preview, spatial tools, code editor, AI, visual effects) & 20 blocks** → read `references/components.md`
+- **All 163 documented components (incl. 1,064 rounded-line GPU icons across 47 categories, attachments, authoring inputs, media preview, spatial tools, code editor, AI, visual effects) & 20 blocks** → read `references/components.md`
 - **Responsive layouts: `Breakpoint`, `Responsive<T>`, `is_compact`, `fit_width`, which components adapt on phones** → read `references/responsive.md`
 - **Adding a component (required pattern)** → read `references/component-cookbook.md`
 - **Motion: easing, tweens, springs, `Presence`, `AnimatedSwitcher`, `AnimateLoop`, FLIP, ambient effects** → read `references/motion.md`
@@ -28,14 +28,14 @@ WebGL2 fallback) with **zero HTML, zero CSS, and zero WebView**.
 
 ## Dependency
 
-Use the umbrella crate: `eayui = "0.17"` (features `components` + `macros` default, optional `theme-file`), then `use eayui::prelude::*;` — it brings `EayApp`, `UiArena`, `EayTheme`, `BoxDecoration`, `div`, `ui!`, and every component. Individual crates (`eayui-core`, `eayui-components`) still work.
+Use the umbrella crate: `eayui = "0.19"` (features `components` + `macros` default, optional `theme-file`), then `use eayui::prelude::*;` — it brings `EayApp`, `UiArena`, `EayTheme`, `BoxDecoration`, `div`, `ui!`, and every component. Individual crates (`eayui-core`, `eayui-components`) still work.
 
 ---
 
 ## Core Mental Model
 
 1. **Immediate-mode per-frame tree (`UiArena`):** Every frame, `EayApp::view(&self, arena, theme) -> NodeId` allocates nodes into a flat `UiArena` and returns the root `NodeId`.
-2. **Action-ID event dispatch (`ActionId = u64`):** Omit the action (or pass `AUTO_ACTION`) and text fields, toggles, steppers, pagers, sliders, menus and trees run uncontrolled with arena-owned state; pass an action when the app must own the value. Interactive nodes attach `.on_click(ACT_ID)` or `.on_drag(ACT_ID)` and mutate app state inside `EayApp::on_action(&mut self, action_id)`. For drag and drop, mark areas with `.drop_target(ACT_ID)` and handle `EayApp::on_drop(&mut self, drop: DragSession)`; views read the live drag from `arena.active_drag()` / `arena.dragging(action)`, and `.escape_clip()` lets drag feedback paint outside clipped parents. Give list items a stable `.layout_key(id)` to animate reorders/insertions automatically (FLIP); `.press_scale(0.97)` / `.hover_lift(3.0)` add micro-interactions; set `arena.reduced_motion` in `view` (defaults to `arena.prefers_reduced_motion`) to honour reduce-motion.
+2. **Action-ID event dispatch (`ActionId = u64`):** Omit the action (or pass `AUTO_ACTION`) and text fields, toggles, steppers, pagers, sliders, menus and trees run uncontrolled with arena-owned state; pass an action when the app must own the value. Interactive nodes attach `.on_click(ACT_ID)` or `.on_drag(ACT_ID)` and mutate app state inside `EayApp::on_action(&mut self, action_id)`. For drag and drop, mark areas with `.drop_target(ACT_ID)` and handle `EayApp::on_drop(&mut self, drop: DragSession)`; views read the live drag from `arena.active_drag()` / `arena.dragging(action)`, and `.escape_clip()` lets drag feedback paint outside clipped parents. Give list items a stable `.layout_key(id)` to animate reorders/insertions automatically (FLIP); `.press_scale(0.97)` / `.hover_lift(3.0)` add micro-interactions; set `arena.reduced_motion` in `view` (defaults to `arena.prefers_reduced_motion`) to honour reduce-motion. Hand-built widgets can keep their own state the same way: `arena.auto_int(key, init, min, max)` / `auto_bool` / `auto_f32` / `auto_ratio` read it, `auto_set_action(key, v)` / `auto_toggle_action(key)` / `auto_drag_action(key)` change it on click or drag, and `set_auto_int` / `set_auto_f32` / `set_auto_ratio` write it from render code. Hover-driven widgets use `.track_bounds(key)` + `arena.pointer_in(key)` / `arena.tracked_bounds(key)` (last frame's layout).
 3. **Token-driven styling (`EayTheme`):** Never hardcode raw greys/spacing when a theme token exists (`theme.colors.*`, `theme.space.*`, `theme.radius.*`, `theme.type_scale.*`).
 4. **Responsive by breakpoint:** branch on `arena.is_compact()` / `arena.breakpoint()` and `Responsive::new(..).md(..).get(arena)`; dialogs, sheets, `AppShell`, `DockPanel`, `LayoutGrid` and `BentoGrid` already adapt (see `references/responsive.md`).
 5. **Two ergonomic authoring styles (interchangeable):**

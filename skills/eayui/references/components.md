@@ -1,4 +1,4 @@
-# `eayui-components` Catalog Reference (158 Documented Components & 20 Blocks)
+# `eayui-components` Catalog Reference (163 Documented Components & 20 Flagship Blocks)
 
 All components live in `eayui_components` (most re-exported at the crate root) and follow the Builder + `*Style` pattern or declarative `ui!(arena, theme => ...)`.
 
@@ -35,7 +35,7 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 - **Scroll & Virtualized Views:** `ScrollArea`, `VirtualList`, `ListView`, `GridView`, `MasonryGrid`, `PageView`, `ReorderableListView`, `SliverAppBar`, `Dismissible`, `RefreshIndicator`
 
 ## Navigation (20)
-- **App Chrome:** `Navbar`, `Sidebar`, `Toolbar`, `StatusBar`, `Menubar`, `NavigationMenu`, `NavigationRail`, `BottomNavigationBar`, `FloatingActionButton`
+- **App Chrome:** `Navbar`, `Sidebar`, `Toolbar`, `StatusBar`, `Menubar`, `NavigationMenu` (`.open_on(NavMenuOpen::Hover)` + `NavigationMenu::hovered(arena, anim_id, count)` to resolve the open index before building the panel), `NavLinks::new(id, [NavLink::new(label).icon(..).count(n).on_click(..)])` (`.indicator(NavIndicator::{Underline, Highlight, Pill, Tab})` — Underline/Highlight glide to the hovered link, Pill/Tab mark the active one; `.icons_only(bool)`; uncontrolled when links have no `on_click`), `NavigationRail`, `BottomNavigationBar`, `FloatingActionButton`
 - **In-Page Navigation:** `Tabs`, `InteractiveTabs`, `Breadcrumb`, `Pagination` (`.variant(PaginationVariant::{Numbered, Ellipsis, Compact, Dots})`, `.max_visible`, `.siblings`; pair with `DataTable::pagination` for client-side paging or slice rows yourself for server-side), `Steps`, `TreeView`, `Accordion`, `Collapsible`, `ExpansionTile`
 - **Launchers:** `IconDock` (`DockItem`, macOS-style magnifying dock)
 - **Motion Helpers:** `Animate`, `AnimateGroup` (`.on_view` scroll reveal), `AnimatedNumber`, `Typewriter`, `Marquee`, `Keyframes`, `WordRotate`
@@ -95,4 +95,4 @@ if let Some(modal) = Modal::new("Delete Project", ACT_CLOSE)
 ```
 
 ### 20 Ready-Made Composable Blocks (`eayui-docs` `/blocks`)
-`dashboard-01`, `glass-01` (full liquid-glass desktop), `sidebar-07`, `login-04`, `chat-01`, `settings-01`, `kanban-01`, `dock-01` (responsive IDE dock with tabbed bottom pane), `ide-01`, `workflow-01`, `studio-01`, `checkout-01`, `data-ops-01`, `pricing-01`, `booking-01`, `footer-01`, `media-feed-01`, `inbox-01`, `onboarding-01`, `priority-01` — each available in both `ui!` Macro and Builder syntax. The Desktop / Tablet / Mobile switch renders through `arena.with_viewport_width`, so component breakpoints react too.
+`dashboard-01`, `glass-01` (full liquid-glass desktop), `sidebar-07`, `login-04`, `chat-01`, `settings-01`, `kanban-01`, `dock-01` (responsive IDE dock with tabbed bottom pane), `ide-01`, `workflow-01`, `studio-01`, `checkout-01`, `data-ops-01`, `pricing-01`, `booking-01`, `footer-01`, `media-feed-01`, `inbox-01`, `onboarding-01`, `priority-01` — each available in both `ui!` Macro and Builder syntax. The `Navbar` category adds 47 bar variants (`navbar-*`: link highlights, glass/sticky surfaces, priority-plus, two-row, mobile drawers, mega menus, toolbars) built only from `div()` + auto-state (`arena.auto_int` / `auto_set_action`). Hero, Footer, CTA, Pricing and Banner add 46 more section blocks (`hero-*`, `footer-*`, `cta-*`, `pricing-*`, `banner-*`) in the same style. The Desktop / Tablet / Mobile switch renders through `arena.with_viewport_width`, so component breakpoints react too.

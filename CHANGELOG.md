@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-19
+
 ### Added
 - **`QueryBuilder` (`eayui-components`).** Visual multi-condition AND/OR rule group builder with clickable comparison operator cycling (`is`, `is not`, `contains`, `>`, `<`, `in`), per-rule enable toggles, match count badge, `UiMount` support, and live SQL `WHERE` clause preview with copy action.
 - **`analytics-01` Block (`eayui-docs`).** Revenue & Query Console block (#21) wiring `QueryBuilder` live to KPI `Sparkline` cards and a reactive `DataTable` with Desktop/Tablet/Mobile viewport reflow.
@@ -22,6 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **3-Column `/blocks` Explorer & Detail Architecture.** Redesigned `/blocks` with a collapsible left category-tree sidebar (`Blocks | 22`, top `Filter blocks` search pill, `All blocks` overview, expandable category counts), dedicated single-block detail views (`#/blocks/<slug>`) featuring breadcrumbs, Prev/Next navigation, `ui! Macro` / `Builder API` switcher, sleek icon viewport/reset/fullscreen preview stage, tabbed `Installation` (`Cargo` / `AI Prompt` / `Manual`), `Overview` with clickable widget links, collapsible `FAQ` accordion, `Related Blocks` cards, and right-hand `"On This Page"` scroll-spy TOC.
 - **Top-of-Sidebar Live Search & Full Explorer Parity on `/components` & `/blocks`.** Unified both explorers with a collapsible sidebar (`PanelLeftClose`/`PanelLeftOpen`), interactive `Components (161)` ↔ `Blocks (27)` top switcher dropdown, live search pill, right-aligned category counts, `"All <category> blocks"` category-filtered grid rows, compact mobile search/navigation strip, rounded pill `"On This Page"` TOC highlight, and redesigned `/docs/components/<slug>` pages with circular Prev/Next arrows, `ui! Macro` / `Builder API` syntax bar, unified Preview/Code/Playground stage, 3-tab `Installation` (`Cargo` / `AI Prompt` / `Manual`), collapsible `FAQ` accordion, and `Related Components` cards.
 - **Nested `/blocks` Subgroup Tree & 5 `Sidebar -> Variants` Blocks (27 total blocks).** Added collapsible subgroup hierarchy in the `/blocks` explorer sidebar and breadcrumbs (`Sidebar` -> `All sidebar blocks` -> `Variants (5)` + `Icon rails (1)`), plus 5 interactive pure-Rust sidebar variant templates: `Custom Width` (`Narrow 224px` / `Default 256px` / `Wide 304px` / `Roomy 352px` Spanbench Settings Console with live label-truncation summary table), `Floating Variant` (detached rounded card rail with Subtle/Elevated/Liquid Glass modes), `Inset Variant` (flush rail + rounded inset surface card with tunable outer gutter), `Offcanvas` (zero-width Push vs. Overlay Scrim toggle), and `Right Side` (right-docked Bordered/Floating inspector sidebar).
+- **45 `Navbar` blocks (`eayui-docs`).** `/blocks` → `Navbar` now has 47 interactive bars in subgroups: Link highlights (spring underline / gliding hover block / segmented thumb / scroll spy), Surface and theme, Cells and splits (priority-plus overflow, contextual selection bar, density toggle), Two rows, Mobile and drawers, Mega menus, plus search, account-scope, page-header, usage-meter, player, app-toolbar, storefront and call-to-action bars. State lives in arena auto-state, so there is no new app state.
+- **46 section blocks (`eayui-docs`).** New Hero (12), Footer (10), CTA (8), Pricing (8) and Banner (8) blocks in subgroups. Highlights: a Board/List/Calendar product hero, a hero that switches its phone mockup between iPhone and Android, `AnimatedNumber` stats, a waitlist counter, locale and currency footers, an accordion footer on narrow screens, a countdown sale banner, rotating messages, a seat slider and usage calculator with animated totals, a USD/EUR/IDR currency switcher and a feature matrix. The older blocks in these categories now sit in matching subgroups.
+- **`NavLinks` + `NavIndicator` (`eayui-components`).** A link row with a spring-animated sliding indicator: `Underline` / `Highlight` follow the pointer, `Pill` (segmented, with icons and counts) and `Tab` mark the active link. It manages its own selection when links have no `on_click`. Documented as the 163rd component.
+- **`NavigationMenu` hover mode.** `.open_on(NavMenuOpen::Hover)` plus `NavigationMenu::hovered(arena, anim_id, count)` open the hovered trigger and keep it open while the pointer is over the bar or its panel.
+- **`UiArena::set_auto_int`.** Writes an auto-state integer from render code, matching `set_auto_f32` / `set_auto_ratio`.
+
+### Changed
+- **Sub-pixel layout.** Taffy's integer rounding is turned off, so spring-animated sizes and their neighbours no longer hop by 1px. Text is still snapped to device pixels at draw time.
+
+### Fixed
+- **Navbar blocks.** Mega menus open on hover (with a Hover / Click switch) as a floating panel that springs in. Priority Plus measures real link widths. Picking from the Priority Plus and Account Scope menus now closes them. The player bar's scrubber advances while playing. Narrow mega-menu bars fold the CTA into an icon.
+- **`DeviceMockup` laptop.** The laptop is now a clean front view: the lid sits on a thin aluminium base with a centred thumb scoop. The squashed top-down keyboard and trackpad strip are gone, and the menu bar shows a clock instead of phone signal bars.
 
 ## [0.18.0] - 2026-12-17
 
