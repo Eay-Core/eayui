@@ -1,10 +1,11 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, FocusNav, NodeId, ScrollId, UiArena, div, text};
+use eayui_core::{ActionId, CursorStyle, EayTheme, FocusNav, NodeId, ScrollId, UiArena, div, text};
 
 use super::helpers::{
     build_action_header_cell, build_action_row_cell, build_body_cell, build_checkbox_cell,
     build_header_cell, build_pagination_footer, build_reorder_header_cell, build_reorder_row_cell,
+    resolve_col_width, resolve_row_surface,
 };
 use super::model::{
     ACTION_COL_W, ACTION_NODE_COL_W, ColDragConfig, DataTableStyle, PaginationConfig,
@@ -334,20 +335,22 @@ impl<'a> DataTable<'a> {
             ));
         }
 
+        let resolved_cols: Vec<(Option<f32>, Option<(ActionId, bool)>)> = self
+            .columns
+            .iter()
+            .enumerate()
+            .map(|(i, col)| resolve_col_width(arena, i, col, is_rtl))
+            .collect();
+
         let mut data_header_cells: Vec<NodeId> = Vec::with_capacity(visible_col_indices.len());
         for (visual_col, &col_idx) in visible_col_indices.iter().enumerate() {
             let col = &self.columns[col_idx];
+            let (col_w, resize_h) = resolved_cols[col_idx];
             let active_dir = self.sort.and_then(|(idx, d)| (idx == col_idx).then_some(d));
             let is_dragging = active_drag_col == Some(visual_col);
             data_header_cells.push(build_header_cell(
-                arena,
-                theme,
-                s,
-                col,
-                active_dir,
-                is_rtl,
-                self.col_drag.is_some(),
-                is_dragging,
+                arena, theme, s, col, col_w, resize_h, active_dir, is_rtl,
+                self.col_drag.is_some(), is_dragging,
             ));
         }
         if let Some(cd) = self.col_drag {
@@ -409,15 +412,9 @@ impl<'a> DataTable<'a> {
         } else {
             for (row_idx, row) in visible_rows.into_iter().enumerate() {
                 let is_dragging_row = active_drag_row == Some(row_idx);
-                let row_bg = if is_dragging_row {
-                    c.accent.with_alpha(0.16)
-                } else if row.selected {
-                    c.accent.with_alpha(0.08)
-                } else if self.striped && row_idx % 2 == 1 {
-                    s.stripe_bg
-                } else {
-                    s.bg
-                };
+                let (row_bg, row_border) = resolve_row_surface(
+                    arena, theme, s, row_idx, row.selected, self.striped, is_dragging_row,
+                );
 
                 let mut row_cells: Vec<NodeId> = Vec::with_capacity(visible_col_indices.len() + 3);
                 let push_leading_row = |cells: &mut Vec<NodeId>, arena: &mut UiArena| {
@@ -426,12 +423,7 @@ impl<'a> DataTable<'a> {
                     }
                     if self.selection.is_some() {
                         cells.push(build_checkbox_cell(
-                            arena,
-                            theme,
-                            s,
-                            row.selected,
-                            false,
-                            None,
+                            arena, theme, s, row.selected, false, None,
                         ));
                     }
                 };
@@ -439,27 +431,16 @@ impl<'a> DataTable<'a> {
                     push_leading_row(&mut row_cells, arena);
                 } else if has_row_actions {
                     row_cells.push(build_action_row_cell(
-                        arena,
-                        theme,
-                        s,
-                        row.action_node,
-                        row.on_action,
-                        action_col_w,
-                        is_rtl,
+                        arena, theme, s, row.action_node, row.on_action, action_col_w, is_rtl,
                     ));
                 }
 
                 for &col_idx in &visible_col_indices {
                     let col = &self.columns[col_idx];
+                    let col_w = resolved_cols[col_idx].0;
                     row_cells.push(build_body_cell(
-                        arena,
-                        theme,
-                        s,
-                        row.cells.get(col_idx),
-                        s.fg,
-                        theme.type_scale.small,
-                        col,
-                        is_rtl,
+                        arena, theme, s, row.cells.get(col_idx), s.fg,
+                        theme.type_scale.small, col, col_w, is_rtl,
                     ));
                 }
 
@@ -467,17 +448,10 @@ impl<'a> DataTable<'a> {
                     push_leading_row(&mut row_cells, arena);
                 } else if has_row_actions {
                     row_cells.push(build_action_row_cell(
-                        arena,
-                        theme,
-                        s,
-                        row.action_node,
-                        row.on_action,
-                        action_col_w,
-                        is_rtl,
+                        arena, theme, s, row.action_node, row.on_action, action_col_w, is_rtl,
                     ));
                 }
 
-                let row_border = if is_dragging_row { c.accent } else { s.border };
                 let mut row_builder = div()
                     .row()
                     .w_full()
@@ -489,7 +463,7 @@ impl<'a> DataTable<'a> {
                     .children(row_cells);
 
                 if let Some(action) = row.on_click {
-                    row_builder = row_builder.on_click(action);
+                    row_builder = row_builder.cursor(CursorStyle::Pointer).on_click(action);
                 }
                 body_rows.push(row_builder.build(arena));
             }

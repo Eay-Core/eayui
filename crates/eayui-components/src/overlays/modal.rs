@@ -79,6 +79,8 @@ pub struct Modal<'a> {
     footer: Vec<NodeId>,
     show_close_button: bool,
     on_dismiss: ActionId,
+    animated: bool,
+    anim_id: Option<u64>,
     style: ModalStyle,
     decoration: Option<BoxDecoration>,
 }
@@ -94,6 +96,8 @@ impl<'a> Modal<'a> {
             footer: Vec::new(),
             show_close_button: true,
             on_dismiss,
+            animated: true,
+            anim_id: None,
             style: ModalStyle::default(),
             decoration: None,
         }
@@ -163,9 +167,29 @@ impl<'a> Modal<'a> {
         self
     }
 
-    /// Emits the modal overlay tree into `arena` at full open progress (`1.0`).
+    /// Enables or disables GPU spring zoom/fade entrance when built directly (default `true`).
+    #[must_use]
+    pub fn animated(mut self, animated: bool) -> Self {
+        self.animated = animated;
+        self
+    }
+
+    /// Sets an explicit animation key for spring entrance transitions.
+    #[must_use]
+    pub fn anim_id(mut self, anim_id: u64) -> Self {
+        self.anim_id = Some(anim_id);
+        self
+    }
+
+    /// Emits the modal overlay tree into `arena` with smooth GPU spring entrance.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        self.build_with_progress(arena, theme, 1.0, true)
+        let progress = if self.animated {
+            let key = 0x4D4F_444C_0000_0000 ^ self.anim_id.unwrap_or(self.on_dismiss);
+            arena.animate_spring_from(key, 0.0, 1.0).clamp(0.0, 1.05)
+        } else {
+            1.0
+        };
+        self.build_with_progress(arena, theme, progress, true)
     }
 
     /// Emits a spring-animated modal overlay that smoothly enters AND exits (`None` once settled closed).
@@ -268,15 +292,18 @@ impl<'a> Modal<'a> {
             dialog_children.push(footer_row);
         }
 
+        let scale = 0.94 + 0.06 * progress;
         let mut dialog_builder = div()
             .col()
             .gap(theme.space.md)
             .p(s.padding)
             .w(arena.fit_width(s.width, 16.0))
-            .bg(s.bg.with_alpha(s.bg.a * t))
-            .border(BORDER_W, s.border.with_alpha(s.border.a * t))
+            .bg(s.bg)
+            .border(BORDER_W, s.border)
             .rounded(s.radius)
             .box_shadow(theme.shadow.lg)
+            .opacity(t)
+            .scale(scale)
             .translate(0.0, lift_y)
             .z_index(s.z_index + 1)
             .children(dialog_children);

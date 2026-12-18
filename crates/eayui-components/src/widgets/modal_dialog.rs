@@ -284,9 +284,11 @@ impl<'a> ModalDialog<'a> {
         self
     }
 
-    /// Emits the scrim and centered modal dialog into `arena` at full open progress (`1.0`).
+    /// Emits the scrim and centered modal dialog into `arena` with smooth GPU spring entrance.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        self.build_with_progress(arena, theme, 1.0, true)
+        let key = 0x4D44_4C47_0000_0000 ^ self.on_dismiss;
+        let progress = arena.animate_spring_from(key, 0.0, 1.0).clamp(0.0, 1.05);
+        self.build_with_progress(arena, theme, progress, true)
     }
 
     /// Emits a spring-animated modal dialog that smoothly enters AND exits (`None` once settled closed).
@@ -481,15 +483,18 @@ impl<'a> ModalDialog<'a> {
             dialog_children.push(footer);
         }
 
+        let scale = 0.94 + 0.06 * progress;
         let mut card_b = div()
             .col()
             .gap(theme.space.md)
             .p(s.padding)
             .w(arena.fit_width(s.width, 16.0))
-            .bg(s.bg.with_alpha(s.bg.a * t))
-            .border(BORDER_W, s.border.with_alpha(s.border.a * t))
+            .bg(s.bg)
+            .border(BORDER_W, s.border)
             .rounded(s.radius)
             .box_shadow(theme.shadow.lg)
+            .opacity(t)
+            .scale(scale)
             .translate(0.0, lift_y)
             .z_index(s.z_index + 1)
             .children(dialog_children);

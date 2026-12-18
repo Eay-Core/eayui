@@ -93,6 +93,12 @@ pub struct TableColumn<'a> {
     pub on_move_left: Option<ActionId>,
     /// Optional action to move this column one position toward the end (`›`).
     pub on_move_right: Option<ActionId>,
+    /// Enables interactive drag-to-resize on the column header trailing edge.
+    pub resizable: bool,
+    /// Minimum column width in logical pixels when resizable (default `72.0`).
+    pub min_width: f32,
+    /// Maximum column width in logical pixels when resizable (default `480.0`).
+    pub max_width: f32,
 }
 
 impl<'a> TableColumn<'a> {
@@ -109,6 +115,9 @@ impl<'a> TableColumn<'a> {
             visible: true,
             on_move_left: None,
             on_move_right: None,
+            resizable: false,
+            min_width: 72.0,
+            max_width: 480.0,
         }
     }
 
@@ -163,6 +172,21 @@ impl<'a> TableColumn<'a> {
     ) -> Self {
         self.on_move_left = on_move_left;
         self.on_move_right = on_move_right;
+        self
+    }
+
+    /// Enables interactive pointer drag-to-resize on the column header edge.
+    #[must_use]
+    pub fn resizable(mut self, resizable: bool) -> Self {
+        self.resizable = resizable;
+        self
+    }
+
+    /// Clamps drag-resized width to `[min_w, max_w]` in logical pixels.
+    #[must_use]
+    pub fn resize_bounds(mut self, min_w: f32, max_w: f32) -> Self {
+        self.min_width = min_w.max(48.0);
+        self.max_width = max_w.max(self.min_width);
         self
     }
 }

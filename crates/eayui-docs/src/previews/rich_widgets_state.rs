@@ -1,7 +1,10 @@
 //! Interactive preview state & handlers for the 6 rich workspace/data components.
 
-use crate::DocsApp;
-use eayui_components::{SparklineTone, SparklineVariant, rotary_value_from_drag};
+use crate::{DocsApp, copy_to_clipboard};
+use eayui_components::{
+    CodeDiffMode, JsonNode, QueryCombinator, QueryOperator, QueryRule, SparklineTone,
+    SparklineVariant, format_query_sql, format_unified_patch, rotary_value_from_drag,
+};
 use eayui_core::ActionId;
 
 // Dedicated non-overlapping action ID range: 15_000..15_200
@@ -44,6 +47,54 @@ pub(crate) const ACT_RW_TOUR_NEXT: ActionId = 15_121;
 pub(crate) const ACT_RW_TOUR_SKIP: ActionId = 15_122;
 pub(crate) const ACT_RW_TOUR_RESTART: ActionId = 15_123;
 pub(crate) const ACT_RW_TOUR_STEP_BASE: ActionId = 15_125; // +0..6
+
+pub(crate) const ACT_RW_QB_TOGGLE_COMB: ActionId = 15_140;
+pub(crate) const ACT_RW_QB_ADD: ActionId = 15_141;
+pub(crate) const ACT_RW_QB_CLEAR: ActionId = 15_142;
+pub(crate) const ACT_RW_QB_COPY_SQL: ActionId = 15_143;
+pub(crate) const ACT_RW_QB_TOGGLE_BASE: ActionId = 15_144; // +0..8
+pub(crate) const ACT_RW_QB_CYCLE_OP_BASE: ActionId = 15_154; // +0..8
+pub(crate) const ACT_RW_QB_REMOVE_BASE: ActionId = 15_164; // +0..8
+
+pub(crate) const ACT_RW_DIFF_UNIFIED: ActionId = 15_174;
+pub(crate) const ACT_RW_DIFF_SPLIT: ActionId = 15_175;
+pub(crate) const ACT_RW_DIFF_NUMS: ActionId = 15_176;
+pub(crate) const ACT_RW_DIFF_COPY: ActionId = 15_177;
+
+pub(crate) const ACT_RW_JSON_EXPAND: ActionId = 15_180;
+pub(crate) const ACT_RW_JSON_COLLAPSE: ActionId = 15_181;
+pub(crate) const ACT_RW_JSON_COPY: ActionId = 15_182;
+pub(crate) const ACT_RW_JSON_TOGGLE_BASE: ActionId = 15_184; // +0..16
+
+pub(crate) const DIFF_DEMO_BEFORE: &str = "let card = div()\n    .p(16.0)\n    .bg(theme.colors.surface)\n    .border(1.0, theme.colors.border)\n    .rounded(12.0)\n    .build(arena);";
+pub(crate) const DIFF_DEMO_AFTER: &str = "let glass = LiquidGlass::REGULAR.dark(theme.is_dark());\nlet card = div()\n    .p(16.0)\n    .liquid_glass(glass)\n    .border(1.0, theme.colors.border.with_alpha(0.55))\n    .rounded(16.0)\n    .build(arena);";
+
+pub(crate) fn demo_json_tree_node() -> JsonNode {
+    JsonNode::object([
+        ("crate", JsonNode::str("eayui-components")),
+        ("version", JsonNode::str("0.18.0")),
+        ("components", JsonNode::Num(161.0)),
+        ("liquid_glass", JsonNode::object([
+            ("preset", JsonNode::str("REGULAR")),
+            ("refraction", JsonNode::Num(1.25)),
+            ("blur_radius", JsonNode::Num(14.0)),
+            ("rim_light", JsonNode::Bool(true)),
+        ])),
+        ("targets", JsonNode::array([
+            JsonNode::str("metal"),
+            JsonNode::str("vulkan"),
+            JsonNode::str("webgpu"),
+            JsonNode::str("webgl2"),
+        ])),
+    ])
+}
+
+pub(crate) const EXTRA_QB_RULES: [(&str, QueryOperator, &str); 4] = [
+    ("region", QueryOperator::Equals, "ap-southeast"),
+    ("seats", QueryOperator::GreaterThan, "25"),
+    ("status", QueryOperator::NotEquals, "churned"),
+    ("domain", QueryOperator::Contains, "cloud"),
+];
 
 /// Static dataset for the live `TransferList` preview.
 pub(crate) const TRANSFER_LABELS: [(&str, &str); 6] = [
@@ -89,6 +140,18 @@ pub(crate) struct RichWidgetsDemoState {
     // SpotlightTour
     pub tour_step: usize,
     pub tour_completed: bool,
+    // QueryBuilder
+    pub qb_combinator: QueryCombinator,
+    pub qb_rules: Vec<(String, QueryOperator, String, bool)>,
+    pub qb_add_cursor: usize,
+    pub qb_copied: bool,
+    // CodeDiff
+    pub diff_mode: CodeDiffMode,
+    pub diff_line_nums: bool,
+    pub diff_copied: bool,
+    // JsonTree
+    pub json_mask: u64,
+    pub json_copied: bool,
 }
 
 impl Default for RichWidgetsDemoState {
@@ -115,6 +178,19 @@ impl Default for RichWidgetsDemoState {
             shortcut_recording: false,
             tour_step: 0,
             tour_completed: false,
+            qb_combinator: QueryCombinator::All,
+            qb_rules: vec![
+                ("plan".into(), QueryOperator::Equals, "enterprise".into(), true),
+                ("mrr".into(), QueryOperator::GreaterThan, "2500".into(), true),
+                ("region".into(), QueryOperator::NotEquals, "sandbox".into(), true),
+            ],
+            qb_add_cursor: 0,
+            qb_copied: false,
+            diff_mode: CodeDiffMode::Split,
+            diff_line_nums: true,
+            diff_copied: false,
+            json_mask: u64::MAX,
+            json_copied: false,
         }
     }
 }
@@ -225,6 +301,55 @@ impl DocsApp {
                 rw.filter_preset = None;
             }
 
+            // QueryBuilder
+            ACT_RW_QB_TOGGLE_COMB => {
+                rw.qb_combinator = rw.qb_combinator.toggle();
+                rw.qb_copied = false;
+            }
+            ACT_RW_QB_ADD => {
+                if rw.qb_rules.len() < 7 {
+                    let (f, op, v) = EXTRA_QB_RULES[rw.qb_add_cursor % EXTRA_QB_RULES.len()];
+                    rw.qb_add_cursor = rw.qb_add_cursor.wrapping_add(1);
+                    rw.qb_rules.push((f.into(), op, v.into(), true));
+                    rw.qb_copied = false;
+                }
+            }
+            ACT_RW_QB_CLEAR => {
+                rw.qb_rules.clear();
+                rw.qb_copied = false;
+            }
+            ACT_RW_QB_COPY_SQL => {
+                let rules: Vec<QueryRule<'_>> = rw
+                    .qb_rules
+                    .iter()
+                    .map(|(f, op, v, en)| QueryRule::new(f.as_str(), *op, v.as_str()).enabled(*en))
+                    .collect();
+                let sql = format_query_sql(rw.qb_combinator, &rules);
+                copy_to_clipboard(&sql);
+                rw.qb_copied = true;
+            }
+            id if (ACT_RW_QB_TOGGLE_BASE..ACT_RW_QB_TOGGLE_BASE + 8).contains(&id) => {
+                let idx = (id - ACT_RW_QB_TOGGLE_BASE) as usize;
+                if let Some(r) = rw.qb_rules.get_mut(idx) {
+                    r.3 = !r.3;
+                    rw.qb_copied = false;
+                }
+            }
+            id if (ACT_RW_QB_CYCLE_OP_BASE..ACT_RW_QB_CYCLE_OP_BASE + 8).contains(&id) => {
+                let idx = (id - ACT_RW_QB_CYCLE_OP_BASE) as usize;
+                if let Some(r) = rw.qb_rules.get_mut(idx) {
+                    r.1 = r.1.next();
+                    rw.qb_copied = false;
+                }
+            }
+            id if (ACT_RW_QB_REMOVE_BASE..ACT_RW_QB_REMOVE_BASE + 8).contains(&id) => {
+                let idx = (id - ACT_RW_QB_REMOVE_BASE) as usize;
+                if idx < rw.qb_rules.len() {
+                    rw.qb_rules.remove(idx);
+                    rw.qb_copied = false;
+                }
+            }
+
             // RotaryKnob
             ACT_RW_KNOB_GAIN_CLICK => {
                 rw.knob_gain = if rw.knob_gain >= 95.0 {
@@ -323,6 +448,47 @@ impl DocsApp {
             id if (ACT_RW_TOUR_STEP_BASE..ACT_RW_TOUR_STEP_BASE + 4).contains(&id) => {
                 rw.tour_step = (id - ACT_RW_TOUR_STEP_BASE) as usize;
                 rw.tour_completed = false;
+            }
+
+            // CodeDiff
+            ACT_RW_DIFF_UNIFIED => {
+                rw.diff_mode = CodeDiffMode::Unified;
+                rw.diff_copied = false;
+            }
+            ACT_RW_DIFF_SPLIT => {
+                rw.diff_mode = CodeDiffMode::Split;
+                rw.diff_copied = false;
+            }
+            ACT_RW_DIFF_NUMS => {
+                rw.diff_line_nums = !rw.diff_line_nums;
+            }
+            ACT_RW_DIFF_COPY => {
+                let patch = format_unified_patch(
+                    "src/glass_card.rs",
+                    DIFF_DEMO_BEFORE,
+                    DIFF_DEMO_AFTER,
+                );
+                copy_to_clipboard(&patch);
+                rw.diff_copied = true;
+            }
+
+            // JsonTree
+            ACT_RW_JSON_EXPAND => {
+                rw.json_mask = u64::MAX;
+                rw.json_copied = false;
+            }
+            ACT_RW_JSON_COLLAPSE => {
+                rw.json_mask = 1; // keep root open so children are visible
+                rw.json_copied = false;
+            }
+            ACT_RW_JSON_COPY => {
+                copy_to_clipboard(&demo_json_tree_node().to_pretty_json());
+                rw.json_copied = true;
+            }
+            id if (ACT_RW_JSON_TOGGLE_BASE..ACT_RW_JSON_TOGGLE_BASE + 16).contains(&id) => {
+                let idx = (id - ACT_RW_JSON_TOGGLE_BASE) as usize;
+                rw.json_mask ^= 1u64 << idx;
+                rw.json_copied = false;
             }
 
             _ => return false,

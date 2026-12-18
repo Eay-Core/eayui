@@ -348,7 +348,8 @@ impl<'a> Drawer<'a> {
         let side_w = self.side_width;
         let snap_h = self.snap_points.map(|(pts, idx, _)| {
             let frac = pts.get(idx).copied().unwrap_or(0.5).clamp(0.25, 0.92);
-            (arena.viewport_height.max(540.0) * frac).clamp(220.0, 680.0)
+            let target_h = (arena.viewport_height.max(540.0) * frac).clamp(220.0, 680.0);
+            arena.animate_spring(anim_id.wrapping_add(0x5A4A_0001), target_h)
         });
 
         let sheet_children = self.build_panel_contents(arena, theme);
@@ -361,6 +362,7 @@ impl<'a> Drawer<'a> {
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.lg)
             .box_shadow(theme.shadow.lg)
+            .opacity((0.35 + 0.65 * t).clamp(0.0, 1.0))
             .z_index(z + 2)
             .children(sheet_children);
         if open {

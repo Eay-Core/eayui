@@ -125,30 +125,104 @@ impl DocsApp {
     }
 
     pub(crate) fn palette_items(&self) -> Vec<CommandItem<'static>> {
-        let mut items: Vec<CommandItem<'static>> = COMPONENTS
-            .iter()
-            .enumerate()
-            .map(|(idx, c)| {
-                CommandItem::new(c.name, ACT_PALETTE_ITEM_BASE + idx as u64)
-                    .detail(c.category.label())
-                    .shortcut("Component")
-            })
-            .collect();
         let extra_base = ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64;
+        let mut items: Vec<CommandItem<'static>> = Vec::with_capacity(COMPONENTS.len() + 48);
+
+        // Quick Actions (Glass, Share URL, Theme Mode, CLI)
+        items.push(
+            CommandItem::new(
+                if self.nav.glass {
+                    "Liquid Glass: Turn Off"
+                } else {
+                    "Liquid Glass: Turn On"
+                },
+                extra_base + 20,
+            )
+            .detail("Toggle seamless GPU refraction across every route & overlay")
+            .shortcut("Glass"),
+        );
+        items.push(
+            CommandItem::new("Open Liquid Glass Studio", extra_base + 21)
+                .detail("Adjust refraction, blur, dispersion, presets & export Rust code")
+                .shortcut("Studio"),
+        );
+        items.push(
+            CommandItem::new("Copy Shareable Theme & Glass URL", extra_base + 22)
+                .detail("Copy a deep link preserving active theme, density & glass tuning")
+                .shortcut("Share"),
+        );
+        items.push(
+            CommandItem::new("Switch Dark / Light Mode", extra_base + 1)
+                .detail("Toggle between Dark and Light appearance")
+                .shortcut("Theme"),
+        );
+        items.push(
+            CommandItem::new("Copy: cargo add eayui", extra_base + 23)
+                .detail("Copy Cargo install command to clipboard")
+                .shortcut("CLI"),
+        );
+        items.push(
+            CommandItem::new("Copy: npx skills add eay-core/eayui", extra_base + 24)
+                .detail("Install the official eayui AI agent skill package")
+                .shortcut("Skill"),
+        );
+
+        // Curated NamedTheme recipes (25..31)
+        const RECIPES: [(&str, &str); 6] = [
+            ("Theme Recipe: Ocean", "Cool slate surfaces with sky-blue accent"),
+            ("Theme Recipe: Forest", "Organic neutral surfaces with emerald accent"),
+            ("Theme Recipe: Sunset", "Warm stone surfaces with amber-orange accent"),
+            ("Theme Recipe: Grape", "Zinc surfaces with vibrant violet accent"),
+            ("Theme Recipe: Rose", "Neutral surfaces with crimson-rose accent"),
+            ("Theme Recipe: Graphite", "Pure monochrome high-contrast palette"),
+        ];
+        for (i, &(label, detail)) in RECIPES.iter().enumerate() {
+            items.push(
+                CommandItem::new(label, extra_base + 25 + i as u64)
+                    .detail(detail)
+                    .shortcut("Recipe"),
+            );
+        }
+
+        // Density presets (31..34)
+        const DENSITIES: [(&str, &str); 3] = [
+            ("Density: Compact", "Tighter 0.75x spacing for dense IDE & data views"),
+            ("Density: Default", "Balanced 1.0x spacing scale"),
+            ("Density: Comfortable", "Airy 1.25x spacing for editorial & touch layouts"),
+        ];
+        for (i, &(label, detail)) in DENSITIES.iter().enumerate() {
+            items.push(
+                CommandItem::new(label, extra_base + 31 + i as u64)
+                    .detail(detail)
+                    .shortcut("Density"),
+            );
+        }
+
+        // Pages
         items.push(
             CommandItem::new("Components Directory", extra_base)
-                .detail("Browse all 141 eayui-components")
+                .detail("Browse all 161 eayui-components widgets")
                 .shortcut("/docs/components"),
+        );
+        items.push(
+            CommandItem::new("UI Blocks", extra_base + 6)
+                .detail("22 full-page SaaS, DevTools, Liquid Glass & workspace templates")
+                .shortcut("/blocks"),
+        );
+        items.push(
+            CommandItem::new("AI Agent Skills", extra_base + 12)
+                .detail("Multi-agent CLI install tabs & live SKILL.md explorer")
+                .shortcut("/skills"),
+        );
+        items.push(
+            CommandItem::new("Starter App Generator", extra_base + 13)
+                .detail("Generate Cargo.toml, src/main.rs & WASM starter scaffold")
+                .shortcut("/docs"),
         );
         items.push(
             CommandItem::new("Icons Gallery", extra_base + 5)
                 .detail("Search 1,064 GPU SDF icons across 47 categories")
                 .shortcut("/icons"),
-        );
-        items.push(
-            CommandItem::new("UI Blocks", extra_base + 6)
-                .detail("13 full-page SaaS, AI & workspace templates")
-                .shortcut("/blocks"),
         );
         items.push(
             CommandItem::new("Charts Gallery", extra_base + 7)
@@ -157,7 +231,7 @@ impl DocsApp {
         );
         items.push(
             CommandItem::new("Theme Studio", extra_base + 8)
-                .detail("Live colour palettes, radius tokens & WCAG audit")
+                .detail("Live colour palettes, NamedTheme recipes & WCAG audit")
                 .shortcut("/themes"),
         );
         items.push(
@@ -182,7 +256,7 @@ impl DocsApp {
         );
         items.push(
             CommandItem::new("Changelog & Releases", extra_base + 10)
-                .detail("Latest v0.17.0 release notes, crates.io packages & version history")
+                .detail("Live GitHub & crates.io synced release notes & version history")
                 .shortcut("/changelog"),
         );
         items.push(
@@ -190,11 +264,134 @@ impl DocsApp {
                 .detail("View published eayui crate registry page on crates.io")
                 .shortcut("crates.io"),
         );
-        items.push(
-            CommandItem::new("Switch Theme Preset", extra_base + 1)
-                .detail("Toggle Dark / Light theme mode")
-                .shortcut("Theme"),
-        );
+
+        // Featured Blocks quick-jumps (34..42)
+        const FEATURED_BLOCKS: [(&str, &str); 8] = [
+            ("Block: PR Code Review (review-01)", "CodeDiff + JsonTree AST inspector"),
+            ("Block: Revenue Query Console (analytics-01)", "QueryBuilder + Sparklines + DataTable"),
+            ("Block: Liquid Glass Desktop (glass-01)", "Refracting cards, dock & optical sliders"),
+            ("Block: SaaS Dashboard (dashboard-01)", "Sidebar + KPI tiles + Area chart + Table"),
+            ("Block: AI Chat Workspace (chat-01)", "Threads, prompt composer & attachments"),
+            ("Block: Developer IDE (ide-01)", "CodeEditor + API console + Terminal"),
+            ("Block: Checkout & Sign-Off (checkout-01)", "Multi-currency input + SignaturePad + QR"),
+            ("Block: Mobile Sliver Feed (media-feed-01)", "SliverAppBar + MasonryGrid + Pull-to-refresh"),
+        ];
+        for (i, &(label, detail)) in FEATURED_BLOCKS.iter().enumerate() {
+            items.push(
+                CommandItem::new(label, extra_base + 34 + i as u64)
+                    .detail(detail)
+                    .shortcut("Block"),
+            );
+        }
+
+        // Icon gallery quick-searches (42..48)
+        const ICON_SEARCHES: [(&str, &str); 6] = [
+            ("Icons Search: arrows", "Jump to /icons filtered by arrow glyphs"),
+            ("Icons Search: chart", "Jump to /icons filtered by chart & analytics icons"),
+            ("Icons Search: git", "Jump to /icons filtered by git & code review icons"),
+            ("Icons Search: sparkle", "Jump to /icons filtered by AI & magic icons"),
+            ("Icons Search: file", "Jump to /icons filtered by file & document icons"),
+            ("Icons Search: play", "Jump to /icons filtered by media playback icons"),
+        ];
+        for (i, &(label, detail)) in ICON_SEARCHES.iter().enumerate() {
+            items.push(
+                CommandItem::new(label, extra_base + 42 + i as u64)
+                    .detail(detail)
+                    .shortcut("Icons"),
+            );
+        }
+
+        // All 161 components
+        for (idx, c) in COMPONENTS.iter().enumerate() {
+            items.push(
+                CommandItem::new(c.name, ACT_PALETTE_ITEM_BASE + idx as u64)
+                    .detail(c.category.label())
+                    .shortcut("Component"),
+            );
+        }
         items
+    }
+
+    /// Executes an item picked from the `⌘K` Command Palette.
+    pub(crate) fn handle_palette_action(&mut self, action_id: eayui_core::ActionId) {
+        let idx = (action_id - ACT_PALETTE_ITEM_BASE) as usize;
+        let base = COMPONENTS.len();
+        if let Some(doc) = COMPONENTS.get(idx) {
+            self.navigate_to(crate::Route::ComponentDetail(doc.id));
+            self.palette_open = false;
+            return;
+        }
+        match idx - base {
+            0 => self.navigate_to(crate::Route::ComponentsIndex),
+            1 => {
+                self.theme_studio.mode = self.theme_studio.mode.toggle();
+                self.preset = if self.theme_studio.mode.is_dark() {
+                    crate::ThemePreset::Dark
+                } else {
+                    crate::ThemePreset::Light
+                };
+                self.rebuild_theme();
+            }
+            2 => self.navigate_to(crate::Route::Typeset),
+            3 => self.navigate_to(crate::Route::Benchmarks),
+            4 => self.navigate_to(crate::Route::Ai),
+            5 => self.navigate_to(crate::Route::Icons),
+            6 => self.navigate_to(crate::Route::Blocks),
+            7 => self.navigate_to(crate::Route::Charts),
+            8 => self.navigate_to(crate::Route::Themes),
+            9 => self.navigate_to(crate::Route::Motion),
+            10 => self.navigate_to(crate::Route::Changelog),
+            11 => crate::browser_interop::open_external_url(
+                crate::changelog::parser::CRATES_IO_ROOT_URL,
+            ),
+            12 => self.navigate_to(crate::Route::Skills),
+            13 => {
+                self.navigate_to(crate::Route::Docs);
+                self.pending_toc_anchor
+                    .set(Some((crate::SCROLL_MAIN, crate::ANCHOR_DOCS_STARTER)));
+            }
+            20 => {
+                self.nav.glass = !self.nav.glass;
+                crate::browser_interop::save_pref(
+                    crate::navbar::GLASS_PREF_KEY,
+                    if self.nav.glass { "1" } else { "0" },
+                );
+            }
+            21 => {
+                self.nav.glass_popover_open = true;
+            }
+            22 => {
+                let url = self.build_share_url();
+                crate::copy_to_clipboard(&url);
+                self.nav.share_url_copied = true;
+            }
+            23 => crate::copy_to_clipboard("cargo add eayui"),
+            24 => crate::copy_to_clipboard("npx skills add eay-core/eayui --skill eayui"),
+            n @ 25..=30 => {
+                let named = eayui_core::NamedTheme::ALL[n - 25];
+                self.apply_named_theme(named);
+            }
+            n @ 31..=33 => {
+                self.theme_studio.adv.opts[crate::themes::advanced::ROW_SPACE] = n - 31;
+                self.rebuild_theme();
+            }
+            n @ 34..=41 => {
+                const BLOCK_IDS: [usize; 8] = [21, 20, 19, 0, 3, 13, 16, 9];
+                let idx = BLOCK_IDS[n - 34];
+                self.blocks.selected_block = Some(idx);
+                if let Some(entry) = crate::blocks::catalog::find_block_by_index(idx) {
+                    self.blocks.cats_open[entry.category.index()] = true;
+                }
+                self.navigate_to(crate::Route::Blocks);
+            }
+            n @ 42..=47 => {
+                const QUERIES: [&str; 6] = ["arrow", "chart", "git", "sparkle", "file", "play"];
+                self.icons.query = QUERIES[n - 42].to_string();
+                self.icons.pending_scroll_reset.set(true);
+                self.navigate_to(crate::Route::Icons);
+            }
+            _ => {}
+        }
+        self.palette_open = false;
     }
 }

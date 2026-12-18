@@ -1,282 +1,164 @@
-//! Ready-to-use UI template blocks (`/blocks`) mirroring `ui.shadcn.com/blocks`:
-//! Dashboard, Collapsible Sidebar, Split-Screen Auth & 2FA, AI Chat Workspace,
-//! Multi-Tab Settings, Sprint Kanban, SaaS Pricing, Calendar Scheduler, and Footer.
+//! Ready-to-use UI template blocks (`/blocks`) organized as a scalable modular tree:
+//! - [`explorer`] — 3-column browser shell (collapsible category/subgroup sidebar, detail stage, TOC)
+//! - Category folders (`sidebar/`, `devtools/`, `liquid_glass/`, `dashboard/`, `auth/`,
+//!   `workspace/`, `finance_ops/`, `commerce/`, `media_studio/`, `mobile_views/`) each owning
+//!   their own catalog entries, renderers, interactive state, and code snippets.
 
-mod auth_settings;
-mod chrome;
-mod commerce_booking;
-mod dashboard;
-mod devtools_blocks;
-mod dock_workspace;
-mod finance_ops_blocks;
-mod footer;
-mod glass_block;
-mod glass_tuning;
-mod glass_widgets;
-mod glass_windows;
+pub(crate) mod auth;
+pub(crate) mod catalog;
+pub(crate) mod commerce;
+pub(crate) mod dashboard;
+pub(crate) mod device_mockups;
+pub(crate) mod devtools;
+pub(crate) mod explorer;
+pub(crate) mod finance_ops;
 mod handlers;
-mod mobile_priority;
-mod mobile_views;
-mod settings;
-mod sidebar_block;
-mod snippets;
+mod legacy_handlers;
+pub(crate) mod liquid_glass;
+pub(crate) mod media_studio;
+pub(crate) mod mobile_views;
+pub(crate) mod showcase;
+pub(crate) mod sidebar;
+pub(crate) mod snippets;
 mod snippets_builder;
-mod state;
-mod studio_blocks;
-mod workspace_kanban;
+pub(crate) mod state;
+pub(crate) mod timeline;
+pub(crate) mod workspace;
 
-pub(crate) use glass_tuning::{Tune, tuning_card_body};
+pub(crate) use explorer::sidebar as explorer_sidebar;
+pub(crate) use liquid_glass::{GLASS_PRESETS, KNOBS, RESET, SLIDER, Tune, tuning_card_body};
 pub(crate) use state::BlocksState;
 
-use crate::previews::ACT_CHARTS_TOGGLE_TOOLTIPS;
-use crate::{ACT_NAV_CHARTS, ACT_NAV_COMPONENTS, DocsApp, SCROLL_MAIN};
-use eayui_components::{
-    Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind, Separator, Switch,
-};
-use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap};
-use state::ACT_BLOCKS_CAT_BASE;
+use crate::{DocsApp, SCROLL_MAIN};
+use eayui_components::{AnimatePreset, AnimatedSwitcher, SidebarSide, resolve_sidebar_resize};
+use eayui_core::{NodeId, UiArena, div};
 
-const BLOCK_CATEGORIES: [(&str, &str); 11] = [
-    ("Featured", "20"),
-    ("Liquid Glass", "1"),
-    ("Dashboard", "1"),
-    ("Sidebar", "1"),
-    ("Authentication", "1"),
-    ("Workspace", "4"),
-    ("DevTools", "2"),
-    ("Media Studio", "1"),
-    ("Finance & Ops", "2"),
-    ("Commerce", "3"),
-    ("Mobile & Views", "4"),
-];
+/// `AnimatedSwitcher` key for smooth transitions when switching blocks.
+const BLOCK_SWITCH_MOTION_ID: u64 = 0x0042_4C4B_5357;
+/// Spring key for `/blocks` left sidebar open/collapse factor (`0.0..=1.0`).
+const BLOCKS_SIDEBAR_OPEN_KEY: u64 = 0x0042_4C4B_51DB;
+/// Drag-to-resize persistence key for `/blocks` left sidebar width.
+const BLOCKS_SIDEBAR_RESIZE_KEY: u64 = 0x0042_4C4B_512E;
+/// Spring key for `/blocks` right TOC sidebar open/collapse factor (`0.0..=1.0`).
+const BLOCKS_TOC_OPEN_KEY: u64 = 0x0042_4C4B_70C1;
 
 impl DocsApp {
-    /// Renders the `/blocks` showcase gallery with category filtering, Preview/Code toggles,
-    /// spring-animated Desktop/Tablet/Mobile viewport reflow, and 9 deeply interactive blocks.
+    /// Renders the `/blocks` 3-column explorer (spring-collapsible & drag-resizable left
+    /// category sidebar, scrollable block detail or All Blocks grid, and right-hand TOC).
     pub(crate) fn render_blocks_page(&self, arena: &mut UiArena) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
         let vw = arena.viewport_width;
-        let page_px = if arena.is_compact() {
-            t.space.md
+        let show_left = vw >= 820.0 && self.blocks.sidebar_open;
+        let show_right =
+            vw >= 1160.0 && !self.blocks.fullscreen_preview && self.blocks.selected_block.is_some();
+        let main_pad = if vw < 960.0 {
+            self.theme.space.md
         } else {
-            t.space.xl
+            self.theme.space.xl
         };
-        let content_w = (vw - page_px * 2.0).clamp(320.0, 1240.0);
-        let max_preview_w = (content_w - 34.0).max(300.0);
 
-        // --- Centered shadcn-style Hero ---
-        let hero = div()
+        let left_rs = resolve_sidebar_resize(
+            arena,
+            BLOCKS_SIDEBAR_RESIZE_KEY,
+            252.0,
+            212.0,
+            380.0,
+            SidebarSide::Left,
+            None,
+        );
+        let left_open_t = arena
+            .animate_spring(BLOCKS_SIDEBAR_OPEN_KEY, if show_left { 1.0 } else { 0.0 })
+            .clamp(0.0, 1.0);
+        let left_w = if left_rs.dragging && show_left {
+            left_rs.width
+        } else {
+            left_rs.width * left_open_t
+        };
+
+        let right_open_t = arena
+            .animate_spring(BLOCKS_TOC_OPEN_KEY, if show_right { 1.0 } else { 0.0 })
+            .clamp(0.0, 1.0);
+        let right_w = 220.0 * right_open_t;
+
+        let max_shell = if self.blocks.fullscreen_preview {
+            1680.0
+        } else {
+            1440.0
+        };
+        let shell_w = vw.min(max_shell);
+        let avail_w = (shell_w - left_w - right_w - main_pad * 2.0).max(320.0);
+
+        let content = self.render_blocks_main_content(arena, avail_w);
+        let switch_key = self
+            .blocks
+            .selected_block
+            .map_or(999u64, |idx| idx as u64 + 1);
+        let animated = AnimatedSwitcher::new(BLOCK_SWITCH_MOTION_ID, switch_key, content)
+            .preset(AnimatePreset::SlideUp)
+            .distance(8.0)
+            .motion(self.theme.motion)
+            .build(arena);
+
+        let mut scroll_kids = Vec::with_capacity(2);
+        if vw < 820.0 {
+            scroll_kids.push(self.render_blocks_mobile_bar(arena));
+        }
+        scroll_kids.push(animated);
+        let main_scroll = div()
             .col()
-            .w_full()
-            .items_center()
-            .gap(t.space.sm)
-            .py(t.space.md)
-            .children([
-                Badge::new("20 Interactive Pure-Rust Blocks")
-                    .tone(BadgeTone::Accent)
-                    .build(arena, t),
-                text_bold(arena, "Building Blocks for Native & Web", c.text, 34.0),
-                div()
-                    .max_w(700.0)
-                    .child(text(
-                        arena,
-                        "Clean, composable, GPU-accelerated application templates powered by all 141 eayui components. Test every block live across Desktop, Tablet, and Mobile viewports, then copy the Rust code straight into your app.",
-                        c.text_muted,
-                        t.type_scale.body,
-                    ))
-                    .build(arena),
-                div()
-                    .row()
-                    .wrap()
-                    .items_center()
-                    .justify_center()
-                    .gap(t.space.sm)
-                    .py(4.0)
-                    .children([
-                        Button::new("Browse 141 Components")
-                            .leading_icon(IconKind::Grid)
-                            .variant(ButtonVariant::Primary)
-                            .size(ControlSize::Sm)
-                            .on_click(ACT_NAV_COMPONENTS)
-                            .build(arena, t),
-                        Button::new("Explore Charts")
-                            .leading_icon(IconKind::Sparkles)
-                            .variant(ButtonVariant::Outline)
-                            .size(ControlSize::Sm)
-                            .on_click(ACT_NAV_CHARTS)
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-            ])
+            .grow(1.0)
+            .min_w(0.0)
+            .h_full()
+            .min_h(0.0)
+            .clip()
+            .p(main_pad)
+            .pt(main_pad + self.glass_top())
+            .scroll_y(SCROLL_MAIN + 102)
+            .children(scroll_kids)
             .build(arena);
 
-        // --- Responsive Category Filter Bar + Global Chart Tooltips Toggle ---
-        let active_cat = self.blocks.active_category % BLOCK_CATEGORIES.len();
-        let cat_pills: Vec<NodeId> = BLOCK_CATEGORIES
-            .iter()
-            .enumerate()
-            .map(|(i, &(lbl, count))| {
-                let is_active = i == active_cat;
-                let txt_raw = text_medium(
-                    arena,
-                    lbl,
-                    if is_active { c.text } else { c.text_muted },
-                    t.type_scale.small,
-                );
-                let txt = text_no_wrap(arena, txt_raw);
-                let cnt_raw = text(arena, count, c.text_muted, 10.5);
-                let cnt = text_no_wrap(arena, cnt_raw);
+        let mut cols = Vec::with_capacity(3);
+        if left_w > 2.0 {
+            cols.push(self.render_blocks_sidebar(arena, left_w, left_open_t, left_rs));
+        }
+        cols.push(main_scroll);
+        if right_w > 2.0 {
+            let toc = self.render_right_sidebar(arena);
+            cols.push(
                 div()
                     .row()
-                    .items_center()
+                    .w(right_w)
+                    .min_w(right_w)
+                    .max_w(right_w)
                     .shrink_0()
-                    .gap(6.0)
-                    .px(12.0)
-                    .py(6.0)
-                    .rounded(t.radius.full)
-                    .bg(if is_active { c.elevated } else { c.canvas })
-                    .border(
-                        if is_active { 1.0 } else { 0.0 },
-                        if is_active { c.border_strong } else { c.canvas },
-                    )
-                    .hover_bg(c.hover)
-                    .on_click(ACT_BLOCKS_CAT_BASE + i as u64)
-                    .children([txt, cnt])
-                    .build(arena)
-            })
-            .collect();
-
-        let tooltip_switch = Switch::new(
-            if self.preview.charts.tooltips_enabled {
-                "Chart Tooltips: On"
-            } else {
-                "Chart Tooltips: Off"
-            },
-            self.preview.charts.tooltips_enabled,
-        )
-        .size(ControlSize::Sm)
-        .on_click(ACT_CHARTS_TOGGLE_TOOLTIPS)
-        .build(arena, t);
-
-        let filter_bar = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(t.space.sm)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .items_center()
-                    .gap(4.0)
-                    .children(cat_pills)
+                    .h_full()
+                    .min_h(0.0)
+                    .clip()
+                    .opacity(right_open_t)
+                    .child(toc)
                     .build(arena),
-                tooltip_switch,
-            ])
-            .build(arena);
-
-        // --- Filtered Block List ---
-        let mut block_nodes: Vec<NodeId> = Vec::new();
-        let mut order = 0usize;
-
-        let mut push_block =
-            |arena: &mut UiArena, builder: fn(&Self, &mut UiArena, f32, usize) -> NodeId| {
-                let node = builder(self, arena, max_preview_w, order);
-                block_nodes.push(node);
-                order += 1;
-            };
-
-        match active_cat {
-            1 => {
-                push_block(arena, Self::render_block_glass_01);
-            }
-            2 => {
-                push_block(arena, Self::render_block_dashboard_01);
-            }
-            3 => {
-                push_block(arena, Self::render_block_sidebar_07);
-            }
-            4 => {
-                push_block(arena, Self::render_block_login_04);
-            }
-            5 => {
-                push_block(arena, Self::render_block_chat_01);
-                push_block(arena, Self::render_block_settings_01);
-                push_block(arena, Self::render_block_kanban_01);
-                push_block(arena, Self::render_block_dock_01);
-            }
-            6 => {
-                push_block(arena, Self::render_block_ide_01);
-                push_block(arena, Self::render_block_workflow_01);
-            }
-            7 => {
-                push_block(arena, Self::render_block_studio_01);
-            }
-            8 => {
-                push_block(arena, Self::render_block_checkout_01);
-                push_block(arena, Self::render_block_data_ops_01);
-            }
-            9 => {
-                push_block(arena, Self::render_block_pricing_01);
-                push_block(arena, Self::render_block_booking_01);
-                push_block(arena, Self::render_block_footer_01);
-            }
-            10 => {
-                push_block(arena, Self::render_block_media_feed_01);
-                push_block(arena, Self::render_block_inbox_01);
-                push_block(arena, Self::render_block_onboarding_01);
-                push_block(arena, Self::render_block_priority_01);
-            }
-            _ => {
-                push_block(arena, Self::render_block_dashboard_01);
-                push_block(arena, Self::render_block_glass_01);
-                push_block(arena, Self::render_block_sidebar_07);
-                push_block(arena, Self::render_block_login_04);
-                push_block(arena, Self::render_block_chat_01);
-                push_block(arena, Self::render_block_settings_01);
-                push_block(arena, Self::render_block_kanban_01);
-                push_block(arena, Self::render_block_dock_01);
-                push_block(arena, Self::render_block_ide_01);
-                push_block(arena, Self::render_block_workflow_01);
-                push_block(arena, Self::render_block_studio_01);
-                push_block(arena, Self::render_block_checkout_01);
-                push_block(arena, Self::render_block_data_ops_01);
-                push_block(arena, Self::render_block_pricing_01);
-                push_block(arena, Self::render_block_booking_01);
-                push_block(arena, Self::render_block_footer_01);
-                push_block(arena, Self::render_block_media_feed_01);
-                push_block(arena, Self::render_block_inbox_01);
-                push_block(arena, Self::render_block_onboarding_01);
-                push_block(arena, Self::render_block_priority_01);
-            }
+            );
         }
 
-        let mut page_items = vec![hero, Separator::horizontal().build(arena, t), filter_bar];
-        page_items.extend(block_nodes);
-
-        let container = div()
-            .col()
+        let columns = div()
+            .row()
             .w_full()
-            .max_w(1240.0)
-            .gap(t.space.lg)
-            .px(page_px)
-            .py(t.space.lg)
-            .children(page_items)
+            .h_full()
+            .min_w(0.0)
+            .min_h(0.0)
+            .max_w(max_shell)
+            .grow(1.0)
+            .children(cols)
             .build(arena);
 
         let body_h = (arena.viewport_height - self.chrome_h()).max(120.0);
         div()
-            .col()
+            .row()
             .w_full()
             .h(body_h)
             .min_h(0.0)
-            .items_center()
-            .pt(self.glass_top())
-            .scroll_y(SCROLL_MAIN + 102)
-            .child(container)
+            .clip()
+            .justify_center()
+            .child(columns)
             .build(arena)
     }
 }

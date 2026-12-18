@@ -31,22 +31,29 @@ mod code_syntax_curated;
 mod context_menu_handlers;
 mod date_picker_handlers;
 mod detail;
+mod detail_sections;
 mod drag_handlers;
 mod examples;
 mod fields;
 mod fields_bridge;
 mod forms_demo_handlers;
 mod ft_handlers;
+mod glass_popover;
 mod home;
 mod icons_page;
 mod input_group_item_handlers;
+mod live_stats;
 mod motion_page;
 mod navbar;
 mod pages;
 mod pages_components;
 mod playground;
 mod qpn_handlers;
+mod share_url;
 mod sidebar_icons;
+mod skills_page;
+mod starter_gen;
+mod theme_popover;
 mod themes;
 mod typeset_page;
 mod view_host;
@@ -94,6 +101,8 @@ pub enum Route {
     Ai,
     /// `/changelog` release notes, crates.io registry, and version history.
     Changelog,
+    /// `/skills` AI Agent Skill installation & live `SKILL.md` preview hub.
+    Skills,
 }
 
 /// Active tab inside a component detail page (`Preview`, `Code`, or `Playground`).
@@ -155,15 +164,16 @@ pub struct DocsApp {
     accent_idx: usize,
     radius_idx: usize,
     theme_copied: bool,
-    prev_theme: EayTheme,
+    target_theme: EayTheme,
     theme: EayTheme,
-    theme_transition: f32,
+    theme_pulse_gen: u64,
     palette_open: bool,
     palette_query: String,
     palette_selected: usize,
     palette_scroll_sync: Cell<bool>,
     focused_field: Option<FocusedField>,
     components_query: String,
+    sidebar_query: String,
     components_category: Option<catalog::Category>,
     kbd_focus_ring_active: bool,
     sidebar_sections_open: [bool; 8],
@@ -174,6 +184,8 @@ pub struct DocsApp {
     typeset_stream_count: usize,
     typeset_code_copied: bool,
     pending_toc_anchor: Cell<Option<(ScrollId, u64)>>,
+    pending_glass_tune_cell: Cell<Option<[f32; 6]>>,
+    last_tune_cell: Cell<blocks::Tune>,
     preview: PreviewState,
     playground: playground::PlaygroundState,
     home: home::HomeState,
@@ -195,6 +207,9 @@ pub struct DocsApp {
     ai_context_step: u8,
     ai_demo: ai::AiDemoState,
     changelog: changelog::ChangelogState,
+    skills: skills_page::SkillsPageState,
+    starter_gen: starter_gen::StarterGenState,
+    detail_ui: detail_sections::DetailExplorerState,
 }
 
 impl Default for DocsApp {
@@ -239,15 +254,16 @@ impl DocsApp {
             accent_idx: theme_studio.accent_idx,
             radius_idx: theme_studio.radius_idx,
             theme_copied: false,
-            prev_theme: built,
+            target_theme: built,
             theme: built,
-            theme_transition: 1.0,
+            theme_pulse_gen: 0,
             palette_open: false,
             palette_query: String::new(),
             palette_selected: 0,
             palette_scroll_sync: Cell::new(false),
             focused_field: None,
             components_query: String::new(),
+            sidebar_query: String::new(),
             components_category: None,
             kbd_focus_ring_active: false,
             sidebar_sections_open: [true; 8],
@@ -258,6 +274,8 @@ impl DocsApp {
             typeset_stream_count: 2,
             typeset_code_copied: false,
             pending_toc_anchor: Cell::new(None),
+            pending_glass_tune_cell: Cell::new(None),
+            last_tune_cell: Cell::new(blocks::Tune::default()),
             preview: PreviewState::default(),
             playground: playground::PlaygroundState::default(),
             home: home::HomeState::default(),
@@ -282,6 +300,9 @@ impl DocsApp {
             ai_context_step: 1,
             ai_demo: ai::AiDemoState::default(),
             changelog: changelog::ChangelogState::default(),
+            skills: skills_page::SkillsPageState::default(),
+            starter_gen: starter_gen::StarterGenState::default(),
+            detail_ui: detail_sections::DetailExplorerState::default(),
         };
         app.apply_theme_from_studio(false);
         app
@@ -293,18 +314,23 @@ impl DocsApp {
             Route::ComponentsIndex => SCROLL_MAIN + 100,
             Route::Themes => SCROLL_MAIN + 101,
             Route::Typeset => SCROLL_MAIN + 102,
+            Route::Blocks => SCROLL_MAIN + 102,
             Route::Motion => SCROLL_MAIN + 103,
             Route::Ai => SCROLL_MAIN + 106,
             Route::Changelog => SCROLL_MAIN + 109,
+            Route::Skills => SCROLL_MAIN + 110,
             Route::ComponentDetail(id) => SCROLL_MAIN + 200 + id as ScrollId,
             _ => SCROLL_MAIN,
         }
     }
 
     fn apply_theme_from_studio(&mut self, persist: bool) {
-        self.prev_theme = self.theme;
-        self.theme = themes::advanced::studio_theme(&self.theme_studio);
-        self.theme_transition = if persist { 0.0 } else { 1.0 };
+        self.target_theme = themes::advanced::studio_theme(&self.theme_studio);
+        if persist {
+            self.theme_pulse_gen = self.theme_pulse_gen.wrapping_add(1);
+        } else {
+            self.theme = self.target_theme;
+        }
         self.theme_copied = false;
         self.theme_studio.copied_export = false;
         self.theme_studio.copied_scaffold = false;
@@ -335,52 +361,38 @@ impl DocsApp {
     /// Parses a hash fragment like `#/docs/components/button` into a [`Route`].
     #[must_use]
     pub fn parse_hash(hash: &str) -> Route {
-        let trimmed = hash.trim_start_matches('#').trim_matches('/');
-        if trimmed.is_empty() {
-            return Route::Home;
-        }
-        if trimmed == "docs" {
-            return Route::Docs;
-        }
-        if trimmed == "docs/components" {
-            return Route::ComponentsIndex;
-        }
-        if trimmed == "blocks" {
-            return Route::Blocks;
-        }
-        if trimmed == "charts" {
-            return Route::Charts;
-        }
-        if trimmed == "icons" {
-            return Route::Icons;
-        }
-        if trimmed == "typeset" || trimmed == "docs/typeset" {
-            return Route::Typeset;
-        }
-        if trimmed == "motion" {
-            return Route::Motion;
-        }
-        if trimmed == "themes" {
-            return Route::Themes;
-        }
-        if trimmed == "benchmarks" {
-            return Route::Benchmarks;
-        }
-        if trimmed == "ai" {
-            return Route::Ai;
-        }
-        if trimmed == "changelog" || trimmed == "releases" {
-            return Route::Changelog;
-        }
-        if let Some(slug) = trimmed.strip_prefix("docs/components/") {
-            if slug == "field" {
-                return Route::ComponentDetail(ComponentId::FormField);
-            }
-            if let Some(doc) = find_by_slug(slug) {
-                return Route::ComponentDetail(doc.id);
+        let trimmed = share_url::strip_query(hash).trim_start_matches('#').trim_matches('/');
+        match trimmed {
+            "" => Route::Home,
+            "docs" => Route::Docs,
+            "docs/components" => Route::ComponentsIndex,
+            "blocks" => Route::Blocks,
+            "charts" => Route::Charts,
+            "icons" => Route::Icons,
+            "typeset" | "docs/typeset" => Route::Typeset,
+            "motion" => Route::Motion,
+            "themes" => Route::Themes,
+            "benchmarks" => Route::Benchmarks,
+            "ai" => Route::Ai,
+            "changelog" | "releases" => Route::Changelog,
+            "skills" | "skill" | "docs/skills" => Route::Skills,
+            _ => {
+                if let Some(slug) = trimmed.strip_prefix("blocks/") {
+                    if blocks::catalog::find_block_by_slug(slug).is_some() {
+                        return Route::Blocks;
+                    }
+                }
+                if let Some(slug) = trimmed.strip_prefix("docs/components/") {
+                    if slug == "field" {
+                        return Route::ComponentDetail(ComponentId::FormField);
+                    }
+                    if let Some(doc) = find_by_slug(slug) {
+                        return Route::ComponentDetail(doc.id);
+                    }
+                }
+                Route::Home
             }
         }
-        Route::Home
     }
 
     /// Formats the current route as a URL hash fragment.
@@ -391,7 +403,11 @@ impl DocsApp {
             Route::Docs => "#/docs".to_string(),
             Route::ComponentsIndex => "#/docs/components".to_string(),
             Route::ComponentDetail(id) => format!("#/docs/components/{}", find_by_id(id).slug),
-            Route::Blocks => "#/blocks".to_string(),
+            Route::Blocks => self
+                .blocks
+                .selected_block
+                .and_then(blocks::catalog::find_block_by_index)
+                .map_or_else(|| "#/blocks".to_string(), |b| format!("#/blocks/{}", b.slug)),
             Route::Charts => "#/charts".to_string(),
             Route::Icons => "#/icons".to_string(),
             Route::Typeset => "#/typeset".to_string(),
@@ -400,6 +416,7 @@ impl DocsApp {
             Route::Benchmarks => "#/benchmarks".to_string(),
             Route::Ai => "#/ai".to_string(),
             Route::Changelog => "#/changelog".to_string(),
+            Route::Skills => "#/skills".to_string(),
         }
     }
 
@@ -418,10 +435,13 @@ impl DocsApp {
     fn navigate_internal(&mut self, route: Route, push_hash: bool) {
         self.route = route;
         self.nav.menu_open = false;
+        self.nav.glass_popover_open = false;
         self.detail_tab = DetailTab::Preview;
         self.code_copied = false;
         self.skill_copied = false;
         self.changelog.copied_key = None;
+        self.skills.copied_key = None;
+        self.starter_gen.copied_kind = None;
         self.focused_field = None;
         self.preview.md_editor_focused = false;
         self.preview.app_chrome.tag_focused = false;
@@ -446,17 +466,13 @@ impl DocsApp {
 }
 
 impl EayApp for DocsApp {
-    fn title(&self) -> &str {
-        "eayui — Pure Rust Component Library"
+    fn title(&self) -> &str { "eayui — Pure Rust Component Library" }
+    fn theme(&self) -> &EayTheme { &self.target_theme }
+    fn theme_transition_secs(&self) -> f32 {
+        match self.theme_studio.transition_style { 4 => 0.0, 0 => 0.22, _ => 0.28 }
     }
-
-    fn theme(&self) -> &EayTheme {
-        &self.theme
-    }
-
-    fn on_action(&mut self, action_id: ActionId) {
-        self.handle_action(action_id);
-    }
+    fn on_frame(&mut self, _: &mut UiArena, animated: &EayTheme) { self.theme = *animated; }
+    fn on_action(&mut self, action_id: ActionId) { self.handle_action(action_id); }
 
     fn on_drag(&mut self, action_id: ActionId, ratio_x: f32, ratio_y: f32) {
         self.handle_drag(action_id, ratio_x, ratio_y);
@@ -534,16 +550,22 @@ impl EayApp for DocsApp {
 /// Returns an [`eayui_core::EayError`] if the window or GPU backend cannot start.
 pub fn run() -> Result<()> {
     browser_interop::install_hashchange_listener();
+    live_stats::request_live_stats(false);
     #[allow(unused_mut)]
-    let mut initial = Route::Home;
+    let mut initial_hash = String::new();
     #[cfg(target_arch = "wasm32")]
     if let Some(win) = web_sys::window()
         && let Ok(hash) = win.location().hash()
         && !hash.is_empty()
     {
-        initial = DocsApp::parse_hash(&hash);
+        initial_hash = hash;
     }
-    run_app(DocsApp::new(initial))
+    let initial = if initial_hash.is_empty() { Route::Home } else { DocsApp::parse_hash(&initial_hash) };
+    let mut app = DocsApp::new(initial);
+    if !initial_hash.is_empty() {
+        app.apply_url_state(&initial_hash);
+    }
+    run_app(app)
 }
 
 /// WASM entrypoint automatically invoked when the module loads in a browser.

@@ -5,9 +5,9 @@ use crate::DocsApp;
 use crate::catalog::ComponentId;
 use crate::previews::feature_tile;
 use eayui_components::{
-    AnimatedIcon, BentoGrid, BentoItem, BorderBeam, Countdown, DockItem, GlassPanel, GlowCard,
-    Icon, IconDock, IconKind, IconMotion, LiquidGlass, OrbitingCircles, PatternKind, PulseRings,
-    WordRotate,
+    AnimatedIcon, BentoGrid, BentoItem, BorderBeam, Countdown, DeviceFinish, DeviceKind,
+    DeviceMockup, DeviceTilt, DockItem, GlassPanel, GlowCard, Icon, IconDock, IconKind, IconMotion,
+    LiquidGlass, OrbitingCircles, PatternKind, PulseRings, WordRotate,
 };
 use eayui_core::{NodeId, UiArena, div};
 
@@ -289,6 +289,82 @@ impl DocsApp {
                         "Plus marks",
                         "`.kind(PatternKind::Plus)` for a drafting-board look.",
                         plus,
+                    ),
+                ]
+            }
+            ComponentId::DeviceMockup => {
+                let iphone_body = feature_tile(
+                    arena,
+                    t,
+                    IconKind::Smartphone,
+                    "iPhone · Desert Gold",
+                    "Dynamic Island + AngleRight 3D extrusion.",
+                );
+                let iphone = DeviceMockup::new(
+                    DeviceKind::Iphone,
+                    div().col().p(12.0).child(iphone_body).build(arena),
+                )
+                .id(0xDE41_E001)
+                .finish(DeviceFinish::DesertGold)
+                .tilt(DeviceTilt::AngleRight)
+                .scale(0.62)
+                .build(arena, t);
+
+                let android_body = feature_tile(
+                    arena,
+                    t,
+                    IconKind::Smartphone,
+                    "Android · Space Black",
+                    "Punch-hole lens + AngleLeft 3D depth.",
+                );
+                let android = DeviceMockup::new(
+                    DeviceKind::Android,
+                    div().col().p(12.0).child(android_body).build(arena),
+                )
+                .id(0xDE41_E002)
+                .finish(DeviceFinish::SpaceBlack)
+                .tilt(DeviceTilt::AngleLeft)
+                .scale(0.62)
+                .build(arena, t);
+
+                let duo = div()
+                    .row()
+                    .wrap()
+                    .justify_center()
+                    .items_center()
+                    .gap(20.0)
+                    .children([iphone, android])
+                    .build(arena);
+
+                let laptop_body = feature_tile(
+                    arena,
+                    t,
+                    IconKind::Laptop,
+                    "Laptop · Silver",
+                    "Camera notch, recessed hinge cylinder, keyboard deck & thumb-scoop lip.",
+                );
+                let laptop = DeviceMockup::new(
+                    DeviceKind::Laptop,
+                    div().col().p(16.0).child(laptop_body).build(arena),
+                )
+                .id(0xDE41_E003)
+                .finish(DeviceFinish::Silver)
+                .tilt(DeviceTilt::Interactive3d)
+                .scale(0.76)
+                .build(arena, t);
+
+                vec![
+                    self.example_frame(
+                        arena,
+                        "iPhone vs Android (3D Hero Angles)",
+                        "Pair `DeviceTilt::AngleRight` and `DeviceTilt::AngleLeft` for symmetric product launches.",
+                        duo,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Sculpted 3D Laptop",
+                        "Full display lid, camera notch, metallic hinge spine, keyboard well, and front aluminum lip.",
+                        laptop,
                     ),
                 ]
             }

@@ -54,6 +54,20 @@ impl UiArena {
         self.animate_spring(key, target)
     }
 
+    /// Like [`Self::animate_spring`], but on the first call for `key` starts at
+    /// `initial` and springs toward `target` (ideal for mount entrance animations).
+    pub fn animate_spring_from(&mut self, key: u64, initial: f32, target: f32) -> f32 {
+        let entry = self
+            .spring_values
+            .entry(key)
+            .or_insert((initial, 0.0, target));
+        entry.2 = target;
+        if self.reduced_motion {
+            (entry.0, entry.1) = (target, 0.0);
+        }
+        entry.0
+    }
+
     /// CSS-style `transition`: eases toward `target` over `duration_secs` with `easing`.
     ///
     /// The first call for `key` snaps to `target`. Whenever `target` changes, a new
@@ -199,9 +213,12 @@ impl UiArena {
     /// Returns `true` while any transition is still animating so the
     /// window loop can schedule another frame.
     pub fn step_animations(&mut self, dt_secs: f32) -> bool {
-        let dt = dt_secs.clamp(0.001, 0.05);
-        let hover_step = (dt * 9.5).clamp(0.04, 1.0);
+        let raw_dt = dt_secs.clamp(0.001, 0.05);
+        let scale = self.motion_time_scale.clamp(0.05, 4.0);
+        let dt = raw_dt * scale;
+        let hover_step = (dt * 9.5).clamp(0.02, 1.0);
         let smooth_alpha = 1.0 - (-18.0 * dt).exp();
+        let scroll_alpha = 1.0 - (-18.0 * raw_dt).exp();
         self.elapsed_secs += dt;
         if let Some(hovered) = self.hovered_action {
             self.hover_progress.entry(hovered).or_insert(0.0);
@@ -253,7 +270,7 @@ impl UiArena {
         let spring_substeps = if dt > 0.012 { 2 } else { 1 };
         let sub_dt = dt / spring_substeps as f32;
         for (key, (current, velocity, target)) in self.spring_values.iter_mut() {
-            if (*target - *current).abs() <= 0.0015 && velocity.abs() <= 0.005 {
+            if (*target - *current).abs() <= 0.003 && velocity.abs() <= 0.012 {
                 *current = *target;
                 *velocity = 0.0;
                 continue;
@@ -271,7 +288,7 @@ impl UiArena {
                 *current = next_val;
                 *velocity = next_vel;
             }
-            if (*target - *current).abs() <= 0.0015 && velocity.abs() <= 0.005 {
+            if (*target - *current).abs() <= 0.003 && velocity.abs() <= 0.012 {
                 *current = *target;
                 *velocity = 0.0;
             } else {
@@ -287,7 +304,7 @@ impl UiArena {
             if diff.abs() <= 0.35 {
                 *current = target;
             } else {
-                *current += diff * smooth_alpha;
+                *current += diff * scroll_alpha;
                 animating = true;
             }
         }
@@ -300,7 +317,7 @@ impl UiArena {
             if diff.abs() <= 0.35 {
                 *current = target;
             } else {
-                *current += diff * smooth_alpha;
+                *current += diff * scroll_alpha;
                 animating = true;
             }
         }

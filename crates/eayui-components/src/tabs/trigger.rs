@@ -23,6 +23,7 @@ pub struct TabsTrigger<'a> {
     size: ControlSize,
     on_click: ActionId,
     anim_id: Option<u64>,
+    animated: bool,
     style: TabsStyle,
 }
 
@@ -41,6 +42,7 @@ impl<'a> TabsTrigger<'a> {
             size: ControlSize::Sm,
             on_click,
             anim_id: None,
+            animated: true,
             style: TabsStyle::default(),
         }
     }
@@ -94,6 +96,13 @@ impl<'a> TabsTrigger<'a> {
         self
     }
 
+    /// Enables or disables automatic GPU spring indicator transitions (default `true`).
+    #[must_use]
+    pub fn animated(mut self, animated: bool) -> Self {
+        self.animated = animated;
+        self
+    }
+
     /// Applies per-instance style overrides.
     #[must_use]
     pub fn style(mut self, style: TabsStyle) -> Self {
@@ -105,7 +114,8 @@ impl<'a> TabsTrigger<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_tabs_style(theme, self.size, self.style);
         let c = &theme.colors;
-        let spring = if let Some(key) = self.anim_id {
+        let spring = if self.animated {
+            let key = self.anim_id.unwrap_or(self.on_click);
             arena
                 .animate_spring(
                     0x5441_4254_0000_0000 ^ key,
@@ -191,7 +201,7 @@ impl<'a> TabsTrigger<'a> {
                 if self.orientation == TabsOrientation::Vertical {
                     let rail = div()
                         .w(2.0)
-                        .h(18.0)
+                        .h((18.0 * spring).max(0.5))
                         .shrink_0()
                         .rounded(theme.radius.full)
                         .bg(ind_color)
@@ -225,6 +235,7 @@ impl<'a> TabsTrigger<'a> {
                         .h(2.0)
                         .rounded(theme.radius.full)
                         .bg(ind_color)
+                        .translate(0.0, (1.0 - spring) * 2.5)
                         .build(arena);
                     div().col().items_center().children([content_wrap, bar])
                 }

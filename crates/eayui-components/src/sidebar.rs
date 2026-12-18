@@ -162,12 +162,24 @@ pub fn resolve_sidebar_style(theme: &EayTheme, overrides: SidebarStyle) -> Resol
     }
 }
 
+pub use crate::sidebar_resize::{
+    SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, SidebarResizeState, SidebarSide,
+    build_sidebar_resize_divider, build_sidebar_resize_handle, resolve_sidebar_resize,
+};
+
 /// Vertical workspace navigation rail with grouped links, collapsible nested
-/// sub-items, icon-rail collapse mode, header slot, and bottom-pinned footer slot.
+/// sub-items, icon-rail collapse mode, interactive drag-to-resize edge handle,
+/// header slot, and bottom-pinned footer slot.
 #[derive(Debug, Clone)]
 pub struct Sidebar<'a> {
     groups: Vec<SidebarGroup<'a>>,
     width: f32,
+    collapsed_width: f32,
+    min_width: f32,
+    max_width: f32,
+    resizable: bool,
+    side: SidebarSide,
+    on_resize: Option<ActionId>,
     collapsed: bool,
     anim_id: Option<u64>,
     header: Option<NodeId>,
@@ -182,6 +194,12 @@ impl<'a> Sidebar<'a> {
         Self {
             groups: groups.into_iter().collect(),
             width: SIDEBAR_WIDTH,
+            collapsed_width: SIDEBAR_COLLAPSED_WIDTH,
+            min_width: SIDEBAR_MIN_WIDTH,
+            max_width: SIDEBAR_MAX_WIDTH,
+            resizable: false,
+            side: SidebarSide::Left,
+            on_resize: None,
             collapsed: false,
             anim_id: None,
             header: None,
@@ -190,8 +208,8 @@ impl<'a> Sidebar<'a> {
         }
     }
 
-    /// Assigns a unique animation ID so collapse/expand transitions smoothly
-    /// without colliding with other [`Sidebar`] instances on the same screen.
+    /// Assigns a unique animation ID so collapse/expand and resize state persist
+    /// smoothly without colliding with other [`Sidebar`] instances on the same screen.
     #[must_use]
     pub fn id(mut self, id: u64) -> Self {
         self.anim_id = Some(id);
@@ -201,11 +219,54 @@ impl<'a> Sidebar<'a> {
     /// Sets the expanded sidebar width in logical pixels (default `240.0`).
     #[must_use]
     pub fn width(mut self, width: f32) -> Self {
-        self.width = width.max(160.0);
+        self.width = width.max(120.0);
         self
     }
 
-    /// Collapses the sidebar into a compact `56px` icon rail (default `false`).
+    /// Sets the collapsed width in logical pixels (default `56.0`; pass `0.0` for offcanvas hide).
+    #[must_use]
+    pub fn collapsed_width(mut self, width: f32) -> Self {
+        self.collapsed_width = width.max(0.0);
+        self
+    }
+
+    /// Enables interactive drag-to-resize along the sidebar's active edge (default `false`).
+    #[must_use]
+    pub fn resizable(mut self, resizable: bool) -> Self {
+        self.resizable = resizable;
+        self
+    }
+
+    /// Sets the minimum expanded width in logical pixels when [`Self::resizable`] is enabled (default `180.0`).
+    #[must_use]
+    pub fn min_width(mut self, width: f32) -> Self {
+        self.min_width = width.max(120.0);
+        self
+    }
+
+    /// Sets the maximum expanded width in logical pixels when [`Self::resizable`] is enabled (default `420.0`).
+    #[must_use]
+    pub fn max_width(mut self, width: f32) -> Self {
+        self.max_width = width.max(140.0);
+        self
+    }
+
+    /// Sets which edge this sidebar anchors to (`Left` or `Right`, default `Left`).
+    #[must_use]
+    pub fn side(mut self, side: SidebarSide) -> Self {
+        self.side = side;
+        self
+    }
+
+    /// Optionally overrides the drag [`ActionId`] used by the resize edge handle.
+    #[must_use]
+    pub fn on_resize(mut self, action: ActionId) -> Self {
+        self.on_resize = Some(action);
+        self.resizable = true;
+        self
+    }
+
+    /// Collapses the sidebar into a compact icon rail (or `0px` when `collapsed_width(0.0)`).
     #[must_use]
     pub fn collapsed(mut self, collapsed: bool) -> Self {
         self.collapsed = collapsed;
@@ -243,22 +304,32 @@ impl<'a> Sidebar<'a> {
             .first()
             .and_then(|g| g.items.first())
             .map(|i| i.on_click);
-        let anim_key = self
-            .anim_id
-            .or(fallback_id)
-            .map(|id| 0x51DB_0000_0000_0000 ^ id);
-        let expand_t = match anim_key {
-            Some(key) => arena.animate_spring(key, if self.collapsed { 0.0 } else { 1.0 }),
-            None => {
-                if self.collapsed {
-                    0.0
-                } else {
-                    1.0
-                }
-            }
-        }
-        .clamp(0.0, 1.0);
-        let anim_w = SIDEBAR_COLLAPSED_WIDTH + (self.width - SIDEBAR_COLLAPSED_WIDTH) * expand_t;
+        let base_id = self.anim_id.or(fallback_id).unwrap_or(0x51DB_0001);
+        let anim_key = 0x51DB_0000_0000_0000 ^ base_id;
+        let resize_state = if self.resizable {
+            Some(resolve_sidebar_resize(
+                arena,
+                base_id,
+                self.width,
+                self.min_width,
+                self.max_width,
+                self.side,
+                self.on_resize,
+            ))
+        } else {
+            None
+        };
+        let target_expanded_w = resize_state.map_or(self.width, |r| r.width);
+        let is_dragging = resize_state.is_some_and(|r| r.dragging);
+        let expand_t = arena
+            .animate_spring(anim_key, if self.collapsed { 0.0 } else { 1.0 })
+            .clamp(0.0, 1.0);
+        let smooth_expanded_w = if is_dragging {
+            target_expanded_w
+        } else {
+            arena.animate_spring(anim_key ^ 0x51DB_00FF, target_expanded_w)
+        };
+        let anim_w = self.collapsed_width + (smooth_expanded_w - self.collapsed_width) * expand_t;
         let label_alpha = ((expand_t - 0.22) / 0.68).clamp(0.0, 1.0);
         let show_labels = label_alpha > 0.02;
 
@@ -451,7 +522,7 @@ impl<'a> Sidebar<'a> {
             .children(nav_nodes)
             .build(arena);
 
-        let mut rail_children = Vec::with_capacity(3);
+        let mut rail_children = Vec::with_capacity(4);
         if let Some(hdr) = self.header {
             rail_children.push(hdr);
         }
@@ -459,18 +530,36 @@ impl<'a> Sidebar<'a> {
         if let Some(ftr) = self.footer {
             rail_children.push(ftr);
         }
+        if let Some(rs) = resize_state
+            && !self.collapsed
+            && expand_t > 0.85
+        {
+            rail_children.push(build_sidebar_resize_handle(
+                arena,
+                theme,
+                self.side,
+                rs.action,
+                rs.dragging,
+            ));
+        }
 
-        div()
+        let mut rail = div()
             .col()
             .w(anim_w)
+            .min_w(anim_w)
+            .max_w(anim_w)
+            .shrink_0()
             .gap(theme.space.sm)
-            .p(theme.space.sm)
+            .p(if anim_w < 8.0 { 0.0 } else { theme.space.sm })
             .bg(s.bg)
-            .border(BORDER_W, s.border)
+            .border(if anim_w < 2.0 { 0.0 } else { BORDER_W }, s.border)
             .rounded(s.radius)
             .clip()
-            .children(rail_children)
-            .build(arena)
+            .children(rail_children);
+        if self.collapsed_width < 1.0 && expand_t < 0.99 {
+            rail = rail.opacity(expand_t);
+        }
+        rail.build(arena)
     }
 }
 

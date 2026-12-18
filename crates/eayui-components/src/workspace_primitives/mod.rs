@@ -2,6 +2,7 @@
 //! [`TreeView`], [`Steps`], [`Timeline`], [`Rating`], [`ColorPicker`], and [`Meter`].
 
 mod code_block;
+mod code_diff;
 mod code_editor;
 mod code_editor_buffer;
 mod code_editor_buffer_nav;
@@ -16,9 +17,13 @@ mod steps;
 #[cfg(test)]
 mod tests;
 mod timeline;
+mod timeline_parts;
 mod tree_view;
 
 pub use code_block::{CodeBlock, CodeBlockStyle, ResolvedCodeBlockStyle, resolve_code_block_style};
+pub use code_diff::{
+    CodeDiff, CodeDiffKind, CodeDiffLine, CodeDiffMode, compute_line_diff, format_unified_patch,
+};
 pub use code_editor::{
     CodeDiagnostic, CodeEditor, CodeEditorStyle, CodeEditorTab, ResolvedCodeEditorStyle,
     resolve_code_editor_style,
@@ -46,8 +51,8 @@ pub use steps::{
     resolve_steps_style,
 };
 pub use timeline::{
-    ResolvedTimelineStyle, Timeline, TimelineItem, TimelineStatus, TimelineStyle,
-    resolve_timeline_style,
+    ResolvedTimelineStyle, Timeline, TimelineItem, TimelineMarker, TimelineOrientation,
+    TimelineRailStyle, TimelineStatus, TimelineStyle, resolve_timeline_style,
 };
 pub use tree_view::{
     ResolvedTreeViewStyle, TreeNode, TreeView, TreeViewStyle, resolve_tree_view_style,

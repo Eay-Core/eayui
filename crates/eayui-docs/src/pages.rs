@@ -4,7 +4,7 @@ use crate::catalog::COMPONENTS;
 use crate::changelog::parser::WORKSPACE_VERSION;
 use crate::{
     ACT_COPY_AGENT_SKILL, ACT_COPY_CARGO_ADD, ACT_NAV_CHANGELOG, ACT_NAV_COMPONENTS,
-    ACT_OPEN_CRATES_IO, ACT_OPEN_DOCS_RS, ACT_OPEN_GITHUB, ANCHOR_DOCS_AGENT_SKILL,
+    ACT_NAV_SKILLS, ACT_OPEN_CRATES_IO, ACT_OPEN_DOCS_RS, ACT_OPEN_GITHUB, ANCHOR_DOCS_AGENT_SKILL,
     ANCHOR_DOCS_ENGINE, ANCHOR_DOCS_OVERVIEW, DocsApp,
 };
 use eayui_components::{
@@ -185,6 +185,13 @@ impl DocsApp {
             .children(file_rows)
             .build(arena);
 
+        let open_hub_btn = Button::new("Open Skill Hub & Live Preview")
+            .leading_icon(IconKind::Sparkles)
+            .variant(ButtonVariant::Primary)
+            .size(ControlSize::Sm)
+            .on_click(ACT_NAV_SKILLS)
+            .build(arena, t);
+
         let skill_card = div()
             .col()
             .w_full()
@@ -195,6 +202,7 @@ impl DocsApp {
                         skill_badges,
                         skill_desc,
                         cli_bar,
+                        open_hub_btn,
                         Separator::horizontal().build(arena, t),
                         skill_files_hdr,
                         files_list,
@@ -204,13 +212,22 @@ impl DocsApp {
             .build(arena);
 
         let release_card = self.render_docs_release_card(arena);
+        let starter_card = self.render_starter_generator_card(arena);
         let kbd_card = self.render_keyboard_focus_card(arena);
 
         div()
             .col()
             .w_full()
             .gap(t.space.md)
-            .children([title, lead, release_card, engine_card, kbd_card, skill_card])
+            .children([
+                title,
+                lead,
+                release_card,
+                starter_card,
+                engine_card,
+                kbd_card,
+                skill_card,
+            ])
             .build(arena)
     }
 

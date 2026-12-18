@@ -53,7 +53,7 @@ pub(crate) const PUBLISHED_CRATES: [PublishedCrate; 5] = [
     },
     PublishedCrate {
         name: "eayui-components",
-        role: "141+ Widgets",
+        role: "156+ Widgets",
         summary: "Forms, overlays, data tables, 43 GPU charts, motion, AI blocks & themes.",
         crates_io_url: "https://crates.io/crates/eayui-components",
         docs_rs_url: "https://docs.rs/eayui-components",

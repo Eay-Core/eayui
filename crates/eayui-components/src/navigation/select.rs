@@ -423,15 +423,21 @@ impl<'a> Select<'a> {
             }
         }
 
-        if is_open {
-            if let Some(dismiss_act) = self.on_dismiss {
-                let scrim = div()
-                    .absolute()
-                    .inset_all(0.0)
-                    .z_index(SELECT_Z_INDEX)
-                    .on_click(dismiss_act)
-                    .build(arena);
-                root_children.push(scrim);
+        let menu_key = 0x5345_4C4D_0000_0000 ^ self.on_toggle.or(self.on_dismiss).unwrap_or(0);
+        let pop = arena.animate_spring(menu_key, if is_open { 1.0 } else { 0.0 });
+        if is_open || pop > 0.02 {
+            let t = pop.clamp(0.0, 1.0);
+            if is_open {
+                if let Some(dismiss_act) = self.on_dismiss {
+                    let scrim = div()
+                        .absolute()
+                        .inset_all(0.0)
+                        .z_index(SELECT_Z_INDEX)
+                        .tab_stop(false)
+                        .on_click(dismiss_act)
+                        .build(arena);
+                    root_children.push(scrim);
+                }
             }
 
             let menu_pad = theme.space.xs;
@@ -547,7 +553,7 @@ impl<'a> Select<'a> {
                     .rounded(row_radius)
                     .children(row_children);
 
-                if !opt.disabled {
+                if !opt.disabled && is_open {
                     row = row.hover_bg(theme.colors.hover).on_click(opt.on_select);
                 }
                 menu_rows.push(row.build(arena));
@@ -561,7 +567,7 @@ impl<'a> Select<'a> {
             };
             let scroll_id = SELECT_MENU_SCROLL ^ self.on_toggle.unwrap_or(0);
 
-            let menu = div()
+            let mut menu_b = div()
                 .absolute()
                 .inset(Some(menu_top), None, None, Some(0.0))
                 .col()
@@ -573,12 +579,16 @@ impl<'a> Select<'a> {
                 .border(BORDER_W, theme.colors.border_strong)
                 .rounded(s.radius)
                 .box_shadow(theme.shadow.md)
+                .opacity(t)
+                .scale(0.95 + 0.05 * t)
+                .translate(0.0, -6.0 * (1.0 - t))
                 .z_index(SELECT_Z_INDEX + 1)
                 .scroll_y(scroll_id)
-                .blocks_pointer()
-                .children(menu_rows)
-                .build(arena);
-            root_children.push(menu);
+                .children(menu_rows);
+            if is_open {
+                menu_b = menu_b.blocks_pointer();
+            }
+            root_children.push(menu_b.build(arena));
         }
 
         div().col().gap(6.0).children(root_children).build(arena)

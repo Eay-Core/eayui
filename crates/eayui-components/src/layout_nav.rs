@@ -12,8 +12,10 @@ pub use crate::resizable::{
     compute_split_sizes,
 };
 pub use crate::sidebar::{
-    ResolvedSidebarStyle, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH, Sidebar, SidebarGroup,
-    SidebarItem, SidebarStyle, SidebarSubItem, resolve_sidebar_style,
+    ResolvedSidebarStyle, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
+    SIDEBAR_WIDTH, Sidebar, SidebarGroup, SidebarItem, SidebarResizeState, SidebarSide,
+    SidebarStyle, SidebarSubItem, build_sidebar_resize_divider, build_sidebar_resize_handle,
+    resolve_sidebar_resize, resolve_sidebar_style,
 };
 
 // ---------------------------------------------------------------------------

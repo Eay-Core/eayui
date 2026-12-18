@@ -2,11 +2,14 @@
 
 use crate::catalog::ComponentId;
 use eayui_components::{
-    AnimatedIcon, Badge, BadgeTone, BentoGrid, BentoItem, BorderBeam, Countdown, DockItem,
+    AnimatedIcon, Badge, BadgeTone, BentoGrid, BentoItem, BorderBeam, Button, ButtonVariant,
+    ControlSize, Countdown, DeviceFinish, DeviceKind, DeviceMockup, DeviceTilt, DockItem,
     GlassPanel, GlowCard, Icon, IconDock, IconKind, IconMotion, LiquidGlass, OrbitingCircles,
-    PatternBackground, PatternKind, PulseRings, WordRotate,
+    PatternBackground, PatternKind, ProgressBar, PulseRings, Status, StatusKind, WordRotate,
 };
-use eayui_core::{EayTheme, NodeId, Responsive, UiArena, div, text, text_semibold};
+use eayui_core::{
+    EayTheme, NodeId, Responsive, UiArena, auto_set_action, div, text, text_semibold,
+};
 
 /// Small icon + title + caption block used inside the effect demos.
 pub(crate) fn feature_tile(
@@ -266,6 +269,7 @@ pub(crate) fn build_effects_preview(
         ComponentId::PatternBackground => {
             pattern_stage(arena, theme, PatternKind::Dots, 0x9A77_0000, 320.0)
         }
+        ComponentId::DeviceMockup => device_mockup_preview(arena, theme),
         _ => return None,
     };
     Some(node)
@@ -393,5 +397,149 @@ pub(crate) fn glass_showcase(arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         .rounded(20.0)
         .clip()
         .children([backdrop, panel, pill, lens])
+        .build(arena)
+}
+
+/// Interactive `/docs/components/device-mockup` preview with live form-factor & finish toggles.
+fn device_mockup_preview(arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    const KIND_KEY: u64 = 0xDE41_0001;
+    const FINISH_KEY: u64 = 0xDE41_0002;
+    let c = &theme.colors;
+    let kind_idx = arena.auto_int(KIND_KEY, 0, 0, 3) as usize;
+    let fin_idx = arena.auto_int(FINISH_KEY, 0, 0, 3) as usize;
+    let kinds = [
+        DeviceKind::Iphone,
+        DeviceKind::Android,
+        DeviceKind::Tablet,
+        DeviceKind::Laptop,
+    ];
+    let finishes = [
+        DeviceFinish::Titanium,
+        DeviceFinish::SpaceBlack,
+        DeviceFinish::Silver,
+        DeviceFinish::DesertGold,
+    ];
+    let kind = kinds[kind_idx];
+    let finish = finishes[fin_idx];
+
+    let kind_bar: Vec<NodeId> = kinds
+        .iter()
+        .enumerate()
+        .map(|(i, k)| {
+            Button::new(k.label())
+                .size(ControlSize::Sm)
+                .variant(if i == kind_idx {
+                    ButtonVariant::Primary
+                } else {
+                    ButtonVariant::Ghost
+                })
+                .on_click(auto_set_action(KIND_KEY, i as u16))
+                .build(arena, theme)
+        })
+        .collect();
+    let finish_bar: Vec<NodeId> = finishes
+        .iter()
+        .enumerate()
+        .map(|(i, f)| {
+            Button::new(f.label())
+                .size(ControlSize::Sm)
+                .variant(if i == fin_idx {
+                    ButtonVariant::Secondary
+                } else {
+                    ButtonVariant::Ghost
+                })
+                .on_click(auto_set_action(FINISH_KEY, i as u16))
+                .build(arena, theme)
+        })
+        .collect();
+
+    let screen = div()
+        .col()
+        .w_full()
+        .h_full()
+        .p(14.0)
+        .gap(10.0)
+        .children([
+            div()
+                .row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .children([
+                    Badge::new(kind.label())
+                        .tone(BadgeTone::Accent)
+                        .build(arena, theme),
+                    Status::new("120Hz GPU", StatusKind::Online)
+                        .build(arena, theme),
+                ])
+                .build(arena),
+            text_semibold(arena, "eayui 3D Hardware", c.text, 15.0),
+            text(
+                arena,
+                "Move your pointer over the device to tilt the extruded 3D chassis and slide the glass reflection.",
+                c.text_muted,
+                11.0,
+            ),
+            div()
+                .col()
+                .w_full()
+                .p(10.0)
+                .gap(6.0)
+                .rounded(10.0)
+                .bg(c.surface)
+                .border(1.0, c.border)
+                .children([
+                    text_semibold(arena, "Frame Budget · 1.4ms", c.text, 12.0),
+                    ProgressBar::new(160.0, 0.84).build(arena, theme),
+                ])
+                .build(arena),
+        ])
+        .build(arena);
+
+    let scale = match kind {
+        DeviceKind::Iphone | DeviceKind::Android => 0.78,
+        DeviceKind::Tablet => 0.82,
+        DeviceKind::Laptop => 0.84,
+    };
+    let device = DeviceMockup::new(kind, screen)
+        .id(0xDE41_CAFE)
+        .finish(finish)
+        .tilt(DeviceTilt::Interactive3d)
+        .scale(scale)
+        .build(arena, theme);
+
+    let controls = div()
+        .row()
+        .wrap()
+        .justify_center()
+        .gap(8.0)
+        .children([
+            div()
+                .row()
+                .gap(4.0)
+                .p(3.0)
+                .rounded(theme.radius.md)
+                .bg(c.elevated)
+                .border(1.0, c.border)
+                .children(kind_bar)
+                .build(arena),
+            div()
+                .row()
+                .gap(4.0)
+                .p(3.0)
+                .rounded(theme.radius.md)
+                .bg(c.elevated)
+                .border(1.0, c.border)
+                .children(finish_bar)
+                .build(arena),
+        ])
+        .build(arena);
+
+    div()
+        .col()
+        .w_full()
+        .items_center()
+        .gap(16.0)
+        .children([controls, device])
         .build(arena)
 }

@@ -95,6 +95,8 @@ pub struct Sheet<'a> {
     body: Vec<NodeId>,
     footer: Vec<NodeId>,
     on_dismiss: ActionId,
+    animated: bool,
+    anim_id: Option<u64>,
     style: SheetStyle,
 }
 
@@ -109,6 +111,8 @@ impl<'a> Sheet<'a> {
             body: Vec::new(),
             footer: Vec::new(),
             on_dismiss,
+            animated: true,
+            anim_id: None,
             style: SheetStyle::default(),
         }
     }
@@ -162,10 +166,67 @@ impl<'a> Sheet<'a> {
         self
     }
 
-    /// Emits the full-viewport scrim and edge-anchored sheet panel into `arena`.
+    /// Enables or disables GPU spring slide-in when built directly (default `true`).
+    #[must_use]
+    pub fn animated(mut self, animated: bool) -> Self {
+        self.animated = animated;
+        self
+    }
+
+    /// Sets an explicit animation key for spring slide-in transitions.
+    #[must_use]
+    pub fn anim_id(mut self, anim_id: u64) -> Self {
+        self.anim_id = Some(anim_id);
+        self
+    }
+
+    /// Emits the full-viewport scrim and edge-anchored sheet panel into `arena` with smooth spring slide-in.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let progress = if self.animated {
+            let key = 0x5348_4554_0000_0000 ^ self.anim_id.unwrap_or(self.on_dismiss);
+            arena.animate_spring_from(key, 0.0, 1.0).clamp(0.0, 1.02)
+        } else {
+            1.0
+        };
+        self.build_with_progress(arena, theme, progress, true)
+    }
+
+    /// Emits a spring-animated [`Sheet`] overlay that smoothly slides in and out from its anchor edge.
+    pub fn build_animated(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        open: bool,
+        anim_id: u64,
+    ) -> Option<NodeId> {
+        let progress = arena.animate_spring(
+            0x5348_4554_0000_0000 ^ anim_id,
+            if open { 1.0 } else { 0.0 },
+        );
+        if !open && progress <= 0.01 {
+            return None;
+        }
+        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.02), open))
+    }
+
+    fn build_with_progress(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        progress: f32,
+        interactive: bool,
+    ) -> NodeId {
         let s = resolve_sheet_style(theme, self.side, self.style);
         let c = &theme.colors;
+        let t = progress.clamp(0.0, 1.0);
+        let rem = (1.0 - progress).max(0.0);
+        let extent_w = arena.fit_width(s.extent, 24.0);
+        let (dx, dy) = match self.side {
+            SheetSide::Right => (extent_w * rem, 0.0),
+            SheetSide::Left => (-extent_w * rem, 0.0),
+            SheetSide::Top => (0.0, -s.extent * rem),
+            SheetSide::Bottom => (0.0, s.extent * rem),
+        };
 
         let mut title_parts = vec![text_semibold(
             arena,
@@ -235,22 +296,19 @@ impl<'a> Sheet<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .box_shadow(theme.shadow.lg)
+            .opacity((0.35 + 0.65 * t).clamp(0.0, 1.0))
+            .scale(0.985 + 0.015 * t)
+            .translate(dx, dy)
             .absolute()
             .z_index(s.z_index + 1);
 
         panel = match self.side {
-            SheetSide::Right => panel.w(arena.fit_width(s.extent, 24.0)).inset(
-                Some(0.0),
-                Some(0.0),
-                Some(0.0),
-                None,
-            ),
-            SheetSide::Left => panel.w(arena.fit_width(s.extent, 24.0)).inset(
-                Some(0.0),
-                None,
-                Some(0.0),
-                Some(0.0),
-            ),
+            SheetSide::Right => panel
+                .w(extent_w)
+                .inset(Some(0.0), Some(0.0), Some(0.0), None),
+            SheetSide::Left => panel
+                .w(extent_w)
+                .inset(Some(0.0), None, Some(0.0), Some(0.0)),
             SheetSide::Top => panel
                 .h(s.extent)
                 .inset(Some(0.0), Some(0.0), None, Some(0.0)),
@@ -258,21 +316,25 @@ impl<'a> Sheet<'a> {
                 .h(s.extent)
                 .inset(None, Some(0.0), Some(0.0), Some(0.0)),
         };
+        if interactive {
+            panel = panel.blocks_pointer();
+        }
+        let panel_node = panel.children(panel_children).build(arena);
+        if interactive {
+            arena.set_focus_trap(panel_node);
+            arena.set_modal_dismiss(self.on_dismiss);
+        }
 
-        let panel_node = panel.blocks_pointer().children(panel_children).build(arena);
-        arena.set_focus_trap(panel_node);
-        arena.set_modal_dismiss(self.on_dismiss);
-
-        let scrim = div()
+        let mut scrim = div()
             .absolute()
             .inset_all(0.0)
             .w_full()
             .h_full()
-            .bg(s.scrim_bg)
-            .z_index(s.z_index)
-            .blocks_pointer()
-            .on_click(self.on_dismiss)
-            .build(arena);
+            .bg(s.scrim_bg.with_alpha(s.scrim_bg.a * t))
+            .z_index(s.z_index);
+        if interactive {
+            scrim = scrim.blocks_pointer().tab_stop(false).on_click(self.on_dismiss);
+        }
 
         div()
             .absolute()
@@ -280,7 +342,7 @@ impl<'a> Sheet<'a> {
             .w_full()
             .h_full()
             .z_index(s.z_index)
-            .children([scrim, panel_node])
+            .children([scrim.build(arena), panel_node])
             .build(arena)
     }
 }

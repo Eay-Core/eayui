@@ -10,22 +10,47 @@ use crate::{DocsApp, Route};
 use eayui_components::{
     AlertDialog, AnimatePreset, AnimatedSwitcher, Avatar, AvatarDetailPopup, AvatarFallback,
     AvatarImage, AvatarShape, AvatarSize, Button, ButtonVariant, CommandPalette, ControlSize,
-    DialogTone, DrawerSide, IconKind, Kbd, Modal, ModalDialog, Sheet, SplitDrawer, filter_commands,
+    DialogTone, DrawerSide, IconKind, Kbd, Modal, ModalDialog, Sheet, SidebarSide, SplitDrawer,
+    filter_commands, resolve_sidebar_resize,
 };
-use eayui_core::{Gradient, NodeId, UiArena, div, text};
+use eayui_core::{Easing, Gradient, NodeId, UiArena, div, text};
 
 /// `AnimatedSwitcher` id for the article area's route-change transition.
 const ROUTE_MOTION_ID: u64 = 0x0052_4F55_5445;
 
 impl DocsApp {
     pub(crate) fn render_root_view(&self, arena: &mut UiArena) -> NodeId {
+        match self.blocks.motion_mode {
+            1 => {
+                arena.motion_time_scale = 0.25;
+                arena.reduced_motion = false;
+            }
+            2 => {
+                arena.motion_time_scale = 1.0;
+                arena.reduced_motion = true;
+            }
+            3 => {
+                arena.motion_time_scale = 2.0;
+                arena.reduced_motion = false;
+            }
+            _ => {
+                arena.motion_time_scale = 1.0;
+                arena.reduced_motion = arena.prefers_reduced_motion;
+            }
+        }
         arena.chart_tooltips_enabled = self.preview.charts.tooltips_enabled;
         if let Some((scroll_id, anchor)) = self.pending_toc_anchor.take() {
             arena.scroll_to_anchor(scroll_id, anchor);
         }
-        let _blend = arena.animate_value(0x7468_656D_6500_0001, self.theme_transition);
+        if let Some(mults) = self.pending_glass_tune_cell.take() {
+            crate::blocks::Tune::write_multipliers(arena, mults);
+        }
+        let active_tune = crate::blocks::Tune::read(arena);
+        self.last_tune_cell.set(active_tune);
+
         let navbar = self.render_navbar(arena);
 
+        let body_start = arena.nodes.len();
         let body = match self.route {
             Route::Home => self.render_home_landing(arena),
             Route::Blocks => self.render_blocks_page(arena),
@@ -35,7 +60,7 @@ impl DocsApp {
             _ => {
                 let route_key = self.route_motion_key();
                 let vw = arena.viewport_width;
-                let show_left = vw >= 820.0;
+                let show_left = vw >= 820.0 && self.detail_ui.sidebar_open;
                 let show_right = vw >= 1120.0;
                 let main_pad = if vw < 960.0 {
                     self.theme.space.md
@@ -61,6 +86,7 @@ impl DocsApp {
                     Route::Themes => self.render_themes_page(arena),
                     Route::Ai => self.render_ai_page(arena),
                     Route::Changelog => self.render_changelog_page(arena),
+                    Route::Skills => self.render_skills_page(arena),
                 };
                 // Only the article slides in; the sidebars stay put between routes.
                 let main_content = AnimatedSwitcher::new(ROUTE_MOTION_ID, route_key, main_content)
@@ -68,6 +94,20 @@ impl DocsApp {
                     .distance(10.0)
                     .motion(self.theme.motion)
                     .build(arena);
+                let mut scroll_kids = Vec::with_capacity(2);
+                if vw >= 820.0
+                    && !self.detail_ui.sidebar_open
+                    && !matches!(self.route, Route::ComponentDetail(_))
+                {
+                    let reopen_btn = Button::new("Sidebar")
+                        .leading_icon(IconKind::PanelLeftOpen)
+                        .variant(ButtonVariant::Outline)
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_TOGGLE_DOCS_SIDEBAR)
+                        .build(arena, &self.theme);
+                    scroll_kids.push(div().row().w_full().pb(10.0).child(reopen_btn).build(arena));
+                }
+                scroll_kids.push(main_content);
                 let main_scroll = div()
                     .col()
                     .grow(1.0)
@@ -78,12 +118,30 @@ impl DocsApp {
                     .p(main_pad)
                     .pt(main_pad + self.glass_top())
                     .scroll_y(route_scroll_id)
-                    .child(main_content)
+                    .children(scroll_kids)
                     .build(arena);
 
+                let left_rs = resolve_sidebar_resize(
+                    arena,
+                    0xD0C5_512E_0001,
+                    252.0,
+                    212.0,
+                    380.0,
+                    SidebarSide::Left,
+                    None,
+                );
+                let left_open_t = arena
+                    .animate_spring(0xD0C5_51DB_0001, if show_left { 1.0 } else { 0.0 })
+                    .clamp(0.0, 1.0);
+                let left_w = if left_rs.dragging && show_left {
+                    left_rs.width
+                } else {
+                    left_rs.width * left_open_t
+                };
+
                 let mut col_children = Vec::with_capacity(4);
-                if show_left {
-                    col_children.push(self.render_left_sidebar(arena));
+                if left_w > 2.0 {
+                    col_children.push(self.render_left_sidebar(arena, left_w, left_open_t, left_rs));
                 }
                 col_children.push(main_scroll);
                 if show_right {
@@ -113,6 +171,16 @@ impl DocsApp {
             }
         };
 
+        let body_end = arena.nodes.len();
+        if self.nav.glass && self.route != Route::Home {
+            crate::glass_popover::glassify_page_surfaces(
+                arena,
+                body_start..body_end,
+                &self.theme,
+                active_tune,
+            );
+        }
+
         // Glass mode: the header floats over the page so content scrolls under it.
         let mut root_children = if self.nav.glass {
             let overlay = div()
@@ -125,6 +193,8 @@ impl DocsApp {
         } else {
             vec![navbar, body]
         };
+
+        let overlays_start = arena.nodes.len();
 
         {
             let info = text(
@@ -180,21 +250,27 @@ impl DocsApp {
             }
         }
 
-        if self.preview.alert_dialog_open {
-            let dlg = AlertDialog::new(
+        {
+            if let Some(dlg) = AlertDialog::new(
                 "Are you absolutely sure?",
                 "This action cannot be undone. This will permanently delete your workspace data.",
                 ACT_CLOSE_ALERT_DIALOG,
                 ACT_CLOSE_ALERT_DIALOG,
             )
-            .build(arena, &self.theme);
-            root_children.push(dlg);
+            .build_animated(
+                arena,
+                &self.theme,
+                self.preview.alert_dialog_open,
+                0x414C_5254_0001,
+            ) {
+                root_children.push(dlg);
+            }
         }
 
-        if self.preview.sheet_open {
+        {
             let body_txt = text(
                 arena,
-                "This Sheet anchors to Left, Right, Top, or Bottom with backdrop scrim dismissal and z-layered ordering.",
+                "This Sheet anchors to Left, Right, Top, or Bottom with smooth GPU spring slide-over transitions and backdrop scrim dismissal.",
                 self.theme.colors.text_muted,
                 self.theme.type_scale.body,
             );
@@ -203,13 +279,20 @@ impl DocsApp {
                 .size(ControlSize::Sm)
                 .on_click(ACT_CLOSE_SHEET)
                 .build(arena, &self.theme);
-            let sheet = Sheet::new("Workspace Sheet", ACT_CLOSE_SHEET)
+            if let Some(sheet) = Sheet::new("Workspace Sheet", ACT_CLOSE_SHEET)
                 .side(self.preview.sheet_side)
                 .description("Pure Rust GPU slide-over overlay panel.")
                 .child(body_txt)
                 .footer_actions([done_btn])
-                .build(arena, &self.theme);
-            root_children.push(sheet);
+                .build_animated(
+                    arena,
+                    &self.theme,
+                    self.preview.sheet_open,
+                    0x5348_4554_0001,
+                )
+            {
+                root_children.push(sheet);
+            }
         }
 
         {
@@ -428,11 +511,30 @@ impl DocsApp {
             }
         }
 
+        let overlays_end = arena.nodes.len();
+        if self.nav.glass && overlays_end > overlays_start {
+            crate::glass_popover::glassify_overlay_surfaces(
+                arena,
+                overlays_start..overlays_end,
+                &self.theme,
+                active_tune,
+            );
+        }
+
         if let Some(lightbox) = self.build_image_lightbox_overlay(arena) {
             root_children.push(lightbox);
         }
         if let Some(menu) = self.render_nav_menu(arena) {
             root_children.push(menu);
+        }
+        if let Some(popover) = self.render_glass_popover(arena, active_tune) {
+            root_children.push(popover);
+        }
+        if let Some(theme_pop) = self.render_theme_studio_popover(arena, active_tune) {
+            root_children.push(theme_pop);
+        }
+        if let Some(wave) = self.render_theme_wave(arena) {
+            root_children.push(wave);
         }
 
         // Decorative backdrop: painted first so every page/overlay sits on top.
@@ -458,7 +560,8 @@ impl DocsApp {
     /// Soft accent glows + a faint top wash so the canvas is not a flat fill.
     fn render_backdrop(&self, arena: &mut UiArena) -> NodeId {
         let c = &self.theme.colors;
-        let strength = if self.theme.is_dark() { 1.0 } else { 0.6 };
+        let luma = (0.299 * c.canvas.r + 0.587 * c.canvas.g + 0.114 * c.canvas.b).clamp(0.0, 1.0);
+        let strength = 1.0 - 0.4 * luma;
         let glow = |center: [f32; 2], radius: f32, color: eayui_core::Rgba, a: f32| {
             div()
                 .absolute()
@@ -469,11 +572,15 @@ impl DocsApp {
                     &[color.with_alpha(a * strength), color.with_alpha(0.0)],
                 ))
         };
-        let layers = vec![
-            glow([0.12, 0.0], 0.55, c.accent, 0.16).build(arena),
-            glow([0.92, 0.08], 0.45, c.info, 0.10).build(arena),
-            glow([0.55, 1.05], 0.6, c.accent, 0.06).build(arena),
+        let mut layers = vec![
+            glow([0.12, 0.0], 0.55, c.accent, if self.nav.glass { 0.24 } else { 0.16 }).build(arena),
+            glow([0.92, 0.08], 0.45, c.info, if self.nav.glass { 0.18 } else { 0.10 }).build(arena),
+            glow([0.55, 1.05], 0.6, c.accent, if self.nav.glass { 0.14 } else { 0.06 }).build(arena),
         ];
+        if self.nav.glass {
+            layers.push(glow([0.78, 0.56], 0.5, c.success, 0.12).build(arena));
+            layers.push(glow([0.22, 0.68], 0.48, c.warning, 0.10).build(arena));
+        }
         div()
             .absolute()
             .inset_all(0.0)

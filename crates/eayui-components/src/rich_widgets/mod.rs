@@ -1,7 +1,10 @@
 //! Rich interactive workspace & data widgets: [`TransferList`], [`FilterBar`],
-//! [`RotaryKnob`], [`Sparkline`], [`ShortcutInput`], and [`SpotlightTour`].
+//! [`QueryBuilder`], [`RotaryKnob`], [`Sparkline`], [`ShortcutInput`], and [`SpotlightTour`].
 
 mod filter_bar;
+mod json_tree;
+mod query_builder;
+mod query_builder_model;
 mod rotary_knob;
 mod shortcut_input;
 mod sparkline;
@@ -12,6 +15,9 @@ pub use filter_bar::{
     FilterBar, FilterBarStyle, FilterChip, FilterPreset, ResolvedFilterBarStyle,
     resolve_filter_bar_style,
 };
+pub use json_tree::{JsonNode, JsonTree};
+pub use query_builder::QueryBuilder;
+pub use query_builder_model::{QueryCombinator, QueryOperator, QueryRule, format_query_sql};
 pub use rotary_knob::{
     ResolvedRotaryKnobStyle, RotaryKnob, RotaryKnobSize, RotaryKnobStyle, RotaryKnobTone,
     resolve_rotary_knob_style, rotary_value_from_drag,

@@ -535,41 +535,10 @@ impl DocsApp {
                         .set(Some((self.current_main_scroll_id(), anchor)));
                 }
             }
-            id if (ACT_PALETTE_ITEM_BASE..ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 12)
+            id if (ACT_PALETTE_ITEM_BASE..ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 64)
                 .contains(&id) =>
             {
-                let idx = (id - ACT_PALETTE_ITEM_BASE) as usize;
-                let base = COMPONENTS.len();
-                if let Some(doc) = COMPONENTS.get(idx) {
-                    self.navigate_to(Route::ComponentDetail(doc.id));
-                } else {
-                    match idx - base {
-                        0 => self.navigate_to(Route::ComponentsIndex),
-                        1 => {
-                            self.theme_studio.mode = self.theme_studio.mode.toggle();
-                            self.preset = if self.theme_studio.mode.is_dark() {
-                                crate::ThemePreset::Dark
-                            } else {
-                                crate::ThemePreset::Light
-                            };
-                            self.rebuild_theme();
-                        }
-                        2 => self.navigate_to(Route::Typeset),
-                        3 => self.navigate_to(Route::Benchmarks),
-                        4 => self.navigate_to(Route::Ai),
-                        5 => self.navigate_to(Route::Icons),
-                        6 => self.navigate_to(Route::Blocks),
-                        7 => self.navigate_to(Route::Charts),
-                        8 => self.navigate_to(Route::Themes),
-                        9 => self.navigate_to(Route::Motion),
-                        10 => self.navigate_to(Route::Changelog),
-                        11 => crate::browser_interop::open_external_url(
-                            crate::changelog::parser::CRATES_IO_ROOT_URL,
-                        ),
-                        _ => {}
-                    }
-                }
-                self.palette_open = false;
+                self.handle_palette_action(id);
             }
             _ => return false,
         }

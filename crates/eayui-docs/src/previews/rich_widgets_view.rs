@@ -5,9 +5,10 @@ use super::rich_widgets_state::*;
 use super::state::PreviewState;
 use crate::catalog::ComponentId;
 use eayui_components::{
-    Button, ButtonSize, ButtonVariant, FilterBar, FilterChip, FilterPreset, IconKind, RotaryKnob,
-    RotaryKnobSize, RotaryKnobTone, ShortcutInput, Sparkline, SparklineTone, SparklineVariant,
-    SpotlightTour, TourStep, TransferItem, TransferList, sparkline_delta,
+    Button, ButtonSize, ButtonVariant, CodeDiff, FilterBar, FilterChip, FilterPreset, IconKind,
+    JsonTree, QueryBuilder, QueryRule, RotaryKnob, RotaryKnobSize, RotaryKnobTone, ShortcutInput,
+    Sparkline, SparklineTone, SparklineVariant, SpotlightTour, TourStep, TransferItem,
+    TransferList, sparkline_delta,
 };
 use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium};
 
@@ -117,6 +118,51 @@ pub(crate) fn build_rich_widgets_preview(
                     text(
                         arena,
                         "Click any filter pill to toggle it, × to dismiss, or pick a saved preset.",
+                        c.text_muted,
+                        theme.type_scale.caption,
+                    ),
+                ])
+                .build(arena)
+        }
+
+        ComponentId::QueryBuilder => {
+            let rules: Vec<QueryRule<'_>> = rw
+                .qb_rules
+                .iter()
+                .map(|(f, op, v, en)| QueryRule::new(f.as_str(), *op, v.as_str()).enabled(*en))
+                .collect();
+            let active_count = rules.iter().filter(|r| r.enabled).count();
+            let matches = match rw.qb_combinator {
+                eayui_components::QueryCombinator::All => {
+                    (240usize).saturating_sub(active_count * 52).max(12)
+                }
+                eayui_components::QueryCombinator::Any => {
+                    (64 + active_count * 44).min(240)
+                }
+            };
+            let qb = QueryBuilder::new(rw.qb_combinator, &rules)
+                .title("Revenue Segment Query")
+                .match_count(matches)
+                .width(620.0)
+                .copied_sql(rw.qb_copied)
+                .on_toggle_combinator(ACT_RW_QB_TOGGLE_COMB)
+                .on_toggle_rule_base(ACT_RW_QB_TOGGLE_BASE)
+                .on_cycle_op_base(ACT_RW_QB_CYCLE_OP_BASE)
+                .on_remove_rule_base(ACT_RW_QB_REMOVE_BASE)
+                .on_add_rule(ACT_RW_QB_ADD)
+                .on_clear_all(ACT_RW_QB_CLEAR)
+                .on_copy_sql(ACT_RW_QB_COPY_SQL)
+                .build(arena, theme);
+            div()
+                .col()
+                .w_full()
+                .items_center()
+                .gap(theme.space.sm)
+                .children([
+                    qb,
+                    text(
+                        arena,
+                        "Toggle ALL (AND) / ANY (OR), click any operator chip to cycle comparisons, or copy the live SQL clause.",
                         c.text_muted,
                         theme.type_scale.caption,
                     ),
@@ -416,6 +462,68 @@ pub(crate) fn build_rich_widgets_preview(
                     text_medium(
                         arena,
                         "Use Next / Back, click progress dots, or press Left / Right arrows.",
+                        c.text_muted,
+                        theme.type_scale.caption,
+                    ),
+                ])
+                .build(arena)
+        }
+
+        ComponentId::CodeDiff => {
+            let diff = CodeDiff::new(DIFF_DEMO_BEFORE, DIFF_DEMO_AFTER)
+                .file_path("src/glass_card.rs")
+                .mode(rw.diff_mode)
+                .show_line_numbers(rw.diff_line_nums)
+                .on_mode_actions(ACT_RW_DIFF_UNIFIED, ACT_RW_DIFF_SPLIT)
+                .on_copy_patch(ACT_RW_DIFF_COPY, rw.diff_copied)
+                .build(arena, theme);
+            let bar = div()
+                .row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .children([
+                    text(
+                        arena,
+                        "Switch between Unified and Split views, toggle line gutters, or export the git patch.",
+                        c.text_muted,
+                        theme.type_scale.caption,
+                    ),
+                    Button::new(if rw.diff_line_nums { "Hide Gutters" } else { "Show Gutters" })
+                        .variant(ButtonVariant::Ghost)
+                        .size(ButtonSize::Sm)
+                        .on_click(ACT_RW_DIFF_NUMS)
+                        .build(arena, theme),
+                ])
+                .build(arena);
+            div()
+                .col()
+                .w_full()
+                .max_w(680.0)
+                .gap(theme.space.sm)
+                .children([diff, bar])
+                .build(arena)
+        }
+
+        ComponentId::JsonTree => {
+            let root = demo_json_tree_node();
+            let tree = JsonTree::new(&root)
+                .title("eayui-manifest.json")
+                .expanded_mask(rw.json_mask)
+                .on_toggle_base(ACT_RW_JSON_TOGGLE_BASE)
+                .on_expand_collapse(ACT_RW_JSON_EXPAND, ACT_RW_JSON_COLLAPSE)
+                .on_copy_json(ACT_RW_JSON_COPY, rw.json_copied)
+                .build(arena, theme);
+            div()
+                .col()
+                .w_full()
+                .max_w(560.0)
+                .gap(theme.space.sm)
+                .children([
+                    tree,
+                    text(
+                        arena,
+                        "Click any object or array row to fold/unfold nodes, or copy pretty JSON.",
                         c.text_muted,
                         theme.type_scale.caption,
                     ),

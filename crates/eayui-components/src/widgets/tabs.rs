@@ -197,6 +197,8 @@ pub struct InteractiveTabs<'a> {
     size: ControlSize,
     full_width: bool,
     trailing: Option<NodeId>,
+    anim_id: Option<u64>,
+    animated: bool,
     style: InteractiveTabsStyle,
 }
 
@@ -214,6 +216,8 @@ impl<'a> InteractiveTabs<'a> {
             size: ControlSize::Md,
             full_width: false,
             trailing: None,
+            anim_id: None,
+            animated: true,
             style: InteractiveTabsStyle::default(),
         }
     }
@@ -246,6 +250,20 @@ impl<'a> InteractiveTabs<'a> {
         self
     }
 
+    /// Sets an explicit spring animation key for indicator and panel transitions.
+    #[must_use]
+    pub fn anim_id(mut self, anim_id: u64) -> Self {
+        self.anim_id = Some(anim_id);
+        self
+    }
+
+    /// Enables or disables GPU spring indicator and panel transitions (default `true`).
+    #[must_use]
+    pub fn animated(mut self, animated: bool) -> Self {
+        self.animated = animated;
+        self
+    }
+
     /// Applies per-instance style overrides.
     #[must_use]
     pub fn style(mut self, style: InteractiveTabsStyle) -> Self {
@@ -259,10 +277,27 @@ impl<'a> InteractiveTabs<'a> {
         let c = &theme.colors;
         let active_idx = clamp_active_tab(self.active_index, self.items.len());
         let mut active_panel: Option<NodeId> = None;
+        let base_key = self.anim_id.unwrap_or_else(|| {
+            self.items
+                .first()
+                .map_or(0x4954_4142, |it| it.on_select)
+        });
 
         let mut tab_nodes = Vec::with_capacity(self.items.len());
         for (idx, item) in self.items.into_iter().enumerate() {
             let is_active = idx == active_idx && !item.disabled;
+            let spring = if self.animated {
+                arena
+                    .animate_spring(
+                        0x4954_4200_0000_0000 ^ (base_key.wrapping_mul(31)) ^ item.on_select,
+                        if is_active { 1.0 } else { 0.0 },
+                    )
+                    .clamp(0.0, 1.0)
+            } else if is_active {
+                1.0
+            } else {
+                0.0
+            };
             if is_active {
                 active_panel = item.panel;
             }
@@ -331,11 +366,8 @@ impl<'a> InteractiveTabs<'a> {
                     let indicator = div()
                         .w_full()
                         .h(2.0)
-                        .bg(if is_active {
-                            s.indicator_color
-                        } else {
-                            Rgba::rgba8(0, 0, 0, 0)
-                        })
+                        .bg(s.indicator_color.with_alpha(spring))
+                        .translate(0.0, (1.0 - spring) * 2.5)
                         .rounded(1.0)
                         .build(arena);
                     let mut col = div()
@@ -356,8 +388,10 @@ impl<'a> InteractiveTabs<'a> {
                         tab_row = tab_row.grow(1.0);
                     }
                     tab_row = tab_row.rounded(theme.radius.sm);
-                    if is_active {
-                        tab_row = tab_row.bg(s.active_bg).border(BORDER_W, s.border);
+                    if spring > 0.02 {
+                        tab_row = tab_row
+                            .bg(s.active_bg.with_alpha(spring))
+                            .border(BORDER_W, s.border.with_alpha(spring));
                     }
                     if !item.disabled {
                         tab_row = tab_row.hover_bg(c.hover).on_click(item.on_select);
@@ -369,8 +403,10 @@ impl<'a> InteractiveTabs<'a> {
                         tab_row = tab_row.grow(1.0);
                     }
                     tab_row = tab_row.rounded(theme.radius.sm);
-                    if is_active {
-                        tab_row = tab_row.bg(s.active_bg).border(BORDER_W, c.border_strong);
+                    if spring > 0.02 {
+                        tab_row = tab_row
+                            .bg(s.active_bg.with_alpha(0.45 + 0.55 * spring))
+                            .border(BORDER_W, c.border_strong.with_alpha(spring));
                     } else {
                         tab_row = tab_row.bg(c.elevated.with_alpha(0.45));
                     }
@@ -437,15 +473,20 @@ impl<'a> InteractiveTabs<'a> {
         };
 
         if let Some(panel) = active_panel {
-            let panel_box = div()
+            let mut panel_b = div()
                 .col()
                 .w_full()
                 .p(theme.space.md)
                 .bg(s.panel_bg)
                 .border(BORDER_W, s.border)
                 .rounded(s.radius)
-                .child(panel)
-                .build(arena);
+                .child(panel);
+            if self.animated {
+                let p_key = 0x4954_4250_0000_0000 ^ (base_key.wrapping_mul(37)) ^ (active_idx as u64 + 1);
+                let pt = arena.animate_stagger(p_key, 0.0, 0.22);
+                panel_b = panel_b.opacity(pt).translate(0.0, (1.0 - pt) * 6.0);
+            }
+            let panel_box = panel_b.build(arena);
             div()
                 .col()
                 .w_full()

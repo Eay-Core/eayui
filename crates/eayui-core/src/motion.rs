@@ -146,8 +146,8 @@ pub struct Spring {
 }
 
 impl Spring {
-    /// Critically damped, ~300 ms settle (the engine default for overlays & collapsibles).
-    pub const DEFAULT: Self = Self::new(210.0, 29.0);
+    /// Critically damped, ~230 ms snappy settle (the engine default for overlays & collapsibles).
+    pub const DEFAULT: Self = Self::new(300.0, 34.5);
     /// Soft and slow, no overshoot.
     pub const GENTLE: Self = Self::new(120.0, 22.0);
     /// Fast and crisp, no overshoot.

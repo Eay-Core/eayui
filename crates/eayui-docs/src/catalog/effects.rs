@@ -380,4 +380,57 @@ div().liquid_glass(LiquidGlass::THICK).rounded(20.0).child(menu).build(arena)"#,
             ("lens_radius", "f32", "Lens radius in px (default `160`)."),
         ],
     },
+    ComponentDoc {
+        id: ComponentId::DeviceMockup,
+        slug: "device-mockup",
+        name: "DeviceMockup",
+        category: Category::Effects,
+        summary: "Sculpted 3D hardware frames for iPhone, Android, Tablet, and Laptop with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{DeviceFinish, DeviceKind, DeviceMockup, DeviceTilt};",
+        code_example: r#"DeviceMockup::new(DeviceKind::Iphone, screen_node)
+    .id(1)
+    .finish(DeviceFinish::Titanium)
+    .tilt(DeviceTilt::Interactive3d)
+    .scale(0.9)
+    .show_reflection(true)
+    .build(arena, theme)"#,
+        props: &[
+            (
+                "new",
+                "(DeviceKind, NodeId)",
+                "Form factor (`Iphone`, `Android`, `Tablet`, `Laptop`) and live screen content.",
+            ),
+            (
+                "finish",
+                "DeviceFinish",
+                "Metallic frame finish (`Titanium`, `SpaceBlack`, `Silver`, `DesertGold`).",
+            ),
+            (
+                "tilt",
+                "DeviceTilt",
+                "`Interactive3d` (spring parallax), `AngleLeft`, `AngleRight`, or `Flat`.",
+            ),
+            (
+                "landscape",
+                "bool",
+                "Rotates phones and tablets between portrait and landscape.",
+            ),
+            (
+                "scale",
+                "f32",
+                "Uniform scale factor (`0.45..=1.5`, default `1.0`).",
+            ),
+            (
+                "show_status_bar",
+                "bool",
+                "Renders the top OS status / menu bar overlay (default `true`).",
+            ),
+            (
+                "show_reflection",
+                "bool",
+                "Renders pointer-reactive diagonal glass sheen (default `true`).",
+            ),
+        ],
+    },
 ];

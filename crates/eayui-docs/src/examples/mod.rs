@@ -229,6 +229,9 @@ impl DocsApp {
             | ComponentId::EmojiPicker => self.examples_spatial_authoring(arena, id),
             ComponentId::TransferList
             | ComponentId::FilterBar
+            | ComponentId::QueryBuilder
+            | ComponentId::CodeDiff
+            | ComponentId::JsonTree
             | ComponentId::RotaryKnob
             | ComponentId::Sparkline
             | ComponentId::ShortcutInput
@@ -243,7 +246,8 @@ impl DocsApp {
             | ComponentId::WordRotate
             | ComponentId::AnimatedIcon
             | ComponentId::GlassPanel
-            | ComponentId::PatternBackground => self.examples_effects(arena, id),
+            | ComponentId::PatternBackground
+            | ComponentId::DeviceMockup => self.examples_effects(arena, id),
         };
 
         let mut children = Vec::with_capacity(cards.len() + 2);

@@ -389,6 +389,9 @@ pub(super) fn build_extended_preview(
             ])
             .id(3)
             .width(210.0)
+            .resizable(true)
+            .min_width(176.0)
+            .max_width(300.0)
             .collapsed(state.sidebar_collapsed)
             .footer(user_footer)
             .build(arena, theme);

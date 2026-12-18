@@ -117,6 +117,9 @@ pub struct UiArena {
     pub reduced_motion: bool,
     /// The platform's reduce-motion preference (web: `prefers-reduced-motion`, read at startup).
     pub prefers_reduced_motion: bool,
+    /// Global time multiplier for springs, tweens, layout animations, and staggers
+    /// (`1.0` = normal, `0.25` = 4× slow motion for animation inspection).
+    pub motion_time_scale: f32,
 }
 
 impl Default for UiArena {
@@ -130,6 +133,7 @@ impl Default for UiArena {
             node_press_progress: HashMap::new(),
             reduced_motion: false,
             prefers_reduced_motion: false,
+            motion_time_scale: 1.0,
             nodes: Vec::new(),
             paint_order: Vec::new(),
             hovered_action: None,

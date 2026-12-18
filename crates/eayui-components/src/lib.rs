@@ -23,6 +23,7 @@ pub mod command_palette;
 pub mod controls;
 pub mod data_display;
 pub mod data_table;
+pub mod device_mockup;
 pub mod display;
 pub mod drag_drop;
 pub mod effects;
@@ -52,6 +53,7 @@ pub mod rich_widgets;
 pub mod shadcn_complete;
 pub mod shadcn_extras;
 pub mod sidebar;
+pub mod sidebar_resize;
 pub mod spatial_tools;
 pub mod split_drawer;
 pub mod switch;
@@ -135,6 +137,7 @@ pub use data_display::{
     resolve_avatar_style, resolve_column_widths, resolve_data_table_style, resolve_skeleton_style,
     sort_table_rows,
 };
+pub use device_mockup::{DeviceFinish, DeviceKind, DeviceMockup, DeviceTilt};
 pub use display::{
     AlertBanner, AlertBannerStyle, Badge, BadgeStyle, BadgeVariant, Card, CardAction, CardContent,
     CardDescription, CardDirection, CardFooter, CardHeader, CardSize, CardStyle, CardTitle,
@@ -196,9 +199,11 @@ pub use keyframes::{KeyframePreset, KeyframeTrack, Keyframes, sample_keyframes};
 pub use layout_nav::{
     AspectRatio, Collapsible, Pagination, PaginationVariant, RESIZABLE_HANDLE_GRIP,
     RESIZABLE_HANDLE_THIN, Resizable, ResizableDirection, ResolvedSidebarStyle,
-    SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH, ScrollArea, Sidebar, SidebarGroup, SidebarItem,
-    SidebarStyle, SidebarSubItem, compute_aspect_height, compute_split_sizes, pagination_items,
-    pagination_window, resolve_sidebar_style,
+    SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, SIDEBAR_WIDTH, ScrollArea,
+    Sidebar, SidebarGroup, SidebarItem, SidebarResizeState, SidebarSide, SidebarStyle,
+    SidebarSubItem, build_sidebar_resize_divider, build_sidebar_resize_handle,
+    compute_aspect_height, compute_split_sizes, pagination_items, pagination_window,
+    resolve_sidebar_resize, resolve_sidebar_style,
 };
 pub use layout_views::{
     DismissAction, DismissDirection, Dismissible, GridDelegate, GridView, ListAxis, ListView,
@@ -289,15 +294,15 @@ pub use questionnaire::{
     ResolvedQuestionnaireStyle, resolve_questionnaire_style,
 };
 pub use rich_widgets::{
-    FilterBar, FilterBarStyle, FilterChip, FilterPreset, ResolvedFilterBarStyle,
-    ResolvedRotaryKnobStyle, ResolvedShortcutInputStyle, ResolvedSparklineStyle,
-    ResolvedSpotlightTourStyle, ResolvedTransferListStyle, RotaryKnob, RotaryKnobSize,
-    RotaryKnobStyle, RotaryKnobTone, ShortcutInput, ShortcutInputStyle, Sparkline, SparklineStyle,
-    SparklineTone, SparklineVariant, SpotlightTour, SpotlightTourStyle, TourStep, TransferItem,
-    TransferList, TransferListStyle, format_shortcut_keys, resolve_filter_bar_style,
-    resolve_rotary_knob_style, resolve_shortcut_input_style, resolve_sparkline_style,
-    resolve_spotlight_tour_style, resolve_transfer_list_style, rotary_value_from_drag,
-    sparkline_delta,
+    FilterBar, FilterBarStyle, FilterChip, FilterPreset, JsonNode, JsonTree, QueryBuilder,
+    QueryCombinator, QueryOperator, QueryRule, ResolvedFilterBarStyle, ResolvedRotaryKnobStyle,
+    ResolvedShortcutInputStyle, ResolvedSparklineStyle, ResolvedSpotlightTourStyle,
+    ResolvedTransferListStyle, RotaryKnob, RotaryKnobSize, RotaryKnobStyle, RotaryKnobTone,
+    ShortcutInput, ShortcutInputStyle, Sparkline, SparklineStyle, SparklineTone, SparklineVariant,
+    SpotlightTour, SpotlightTourStyle, TourStep, TransferItem, TransferList, TransferListStyle,
+    format_query_sql, format_shortcut_keys, resolve_filter_bar_style, resolve_rotary_knob_style,
+    resolve_shortcut_input_style, resolve_sparkline_style, resolve_spotlight_tour_style,
+    resolve_transfer_list_style, rotary_value_from_drag, sparkline_delta,
 };
 pub use shadcn_complete::{
     Drawer, DrawerSwipeDirection, Sonner, SonnerItem, Table, Toggle, ToggleStyle, ToggleVariant,
@@ -350,18 +355,20 @@ pub use widgets::{
     resolve_interactive_tabs_style, resolve_modal_dialog_style,
 };
 pub use workspace_primitives::{
-    CodeBlock, CodeBlockStyle, CodeDiagnostic, CodeEditor, CodeEditorBuffer, CodeEditorStyle,
-    CodeEditorTab, CodeSpan, CodeTokenKind, ColorPicker, ColorPickerStyle, ColorSwatch, Meter,
-    MeterStyle, MeterTone, Rating, RatingStyle, ResolvedCodeBlockStyle, ResolvedCodeEditorStyle,
-    ResolvedColorPickerStyle, ResolvedMeterStyle, ResolvedRatingStyle, ResolvedSheetStyle,
-    ResolvedStepsStyle, ResolvedTimelineStyle, ResolvedTreeViewStyle, SHEET_DEFAULT_HEIGHT,
-    SHEET_DEFAULT_WIDTH, SHEET_Z_INDEX, Sheet, SheetSide, SheetStyle, StepItem, StepStatus, Steps,
-    StepsOrientation, StepsStyle, Timeline, TimelineItem, TimelineStatus, TimelineStyle, TreeNode,
-    TreeView, TreeViewStyle, format_rgba_hex, highlight_code, highlight_single_line,
-    render_code_line_nodes, resolve_code_block_style, resolve_code_editor_style,
-    resolve_color_picker_style, resolve_meter_style, resolve_meter_tone, resolve_rating_style,
-    resolve_sheet_style, resolve_steps_style, resolve_timeline_style, resolve_tree_view_style,
-    syntax_runs, syntax_token_color,
+    CodeBlock, CodeBlockStyle, CodeDiagnostic, CodeDiff, CodeDiffKind, CodeDiffLine, CodeDiffMode,
+    CodeEditor, CodeEditorBuffer, CodeEditorStyle, CodeEditorTab, CodeSpan, CodeTokenKind,
+    ColorPicker, ColorPickerStyle, ColorSwatch, Meter, MeterStyle, MeterTone, Rating, RatingStyle,
+    ResolvedCodeBlockStyle, ResolvedCodeEditorStyle, ResolvedColorPickerStyle, ResolvedMeterStyle,
+    ResolvedRatingStyle, ResolvedSheetStyle, ResolvedStepsStyle, ResolvedTimelineStyle,
+    ResolvedTreeViewStyle, SHEET_DEFAULT_HEIGHT, SHEET_DEFAULT_WIDTH, SHEET_Z_INDEX, Sheet,
+    SheetSide, SheetStyle, StepItem, StepStatus, Steps, StepsOrientation, StepsStyle, Timeline,
+    TimelineItem, TimelineMarker, TimelineOrientation, TimelineRailStyle, TimelineStatus,
+    TimelineStyle, TreeNode, TreeView, TreeViewStyle,
+    compute_line_diff, format_rgba_hex, format_unified_patch, highlight_code,
+    highlight_single_line, render_code_line_nodes, resolve_code_block_style,
+    resolve_code_editor_style, resolve_color_picker_style, resolve_meter_style,
+    resolve_meter_tone, resolve_rating_style, resolve_sheet_style, resolve_steps_style,
+    resolve_timeline_style, resolve_tree_view_style, syntax_runs, syntax_token_color,
 };
 
 /// Height of the progress bar track and fill.

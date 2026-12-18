@@ -49,6 +49,8 @@ pub struct AlertDialog<'a> {
     destructive: bool,
     on_cancel: ActionId,
     on_confirm: ActionId,
+    animated: bool,
+    anim_id: Option<u64>,
     style: AlertDialogStyle,
 }
 
@@ -69,6 +71,8 @@ impl<'a> AlertDialog<'a> {
             destructive: true,
             on_cancel,
             on_confirm,
+            animated: true,
+            anim_id: None,
             style: AlertDialogStyle::default(),
         }
     }
@@ -99,10 +103,62 @@ impl<'a> AlertDialog<'a> {
         self
     }
 
-    /// Emits the alert dialog overlay into `arena`.
+    /// Enables or disables GPU spring zoom reveal when built directly (default `true`).
+    #[must_use]
+    pub fn animated(mut self, animated: bool) -> Self {
+        self.animated = animated;
+        self
+    }
+
+    /// Sets an explicit animation key for spring reveal transitions.
+    #[must_use]
+    pub fn anim_id(mut self, anim_id: u64) -> Self {
+        self.anim_id = Some(anim_id);
+        self
+    }
+
+    /// Emits the alert dialog overlay into `arena` with smooth GPU spring zoom reveal.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let progress = if self.animated {
+            let key = 0x414C_444C_0000_0000 ^ self.anim_id.unwrap_or(self.on_cancel);
+            arena.animate_spring_from(key, 0.0, 1.0).clamp(0.0, 1.05)
+        } else {
+            1.0
+        };
+        self.build_with_progress(arena, theme, progress, true)
+    }
+
+    /// Emits a spring-animated [`AlertDialog`] that smoothly zooms in and out (`None` when settled closed).
+    pub fn build_animated(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        open: bool,
+        anim_id: u64,
+    ) -> Option<NodeId> {
+        let progress = arena.animate_spring(
+            0x414C_444C_0000_0000 ^ anim_id,
+            if open { 1.0 } else { 0.0 },
+        );
+        if !open && progress <= 0.01 {
+            return None;
+        }
+        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.05), open))
+    }
+
+    fn build_with_progress(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        progress: f32,
+        interactive: bool,
+    ) -> NodeId {
         let s = resolve_alert_dialog_style(theme, self.style);
         let c = &theme.colors;
+        let t = progress.clamp(0.0, 1.0);
+        let lift_y = (1.0 - progress) * 14.0;
+        let scale = 0.93 + 0.07 * progress;
+
         let cancel_btn = Button::new(self.cancel_label)
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
@@ -126,7 +182,7 @@ impl<'a> AlertDialog<'a> {
             .children([cancel_btn, confirm_btn])
             .build(arena);
 
-        let dialog = div()
+        let mut dialog_b = div()
             .col()
             .w(arena.fit_width(s.width, 16.0))
             .gap(theme.space.md)
@@ -135,8 +191,10 @@ impl<'a> AlertDialog<'a> {
             .border(BORDER_W, s.border)
             .rounded(theme.radius.lg)
             .box_shadow(theme.shadow.lg)
+            .opacity(t)
+            .scale(scale)
+            .translate(0.0, lift_y)
             .z_index(MODAL_Z_INDEX + 1)
-            .blocks_pointer()
             .children([
                 text_weighted(
                     arena,
@@ -152,10 +210,15 @@ impl<'a> AlertDialog<'a> {
                     theme.type_scale.small,
                 ),
                 footer,
-            ])
-            .build(arena);
-        arena.set_focus_trap(dialog);
-        arena.set_modal_dismiss(self.on_cancel);
+            ]);
+        if interactive {
+            dialog_b = dialog_b.blocks_pointer();
+        }
+        let dialog = dialog_b.build(arena);
+        if interactive {
+            arena.set_focus_trap(dialog);
+            arena.set_modal_dismiss(self.on_cancel);
+        }
 
         let centered = div()
             .row()
@@ -171,15 +234,16 @@ impl<'a> AlertDialog<'a> {
             .child(dialog)
             .build(arena);
 
-        let scrim = div()
+        let mut scrim = div()
             .absolute()
             .inset_all(0.0)
             .w_full()
             .h_full()
-            .bg(c.canvas.with_alpha(0.62))
-            .z_index(MODAL_Z_INDEX)
-            .blocks_pointer()
-            .build(arena);
+            .bg(c.canvas.with_alpha(0.62 * t))
+            .z_index(MODAL_Z_INDEX);
+        if interactive {
+            scrim = scrim.blocks_pointer().tab_stop(false);
+        }
 
         div()
             .absolute()
@@ -187,7 +251,7 @@ impl<'a> AlertDialog<'a> {
             .w_full()
             .h_full()
             .z_index(MODAL_Z_INDEX)
-            .children([scrim, centered])
+            .children([scrim.build(arena), centered])
             .build(arena)
     }
 }

@@ -4,9 +4,10 @@ mod crates_grid;
 mod history;
 pub(crate) mod parser;
 
+use crate::live_stats::{current_live_stats, format_compact_count};
 use crate::{
-    ACT_COPY_CARGO_ADD, ACT_NAV_HOME, ACT_OPEN_CRATES_IO, ACT_OPEN_DOCS_RS, ACT_OPEN_GITHUB,
-    ANCHOR_CL_LATEST, DocsApp, copy_to_clipboard,
+    ACT_COPY_CARGO_ADD, ACT_LIVE_STATS_REFRESH, ACT_NAV_HOME, ACT_OPEN_CRATES_IO, ACT_OPEN_DOCS_RS,
+    ACT_OPEN_GITHUB, ANCHOR_CL_LATEST, DocsApp, copy_to_clipboard,
 };
 use eayui_components::{
     Badge, BadgeTone, BadgeVariant, BorderRadius, BorderSides, BoxDecoration, BoxShadow,
@@ -221,6 +222,37 @@ impl DocsApp {
         let latest = latest_release();
         let release_date = latest.map_or("2026-12-16", |r| r.date.as_str());
 
+        let live = current_live_stats();
+        let synced_ver = live
+            .crates_io_version
+            .as_deref()
+            .unwrap_or(WORKSPACE_VERSION);
+        let in_sync = synced_ver == WORKSPACE_VERSION;
+        let sync_badge = if live.loading {
+            Badge::new("Syncing GitHub & crates.io…")
+                .tone(BadgeTone::Info)
+                .variant(BadgeVariant::Soft)
+                .build(arena, t)
+        } else if live.loaded {
+            Badge::new(if in_sync {
+                format!("Live Sync · v{synced_ver}")
+            } else {
+                format!("crates.io v{synced_ver} available")
+            })
+            .tone(if in_sync {
+                BadgeTone::Success
+            } else {
+                BadgeTone::Warning
+            })
+            .variant(BadgeVariant::Soft)
+            .build(arena, t)
+        } else {
+            Badge::new("Compile-time Baseline")
+                .tone(BadgeTone::Neutral)
+                .variant(BadgeVariant::Outline)
+                .build(arena, t)
+        };
+
         let meta_badges = div()
             .row()
             .wrap()
@@ -238,11 +270,8 @@ impl DocsApp {
                     .tone(BadgeTone::Neutral)
                     .variant(BadgeVariant::Outline)
                     .build(arena, t),
+                sync_badge,
                 Badge::new("MIT")
-                    .tone(BadgeTone::Neutral)
-                    .variant(BadgeVariant::Soft)
-                    .build(arena, t),
-                Badge::new("Rust 2024")
                     .tone(BadgeTone::Neutral)
                     .variant(BadgeVariant::Soft)
                     .build(arena, t),
@@ -255,6 +284,8 @@ impl DocsApp {
             c.text,
             19.0,
         );
+
+        let live_strip = render_live_stats_strip(arena, t, &live);
 
         let mut highlight_rows = Vec::new();
         if let Some(rel) = latest {
@@ -360,6 +391,16 @@ impl DocsApp {
                     .size(ControlSize::Sm)
                     .on_click(ACT_OPEN_GITHUB)
                     .build(arena, t),
+                Button::new(if live.loading {
+                    "Syncing..."
+                } else {
+                    "Refresh Live Stats"
+                })
+                .leading_icon(IconKind::RefreshCw)
+                .variant(ButtonVariant::Ghost)
+                .size(ControlSize::Sm)
+                .on_click(ACT_LIVE_STATS_REFRESH)
+                .build(arena, t),
             ])
             .build(arena);
 
@@ -369,7 +410,14 @@ impl DocsApp {
             .anchor(ANCHOR_CL_LATEST)
             .gap(14.0)
             .p(20.0)
-            .children([meta_badges, headline, highlights, install_row, actions_row])
+            .children([
+                meta_badges,
+                headline,
+                live_strip,
+                highlights,
+                install_row,
+                actions_row,
+            ])
             .build(arena);
 
         let top_bg = if is_dark {
@@ -466,4 +514,65 @@ fn truncate_summary(s: &str, max_chars: usize) -> String {
     }
     out.push('…');
     out
+}
+
+fn render_live_stats_strip(
+    arena: &mut UiArena,
+    t: &EayTheme,
+    live: &crate::live_stats::LiveRegistryStats,
+) -> NodeId {
+    let c = &t.colors;
+    let stat_tile = |arena: &mut UiArena, icon: IconKind, label: &str, value: String| -> NodeId {
+        let glyph = Icon::new(icon).size(13.0).color(c.accent).build(arena, t);
+        let lbl = text(arena, label, c.text_muted, t.type_scale.caption);
+        let val = text_semibold(arena, value, c.text, t.type_scale.small);
+        div()
+            .row()
+            .grow(1.0)
+            .min_w(150.0)
+            .items_center()
+            .gap(8.0)
+            .px(10.0)
+            .py(8.0)
+            .bg(c.canvas)
+            .border(1.0, c.border)
+            .rounded(t.radius.md)
+            .children([
+                glyph,
+                div().col().gap(1.0).children([lbl, val]).build(arena),
+            ])
+            .build(arena)
+    };
+    let stars_val = match (live.stars, live.forks) {
+        (Some(s), Some(f)) => format!("{} stars · {} forks", format_compact_count(s), format_compact_count(f)),
+        (Some(s), None) => format!("{} stars", format_compact_count(s)),
+        _ => if live.loading { "Syncing…".into() } else { "Eay-Core/eayui".into() },
+    };
+    let dl_val = match (live.crates_io_downloads, live.crates_io_recent_downloads) {
+        (Some(all), Some(rec)) => format!("{} total · {} / 90d", format_compact_count(all), format_compact_count(rec)),
+        (Some(all), None) => format!("{} downloads", format_compact_count(all)),
+        _ => if live.loading { "Syncing…".into() } else { "crates.io/crates/eayui".into() },
+    };
+    let gh_tag_val = match (live.gh_latest_tag.as_deref(), live.gh_published_at.as_deref()) {
+        (Some(tag), Some(date)) => format!("{tag} ({date})"),
+        (Some(tag), None) => tag.to_string(),
+        _ => format!("v{WORKSPACE_VERSION}"),
+    };
+    let crate_ver_val = live
+        .crates_io_version
+        .as_deref()
+        .map_or_else(|| format!("v{WORKSPACE_VERSION}"), |v| format!("v{v}"));
+
+    div()
+        .row()
+        .wrap()
+        .w_full()
+        .gap(8.0)
+        .children([
+            stat_tile(arena, IconKind::Star, "GitHub Repo", stars_val),
+            stat_tile(arena, IconKind::Download, "crates.io Downloads", dl_val),
+            stat_tile(arena, IconKind::GitHub, "GitHub Latest Tag", gh_tag_val),
+            stat_tile(arena, IconKind::Package, "crates.io Latest", crate_ver_val),
+        ])
+        .build(arena)
 }

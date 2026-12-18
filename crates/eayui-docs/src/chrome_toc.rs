@@ -23,32 +23,25 @@ impl DocsApp {
 
         for (idx, &(label, _)) in entries.iter().enumerate() {
             let is_active = idx == active_idx;
-            let rail = div()
-                .w(2.0)
-                .min_w(2.0)
-                .h(16.0)
-                .shrink_0()
-                .rounded(1.0)
-                .bg(if is_active { c.text } else { c.border })
-                .build(arena);
             let txt = if is_active {
                 text_medium(arena, label, c.text, t.type_scale.caption)
             } else {
                 text(arena, label, c.text_muted, t.type_scale.caption)
             };
-            let item = div()
+            let mut item = div()
                 .row()
                 .w_full()
                 .items_center()
-                .gap(t.space.sm)
-                .px(6.0)
-                .py(5.0)
-                .rounded(t.radius.sm)
+                .px(10.0)
+                .py(6.0)
+                .rounded(t.radius.md)
                 .hover_bg(c.elevated)
                 .on_click(ACT_TOC_SECTION_BASE + idx as u64)
-                .children([rail, txt])
-                .build(arena);
-            links.push(item);
+                .child(txt);
+            if is_active {
+                item = item.bg(c.elevated).border(1.0, c.border);
+            }
+            links.push(item.build(arena));
         }
 
         // Feature highlight card in right rail
@@ -75,7 +68,7 @@ impl DocsApp {
             .children([promo_title, promo_desc, promo_cta])
             .build(arena);
 
-        let toc_col = crate::chrome_sidebar::floating_panel(t)
+        let toc_col = crate::chrome_sidebar::floating_panel(arena, t, self.nav.glass)
             .p(t.space.sm)
             .gap(2.0)
             .children(links)

@@ -209,7 +209,7 @@ pub(super) fn build_data_table_preview(
         .build(arena);
     let drag_hint = text(
         arena,
-        "Rich object cells via TableCell::node  •  Click View or Copy directly on any row  •  Drag 6-dot rail or headers to reorder",
+        "Rich object cells via TableCell::node  •  Drag header edges to resize columns  •  Drag 6-dot rail or headers to reorder",
         c.text_muted,
         theme.type_scale.caption,
     );
@@ -229,7 +229,8 @@ pub(super) fn build_data_table_preview(
             let mut col = TableColumn::new(title)
                 .align(align)
                 .visible(state.table_col_visible[col_id])
-                .sortable(ACT_PREVIEW_TABLE_SORT_BASE + col_id as u64);
+                .sortable(ACT_PREVIEW_TABLE_SORT_BASE + col_id as u64)
+                .resizable(true);
             if let Some(w) = width {
                 col = col.width(w);
             }

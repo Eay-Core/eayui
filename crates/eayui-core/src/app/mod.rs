@@ -111,6 +111,15 @@ pub trait EayApp {
     /// window opens and whenever the user switches it. Use it to follow the system theme.
     fn on_system_theme(&mut self, _dark: bool) {}
 
+    /// Duration in seconds for automatic theme transitions (`0.0` = instant).
+    fn theme_transition_secs(&self) -> f32 {
+        0.26
+    }
+
+    /// Called right before [`Self::view`] each frame with the smoothly interpolated
+    /// theme (when the app switches palettes or radius presets).
+    fn on_frame(&mut self, _arena: &mut UiArena, _animated_theme: &EayTheme) {}
+
     /// Builds the declarative UI tree for the current frame and returns the root [`NodeId`].
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId;
 }
@@ -142,6 +151,10 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             clipboard_text: String::new(),
             #[cfg(not(target_arch = "wasm32"))]
             last_frame: std::time::Instant::now(),
+            theme_from: None,
+            theme_target: None,
+            theme_visual: None,
+            theme_gen: 0,
             startup_error: None,
         };
         event_loop.run_app(&mut runner)?;
@@ -177,6 +190,10 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             last_frame: std::time::Instant::now(),
             #[cfg(target_arch = "wasm32")]
             last_frame_ms: None,
+            theme_from: None,
+            theme_target: None,
+            theme_visual: None,
+            theme_gen: 0,
             startup_error: None,
         };
         event_loop.spawn_app(runner);

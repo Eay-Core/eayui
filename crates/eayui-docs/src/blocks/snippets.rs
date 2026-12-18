@@ -3,8 +3,15 @@
 use super::snippets_builder::BLOCK_BUILDER_SNIPPETS;
 use crate::code_syntax::CodeSyntax;
 
-/// Returns the formatted Rust snippet for block `index` (`0..19`) in the active `syntax`.
-pub(super) fn block_snippet(index: usize, syntax: CodeSyntax) -> &'static str {
+/// Returns the formatted Rust snippet for block `index` in the active `syntax`.
+pub(crate) fn block_snippet(index: usize, syntax: CodeSyntax) -> &'static str {
+    if let Some(code) = super::sidebar::snippet(index, syntax)
+        .or_else(|| super::showcase::snippet(index, syntax))
+        .or_else(|| super::device_mockups::snippet(index, syntax))
+        .or_else(|| super::timeline::snippet(index, syntax))
+    {
+        return code;
+    }
     let idx = index.min(BLOCK_UI_SNIPPETS.len() - 1);
     match syntax {
         CodeSyntax::UiMacro => BLOCK_UI_SNIPPETS[idx],
@@ -12,8 +19,8 @@ pub(super) fn block_snippet(index: usize, syntax: CodeSyntax) -> &'static str {
     }
 }
 
-/// Declarative `ui!(arena, theme => ...)` snippets for all 20 showcase blocks.
-pub(super) const BLOCK_UI_SNIPPETS: [&str; 20] = [
+/// Declarative `ui!(arena, theme => ...)` snippets for all 22 showcase blocks.
+pub(super) const BLOCK_UI_SNIPPETS: [&str; 22] = [
     // 0: dashboard-01
     r#"use eayui_components::{
     AppShell, Badge, BadgeTone, Button, ButtonVariant, Chart, ControlSize, DataTable,
@@ -537,5 +544,40 @@ let tile = div().col().p(14.0).gap(10.0).rounded(22.0)
 
 let scene = ui!(arena, theme =>
     Column(w_full, p: 18.0, gap: 18.0, children: [menu_bar, cards, dock])
+);"#,
+    // 20: analytics-01
+    r#"use eayui_components::{DataTable, QueryBuilder, QueryCombinator, QueryOperator, QueryRule, Sparkline, ui};
+
+let rules = [
+    QueryRule::new("plan", QueryOperator::Equals, "enterprise"),
+    QueryRule::new("mrr", QueryOperator::GreaterThan, "4000"),
+];
+let qb = QueryBuilder::new(QueryCombinator::All, &rules)
+    .title("Live Revenue Segment Filter")
+    .match_count(matched.len())
+    .on_toggle_combinator(ACT_TOGGLE_COMB)
+    .on_cycle_op_base(ACT_CYCLE_OP)
+    .build(arena, theme);
+
+let console = ui!(arena, theme =>
+    Column(w_full, p: 14.0, gap: 12.0, children: [kpis, qb, table])
+);"#,
+    // 21: review-01
+    r#"use eayui_components::{CodeDiff, CodeDiffMode, JsonNode, JsonTree, ui};
+
+let diff = CodeDiff::new(before_src, after_src)
+    .file_path("src/glass_shader.wgsl")
+    .mode(CodeDiffMode::Split)
+    .on_mode_actions(ACT_UNIFIED, ACT_SPLIT)
+    .on_copy_patch(ACT_COPY_PATCH, copied_patch)
+    .build(arena, theme);
+let tree = JsonTree::new(&manifest)
+    .title("ast_checks.json")
+    .expanded_mask(mask)
+    .on_toggle_base(ACT_JSON_TOGGLE)
+    .build(arena, theme);
+
+let workbench = ui!(arena, theme =>
+    Row(w_full, gap: 12.0, children: [diff, tree])
 );"#,
 ];

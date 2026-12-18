@@ -197,22 +197,37 @@ impl<'a> DropdownMenu<'a> {
         }
         let trigger = btn.build(arena, theme);
         let mut children = vec![trigger];
-        if self.open {
-            if let Some(dismiss) = self.on_dismiss {
-                children.push(
-                    div()
-                        .absolute()
-                        .inset_all(0.0)
-                        .z_index(SELECT_Z_INDEX)
-                        .tab_stop(false)
-                        .on_click(dismiss)
-                        .build(arena),
-                );
-                arena.set_modal_dismiss(dismiss);
+        let key = 0x4452_4F50_0000_0000 ^ self.on_toggle.or(self.on_dismiss).unwrap_or(0);
+        let pop = arena.animate_spring(key, if self.open { 1.0 } else { 0.0 });
+        if self.open || pop > 0.02 {
+            let t = pop.clamp(0.0, 1.0);
+            if self.open {
+                if let Some(dismiss) = self.on_dismiss {
+                    children.push(
+                        div()
+                            .absolute()
+                            .inset_all(0.0)
+                            .z_index(SELECT_Z_INDEX)
+                            .tab_stop(false)
+                            .on_click(dismiss)
+                            .build(arena),
+                    );
+                    arena.set_modal_dismiss(dismiss);
+                }
             }
             let panel = build_menu_panel(arena, theme, self.items, self.width, SELECT_Z_INDEX + 1);
-            arena.set_focus_trap(panel);
-            children.push(panel);
+            if self.open {
+                arena.set_focus_trap(panel);
+            }
+            let animated_panel = div()
+                .col()
+                .opacity(t)
+                .scale(0.95 + 0.05 * t)
+                .translate(0.0, -6.0 * (1.0 - t))
+                .z_index(SELECT_Z_INDEX + 1)
+                .child(panel)
+                .build(arena);
+            children.push(animated_panel);
         }
         div()
             .col()

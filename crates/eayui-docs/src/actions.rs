@@ -14,9 +14,13 @@ use winit::keyboard::{ModifiersState, NamedKey};
 impl DocsApp {
     pub(crate) fn handle_action(&mut self, action_id: ActionId) {
         self.kbd_focus_ring_active = false;
-        if self.handle_ai_action(action_id)
+        if self.handle_detail_explorer_action(action_id)
+            || self.handle_glass_popover_action(action_id)
+            || self.handle_ai_action(action_id)
             || self.handle_icons_action(action_id)
             || self.handle_changelog_action(action_id)
+            || self.handle_skills_action(action_id)
+            || self.handle_starter_gen_action(action_id)
             || self.handle_attachment_action(action_id)
             || self.handle_image_action(action_id)
             || self.handle_media_preview_action(action_id)
@@ -42,12 +46,30 @@ impl DocsApp {
             }
             ACT_NAV_HOME => self.navigate_to(Route::Home),
             ACT_NAV_DOCS => self.navigate_to(Route::Docs),
-            ACT_NAV_COMPONENTS => self.navigate_to(Route::ComponentsIndex),
-            ACT_NAV_BLOCKS => self.navigate_to(Route::Blocks),
+            ACT_NAV_COMPONENTS => {
+                self.detail_ui.switcher_open = false;
+                self.blocks.switcher_open = false;
+                self.navigate_to(Route::ComponentsIndex);
+            }
+            ACT_NAV_BLOCKS => {
+                self.detail_ui.switcher_open = false;
+                self.blocks.switcher_open = false;
+                self.navigate_to(Route::Blocks);
+            }
             ACT_NAV_AI => self.navigate_to(Route::Ai),
             ACT_NAV_CHARTS => self.navigate_to(Route::Charts),
             ACT_NAV_ICONS => self.navigate_to(Route::Icons),
             ACT_NAV_CHANGELOG => self.navigate_to(Route::Changelog),
+            ACT_NAV_SKILLS => self.navigate_to(Route::Skills),
+            ACT_LIVE_STATS_REFRESH => crate::live_stats::request_live_stats(true),
+            ACT_NAV_STARTER => {
+                self.navigate_to(Route::Docs);
+                self.pending_toc_anchor
+                    .set(Some((SCROLL_MAIN, ANCHOR_DOCS_STARTER)));
+            }
+            ACT_SIDEBAR_CLEAR_SEARCH => {
+                self.sidebar_query.clear();
+            }
             ACT_NAV_THEMES => self.navigate_to(Route::Themes),
             ACT_NAV_BENCHMARKS => self.navigate_to(Route::Benchmarks),
             ACT_DETAIL_TAB_PREVIEW => {

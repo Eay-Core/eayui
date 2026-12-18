@@ -5,8 +5,10 @@ use super::gpu::GpuContext;
 use crate::element::{ActionId, CursorStyle, Rect, ScrollId, UiArena};
 use crate::error::EayError;
 use crate::layout::compute_layout;
+use crate::motion::Easing;
 use crate::renderer::{FrameDrawList, collect_instances};
 use crate::text::TextEngine;
+use crate::theme::EayTheme;
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use winit::application::ApplicationHandler;
@@ -42,6 +44,10 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) last_frame: std::time::Instant,
     #[cfg(target_arch = "wasm32")]
     pub(super) last_frame_ms: Option<f64>,
+    pub(super) theme_from: Option<EayTheme>,
+    pub(super) theme_target: Option<EayTheme>,
+    pub(super) theme_visual: Option<EayTheme>,
+    pub(super) theme_gen: u64,
     pub(super) startup_error: Option<EayError>,
 }
 
@@ -445,10 +451,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                         let now = std::time::Instant::now();
                         let elapsed = now.duration_since(self.last_frame).as_secs_f32();
                         self.last_frame = now;
-                        if !elapsed.is_finite() || elapsed <= 0.0 || elapsed > 0.1 {
+                        if !elapsed.is_finite() || elapsed <= 0.0 || elapsed > 0.12 {
                             1.0 / 60.0
                         } else {
-                            elapsed.clamp(0.001, 0.033)
+                            elapsed.clamp(0.001, 0.05)
                         }
                     };
                     #[cfg(target_arch = "wasm32")]
@@ -460,10 +466,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                             (Some(now), Some(prev)) => {
                                 self.last_frame_ms = Some(now);
                                 let elapsed = ((now - prev) / 1000.0) as f32;
-                                if !elapsed.is_finite() || elapsed <= 0.0 || elapsed > 0.1 {
+                                if !elapsed.is_finite() || elapsed <= 0.0 || elapsed > 0.12 {
                                     1.0 / 60.0
                                 } else {
-                                    elapsed.clamp(0.001, 0.033)
+                                    elapsed.clamp(0.001, 0.05)
                                 }
                             }
                             (Some(now), None) => {
@@ -483,9 +489,39 @@ impl<A: EayApp> EayWindowRunner<A> {
                     self.arena.viewport_width = logical_w;
                     self.arena.viewport_height = logical_h;
 
-                    let theme = *self.app.theme();
+                    let target_theme = *self.app.theme();
+                    let theme = match (self.theme_from, self.theme_target) {
+                        (Some(mut from), Some(prev_target)) => {
+                            if prev_target != target_theme {
+                                from = self.theme_visual.unwrap_or(prev_target);
+                                self.theme_from = Some(from);
+                                self.theme_target = Some(target_theme);
+                                self.theme_gen = self.theme_gen.wrapping_add(1);
+                            }
+                            let dur = self.app.theme_transition_secs();
+                            let blend = if self.theme_gen == 0 || dur <= 0.001 {
+                                1.0
+                            } else {
+                                self.arena.animate_tween_from(
+                                    0x7468_656D_6500_0000 ^ self.theme_gen,
+                                    0.0,
+                                    1.0,
+                                    dur,
+                                    Easing::EaseOut,
+                                )
+                            };
+                            from.lerp(&target_theme, blend)
+                        }
+                        _ => {
+                            self.theme_from = Some(target_theme);
+                            self.theme_target = Some(target_theme);
+                            target_theme
+                        }
+                    };
+                    self.theme_visual = Some(theme);
                     self.text_engine.apply_font_tokens(&theme.font);
                     self.arena.motion = theme.motion;
+                    self.app.on_frame(&mut self.arena, &theme);
                     let root = self.app.view(&mut self.arena, &theme);
                     if let Err(err) = compute_layout(
                         &mut self.arena,
@@ -521,7 +557,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                         .any(|(cur, tgt)| (*tgt - *cur).abs() > 0.004);
                     let has_pending_spring =
                         self.arena.spring_values.values().any(|(cur, vel, tgt)| {
-                            (*tgt - *cur).abs() > 0.0015 || vel.abs() > 0.005
+                            (*tgt - *cur).abs() > 0.003 || vel.abs() > 0.012
                         });
                     let has_pending_scroll =
                         self.arena.scroll_offsets.iter().any(|(id, tgt)| {

@@ -18,6 +18,10 @@ pub(crate) const FIELD_HOME_CHAT: u64 = 0x00E1_F101;
 pub(crate) const FIELD_MD_EDITOR: u64 = 0x00E1_F102;
 /// Command palette (`Cmd+K`) search.
 pub(crate) const FIELD_PALETTE: u64 = 0x00E1_F103;
+/// Top-of-sidebar live search on `/blocks`.
+pub(crate) const FIELD_BLOCKS_SEARCH: u64 = 0x00E1_F104;
+/// Top-of-sidebar live search on `/components` and docs pages.
+pub(crate) const FIELD_SIDEBAR_SEARCH: u64 = 0x00E1_F105;
 
 /// Whether built-in field `id` holds keyboard focus.
 pub(crate) fn field_focused(arena: &UiArena, id: u64) -> bool {
@@ -35,6 +39,8 @@ impl DocsApp {
                 self.palette_scroll_sync.set(true);
                 &mut self.palette_query
             }
+            FIELD_BLOCKS_SEARCH => &mut self.blocks.sidebar_query,
+            FIELD_SIDEBAR_SEARCH => &mut self.sidebar_query,
             FIELD_AI_PROMPT => &mut self.ai_demo.prompt_text,
             FIELD_HOME_CHAT => &mut self.home.chat_input,
             FIELD_MD_EDITOR => {
@@ -66,6 +72,28 @@ impl DocsApp {
             FIELD_AI_PROMPT => ACT_AI_PROMPT_SEND,
             FIELD_HOME_CHAT => ACT_HOME_CHAT_SEND,
             f if f == FIELD_IG_BASE + 2 => ACT_IG_SEND_PROMPT,
+            FIELD_BLOCKS_SEARCH => {
+                let q = self.blocks.sidebar_query.trim();
+                if let Some(entry) = crate::blocks::catalog::BLOCKS
+                    .iter()
+                    .find(|b| crate::blocks::catalog::block_matches_query(b, q))
+                {
+                    self.blocks.selected_block = Some(entry.index);
+                    self.blocks.cats_open[entry.category.index()] = true;
+                    self.sync_browser_hash();
+                }
+                return;
+            }
+            FIELD_SIDEBAR_SEARCH => {
+                let q = self.sidebar_query.trim();
+                if let Some(doc) = crate::catalog::COMPONENTS
+                    .iter()
+                    .find(|d| crate::pages_components::component_matches_query(d, q))
+                {
+                    self.navigate_to(crate::Route::ComponentDetail(doc.id));
+                }
+                return;
+            }
             // Enter runs the highlighted command (legacy palette key handling).
             FIELD_PALETTE => {
                 use winit::keyboard::{ModifiersState, NamedKey};

@@ -20,6 +20,7 @@ impl DocsApp {
             NamedKey::F9 => {
                 if let Some(hash) = crate::browser_interop::take_external_hash() {
                     self.navigate_from_external_hash(DocsApp::parse_hash(&hash));
+                    self.apply_url_state(&hash);
                 }
             }
             NamedKey::Tab => {
@@ -50,7 +51,10 @@ impl DocsApp {
             }
             NamedKey::Escape => {
                 self.palette_open = false;
+                self.blocks.fullscreen_preview = false;
+                self.blocks.switcher_open = false;
                 self.nav.menu_open = false;
+                self.nav.glass_popover_open = false;
                 self.kbd_focus_ring_active = false;
                 self.preview.drawer_open = false;
                 self.preview.modal_open = false;
@@ -256,6 +260,17 @@ impl DocsApp {
                         (false, true) => buf.move_word_right(shift),
                         (false, false) => buf.move_right_ex(shift),
                     }
+                } else if !self.palette_open
+                    && self.focused_field.is_none()
+                    && self.route == Route::Blocks
+                    && self.blocks.selected_block.is_some()
+                {
+                    let act = if key == NamedKey::ArrowRight {
+                        crate::blocks::state::ACT_BLOCKS_NEXT
+                    } else {
+                        crate::blocks::state::ACT_BLOCKS_PREV
+                    };
+                    self.handle_blocks_actions(act);
                 } else if !self.palette_open
                     && self.focused_field.is_none()
                     && let Route::ComponentDetail(id) = self.route

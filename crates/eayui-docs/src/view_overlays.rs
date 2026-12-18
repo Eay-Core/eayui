@@ -475,6 +475,11 @@ impl DocsApp {
         {
             root_children.push(q_dlg);
         }
+
+        // 5. Fullscreen `/blocks` Preview Lightbox Modal
+        if let Some(blk_modal) = self.render_blocks_fullscreen_modal(arena) {
+            root_children.push(blk_modal);
+        }
     }
 
     fn dialog_field_row(

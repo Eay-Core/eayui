@@ -22,50 +22,48 @@ pub(super) fn render_context_menu(
     let anim_base = cm.anim_id.or(cm.on_dismiss).unwrap_or(0);
     let dir = cm.direction;
 
-    if !cm.open && !has_anim {
+    let physical_side = cm.side.resolve(dir);
+    let pop = if has_anim {
+        arena.animate_spring(CTX_MENU_SALT ^ anim_base, if cm.open { 1.0 } else { 0.0 })
+    } else if cm.open {
+        1.0
+    } else {
+        0.0
+    };
+
+    if !cm.open && pop <= 0.02 {
         return cm.surface;
     }
 
-    let panel_opt = if has_anim {
-        arena
-            .collapsible_box(CTX_MENU_SALT ^ anim_base, cm.open, |arena| {
-                build_context_panel(
-                    arena,
-                    theme,
-                    &cm.entries,
-                    cm.width,
-                    SELECT_Z_INDEX + 1,
-                    dir,
-                    anim_base,
-                    true,
-                )
-            })
-            .map(|animated| {
-                div()
-                    .col()
-                    .z_index(SELECT_Z_INDEX + 1)
-                    .child(animated)
-                    .build(arena)
-            })
-    } else {
-        Some(build_context_panel(
-            arena,
-            theme,
-            &cm.entries,
-            cm.width,
-            SELECT_Z_INDEX + 1,
-            dir,
-            anim_base,
-            false,
-        ))
+    let t = pop.clamp(0.0, 1.0);
+    let rem = 1.0 - t;
+    let (dx, dy) = match physical_side {
+        ContextMenuSide::Top => (0.0, 6.0 * rem),
+        ContextMenuSide::Left => (6.0 * rem, 0.0),
+        ContextMenuSide::Right => (-6.0 * rem, 0.0),
+        _ => (0.0, -6.0 * rem),
     };
 
-    let Some(panel) = panel_opt else {
-        return cm.surface;
-    };
+    let raw_panel = build_context_panel(
+        arena,
+        theme,
+        &cm.entries,
+        cm.width,
+        SELECT_Z_INDEX + 1,
+        dir,
+        anim_base,
+        has_anim,
+    );
+    let panel = div()
+        .col()
+        .opacity(t)
+        .scale(0.94 + 0.06 * t)
+        .translate(dx, dy)
+        .z_index(SELECT_Z_INDEX + 1)
+        .child(raw_panel)
+        .build(arena);
 
     let mut children = Vec::with_capacity(3);
-    let physical_side = cm.side.resolve(dir);
     let rtl = dir == ContextMenuDirection::Rtl;
 
     match physical_side {

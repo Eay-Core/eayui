@@ -170,6 +170,25 @@ pub(crate) fn push_browser_hash(hash: &str) {
     let _ = hash;
 }
 
+/// Returns the current page origin + pathname without hash (e.g. `https://eayui.dev/`).
+pub(crate) fn current_page_base_url() -> String {
+    #[cfg(target_arch = "wasm32")]
+    {
+        if let Some(loc) = web_sys::window().map(|w| w.location()) {
+            let origin = loc.origin().unwrap_or_default();
+            let path = loc.pathname().unwrap_or_else(|_| "/".to_string());
+            if !origin.is_empty() && origin != "null" {
+                return format!("{origin}{path}");
+            }
+        }
+        "https://eay-core.github.io/eayui/".to_string()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        "https://eay-core.github.io/eayui/".to_string()
+    }
+}
+
 /// Registers the browser `hashchange` listener once so Back/Forward navigation wakes the app.
 pub(crate) fn install_hashchange_listener() {
     #[cfg(target_arch = "wasm32")]

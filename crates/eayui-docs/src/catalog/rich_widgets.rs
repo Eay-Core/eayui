@@ -80,6 +80,48 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         ],
     },
     ComponentDoc {
+        id: ComponentId::QueryBuilder,
+        slug: "query-builder",
+        name: "QueryBuilder",
+        category: Category::FormControls,
+        summary: "Visual multi-condition AND/OR rule group builder with clickable operator cycling, per-rule enable toggles, match counters, and a live SQL WHERE preview.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{QueryBuilder, QueryCombinator, QueryOperator, QueryRule};",
+        code_example: r#"QueryBuilder::new(combinator, &rules)
+    .title("Revenue Segment Filter")
+    .match_count(matches)
+    .on_toggle_combinator(ACT_TOGGLE_COMB)
+    .on_toggle_rule_base(ACT_TOGGLE_RULE)
+    .on_cycle_op_base(ACT_CYCLE_OP)
+    .on_remove_rule_base(ACT_REMOVE_RULE)
+    .on_add_rule(ACT_ADD_RULE)
+    .on_clear_all(ACT_CLEAR)
+    .on_copy_sql(ACT_COPY_SQL)
+    .build(arena, theme)"#,
+        props: &[
+            (
+                "combinator",
+                "QueryCombinator",
+                "Joins enabled rules with `All` (AND) or `Any` (OR).",
+            ),
+            (
+                "rules",
+                "&[QueryRule]",
+                "Ordered rule rows specifying field, operator, value, and enabled flag.",
+            ),
+            (
+                "show_sql_preview",
+                "bool",
+                "Toggles the live monospace SQL WHERE footer bar.",
+            ),
+            (
+                "on_cycle_op_base",
+                "ActionId",
+                "Cycles comparison operators (`is`, `!=`, `contains`, `>`, `<`, `in`) on click.",
+            ),
+        ],
+    },
+    ComponentDoc {
         id: ComponentId::RotaryKnob,
         slug: "rotary-knob",
         name: "RotaryKnob",
@@ -228,6 +270,49 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "ActionId",
                 "Wires Back, Next/Finish, Skip, and direct step-dot jumps.",
             ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::CodeDiff,
+        slug: "code-diff",
+        name: "CodeDiff",
+        category: Category::DataDisplay,
+        summary: "Structured LCS source-code diff viewer with Unified and Side-by-Side Split modes, line-number gutters, added/removed stats, and unified patch export.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{CodeDiff, CodeDiffMode, format_unified_patch};",
+        code_example: r#"CodeDiff::new(before_src, after_src)
+    .file_path("src/renderer/glass.rs")
+    .mode(CodeDiffMode::Split)
+    .on_mode_actions(ACT_UNIFIED, ACT_SPLIT)
+    .on_copy_patch(ACT_COPY_PATCH, copied)
+    .build(arena, theme)"#,
+        props: &[
+            ("before / after", "&str", "Original and revised source strings compared via LCS."),
+            ("mode", "CodeDiffMode", "Switches between `Unified` and two-column `Split` views."),
+            ("show_line_numbers", "bool", "Shows or hides old/new 1-based line-number gutters."),
+            ("on_copy_patch", "(ActionId, bool)", "Wires unified `.diff` patch copy with copied state."),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::JsonTree,
+        slug: "json-tree",
+        name: "JsonTree",
+        category: Category::DataDisplay,
+        summary: "Collapsible typed JSON inspector with semantic value highlighting, u64 bitmask node folding, Expand/Collapse All toolbar controls, and pretty JSON export.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{JsonNode, JsonTree};",
+        code_example: r#"JsonTree::new(&root_node)
+    .title("pr_checks.json")
+    .expanded_mask(mask)
+    .on_toggle_base(ACT_TOGGLE_BASE)
+    .on_expand_collapse(ACT_EXPAND_ALL, ACT_COLLAPSE_ALL)
+    .on_copy_json(ACT_COPY_JSON, copied)
+    .build(arena, theme)"#,
+        props: &[
+            ("root", "&JsonNode", "Hierarchical JSON object, array, or primitive tree."),
+            ("expanded_mask", "u64", "Bitmask controlling expanded state for up to 64 containers."),
+            ("on_toggle_base", "ActionId", "Dispatches `base + container_idx` when toggling a node."),
+            ("on_copy_json", "(ActionId, bool)", "Exports `root.to_pretty_json()` to clipboard."),
         ],
     },
 ];

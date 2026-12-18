@@ -1,6 +1,6 @@
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
-    text_semibold,
+    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+    text_no_wrap, text_semibold,
 };
 
 use super::model::{
@@ -8,6 +8,64 @@ use super::model::{
     SortDirection, TableCell, TableColumn,
 };
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind};
+
+/// Resolves live/persisted drag-resized column width for resizable columns.
+pub(super) fn resolve_col_width(
+    arena: &mut UiArena,
+    col_idx: usize,
+    col: &TableColumn<'_>,
+    is_rtl: bool,
+) -> (Option<f32>, Option<(ActionId, bool)>) {
+    if !col.resizable {
+        return (col.width, None);
+    }
+    let mut h: u64 = 0x4454_4352_9E37_79B9 ^ (col_idx as u64);
+    for b in col.header.as_bytes() {
+        h = h.wrapping_mul(0x100_0000_01B3) ^ u64::from(*b);
+    }
+    let lo = col.min_width.max(48.0);
+    let hi = col.max_width.max(lo);
+    let base = col.width.unwrap_or(160.0).clamp(lo, hi);
+    let w_key = h ^ 0x1111;
+    let l_key = h ^ 0x2222;
+    let act = 0x4454_C010_0000_0000 ^ (h & 0xFFFF_FFFF);
+    let committed = arena.auto_f32(w_key, base).clamp(lo, hi);
+    if let Some(drag) = arena.drag.filter(|d| d.source == act) {
+        let (dx, _) = drag.delta();
+        let live = (committed + if is_rtl { -dx } else { dx }).clamp(lo, hi);
+        arena.set_auto_f32(l_key, live);
+        return (Some(live), Some((act, true)));
+    }
+    if let Some(live) = arena.take_auto_f32(l_key) {
+        let clamped = live.clamp(lo, hi);
+        arena.set_auto_f32(w_key, clamped);
+        return (Some(clamped), Some((act, false)));
+    }
+    (Some(committed), Some((act, false)))
+}
+
+/// Computes spring-interpolated row background and border for selection & drag feedback.
+pub(super) fn resolve_row_surface(
+    arena: &mut UiArena,
+    theme: &EayTheme,
+    s: ResolvedDataTableStyle,
+    row_idx: usize,
+    selected: bool,
+    striped: bool,
+    is_dragging: bool,
+) -> (Rgba, Rgba) {
+    let c = &theme.colors;
+    let base = if striped && row_idx % 2 == 1 { s.stripe_bg } else { s.bg };
+    if is_dragging {
+        return (c.accent.with_alpha(0.16), c.accent);
+    }
+    let sel_t = arena
+        .animate_spring(0x4454_5257_0000_0000 ^ (row_idx as u64), if selected { 1.0 } else { 0.0 })
+        .clamp(0.0, 1.0);
+    let bg = base.lerp(c.accent.with_alpha(0.11), sel_t);
+    let border = s.border.lerp(c.accent.with_alpha(0.42), sel_t);
+    (bg, border)
+}
 
 /// Builds a pure GPU 2x3 dot grip handle (zero font glyph dependencies).
 fn build_grip_dots(arena: &mut UiArena, color: Rgba, compact: bool) -> NodeId {
@@ -60,7 +118,7 @@ fn build_more_dots(arena: &mut UiArena, color: Rgba) -> NodeId {
         .build(arena)
 }
 
-/// Builds a pure GPU sort chevron indicator (zero Unicode arrow glyphs).
+/// Builds a pure GPU sort chevron indicator with accent pill highlight when sorted.
 fn build_sort_indicator(
     arena: &mut UiArena,
     theme: &EayTheme,
@@ -68,14 +126,22 @@ fn build_sort_indicator(
 ) -> NodeId {
     let c = &theme.colors;
     match active_dir {
-        Some(SortDirection::Asc) => Icon::new(IconKind::ChevronUp)
-            .size(11.0)
-            .color(c.text)
-            .build(arena, theme),
-        Some(SortDirection::Desc) => Icon::new(IconKind::ChevronDown)
-            .size(11.0)
-            .color(c.text)
-            .build(arena, theme),
+        Some(dir) => {
+            let icon = match dir {
+                SortDirection::Asc => IconKind::ChevronUp,
+                SortDirection::Desc => IconKind::ChevronDown,
+            };
+            div()
+                .row()
+                .w(16.0)
+                .h(16.0)
+                .items_center()
+                .justify_center()
+                .rounded(theme.radius.sm)
+                .bg(c.accent.with_alpha(0.16))
+                .child(Icon::new(icon).size(10.0).color(c.accent).build(arena, theme))
+                .build(arena)
+        }
         None => {
             let up = Icon::new(IconKind::ChevronUp)
                 .size(8.0)
@@ -151,7 +217,7 @@ pub(super) fn build_checkbox_cell(
         .justify_center()
         .child(aligned_box);
     if let Some(act) = on_click {
-        cell = cell.on_click(act);
+        cell = cell.hover_bg(c.hover).cursor(CursorStyle::Pointer).on_click(act);
     }
     cell.build(arena)
 }
@@ -287,13 +353,15 @@ pub(super) fn build_action_row_cell(
     cell.child(inner).build(arena)
 }
 
-/// Builds a column header cell with pure GPU sort icons and optional horizontal drag-grip cue.
+/// Builds a column header cell with pure GPU sort icons, drag-grip cue, and optional resize grip.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn build_header_cell(
     arena: &mut UiArena,
     theme: &EayTheme,
     s: ResolvedDataTableStyle,
     col: &TableColumn<'_>,
+    resolved_width: Option<f32>,
+    resize_handle: Option<(ActionId, bool)>,
     active_dir: Option<SortDirection>,
     is_rtl: bool,
     col_draggable: bool,
@@ -336,7 +404,7 @@ pub(super) fn build_header_cell(
         .build(arena);
 
     let mut cell = div().col().clip().px(s.cell_pad_x).py(s.cell_pad_y);
-    if let Some(w) = col.width {
+    if let Some(w) = resolved_width {
         cell = cell.w(w).shrink_0();
     } else {
         cell = cell.grow(1.0).basis_0().min_w(0.0);
@@ -347,14 +415,44 @@ pub(super) fn build_header_cell(
         ColumnAlign::Right => cell.items_end(),
     };
     if is_dragging {
-        cell = cell.bg(c.accent.with_alpha(0.14));
+        cell = cell.bg(c.accent.with_alpha(0.14)).cursor(CursorStyle::Grabbing);
+    } else if active_dir.is_some() {
+        cell = cell.bg(c.accent.with_alpha(0.06)).hover_bg(s.hover_bg);
     } else if col_draggable || col.on_sort.is_some() {
         cell = cell.hover_bg(s.hover_bg);
     }
-    if !col_draggable && let Some(sort_act) = col.on_sort {
-        cell = cell.on_click(sort_act);
+    if col_draggable && !is_dragging {
+        cell = cell.cursor(CursorStyle::Grab);
+    } else if !col_draggable && let Some(sort_act) = col.on_sort {
+        cell = cell.cursor(CursorStyle::Pointer).on_click(sort_act);
     }
-    cell.child(content_node).build(arena)
+
+    let mut cell_kids = vec![content_node];
+    if let Some((act, resizing)) = resize_handle {
+        let (right_in, left_in) = if is_rtl { (None, Some(0.0)) } else { (Some(0.0), None) };
+        let line = div()
+            .w(if resizing { 2.0 } else { 1.0 })
+            .h(16.0)
+            .rounded(1.0)
+            .bg(if resizing { c.accent } else { c.border_strong.with_alpha(0.7) })
+            .build(arena);
+        cell_kids.push(
+            div()
+                .absolute()
+                .inset(Some(0.0), right_in, Some(0.0), left_in)
+                .w(8.0)
+                .row()
+                .items_center()
+                .justify_center()
+                .cursor(CursorStyle::ColResize)
+                .hover_bg(c.accent.with_alpha(0.12))
+                .on_drag(act)
+                .z_index(3)
+                .child(line)
+                .build(arena),
+        );
+    }
+    cell.children(cell_kids).build(arena)
 }
 
 /// Builds a single data cell (plain text or custom widget node) with locked column geometry.
@@ -367,6 +465,7 @@ pub(super) fn build_body_cell(
     color: Rgba,
     font_size: f32,
     col: &TableColumn<'_>,
+    resolved_width: Option<f32>,
     is_rtl: bool,
 ) -> NodeId {
     let c = &theme.colors;
@@ -388,7 +487,7 @@ pub(super) fn build_body_cell(
         .clip()
         .px(s.cell_pad_x)
         .py(s.cell_pad_y);
-    if let Some(w) = col.width {
+    if let Some(w) = resolved_width {
         cell = cell.w(w).shrink_0();
     } else {
         cell = cell.grow(1.0).basis_0().min_w(0.0);

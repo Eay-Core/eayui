@@ -6,7 +6,7 @@ use crate::{DocsApp, Route};
 
 impl DocsApp {
     pub(crate) fn current_toc_entries(&self) -> Vec<(&'static str, u64)> {
-        match self.route {
+        let mut entries = match self.route {
             Route::ComponentsIndex => catalog::Category::ALL
                 .into_iter()
                 .enumerate()
@@ -428,6 +428,8 @@ impl DocsApp {
                 ("Usage", ANCHOR_COMP_USAGE),
                 ("Examples & Variants", ANCHOR_COMP_EXAMPLES),
                 ("API Reference", ANCHOR_COMP_API),
+                ("FAQ", ANCHOR_COMP_FAQ),
+                ("Related", ANCHOR_COMP_RELATED),
             ],
             Route::Typeset => {
                 if self.typeset_builder_mode {
@@ -473,8 +475,14 @@ impl DocsApp {
             ],
             Route::Docs => vec![
                 ("Overview", ANCHOR_DOCS_OVERVIEW),
+                ("Starter Generator", ANCHOR_DOCS_STARTER),
                 ("Native Rust Engine", ANCHOR_DOCS_ENGINE),
                 ("AI Agent Skill", ANCHOR_DOCS_AGENT_SKILL),
+            ],
+            Route::Skills => vec![
+                ("Install CLI", ANCHOR_SKILLS_INSTALL),
+                ("Live File Explorer", ANCHOR_SKILLS_PREVIEW),
+                ("Starter Prompts", ANCHOR_SKILLS_PROMPTS),
             ],
             Route::Ai => vec![
                 ("Preview", ANCHOR_COMP_PREVIEW),
@@ -486,21 +494,35 @@ impl DocsApp {
                     ("Published Crates", ANCHOR_CL_CRATES),
                     ("Release History", ANCHOR_CL_HISTORY),
                 ];
-                let version_labels = ["v0.17.0", "v0.16.0", "v0.15.0", "v0.14.0", "v0.13.1"];
-                let count = crate::changelog::parser::releases()
-                    .len()
-                    .min(version_labels.len());
-                for (i, lbl) in version_labels.into_iter().take(count).enumerate() {
-                    entries.push((lbl, ANCHOR_CL_REL_BASE + i as u64));
+                for (i, rel) in crate::changelog::parser::releases()
+                    .iter()
+                    .take(5)
+                    .enumerate()
+                {
+                    entries.push((rel.version.as_str(), ANCHOR_CL_REL_BASE + i as u64));
                 }
                 entries
             }
-            Route::Home | Route::Blocks | Route::Charts | Route::Icons | Route::Benchmarks => {
+            Route::Blocks => vec![
+                ("Preview", ANCHOR_BLK_PREVIEW),
+                ("Installation", ANCHOR_BLK_INSTALL),
+                ("Overview", ANCHOR_BLK_OVERVIEW),
+                ("FAQ", ANCHOR_BLK_FAQ),
+                ("Related", ANCHOR_BLK_RELATED),
+            ],
+            Route::Home | Route::Charts | Route::Icons | Route::Benchmarks => {
                 vec![
                     ("Overview", ANCHOR_DOCS_OVERVIEW),
                     ("Native Rust Engine", ANCHOR_DOCS_ENGINE),
                 ]
             }
+        };
+        if matches!(self.route, Route::ComponentDetail(_))
+            && !entries.iter().any(|&(_, k)| k == ANCHOR_COMP_FAQ)
+        {
+            entries.push(("FAQ", ANCHOR_COMP_FAQ));
+            entries.push(("Related", ANCHOR_COMP_RELATED));
         }
+        entries
     }
 }

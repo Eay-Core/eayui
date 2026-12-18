@@ -24,6 +24,8 @@ pub(crate) const ACT_TH_SCAFFOLD_TOGGLE: ActionId = 8446;
 pub(crate) const ACT_TH_SCAFFOLD_TAB_BASE: ActionId = 8447;
 /// Copies the full Default Theme Scaffold.
 pub(crate) const ACT_TH_COPY_SCAFFOLD: ActionId = 8451;
+/// Selects the theme switch transition effect (`0=Fade, 1=Radial, 2=Curtain, 3=Iris, 4=Instant`, `8452..8457`).
+pub(crate) const ACT_TH_TRANSITION_BASE: ActionId = 8452;
 /// Toggles the interactive preview switch.
 pub(crate) const ACT_TH_PREVIEW_SWITCH: ActionId = 8460;
 /// Toggles the interactive preview checkbox.
@@ -155,6 +157,8 @@ pub(crate) struct ThemeStudioState {
     pub(crate) preview_sidebar_idx: usize,
     pub(crate) wcag_fg_idx: usize,
     pub(crate) wcag_bg_idx: usize,
+    /// Theme switch animation style (`0=Fade, 1=Radial, 2=Curtain, 3=Iris, 4=Instant`).
+    pub(crate) transition_style: u8,
     /// Extended token controls (system mode, custom accent, import, scales).
     pub(crate) adv: super::advanced::AdvancedTheme,
 }
@@ -187,6 +191,7 @@ impl Default for ThemeStudioState {
             preview_sidebar_idx: 0,
             wcag_fg_idx: 0,
             wcag_bg_idx: 1,
+            transition_style: 1, // Radial wave default
             adv: super::advanced::AdvancedTheme::default(),
         }
     }

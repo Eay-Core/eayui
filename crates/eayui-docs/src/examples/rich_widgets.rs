@@ -4,9 +4,10 @@
 use crate::DocsApp;
 use crate::catalog::ComponentId;
 use eayui_components::{
-    FilterBar, FilterChip, FilterPreset, IconKind, RotaryKnob, RotaryKnobSize, RotaryKnobTone,
-    ShortcutInput, Sparkline, SparklineTone, SparklineVariant, SpotlightTour, TourStep,
-    TransferItem, TransferList,
+    CodeDiff, CodeDiffMode, FilterBar, FilterChip, FilterPreset, IconKind, JsonNode, JsonTree,
+    QueryBuilder, QueryCombinator, QueryOperator, QueryRule, RotaryKnob, RotaryKnobSize,
+    RotaryKnobTone, ShortcutInput, Sparkline, SparklineTone, SparklineVariant, SpotlightTour,
+    TourStep, TransferItem, TransferList,
 };
 use eayui_core::{NodeId, UiArena, div};
 
@@ -90,6 +91,40 @@ impl DocsApp {
                         arena,
                         "Empty State with Quick Presets",
                         "When no filters are active, presets offer one-click saved views.",
+                        ex2,
+                    ),
+                ]
+            }
+            ComponentId::QueryBuilder => {
+                let any_rules = [
+                    QueryRule::new("tier", QueryOperator::Equals, "enterprise"),
+                    QueryRule::new("arr", QueryOperator::GreaterThan, "50000"),
+                ];
+                let ex1 = QueryBuilder::new(QueryCombinator::Any, &any_rules)
+                    .title("High-Value OR Segment")
+                    .match_count(38)
+                    .width(560.0)
+                    .build(arena, t);
+                let muted_rules = [
+                    QueryRule::new("status", QueryOperator::NotEquals, "paused"),
+                    QueryRule::new("region", QueryOperator::Contains, "ap").enabled(false),
+                ];
+                let ex2 = QueryBuilder::new(QueryCombinator::All, &muted_rules)
+                    .title("Compact Filter (SQL Hidden)")
+                    .show_sql_preview(false)
+                    .width(560.0)
+                    .build(arena, t);
+                vec![
+                    self.example_frame(
+                        arena,
+                        "OR Combinator with Live SQL Preview",
+                        "Switch between AND and OR logic while rendering a real-time SQL WHERE clause.",
+                        ex1,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Muted Rules & Compact Mode",
+                        "Temporarily disable individual predicates without removing them from the rule group.",
                         ex2,
                     ),
                 ]
@@ -269,6 +304,64 @@ impl DocsApp {
                         "Completed State",
                         "Clean confirmation banner with one-click restart when a walkthrough finishes.",
                         done,
+                    ),
+                ]
+            }
+            ComponentId::CodeDiff => {
+                let unified = CodeDiff::new("fn fps() -> u32 { 60 }", "fn fps() -> u32 { 120 }")
+                    .file_path("src/clock.rs")
+                    .mode(CodeDiffMode::Unified)
+                    .build(arena, t);
+                let split = CodeDiff::new(
+                    "let radius = 8.0;\nlet blur = 0.0;",
+                    "let radius = 16.0;\nlet blur = 14.0;",
+                )
+                .file_path("src/glass.rs")
+                .mode(CodeDiffMode::Split)
+                .show_line_numbers(false)
+                .build(arena, t);
+                vec![
+                    self.example_frame(
+                        arena,
+                        "Unified Inline Patch",
+                        "Compact single-column view with paired old/new line-number gutters.",
+                        unified,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Borderless Split View (Gutters Hidden)",
+                        "Two-column comparison ideal for side-by-side PR reviews.",
+                        split,
+                    ),
+                ]
+            }
+            ComponentId::JsonTree => {
+                let payload = JsonNode::object([
+                    ("status", JsonNode::str("passed")),
+                    ("checks", JsonNode::Num(14.0)),
+                    ("coverage", JsonNode::Num(94.6)),
+                    ("artifact", JsonNode::Null),
+                ]);
+                let open = JsonTree::new(&payload)
+                    .title("ci_summary.json")
+                    .expanded_mask(u64::MAX)
+                    .build(arena, t);
+                let folded = JsonTree::new(&payload)
+                    .title("ci_summary.json (folded)")
+                    .expanded_mask(0)
+                    .build(arena, t);
+                vec![
+                    self.example_frame(
+                        arena,
+                        "Expanded Typed Payload",
+                        "Distinct theme colours for strings, numbers, booleans, and null literals.",
+                        open,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Collapsed Root Summary",
+                        "Set `expanded_mask(0)` to start with a single-line summary badge.",
+                        folded,
                     ),
                 ]
             }

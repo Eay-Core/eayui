@@ -8,6 +8,7 @@ pub(crate) const SCROLL_SIDEBAR: ScrollId = 1;
 pub(crate) const SCROLL_MAIN: ScrollId = 2;
 pub(crate) const SCROLL_HOME: ScrollId = 3;
 pub(crate) const SCROLL_COMMAND_PALETTE: ScrollId = 4;
+pub(crate) const SCROLL_BLOCKS_SIDEBAR: ScrollId = 5;
 
 pub(crate) const ACT_NAV_HOME: ActionId = 9;
 pub(crate) const ACT_NAV_DOCS: ActionId = 10;
@@ -41,6 +42,15 @@ pub(crate) const ACT_OPEN_CRATES_IO: ActionId = 37;
 pub(crate) const ACT_OPEN_DOCS_RS: ActionId = 38;
 pub(crate) const ACT_COPY_CARGO_ADD: ActionId = 39;
 pub(crate) const ACT_SIDEBAR_SECTION_BASE: ActionId = 40;
+pub(crate) const ACT_NAV_SKILLS: ActionId = 53;
+pub(crate) const ACT_LIVE_STATS_REFRESH: ActionId = 54;
+pub(crate) const ACT_NAV_STARTER: ActionId = 55;
+pub(crate) const ACT_SIDEBAR_CLEAR_SEARCH: ActionId = 58;
+pub(crate) const ACT_TOGGLE_DOCS_SIDEBAR: ActionId = 59;
+pub(crate) const ACT_TOGGLE_SIDEBAR_SWITCHER: ActionId = 60;
+pub(crate) const ACT_COMP_INSTALL_TAB_BASE: ActionId = 61;
+pub(crate) const ACT_COMP_INSTALL_COPY: ActionId = 64;
+pub(crate) const ACT_COMP_FAQ_BASE: ActionId = 65;
 
 pub(crate) const ACT_SELECT_COMPONENT_BASE: ActionId = 100;
 
@@ -77,6 +87,8 @@ pub(crate) const ANCHOR_COMP_INSTALL: u64 = 0xA100_0002;
 pub(crate) const ANCHOR_COMP_USAGE: u64 = 0xA100_0003;
 pub(crate) const ANCHOR_COMP_EXAMPLES: u64 = 0xA100_0004;
 pub(crate) const ANCHOR_COMP_API: u64 = 0xA100_0005;
+pub(crate) const ANCHOR_COMP_FAQ: u64 = 0xA100_0006;
+pub(crate) const ANCHOR_COMP_RELATED: u64 = 0xA100_0007;
 
 pub(crate) const ANCHOR_CARD_COMPOSITION: u64 = 0xA110_0001;
 pub(crate) const ANCHOR_CARD_SIZE: u64 = 0xA110_0002;
@@ -349,6 +361,7 @@ pub(crate) const ANCHOR_THEMES_NEW_TOKENS: u64 = 0xA400_0007;
 pub(crate) const ANCHOR_THEMES_SCAFFOLD: u64 = 0xA400_0008;
 
 pub(crate) const ANCHOR_DOCS_OVERVIEW: u64 = 0xA500_0001;
+pub(crate) const ANCHOR_DOCS_STARTER: u64 = 0xA500_0004;
 pub(crate) const ANCHOR_DOCS_ENGINE: u64 = 0xA500_0002;
 pub(crate) const ANCHOR_DOCS_AGENT_SKILL: u64 = 0xA500_0003;
 
@@ -389,5 +402,15 @@ pub(crate) const ANCHOR_CL_LATEST: u64 = 0xA630_0001;
 pub(crate) const ANCHOR_CL_CRATES: u64 = 0xA630_0002;
 pub(crate) const ANCHOR_CL_HISTORY: u64 = 0xA630_0003;
 pub(crate) const ANCHOR_CL_REL_BASE: u64 = 0xA630_0010;
+
+pub(crate) const ANCHOR_SKILLS_INSTALL: u64 = 0xA640_0001;
+pub(crate) const ANCHOR_SKILLS_PREVIEW: u64 = 0xA640_0002;
+pub(crate) const ANCHOR_SKILLS_PROMPTS: u64 = 0xA640_0003;
+
+pub(crate) const ANCHOR_BLK_PREVIEW: u64 = 0xA650_0001;
+pub(crate) const ANCHOR_BLK_INSTALL: u64 = 0xA650_0002;
+pub(crate) const ANCHOR_BLK_OVERVIEW: u64 = 0xA650_0003;
+pub(crate) const ANCHOR_BLK_FAQ: u64 = 0xA650_0004;
+pub(crate) const ANCHOR_BLK_RELATED: u64 = 0xA650_0005;
 
 pub(crate) const ACT_PALETTE_ITEM_BASE: ActionId = 1000;

@@ -72,22 +72,20 @@ impl DocsApp {
 
         let dec = if self.nav.glass {
             let glass = LiquidGlass {
-                // Low refraction/dispersion + more blur: fine ASCII glyphs behind
-                // the cards frost over instead of smearing into rainbow streaks.
-                refraction: 12.0,
+                refraction: 18.0,
                 depth: 16.0,
-                outer_refraction: 2.0,
+                outer_refraction: 3.0,
                 outer_depth: 4.5,
-                dispersion: 0.04,
-                blur: if highlight_top { 11.0 } else { 10.0 },
-                saturation: 1.45,
-                light_range: (0.68, 1.0),
-                dark_range: (0.06, 0.42),
-                rim: if highlight_top { 0.90 } else { 0.78 },
+                dispersion: 0.10,
+                blur: if highlight_top { 7.0 } else { 6.0 },
+                saturation: 1.48,
+                light_range: (0.64, 1.0),
+                dark_range: (0.06, 0.46),
+                rim: if highlight_top { 0.92 } else { 0.82 },
                 rim_width: 0.9,
                 rim_base: 0.36,
                 dark_edge: 0.22,
-                inner_glow: if highlight_top { 0.18 } else { 0.13 },
+                inner_glow: if highlight_top { 0.18 } else { 0.14 },
                 inner_shadow: 0.06,
                 tint: Some(if is_dark {
                     accent_tint.with_alpha(if highlight_top { 0.09 } else { 0.045 })
@@ -173,7 +171,9 @@ impl DocsApp {
         let bento = self.render_home_bento_rows(arena, content_w, anim_gen, tint, tune);
         let footer = self.render_home_footer(arena);
         if let Some(tune) = tune {
-            tune.apply(arena, first_glass..arena.nodes.len(), false);
+            let range = first_glass..arena.nodes.len();
+            glassify_overview_surfaces(arena, range.clone(), t);
+            tune.apply(arena, range, false);
         }
 
         let page_px = if arena.is_compact() { 16.0 } else { 40.0 };
@@ -331,6 +331,12 @@ impl DocsApp {
                     .size(ButtonSize::Xs)
                     .on_click(ACT_NAV_THEMES)
                     .build(arena, t),
+                Button::new("Skills")
+                    .leading_icon(IconKind::Sparkles)
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Xs)
+                    .on_click(crate::ACT_NAV_SKILLS)
+                    .build(arena, t),
                 Button::new("Changelog")
                     .leading_icon(IconKind::History)
                     .variant(ButtonVariant::Ghost)
@@ -372,3 +378,51 @@ impl DocsApp {
             .build(arena)
     }
 }
+
+fn close_rgb(a: Rgba, b: Rgba) -> bool {
+    (a.r - b.r).abs() < 0.045 && (a.g - b.g).abs() < 0.045 && (a.b - b.b).abs() < 0.045
+}
+
+/// Softens opaque neutral widget surfaces (`canvas`/`surface`/`elevated`) inside
+/// Glass-mode Overview cards so inner components (AudioPlayer, Spreadsheet,
+/// CodeEditor, Card, ChatMessage, inputs) let the GPU-refracted Liquid Glass
+/// shine through uniformly instead of painting solid slabs over the glass.
+fn glassify_overview_surfaces(
+    arena: &mut UiArena,
+    nodes: std::ops::Range<usize>,
+    theme: &EayTheme,
+) {
+    let c = &theme.colors;
+    let is_dark = theme.is_dark();
+    let surface_alpha = if is_dark { 0.22 } else { 0.30 };
+    let elevated_alpha = if is_dark { 0.30 } else { 0.38 };
+    for n in &mut arena.nodes[nodes] {
+        if n.style.liquid_glass.is_some()
+            || n.style.gradient.is_some()
+            || n.style.gpu_shape.is_some()
+        {
+            continue;
+        }
+        if let Some(bg) = n.style.bg
+            && bg.a > 0.34
+        {
+            // Keep pure-white QR quiet zones and tiny circular switch thumbs solid.
+            let is_pill_thumb = n.style.radius >= 90.0;
+            let is_pure_white = bg.r > 0.99 && bg.g > 0.99 && bg.b > 0.99;
+            if !is_pill_thumb && !(is_pure_white && is_dark) {
+                if close_rgb(bg, c.canvas) || close_rgb(bg, c.surface) {
+                    n.style.bg = Some(bg.with_alpha(bg.a.min(surface_alpha)));
+                } else if close_rgb(bg, c.elevated) {
+                    n.style.bg = Some(bg.with_alpha(bg.a.min(elevated_alpha)));
+                }
+            }
+        }
+        if let Some(bc) = n.style.border_color
+            && close_rgb(bc, c.border)
+            && bc.a > 0.6
+        {
+            n.style.border_color = Some(bc.with_alpha(0.52));
+        }
+    }
+}
+

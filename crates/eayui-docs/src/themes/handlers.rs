@@ -70,6 +70,13 @@ impl DocsApp {
                 self.radius_idx = self.theme_studio.radius_idx;
                 self.rebuild_theme();
             }
+            id if (ACT_TH_TRANSITION_BASE..ACT_TH_TRANSITION_BASE + 5).contains(&id) => {
+                let style = (id - ACT_TH_TRANSITION_BASE) as u8;
+                self.theme_studio.transition_style = style;
+                if style != 4 {
+                    self.theme_pulse_gen = self.theme_pulse_gen.wrapping_add(1);
+                }
+            }
             id if (ACT_TH_EXPORT_TAB_BASE..ACT_TH_EXPORT_TAB_BASE + 3).contains(&id) => {
                 self.theme_studio.export_tab = (id - ACT_TH_EXPORT_TAB_BASE) as usize;
                 self.theme_studio.copied_export = false;

@@ -344,6 +344,12 @@ pub enum ComponentId {
     TransferList,
     /// Structured faceted `FilterBar` with saved presets.
     FilterBar,
+    /// Visual multi-condition AND/OR `QueryBuilder` with live SQL preview.
+    QueryBuilder,
+    /// Structured Unified/Split `CodeDiff` viewer with line gutters and patch export.
+    CodeDiff,
+    /// Collapsible typed `JsonTree` inspector with bitmask folding and JSON export.
+    JsonTree,
     /// Pure-GPU SDF circular `RotaryKnob` dial control.
     RotaryKnob,
     /// Compact inline GPU `Sparkline` trend chart.
@@ -374,6 +380,8 @@ pub enum ComponentId {
     GlassPanel,
     /// Dot / grid / plus `PatternBackground`.
     PatternBackground,
+    /// Sculpted 3D hardware mockup (`iPhone`, `Android`, `Tablet`, `Laptop`).
+    DeviceMockup,
 }
 
 /// Static specification for a component documentation page.
@@ -417,7 +425,7 @@ mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 158] {
+const fn build_components() -> [ComponentDoc; 162] {
     let groups: [&[ComponentDoc]; 16] = [
         form::DOCS,
         nav_overlays::DOCS,
@@ -436,7 +444,7 @@ const fn build_components() -> [ComponentDoc; 158] {
         rich_widgets::DOCS,
         effects::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 158];
+    let mut out = [form::DOCS[0]; 162];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -448,14 +456,14 @@ const fn build_components() -> [ComponentDoc; 158] {
         }
         g += 1;
     }
-    assert!(dst == 158, "COMPONENTS count mismatch");
+    assert!(dst == 162, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 158 documented `eayui` builders.
+/// Complete ordered catalog of all 162 documented `eayui` builders.
 // Const keeps `COMPONENTS.len()` usable in const contexts; it is built once at compile time.
 #[allow(clippy::large_const_arrays)]
-pub const COMPONENTS: [ComponentDoc; 158] = build_components();
+pub const COMPONENTS: [ComponentDoc; 162] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -483,11 +491,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_158_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 158);
+    fn catalog_should_cover_all_162_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 162);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 158);
+        assert_eq!(slugs.len(), 162);
     }
 }

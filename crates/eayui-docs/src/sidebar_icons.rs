@@ -95,6 +95,7 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::Questionnaire => IconKind::ClipboardPlus,
         ComponentId::TransferList => IconKind::Repeat,
         ComponentId::FilterBar => IconKind::ArrowDownWideNarrow,
+        ComponentId::QueryBuilder => IconKind::Database,
         ComponentId::RotaryKnob => IconKind::Radio,
         ComponentId::ShortcutInput => IconKind::ArrowBigUp,
 
@@ -175,6 +176,7 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::GlassPanel => IconKind::Droplet,
         ComponentId::PatternBackground => IconKind::GripHorizontal,
         ComponentId::WordRotate => IconKind::Shuffle,
+        ComponentId::DeviceMockup => IconKind::Smartphone,
 
         // ---- Data & Display (38) ----
         ComponentId::Attachment => IconKind::Paperclip,
@@ -216,6 +218,8 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::UserTile => IconKind::IdCard,
         ComponentId::VideoPlayer => IconKind::Video,
         ComponentId::Sparkline => IconKind::LineChart,
+        ComponentId::CodeDiff => IconKind::GitPullRequest,
+        ComponentId::JsonTree => IconKind::Braces,
     }
 }
 

@@ -1,7 +1,7 @@
 //! Classic Rust Builder snippets for all 18 `/blocks` templates.
 
-/// Classic Rust Builder equivalents for all 20 showcase blocks.
-pub(super) const BLOCK_BUILDER_SNIPPETS: [&str; 20] = [
+/// Classic Rust Builder equivalents for all 22 showcase blocks.
+pub(super) const BLOCK_BUILDER_SNIPPETS: [&str; 22] = [
     // 0: dashboard-01
     r#"use eayui_components::{AppShell, LayoutGrid, Navbar, Sidebar, StatTile};
 use eayui_core::div;
@@ -318,5 +318,42 @@ let card = div()
     .rounded(30.0)
     .liquid_glass(GLASS)
     .children([art, title, Slider::new(0.42, 0.0, 1.0).build(arena, theme), controls])
+    .build(arena);"#,
+    // 20: analytics-01
+    r#"use eayui_components::{DataTable, QueryBuilder, QueryCombinator, QueryOperator, QueryRule, Sparkline};
+use eayui_core::div;
+
+let rules = [
+    QueryRule::new("plan", QueryOperator::Equals, "enterprise"),
+    QueryRule::new("mrr", QueryOperator::GreaterThan, "4000"),
+];
+let qb = QueryBuilder::new(QueryCombinator::All, &rules)
+    .title("Live Revenue Segment Filter")
+    .match_count(matched.len())
+    .build(arena, theme);
+let console = div()
+    .col()
+    .w_full()
+    .p(14.0)
+    .gap(12.0)
+    .children([kpis, qb, DataTable::new(cols, rows).compact(true).build(arena, theme)])
+    .build(arena);"#,
+    // 21: review-01
+    r#"use eayui_components::{CodeDiff, CodeDiffMode, JsonTree};
+use eayui_core::div;
+
+let diff = CodeDiff::new(before_src, after_src)
+    .file_path("src/glass_shader.wgsl")
+    .mode(CodeDiffMode::Split)
+    .build(arena, theme);
+let tree = JsonTree::new(&manifest)
+    .title("ast_checks.json")
+    .expanded_mask(mask)
+    .build(arena, theme);
+let workbench = div()
+    .row()
+    .w_full()
+    .gap(12.0)
+    .children([diff, tree])
     .build(arena);"#,
 ];

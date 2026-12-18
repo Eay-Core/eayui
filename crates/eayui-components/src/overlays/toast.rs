@@ -1,10 +1,10 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold,
+    ActionId, BoxDecoration, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold,
 };
 
-use crate::{BORDER_W, Icon, IconKind, TINT_BANNER, TINT_BANNER_BORDER};
+use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind, TINT_BANNER, TINT_BANNER_BORDER};
 
 /// Semantic severity tone for [`Toast`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -84,14 +84,17 @@ pub fn resolve_toast_style(
     }
 }
 
-/// Semantic status notification with title, message, and optional dismiss button.
+/// Semantic status notification with title, message, optional action, and GPU spring motion.
 #[derive(Debug, Clone)]
 pub struct Toast<'a> {
     title: Cow<'a, str>,
     message: Cow<'a, str>,
     tone: ToastTone,
+    action: Option<(Cow<'a, str>, ActionId)>,
     on_dismiss: Option<ActionId>,
     width: Option<f32>,
+    animated: bool,
+    anim_id: Option<u64>,
     style: ToastStyle,
     decoration: Option<BoxDecoration>,
 }
@@ -104,8 +107,11 @@ impl<'a> Toast<'a> {
             title: title.into(),
             message: message.into(),
             tone: ToastTone::Info,
+            action: None,
             on_dismiss: None,
             width: None,
+            animated: true,
+            anim_id: None,
             style: ToastStyle::default(),
             decoration: None,
         }
@@ -146,9 +152,76 @@ impl<'a> Toast<'a> {
         self
     }
 
-    /// Emits the toast notification into `arena`.
+    /// Attaches an inline action button (e.g. `"Undo"`) inside the toast.
+    #[must_use]
+    pub fn action(mut self, label: impl Into<Cow<'a, str>>, action: ActionId) -> Self {
+        self.action = Some((label.into(), action));
+        self
+    }
+
+    /// Enables or disables GPU spring slide-in on mount (default `true`).
+    #[must_use]
+    pub fn animated(mut self, animated: bool) -> Self {
+        self.animated = animated;
+        self
+    }
+
+    /// Sets an explicit animation key for spring entrance transitions.
+    #[must_use]
+    pub fn anim_id(mut self, anim_id: u64) -> Self {
+        self.anim_id = Some(anim_id);
+        self
+    }
+
+    /// Emits the toast notification into `arena` with smooth GPU spring slide-in.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let progress = if self.animated {
+            let key = self.spring_key();
+            arena.animate_spring_from(key, 0.0, 1.0).clamp(0.0, 1.04)
+        } else {
+            1.0
+        };
+        self.build_with_progress(arena, theme, progress, true)
+    }
+
+    /// Emits a spring-animated [`Toast`] that smoothly slides in and out (`None` when dismissed).
+    pub fn build_animated(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        visible: bool,
+        anim_id: u64,
+    ) -> Option<NodeId> {
+        let progress = arena.animate_spring(
+            0x544F_5354_0000_0000 ^ anim_id,
+            if visible { 1.0 } else { 0.0 },
+        );
+        if !visible && progress <= 0.015 {
+            return None;
+        }
+        Some(self.build_with_progress(arena, theme, progress.clamp(0.0, 1.04), visible))
+    }
+
+    fn spring_key(&self) -> u64 {
+        if let Some(id) = self.anim_id.or(self.on_dismiss) {
+            return 0x544F_5354_0000_0000 ^ id;
+        }
+        let mut h: u64 = 0x544F_5354_9E37_79B9;
+        for b in self.title.as_bytes().iter().chain(self.message.as_bytes()) {
+            h = h.wrapping_mul(0x100_0000_01B3) ^ u64::from(*b);
+        }
+        h
+    }
+
+    fn build_with_progress(
+        self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        progress: f32,
+        interactive: bool,
+    ) -> NodeId {
         let s = resolve_toast_style(theme, self.tone, self.style);
+        let t = progress.clamp(0.0, 1.0);
         let icon_kind = match self.tone {
             ToastTone::Info => IconKind::Info,
             ToastTone::Success => IconKind::Check,
@@ -182,8 +255,17 @@ impl<'a> Toast<'a> {
             .build(arena);
 
         let mut row_children = vec![icon_badge, copy];
+        if let Some((lbl, act)) = self.action {
+            row_children.push(
+                Button::new(lbl)
+                    .variant(ButtonVariant::Secondary)
+                    .size(ControlSize::Sm)
+                    .on_click(act)
+                    .build(arena, theme),
+            );
+        }
         if let Some(dismiss_act) = self.on_dismiss {
-            let dismiss_btn = div()
+            let mut dismiss_btn = div()
                 .row()
                 .items_center()
                 .justify_center()
@@ -192,15 +274,17 @@ impl<'a> Toast<'a> {
                 .h(26.0)
                 .rounded(theme.radius.sm)
                 .hover_bg(theme.colors.hover)
-                .on_click(dismiss_act)
+                .cursor(CursorStyle::Pointer)
                 .child(
                     Icon::new(IconKind::Close)
                         .size(12.0)
                         .color(theme.colors.text_muted)
                         .build(arena, theme),
-                )
-                .build(arena);
-            row_children.push(dismiss_btn);
+                );
+            if interactive {
+                dismiss_btn = dismiss_btn.on_click(dismiss_act);
+            }
+            row_children.push(dismiss_btn.build(arena));
         }
 
         let mut root = div()
@@ -212,6 +296,9 @@ impl<'a> Toast<'a> {
             .border(BORDER_W, s.border)
             .rounded(s.radius)
             .box_shadow(theme.shadow.md)
+            .opacity(t)
+            .scale(0.96 + 0.04 * progress)
+            .translate(0.0, (1.0 - progress) * 14.0)
             .children(row_children);
 
         if let Some(w) = self.width {

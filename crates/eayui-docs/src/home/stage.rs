@@ -33,11 +33,17 @@ impl DocsApp {
         let mut layers = Vec::with_capacity(7);
 
         // 1. Soft studio ambient orbs (gentle scroll parallax for layered depth).
-        let glow_a = tint.with_alpha(if is_dark { 0.16 } else { 0.095 });
+        let g = self.nav.glass;
+        let glow_a = tint.with_alpha(match (is_dark, g) {
+            (true, true) => 0.24,
+            (true, false) => 0.16,
+            (false, true) => 0.16,
+            (false, false) => 0.095,
+        });
         let glow_b = if is_dark {
-            Rgba::hex(0x818CF8).with_alpha(0.085)
+            Rgba::hex(0x818CF8).with_alpha(if g { 0.16 } else { 0.085 })
         } else {
-            Rgba::hex(0x6366F1).with_alpha(0.055)
+            Rgba::hex(0x6366F1).with_alpha(if g { 0.11 } else { 0.055 })
         };
         layers.push(
             div()
@@ -48,7 +54,7 @@ impl DocsApp {
                     [0.50, 0.08],
                     0.84,
                     glow_a,
-                    tint.with_alpha(if is_dark { 0.048 } else { 0.028 }),
+                    tint.with_alpha(if is_dark { 0.065 } else { 0.04 }),
                     tint.with_alpha(0.0),
                 ))
                 .build(arena),
@@ -79,7 +85,12 @@ impl DocsApp {
                 .bg_gradient(Gradient::radial_at(
                     [0.84, 0.48],
                     0.56,
-                    tint.with_alpha(if is_dark { 0.11 } else { 0.065 }),
+                    tint.with_alpha(match (is_dark, g) {
+                        (true, true) => 0.18,
+                        (true, false) => 0.11,
+                        (false, true) => 0.12,
+                        (false, false) => 0.065,
+                    }),
                     tint.with_alpha(0.0),
                 ))
                 .build(arena),

@@ -239,6 +239,7 @@ pub struct Popover {
     side_offset: f32,
     direction: PopoverDirection,
     anim_id: Option<u64>,
+    animated: bool,
     on_dismiss: Option<ActionId>,
     trap_focus: bool,
     style: PopoverStyle,
@@ -257,6 +258,7 @@ impl Popover {
             side_offset: 8.0,
             direction: PopoverDirection::Ltr,
             anim_id: None,
+            animated: true,
             on_dismiss: None,
             trap_focus: true,
             style: PopoverStyle::default(),
@@ -312,6 +314,13 @@ impl Popover {
         self
     }
 
+    /// Enables or disables GPU spring reveal transitions (default `true`).
+    #[must_use]
+    pub fn animated(mut self, animated: bool) -> Self {
+        self.animated = animated;
+        self
+    }
+
     /// Attaches backdrop scrim dismissal action.
     #[must_use]
     pub fn on_dismiss(mut self, action: ActionId) -> Self {
@@ -333,11 +342,18 @@ impl Popover {
         self
     }
 
-    /// Emits the popover into `arena` (using smooth spring motion when `anim_id` is set).
+    /// Emits the popover into `arena` with smooth GPU spring entrance and exit.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let progress = if let Some(key) = self.anim_id {
-            let target = if self.open { 1.0 } else { 0.0 };
-            arena.animate_spring(0x504F_5056_0000_0000 ^ key, target)
+        let key_opt = self.anim_id.or(self.on_dismiss);
+        let progress = if self.animated {
+            if let Some(key) = key_opt {
+                let target = if self.open { 1.0 } else { 0.0 };
+                arena.animate_spring(0x504F_5056_0000_0000 ^ key, target)
+            } else if self.open {
+                1.0
+            } else {
+                0.0
+            }
         } else if self.open {
             1.0
         } else {
@@ -374,6 +390,7 @@ impl Popover {
             .rounded(s.radius)
             .box_shadow(theme.shadow.md)
             .opacity(t)
+            .scale(0.96 + 0.04 * t)
             .translate(dx, dy)
             .z_index(POPOVER_Z_INDEX + 1)
             .child(self.content)

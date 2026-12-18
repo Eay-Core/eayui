@@ -18,7 +18,10 @@ use crate::{
     ANCHOR_THEMES_NEW_TOKENS, ANCHOR_THEMES_PREVIEW, ANCHOR_THEMES_RADIUS, ANCHOR_THEMES_SCAFFOLD,
     ANCHOR_THEMES_TOKENS, DocsApp,
 };
-use eayui_components::{Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Icon, IconKind, Separator};
+use eayui_components::{
+    Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, Icon,
+    IconKind, Separator,
+};
 use eayui_core::{ColorRole, EayTheme, NodeId, UiArena, div, text, text_bold};
 
 /// Theme preset options cycled by the top-right theme switcher.
@@ -79,22 +82,48 @@ impl DocsApp {
         ])
         .build(arena, t);
 
+        let share_btn = Button::new(if self.nav.share_url_copied {
+            "Link Copied!"
+        } else {
+            "Share Theme URL"
+        })
+        .leading_icon(if self.nav.share_url_copied {
+            IconKind::Check
+        } else {
+            IconKind::Share
+        })
+        .variant(ButtonVariant::Outline)
+        .size(ControlSize::Sm)
+        .on_click(crate::glass_popover::ACT_GLASS_COPY_SHARE)
+        .build(arena, t);
+
         let title_row = div()
             .row()
             .wrap()
+            .w_full()
             .items_center()
+            .justify_between()
             .gap(t.space.sm)
             .children([
-                text_bold(arena, "Theming", c.text, 28.0),
-                Badge::new("7 Base Palettes • Live GPU Tokens")
-                    .tone(BadgeTone::Accent)
-                    .build(arena, t),
+                div()
+                    .row()
+                    .wrap()
+                    .items_center()
+                    .gap(t.space.sm)
+                    .children([
+                        text_bold(arena, "Theming", c.text, 28.0),
+                        Badge::new("7 Base Palettes • Live GPU Tokens")
+                            .tone(BadgeTone::Accent)
+                            .build(arena, t),
+                    ])
+                    .build(arena),
+                share_btn,
             ])
             .build(arena);
 
         let lead = text(
             arena,
-            "Semantic design tokens, 7 official base colour families, single-source derived corner radii, and instant Dark / Light switching across all 141 native Rust components.",
+            "Semantic design tokens, 7 official base colour families, single-source derived corner radii, and instant Dark / Light switching across all 161 native Rust components.",
             c.text_muted,
             t.type_scale.body,
         );

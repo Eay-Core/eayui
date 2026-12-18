@@ -61,11 +61,14 @@ impl<'a> SonnerItem<'a> {
     }
 }
 
-/// Stacked toast notification queue mirroring `sonner` in `shadcn/ui`.
+/// Stacked toast notification queue mirroring `sonner` in `shadcn/ui` with GPU spring motion.
 #[derive(Debug, Clone)]
 pub struct Sonner<'a> {
     items: Vec<SonnerItem<'a>>,
     width: f32,
+    stacked: bool,
+    animated: bool,
+    anim_id: u64,
 }
 
 impl<'a> Sonner<'a> {
@@ -75,6 +78,9 @@ impl<'a> Sonner<'a> {
         Self {
             items: items.into_iter().collect(),
             width: 360.0,
+            stacked: false,
+            animated: true,
+            anim_id: 0x534F_4E52,
         }
     }
 
@@ -85,24 +91,87 @@ impl<'a> Sonner<'a> {
         self
     }
 
-    /// Emits the stacked toast queue into `arena`.
+    /// Enables compact Sonner-style stacked depth scaling for older toasts (default `false`).
+    #[must_use]
+    pub fn stacked(mut self, stacked: bool) -> Self {
+        self.stacked = stacked;
+        self
+    }
+
+    /// Enables or disables GPU spring entrance animations (default `true`).
+    #[must_use]
+    pub fn animated(mut self, animated: bool) -> Self {
+        self.animated = animated;
+        self
+    }
+
+    /// Sets an explicit base animation key for per-toast spring motion.
+    #[must_use]
+    pub fn anim_id(mut self, anim_id: u64) -> Self {
+        self.anim_id = anim_id;
+        self
+    }
+
+    /// Emits the stacked toast queue into `arena` with smooth GPU spring entrance per item.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
+        let total = self.items.len();
         let nodes: Vec<NodeId> = self
             .items
             .into_iter()
-            .map(|item| {
-                let dot_color = match item.tone {
-                    ToastTone::Info => c.info,
-                    ToastTone::Success => c.success,
-                    ToastTone::Warning => c.warning,
-                    ToastTone::Danger => c.danger,
+            .enumerate()
+            .map(|(idx, item)| {
+                let (tone_col, icon_kind) = match item.tone {
+                    ToastTone::Info => (c.info, IconKind::Info),
+                    ToastTone::Success => (c.success, IconKind::Check),
+                    ToastTone::Warning => (c.warning, IconKind::AlertTriangle),
+                    ToastTone::Danger => (c.danger, IconKind::AlertTriangle),
                 };
-                let dot = div()
-                    .w(8.0)
-                    .h(8.0)
-                    .bg(dot_color)
+
+                // Stable per-item spring key based on dismiss action or title hash.
+                let mut item_key = 0x534F_4E52_0000_0000 ^ (self.anim_id << 8);
+                if let Some(act) = item.on_dismiss {
+                    item_key ^= act;
+                } else {
+                    for b in item.title.as_bytes() {
+                        item_key = item_key.wrapping_mul(0x100_0000_01B3) ^ u64::from(*b);
+                    }
+                    item_key ^= idx as u64;
+                }
+                let enter = if self.animated {
+                    arena.animate_spring_from(item_key, 0.0, 1.0).clamp(0.0, 1.04)
+                } else {
+                    1.0
+                };
+                let enter_t = enter.clamp(0.0, 1.0);
+
+                // Depth cascade when stacked (newest at index 0 stays crisp 1.0).
+                let depth_from_front = idx.min(3) as f32;
+                let stack_t = arena.animate_spring(
+                    item_key ^ 0x5741_434B,
+                    if self.stacked { 1.0 } else { 0.0 },
+                );
+                let depth_scale = 1.0 - stack_t * depth_from_front * 0.045;
+                let depth_alpha = (1.0 - stack_t * depth_from_front * 0.16).clamp(0.45, 1.0);
+                let stack_pull_y = -stack_t * depth_from_front * 10.0;
+                let slide_y = (1.0 - enter) * 18.0 + stack_pull_y;
+                let slide_x = (1.0 - enter) * 10.0;
+
+                let icon_badge = div()
+                    .row()
+                    .items_center()
+                    .justify_center()
+                    .shrink_0()
+                    .w(22.0)
+                    .h(22.0)
+                    .bg(tone_col.with_alpha(0.14))
                     .rounded(theme.radius.full)
+                    .child(
+                        Icon::new(icon_kind)
+                            .size(12.0)
+                            .color(tone_col)
+                            .build(arena, theme),
+                    )
                     .build(arena);
 
                 let mut text_col = vec![text_semibold(
@@ -117,11 +186,12 @@ impl<'a> Sonner<'a> {
                 let content = div()
                     .col()
                     .grow(1.0)
+                    .min_w(0.0)
                     .gap(2.0)
                     .children(text_col)
                     .build(arena);
 
-                let mut row_parts = vec![dot, content];
+                let mut row_parts = vec![icon_badge, content];
                 if let Some((lbl, act)) = item.action {
                     row_parts.push(
                         Button::new(lbl)
@@ -142,6 +212,7 @@ impl<'a> Sonner<'a> {
                             .p(4.0)
                             .rounded(theme.radius.sm)
                             .hover_bg(c.hover)
+                            .cursor(eayui_core::CursorStyle::Pointer)
                             .on_click(dismiss_act)
                             .child(x)
                             .build(arena),
@@ -159,11 +230,19 @@ impl<'a> Sonner<'a> {
                     .border(BORDER_W, c.border_strong)
                     .rounded(theme.radius.md)
                     .box_shadow(theme.shadow.md)
+                    .opacity(enter_t * depth_alpha)
+                    .scale(depth_scale * (0.95 + 0.05 * enter))
+                    .translate(slide_x, slide_y)
+                    .z_index((total - idx) as i32)
                     .children(row_parts)
                     .build(arena)
             })
             .collect();
 
-        div().col().gap(theme.space.xs).children(nodes).build(arena)
+        div()
+            .col()
+            .gap(if self.stacked { 2.0 } else { theme.space.xs + 2.0 })
+            .children(nodes)
+            .build(arena)
     }
 }

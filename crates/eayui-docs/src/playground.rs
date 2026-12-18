@@ -11,8 +11,8 @@ use eayui_components::{
     Separator,
 };
 use eayui_core::{
-    ActionId, ColorRole, EayTheme, NodeId, RadiusScale, UiArena, div, text, text_medium,
-    text_semibold,
+    ActionId, Breakpoint, ColorRole, EayTheme, NodeId, RadiusScale, UiArena, div, text,
+    text_medium, text_semibold,
 };
 
 /// Base action ID for Playground `ControlSize` buttons (`Sm`, `Md`, `Lg`).
@@ -49,10 +49,10 @@ const PG_ACCENT_OPTIONS: [(&str, Option<(&str, &str)>); 5] = [
 ];
 
 const PG_SURFACE_OPTIONS: [&str; 3] = ["Canvas", "Elevated", "Bordered"];
-const PG_VIEWPORT_OPTIONS: [(&str, Option<f32>, &str); 3] = [
-    ("Desktop", None, "100%"),
-    ("Tablet", Some(620.0), "620px"),
-    ("Mobile", Some(375.0), "375px"),
+const PG_VIEWPORT_OPTIONS: [(&str, Option<f32>, &str, IconKind); 3] = [
+    ("Desktop", None, "Full", IconKind::Monitor),
+    ("Tablet", Some(768.0), "768px", IconKind::PanelLeft),
+    ("Mobile", Some(390.0), "390px", IconKind::Smartphone),
 ];
 
 /// Persistent live configuration for the component Detail Playground tab.
@@ -205,15 +205,16 @@ impl DocsApp {
         )
     }
 
-    /// Renders a compact Desktop / Tablet / Mobile viewport toggle strip.
+    /// Renders a compact Desktop / Tablet / Mobile viewport toggle strip with icons.
     pub(crate) fn render_viewport_switcher(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let vp_idx = self.playground.viewport_idx.min(2);
         let btns: Vec<NodeId> = PG_VIEWPORT_OPTIONS
             .iter()
             .enumerate()
-            .map(|(i, &(lbl, _, _))| {
+            .map(|(i, &(lbl, _, _, icon))| {
                 Button::new(lbl)
+                    .leading_icon(icon)
                     .variant(if vp_idx == i {
                         ButtonVariant::Primary
                     } else {
@@ -236,18 +237,60 @@ impl DocsApp {
             .build(arena)
     }
 
-    /// Wraps a component preview node in the active Desktop / Tablet / Mobile frame.
-    pub(crate) fn wrap_stage_viewport(
+    /// Builds and wraps a component preview inside the active Desktop / Tablet / Mobile
+    /// viewport frame, temporarily overriding `arena.viewport_width` so `Breakpoint`
+    /// and `Responsive<T>` queries reflow accurately inside the stage.
+    pub(crate) fn render_stage_viewport(
         &self,
         arena: &mut UiArena,
         stage_theme: &EayTheme,
-        inner: NodeId,
+        build_inner: impl FnOnce(&mut UiArena) -> NodeId,
     ) -> NodeId {
         let vp_idx = self.playground.viewport_idx.min(2);
-        let (lbl, max_w_opt, dim_lbl) = PG_VIEWPORT_OPTIONS[vp_idx];
+        let (lbl, max_w_opt, dim_lbl, icon) = PG_VIEWPORT_OPTIONS[vp_idx];
         let Some(max_w) = max_w_opt else {
-            return inner;
+            return build_inner(arena);
         };
+        let bp = Breakpoint::from_width(max_w);
+        let bp_lbl = match bp {
+            Breakpoint::Xs => "Xs",
+            Breakpoint::Sm => "Sm",
+            Breakpoint::Md => "Md",
+            Breakpoint::Lg => "Lg",
+            Breakpoint::Xl => "Xl",
+        };
+        let inner = arena.with_viewport_width(max_w, build_inner);
+        let dev_icon = eayui_components::Icon::new(icon)
+            .size(12.0)
+            .color(stage_theme.colors.accent)
+            .build(arena, stage_theme);
+        let frame_left = div()
+            .row()
+            .items_center()
+            .gap(6.0)
+            .children([
+                dev_icon,
+                text_medium(
+                    arena,
+                    format!("{lbl} Preview"),
+                    stage_theme.colors.text_secondary,
+                    11.0,
+                ),
+            ])
+            .build(arena);
+        let frame_right = div()
+            .row()
+            .items_center()
+            .gap(6.0)
+            .children([
+                Badge::new(format!("Breakpoint::{bp_lbl}"))
+                    .tone(BadgeTone::Accent)
+                    .build(arena, stage_theme),
+                Badge::new(dim_lbl)
+                    .tone(BadgeTone::Neutral)
+                    .build(arena, stage_theme),
+            ])
+            .build(arena);
         let frame_bar = div()
             .row()
             .w_full()
@@ -256,17 +299,7 @@ impl DocsApp {
             .px(10.0)
             .py(6.0)
             .bg(stage_theme.colors.elevated)
-            .children([
-                text_medium(
-                    arena,
-                    format!("{lbl} Frame"),
-                    stage_theme.colors.text_secondary,
-                    11.0,
-                ),
-                Badge::new(dim_lbl)
-                    .tone(BadgeTone::Neutral)
-                    .build(arena, stage_theme),
-            ])
+            .children([frame_left, frame_right])
             .build(arena);
         let sep = Separator::horizontal().build(arena, stage_theme);
         let body = div()
@@ -490,8 +523,9 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let preview_node = build_preview(arena, &pg_theme, id, &self.preview);
-        let framed_preview = self.wrap_stage_viewport(arena, &pg_theme, preview_node);
+        let framed_preview = self.render_stage_viewport(arena, &pg_theme, |arena| {
+            build_preview(arena, &pg_theme, id, &self.preview)
+        });
         let stage_bg = match pg.surface_idx {
             1 => pg_theme.colors.elevated,
             2 => pg_theme.colors.surface,

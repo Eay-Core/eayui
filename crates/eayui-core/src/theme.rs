@@ -397,7 +397,24 @@ impl EayTheme {
                 full: target.radius.full,
             },
             type_scale: target.type_scale,
-            shadow: target.shadow,
+            shadow: {
+                let f = t.clamp(0.0, 1.0);
+                let lerp_sh = |a: crate::element::BoxShadow, b: crate::element::BoxShadow| {
+                    crate::element::BoxShadow {
+                        offset_x: a.offset_x + (b.offset_x - a.offset_x) * f,
+                        offset_y: a.offset_y + (b.offset_y - a.offset_y) * f,
+                        blur: a.blur + (b.blur - a.blur) * f,
+                        spread: a.spread + (b.spread - a.spread) * f,
+                        color: a.color.lerp(b.color, f),
+                        inset: b.inset,
+                    }
+                };
+                ShadowScale {
+                    sm: lerp_sh(self.shadow.sm, target.shadow.sm),
+                    md: lerp_sh(self.shadow.md, target.shadow.md),
+                    lg: lerp_sh(self.shadow.lg, target.shadow.lg),
+                }
+            },
             motion: target.motion,
             font: target.font,
         }
