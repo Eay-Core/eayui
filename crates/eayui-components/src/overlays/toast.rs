@@ -4,7 +4,9 @@ use eayui_core::{
     ActionId, BoxDecoration, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold,
 };
 
-use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind, TINT_BANNER, TINT_BANNER_BORDER};
+use crate::{
+    BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind, TINT_BANNER, TINT_BANNER_BORDER,
+};
 
 /// Semantic severity tone for [`Toast`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

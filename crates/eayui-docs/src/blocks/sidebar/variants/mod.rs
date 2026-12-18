@@ -117,7 +117,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Long navigation labels silently clip when a sidebar is too narrow. This Spanbench Settings Console block lets you switch live between Narrow (14rem / 224px), Default (16rem / 256px), Wide (19rem / 304px), and Roomy (22rem / 352px) while spring-animating the rail width and reporting exactly how many of the 10 navigation labels get truncated at each preset.",
         widgets: &["sidebar", "app-shell", "avatar", "badge"],
         faqs: &[
-            ("How do I set a custom width on eayui's Sidebar?", "Pass .width(px) (for example 224.0, 256.0, 304.0, or 352.0) to Sidebar::new(...) or drive the container width with arena.animate_spring(id, target_px) for silky 120 FPS resize transitions."),
+            (
+                "How do I set a custom width on eayui's Sidebar?",
+                "Pass .width(px) (for example 224.0, 256.0, 304.0, or 352.0) to Sidebar::new(...) or drive the container width with arena.animate_spring(id, target_px) for silky 120 FPS resize transitions.",
+            ),
             SV_FAQ_THEME,
             SV_FAQ_MOBILE,
         ],
@@ -133,7 +136,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Instead of pinning flush to the window edge, the Floating Variant suspends the navigation rail inside a rounded, bordered card with a 12px outer gutter and tunable elevation (Subtle, Elevated shadow, or Liquid Glass tint). Ideal for modern SaaS workbenches and macOS-inspired desktop apps.",
         widgets: &["sidebar", "card", "badge", "button"],
         faqs: &[
-            ("How is the detached floating card styled?", "Wrap the sidebar column in a container with p(12.0) outer gutter, rounded(14.0), border(1.0, c.border), and .shadow_lg() or .liquid_glass(...) for optical refraction."),
+            (
+                "How is the detached floating card styled?",
+                "Wrap the sidebar column in a container with p(12.0) outer gutter, rounded(14.0), border(1.0, c.border), and .shadow_lg() or .liquid_glass(...) for optical refraction.",
+            ),
             SV_FAQ_THEME,
             SV_FAQ_MOBILE,
         ],
@@ -149,7 +155,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Modeled after Linear and shadcn's variant=\"inset\" layout: the sidebar blends seamlessly into the outer canvas frame while the main workspace elevates inside a rounded, bordered surface panel with configurable Compact (8px), Default (12px), or Spacious (18px) inset padding.",
         widgets: &["sidebar", "breadcrumb", "badge", "button"],
         faqs: &[
-            ("What is the difference between Floating and Inset variants?", "Floating puts the rounded card around the sidebar while leaving the main canvas flush; Inset keeps the sidebar flush on the frame and elevates the main workspace inside a rounded bordered card."),
+            (
+                "What is the difference between Floating and Inset variants?",
+                "Floating puts the rounded card around the sidebar while leaving the main canvas flush; Inset keeps the sidebar flush on the frame and elevates the main workspace inside a rounded bordered card.",
+            ),
             SV_FAQ_THEME,
             SV_FAQ_MOBILE,
         ],
@@ -165,7 +174,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "When focus matters — SQL editors, data tables, or wide analytics canvases — shrinking to an icon rail still costs horizontal space. Offcanvas slides the rail completely out of view (0px) in Push mode or floats it over a backdrop scrim in Overlay mode so your main content spans edge to edge.",
         widgets: &["sidebar", "drawer", "badge", "button"],
         faqs: &[
-            ("When should I choose Push vs. Overlay Scrim mode?", "Use Push mode on wide desktop monitors so the workspace smoothly reflows to fill reclaimed pixels; use Overlay Scrim on tablets, laptops, or fixed-grid editors where layout shifts are distracting."),
+            (
+                "When should I choose Push vs. Overlay Scrim mode?",
+                "Use Push mode on wide desktop monitors so the workspace smoothly reflows to fill reclaimed pixels; use Overlay Scrim on tablets, laptops, or fixed-grid editors where layout shifts are distracting.",
+            ),
             SV_FAQ_THEME,
             SV_FAQ_MOBILE,
         ],
@@ -181,7 +193,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Flips the classic shell axis by anchoring the collapsible sidebar to the right edge of the viewport. Perfect for document outlines, design property inspectors, activity feeds, and AI copilot rails that complement a primary left-hand canvas.",
         widgets: &["sidebar", "badge", "switch", "button"],
         faqs: &[
-            ("How do I dock a sidebar on the right in eayui?", "Simply place the main workspace grow(1.0) column first inside your horizontal Row and mount the sidebar rail as the trailing child (with BorderSides::only(0.0, 0.0, 0.0, 1.0, c.border) for a crisp leading divider)."),
+            (
+                "How do I dock a sidebar on the right in eayui?",
+                "Simply place the main workspace grow(1.0) column first inside your horizontal Row and mount the sidebar rail as the trailing child (with BorderSides::only(0.0, 0.0, 0.0, 1.0, c.border) for a crisp leading divider).",
+            ),
             SV_FAQ_THEME,
             SV_FAQ_MOBILE,
         ],
@@ -405,7 +420,12 @@ pub(in crate::blocks::sidebar) fn pill_btn(
     action: ActionId,
 ) -> NodeId {
     let c = &t.colors;
-    let lbl = text_medium(arena, label, if active { c.text } else { c.text_muted }, 11.5);
+    let lbl = text_medium(
+        arena,
+        label,
+        if active { c.text } else { c.text_muted },
+        11.5,
+    );
     let mut btn = div()
         .row()
         .items_center()
@@ -441,7 +461,12 @@ pub(in crate::blocks::sidebar) fn icon_toggle_btn(
         .hover_bg(c.elevated)
         .cursor(CursorStyle::Pointer)
         .on_click(action)
-        .child(Icon::new(icon).size(13.5).color(c.text_muted).build(arena, t))
+        .child(
+            Icon::new(icon)
+                .size(13.5)
+                .color(c.text_muted)
+                .build(arena, t),
+        )
         .build(arena)
 }
 

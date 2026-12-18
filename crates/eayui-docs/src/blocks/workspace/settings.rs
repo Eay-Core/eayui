@@ -1,8 +1,8 @@
 //! Settings block (`settings-01`).
 
+use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::*;
-use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant,
     ColorPicker, ColorSwatch, ControlSize, FormField, IconKind, Kbd, PhoneInput, RadioGroup,

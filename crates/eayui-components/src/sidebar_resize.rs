@@ -101,11 +101,7 @@ pub fn build_sidebar_resize_handle(
 ) -> NodeId {
     let c = &theme.colors;
     let bar = if dragging {
-        div()
-            .w(2.0)
-            .h_full()
-            .bg(c.accent)
-            .build(arena)
+        div().w(2.0).h_full().bg(c.accent).build(arena)
     } else {
         div()
             .w(2.0)

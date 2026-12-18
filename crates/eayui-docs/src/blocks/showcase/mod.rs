@@ -10,11 +10,16 @@ mod app_blocks_a;
 mod app_blocks_b;
 mod app_entries;
 mod command_stats;
+mod cta;
+mod empty_states;
 mod features_faq;
+mod footer_minimal;
 mod marketing_entries;
 mod nav_banners;
 mod pricing_billing;
+mod settings_onboarding;
 mod snippets;
+mod testimonials;
 
 use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
@@ -42,9 +47,7 @@ impl Default for ShowcaseState {
     fn default() -> Self {
         let mut toggles = [0u16; 64];
         // Pre-open first FAQ / checklist / toggle bits for crisp initial presentation.
-        for t in &mut toggles {
-            *t = 0b0000_0001;
-        }
+        toggles.fill(0b0000_0001);
         // Onboarding checklist (#55 -> slot 25): first 2 steps checked by default.
         toggles[55 - 30] = 0b0000_0011;
         // Glass Control Center (#58 -> slot 28): Wi-Fi & Bluetooth enabled by default.
@@ -215,9 +218,17 @@ pub(super) fn sc_pill(
 ) -> NodeId {
     let c = &t.colors;
     let sp = arena
-        .animate_spring(0x5343_5049_0000_0000 ^ action, if active { 1.0 } else { 0.0 })
+        .animate_spring(
+            0x5343_5049_0000_0000 ^ action,
+            if active { 1.0 } else { 0.0 },
+        )
         .clamp(0.0, 1.0);
-    let lbl = text_medium(arena, label, if active { c.text } else { c.text_muted }, 11.5);
+    let lbl = text_medium(
+        arena,
+        label,
+        if active { c.text } else { c.text_muted },
+        11.5,
+    );
     let mut b = div()
         .row()
         .items_center()
@@ -288,7 +299,14 @@ pub(super) fn sc_switch_row(
         } else {
             c.elevated
         })
-        .border(1.0, if on_t > 0.5 { c.accent } else { c.border_strong })
+        .border(
+            1.0,
+            if on_t > 0.5 {
+                c.accent
+            } else {
+                c.border_strong
+            },
+        )
         .child(
             div()
                 .w(14.0)
@@ -338,7 +356,10 @@ pub(super) fn sc_check_item(
 ) -> NodeId {
     let c = &t.colors;
     let ck = arena
-        .animate_spring(0x5343_434B_0000_0000 ^ action, if checked { 1.0 } else { 0.0 })
+        .animate_spring(
+            0x5343_434B_0000_0000 ^ action,
+            if checked { 1.0 } else { 0.0 },
+        )
         .clamp(0.0, 1.0);
     let box_node = div()
         .row()
@@ -348,14 +369,23 @@ pub(super) fn sc_check_item(
         .items_center()
         .justify_center()
         .rounded(4.0)
-        .bg(if ck > 0.05 { c.accent.with_alpha(ck) } else { c.canvas })
+        .bg(if ck > 0.05 {
+            c.accent.with_alpha(ck)
+        } else {
+            c.canvas
+        })
         .border(1.0, if ck > 0.5 { c.accent } else { c.border_strong })
         .children(if ck > 0.05 {
             vec![
                 div()
                     .opacity(ck)
                     .scale(0.6 + 0.4 * ck)
-                    .child(Icon::new(IconKind::Check).size(11.0).color(c.canvas).build(arena, t))
+                    .child(
+                        Icon::new(IconKind::Check)
+                            .size(11.0)
+                            .color(c.canvas)
+                            .build(arena, t),
+                    )
                     .build(arena),
             ]
         } else {
@@ -370,7 +400,11 @@ pub(super) fn sc_check_item(
         .px(12.0)
         .py(8.5)
         .rounded(t.radius.md)
-        .bg(if checked { c.elevated.with_alpha(0.6) } else { c.surface })
+        .bg(if checked {
+            c.elevated.with_alpha(0.6)
+        } else {
+            c.surface
+        })
         .border(1.0, c.border)
         .hover_bg(c.hover)
         .cursor(CursorStyle::Pointer)
@@ -418,6 +452,8 @@ pub(super) fn sc_bar_spring(
     h: f32,
     pct: f32,
 ) -> NodeId {
-    let anim = arena.animate_spring(key, pct.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+    let anim = arena
+        .animate_spring(key, pct.clamp(0.0, 1.0))
+        .clamp(0.0, 1.0);
     sc_bar(arena, t, h, anim)
 }

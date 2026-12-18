@@ -204,7 +204,9 @@ pub(super) fn build_visuals_shadcn_preview(
             if !state.sonner_dismissed[0] {
                 items.push(
                     SonnerItem::new("Release v0.22.0 published")
-                        .description("Pure Rust GPU components compiled to WebAssembly with spring reveals.")
+                        .description(
+                            "Pure Rust GPU components compiled to WebAssembly with spring reveals.",
+                        )
                         .tone(ToastTone::Success)
                         .action("Inspect", ACT_PREVIEW_PRIMARY)
                         .on_dismiss(ACT_PREVIEW_SONNER_DISMISS_BASE),
@@ -225,17 +227,25 @@ pub(super) fn build_visuals_shadcn_preview(
                     .on_click(ACT_PREVIEW_SONNER_RESET)
                     .build(arena, theme)
             } else {
-                let toggle = Button::new(if stacked { "Stacked Depth" } else { "Expanded Stack" })
-                    .variant(ButtonVariant::Outline)
-                    .size(ControlSize::Sm)
-                    .on_click(auto_toggle_action(K_STACKED))
-                    .build(arena, theme);
+                let toggle = Button::new(if stacked {
+                    "Stacked Depth"
+                } else {
+                    "Expanded Stack"
+                })
+                .variant(ButtonVariant::Outline)
+                .size(ControlSize::Sm)
+                .on_click(auto_toggle_action(K_STACKED))
+                .build(arena, theme);
                 let stack = Sonner::new(items)
                     .width(stage_w.min(380.0))
                     .stacked(stacked)
                     .anim_id(0x534F_4E53_0099)
                     .build(arena, theme);
-                div().col().gap(theme.space.sm).children([toggle, stack]).build(arena)
+                div()
+                    .col()
+                    .gap(theme.space.sm)
+                    .children([toggle, stack])
+                    .build(arena)
             }
         }
         ComponentId::Table => {

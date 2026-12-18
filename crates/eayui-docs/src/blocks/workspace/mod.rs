@@ -21,7 +21,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Structured for AI copilots and team messaging apps. Features a thread switcher rail, timestamped message bubbles, clickable quick-prompt suggestions that append live replies, and an attachment-aware composer bar.",
         widgets: &["avatar", "badge", "attachment", "button"],
         faqs: &[
-            ("How do I stream assistant tokens into the message list?", "Update your thread message String on each network/async tick and call request_redraw(); cosmic-text re-shapes only the active bubble at 120 FPS."),
+            (
+                "How do I stream assistant tokens into the message list?",
+                "Update your thread message String on each network/async tick and call request_redraw(); cosmic-text re-shapes only the active bubble at 120 FPS.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],
@@ -37,7 +40,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "A clean two-column preferences center combining vertical navigation tabs with switches, radio/segment selectors, accent swatches, and persistent save confirmation feedback. Reflows into a stacked mobile view on narrow screens.",
         widgets: &["tabs", "switch", "select", "separator"],
         faqs: &[
-            ("How do I persist changed settings across sessions?", "On native desktop write TOML/JSON to your config dir; on WASM mirror values into localStorage via web_sys::window().local_storage()."),
+            (
+                "How do I persist changed settings across sessions?",
+                "On native desktop write TOML/JSON to your config dir; on WASM mirror values into localStorage via web_sys::window().local_storage().",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],
@@ -53,7 +59,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Powered by KanbanBoard with stable card identities so moving tasks left or right smoothly glides cards into their destination column via GPU FLIP layout animation. Includes priority tags, assignee avatars, progress bars, and quick task creation.",
         widgets: &["kanban-board", "progress", "badge", "avatar"],
         faqs: &[
-            ("How do I enable smooth card glide animations between columns?", "Assign a stable .id(u64) to every KanbanCard; eayui tracks each card's previous rect and animates its position automatically when its column changes."),
+            (
+                "How do I enable smooth card glide animations between columns?",
+                "Assign a stable .id(u64) to every KanbanCard; eayui tracks each card's previous rect and animates its position automatically when its column changes.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],
@@ -69,7 +78,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Composes left explorer, center canvas, right inspector, and tabbed bottom console using DockPanel. Below 768px, side panes automatically transition into slide-over drawers while the top bar condenses to crisp icons.",
         widgets: &["dock-panel", "tabs", "tree-view", "badge"],
         faqs: &[
-            ("Can bottom dock panes host multiple tabs without manual state?", "Yes. DockPane::tabs(&[(label, body)]) tracks its active tab automatically, or pass .active_tab(idx, on_tab_base) when you want full state control."),
+            (
+                "Can bottom dock panes host multiple tabs without manual state?",
+                "Yes. DockPane::tabs(&[(label, body)]) tracks its active tab automatically, or pass .active_tab(idx, on_tab_base) when you want full state control.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],

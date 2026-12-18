@@ -6,9 +6,9 @@ use super::state::PreviewState;
 use crate::catalog::ComponentId;
 use eayui_components::{
     Button, ButtonSize, ButtonVariant, CodeDiff, FilterBar, FilterChip, FilterPreset, IconKind,
-    JsonTree, QueryBuilder, QueryRule, RotaryKnob, RotaryKnobSize, RotaryKnobTone, ShortcutInput,
-    Sparkline, SparklineTone, SparklineVariant, SpotlightTour, TourStep, TransferItem,
-    TransferList, sparkline_delta,
+    JsonTree, NavIndicator, NavLink, NavLinks, QueryBuilder, QueryRule, RotaryKnob, RotaryKnobSize,
+    RotaryKnobTone, ShortcutInput, Sparkline, SparklineTone, SparklineVariant, SpotlightTour,
+    TourStep, TransferItem, TransferList, sparkline_delta,
 };
 use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium};
 
@@ -136,9 +136,7 @@ pub(crate) fn build_rich_widgets_preview(
                 eayui_components::QueryCombinator::All => {
                     (240usize).saturating_sub(active_count * 52).max(12)
                 }
-                eayui_components::QueryCombinator::Any => {
-                    (64 + active_count * 44).min(240)
-                }
+                eayui_components::QueryCombinator::Any => (64 + active_count * 44).min(240),
             };
             let qb = QueryBuilder::new(rw.qb_combinator, &rules)
                 .title("Revenue Segment Query")
@@ -528,6 +526,30 @@ pub(crate) fn build_rich_widgets_preview(
                         theme.type_scale.caption,
                     ),
                 ])
+                .build(arena)
+        }
+
+        ComponentId::NavLinks => {
+            let row = |arena: &mut UiArena, id: u64, ind: NavIndicator| {
+                NavLinks::new(
+                    id,
+                    ["Product", "Solutions", "Pricing", "Docs"].map(NavLink::new),
+                )
+                .indicator(ind)
+                .build(arena, theme)
+            };
+            let under = row(arena, 0x4E4C_0F01, NavIndicator::Underline);
+            let glow = row(arena, 0x4E4C_0F02, NavIndicator::Highlight);
+            let hint = text(
+                arena,
+                "Hover the links: the underline and highlight glide to the pointer, then settle on the active link.",
+                c.text_muted,
+                theme.type_scale.caption,
+            );
+            div()
+                .col()
+                .gap(theme.space.md)
+                .children([under, glow, hint])
                 .build(arena)
         }
 

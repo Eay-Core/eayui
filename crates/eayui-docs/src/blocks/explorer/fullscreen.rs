@@ -7,9 +7,7 @@ use crate::blocks::state::{
     ACT_BLOCKS_TOGGLE_FULLSCREEN, SCROLL_BLK_FULLSCREEN,
 };
 use crate::{DocsApp, Route};
-use eayui_components::{
-    Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, Kbd,
-};
+use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, Kbd};
 use eayui_core::{
     BorderSides, CursorStyle, NodeId, UiArena, div, text, text_no_wrap, text_semibold,
 };
@@ -25,7 +23,11 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
 
-        let inset = if arena.viewport_width < 680.0 { 10.0 } else { 24.0 };
+        let inset = if arena.viewport_width < 680.0 {
+            10.0
+        } else {
+            24.0
+        };
         let modal_w = (arena.viewport_width - inset * 2.0).max(320.0);
         let modal_h = (arena.viewport_height - inset * 2.0).max(320.0);
         let stage_max_w = (modal_w - 48.0).max(300.0);
@@ -56,7 +58,9 @@ impl DocsApp {
             .items_center()
             .gap(8.0)
             .children([
-                Badge::new(entry.slug).tone(BadgeTone::Accent).build(arena, t),
+                Badge::new(entry.slug)
+                    .tone(BadgeTone::Accent)
+                    .build(arena, t),
                 text_no_wrap(arena, title_lbl),
                 text_no_wrap(arena, cat_lbl),
             ])

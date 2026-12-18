@@ -24,6 +24,7 @@ mod charts;
 mod charts_handlers;
 mod chrome;
 mod chrome_sidebar;
+mod chrome_sidebar_parts;
 mod chrome_toc;
 mod clipboard_handlers;
 mod code_syntax;
@@ -45,15 +46,18 @@ mod input_group_item_handlers;
 mod live_stats;
 mod motion_page;
 mod navbar;
+mod navbar_parts;
 mod pages;
 mod pages_components;
 mod playground;
 mod qpn_handlers;
+mod routing;
 mod share_url;
 mod sidebar_icons;
 mod skills_page;
 mod starter_gen;
 mod theme_popover;
+mod theme_wave;
 mod themes;
 mod typeset_page;
 mod view_host;
@@ -63,7 +67,7 @@ pub(crate) use anchors::*;
 pub(crate) use browser_interop::copy_to_clipboard;
 pub use themes::ThemePreset;
 
-use catalog::{ComponentId, find_by_id, find_by_slug};
+use catalog::ComponentId;
 use eayui_components::{TypesetConfig, TypesetPreset};
 use eayui_core::{
     ActionId, BaseColor, EayApp, EayTheme, NodeId, Result, ScrollId, ThemeMode, UiArena, run_app,
@@ -357,122 +361,30 @@ impl DocsApp {
     pub(crate) fn theme_code_snippet(&self) -> String {
         self.theme_export_snippet(0)
     }
-
-    /// Parses a hash fragment like `#/docs/components/button` into a [`Route`].
-    #[must_use]
-    pub fn parse_hash(hash: &str) -> Route {
-        let trimmed = share_url::strip_query(hash).trim_start_matches('#').trim_matches('/');
-        match trimmed {
-            "" => Route::Home,
-            "docs" => Route::Docs,
-            "docs/components" => Route::ComponentsIndex,
-            "blocks" => Route::Blocks,
-            "charts" => Route::Charts,
-            "icons" => Route::Icons,
-            "typeset" | "docs/typeset" => Route::Typeset,
-            "motion" => Route::Motion,
-            "themes" => Route::Themes,
-            "benchmarks" => Route::Benchmarks,
-            "ai" => Route::Ai,
-            "changelog" | "releases" => Route::Changelog,
-            "skills" | "skill" | "docs/skills" => Route::Skills,
-            _ => {
-                if let Some(slug) = trimmed.strip_prefix("blocks/") {
-                    if blocks::catalog::find_block_by_slug(slug).is_some() {
-                        return Route::Blocks;
-                    }
-                }
-                if let Some(slug) = trimmed.strip_prefix("docs/components/") {
-                    if slug == "field" {
-                        return Route::ComponentDetail(ComponentId::FormField);
-                    }
-                    if let Some(doc) = find_by_slug(slug) {
-                        return Route::ComponentDetail(doc.id);
-                    }
-                }
-                Route::Home
-            }
-        }
-    }
-
-    /// Formats the current route as a URL hash fragment.
-    #[must_use]
-    pub fn route_hash(&self) -> String {
-        match self.route {
-            Route::Home => "#/".to_string(),
-            Route::Docs => "#/docs".to_string(),
-            Route::ComponentsIndex => "#/docs/components".to_string(),
-            Route::ComponentDetail(id) => format!("#/docs/components/{}", find_by_id(id).slug),
-            Route::Blocks => self
-                .blocks
-                .selected_block
-                .and_then(blocks::catalog::find_block_by_index)
-                .map_or_else(|| "#/blocks".to_string(), |b| format!("#/blocks/{}", b.slug)),
-            Route::Charts => "#/charts".to_string(),
-            Route::Icons => "#/icons".to_string(),
-            Route::Typeset => "#/typeset".to_string(),
-            Route::Motion => "#/motion".to_string(),
-            Route::Themes => "#/themes".to_string(),
-            Route::Benchmarks => "#/benchmarks".to_string(),
-            Route::Ai => "#/ai".to_string(),
-            Route::Changelog => "#/changelog".to_string(),
-            Route::Skills => "#/skills".to_string(),
-        }
-    }
-
-    pub(crate) fn sync_browser_hash(&self) {
-        browser_interop::push_browser_hash(&self.route_hash());
-    }
-
-    pub(crate) fn navigate_to(&mut self, route: Route) {
-        self.navigate_internal(route, true);
-    }
-
-    pub(crate) fn navigate_from_external_hash(&mut self, route: Route) {
-        self.navigate_internal(route, false);
-    }
-
-    fn navigate_internal(&mut self, route: Route, push_hash: bool) {
-        self.route = route;
-        self.nav.menu_open = false;
-        self.nav.glass_popover_open = false;
-        self.detail_tab = DetailTab::Preview;
-        self.code_copied = false;
-        self.skill_copied = false;
-        self.changelog.copied_key = None;
-        self.skills.copied_key = None;
-        self.starter_gen.copied_kind = None;
-        self.focused_field = None;
-        self.preview.md_editor_focused = false;
-        self.preview.app_chrome.tag_focused = false;
-        self.preview.select_open = false;
-        self.preview.avatar_popup_open = false;
-        self.preview.avatar_dropdown_open = false;
-        self.preview.table_cols_menu_open = false;
-        self.preview.dialog_demo_open = false;
-        self.preview.shadcn_drawer_open = false;
-        self.preview.shadcn_drawer_nested_open = false;
-        self.preview.ig_item.ig_focused_slot = None;
-        self.preview.ig_item.ig_mode_open = false;
-        self.preview.ig_item.ig_dropdown_open = false;
-        self.preview.ig_item.item_dropdown_open = false;
-        self.close_qpn_overlays();
-        self.close_ft_overlays();
-        self.close_all_comboboxes();
-        if push_hash {
-            self.sync_browser_hash();
-        }
-    }
 }
 
 impl EayApp for DocsApp {
-    fn title(&self) -> &str { "eayui — Pure Rust Component Library" }
-    fn theme(&self) -> &EayTheme { &self.target_theme }
-    fn theme_transition_secs(&self) -> f32 {
-        match self.theme_studio.transition_style { 4 => 0.0, 0 => 0.22, _ => 0.28 }
+    fn title(&self) -> &str {
+        "eayui — Pure Rust Component Library"
     }
-    fn on_frame(&mut self, _: &mut UiArena, animated: &EayTheme) { self.theme = *animated; }
-    fn on_action(&mut self, action_id: ActionId) { self.handle_action(action_id); }
+    // The runner animates from the current theme towards this target.
+    #[allow(clippy::misnamed_getters)]
+    fn theme(&self) -> &EayTheme {
+        &self.target_theme
+    }
+    fn theme_transition_secs(&self) -> f32 {
+        match self.theme_studio.transition_style {
+            4 => 0.0,
+            0 => 0.22,
+            _ => 0.28,
+        }
+    }
+    fn on_frame(&mut self, _: &mut UiArena, animated: &EayTheme) {
+        self.theme = *animated;
+    }
+    fn on_action(&mut self, action_id: ActionId) {
+        self.handle_action(action_id);
+    }
 
     fn on_drag(&mut self, action_id: ActionId, ratio_x: f32, ratio_y: f32) {
         self.handle_drag(action_id, ratio_x, ratio_y);
@@ -560,7 +472,11 @@ pub fn run() -> Result<()> {
     {
         initial_hash = hash;
     }
-    let initial = if initial_hash.is_empty() { Route::Home } else { DocsApp::parse_hash(&initial_hash) };
+    let initial = if initial_hash.is_empty() {
+        Route::Home
+    } else {
+        DocsApp::parse_hash(&initial_hash)
+    };
     let mut app = DocsApp::new(initial);
     if !initial_hash.is_empty() {
         app.apply_url_state(&initial_hash);

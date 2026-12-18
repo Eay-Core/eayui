@@ -139,7 +139,9 @@ impl<'a> Sonner<'a> {
                     item_key ^= idx as u64;
                 }
                 let enter = if self.animated {
-                    arena.animate_spring_from(item_key, 0.0, 1.0).clamp(0.0, 1.04)
+                    arena
+                        .animate_spring_from(item_key, 0.0, 1.0)
+                        .clamp(0.0, 1.04)
                 } else {
                     1.0
                 };
@@ -147,10 +149,8 @@ impl<'a> Sonner<'a> {
 
                 // Depth cascade when stacked (newest at index 0 stays crisp 1.0).
                 let depth_from_front = idx.min(3) as f32;
-                let stack_t = arena.animate_spring(
-                    item_key ^ 0x5741_434B,
-                    if self.stacked { 1.0 } else { 0.0 },
-                );
+                let stack_t = arena
+                    .animate_spring(item_key ^ 0x5741_434B, if self.stacked { 1.0 } else { 0.0 });
                 let depth_scale = 1.0 - stack_t * depth_from_front * 0.045;
                 let depth_alpha = (1.0 - stack_t * depth_from_front * 0.16).clamp(0.45, 1.0);
                 let stack_pull_y = -stack_t * depth_from_front * 10.0;
@@ -241,7 +241,11 @@ impl<'a> Sonner<'a> {
 
         div()
             .col()
-            .gap(if self.stacked { 2.0 } else { theme.space.xs + 2.0 })
+            .gap(if self.stacked {
+                2.0
+            } else {
+                theme.space.xs + 2.0
+            })
             .children(nodes)
             .build(arena)
     }

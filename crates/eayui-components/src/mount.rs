@@ -39,7 +39,7 @@ impl_ui_mount!(themed:
     HoverCard, InputGroup<'_>, InputOtp<'_>, InputPrompt<'_>, InteractiveTabs<'_>,
     Kbd<'_>, Label<'_>, LayoutGrid, LogViewer<'_>, Menubar<'_>, Meter<'_>, Modal<'_>, ModalDialog<'_>,
     NotificationCenter<'_>, NumberInput<'_>,
-    MultiSelect<'_>, Navbar, NavigationMenu<'_>, Pagination, Popover,     ProgressBar, PropertyInspector<'_>,
+    MultiSelect<'_>, Navbar, NavLinks<'_>, NavigationMenu<'_>, Pagination, Popover,     ProgressBar, PropertyInspector<'_>,
     RadioGroup<'_>, Rating<'_>, Resizable, ScrollArea, Select<'_>, Separator, Sheet<'_>,
     Sidebar<'_>, Skeleton, Slider<'_>, RangeSlider<'_>, Sonner<'_>, SplitButton<'_>, SplitDrawer<'_>,
     Spinner, StatTile<'_>, StatusBar<'_>, TimePicker,

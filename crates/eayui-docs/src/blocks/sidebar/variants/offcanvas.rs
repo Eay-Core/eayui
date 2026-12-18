@@ -31,11 +31,31 @@ impl DocsApp {
         let overlay_mode = sv.oc_overlay || preview_w < 560.0;
 
         const ITEMS: [(IconKind, &str, &str); 5] = [
-            (IconKind::LayoutDashboard, "Executive Overview", "100% canvas focus when rail hides"),
-            (IconKind::BarChart, "Funnel Analytics", "Compare cohorts side-by-side without clipping"),
-            (IconKind::Database, "SQL Workbench", "Wide result grids automatically expand +244 px"),
-            (IconKind::Workflow, "ETL Pipelines", "Inspect DAG stages across full horizontal span"),
-            (IconKind::Settings, "Cluster Config", "Zero-layout-shift scrim overlay on tablets"),
+            (
+                IconKind::LayoutDashboard,
+                "Executive Overview",
+                "100% canvas focus when rail hides",
+            ),
+            (
+                IconKind::BarChart,
+                "Funnel Analytics",
+                "Compare cohorts side-by-side without clipping",
+            ),
+            (
+                IconKind::Database,
+                "SQL Workbench",
+                "Wide result grids automatically expand +244 px",
+            ),
+            (
+                IconKind::Workflow,
+                "ETL Pipelines",
+                "Inspect DAG stages across full horizontal span",
+            ),
+            (
+                IconKind::Settings,
+                "Cluster Config",
+                "Zero-layout-shift scrim overlay on tablets",
+            ),
         ];
 
         let rs = resolve_sidebar_resize(
@@ -48,79 +68,80 @@ impl DocsApp {
             None,
         );
 
-        let build_rail = |arena: &mut UiArena, w: f32, opacity: f32, floating: bool, show_handle: bool| {
-            let mut kids = vec![
-                div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .px(8.0)
-                    .pb(10.0)
-                    .children([
-                        text_semibold(arena, "DataForge", c.text, 13.0),
-                        icon_toggle_btn(arena, t, IconKind::Close, ACT_SV_OC_TOGGLE),
-                    ])
-                    .build(arena),
-            ];
-            for (i, &(ic, lbl, _)) in ITEMS.iter().enumerate() {
-                let is_act = i == active;
-                let txt = if is_act {
-                    text_medium(arena, lbl, c.text, 12.0)
-                } else {
-                    text(arena, lbl, c.text_secondary, 12.0)
-                };
-                let mut row = div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .gap(8.0)
-                    .px(9.0)
-                    .py(7.0)
-                    .rounded(t.radius.md)
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_SV_OC_ITEM_BASE + i as u64)
-                    .children([
-                        Icon::new(ic)
-                            .size(13.5)
-                            .color(if is_act { c.accent } else { c.text_muted })
-                            .build(arena, t),
-                        text_no_wrap(arena, txt),
-                    ]);
-                if is_act {
-                    row = row.bg(c.elevated).border(1.0, c.border);
+        let build_rail =
+            |arena: &mut UiArena, w: f32, opacity: f32, floating: bool, show_handle: bool| {
+                let mut kids = vec![
+                    div()
+                        .row()
+                        .w_full()
+                        .items_center()
+                        .justify_between()
+                        .px(8.0)
+                        .pb(10.0)
+                        .children([
+                            text_semibold(arena, "DataForge", c.text, 13.0),
+                            icon_toggle_btn(arena, t, IconKind::Close, ACT_SV_OC_TOGGLE),
+                        ])
+                        .build(arena),
+                ];
+                for (i, &(ic, lbl, _)) in ITEMS.iter().enumerate() {
+                    let is_act = i == active;
+                    let txt = if is_act {
+                        text_medium(arena, lbl, c.text, 12.0)
+                    } else {
+                        text(arena, lbl, c.text_secondary, 12.0)
+                    };
+                    let mut row = div()
+                        .row()
+                        .w_full()
+                        .items_center()
+                        .gap(8.0)
+                        .px(9.0)
+                        .py(7.0)
+                        .rounded(t.radius.md)
+                        .hover_bg(c.hover)
+                        .cursor(CursorStyle::Pointer)
+                        .on_click(ACT_SV_OC_ITEM_BASE + i as u64)
+                        .children([
+                            Icon::new(ic)
+                                .size(13.5)
+                                .color(if is_act { c.accent } else { c.text_muted })
+                                .build(arena, t),
+                            text_no_wrap(arena, txt),
+                        ]);
+                    if is_act {
+                        row = row.bg(c.elevated).border(1.0, c.border);
+                    }
+                    kids.push(row.build(arena));
                 }
-                kids.push(row.build(arena));
-            }
-            if show_handle {
-                kids.push(build_sidebar_resize_handle(
-                    arena,
-                    t,
-                    SidebarSide::Left,
-                    rs.action,
-                    rs.dragging,
-                ));
-            }
-            let mut panel = div()
-                .col()
-                .w(w)
-                .min_w(w)
-                .max_w(w)
-                .shrink_0()
-                .h_full()
-                .clip()
-                .opacity(opacity)
-                .p(12.0)
-                .gap(3.0)
-                .bg(c.surface);
-            panel = if floating {
-                panel.border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border_strong))
-            } else {
-                panel.border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border))
+                if show_handle {
+                    kids.push(build_sidebar_resize_handle(
+                        arena,
+                        t,
+                        SidebarSide::Left,
+                        rs.action,
+                        rs.dragging,
+                    ));
+                }
+                let mut panel = div()
+                    .col()
+                    .w(w)
+                    .min_w(w)
+                    .max_w(w)
+                    .shrink_0()
+                    .h_full()
+                    .clip()
+                    .opacity(opacity)
+                    .p(12.0)
+                    .gap(3.0)
+                    .bg(c.surface);
+                panel = if floating {
+                    panel.border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border_strong))
+                } else {
+                    panel.border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border))
+                };
+                panel.children(kids).build(arena)
             };
-            panel.children(kids).build(arena)
-        };
 
         let (_, act_name, act_desc) = ITEMS[active];
         let main_hdr = div()
@@ -141,13 +162,17 @@ impl DocsApp {
                     .children([
                         icon_toggle_btn(arena, t, IconKind::PanelLeft, ACT_SV_OC_TOGGLE),
                         text_semibold(arena, act_name, c.text, 13.5),
-                        Badge::new(if sv.oc_open { "Visible" } else { "+244px Reclaimed" })
-                            .tone(if sv.oc_open {
-                                BadgeTone::Neutral
-                            } else {
-                                BadgeTone::Success
-                            })
-                            .build(arena, t),
+                        Badge::new(if sv.oc_open {
+                            "Visible"
+                        } else {
+                            "+244px Reclaimed"
+                        })
+                        .tone(if sv.oc_open {
+                            BadgeTone::Neutral
+                        } else {
+                            BadgeTone::Success
+                        })
+                        .build(arena, t),
                     ])
                     .build(arena),
                 div()
@@ -181,13 +206,21 @@ impl DocsApp {
                             t,
                             "Rail Width",
                             if sv.oc_open { "244 px" } else { "0 px" },
-                            if overlay_mode { "Overlay scrim" } else { "Push reflow" },
+                            if overlay_mode {
+                                "Overlay scrim"
+                            } else {
+                                "Push reflow"
+                            },
                         ),
                         mini_metric(
                             arena,
                             t,
                             "Workspace Span",
-                            if sv.oc_open && !overlay_mode { "74%" } else { "100%" },
+                            if sv.oc_open && !overlay_mode {
+                                "74%"
+                            } else {
+                                "100%"
+                            },
                             "Full-bleed canvas",
                         ),
                         mini_metric(arena, t, "Transition", "Spring", "Zero layout jitter"),
@@ -198,18 +231,16 @@ impl DocsApp {
                     .wrap()
                     .items_center()
                     .gap(8.0)
-                    .children([
-                        Button::new(if sv.oc_open {
-                            "Hide Offcanvas Sidebar"
-                        } else {
-                            "Reveal Offcanvas Sidebar"
-                        })
-                        .leading_icon(IconKind::PanelLeft)
-                        .variant(ButtonVariant::Primary)
-                        .size(ControlSize::Sm)
-                        .on_click(ACT_SV_OC_TOGGLE)
-                        .build(arena, t),
-                    ])
+                    .children([Button::new(if sv.oc_open {
+                        "Hide Offcanvas Sidebar"
+                    } else {
+                        "Reveal Offcanvas Sidebar"
+                    })
+                    .leading_icon(IconKind::PanelLeft)
+                    .variant(ButtonVariant::Primary)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_SV_OC_TOGGLE)
+                    .build(arena, t)])
                     .build(arena),
             ])
             .build(arena);
@@ -231,7 +262,14 @@ impl DocsApp {
         };
 
         let shell = if overlay_mode {
-            let mut layers = vec![div().row().w_full().min_h(410.0).child(main_col).build(arena)];
+            let mut layers = vec![
+                div()
+                    .row()
+                    .w_full()
+                    .min_h(410.0)
+                    .child(main_col)
+                    .build(arena),
+            ];
             if open_t > 0.01 {
                 let scrim = div()
                     .absolute()
@@ -265,7 +303,13 @@ impl DocsApp {
             let rail_w = smooth_w * open_t;
             let mut cols = Vec::with_capacity(2);
             if rail_w > 2.0 {
-                cols.push(build_rail(arena, rail_w, open_t, false, sv.oc_open && open_t > 0.85));
+                cols.push(build_rail(
+                    arena,
+                    rail_w,
+                    open_t,
+                    false,
+                    sv.oc_open && open_t > 0.85,
+                ));
             }
             cols.push(main_col);
             div()

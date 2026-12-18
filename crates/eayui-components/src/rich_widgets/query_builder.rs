@@ -313,8 +313,16 @@ impl<'a> QueryBuilder<'a> {
             if let Some(act) = self.on_copy_sql {
                 let copy_lbl_raw = text_medium(
                     arena,
-                    if self.copied_sql { "Copied!" } else { "Copy SQL" },
-                    if self.copied_sql { c.accent } else { c.text_muted },
+                    if self.copied_sql {
+                        "Copied!"
+                    } else {
+                        "Copy SQL"
+                    },
+                    if self.copied_sql {
+                        c.accent
+                    } else {
+                        c.text_muted
+                    },
                     11.0,
                 );
                 sql_kids.push(

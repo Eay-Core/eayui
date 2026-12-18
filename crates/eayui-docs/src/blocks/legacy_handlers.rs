@@ -370,7 +370,11 @@ impl DocsApp {
                     ("status", eayui_components::QueryOperator::Equals, "active"),
                     ("seats", eayui_components::QueryOperator::GreaterThan, "50"),
                     ("region", eayui_components::QueryOperator::Contains, "eu"),
-                    ("plan", eayui_components::QueryOperator::NotEquals, "starter"),
+                    (
+                        "plan",
+                        eayui_components::QueryOperator::NotEquals,
+                        "starter",
+                    ),
                 ];
                 if b.an_rules.len() < 6 {
                     let (f, op, v) = POOL[b.an_add_cursor % POOL.len()];
@@ -443,11 +447,9 @@ impl DocsApp {
                 b.rev_copied_json = false;
             }
             ACT_BLOCKS_REV_COPY_JSON => {
-                let json = super::devtools::review_ide::review_manifest_node(
-                    b.rev_file,
-                    b.rev_approval,
-                )
-                .to_pretty_json();
+                let json =
+                    super::devtools::review_ide::review_manifest_node(b.rev_file, b.rev_approval)
+                        .to_pretty_json();
                 copy_to_clipboard(&json);
                 b.rev_copied_json = true;
             }

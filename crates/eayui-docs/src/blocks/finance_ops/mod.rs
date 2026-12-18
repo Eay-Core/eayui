@@ -20,7 +20,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Built for BI dashboards, customer segmentation, and revenue operations. Add, toggle, or cycle comparison operators inside QueryBuilder to filter customer rows live, watch MRR/Seat/Active KPI Sparklines recompute instantly, and copy the generated SQL WHERE clause in one click.",
         widgets: &["query-builder", "sparkline", "data-table", "badge"],
         faqs: &[
-            ("How does QueryBuilder generate SQL?", "Call format_query_sql(combinator, &rules) from eayui_components to turn your active rule list into a formatted SQL WHERE predicate ready for clipboard or backend dispatch."),
+            (
+                "How does QueryBuilder generate SQL?",
+                "Call format_query_sql(combinator, &rules) from eayui_components to turn your active rule list into a formatted SQL WHERE predicate ready for clipboard or backend dispatch.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],
@@ -36,7 +39,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Brings together fintech inputs and digital sign-off in a single responsive flow. Switch currencies (`USD`, `EUR`, `GBP`, `JPY`), pick quick invoice amounts, scan the live SDF-rendered QrCode, and capture approval via SignaturePad.",
         widgets: &["currency-input", "phone-input", "qr-code", "signature-pad"],
         faqs: &[
-            ("Is the QrCode rendered natively without external SVG/PNG assets?", "Yes. eayui's QrCode computes the Reed-Solomon matrix in pure Rust and draws crisp GPU rectangles directly into the UiArena."),
+            (
+                "Is the QrCode rendered natively without external SVG/PNG assets?",
+                "Yes. eayui's QrCode computes the Reed-Solomon matrix in pure Rust and draws crisp GPU rectangles directly into the UiArena.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],
@@ -52,7 +58,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Switch seamlessly between an editable formula Spreadsheet, structured CsvViewer, and milestone GanttBoard inside one operations hub. Ideal for release management, supply-chain planners, and financial modeling tools.",
         widgets: &["spreadsheet", "csv-viewer", "gantt-board", "tabs"],
         faqs: &[
-            ("Does Spreadsheet evaluate formulas automatically?", "Yes. Built-in SUM/AVG/arithmetic evaluators compute dependent cells and display formatted values alongside formula inspection."),
+            (
+                "Does Spreadsheet evaluate formulas automatically?",
+                "Yes. Built-in SUM/AVG/arithmetic evaluators compute dependent cells and display formatted values alongside formula inspection.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],

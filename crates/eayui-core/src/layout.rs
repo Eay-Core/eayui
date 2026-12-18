@@ -46,6 +46,10 @@ pub fn compute_layout(
     }
 
     let mut taffy: TaffyTree<Option<NodeId>> = TaffyTree::new();
+    // Sub-pixel layout: taffy's integer rounding makes spring-animated sizes and
+    // their siblings hop by 1px. Text is snapped to device pixels at draw time
+    // and rects are SDF anti-aliased, so nothing loses crispness.
+    taffy.disable_rounding();
     let mut taffy_nodes = Vec::with_capacity(arena.nodes.len());
 
     for (idx, node) in arena.nodes.iter().enumerate() {

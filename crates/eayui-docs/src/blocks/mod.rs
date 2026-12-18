@@ -17,6 +17,8 @@ mod legacy_handlers;
 pub(crate) mod liquid_glass;
 pub(crate) mod media_studio;
 pub(crate) mod mobile_views;
+pub(crate) mod navbar;
+pub(crate) mod sections;
 pub(crate) mod showcase;
 pub(crate) mod sidebar;
 pub(crate) mod snippets;

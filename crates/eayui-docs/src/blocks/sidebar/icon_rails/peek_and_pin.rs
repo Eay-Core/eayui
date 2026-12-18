@@ -17,12 +17,42 @@ use eayui_core::{
 };
 
 const NAV_ITEMS: [(IconKind, &str, &str, &str); 6] = [
-    (IconKind::Home, "Overview", "G H", "Live service status, deploy velocity, and active alerts."),
-    (IconKind::Inbox, "Inbox", "G I", "6 unread engineering reviews and automated checks."),
-    (IconKind::Code, "Repositories", "G R", "Pure-Rust workspace crates and WGSL shader modules."),
-    (IconKind::Terminal, "Build Logs", "G B", "Incremental WASM release outputs and timing traces."),
-    (IconKind::Database, "Storage", "G D", "Snapshots, replica health, and query latencies."),
-    (IconKind::Settings, "Preferences", "G S", "Keybindings, theme tokens, and GPU frame pacing."),
+    (
+        IconKind::Home,
+        "Overview",
+        "G H",
+        "Live service status, deploy velocity, and active alerts.",
+    ),
+    (
+        IconKind::Inbox,
+        "Inbox",
+        "G I",
+        "6 unread engineering reviews and automated checks.",
+    ),
+    (
+        IconKind::Code,
+        "Repositories",
+        "G R",
+        "Pure-Rust workspace crates and WGSL shader modules.",
+    ),
+    (
+        IconKind::Terminal,
+        "Build Logs",
+        "G B",
+        "Incremental WASM release outputs and timing traces.",
+    ),
+    (
+        IconKind::Database,
+        "Storage",
+        "G D",
+        "Snapshots, replica health, and query latencies.",
+    ),
+    (
+        IconKind::Settings,
+        "Preferences",
+        "G S",
+        "Keybindings, theme tokens, and GPU frame pacing.",
+    ),
 ];
 
 impl DocsApp {
@@ -63,7 +93,10 @@ impl DocsApp {
                             .items_center()
                             .gap(8.0)
                             .children([
-                                Icon::new(IconKind::Compass).size(16.0).color(c.accent).build(arena, t),
+                                Icon::new(IconKind::Compass)
+                                    .size(16.0)
+                                    .color(c.accent)
+                                    .build(arena, t),
                                 text_semibold(arena, "Vortex IDE", c.text, 13.0),
                             ])
                             .build(arena),
@@ -71,7 +104,11 @@ impl DocsApp {
                             arena,
                             t,
                             if show_pin_hdr {
-                                if is_pinned { IconKind::Lock } else { IconKind::Pin }
+                                if is_pinned {
+                                    IconKind::Lock
+                                } else {
+                                    IconKind::Pin
+                                }
                             } else {
                                 IconKind::Pin
                             },
@@ -97,7 +134,12 @@ impl DocsApp {
                             .hover_bg(c.hover)
                             .cursor(CursorStyle::Pointer)
                             .on_click(ACT_IR_PP_TOGGLE_PEEK)
-                            .child(Icon::new(IconKind::Compass).size(16.0).color(c.accent).build(arena, t))
+                            .child(
+                                Icon::new(IconKind::Compass)
+                                    .size(16.0)
+                                    .color(c.accent)
+                                    .build(arena, t),
+                            )
                             .build(arena),
                     )
                     .build(arena)
@@ -229,11 +271,20 @@ impl DocsApp {
                             2 => "Pinned · 232px",
                             _ => "Icon Rail · 58px",
                         })
-                        .tone(if mode == 2 { BadgeTone::Success } else { BadgeTone::Accent })
+                        .tone(if mode == 2 {
+                            BadgeTone::Success
+                        } else {
+                            BadgeTone::Accent
+                        })
                         .build(arena, t),
                     ])
                     .build(arena),
-                div().row().wrap().gap(4.0).children(mode_pills).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .gap(4.0)
+                    .children(mode_pills)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -256,14 +307,22 @@ impl DocsApp {
                             t,
                             "Layout Shift",
                             if is_pinned { "Spring Push" } else { "0 px" },
-                            if is_peeking { "Floating z-index(20)" } else { "Stationary canvas" },
+                            if is_peeking {
+                                "Floating z-index(20)"
+                            } else {
+                                "Stationary canvas"
+                            },
                         ),
                         mini_metric(
                             arena,
                             t,
                             "Rail Width",
                             if is_pinned { "232 px" } else { "58 px" },
-                            if is_peeking { "Overlay 232 px" } else { "Inline rail" },
+                            if is_peeking {
+                                "Overlay 232 px"
+                            } else {
+                                "Inline rail"
+                            },
                         ),
                         mini_metric(arena, t, "Shortcut", act_chord, act_name),
                     ])
@@ -273,14 +332,22 @@ impl DocsApp {
                     .wrap()
                     .gap(8.0)
                     .children([
-                        Button::new(if is_peeking { "Dismiss Peek" } else { "Peek Labels" })
-                            .leading_icon(IconKind::PanelLeft)
-                            .variant(ButtonVariant::Outline)
-                            .size(ControlSize::Sm)
-                            .on_click(ACT_IR_PP_TOGGLE_PEEK)
-                            .build(arena, t),
+                        Button::new(if is_peeking {
+                            "Dismiss Peek"
+                        } else {
+                            "Peek Labels"
+                        })
+                        .leading_icon(IconKind::PanelLeft)
+                        .variant(ButtonVariant::Outline)
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_IR_PP_TOGGLE_PEEK)
+                        .build(arena, t),
                         Button::new(if is_pinned { "Unpin Rail" } else { "Pin Open" })
-                            .leading_icon(if is_pinned { IconKind::Unlock } else { IconKind::Pin })
+                            .leading_icon(if is_pinned {
+                                IconKind::Unlock
+                            } else {
+                                IconKind::Pin
+                            })
                             .variant(ButtonVariant::Primary)
                             .size(ControlSize::Sm)
                             .on_click(ACT_IR_PP_TOGGLE_PIN)
@@ -296,7 +363,12 @@ impl DocsApp {
             .min_h(420.0)
             .children([
                 inline_rail,
-                div().col().grow(1.0).min_w(0.0).children([main_hdr, main_body]).build(arena),
+                div()
+                    .col()
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .children([main_hdr, main_body])
+                    .build(arena),
             ])
             .build(arena);
 

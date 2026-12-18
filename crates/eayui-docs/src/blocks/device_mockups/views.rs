@@ -133,16 +133,20 @@ pub(super) fn render_device_studio_3d(
         .on_click(auto_toggle_action(K_LAND))
         .build(arena, t);
 
-    let sheen_btn = Button::new(if sheen { "Glass Sheen: On" } else { "Glass Sheen: Off" })
-        .size(ControlSize::Sm)
-        .variant(if sheen {
-            ButtonVariant::Secondary
-        } else {
-            ButtonVariant::Outline
-        })
-        .leading_icon(IconKind::Sparkles)
-        .on_click(auto_toggle_action(K_SHEEN))
-        .build(arena, t);
+    let sheen_btn = Button::new(if sheen {
+        "Glass Sheen: On"
+    } else {
+        "Glass Sheen: Off"
+    })
+    .size(ControlSize::Sm)
+    .variant(if sheen {
+        ButtonVariant::Secondary
+    } else {
+        ButtonVariant::Outline
+    })
+    .leading_icon(IconKind::Sparkles)
+    .on_click(auto_toggle_action(K_SHEEN))
+    .build(arena, t);
 
     let mut row2 = vec![seg(arena, tilt_btns)];
     if !matches!(kind, DeviceKind::Laptop) {
@@ -211,7 +215,12 @@ pub(super) fn render_device_studio_3d(
         .motion(t.motion)
         .build(arena);
 
-    let stage = studio_stage_bg(arena, t, animated, "Hover & move pointer across chassis for live 3D parallax");
+    let stage = studio_stage_bg(
+        arena,
+        t,
+        animated,
+        "Hover & move pointer across chassis for live 3D parallax",
+    );
 
     let body = div()
         .col()
@@ -463,8 +472,16 @@ pub(super) fn render_device_mobile_compare(
         .build(arena);
 
     let s = (max_w / 760.0).clamp(0.64, 0.86);
-    let ios_scr = build_mobile_compare_screen(arena, t, "iPhone 16 Pro · iOS", view_mode, playing, K_PLAY);
-    let and_scr = build_mobile_compare_screen(arena, t, "Pixel 9 Pro · Android", view_mode, playing, K_PLAY);
+    let ios_scr =
+        build_mobile_compare_screen(arena, t, "iPhone 16 Pro · iOS", view_mode, playing, K_PLAY);
+    let and_scr = build_mobile_compare_screen(
+        arena,
+        t,
+        "Pixel 9 Pro · Android",
+        view_mode,
+        playing,
+        K_PLAY,
+    );
 
     let iphone = DeviceMockup::new(DeviceKind::Iphone, ios_scr)
         .id(0xD365_B001)

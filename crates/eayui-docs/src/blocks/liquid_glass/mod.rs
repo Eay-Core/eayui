@@ -23,7 +23,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[BlockEntry {
     overview: "Showcases eayui's GPU multi-pass LiquidGlass material over a dusk mountain backdrop. Hover the bottom IconDock for spring magnification, launch Music, Weather, Reminders, Notifications, and Settings windows, and tune Refraction, Edge Depth, Dispersion, Blur, Rim Light, and Saturation in real time.",
     widgets: &["glass-panel", "icon-dock", "slider", "switch"],
     faqs: &[
-        ("How do I apply Liquid Glass to any custom card or container?", "Attach .liquid_glass(LiquidGlass::REGULAR) on any div() or BoxDecoration::new().liquid_glass(...). You can also open the floating Glass Studio popover from the Navbar droplet button to copy tuned Rust code."),
+        (
+            "How do I apply Liquid Glass to any custom card or container?",
+            "Attach .liquid_glass(LiquidGlass::REGULAR) on any div() or BoxDecoration::new().liquid_glass(...). You can also open the floating Glass Studio popover from the Navbar droplet button to copy tuned Rust code.",
+        ),
         STD_FAQ_THEME,
         STD_FAQ_RESPONSIVE,
     ],

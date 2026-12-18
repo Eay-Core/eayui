@@ -20,7 +20,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Brings Flutter-inspired mobile scroll choreography to pure Rust. Scroll the feed to collapse the SliverAppBar hero, filter cards by topic, and toggle bookmarks with crisp micro-interactions.",
         widgets: &["sliver-app-bar", "masonry-grid", "badge", "button"],
         faqs: &[
-            ("How does SliverAppBar react to scrolling?", "Bind SliverAppBar to the same ScrollId as your feed container; it reads arena.visual_scroll_offset(scroll_id) to interpolate header height smoothly."),
+            (
+                "How does SliverAppBar react to scrolling?",
+                "Bind SliverAppBar to the same ScrollId as your feed container; it reads arena.visual_scroll_offset(scroll_id) to interpolate header height smoothly.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],
@@ -34,9 +37,17 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         subgroup: None,
         summary: "Mobile-first triage inbox with RefreshIndicator, swipe/quick Archive & Delete actions, and BottomNavBar.",
         overview: "Models a responsive email or notification client featuring pull-to-refresh feedback, per-row archive/delete actions with restore, unread counts, and a bottom tab bar.",
-        widgets: &["refresh-indicator", "bottom-nav-bar", "swipe-actions", "badge"],
+        widgets: &[
+            "refresh-indicator",
+            "bottom-nav-bar",
+            "swipe-actions",
+            "badge",
+        ],
         faqs: &[
-            ("Can I reuse BottomNavBar across mobile and tablet?", "Yes. Pair BottomNavBar on compact viewports (arena.is_compact()) with NavigationRail or Sidebar on desktop."),
+            (
+                "Can I reuse BottomNavBar across mobile and tablet?",
+                "Yes. Pair BottomNavBar on compact viewports (arena.is_compact()) with NavigationRail or Sidebar on desktop.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],
@@ -52,7 +63,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Guides new users through workspace setup across 3 stepped slides with dot indicators, removable/suggested topic tags via TagInput, and a quick-action FAB overlay.",
         widgets: &["page-view", "tag-input", "fab", "stepper"],
         faqs: &[
-            ("How do suggested tags get added without duplicates?", "Use the add_unique_tag(&mut tags, tag, max) helper from eayui_components to enforce uniqueness and cap limits cleanly."),
+            (
+                "How do suggested tags get added without duplicates?",
+                "Use the add_unique_tag(&mut tags, tag, max) helper from eayui_components to enforce uniqueness and cap limits cleanly.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],
@@ -66,9 +80,17 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         subgroup: None,
         summary: "Adaptive NavigationRail paired with ReorderableListView priority queue and collapsible ExpansionTiles.",
         overview: "Demonstrates adaptive desktop/mobile navigation alongside an interactive priority list where items reorder cleanly up/down and expand inline for implementation details.",
-        widgets: &["navigation-rail", "reorderable-list", "expansion-tile", "badge"],
+        widgets: &[
+            "navigation-rail",
+            "reorderable-list",
+            "expansion-tile",
+            "badge",
+        ],
         faqs: &[
-            ("How does NavigationRail expand into full labels?", "Toggle .extended(bool) on NavigationRail to smoothly transition between compact icon-only rail and labeled navigation."),
+            (
+                "How does NavigationRail expand into full labels?",
+                "Toggle .extended(bool) on NavigationRail to smoothly transition between compact icon-only rail and labeled navigation.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],

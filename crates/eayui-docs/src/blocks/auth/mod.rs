@@ -18,7 +18,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[BlockEntry {
     overview: "A full authentication flow supporting Sign In, Account Creation, and 6-digit 2FA verification in a split visual layout. Features a strength-checked PasswordInput with one-click strong password generation, country-code cycling PhoneInput, OAuth buttons, and crisp validation banners.",
     widgets: &["password-input", "phone-input", "input-otp", "checkbox"],
     faqs: &[
-        ("Can I swap between Sign In, Sign Up, and 2FA without page reload?", "Yes. All three states live behind a single enum or usize mode index in your app state, making transitions instantaneous and zero-flicker."),
+        (
+            "Can I swap between Sign In, Sign Up, and 2FA without page reload?",
+            "Yes. All three states live behind a single enum or usize mode index in your app state, making transitions instantaneous and zero-flicker.",
+        ),
         STD_FAQ_THEME,
         STD_FAQ_RESPONSIVE,
     ],

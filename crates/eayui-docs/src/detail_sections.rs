@@ -19,6 +19,9 @@ use eayui_core::{
     text_no_wrap, text_semibold,
 };
 
+#[path = "detail_related.rs"]
+mod related;
+
 /// Shared inline 2-row switcher dropdown letting users jump between `Components` and `Blocks`.
 pub(crate) fn render_explorer_switcher_menu(
     arena: &mut UiArena,
@@ -89,7 +92,9 @@ pub(crate) fn render_explorer_switcher_menu(
         .gap(2.0)
         .p(4.0)
         .rounded(theme.radius.md)
-        .bg(c.canvas.with_alpha(if theme.is_dark() { 0.9 } else { 0.98 }))
+        .bg(c
+            .canvas
+            .with_alpha(if theme.is_dark() { 0.9 } else { 0.98 }))
         .border(1.0, c.border_strong)
         .children([r_comp, r_blk])
         .build(arena)
@@ -190,12 +195,7 @@ impl DocsApp {
             .enumerate()
             .map(|(i, &lbl)| {
                 let active = tab == i;
-                let txt = text_medium(
-                    arena,
-                    lbl,
-                    if active { c.text } else { c.text_muted },
-                    12.0,
-                );
+                let txt = text_medium(arena, lbl, if active { c.text } else { c.text_muted }, 12.0);
                 div()
                     .row()
                     .items_center()
@@ -257,7 +257,11 @@ impl DocsApp {
                 let cmd = text_mono(arena, cmd_str, c.text, 12.5);
                 let hint = text_mono(arena, import_str, c.text_muted, 11.5);
                 let copy_btn = Button::new(if copied { "Copied!" } else { "Copy Command" })
-                    .leading_icon(if copied { IconKind::Check } else { IconKind::Copy })
+                    .leading_icon(if copied {
+                        IconKind::Check
+                    } else {
+                        IconKind::Copy
+                    })
                     .variant(if copied {
                         ButtonVariant::Primary
                     } else {
@@ -337,12 +341,20 @@ impl DocsApp {
                     .items_center()
                     .gap(8.0)
                     .children([
-                        Button::new(if copied { "Prompt Copied!" } else { "Copy Prompt" })
-                            .leading_icon(if copied { IconKind::Check } else { IconKind::Copy })
-                            .variant(ButtonVariant::Primary)
-                            .size(ControlSize::Sm)
-                            .on_click(ACT_COMP_INSTALL_COPY)
-                            .build(arena, t),
+                        Button::new(if copied {
+                            "Prompt Copied!"
+                        } else {
+                            "Copy Prompt"
+                        })
+                        .leading_icon(if copied {
+                            IconKind::Check
+                        } else {
+                            IconKind::Copy
+                        })
+                        .variant(ButtonVariant::Primary)
+                        .size(ControlSize::Sm)
+                        .on_click(ACT_COMP_INSTALL_COPY)
+                        .build(arena, t),
                         Button::new("Open /skills")
                             .variant(ButtonVariant::Outline)
                             .size(ControlSize::Sm)
@@ -417,21 +429,30 @@ impl DocsApp {
 
         let faqs: [(String, String); 3] = [
             (
-                format!("How do I customize {} with BoxDecoration or Liquid Glass?", doc.name),
+                format!(
+                    "How do I customize {} with BoxDecoration or Liquid Glass?",
+                    doc.name
+                ),
                 format!(
                     "Every eayui widget accepts universal GPU styling via .decoration(BoxDecoration::new()...) or .decorate(arena, dec). Pull surface, border, and accent colors from theme.colors so {} adapts automatically across Dark, Light, and Liquid Glass presets.",
                     doc.name
                 ),
             ),
             (
-                format!("Can I use {} inside the ui! macro DSL as well as the Builder API?", doc.name),
+                format!(
+                    "Can I use {} inside the ui! macro DSL as well as the Builder API?",
+                    doc.name
+                ),
                 format!(
                     "Yes. Switch the syntax pill above the Preview stage between ui! Macro and Builder API to copy either form directly. Both compile down to the exact same zero-DOM UiArena nodes ({}).",
                     doc.import_path
                 ),
             ),
             (
-                format!("Does {} work identically on Native Desktop and WebAssembly?", doc.name),
+                format!(
+                    "Does {} work identically on Native Desktop and WebAssembly?",
+                    doc.name
+                ),
                 format!(
                     "Yes — {} renders through wgpu instanced SDF pipelines + Taffy Flexbox + cosmic-text with zero HTML/CSS fallback, delivering 120 FPS parity across macOS, Windows, Linux, and WebGL2/WebGPU browsers.",
                     doc.name
@@ -460,10 +481,14 @@ impl DocsApp {
                         .min_w(0.0)
                         .child(text_semibold(arena, q, c.text, 14.5))
                         .build(arena),
-                    Icon::new(if open { IconKind::Minus } else { IconKind::Plus })
-                        .size(15.0)
-                        .color(c.text_muted)
-                        .build(arena, t),
+                    Icon::new(if open {
+                        IconKind::Minus
+                    } else {
+                        IconKind::Plus
+                    })
+                    .size(15.0)
+                    .color(c.text_muted)
+                    .build(arena, t),
                 ])
                 .build(arena);
             rows.push(q_row);
@@ -491,92 +516,6 @@ impl DocsApp {
                 Separator::horizontal().build(arena, t),
                 div().col().w_full().children(rows).build(arena),
             ])
-            .build(arena)
-    }
-
-    /// Renders 3 clickable sibling component cards from the same category.
-    pub(crate) fn render_comp_related_section(
-        &self,
-        arena: &mut UiArena,
-        id: ComponentId,
-    ) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-        let doc = find_by_id(id);
-        let cur_idx = index_of(id);
-        let heading = text_bold(arena, "Related Components", c.text, 20.0);
-
-        let mut related: Vec<(usize, &ComponentDoc)> = COMPONENTS
-            .iter()
-            .enumerate()
-            .filter(|(_, d)| d.id != id && d.category == doc.category)
-            .take(3)
-            .collect();
-        for offset in 1..COMPONENTS.len() {
-            if related.len() >= 3 {
-                break;
-            }
-            let idx = (cur_idx + offset) % COMPONENTS.len();
-            let cand = &COMPONENTS[idx];
-            if cand.id != id && !related.iter().any(|&(ri, _)| ri == idx) {
-                related.push((idx, cand));
-            }
-        }
-
-        let cards: Vec<NodeId> = related
-            .into_iter()
-            .map(|(idx, rel)| {
-                let ic = Icon::new(component_icon(rel.id))
-                    .size(15.0)
-                    .color(c.accent)
-                    .build(arena, t);
-                let top = div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .gap(6.0)
-                    .children([
-                        div()
-                            .row()
-                            .items_center()
-                            .gap(7.0)
-                            .children([ic, text_semibold(arena, rel.name, c.text, 13.5)])
-                            .build(arena),
-                        Badge::new(rel.slug).tone(BadgeTone::Neutral).build(arena, t),
-                    ])
-                    .build(arena);
-                div()
-                    .col()
-                    .grow(1.0)
-                    .basis(0.0)
-                    .min_w(0.0)
-                    .gap(8.0)
-                    .p(14.0)
-                    .rounded(t.radius.lg)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .hover_bg(c.elevated)
-                    .hover_lift(2.0)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_SELECT_COMPONENT_BASE + idx as u64)
-                    .children([top, text(arena, rel.summary, c.text_muted, 12.0)])
-                    .build(arena)
-            })
-            .collect();
-
-        let grid = if arena.viewport_width >= 900.0 {
-            div().row().w_full().gap(12.0).children(cards).build(arena)
-        } else {
-            div().col().w_full().gap(10.0).children(cards).build(arena)
-        };
-
-        div()
-            .col()
-            .w_full()
-            .gap(12.0)
-            .anchor(ANCHOR_COMP_RELATED)
-            .children([heading, grid])
             .build(arena)
     }
 }

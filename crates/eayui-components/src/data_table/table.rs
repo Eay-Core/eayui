@@ -14,6 +14,9 @@ use super::model::{
 };
 use crate::BORDER_W;
 
+#[path = "table_setters.rs"]
+mod setters;
+
 /// Structured table with sortable/hideable columns, drag-and-drop row & column reordering,
 /// live filtering, row selection (with indeterminate header checkbox), row actions,
 /// sticky headers & fixed-height scrolling, RTL layout mirroring, and pagination.
@@ -109,132 +112,6 @@ impl<'a> DataTable<'a> {
             indeterminate: false,
             on_toggle_all,
         });
-        self
-    }
-
-    /// Enables checkbox selection with explicit `indeterminate` header state.
-    #[must_use]
-    pub fn selectable_indeterminate(
-        mut self,
-        all_selected: bool,
-        indeterminate: bool,
-        on_toggle_all: ActionId,
-    ) -> Self {
-        self.selection = Some(SelectionConfig {
-            all_selected,
-            indeterminate: indeterminate && !all_selected,
-            on_toggle_all,
-        });
-        self
-    }
-
-    /// Enables vertical drag-and-drop row reordering on a leading 6-dot GPU grip rail.
-    ///
-    /// Drag events emit `action_id` with normalized `ratio_y` spanning the visible data rows.
-    #[must_use]
-    pub fn row_drag(mut self, action_id: ActionId, active_visual_row: Option<usize>) -> Self {
-        self.row_drag = Some(RowDragConfig {
-            action_id,
-            active_visual_row,
-        });
-        self
-    }
-
-    /// Enables horizontal drag-and-drop column reordering directly on the column header strip.
-    ///
-    /// Drag events emit `action_id` with normalized `ratio_x` spanning the visible data columns.
-    #[must_use]
-    pub fn col_drag(mut self, action_id: ActionId, active_visual_col: Option<usize>) -> Self {
-        self.col_drag = Some(ColDragConfig {
-            action_id,
-            active_visual_col,
-        });
-        self
-    }
-
-    /// Enables built-in client-side pagination with a shadcn-style footer bar.
-    #[must_use]
-    pub fn pagination(
-        mut self,
-        page: usize,
-        page_size: usize,
-        on_prev: ActionId,
-        on_next: ActionId,
-    ) -> Self {
-        let existing_sizes = self.pagination.and_then(|p| p.page_sizes);
-        self.pagination = Some(PaginationConfig {
-            page,
-            page_size,
-            on_prev,
-            on_next,
-            page_sizes: existing_sizes,
-        });
-        self
-    }
-
-    /// Adds interactive rows-per-page chips (`base_action + idx`) to the pagination footer.
-    #[must_use]
-    pub fn page_sizes(mut self, sizes: &'static [usize], base_action: ActionId) -> Self {
-        if let Some(ref mut pg) = self.pagination {
-            pg.page_sizes = Some((sizes, base_action));
-        }
-        self
-    }
-
-    /// Pins the header row at the top while scrolling data rows inside a fixed `body_height`.
-    #[must_use]
-    pub fn sticky_header(mut self, body_height: f32, scroll_id: ScrollId) -> Self {
-        self.sticky_scroll = Some(StickyScrollConfig {
-            max_height: body_height.max(80.0),
-            scroll_id,
-            sticky_header: true,
-        });
-        self
-    }
-
-    /// Scrolls the entire table (header + rows) inside a fixed viewport `height`.
-    #[must_use]
-    pub fn fixed_height(mut self, height: f32, scroll_id: ScrollId) -> Self {
-        self.sticky_scroll = Some(StickyScrollConfig {
-            max_height: height.max(96.0),
-            scroll_id,
-            sticky_header: false,
-        });
-        self
-    }
-
-    /// Sets horizontal reading direction (`TableDirection::Ltr` or `TableDirection::Rtl`).
-    #[must_use]
-    pub fn direction(mut self, direction: TableDirection) -> Self {
-        self.direction = direction;
-        self
-    }
-
-    /// Attaches a custom toolbar node (e.g. filter chips, columns dropdown) above the table.
-    #[must_use]
-    pub fn toolbar(mut self, node: NodeId) -> Self {
-        self.toolbar = Some(node);
-        self
-    }
-
-    /// Attaches an optional extra bar beneath the table (e.g. active row action inspector).
-    #[must_use]
-    pub fn footer_extra(mut self, node: NodeId) -> Self {
-        self.footer_extra = Some(node);
-        self
-    }
-
-    /// Overrides the width of the trailing `Actions` column in logical pixels.
-    #[must_use]
-    pub fn action_col_width(mut self, width: f32) -> Self {
-        self.action_col_width = Some(width.max(48.0));
-        self
-    }
-
-    /// Applies per-instance style overrides.
-    #[must_use]
-    pub fn style(mut self, style: DataTableStyle) -> Self {
-        self.style = style;
         self
     }
 
@@ -335,7 +212,7 @@ impl<'a> DataTable<'a> {
             ));
         }
 
-        let resolved_cols: Vec<(Option<f32>, Option<(ActionId, bool)>)> = self
+        let resolved_cols: Vec<_> = self
             .columns
             .iter()
             .enumerate()
@@ -349,8 +226,16 @@ impl<'a> DataTable<'a> {
             let active_dir = self.sort.and_then(|(idx, d)| (idx == col_idx).then_some(d));
             let is_dragging = active_drag_col == Some(visual_col);
             data_header_cells.push(build_header_cell(
-                arena, theme, s, col, col_w, resize_h, active_dir, is_rtl,
-                self.col_drag.is_some(), is_dragging,
+                arena,
+                theme,
+                s,
+                col,
+                col_w,
+                resize_h,
+                active_dir,
+                is_rtl,
+                self.col_drag.is_some(),
+                is_dragging,
             ));
         }
         if let Some(cd) = self.col_drag {
@@ -413,7 +298,13 @@ impl<'a> DataTable<'a> {
             for (row_idx, row) in visible_rows.into_iter().enumerate() {
                 let is_dragging_row = active_drag_row == Some(row_idx);
                 let (row_bg, row_border) = resolve_row_surface(
-                    arena, theme, s, row_idx, row.selected, self.striped, is_dragging_row,
+                    arena,
+                    theme,
+                    s,
+                    row_idx,
+                    row.selected,
+                    self.striped,
+                    is_dragging_row,
                 );
 
                 let mut row_cells: Vec<NodeId> = Vec::with_capacity(visible_col_indices.len() + 3);
@@ -423,7 +314,12 @@ impl<'a> DataTable<'a> {
                     }
                     if self.selection.is_some() {
                         cells.push(build_checkbox_cell(
-                            arena, theme, s, row.selected, false, None,
+                            arena,
+                            theme,
+                            s,
+                            row.selected,
+                            false,
+                            None,
                         ));
                     }
                 };
@@ -431,7 +327,13 @@ impl<'a> DataTable<'a> {
                     push_leading_row(&mut row_cells, arena);
                 } else if has_row_actions {
                     row_cells.push(build_action_row_cell(
-                        arena, theme, s, row.action_node, row.on_action, action_col_w, is_rtl,
+                        arena,
+                        theme,
+                        s,
+                        row.action_node,
+                        row.on_action,
+                        action_col_w,
+                        is_rtl,
                     ));
                 }
 
@@ -439,8 +341,15 @@ impl<'a> DataTable<'a> {
                     let col = &self.columns[col_idx];
                     let col_w = resolved_cols[col_idx].0;
                     row_cells.push(build_body_cell(
-                        arena, theme, s, row.cells.get(col_idx), s.fg,
-                        theme.type_scale.small, col, col_w, is_rtl,
+                        arena,
+                        theme,
+                        s,
+                        row.cells.get(col_idx),
+                        s.fg,
+                        theme.type_scale.small,
+                        col,
+                        col_w,
+                        is_rtl,
                     ));
                 }
 
@@ -448,7 +357,13 @@ impl<'a> DataTable<'a> {
                     push_leading_row(&mut row_cells, arena);
                 } else if has_row_actions {
                     row_cells.push(build_action_row_cell(
-                        arena, theme, s, row.action_node, row.on_action, action_col_w, is_rtl,
+                        arena,
+                        theme,
+                        s,
+                        row.action_node,
+                        row.on_action,
+                        action_col_w,
+                        is_rtl,
                     ));
                 }
 

@@ -19,6 +19,25 @@ pub enum NavigationMenuDirection {
     Rtl,
 }
 
+/// How a [`NavigationMenu`] dropdown opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum NavMenuOpen {
+    /// Triggers dispatch their `on_click`; the app decides which panel is open.
+    #[default]
+    Click,
+    /// Hovering a trigger opens it; resolve the open index with
+    /// [`NavigationMenu::hovered`] before building the panel.
+    Hover,
+}
+
+const fn trigger_track_key(anim_id: u64, i: usize) -> u64 {
+    0x4E41_5654_0000_0000 ^ (anim_id << 8) ^ i as u64
+}
+
+const fn region_track_key(anim_id: u64) -> u64 {
+    0x4E41_5652_0000_0000 ^ (anim_id << 8)
+}
+
 /// Per-instance style overrides for [`NavigationMenu`].
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct NavigationMenuStyle {
@@ -399,9 +418,30 @@ pub struct NavigationMenu<'a> {
     direction: NavigationMenuDirection,
     anim_id: Option<u64>,
     style: NavigationMenuStyle,
+    open_on: NavMenuOpen,
 }
 
 impl<'a> NavigationMenu<'a> {
+    /// Hover mode: which of `count` triggers is open this frame.
+    ///
+    /// Opens the hovered trigger, keeps the current menu while the pointer is
+    /// still over the bar or its panel, and closes once it leaves both. Pass the
+    /// result to [`Self::new`] and build the matching [`Self::panel`].
+    pub fn hovered(arena: &mut UiArena, anim_id: u64, count: usize) -> Option<usize> {
+        let region = region_track_key(anim_id);
+        let on_trigger =
+            (0..count).find(|&i| arena.pointer_in(trigger_track_key(anim_id, i)).is_some());
+        let inside = arena.pointer_in(region).is_some();
+        let prev = arena.auto_f32(region ^ 1, 0.0) as usize;
+        let open = match on_trigger {
+            Some(i) => i + 1,
+            None if inside => prev.min(count),
+            None => 0,
+        };
+        arena.set_auto_f32(region ^ 1, open as f32);
+        open.checked_sub(1)
+    }
+
     /// Creates a new [`NavigationMenu`].
     #[must_use]
     pub fn new(items: impl IntoIterator<Item = NavMenuItem<'a>>, active: Option<usize>) -> Self {
@@ -412,7 +452,15 @@ impl<'a> NavigationMenu<'a> {
             direction: NavigationMenuDirection::Ltr,
             anim_id: None,
             style: NavigationMenuStyle::default(),
+            open_on: NavMenuOpen::Click,
         }
+    }
+
+    /// Open panels on click (default) or hover. Hover needs [`Self::anim_id`].
+    #[must_use]
+    pub fn open_on(mut self, mode: NavMenuOpen) -> Self {
+        self.open_on = mode;
+        self
     }
 
     /// Attaches an optional dropdown content panel shown beneath the nav bar.
@@ -463,8 +511,20 @@ impl<'a> NavigationMenu<'a> {
             if let Some(ic) = item.icon {
                 trig = trig.icon(ic);
             }
-            nodes.push(trig.build(arena, theme));
+            let node = trig.build(arena, theme);
+            nodes.push(match (self.open_on, self.anim_id) {
+                (NavMenuOpen::Hover, Some(id)) => div()
+                    .row()
+                    .track_bounds(trigger_track_key(id, idx))
+                    .child(node)
+                    .build(arena),
+                _ => node,
+            });
         }
+        let region = match (self.open_on, self.anim_id) {
+            (NavMenuOpen::Hover, Some(id)) => Some(region_track_key(id)),
+            _ => None,
+        };
 
         let bar = NavigationMenuList::new(nodes)
             .direction(self.direction)
@@ -510,12 +570,18 @@ impl<'a> NavigationMenu<'a> {
             if rtl {
                 root = root.items_end();
             }
+            if let Some(k) = region {
+                root = root.track_bounds(k);
+            }
             return root.build(arena);
         }
 
         let mut root = div().col().child(bar);
         if rtl {
             root = root.items_end();
+        }
+        if let Some(k) = region {
+            root = root.track_bounds(k);
         }
         root.build(arena)
     }

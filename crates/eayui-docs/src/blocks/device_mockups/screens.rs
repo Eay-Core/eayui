@@ -32,10 +32,7 @@ pub(super) fn studio_stage_bg(
             0.78,
             &[c.accent.with_alpha(0.14), c.canvas],
         ))
-        .children([
-            content,
-            text(arena, hint, c.text_muted, t.type_scale.small),
-        ])
+        .children([content, text(arena, hint, c.text_muted, t.type_scale.small)])
         .build(arena)
 }
 

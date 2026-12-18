@@ -70,12 +70,22 @@ impl DocsApp {
             .collect();
         rail_kids.push(text_semibold(arena, "FAVORITES", c.text_muted, 10.0));
         if favs.is_empty() {
-            rail_kids.push(text(arena, "Click any star below to pin.", c.text_muted, 11.0));
+            rail_kids.push(text(
+                arena,
+                "Click any star below to pin.",
+                c.text_muted,
+                11.0,
+            ));
         } else {
             for idx in favs {
                 let (name, _, ic) = ITEMS[idx];
                 let active = ft.gm_active_item == idx;
-                let lbl = text_medium(arena, name, if active { c.text } else { c.text_secondary }, 12.0);
+                let lbl = text_medium(
+                    arena,
+                    name,
+                    if active { c.text } else { c.text_secondary },
+                    12.0,
+                );
                 rail_kids.push(
                     div()
                         .row()
@@ -85,7 +95,11 @@ impl DocsApp {
                         .px(8.0)
                         .py(row_py)
                         .rounded(t.radius.sm)
-                        .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                        .bg(if active {
+                            c.elevated
+                        } else {
+                            c.canvas.with_alpha(0.0)
+                        })
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
                         .on_click(ACT_FT_GM_ITEM_BASE + idx as u64)
@@ -113,7 +127,12 @@ impl DocsApp {
                 }
                 let active = ft.gm_active_item == idx;
                 let starred = (ft.gm_starred_mask & (1u8 << idx)) != 0;
-                let lbl = text_medium(arena, name, if active { c.text } else { c.text_muted }, 12.0);
+                let lbl = text_medium(
+                    arena,
+                    name,
+                    if active { c.text } else { c.text_muted },
+                    12.0,
+                );
                 let star_btn = div()
                     .row()
                     .p(3.0)
@@ -137,7 +156,11 @@ impl DocsApp {
                         .px(8.0)
                         .py(row_py)
                         .rounded(t.radius.sm)
-                        .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                        .bg(if active {
+                            c.elevated
+                        } else {
+                            c.canvas.with_alpha(0.0)
+                        })
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
                         .on_click(ACT_FT_GM_ITEM_BASE + idx as u64)
@@ -164,7 +187,11 @@ impl DocsApp {
         let (sel_name, sel_grp, _) = ITEMS[ft.gm_active_item.min(ITEMS.len() - 1)];
         let mut sidebar_b = div()
             .col()
-            .w(if compact_vp { preview_w - 2.0 } else { resize.width })
+            .w(if compact_vp {
+                preview_w - 2.0
+            } else {
+                resize.width
+            })
             .shrink_0()
             .p(12.0)
             .gap(4.0)
@@ -200,7 +227,7 @@ impl DocsApp {
                     .justify_between()
                     .items_center()
                     .children([
-                        text_semibold(arena, &format!("{sel_grp} · {sel_name}"), c.text, 16.0),
+                        text_semibold(arena, format!("{sel_grp} · {sel_name}"), c.text, 16.0),
                         Badge::new(format!("{} pinned", ft.gm_starred_mask.count_ones()))
                             .tone(BadgeTone::Accent)
                             .build(arena, t),
@@ -255,12 +282,42 @@ impl DocsApp {
         let compact = preview_w < 540.0;
 
         const SYMBOLS: [(&str, &str, usize, &str); 6] = [
-            ("LiquidGlassPass", "Shaders", 1, "pub struct LiquidGlassPass { refraction: f32, blur: f32 }"),
-            ("SdfQuadPipeline", "Shaders", 1, "pub fn encode_quads(&mut self, pass: &mut RenderPass)"),
-            ("TaffyLayoutEngine", "Layout", 2, "pub fn compute_layout(&mut self, root: NodeId, size: Size)"),
-            ("ResponsiveGrid", "Layout", 2, "pub fn columns_for_width(w: f32, min_col: f32) -> usize"),
-            ("UiArenaState", "State", 3, "pub fn animate_spring(&mut self, key: u64, target: f32) -> f32"),
-            ("ActionRouter", "State", 3, "pub fn dispatch(&mut self, action_id: ActionId) -> bool"),
+            (
+                "LiquidGlassPass",
+                "Shaders",
+                1,
+                "pub struct LiquidGlassPass { refraction: f32, blur: f32 }",
+            ),
+            (
+                "SdfQuadPipeline",
+                "Shaders",
+                1,
+                "pub fn encode_quads(&mut self, pass: &mut RenderPass)",
+            ),
+            (
+                "TaffyLayoutEngine",
+                "Layout",
+                2,
+                "pub fn compute_layout(&mut self, root: NodeId, size: Size)",
+            ),
+            (
+                "ResponsiveGrid",
+                "Layout",
+                2,
+                "pub fn columns_for_width(w: f32, min_col: f32) -> usize",
+            ),
+            (
+                "UiArenaState",
+                "State",
+                3,
+                "pub fn animate_spring(&mut self, key: u64, target: f32) -> f32",
+            ),
+            (
+                "ActionRouter",
+                "State",
+                3,
+                "pub fn dispatch(&mut self, action_id: ActionId) -> bool",
+            ),
         ];
 
         let pills: Vec<NodeId> = ["All", "Shaders", "Layout", "State"]
@@ -284,7 +341,7 @@ impl DocsApp {
             })
             .collect();
 
-        let matched: Vec<(usize, &(&str, &str, usize, &str))> = SYMBOLS
+        let matched: Vec<_> = SYMBOLS
             .iter()
             .enumerate()
             .filter(|(_, s)| ft.st_filter == 0 || s.2 == ft.st_filter)
@@ -317,14 +374,22 @@ impl DocsApp {
                         .gap(6.0)
                         .pt(6.0)
                         .children([
-                            Icon::new(IconKind::FolderOpen).size(12.0).color(c.accent).build(arena, t),
+                            Icon::new(IconKind::FolderOpen)
+                                .size(12.0)
+                                .color(c.accent)
+                                .build(arena, t),
                             text_semibold(arena, sym.1, c.text_secondary, 11.0),
                         ])
                         .build(arena),
                 );
             }
             let active = ft.st_active_symbol == idx;
-            let lbl = text_mono(arena, sym.0, if active { c.text } else { c.text_muted }, 11.5);
+            let lbl = text_mono(
+                arena,
+                sym.0,
+                if active { c.text } else { c.text_muted },
+                11.5,
+            );
             tree_kids.push(
                 div()
                     .row()
@@ -335,7 +400,11 @@ impl DocsApp {
                     .pr(8.0)
                     .py(5.5)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                    .bg(if active {
+                        c.elevated
+                    } else {
+                        c.canvas.with_alpha(0.0)
+                    })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
                     .on_click(ACT_FT_ST_ITEM_BASE + idx as u64)
@@ -363,7 +432,11 @@ impl DocsApp {
         );
         let mut sidebar_b = div()
             .col()
-            .w(if compact { preview_w - 2.0 } else { resize.width })
+            .w(if compact {
+                preview_w - 2.0
+            } else {
+                resize.width
+            })
             .shrink_0()
             .p(12.0)
             .gap(4.0)

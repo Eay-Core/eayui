@@ -133,7 +133,11 @@ pub(super) fn weather_widget(arena: &mut UiArena, theme: &EayTheme, s: f32) -> N
     let meta = AnimatedSwitcher::new(
         0x6C51_C002,
         i as u64,
-        div().col().gap(3.0).children([glyph, c, range]).build(arena),
+        div()
+            .col()
+            .gap(3.0)
+            .children([glyph, c, range])
+            .build(arena),
     )
     .preset(AnimatePreset::Fade)
     .motion(theme.motion)

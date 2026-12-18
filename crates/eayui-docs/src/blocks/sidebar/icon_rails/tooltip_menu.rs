@@ -1,9 +1,7 @@
 //! Block #29 (`sidebar-tooltip-menu`): Always-compact 58px icon rail anchoring floating
 //! `Tooltip` labels (with keyboard chords) or nested `Flyout Menu` popovers on `z_index(20)`.
 
-use super::{
-    ACT_IR_TM_CHILD_BASE, ACT_IR_TM_DISMISS, ACT_IR_TM_ICON_BASE, ACT_IR_TM_STYLE_BASE,
-};
+use super::{ACT_IR_TM_CHILD_BASE, ACT_IR_TM_DISMISS, ACT_IR_TM_ICON_BASE, ACT_IR_TM_STYLE_BASE};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::sidebar::variants::{mini_metric, pill_btn};
@@ -109,7 +107,12 @@ impl DocsApp {
                 .justify_center()
                 .rounded(t.radius.md)
                 .bg(c.text)
-                .child(Icon::new(IconKind::Command).size(15.0).color(c.canvas).build(arena, t))
+                .child(
+                    Icon::new(IconKind::Command)
+                        .size(15.0)
+                        .color(c.canvas)
+                        .build(arena, t),
+                )
                 .build(arena),
         ];
 
@@ -168,9 +171,14 @@ impl DocsApp {
                     .gap(8.0)
                     .children([
                         text_semibold(arena, spec.label, c.text, 13.5),
-                        Icon::new(IconKind::ChevronRight).size(12.0).color(c.text_muted).build(arena, t),
+                        Icon::new(IconKind::ChevronRight)
+                            .size(12.0)
+                            .color(c.text_muted)
+                            .build(arena, t),
                         text_medium(arena, child_name, c.text_secondary, 12.5),
-                        Badge::new(spec.shortcut).tone(BadgeTone::Neutral).build(arena, t),
+                        Badge::new(spec.shortcut)
+                            .tone(BadgeTone::Neutral)
+                            .build(arena, t),
                     ])
                     .build(arena),
                 div()
@@ -179,7 +187,13 @@ impl DocsApp {
                     .gap(4.0)
                     .children([
                         pill_btn(arena, t, "Tooltip", !ir.tm_flyout, ACT_IR_TM_STYLE_BASE),
-                        pill_btn(arena, t, "Flyout Menu", ir.tm_flyout, ACT_IR_TM_STYLE_BASE + 1),
+                        pill_btn(
+                            arena,
+                            t,
+                            "Flyout Menu",
+                            ir.tm_flyout,
+                            ACT_IR_TM_STYLE_BASE + 1,
+                        ),
                     ])
                     .build(arena),
             ])
@@ -237,7 +251,12 @@ impl DocsApp {
             .min_h(420.0)
             .children([
                 icon_rail,
-                div().col().grow(1.0).min_w(0.0).children([main_hdr, main_body]).build(arena),
+                div()
+                    .col()
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .children([main_hdr, main_body])
+                    .build(arena),
             ])
             .build(arena);
 
@@ -245,7 +264,11 @@ impl DocsApp {
             .animate_spring(0x4952_544D_0001, if ir.tm_open { 1.0 } else { 0.0 })
             .clamp(0.0, 1.0);
         let raw_y = 52.0 + (icon_idx as f32) * 44.0;
-        let target_y = if ir.tm_flyout { raw_y.min(220.0) } else { raw_y.min(350.0) };
+        let target_y = if ir.tm_flyout {
+            raw_y.min(220.0)
+        } else {
+            raw_y.min(350.0)
+        };
         let anchor_y = arena.animate_spring(0x4952_544D_0002, target_y);
 
         let mut layers = vec![base_row];
@@ -279,7 +302,12 @@ impl DocsApp {
                                 .hover_bg(c.hover)
                                 .cursor(CursorStyle::Pointer)
                                 .on_click(ACT_IR_TM_DISMISS)
-                                .child(Icon::new(IconKind::Close).size(11.0).color(c.text_muted).build(arena, t))
+                                .child(
+                                    Icon::new(IconKind::Close)
+                                        .size(11.0)
+                                        .color(c.text_muted)
+                                        .build(arena, t),
+                                )
                                 .build(arena),
                         ])
                         .build(arena),

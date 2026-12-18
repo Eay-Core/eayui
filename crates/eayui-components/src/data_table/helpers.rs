@@ -9,6 +9,10 @@ use super::model::{
 };
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind};
 
+#[path = "helpers_pagination.rs"]
+mod pagination;
+pub(super) use pagination::build_pagination_footer;
+
 /// Resolves live/persisted drag-resized column width for resizable columns.
 pub(super) fn resolve_col_width(
     arena: &mut UiArena,
@@ -55,12 +59,19 @@ pub(super) fn resolve_row_surface(
     is_dragging: bool,
 ) -> (Rgba, Rgba) {
     let c = &theme.colors;
-    let base = if striped && row_idx % 2 == 1 { s.stripe_bg } else { s.bg };
+    let base = if striped && row_idx % 2 == 1 {
+        s.stripe_bg
+    } else {
+        s.bg
+    };
     if is_dragging {
         return (c.accent.with_alpha(0.16), c.accent);
     }
     let sel_t = arena
-        .animate_spring(0x4454_5257_0000_0000 ^ (row_idx as u64), if selected { 1.0 } else { 0.0 })
+        .animate_spring(
+            0x4454_5257_0000_0000 ^ (row_idx as u64),
+            if selected { 1.0 } else { 0.0 },
+        )
         .clamp(0.0, 1.0);
     let bg = base.lerp(c.accent.with_alpha(0.11), sel_t);
     let border = s.border.lerp(c.accent.with_alpha(0.42), sel_t);
@@ -139,7 +150,12 @@ fn build_sort_indicator(
                 .justify_center()
                 .rounded(theme.radius.sm)
                 .bg(c.accent.with_alpha(0.16))
-                .child(Icon::new(icon).size(10.0).color(c.accent).build(arena, theme))
+                .child(
+                    Icon::new(icon)
+                        .size(10.0)
+                        .color(c.accent)
+                        .build(arena, theme),
+                )
                 .build(arena)
         }
         None => {
@@ -217,7 +233,10 @@ pub(super) fn build_checkbox_cell(
         .justify_center()
         .child(aligned_box);
     if let Some(act) = on_click {
-        cell = cell.hover_bg(c.hover).cursor(CursorStyle::Pointer).on_click(act);
+        cell = cell
+            .hover_bg(c.hover)
+            .cursor(CursorStyle::Pointer)
+            .on_click(act);
     }
     cell.build(arena)
 }
@@ -415,7 +434,9 @@ pub(super) fn build_header_cell(
         ColumnAlign::Right => cell.items_end(),
     };
     if is_dragging {
-        cell = cell.bg(c.accent.with_alpha(0.14)).cursor(CursorStyle::Grabbing);
+        cell = cell
+            .bg(c.accent.with_alpha(0.14))
+            .cursor(CursorStyle::Grabbing);
     } else if active_dir.is_some() {
         cell = cell.bg(c.accent.with_alpha(0.06)).hover_bg(s.hover_bg);
     } else if col_draggable || col.on_sort.is_some() {
@@ -429,12 +450,20 @@ pub(super) fn build_header_cell(
 
     let mut cell_kids = vec![content_node];
     if let Some((act, resizing)) = resize_handle {
-        let (right_in, left_in) = if is_rtl { (None, Some(0.0)) } else { (Some(0.0), None) };
+        let (right_in, left_in) = if is_rtl {
+            (None, Some(0.0))
+        } else {
+            (Some(0.0), None)
+        };
         let line = div()
             .w(if resizing { 2.0 } else { 1.0 })
             .h(16.0)
             .rounded(1.0)
-            .bg(if resizing { c.accent } else { c.border_strong.with_alpha(0.7) })
+            .bg(if resizing {
+                c.accent
+            } else {
+                c.border_strong.with_alpha(0.7)
+            })
             .build(arena);
         cell_kids.push(
             div()
@@ -497,89 +526,4 @@ pub(super) fn build_body_cell(
         ColumnAlign::Center => cell.items_center().child(content_node).build(arena),
         ColumnAlign::Right => cell.items_end().child(content_node).build(arena),
     }
-}
-
-/// Builds the pagination footer bar with selection summary and optional page-size chips.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn build_pagination_footer(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    pg: PaginationConfig,
-    has_selection: bool,
-    selected_count: usize,
-    filtered_total: usize,
-    page_start: usize,
-    page_end: usize,
-    clamped_page: usize,
-    total_pages: usize,
-) -> NodeId {
-    let c = &theme.colors;
-    let summary = if has_selection {
-        format!("{selected_count} of {filtered_total} row(s) selected.")
-    } else if filtered_total == 0 {
-        "0 rows".to_string()
-    } else {
-        format!(
-            "Showing {}-{} of {filtered_total} row(s)",
-            page_start + 1,
-            page_end
-        )
-    };
-    let left_info = text(arena, summary, c.text_muted, theme.type_scale.caption);
-
-    let mut right_items = Vec::new();
-    if let Some((sizes, base_act)) = pg.page_sizes {
-        right_items.push(text(arena, "Rows:", c.text_muted, theme.type_scale.caption));
-        for (idx, &sz) in sizes.iter().enumerate() {
-            let active = sz == pg.page_size;
-            right_items.push(
-                Button::new(sz.to_string())
-                    .variant(if active {
-                        ButtonVariant::Primary
-                    } else {
-                        ButtonVariant::Ghost
-                    })
-                    .size(ControlSize::Sm)
-                    .on_click(base_act + idx as ActionId)
-                    .build(arena, theme),
-            );
-        }
-    }
-    right_items.push(text_medium(
-        arena,
-        format!("Page {clamped_page} of {total_pages}"),
-        c.text_secondary,
-        theme.type_scale.caption,
-    ));
-    right_items.push(
-        Button::new("Previous")
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .disabled(clamped_page <= 1)
-            .on_click(pg.on_prev)
-            .build(arena, theme),
-    );
-    right_items.push(
-        Button::new("Next")
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .disabled(clamped_page >= total_pages)
-            .on_click(pg.on_next)
-            .build(arena, theme),
-    );
-    let right_controls = div()
-        .row()
-        .items_center()
-        .gap(theme.space.xs)
-        .children(right_items)
-        .build(arena);
-
-    div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .gap(theme.space.sm)
-        .children([left_info, right_controls])
-        .build(arena)
 }

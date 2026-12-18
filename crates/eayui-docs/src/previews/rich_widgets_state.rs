@@ -74,18 +74,24 @@ pub(crate) fn demo_json_tree_node() -> JsonNode {
         ("crate", JsonNode::str("eayui-components")),
         ("version", JsonNode::str("0.18.0")),
         ("components", JsonNode::Num(161.0)),
-        ("liquid_glass", JsonNode::object([
-            ("preset", JsonNode::str("REGULAR")),
-            ("refraction", JsonNode::Num(1.25)),
-            ("blur_radius", JsonNode::Num(14.0)),
-            ("rim_light", JsonNode::Bool(true)),
-        ])),
-        ("targets", JsonNode::array([
-            JsonNode::str("metal"),
-            JsonNode::str("vulkan"),
-            JsonNode::str("webgpu"),
-            JsonNode::str("webgl2"),
-        ])),
+        (
+            "liquid_glass",
+            JsonNode::object([
+                ("preset", JsonNode::str("REGULAR")),
+                ("refraction", JsonNode::Num(1.25)),
+                ("blur_radius", JsonNode::Num(14.0)),
+                ("rim_light", JsonNode::Bool(true)),
+            ]),
+        ),
+        (
+            "targets",
+            JsonNode::array([
+                JsonNode::str("metal"),
+                JsonNode::str("vulkan"),
+                JsonNode::str("webgpu"),
+                JsonNode::str("webgl2"),
+            ]),
+        ),
     ])
 }
 
@@ -180,9 +186,24 @@ impl Default for RichWidgetsDemoState {
             tour_completed: false,
             qb_combinator: QueryCombinator::All,
             qb_rules: vec![
-                ("plan".into(), QueryOperator::Equals, "enterprise".into(), true),
-                ("mrr".into(), QueryOperator::GreaterThan, "2500".into(), true),
-                ("region".into(), QueryOperator::NotEquals, "sandbox".into(), true),
+                (
+                    "plan".into(),
+                    QueryOperator::Equals,
+                    "enterprise".into(),
+                    true,
+                ),
+                (
+                    "mrr".into(),
+                    QueryOperator::GreaterThan,
+                    "2500".into(),
+                    true,
+                ),
+                (
+                    "region".into(),
+                    QueryOperator::NotEquals,
+                    "sandbox".into(),
+                    true,
+                ),
             ],
             qb_add_cursor: 0,
             qb_copied: false,
@@ -463,11 +484,8 @@ impl DocsApp {
                 rw.diff_line_nums = !rw.diff_line_nums;
             }
             ACT_RW_DIFF_COPY => {
-                let patch = format_unified_patch(
-                    "src/glass_card.rs",
-                    DIFF_DEMO_BEFORE,
-                    DIFF_DEMO_AFTER,
-                );
+                let patch =
+                    format_unified_patch("src/glass_card.rs", DIFF_DEMO_BEFORE, DIFF_DEMO_AFTER);
                 copy_to_clipboard(&patch);
                 rw.diff_copied = true;
             }

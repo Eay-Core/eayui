@@ -287,10 +287,26 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_copy_patch(ACT_COPY_PATCH, copied)
     .build(arena, theme)"#,
         props: &[
-            ("before / after", "&str", "Original and revised source strings compared via LCS."),
-            ("mode", "CodeDiffMode", "Switches between `Unified` and two-column `Split` views."),
-            ("show_line_numbers", "bool", "Shows or hides old/new 1-based line-number gutters."),
-            ("on_copy_patch", "(ActionId, bool)", "Wires unified `.diff` patch copy with copied state."),
+            (
+                "before / after",
+                "&str",
+                "Original and revised source strings compared via LCS.",
+            ),
+            (
+                "mode",
+                "CodeDiffMode",
+                "Switches between `Unified` and two-column `Split` views.",
+            ),
+            (
+                "show_line_numbers",
+                "bool",
+                "Shows or hides old/new 1-based line-number gutters.",
+            ),
+            (
+                "on_copy_patch",
+                "(ActionId, bool)",
+                "Wires unified `.diff` patch copy with copied state.",
+            ),
         ],
     },
     ComponentDoc {
@@ -309,10 +325,65 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .on_copy_json(ACT_COPY_JSON, copied)
     .build(arena, theme)"#,
         props: &[
-            ("root", "&JsonNode", "Hierarchical JSON object, array, or primitive tree."),
-            ("expanded_mask", "u64", "Bitmask controlling expanded state for up to 64 containers."),
-            ("on_toggle_base", "ActionId", "Dispatches `base + container_idx` when toggling a node."),
-            ("on_copy_json", "(ActionId, bool)", "Exports `root.to_pretty_json()` to clipboard."),
+            (
+                "root",
+                "&JsonNode",
+                "Hierarchical JSON object, array, or primitive tree.",
+            ),
+            (
+                "expanded_mask",
+                "u64",
+                "Bitmask controlling expanded state for up to 64 containers.",
+            ),
+            (
+                "on_toggle_base",
+                "ActionId",
+                "Dispatches `base + container_idx` when toggling a node.",
+            ),
+            (
+                "on_copy_json",
+                "(ActionId, bool)",
+                "Exports `root.to_pretty_json()` to clipboard.",
+            ),
+        ],
+    },
+    ComponentDoc {
+        id: ComponentId::NavLinks,
+        slug: "nav-links",
+        name: "NavLinks",
+        category: Category::Navigation,
+        summary: "Navigation link row with a spring-animated sliding indicator: hover-following underline or highlight, segmented pill, or tab underline. Works uncontrolled out of the box.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{NavIndicator, NavLink, NavLinks};",
+        code_example: r#"NavLinks::new(1, [
+    NavLink::new("Product"),
+    NavLink::new("Pricing"),
+    NavLink::new("Inbox").icon(IconKind::Inbox).count(12),
+])
+.indicator(NavIndicator::Underline)
+.build(arena, theme)"#,
+        props: &[
+            (
+                "id / links",
+                "u64 / IntoIterator<NavLink>",
+                "Stable key for hover tracking and springs, plus the links.",
+            ),
+            (
+                "indicator",
+                "NavIndicator",
+                "`Underline` / `Highlight` follow the pointer; `Pill` / `Tab` mark the active link.",
+            ),
+            (
+                "active",
+                "Option<usize>",
+                "Active link (controlled), or the initial one when links have no `on_click`.",
+            ),
+            (
+                "NavLink::icon / count / on_click",
+                "IconKind / u32 / ActionId",
+                "Leading icon, trailing count badge, and your router action.",
+            ),
+            ("icons_only", "bool", "Hide labels for narrow bars."),
         ],
     },
 ];

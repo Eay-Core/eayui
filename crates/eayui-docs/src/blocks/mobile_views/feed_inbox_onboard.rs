@@ -1,6 +1,6 @@
+use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::*;
-use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, BottomNavItem, BottomNavStyle,
     BottomNavigationBar, Button, ButtonSize, ButtonVariant, DismissAction, DismissDirection,
@@ -62,7 +62,8 @@ impl DocsApp {
                 continue;
             }
             let saved = self.blocks.media_saved[idx];
-            let save_t = arena.animate_spring(0xB09_0010 + idx as u64, if saved { 1.0 } else { 0.0 });
+            let save_t =
+                arena.animate_spring(0xB09_0010 + idx as u64, if saved { 1.0 } else { 0.0 });
             let base = div()
                 .col()
                 .w_full()

@@ -40,7 +40,12 @@ impl DocsApp {
             .map(|(i, &(name, ic))| {
                 let active = hs.sb_active == i;
                 let cnt = hs.sb_counts[i];
-                let lbl = text_medium(arena, name, if active { c.text } else { c.text_muted }, 12.0);
+                let lbl = text_medium(
+                    arena,
+                    name,
+                    if active { c.text } else { c.text_muted },
+                    12.0,
+                );
                 div()
                     .row()
                     .w_full()
@@ -49,7 +54,11 @@ impl DocsApp {
                     .px(9.0)
                     .py(7.5)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                    .bg(if active {
+                        c.elevated
+                    } else {
+                        c.canvas.with_alpha(0.0)
+                    })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
                     .on_click(ACT_HS_SB_ITEM_BASE + i as u64)
@@ -68,10 +77,17 @@ impl DocsApp {
                             .build(arena),
                         if cnt > 0 {
                             Badge::new(format!("{cnt}"))
-                                .tone(if i == 2 { BadgeTone::Warning } else { BadgeTone::Accent })
+                                .tone(if i == 2 {
+                                    BadgeTone::Warning
+                                } else {
+                                    BadgeTone::Accent
+                                })
                                 .build(arena, t)
                         } else {
-                            Icon::new(IconKind::CheckCheck).size(12.0).color(c.text_muted).build(arena, t)
+                            Icon::new(IconKind::CheckCheck)
+                                .size(12.0)
+                                .color(c.text_muted)
+                                .build(arena, t)
                         },
                     ])
                     .build(arena)
@@ -101,7 +117,11 @@ impl DocsApp {
                     .children([
                         text_semibold(arena, "Activity Feed", c.text, 13.0),
                         Badge::new(format!("{total_unread} unread"))
-                            .tone(if total_unread == 0 { BadgeTone::Success } else { BadgeTone::Accent })
+                            .tone(if total_unread == 0 {
+                                BadgeTone::Success
+                            } else {
+                                BadgeTone::Accent
+                            })
                             .build(arena, t),
                     ])
                     .build(arena),
@@ -196,7 +216,12 @@ impl DocsApp {
             .enumerate()
             .map(|(i, &(name, ic))| {
                 let active = hs.sc_item == i;
-                let lbl = text_medium(arena, name, if active { c.text } else { c.text_muted }, 12.0);
+                let lbl = text_medium(
+                    arena,
+                    name,
+                    if active { c.text } else { c.text_muted },
+                    12.0,
+                );
                 div()
                     .row()
                     .w_full()
@@ -205,7 +230,11 @@ impl DocsApp {
                     .px(9.0)
                     .py(7.0)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                    .bg(if active {
+                        c.elevated
+                    } else {
+                        c.canvas.with_alpha(0.0)
+                    })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
                     .on_click(ACT_HS_SC_ITEM_BASE + i as u64)
@@ -238,16 +267,28 @@ impl DocsApp {
                             .items_center()
                             .gap(7.0)
                             .children([
-                                Icon::new(IconKind::Sparkles).size(15.0).color(c.accent).build(arena, t),
+                                Icon::new(IconKind::Sparkles)
+                                    .size(15.0)
+                                    .color(c.accent)
+                                    .build(arena, t),
                                 text_semibold(arena, "eayui cloud", c.text, 13.5),
                             ])
                             .build(arena),
                         Badge::new(if hs.sc_upgraded { "Pro" } else { "Free" })
-                            .tone(if hs.sc_upgraded { BadgeTone::Success } else { BadgeTone::Neutral })
+                            .tone(if hs.sc_upgraded {
+                                BadgeTone::Success
+                            } else {
+                                BadgeTone::Neutral
+                            })
                             .build(arena, t),
                     ])
                     .build(arena),
-                div().col().w_full().gap(2.0).children(nav_rows).build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .gap(2.0)
+                    .children(nav_rows)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -273,7 +314,11 @@ impl DocsApp {
                         .children([
                             text_semibold(
                                 arena,
-                                if hs.sc_upgraded { "Pro Active" } else { "82% Build Quota" },
+                                if hs.sc_upgraded {
+                                    "Pro Active"
+                                } else {
+                                    "82% Build Quota"
+                                },
                                 c.text,
                                 12.0,
                             ),
@@ -310,16 +355,20 @@ impl DocsApp {
                             div().grow(1.0 - fill_ratio).basis(0.0).h(5.0).build(arena),
                         ])
                         .build(arena),
-                    Button::new(if hs.sc_upgraded { "Manage Pro Plan" } else { "Upgrade to Pro" })
-                        .variant(if hs.sc_upgraded {
-                            ButtonVariant::Outline
-                        } else {
-                            ButtonVariant::Primary
-                        })
-                        .size(ControlSize::Sm)
-                        .full_width(true)
-                        .on_click(ACT_HS_SC_UPGRADE)
-                        .build(arena, t),
+                    Button::new(if hs.sc_upgraded {
+                        "Manage Pro Plan"
+                    } else {
+                        "Upgrade to Pro"
+                    })
+                    .variant(if hs.sc_upgraded {
+                        ButtonVariant::Outline
+                    } else {
+                        ButtonVariant::Primary
+                    })
+                    .size(ControlSize::Sm)
+                    .full_width(true)
+                    .on_click(ACT_HS_SC_UPGRADE)
+                    .build(arena, t),
                 ])
                 .build(arena)
         }) {
@@ -335,7 +384,12 @@ impl DocsApp {
                     .build(arena, t),
             );
         }
-        let promo = div().col().w_full().gap(6.0).children(foot_kids).build(arena);
+        let promo = div()
+            .col()
+            .w_full()
+            .gap(6.0)
+            .children(foot_kids)
+            .build(arena);
 
         let sc_rs = resolve_sidebar_resize(
             arena,
@@ -359,7 +413,11 @@ impl DocsApp {
 
         let sidebar = div()
             .col()
-            .w(if compact { preview_w - 2.0 } else { sc_rs.width })
+            .w(if compact {
+                preview_w - 2.0
+            } else {
+                sc_rs.width
+            })
             .shrink_0()
             .clip()
             .p(12.0)

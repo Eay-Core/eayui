@@ -233,12 +233,12 @@ pub use media_preview::{
 pub use menus_overlays::{
     AlertDialog, AlertDialogStyle, ContextMenu, ContextMenuAlign, ContextMenuDirection,
     ContextMenuEntry, ContextMenuItem, ContextMenuSide, DropdownMenu, HoverCard, MenuItem, Menubar,
-    MenubarMenu, NavMenuItem, NavigationMenu, NavigationMenuContent, NavigationMenuDirection,
-    NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuStyle,
-    NavigationMenuTrigger, POPOVER_Z_INDEX, Popover, PopoverAlign, PopoverContent,
-    PopoverDescription, PopoverDirection, PopoverHeader, PopoverSide, PopoverStyle, PopoverTitle,
-    PopoverTrigger, ResolvedAlertDialogStyle, ResolvedPopoverStyle, navigation_menu_trigger_style,
-    resolve_alert_dialog_style, resolve_popover_style,
+    MenubarMenu, NavIndicator, NavLink, NavLinks, NavMenuItem, NavMenuOpen, NavigationMenu,
+    NavigationMenuContent, NavigationMenuDirection, NavigationMenuItem, NavigationMenuLink,
+    NavigationMenuList, NavigationMenuStyle, NavigationMenuTrigger, POPOVER_Z_INDEX, Popover,
+    PopoverAlign, PopoverContent, PopoverDescription, PopoverDirection, PopoverHeader, PopoverSide,
+    PopoverStyle, PopoverTitle, PopoverTrigger, ResolvedAlertDialogStyle, ResolvedPopoverStyle,
+    navigation_menu_trigger_style, resolve_alert_dialog_style, resolve_popover_style,
 };
 pub use motion::{AnimateLoop, AnimatedSwitcher, LoopPreset, Presence};
 pub use motion_text::{AnimatedNumber, Marquee, Typewriter};
@@ -363,12 +363,12 @@ pub use workspace_primitives::{
     ResolvedTreeViewStyle, SHEET_DEFAULT_HEIGHT, SHEET_DEFAULT_WIDTH, SHEET_Z_INDEX, Sheet,
     SheetSide, SheetStyle, StepItem, StepStatus, Steps, StepsOrientation, StepsStyle, Timeline,
     TimelineItem, TimelineMarker, TimelineOrientation, TimelineRailStyle, TimelineStatus,
-    TimelineStyle, TreeNode, TreeView, TreeViewStyle,
-    compute_line_diff, format_rgba_hex, format_unified_patch, highlight_code,
-    highlight_single_line, render_code_line_nodes, resolve_code_block_style,
-    resolve_code_editor_style, resolve_color_picker_style, resolve_meter_style,
-    resolve_meter_tone, resolve_rating_style, resolve_sheet_style, resolve_steps_style,
-    resolve_timeline_style, resolve_tree_view_style, syntax_runs, syntax_token_color,
+    TimelineStyle, TreeNode, TreeView, TreeViewStyle, compute_line_diff, format_rgba_hex,
+    format_unified_patch, highlight_code, highlight_single_line, render_code_line_nodes,
+    resolve_code_block_style, resolve_code_editor_style, resolve_color_picker_style,
+    resolve_meter_style, resolve_meter_tone, resolve_rating_style, resolve_sheet_style,
+    resolve_steps_style, resolve_timeline_style, resolve_tree_view_style, syntax_runs,
+    syntax_token_color,
 };
 
 /// Height of the progress bar track and fill.

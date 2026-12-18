@@ -26,7 +26,8 @@ impl DocsApp {
         let preview_w = self.block_preview_width(arena, 63, max_w);
         let compact = preview_w < 540.0;
 
-        const GROUPS: [(&str, &[(&str, IconKind, usize)]); 3] = [
+        type Group = (&'static str, &'static [(&'static str, IconKind, usize)]);
+        const GROUPS: [Group; 3] = [
             (
                 "Workspace",
                 &[
@@ -67,18 +68,22 @@ impl DocsApp {
                 .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
                 .children([
                     text_semibold(arena, "Foldable Rail", c.text, 13.0),
-                    Button::new(if all_open { "Collapse All" } else { "Expand All" })
-                        .variant(ButtonVariant::Ghost)
-                        .size(ControlSize::Sm)
-                        .on_click(ACT_FT_CG_TOGGLE_ALL)
-                        .build(arena, t),
+                    Button::new(if all_open {
+                        "Collapse All"
+                    } else {
+                        "Expand All"
+                    })
+                    .variant(ButtonVariant::Ghost)
+                    .size(ControlSize::Sm)
+                    .on_click(ACT_FT_CG_TOGGLE_ALL)
+                    .build(arena, t),
                 ])
                 .build(arena),
         ];
 
         for (g_idx, &(g_name, items)) in GROUPS.iter().enumerate() {
             let is_open = (ft.cg_open_mask & (1u8 << g_idx)) != 0;
-            let count_lbl = text_mono(arena, &format!("{}", items.len()), c.text_muted, 10.0);
+            let count_lbl = text_mono(arena, format!("{}", items.len()), c.text_muted, 10.0);
             let hdr = div()
                 .row()
                 .w_full()
@@ -139,7 +144,11 @@ impl DocsApp {
                                 .pr(8.0)
                                 .py(6.5)
                                 .rounded(t.radius.sm)
-                                .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                                .bg(if active {
+                                    c.elevated
+                                } else {
+                                    c.canvas.with_alpha(0.0)
+                                })
                                 .hover_bg(c.hover)
                                 .cursor(CursorStyle::Pointer)
                                 .on_click(ACT_FT_CG_ITEM_BASE + item_id as u64)
@@ -181,7 +190,11 @@ impl DocsApp {
         }
         let sidebar = div()
             .col()
-            .w(if compact { preview_w - 2.0 } else { cg_rs.width })
+            .w(if compact {
+                preview_w - 2.0
+            } else {
+                cg_rs.width
+            })
             .shrink_0()
             .clip()
             .p(12.0)
@@ -208,7 +221,7 @@ impl DocsApp {
                     .justify_between()
                     .items_center()
                     .children([
-                        text_semibold(arena, &format!("{active_group} / {active_title}"), c.text, 16.0),
+                        text_semibold(arena, format!("{active_group} / {active_title}"), c.text, 16.0),
                         Badge::new(format!("{open_count}/3 groups open"))
                             .tone(BadgeTone::Accent)
                             .build(arena, t),
@@ -265,13 +278,41 @@ impl DocsApp {
         let dir_open = |bit: u8| (ft.nt_dirs_mask & (1u8 << bit)) != 0;
 
         const FILES: [(&str, &str, &str); 7] = [
-            ("crates/eayui-core/src/renderer.rs", "428 LOC", "Instanced SDF quad + glass draw pass"),
-            ("crates/eayui-core/src/layout.rs", "312 LOC", "Taffy flexbox tree & viewport constraints"),
-            ("crates/eayui-components/src/sidebar.rs", "294 LOC", "Responsive sidebar rail & drawer primitive"),
-            ("crates/eayui-components/src/dialog.rs", "388 LOC", "Spring-animated modal dialog overlay"),
-            ("shaders/quad.wgsl", "196 LOC", "Rounded rect, border, and soft drop shadow"),
-            ("shaders/liquid_glass.wgsl", "244 LOC", "Multi-pass optical refraction & specular rim"),
-            ("Cargo.toml", "68 LOC", "Workspace crate manifest & shared deps"),
+            (
+                "crates/eayui-core/src/renderer.rs",
+                "428 LOC",
+                "Instanced SDF quad + glass draw pass",
+            ),
+            (
+                "crates/eayui-core/src/layout.rs",
+                "312 LOC",
+                "Taffy flexbox tree & viewport constraints",
+            ),
+            (
+                "crates/eayui-components/src/sidebar.rs",
+                "294 LOC",
+                "Responsive sidebar rail & drawer primitive",
+            ),
+            (
+                "crates/eayui-components/src/dialog.rs",
+                "388 LOC",
+                "Spring-animated modal dialog overlay",
+            ),
+            (
+                "shaders/quad.wgsl",
+                "196 LOC",
+                "Rounded rect, border, and soft drop shadow",
+            ),
+            (
+                "shaders/liquid_glass.wgsl",
+                "244 LOC",
+                "Multi-pass optical refraction & specular rim",
+            ),
+            (
+                "Cargo.toml",
+                "68 LOC",
+                "Workspace crate manifest & shared deps",
+            ),
         ];
 
         let make_dir = |arena: &mut UiArena, label: &str, depth: usize, bit: u8| -> NodeId {
@@ -313,7 +354,12 @@ impl DocsApp {
 
         let make_file = |arena: &mut UiArena, label: &str, depth: usize, idx: usize| -> NodeId {
             let active = ft.nt_active_file == idx;
-            let lbl = text_mono(arena, label, if active { c.text } else { c.text_muted }, 11.5);
+            let lbl = text_mono(
+                arena,
+                label,
+                if active { c.text } else { c.text_muted },
+                11.5,
+            );
             div()
                 .row()
                 .w_full()
@@ -323,7 +369,11 @@ impl DocsApp {
                 .pr(8.0)
                 .py(5.0)
                 .rounded(t.radius.sm)
-                .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                .bg(if active {
+                    c.elevated
+                } else {
+                    c.canvas.with_alpha(0.0)
+                })
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
                 .on_click(ACT_FT_NT_FILE_BASE + idx as u64)
@@ -358,7 +408,12 @@ impl DocsApp {
             if let Some(core_box) = arena.collapsible_box(0x4654_4E54_0001, dir_open(1), |arena| {
                 let f0 = make_file(arena, "renderer.rs", 2, 0);
                 let f1 = make_file(arena, "layout.rs", 2, 1);
-                div().col().w_full().gap(2.0).children([f0, f1]).build(arena)
+                div()
+                    .col()
+                    .w_full()
+                    .gap(2.0)
+                    .children([f0, f1])
+                    .build(arena)
             }) {
                 sub.push(core_box);
             }
@@ -366,7 +421,12 @@ impl DocsApp {
             if let Some(comp_box) = arena.collapsible_box(0x4654_4E54_0002, dir_open(2), |arena| {
                 let f2 = make_file(arena, "sidebar.rs", 2, 2);
                 let f3 = make_file(arena, "dialog.rs", 2, 3);
-                div().col().w_full().gap(2.0).children([f2, f3]).build(arena)
+                div()
+                    .col()
+                    .w_full()
+                    .gap(2.0)
+                    .children([f2, f3])
+                    .build(arena)
             }) {
                 sub.push(comp_box);
             }
@@ -378,7 +438,12 @@ impl DocsApp {
         if let Some(sh_box) = arena.collapsible_box(0x4654_4E54_0003, dir_open(3), |arena| {
             let f4 = make_file(arena, "quad.wgsl", 1, 4);
             let f5 = make_file(arena, "liquid_glass.wgsl", 1, 5);
-            div().col().w_full().gap(2.0).children([f4, f5]).build(arena)
+            div()
+                .col()
+                .w_full()
+                .gap(2.0)
+                .children([f4, f5])
+                .build(arena)
         }) {
             rows.push(sh_box);
         }
@@ -406,7 +471,11 @@ impl DocsApp {
         let (sel_path, sel_loc, sel_desc) = FILES[ft.nt_active_file.min(FILES.len() - 1)];
         let sidebar = div()
             .col()
-            .w(if compact { preview_w - 2.0 } else { nt_rs.width })
+            .w(if compact {
+                preview_w - 2.0
+            } else {
+                nt_rs.width
+            })
             .shrink_0()
             .clip()
             .p(12.0)

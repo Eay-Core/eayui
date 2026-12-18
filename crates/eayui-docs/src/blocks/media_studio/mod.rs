@@ -18,7 +18,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[BlockEntry {
     overview: "Combines split-screen visual comparison, aspect-ratio frame presets, and transport playback controls for creative editors, photo grading tools, and video review apps running natively on the GPU.",
     widgets: &["image-compare", "aspect-ratio", "slider", "button"],
     faqs: &[
-        ("Can users drag or preset the comparison split?", "Yes. ImageCompare accepts both direct pointer drag splits and controlled split ratios (25%, 50%, 75%) via buttons or shortcuts."),
+        (
+            "Can users drag or preset the comparison split?",
+            "Yes. ImageCompare accepts both direct pointer drag splits and controlled split ratios (25%, 50%, 75%) via buttons or shortcuts.",
+        ),
         STD_FAQ_THEME,
         STD_FAQ_RESPONSIVE,
     ],

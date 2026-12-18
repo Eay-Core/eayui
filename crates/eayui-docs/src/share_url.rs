@@ -27,7 +27,11 @@ fn parse_base(s: &str) -> Option<BaseColor> {
         .iter()
         .copied()
         .find(|b| b.slug().eq_ignore_ascii_case(s))
-        .or_else(|| s.parse::<usize>().ok().and_then(|i| BaseColor::ALL.get(i).copied()))
+        .or_else(|| {
+            s.parse::<usize>()
+                .ok()
+                .and_then(|i| BaseColor::ALL.get(i).copied())
+        })
 }
 
 fn parse_named_theme(s: &str) -> Option<NamedTheme> {
@@ -80,11 +84,11 @@ impl DocsApp {
     /// from `hash` and applies any recognized overrides cleanly.
     pub(crate) fn apply_url_state(&mut self, hash: &str) {
         let path = strip_query(hash).trim_start_matches('#').trim_matches('/');
-        if let Some(slug) = path.strip_prefix("blocks/") {
-            if let Some(entry) = crate::blocks::catalog::find_block_by_slug(slug) {
-                self.blocks.selected_block = Some(entry.index);
-                self.blocks.cats_open[entry.category.index()] = true;
-            }
+        if let Some(slug) = path.strip_prefix("blocks/")
+            && let Some(entry) = crate::blocks::catalog::find_block_by_slug(slug)
+        {
+            self.blocks.selected_block = Some(entry.index);
+            self.blocks.cats_open[entry.category.index()] = true;
         }
         let Some(query) = extract_query(hash) else {
             return;
@@ -170,7 +174,11 @@ impl DocsApp {
     pub(crate) fn build_share_url(&self) -> String {
         let base_url = current_page_base_url();
         let route = self.route_hash();
-        let mode = if self.theme_studio.mode.is_dark() { "dark" } else { "light" };
+        let mode = if self.theme_studio.mode.is_dark() {
+            "dark"
+        } else {
+            "light"
+        };
         let base = self.theme_studio.base_color.slug();
         let accent = self.theme_studio.accent_idx;
         let radius = self.theme_studio.radius_idx;

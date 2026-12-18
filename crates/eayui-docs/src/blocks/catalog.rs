@@ -203,6 +203,8 @@ pub(crate) static BLOCKS: LazyLock<Vec<BlockEntry>> = LazyLock::new(|| {
     raw.extend_from_slice(super::mobile_views::ENTRIES);
     raw.extend_from_slice(super::device_mockups::ENTRIES);
     super::timeline::collect_entries(&mut raw);
+    super::navbar::collect_entries(&mut raw);
+    super::sections::collect_entries(&mut raw);
     super::showcase::collect_entries(&mut raw);
     // Stable sort by alphabetical category keeps subgroup & entry order intact per category.
     raw.sort_by_key(|e| e.category.index());
@@ -272,6 +274,8 @@ impl DocsApp {
             .or_else(|| self.render_mobile_views_block(arena, index, max_w, order))
             .or_else(|| self.render_device_mockups_block(arena, index, max_w, order))
             .or_else(|| self.render_timeline_block(arena, index, max_w, order))
+            .or_else(|| self.render_navbar_block(arena, index, max_w, order))
+            .or_else(|| self.render_sections_block(arena, index, max_w, order))
             .unwrap_or_else(|| self.render_block_review_01(arena, max_w, order))
     }
 }

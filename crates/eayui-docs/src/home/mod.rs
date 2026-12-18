@@ -425,4 +425,3 @@ fn glassify_overview_surfaces(
         }
     }
 }
-

@@ -72,13 +72,7 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         subgroup: None,
         summary: "Side-by-side 3D comparison of iPhone Pro (Dynamic Island, Titanium/Gold) and Android Flagship (Punch-Hole, Space Black/Silver) running synced interactive mobile screens.",
         overview: "Ideal for mobile design QA and dual-platform landing pages. Toggle between Hero V-Angle (`AngleRight` + `AngleLeft`), dual `Interactive3d` pointer parallax, or `Flat` inspection, rotate into landscape, and flip between a live Now Playing audio screen and a Mobile Pay checkout screen.",
-        widgets: &[
-            "device-mockup",
-            "badge",
-            "button",
-            "progress-bar",
-            "status",
-        ],
+        widgets: &["device-mockup", "badge", "button", "progress-bar", "status"],
         faqs: &[
             (
                 "What hardware differences are modeled between iPhone and Android?",

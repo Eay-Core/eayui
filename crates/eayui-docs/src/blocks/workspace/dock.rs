@@ -1,7 +1,7 @@
 //! `dock-01`: responsive IDE dock layout template built on `DockPanel`.
 
-use crate::blocks::explorer::BlockMeta;
 use crate::DocsApp;
+use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
     CodeEditor, DockPane, DockPanel, IconKind, Terminal, TerminalLine, TerminalTone, TreeNode,
     TreeView,

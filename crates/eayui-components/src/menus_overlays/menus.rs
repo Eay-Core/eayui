@@ -201,19 +201,19 @@ impl<'a> DropdownMenu<'a> {
         let pop = arena.animate_spring(key, if self.open { 1.0 } else { 0.0 });
         if self.open || pop > 0.02 {
             let t = pop.clamp(0.0, 1.0);
-            if self.open {
-                if let Some(dismiss) = self.on_dismiss {
-                    children.push(
-                        div()
-                            .absolute()
-                            .inset_all(0.0)
-                            .z_index(SELECT_Z_INDEX)
-                            .tab_stop(false)
-                            .on_click(dismiss)
-                            .build(arena),
-                    );
-                    arena.set_modal_dismiss(dismiss);
-                }
+            if self.open
+                && let Some(dismiss) = self.on_dismiss
+            {
+                children.push(
+                    div()
+                        .absolute()
+                        .inset_all(0.0)
+                        .z_index(SELECT_Z_INDEX)
+                        .tab_stop(false)
+                        .on_click(dismiss)
+                        .build(arena),
+                );
+                arena.set_modal_dismiss(dismiss);
             }
             let panel = build_menu_panel(arena, theme, self.items, self.width, SELECT_Z_INDEX + 1);
             if self.open {

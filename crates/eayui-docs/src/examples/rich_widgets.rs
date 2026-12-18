@@ -5,9 +5,9 @@ use crate::DocsApp;
 use crate::catalog::ComponentId;
 use eayui_components::{
     CodeDiff, CodeDiffMode, FilterBar, FilterChip, FilterPreset, IconKind, JsonNode, JsonTree,
-    QueryBuilder, QueryCombinator, QueryOperator, QueryRule, RotaryKnob, RotaryKnobSize,
-    RotaryKnobTone, ShortcutInput, Sparkline, SparklineTone, SparklineVariant, SpotlightTour,
-    TourStep, TransferItem, TransferList,
+    NavIndicator, NavLink, NavLinks, QueryBuilder, QueryCombinator, QueryOperator, QueryRule,
+    RotaryKnob, RotaryKnobSize, RotaryKnobTone, ShortcutInput, Sparkline, SparklineTone,
+    SparklineVariant, SpotlightTour, TourStep, TransferItem, TransferList,
 };
 use eayui_core::{NodeId, UiArena, div};
 
@@ -362,6 +362,38 @@ impl DocsApp {
                         "Collapsed Root Summary",
                         "Set `expanded_mask(0)` to start with a single-line summary badge.",
                         folded,
+                    ),
+                ]
+            }
+            ComponentId::NavLinks => {
+                let pill = NavLinks::new(
+                    0x4E4C_0E01,
+                    [
+                        NavLink::new("Inbox").icon(IconKind::Inbox).count(12),
+                        NavLink::new("Mentions").icon(IconKind::AtSign).count(3),
+                        NavLink::new("Archive").icon(IconKind::Folder),
+                    ],
+                )
+                .indicator(NavIndicator::Pill)
+                .build(arena, t);
+                let tabs = NavLinks::new(
+                    0x4E4C_0E02,
+                    ["Overview", "Deployments", "Logs", "Settings"].map(NavLink::new),
+                )
+                .indicator(NavIndicator::Tab)
+                .build(arena, t);
+                vec![
+                    self.example_frame(
+                        arena,
+                        "Segmented Pill with Counts",
+                        "Icons, labels and count badges; the raised pill slides to the clicked item.",
+                        pill,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Tab Strip",
+                        "`NavIndicator::Tab` keeps a flush underline on the active tab only.",
+                        tabs,
                     ),
                 ]
             }

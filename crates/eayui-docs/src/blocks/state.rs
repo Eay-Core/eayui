@@ -563,8 +563,18 @@ impl Default for BlocksState {
 
             an_combinator: QueryCombinator::All,
             an_rules: vec![
-                ("plan".into(), QueryOperator::Equals, "enterprise".into(), true),
-                ("mrr".into(), QueryOperator::GreaterThan, "4000".into(), true),
+                (
+                    "plan".into(),
+                    QueryOperator::Equals,
+                    "enterprise".into(),
+                    true,
+                ),
+                (
+                    "mrr".into(),
+                    QueryOperator::GreaterThan,
+                    "4000".into(),
+                    true,
+                ),
             ],
             an_add_cursor: 0,
             an_copied_sql: false,

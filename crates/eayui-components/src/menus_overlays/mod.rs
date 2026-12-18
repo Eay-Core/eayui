@@ -1,11 +1,12 @@
 //! Menus and floating overlay components: [`AlertDialog`], [`DropdownMenu`],
-//! [`ContextMenu`], [`Popover`], [`HoverCard`], [`Menubar`], and [`NavigationMenu`].
+//! [`ContextMenu`], [`Popover`], [`HoverCard`], [`Menubar`], [`NavigationMenu`], and [`NavLinks`].
 
 mod alert_dialog;
 mod context_menu;
 mod context_menu_render;
 mod menubar;
 mod menus;
+mod nav_links;
 mod navigation_menu;
 mod popover;
 #[cfg(test)]
@@ -20,8 +21,9 @@ pub use context_menu::{
 };
 pub use menubar::{Menubar, MenubarMenu};
 pub use menus::{DropdownMenu, MenuItem};
+pub use nav_links::{NavIndicator, NavLink, NavLinks};
 pub use navigation_menu::{
-    NavMenuItem, NavigationMenu, NavigationMenuContent, NavigationMenuDirection,
+    NavMenuItem, NavMenuOpen, NavigationMenu, NavigationMenuContent, NavigationMenuDirection,
     NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuStyle,
     NavigationMenuTrigger, navigation_menu_trigger_style,
 };

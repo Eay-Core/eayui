@@ -33,12 +33,42 @@ impl DocsApp {
         let elev = sv.fl_elev % 3;
 
         const ITEMS: [(IconKind, &str, &str, &str); 6] = [
-            (IconKind::LayoutDashboard, "Overview", "99.98%", "All edge PoPs healthy across 24 regions."),
-            (IconKind::Rocket, "Releases", "v0.18.0", "12 artifacts promoted to production in 42s."),
-            (IconKind::Layers, "Deployments", "18 live", "Zero-downtime blue/green rollout active."),
-            (IconKind::Activity, "Telemetry", "0.42 ms", "P99 SDF frame time under budget on WebGL2."),
-            (IconKind::Group, "Team", "14 seats", "4 engineers online in the current sprint."),
-            (IconKind::CreditCard, "Billing", "$148/mo", "Next invoice scheduled for Jan 1, 2027."),
+            (
+                IconKind::LayoutDashboard,
+                "Overview",
+                "99.98%",
+                "All edge PoPs healthy across 24 regions.",
+            ),
+            (
+                IconKind::Rocket,
+                "Releases",
+                "v0.18.0",
+                "12 artifacts promoted to production in 42s.",
+            ),
+            (
+                IconKind::Layers,
+                "Deployments",
+                "18 live",
+                "Zero-downtime blue/green rollout active.",
+            ),
+            (
+                IconKind::Activity,
+                "Telemetry",
+                "0.42 ms",
+                "P99 SDF frame time under budget on WebGL2.",
+            ),
+            (
+                IconKind::Group,
+                "Team",
+                "14 seats",
+                "4 engineers online in the current sprint.",
+            ),
+            (
+                IconKind::CreditCard,
+                "Billing",
+                "$148/mo",
+                "Next invoice scheduled for Jan 1, 2027.",
+            ),
         ];
 
         let rs = resolve_sidebar_resize(
@@ -64,7 +94,10 @@ impl DocsApp {
 
         let mut nav_nodes = Vec::with_capacity(ITEMS.len() + 2);
         let mut brand_kids = vec![
-            Icon::new(IconKind::Sparkles).size(16.0).color(c.accent).build(arena, t),
+            Icon::new(IconKind::Sparkles)
+                .size(16.0)
+                .color(c.accent)
+                .build(arena, t),
         ];
         if show_labels {
             brand_kids.push(
@@ -82,7 +115,14 @@ impl DocsApp {
             .justify_between()
             .px(6.0)
             .pb(10.0)
-            .child(div().row().items_center().gap(8.0).children(brand_kids).build(arena))
+            .child(
+                div()
+                    .row()
+                    .items_center()
+                    .gap(8.0)
+                    .children(brand_kids)
+                    .build(arena),
+            )
             .build(arena);
         nav_nodes.push(hdr_brand);
 
@@ -100,7 +140,13 @@ impl DocsApp {
                 } else {
                     text(arena, lbl, c.text_secondary, 12.5)
                 };
-                kids.push(div().row().opacity(label_alpha).child(text_no_wrap(arena, txt)).build(arena));
+                kids.push(
+                    div()
+                        .row()
+                        .opacity(label_alpha)
+                        .child(text_no_wrap(arena, txt))
+                        .build(arena),
+                );
             }
             let mut row = div()
                 .row()
@@ -177,10 +223,17 @@ impl DocsApp {
                     .children([
                         icon_toggle_btn(arena, t, IconKind::PanelLeft, ACT_SV_FL_COLLAPSE),
                         text_semibold(arena, act_name, c.text, 14.0),
-                        Badge::new("Floating").tone(BadgeTone::Accent).build(arena, t),
+                        Badge::new("Floating")
+                            .tone(BadgeTone::Accent)
+                            .build(arena, t),
                     ])
                     .build(arena),
-                div().row().wrap().gap(4.0).children(elev_pills).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .gap(4.0)
+                    .children(elev_pills)
+                    .build(arena),
             ])
             .build(arena);
 

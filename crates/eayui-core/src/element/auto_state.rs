@@ -83,6 +83,15 @@ impl UiArena {
         slot.0
     }
 
+    /// Overwrites integer `key` (clamped to the range of its last [`Self::auto_int`] read).
+    pub fn set_auto_int(&mut self, key: u64, value: i64) {
+        let slot = self
+            .auto_ints
+            .entry(key & KEY_MASK)
+            .or_insert((value, i64::MIN, i64::MAX));
+        slot.0 = value.clamp(slot.1, slot.2);
+    }
+
     /// Ratio state `0..=1` for `key`, seeded with `initial`.
     pub fn auto_ratio(&mut self, key: u64, initial: f32) -> f32 {
         *self

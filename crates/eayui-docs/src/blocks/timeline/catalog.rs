@@ -40,6 +40,8 @@ macro_rules! tl {
 }
 
 /// All 70 Timeline blocks in canonical subgroup display order.
+// One `tl!` per line keeps this table scannable (rustfmt would make it 600+ lines).
+#[rustfmt::skip]
 pub(super) const ENTRIES: &[BlockEntry] = &[
     // ── 1. Rails and connectors (14) ─────────────────────────────────────────
     tl!(100, "timeline-compact-list", "Compact List", "Compact List Timeline", "Rails and connectors",

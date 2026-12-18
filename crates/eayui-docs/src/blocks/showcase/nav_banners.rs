@@ -34,7 +34,8 @@ impl DocsApp {
             .enumerate()
             .map(|(i, &lbl)| {
                 let act = i == route;
-                let act_t = arena.animate_spring(0xA40_0000 + i as u64, if act { 1.0 } else { 0.0 });
+                let act_t =
+                    arena.animate_spring(0xA40_0000 + i as u64, if act { 1.0 } else { 0.0 });
                 let txt = if act {
                     text_semibold(arena, lbl, c.text, 12.5)
                 } else {
@@ -82,7 +83,10 @@ impl DocsApp {
                             .items_center()
                             .gap(6.0)
                             .children([
-                                Icon::new(IconKind::Zap).size(15.0).color(c.accent).build(arena, t),
+                                Icon::new(IconKind::Zap)
+                                    .size(15.0)
+                                    .color(c.accent)
+                                    .build(arena, t),
                                 text_semibold(arena, "Orbit", c.text, 13.5),
                             ])
                             .build(arena),
@@ -124,7 +128,12 @@ impl DocsApp {
                                     .size(13.5)
                                     .color(if unread { c.accent } else { c.text_muted })
                                     .build(arena, t),
-                                text_mono(arena, if unread { "3" } else { "0" }, c.text_muted, 10.0),
+                                text_mono(
+                                    arena,
+                                    if unread { "3" } else { "0" },
+                                    c.text_muted,
+                                    10.0,
+                                ),
                             ])
                             .build(arena),
                     ])
@@ -170,7 +179,16 @@ impl DocsApp {
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 40, "navbar-saas", "SaaS Top Navigation", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            40,
+            "navbar-saas",
+            "SaaS Top Navigation",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 
     /// #41 `navbar-floating` — Detached centered pill navbar switching Solid / Elevated / Liquid Glass.
@@ -245,11 +263,25 @@ impl DocsApp {
             .rounded(t.radius.lg)
             .children([
                 pill.build(arena),
-                div().row().wrap().gap(6.0).children(style_pills).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .gap(6.0)
+                    .children(style_pills)
+                    .build(arena),
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 41, "navbar-floating", "Floating Pill Navbar", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            41,
+            "navbar-floating",
+            "Floating Pill Navbar",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 
     /// #42 `banner-announcement` — Dismissible release banner with 4 visual styles.
@@ -282,8 +314,19 @@ impl DocsApp {
                 .px(16.0)
                 .py(11.0)
                 .rounded(t.radius.md)
-                .bg(if style == 0 { c.accent.with_alpha(0.16) } else { c.surface })
-                .border(1.0, if style == 0 { c.accent } else { c.border_strong })
+                .bg(if style == 0 {
+                    c.accent.with_alpha(0.16)
+                } else {
+                    c.surface
+                })
+                .border(
+                    1.0,
+                    if style == 0 {
+                        c.accent
+                    } else {
+                        c.border_strong
+                    },
+                )
                 .children([
                     div()
                         .row()
@@ -291,8 +334,15 @@ impl DocsApp {
                         .items_center()
                         .gap(8.0)
                         .children([
-                            Badge::new("v0.18.0").tone(BadgeTone::Accent).build(arena, t),
-                            text_medium(arena, "28 alphabetical block categories are now live in pure Rust.", c.text, 12.5),
+                            Badge::new("v0.18.0")
+                                .tone(BadgeTone::Accent)
+                                .build(arena, t),
+                            text_medium(
+                                arena,
+                                "28 alphabetical block categories are now live in pure Rust.",
+                                c.text,
+                                12.5,
+                            ),
                         ])
                         .build(arena),
                     div()
@@ -312,7 +362,12 @@ impl DocsApp {
                                 .hover_bg(c.hover)
                                 .cursor(CursorStyle::Pointer)
                                 .on_click(act_toggle(42, 1))
-                                .child(Icon::new(IconKind::Close).size(13.0).color(c.text_muted).build(arena, t))
+                                .child(
+                                    Icon::new(IconKind::Close)
+                                        .size(13.0)
+                                        .color(c.text_muted)
+                                        .build(arena, t),
+                                )
                                 .build(arena),
                         ])
                         .build(arena),
@@ -362,7 +417,16 @@ impl DocsApp {
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 42, "banner-announcement", "Release Announcement Banner", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            42,
+            "banner-announcement",
+            "Release Announcement Banner",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 
     /// #43 `banner-cookie` — Privacy & cookie consent bar with toggleable categories.
@@ -395,9 +459,17 @@ impl DocsApp {
                     .items_center()
                     .children([
                         text_semibold(arena, "Privacy & Telemetry Preferences", c.text, 15.0),
-                        Badge::new(if saved { "Preferences Saved" } else { "Action Needed" })
-                            .tone(if saved { BadgeTone::Success } else { BadgeTone::Neutral })
-                            .build(arena, t),
+                        Badge::new(if saved {
+                            "Preferences Saved"
+                        } else {
+                            "Action Needed"
+                        })
+                        .tone(if saved {
+                            BadgeTone::Success
+                        } else {
+                            BadgeTone::Neutral
+                        })
+                        .build(arena, t),
                     ])
                     .build(arena),
                 sc_switch_row(
@@ -424,80 +496,35 @@ impl DocsApp {
                     .gap(8.0)
                     .pt(4.0)
                     .children([
-                        text(arena, "Essential storage stays enabled for theme & layout state.", c.text_muted, 11.5),
-                        Button::new(if saved { "Update Consent" } else { "Save Preferences" })
-                            .variant(ButtonVariant::Primary)
-                            .size(ControlSize::Sm)
-                            .on_click(act_toggle(43, 2))
-                            .build(arena, t),
+                        text(
+                            arena,
+                            "Essential storage stays enabled for theme & layout state.",
+                            c.text_muted,
+                            11.5,
+                        ),
+                        Button::new(if saved {
+                            "Update Consent"
+                        } else {
+                            "Save Preferences"
+                        })
+                        .variant(ButtonVariant::Primary)
+                        .size(ControlSize::Sm)
+                        .on_click(act_toggle(43, 2))
+                        .build(arena, t),
                     ])
                     .build(arena),
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 43, "banner-cookie", "Cookie & Consent Bar", order, preview_w, max_w, body)
-    }
-
-    /// #44 `footer-minimal` — Minimal centered footer with live status indicator & locale switcher.
-    pub(super) fn render_sc_footer_minimal(
-        &self,
-        arena: &mut UiArena,
-        max_w: f32,
-        order: usize,
-    ) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-        let preview_w = self.block_preview_width(arena, 44, max_w);
-        let locale = self.blocks.sc.tab(44) % 3;
-
-        let links: Vec<NodeId> = ["Docs", "Components", "Blocks", "Changelog", "GitHub", "Security"]
-            .iter()
-            .map(|&lbl| text_medium(arena, lbl, c.text_secondary, 12.0))
-            .collect();
-
-        let locales: Vec<NodeId> = ["EN", "ID", "JP"]
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| sc_pill(arena, t, lbl, locale == i, act_tab(44, i)))
-            .collect();
-
-        let body = div()
-            .col()
-            .w_full()
-            .items_center()
-            .gap(16.0)
-            .p(24.0)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        text_semibold(arena, "eayui", c.text, 14.5),
-                        Badge::new("All GPU Systems Operational").tone(BadgeTone::Success).build(arena, t),
-                    ])
-                    .build(arena),
-                div().row().wrap().justify_center().gap(16.0).children(links).build(arena),
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .gap(10.0)
-                    .pt(12.0)
-                    .border_sides(BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border))
-                    .children([
-                        text(arena, "© 2026 Eay-Core. MIT / Apache-2.0.", c.text_muted, 11.5),
-                        div().row().gap(4.0).children(locales).build(arena),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        self.sc_wrap(arena, 44, "footer-minimal", "Minimal Centered Footer", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            43,
+            "banner-cookie",
+            "Cookie & Consent Bar",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 }

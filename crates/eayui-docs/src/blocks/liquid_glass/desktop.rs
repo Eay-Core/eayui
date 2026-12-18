@@ -2,7 +2,6 @@
 //! notification and a magnifying glass dock sit over a calm dusk wallpaper;
 //! dock apps open windows, Settings dims the wallpaper and toggles Focus.
 
-use crate::blocks::explorer::BlockMeta;
 use super::tuning::{Tune, tuning_bar};
 use super::widgets::{
     APP_MESSAGES, APP_MUSIC, APP_SETTINGS, BRIGHT, FAINT, FOCUS, GLASS, NOTIF_HIDDEN, OPEN,
@@ -11,6 +10,7 @@ use super::widgets::{
 };
 use super::windows::window_body;
 use crate::DocsApp;
+use crate::blocks::explorer::BlockMeta;
 use eayui_components::{DockItem, IconDock, IconKind};
 use eayui_core::{
     CursorStyle, EayTheme, FontWeight, Gradient, NodeId, Rgba, UiArena, auto_set_action,
@@ -388,7 +388,9 @@ impl DocsApp {
                 } else {
                     0.0
                 };
-            let dim = arena.animate_spring(0x6C51_B002, dim_target).clamp(0.0, 0.85);
+            let dim = arena
+                .animate_spring(0x6C51_B002, dim_target)
+                .clamp(0.0, 0.85);
             let shade = div()
                 .absolute()
                 .inset_all(0.0)

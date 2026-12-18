@@ -2,6 +2,8 @@
 
 use crate::blocks::explorer_sidebar::render_sidebar_search_pill;
 use crate::catalog::{COMPONENTS, Category};
+use crate::chrome_sidebar_parts::section_header;
+pub(crate) use crate::chrome_sidebar_parts::sidebar_link;
 use crate::detail_sections::render_explorer_switcher_menu;
 use crate::fields::FIELD_SIDEBAR_SEARCH;
 use crate::pages_components::component_matches_query;
@@ -62,8 +64,13 @@ impl DocsApp {
             .px(10.0)
             .py(7.0)
             .rounded(t.radius.md)
-            .bg(c.elevated.with_alpha(if self.nav.glass { 0.36 } else { 0.65 }))
-            .border(1.0, c.border.with_alpha(if self.nav.glass { 0.55 } else { 1.0 }))
+            .bg(c
+                .elevated
+                .with_alpha(if self.nav.glass { 0.36 } else { 0.65 }))
+            .border(
+                1.0,
+                c.border.with_alpha(if self.nav.glass { 0.55 } else { 1.0 }),
+            )
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
             .on_click(ACT_TOGGLE_SIDEBAR_SWITCHER)
@@ -127,11 +134,11 @@ impl DocsApp {
         );
 
         let mut pinned_kids = vec![top_row];
-        if let Some(menu) = arena.collapsible_box(
-            0xD0C5_5017_0001,
-            self.detail_ui.switcher_open,
-            |arena| render_explorer_switcher_menu(arena, t, true),
-        ) {
+        if let Some(menu) =
+            arena.collapsible_box(0xD0C5_5017_0001, self.detail_ui.switcher_open, |arena| {
+                render_explorer_switcher_menu(arena, t, true)
+            })
+        {
             pinned_kids.push(menu);
         }
         pinned_kids.push(search_pill);
@@ -158,20 +165,60 @@ impl DocsApp {
         let mut matched_any = false;
 
         let gs_entries: [(&str, IconKind, bool, ActionId); 9] = [
-            ("Overview", IconKind::Home, self.route == Route::Home, ACT_NAV_HOME),
-            ("Introduction", IconKind::BookOpen, self.route == Route::Docs, ACT_NAV_DOCS),
+            (
+                "Overview",
+                IconKind::Home,
+                self.route == Route::Home,
+                ACT_NAV_HOME,
+            ),
+            (
+                "Introduction",
+                IconKind::BookOpen,
+                self.route == Route::Docs,
+                ACT_NAV_DOCS,
+            ),
             (
                 "All Components",
                 IconKind::Blocks,
                 self.route == Route::ComponentsIndex,
                 ACT_NAV_COMPONENTS,
             ),
-            ("Typeset", IconKind::TypeOutline, self.route == Route::Typeset, ACT_NAV_TYPESET),
-            ("Motion & Transitions", IconKind::Orbit, self.route == Route::Motion, ACT_NAV_MOTION),
-            ("Theming", IconKind::Palette, self.route == Route::Themes, ACT_NAV_THEMES),
-            ("Benchmarks", IconKind::Zap, self.route == Route::Benchmarks, ACT_NAV_BENCHMARKS),
-            ("AI Agent Skills", IconKind::Sparkles, self.route == Route::Skills, ACT_NAV_SKILLS),
-            ("Changelog", IconKind::History, self.route == Route::Changelog, ACT_NAV_CHANGELOG),
+            (
+                "Typeset",
+                IconKind::TypeOutline,
+                self.route == Route::Typeset,
+                ACT_NAV_TYPESET,
+            ),
+            (
+                "Motion & Transitions",
+                IconKind::Orbit,
+                self.route == Route::Motion,
+                ACT_NAV_MOTION,
+            ),
+            (
+                "Theming",
+                IconKind::Palette,
+                self.route == Route::Themes,
+                ACT_NAV_THEMES,
+            ),
+            (
+                "Benchmarks",
+                IconKind::Zap,
+                self.route == Route::Benchmarks,
+                ACT_NAV_BENCHMARKS,
+            ),
+            (
+                "AI Agent Skills",
+                IconKind::Sparkles,
+                self.route == Route::Skills,
+                ACT_NAV_SKILLS,
+            ),
+            (
+                "Changelog",
+                IconKind::History,
+                self.route == Route::Changelog,
+                ACT_NAV_CHANGELOG,
+            ),
         ];
         let gs_filtered: Vec<_> = gs_entries
             .into_iter()
@@ -211,7 +258,8 @@ impl DocsApp {
         if !searching || "ai components chat prompt agent".contains(&q_lower) {
             matched_any = true;
             let ai_sec_idx = Category::ALL.len() + 1;
-            let ai_open = searching || self.sidebar_sections_open[ai_sec_idx] || self.route == Route::Ai;
+            let ai_open =
+                searching || self.sidebar_sections_open[ai_sec_idx] || self.route == Route::Ai;
             let spec = (
                 ai_sec_idx,
                 "AI Components",
@@ -459,7 +507,8 @@ fn sticky_header(
         .px(12.0)
         .translate(0.0, push)
         .bg(if glass {
-            c.surface.with_alpha(if theme.is_dark() { 0.45 } else { 0.62 })
+            c.surface
+                .with_alpha(if theme.is_dark() { 0.45 } else { 0.62 })
         } else {
             c.surface
         })
@@ -484,97 +533,6 @@ fn sticky_index(tops: &[Option<(f32, f32)>]) -> Option<(usize, f32)> {
         .enumerate()
         .rev()
         .find_map(|(i, t)| t.filter(|&(top, _)| top < -0.5).map(|(_, h)| (i, h)))
-}
-
-/// Section header row with leading chevron/icon and right-aligned item count.
-fn section_header(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    label: &str,
-    icon: IconKind,
-    open: bool,
-    count: usize,
-    action: ActionId,
-) -> NodeId {
-    let c = &theme.colors;
-    let chev = Icon::new(if open {
-        IconKind::ChevronDown
-    } else {
-        IconKind::ChevronRight
-    })
-    .size(11.5)
-    .color(c.text_muted)
-    .build(arena, theme);
-    let glyph = Icon::new(icon)
-        .size(12.5)
-        .color(c.text_muted)
-        .build(arena, theme);
-    let title = text_semibold(arena, label, c.text, theme.type_scale.small);
-    let left = div()
-        .row()
-        .items_center()
-        .gap(6.0)
-        .min_w(0.0)
-        .children([chev, glyph, text_no_wrap(arena, title)])
-        .build(arena);
-    let cnt = text_mono(arena, format!("{count}"), c.text_muted, 10.5);
-    div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .gap(6.0)
-        .px(theme.space.sm)
-        .py(6.0)
-        .rounded(theme.radius.sm)
-        .hover_bg(c.elevated)
-        .cursor(CursorStyle::Pointer)
-        .on_click(action)
-        .children([left, text_no_wrap(arena, cnt)])
-        .build(arena)
-}
-
-/// Sidebar nav link with leading icon and an accent rail when active.
-pub(crate) fn sidebar_link(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    label: &str,
-    icon: IconKind,
-    active: bool,
-    action: ActionId,
-) -> NodeId {
-    let c = &theme.colors;
-    let icon_color = if active { c.accent } else { c.text_muted };
-    let glyph = Icon::new(icon)
-        .size(13.0)
-        .color(icon_color)
-        .build(arena, theme);
-    let lbl = if active {
-        text_medium(arena, label, c.text, theme.type_scale.small)
-    } else {
-        text(arena, label, c.text_muted, theme.type_scale.small)
-    };
-    let rail = div()
-        .w(2.0)
-        .h(14.0)
-        .rounded(1.0)
-        .bg(if active { c.accent } else { c.canvas })
-        .build(arena);
-    let mut row = div()
-        .row()
-        .w_full()
-        .items_center()
-        .gap(8.0)
-        .px(theme.space.sm)
-        .py(5.0)
-        .rounded(theme.radius.sm)
-        .hover_bg(c.elevated)
-        .on_click(action)
-        .children([rail, glyph, lbl]);
-    if active {
-        row = row.bg(c.elevated);
-    }
-    row.build(arena)
 }
 
 #[cfg(test)]

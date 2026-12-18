@@ -106,9 +106,18 @@ fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                                 .px(10.0)
                                 .py(4.0)
                                 .rounded(99.0)
-                                .bg(if is_cur { c.accent.with_alpha(0.18) } else { c.elevated })
+                                .bg(if is_cur {
+                                    c.accent.with_alpha(0.18)
+                                } else {
+                                    c.elevated
+                                })
                                 .border(1.0, if is_cur { c.accent } else { c.border })
-                                .child(text_mono(arena, item.when, if is_cur { c.accent } else { c.text_muted }, 11.0))
+                                .child(text_mono(
+                                    arena,
+                                    item.when,
+                                    if is_cur { c.accent } else { c.text_muted },
+                                    11.0,
+                                ))
                                 .build(arena),
                         )
                         .build(arena);
@@ -117,7 +126,14 @@ fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                         .h(12.0)
                         .rounded(99.0)
                         .bg(if is_cur { c.accent } else { c.surface })
-                        .border(2.0, if i <= active { c.accent } else { c.border_strong })
+                        .border(
+                            2.0,
+                            if i <= active {
+                                c.accent
+                            } else {
+                                c.border_strong
+                            },
+                        )
                         .build(arena);
                     let rail = div()
                         .col()
@@ -136,7 +152,11 @@ fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                         .build(arena);
 
                     let left_card = i % 2 == 0 || index == 115;
-                    let (left, right) = if left_card { (card, badge) } else { (badge, card) };
+                    let (left, right) = if left_card {
+                        (card, badge)
+                    } else {
+                        (badge, card)
+                    };
                     div()
                         .row()
                         .w_full()
@@ -181,7 +201,13 @@ fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                         .build(arena)
                 })
                 .collect();
-            div().col().w_full().gap(6.0).p(16.0).children(rows).build(arena)
+            div()
+                .col()
+                .w_full()
+                .gap(6.0)
+                .p(16.0)
+                .children(rows)
+                .build(arena)
         }
         // 118 Sticky Year Spine
         118 => {
@@ -192,7 +218,11 @@ fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                 .map(|(i, yr)| {
                     Button::new(*yr)
                         .size(ControlSize::Sm)
-                        .variant(if i == active { ButtonVariant::Primary } else { ButtonVariant::Ghost })
+                        .variant(if i == active {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
                         .on_click(auto_set_action(sel_key, i as u16))
                         .build(arena, t)
                 })
@@ -216,7 +246,11 @@ fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                             text(arena, "Cohort", c.text_muted, 11.0),
                         ])
                         .build(arena),
-                    div().w(2.0).h_full().bg(c.accent.with_alpha(0.5)).build(arena),
+                    div()
+                        .w(2.0)
+                        .h_full()
+                        .bg(c.accent.with_alpha(0.5))
+                        .build(arena),
                     div()
                         .col()
                         .grow(1.0)
@@ -278,7 +312,11 @@ fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                         .p(10.0)
                         .gap(4.0)
                         .rounded(t.radius.md)
-                        .bg(if is_cur { c.accent.with_alpha(0.12) } else { c.surface })
+                        .bg(if is_cur {
+                            c.accent.with_alpha(0.12)
+                        } else {
+                            c.surface
+                        })
                         .border(1.0, if is_cur { c.accent } else { c.border })
                         .cursor(CursorStyle::Pointer)
                         .on_click(auto_set_action(sel_key, i as u16))
@@ -302,13 +340,24 @@ fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                         .gap(10.0)
                         .children([
                             planned,
-                            div().w(10.0).h(10.0).rounded(99.0).bg(if is_cur { c.accent } else { c.border_strong }).build(arena),
+                            div()
+                                .w(10.0)
+                                .h(10.0)
+                                .rounded(99.0)
+                                .bg(if is_cur { c.accent } else { c.border_strong })
+                                .build(arena),
                             actual,
                         ])
                         .build(arena)
                 })
                 .collect();
-            div().col().w_full().gap(10.0).p(16.0).children(rows).build(arena)
+            div()
+                .col()
+                .w_full()
+                .gap(10.0)
+                .p(16.0)
+                .children(rows)
+                .build(arena)
         }
         // 117 Card Spine / 121 Milestone Pillars
         _ => {
@@ -431,7 +480,11 @@ fn render_lens_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
         .map(|(i, lbl)| {
             Button::new(*lbl)
                 .size(ControlSize::Sm)
-                .variant(if i == active { ButtonVariant::Primary } else { ButtonVariant::Ghost })
+                .variant(if i == active {
+                    ButtonVariant::Primary
+                } else {
+                    ButtonVariant::Ghost
+                })
                 .on_click(auto_set_action(lens_key, i as u16))
                 .build(arena, t)
         })
@@ -458,7 +511,12 @@ fn render_lens_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
                     div()
                         .w(76.0)
                         .shrink_0()
-                        .child(text_mono(arena, time_lbl, if is_cur { c.accent } else { c.text_muted }, 11.5))
+                        .child(text_mono(
+                            arena,
+                            time_lbl,
+                            if is_cur { c.accent } else { c.text_muted },
+                            11.5,
+                        ))
                         .build(arena),
                     div()
                         .w(3.0)

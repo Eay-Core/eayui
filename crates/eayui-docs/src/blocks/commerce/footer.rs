@@ -1,7 +1,7 @@
 //! Footer block (`footer-01`).
 
-use crate::blocks::explorer::BlockMeta;
 use crate::DocsApp;
+use crate::blocks::explorer::BlockMeta;
 use eayui_components::{Badge, BadgeTone, LayoutGrid, Separator, Status, StatusKind, ui};
 use eayui_core::{NodeId, UiArena};
 

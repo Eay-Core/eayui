@@ -61,7 +61,12 @@ impl DocsApp {
         let label_alpha = ((expand_t - 0.25) / 0.65).clamp(0.0, 1.0);
         let show_labels = label_alpha > 0.02;
 
-        let mut hdr_kids = vec![Icon::new(IconKind::Layers).size(15.0).color(c.text).build(arena, t)];
+        let mut hdr_kids = vec![
+            Icon::new(IconKind::Layers)
+                .size(15.0)
+                .color(c.text)
+                .build(arena, t),
+        ];
         if show_labels {
             hdr_kids.push(
                 div()
@@ -177,7 +182,9 @@ impl DocsApp {
                     .children([
                         icon_toggle_btn(arena, t, IconKind::PanelLeft, ACT_SV_IN_COLLAPSE),
                         text_semibold(arena, act_lbl, c.text, 13.5),
-                        Badge::new(act_meta).tone(BadgeTone::Neutral).build(arena, t),
+                        Badge::new(act_meta)
+                            .tone(BadgeTone::Neutral)
+                            .build(arena, t),
                     ])
                     .build(arena),
                 div().row().wrap().gap(4.0).children(pad_pills).build(arena),
@@ -185,9 +192,21 @@ impl DocsApp {
             .build(arena);
 
         let rows: Vec<NodeId> = [
-            ("EAY-412", "Add nested subgroup support to /blocks sidebar", "In Progress"),
-            ("EAY-415", "Spring-animate Custom Width sidebar presets", "Done"),
-            ("EAY-419", "Support Inset & Floating shell frame tokens", "Review"),
+            (
+                "EAY-412",
+                "Add nested subgroup support to /blocks sidebar",
+                "In Progress",
+            ),
+            (
+                "EAY-415",
+                "Spring-animate Custom Width sidebar presets",
+                "Done",
+            ),
+            (
+                "EAY-419",
+                "Support Inset & Floating shell frame tokens",
+                "Review",
+            ),
         ]
         .iter()
         .map(|&(key, title, st)| {
@@ -214,7 +233,11 @@ impl DocsApp {
                         ])
                         .build(arena),
                     Badge::new(st)
-                        .tone(if st == "Done" { BadgeTone::Success } else { BadgeTone::Accent })
+                        .tone(if st == "Done" {
+                            BadgeTone::Success
+                        } else {
+                            BadgeTone::Accent
+                        })
                         .build(arena, t),
                 ])
                 .build(arena)
@@ -231,7 +254,13 @@ impl DocsApp {
             .clip()
             .children([
                 inset_hdr,
-                div().col().w_full().gap(8.0).p(16.0).children(rows).build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .gap(8.0)
+                    .p(16.0)
+                    .children(rows)
+                    .build(arena),
             ])
             .build(arena);
 

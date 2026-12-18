@@ -18,7 +18,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[BlockEntry {
     overview: "A flagship SaaS command center modeled on modern analytics dashboards. Pairs a collapsible workspace sidebar with 4 KPI cards, a multi-series GPU Area Chart supporting 3m/30d/7d range switches and live hover tooltips, and a status-filterable DataTable. On Tablet and Mobile viewports the sidebar collapses cleanly so metrics and charts stay full-width.",
     widgets: &["app-shell", "chart", "data-table", "card"],
     faqs: &[
-        ("How do I toggle hover tooltips on the Area Chart?", "Charts read arena.chart_tooltips_enabled or per-chart .tooltip_indicator(...) settings. Hover any data point for smooth SDF crosshairs and formatted value callouts."),
+        (
+            "How do I toggle hover tooltips on the Area Chart?",
+            "Charts read arena.chart_tooltips_enabled or per-chart .tooltip_indicator(...) settings. Hover any data point for smooth SDF crosshairs and formatted value callouts.",
+        ),
         STD_FAQ_THEME,
         STD_FAQ_RESPONSIVE,
     ],

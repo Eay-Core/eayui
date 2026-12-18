@@ -9,6 +9,8 @@ pub(crate) fn block_snippet(index: usize, syntax: CodeSyntax) -> &'static str {
         .or_else(|| super::showcase::snippet(index, syntax))
         .or_else(|| super::device_mockups::snippet(index, syntax))
         .or_else(|| super::timeline::snippet(index, syntax))
+        .or_else(|| super::navbar::snippet(index, syntax))
+        .or_else(|| super::sections::snippet(index, syntax))
     {
         return code;
     }

@@ -49,16 +49,35 @@ fn render_nested_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
             .map(|(i, lbl)| {
                 Button::new(*lbl)
                     .size(ControlSize::Sm)
-                    .variant(if i == filter { ButtonVariant::Primary } else { ButtonVariant::Ghost })
+                    .variant(if i == filter {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Ghost
+                    })
                     .on_click(auto_set_action(base_key, i as u16))
                     .build(arena, t)
             })
             .collect();
         let events = [
             (1, "v0.52.3 promoted to edge", "2m ago", BadgeTone::Success),
-            (2, "SSO SAML certificate rotated", "18m ago", BadgeTone::Warning),
-            (3, "Enterprise seat invoice settled", "1h ago", BadgeTone::Info),
-            (1, "WebGL2 fallback benchmarked", "3h ago", BadgeTone::Accent),
+            (
+                2,
+                "SSO SAML certificate rotated",
+                "18m ago",
+                BadgeTone::Warning,
+            ),
+            (
+                3,
+                "Enterprise seat invoice settled",
+                "1h ago",
+                BadgeTone::Info,
+            ),
+            (
+                1,
+                "WebGL2 fallback benchmarked",
+                "3h ago",
+                BadgeTone::Accent,
+            ),
         ];
         let rows: Vec<NodeId> = events
             .iter()
@@ -127,14 +146,25 @@ fn render_nested_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                     .p(10.0)
                     .rounded(t.radius.md)
                     .bg(if checked { c.elevated } else { c.surface })
-                    .border(1.0, if checked { c.success.with_alpha(0.45) } else { c.border })
+                    .border(
+                        1.0,
+                        if checked {
+                            c.success.with_alpha(0.45)
+                        } else {
+                            c.border
+                        },
+                    )
                     .children([
                         Checkbox::new(eayui_components::CheckboxState::from_bool(checked))
                             .label(*lbl)
                             .on_click(auto_toggle_action(k))
                             .build(arena, t),
                         Badge::new(if checked { "Done" } else { "Pending" })
-                            .tone(if checked { BadgeTone::Success } else { BadgeTone::Neutral })
+                            .tone(if checked {
+                                BadgeTone::Success
+                            } else {
+                                BadgeTone::Neutral
+                            })
                             .build(arena, t),
                     ])
                     .build(arena)
@@ -197,7 +227,14 @@ fn render_nested_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                 .p(11.0)
                 .rounded(t.radius.md)
                 .bg(if open { c.elevated } else { c.surface })
-                .border(1.0, if open { c.accent.with_alpha(0.5) } else { c.border })
+                .border(
+                    1.0,
+                    if open {
+                        c.accent.with_alpha(0.5)
+                    } else {
+                        c.border
+                    },
+                )
                 .hover_bg(c.elevated)
                 .cursor(CursorStyle::Pointer)
                 .on_click(auto_toggle_action(k))
@@ -231,7 +268,13 @@ fn render_nested_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
         })
         .collect();
 
-    div().col().w_full().gap(8.0).p(16.0).children(rows).build(arena)
+    div()
+        .col()
+        .w_full()
+        .gap(8.0)
+        .p(16.0)
+        .children(rows)
+        .build(arena)
 }
 
 fn render_media_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
@@ -357,5 +400,11 @@ fn render_media_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
         );
     }
     kids.push(div().col().w_full().gap(8.0).children(rows).build(arena));
-    div().col().w_full().gap(10.0).p(16.0).children(kids).build(arena)
+    div()
+        .col()
+        .w_full()
+        .gap(10.0)
+        .p(16.0)
+        .children(kids)
+        .build(arena)
 }

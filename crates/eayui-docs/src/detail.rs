@@ -65,7 +65,9 @@ impl DocsApp {
         ])
         .separator("/")
         .build(arena, t);
-        let slug_badge = Badge::new(doc.slug).tone(BadgeTone::Neutral).build(arena, t);
+        let slug_badge = Badge::new(doc.slug)
+            .tone(BadgeTone::Neutral)
+            .build(arena, t);
         left_crumb.extend([crumb, slug_badge]);
 
         let circle_nav = |arena: &mut UiArena, icon: IconKind, action: ActionId| {
@@ -194,7 +196,7 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let engine_lbl = text_mono(arena, "eayui 0.18 · wgpu", c.text_secondary, 11.0);
+        let engine_lbl = text_mono(arena, "eayui 0.19 · wgpu", c.text_secondary, 11.0);
         let engine_pill = div()
             .row()
             .items_center()
@@ -360,7 +362,13 @@ impl DocsApp {
                     ACT_COPY_CODE,
                     self.code_copied,
                 );
-                div().col().w_full().p(12.0).bg(c.canvas).child(code_card).build(arena)
+                div()
+                    .col()
+                    .w_full()
+                    .p(12.0)
+                    .bg(c.canvas)
+                    .child(code_card)
+                    .build(arena)
             }
             DetailTab::Playground => div()
                 .col()
@@ -469,7 +477,12 @@ impl DocsApp {
             .pb(48.0)
             .children([
                 top_bar,
-                div().col().w_full().gap(8.0).children([title, summary]).build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .gap(8.0)
+                    .children([title, summary])
+                    .build(arena),
                 syntax_bar,
                 stage_card,
                 install_section,
@@ -526,14 +539,56 @@ impl DocsApp {
             .bg(c.surface.with_alpha(0.45))
             .border_sides(eayui_core::BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
             .children([
-                btn(arena, "Sm", self.preview.size == ControlSize::Sm, false, ACT_MATRIX_SIZE_SM),
-                btn(arena, "Md", self.preview.size == ControlSize::Md, false, ACT_MATRIX_SIZE_MD),
-                btn(arena, "Lg", self.preview.size == ControlSize::Lg, false, ACT_MATRIX_SIZE_LG),
+                btn(
+                    arena,
+                    "Sm",
+                    self.preview.size == ControlSize::Sm,
+                    false,
+                    ACT_MATRIX_SIZE_SM,
+                ),
+                btn(
+                    arena,
+                    "Md",
+                    self.preview.size == ControlSize::Md,
+                    false,
+                    ACT_MATRIX_SIZE_MD,
+                ),
+                btn(
+                    arena,
+                    "Lg",
+                    self.preview.size == ControlSize::Lg,
+                    false,
+                    ACT_MATRIX_SIZE_LG,
+                ),
                 Separator::vertical().length(14.0).build(arena, t),
-                btn(arena, "Default", is_default, false, ACT_MATRIX_STATE_DEFAULT),
-                btn(arena, "Focused", self.preview.control_state.focused, false, ACT_MATRIX_STATE_FOCUSED),
-                btn(arena, "Disabled", self.preview.control_state.disabled, false, ACT_MATRIX_STATE_DISABLED),
-                btn(arena, "Invalid", self.preview.input_invalid, true, ACT_MATRIX_STATE_INVALID),
+                btn(
+                    arena,
+                    "Default",
+                    is_default,
+                    false,
+                    ACT_MATRIX_STATE_DEFAULT,
+                ),
+                btn(
+                    arena,
+                    "Focused",
+                    self.preview.control_state.focused,
+                    false,
+                    ACT_MATRIX_STATE_FOCUSED,
+                ),
+                btn(
+                    arena,
+                    "Disabled",
+                    self.preview.control_state.disabled,
+                    false,
+                    ACT_MATRIX_STATE_DISABLED,
+                ),
+                btn(
+                    arena,
+                    "Invalid",
+                    self.preview.input_invalid,
+                    true,
+                    ACT_MATRIX_STATE_INVALID,
+                ),
             ])
             .build(arena)
     }

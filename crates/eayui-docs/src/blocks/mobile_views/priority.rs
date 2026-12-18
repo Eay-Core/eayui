@@ -1,8 +1,8 @@
 //! Block 12 (`priority-01`).
 
+use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::*;
-use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, BadgeTone, Button, ButtonSize, ButtonVariant, ExpansionTile,
     IconKind, NavRailDestination, NavigationRail, ReorderableItem, ReorderableListView,
@@ -113,11 +113,12 @@ impl DocsApp {
             .show_step_buttons(true)
             .build(arena, t);
         let queue_raw = div().col().grow(1.0).min_w(0.0).child(list).build(arena);
-        let queue_col = AnimatedSwitcher::new(0xB12_0001, self.blocks.prio_rail_sel as u64, queue_raw)
-            .preset(AnimatePreset::SlideUp)
-            .distance(8.0)
-            .motion(t.motion)
-            .build(arena);
+        let queue_col =
+            AnimatedSwitcher::new(0xB12_0001, self.blocks.prio_rail_sel as u64, queue_raw)
+                .preset(AnimatePreset::SlideUp)
+                .distance(8.0)
+                .motion(t.motion)
+                .build(arena);
         let body = div()
             .row()
             .w_full()

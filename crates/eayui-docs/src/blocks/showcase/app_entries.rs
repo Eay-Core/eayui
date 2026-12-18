@@ -59,7 +59,7 @@ pub(super) const ENTRIES: &[BlockEntry] = &[
         short_name: "Feature Matrix",
         title: "Feature Comparison Pricing",
         category: BlockCategory::Pricing,
-        subgroup: None,
+        subgroup: Some("Plans and tiers"),
         summary: "Multi-tier capability comparison matrix with live Monthly / Annual (-20%) price toggle.",
         overview: "Clarifies OSS, Pro, and Scale entitlements row-by-row with accent emphasis on the recommended Pro tier.",
         widgets: &["data-table", "badge", "switch"],

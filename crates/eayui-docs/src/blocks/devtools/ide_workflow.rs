@@ -1,8 +1,8 @@
 //! DevTools & AI Workflow blocks (`ide-01`, `workflow-01`).
 
+use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::*;
-use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ChainOfThought,
     ChainStep, CodeEditor, ControlSize, FlowEdge, FlowEdgeAnim, FlowEdgeCurve, FlowEditor,

@@ -330,11 +330,31 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "IntoIterator<Item = SidebarGroup>",
                 "Titled link groups & nested sub-items",
             ),
-            ("width / collapsed_width", "f32", "Expanded & collapsed logical widths (0px for offcanvas)"),
-            ("resizable", "bool", "Interactive ColResize edge handle with persisted drag width"),
-            ("min_width / max_width", "f32", "Drag-to-resize clamp bounds (default 180..420 px)"),
-            ("side", "SidebarSide", "Left or Right dock edge for the resize handle"),
-            ("collapsed", "bool", "Spring-animated collapse with smooth label fade"),
+            (
+                "width / collapsed_width",
+                "f32",
+                "Expanded & collapsed logical widths (0px for offcanvas)",
+            ),
+            (
+                "resizable",
+                "bool",
+                "Interactive ColResize edge handle with persisted drag width",
+            ),
+            (
+                "min_width / max_width",
+                "f32",
+                "Drag-to-resize clamp bounds (default 180..420 px)",
+            ),
+            (
+                "side",
+                "SidebarSide",
+                "Left or Right dock edge for the resize handle",
+            ),
+            (
+                "collapsed",
+                "bool",
+                "Spring-animated collapse with smooth label fade",
+            ),
             (
                 "header / footer",
                 "Option<NodeId>",

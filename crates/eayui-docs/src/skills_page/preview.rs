@@ -1,7 +1,9 @@
 //! Live Rendered Markdown & Raw Source file previewer for `/skills`.
 
 use super::data::SkillFile;
-use super::{ACT_SKILLS_COPY_FILE, ACT_SKILLS_VIEW_RAW, ACT_SKILLS_VIEW_RENDERED, SCROLL_SKILLS_PREVIEW};
+use super::{
+    ACT_SKILLS_COPY_FILE, ACT_SKILLS_VIEW_RAW, ACT_SKILLS_VIEW_RENDERED, SCROLL_SKILLS_PREVIEW,
+};
 use eayui_components::{
     Badge, BadgeTone, BadgeVariant, Button, ButtonSize, ButtonVariant, Icon, IconKind, Separator,
     Typeset, TypesetConfig,
@@ -215,12 +217,7 @@ fn render_markdown_prose(arena: &mut UiArena, t: &EayTheme, src: &str) -> NodeId
         .build(arena, t);
     blocks.push(prose);
 
-    div()
-        .col()
-        .w_full()
-        .gap(4.0)
-        .children(blocks)
-        .build(arena)
+    div().col().w_full().gap(4.0).children(blocks).build(arena)
 }
 
 fn render_raw_source(arena: &mut UiArena, t: &EayTheme, src: &str) -> NodeId {

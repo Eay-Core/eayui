@@ -13,7 +13,11 @@ use eayui_core::{
 const STAGES: [(&str, &str, &str); 5] = [
     ("Plan", "RFC approved & scope locked", "Day 1"),
     ("Build", "GPU shaders & Rust components compiled", "Day 4"),
-    ("Verify", "Clippy, unit tests & 600 LOC audit passed", "Day 7"),
+    (
+        "Verify",
+        "Clippy, unit tests & 600 LOC audit passed",
+        "Day 7",
+    ),
     ("Canary", "25% edge traffic on WebGPU + WebGL2", "Day 9"),
     ("Launch", "100% GA rollout with zero regressions", "Day 12"),
 ];
@@ -64,7 +68,11 @@ fn render_horizontal_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> No
                     .w(if cur { 16.0 } else { 10.0 })
                     .h(if index == 134 { 18.0 } else { 10.0 })
                     .rounded(99.0)
-                    .bg(if cur || done { c.accent } else { c.border_strong })
+                    .bg(if cur || done {
+                        c.accent
+                    } else {
+                        c.border_strong
+                    })
                     .build(arena),
                 // Release Pipeline (130) with icon check
                 130 => div()
@@ -74,13 +82,38 @@ fn render_horizontal_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> No
                     .items_center()
                     .justify_center()
                     .rounded(99.0)
-                    .bg(if cur { c.accent } else if done { c.success.with_alpha(0.2) } else { c.elevated })
-                    .border(1.5, if cur { c.accent } else if done { c.success } else { c.border_strong })
+                    .bg(if cur {
+                        c.accent
+                    } else if done {
+                        c.success.with_alpha(0.2)
+                    } else {
+                        c.elevated
+                    })
+                    .border(
+                        1.5,
+                        if cur {
+                            c.accent
+                        } else if done {
+                            c.success
+                        } else {
+                            c.border_strong
+                        },
+                    )
                     .child(
-                        Icon::new(if done { IconKind::Check } else { IconKind::CircleDot })
-                            .size(13.0)
-                            .color(if cur { c.on_accent } else if done { c.success } else { c.text_muted })
-                            .build(arena, t),
+                        Icon::new(if done {
+                            IconKind::Check
+                        } else {
+                            IconKind::CircleDot
+                        })
+                        .size(13.0)
+                        .color(if cur {
+                            c.on_accent
+                        } else if done {
+                            c.success
+                        } else {
+                            c.text_muted
+                        })
+                        .build(arena, t),
                     )
                     .build(arena),
                 // Stepper / Era Track / Progress Rail
@@ -91,12 +124,31 @@ fn render_horizontal_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> No
                     .items_center()
                     .justify_center()
                     .rounded(99.0)
-                    .bg(if cur { c.accent } else if done { c.accent.with_alpha(0.18) } else { c.surface })
-                    .border(1.5, if cur || done { c.accent } else { c.border_strong })
+                    .bg(if cur {
+                        c.accent
+                    } else if done {
+                        c.accent.with_alpha(0.18)
+                    } else {
+                        c.surface
+                    })
+                    .border(
+                        1.5,
+                        if cur || done {
+                            c.accent
+                        } else {
+                            c.border_strong
+                        },
+                    )
                     .child(text_semibold(
                         arena,
                         format!("{}", i + 1),
-                        if cur { c.on_accent } else if done { c.accent } else { c.text_muted },
+                        if cur {
+                            c.on_accent
+                        } else if done {
+                            c.accent
+                        } else {
+                            c.text_muted
+                        },
                         11.0,
                     ))
                     .build(arena),
@@ -110,13 +162,22 @@ fn render_horizontal_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> No
                 .gap(6.0)
                 .p(8.0)
                 .rounded(t.radius.md)
-                .bg(if cur { c.elevated } else { eayui_core::Rgba::rgba8(0, 0, 0, 0) })
+                .bg(if cur {
+                    c.elevated
+                } else {
+                    eayui_core::Rgba::rgba8(0, 0, 0, 0)
+                })
                 .hover_bg(c.elevated.with_alpha(0.6))
                 .cursor(CursorStyle::Pointer)
                 .on_click(auto_set_action(key, i as u16))
                 .children([
                     dot,
-                    text_semibold(arena, *name, if cur { c.text } else { c.text_secondary }, 12.0),
+                    text_semibold(
+                        arena,
+                        *name,
+                        if cur { c.text } else { c.text_secondary },
+                        12.0,
+                    ),
                     text_mono(arena, *day, c.text_muted, 10.5),
                 ])
                 .build(arena)
@@ -146,7 +207,9 @@ fn render_horizontal_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> No
                         .gap(8.0)
                         .children([
                             text_semibold(arena, stage_name, c.text, 14.0),
-                            Badge::new(stage_day).tone(BadgeTone::Accent).build(arena, t),
+                            Badge::new(stage_day)
+                                .tone(BadgeTone::Accent)
+                                .build(arena, t),
                         ])
                         .build(arena),
                     text(arena, stage_desc, c.text_muted, 12.0),
@@ -183,7 +246,10 @@ fn render_horizontal_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> No
         .items_center()
         .gap(12.0)
         .children([
-            div().grow(1.0).child(ProgressBar::new(360.0, anim_ratio).build(arena, t)).build(arena),
+            div()
+                .grow(1.0)
+                .child(ProgressBar::new(360.0, anim_ratio).build(arena, t))
+                .build(arena),
             text_mono(arena, pct_lbl, c.accent, 11.5),
         ])
         .build(arena);
@@ -209,7 +275,11 @@ fn render_lanes_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
     if index == 140 {
         let checks = [
             ("WASM bundle verified under 2.5MB gzip", "Core Engine", true),
-            ("Light & Dark monochrome themes audited", "Design System", true),
+            (
+                "Light & Dark monochrome themes audited",
+                "Design System",
+                true,
+            ),
             ("Reduced-motion & slow-mo parity verified", "Motion", false),
             ("Production edge cache invalidated", "Cloud Ops", false),
         ];
@@ -231,14 +301,25 @@ fn render_lanes_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
                     .p(11.0)
                     .rounded(t.radius.md)
                     .bg(if checked { c.elevated } else { c.surface })
-                    .border(1.0, if checked { c.success.with_alpha(0.45) } else { c.border })
+                    .border(
+                        1.0,
+                        if checked {
+                            c.success.with_alpha(0.45)
+                        } else {
+                            c.border
+                        },
+                    )
                     .children([
                         Checkbox::new(eayui_components::CheckboxState::from_bool(checked))
                             .label(*lbl)
                             .on_click(auto_toggle_action(ck))
                             .build(arena, t),
                         Badge::new(*team)
-                            .tone(if checked { BadgeTone::Success } else { BadgeTone::Neutral })
+                            .tone(if checked {
+                                BadgeTone::Success
+                            } else {
+                                BadgeTone::Neutral
+                            })
                             .build(arena, t),
                     ])
                     .build(arena)
@@ -257,7 +338,12 @@ fn render_lanes_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
                     .items_center()
                     .justify_between()
                     .children([
-                        text_semibold(arena, format!("Launch Readiness · {}/{}", done_count, checks.len()), c.text, 13.5),
+                        text_semibold(
+                            arena,
+                            format!("Launch Readiness · {}/{}", done_count, checks.len()),
+                            c.text,
+                            13.5,
+                        ),
                         ProgressBar::new(180.0, ratio).build(arena, t),
                     ])
                     .build(arena),
@@ -269,9 +355,30 @@ fn render_lanes_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
     // Swimlane / Gantt / Sprint / Product Quarters / Dependency Track (135..=139).
     let filter = arena.auto_int(key, 0, 0, 3) as usize;
     let lanes = [
-        ("Core Engine", "WGPU Shader & Taffy Layout", 0.05_f32, 0.55_f32, c.accent, "W1–W3"),
-        ("Design System", "Tokens, Icons & 3D Mockups", 0.22_f32, 0.50_f32, c.info, "W2–W4"),
-        ("Cloud & WASM", "Edge Cache & Telemetry", 0.48_f32, 0.46_f32, c.success, "W4–W6"),
+        (
+            "Core Engine",
+            "WGPU Shader & Taffy Layout",
+            0.05_f32,
+            0.55_f32,
+            c.accent,
+            "W1–W3",
+        ),
+        (
+            "Design System",
+            "Tokens, Icons & 3D Mockups",
+            0.22_f32,
+            0.50_f32,
+            c.info,
+            "W2–W4",
+        ),
+        (
+            "Cloud & WASM",
+            "Edge Cache & Telemetry",
+            0.48_f32,
+            0.46_f32,
+            c.success,
+            "W4–W6",
+        ),
     ];
 
     let filter_btns: Vec<NodeId> = ["All Lanes", "Core Engine", "Design System", "Cloud & WASM"]
@@ -280,7 +387,11 @@ fn render_lanes_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
         .map(|(i, lbl)| {
             Button::new(*lbl)
                 .size(ControlSize::Sm)
-                .variant(if i == filter { ButtonVariant::Primary } else { ButtonVariant::Ghost })
+                .variant(if i == filter {
+                    ButtonVariant::Primary
+                } else {
+                    ButtonVariant::Ghost
+                })
                 .on_click(auto_set_action(key, i as u16))
                 .build(arena, t)
         })
@@ -359,7 +470,12 @@ fn render_lanes_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
                 .border(1.0, c.border)
                 .children(filter_btns)
                 .build(arena),
-            div().col().w_full().gap(8.0).children(lane_rows).build(arena),
+            div()
+                .col()
+                .w_full()
+                .gap(8.0)
+                .children(lane_rows)
+                .build(arena),
         ])
         .build(arena)
 }

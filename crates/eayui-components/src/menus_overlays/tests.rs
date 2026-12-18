@@ -71,3 +71,25 @@ fn context_menu_should_support_rich_entries_submenus_sides_and_rtl() {
     .build(&mut arena, &t);
     assert!(arena.nodes[rich].children.len() >= 2);
 }
+
+#[test]
+fn nav_links_auto_mode_wires_one_action_per_link() {
+    let mut arena = UiArena::default();
+    let t = EayTheme::dark();
+    let links = ["Product", "Pricing", "Docs"].map(NavLink::new);
+    let row = NavLinks::new(7, links)
+        .indicator(NavIndicator::Pill)
+        .build(&mut arena, &t);
+    // No layout yet, so no indicator: just the three clickable links.
+    let kids = &arena.nodes[row].children;
+    assert_eq!(kids.len(), 3);
+    let actions: Vec<_> = kids.iter().map(|&k| arena.nodes[k].on_click).collect();
+    assert!(actions.iter().all(Option::is_some));
+    assert_ne!(actions[0], actions[1]);
+}
+
+#[test]
+fn navigation_menu_hovered_is_closed_without_pointer() {
+    let mut arena = UiArena::default();
+    assert_eq!(NavigationMenu::hovered(&mut arena, 3, 4), None);
+}

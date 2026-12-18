@@ -53,7 +53,11 @@ fn render_dev_logs_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Node
         .map(|(i, lbl)| {
             Button::new(*lbl)
                 .size(ControlSize::Sm)
-                .variant(if i == filter { ButtonVariant::Primary } else { ButtonVariant::Ghost })
+                .variant(if i == filter {
+                    ButtonVariant::Primary
+                } else {
+                    ButtonVariant::Ghost
+                })
                 .on_click(auto_set_action(key, i as u16))
                 .build(arena, t)
         })
@@ -61,28 +65,140 @@ fn render_dev_logs_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Node
 
     let records = match index {
         156 => [
-            ("a83f12c", "feat(timeline): add 70 modular timeline blocks", "main", "12s", BadgeTone::Success, 1),
-            ("9b4e07a", "feat(mockup): add 3D DeviceMockup hardware frames", "main", "4m", BadgeTone::Accent, 1),
-            ("61cd882", "perf(wgpu): batch rounded rect SDF draw calls", "perf/sdf", "22m", BadgeTone::Info, 2),
-            ("4f09e11", "fix(sidebar): collision-free auto_bool subgroups", "main", "48m", BadgeTone::Warning, 1),
+            (
+                "a83f12c",
+                "feat(timeline): add 70 modular timeline blocks",
+                "main",
+                "12s",
+                BadgeTone::Success,
+                1,
+            ),
+            (
+                "9b4e07a",
+                "feat(mockup): add 3D DeviceMockup hardware frames",
+                "main",
+                "4m",
+                BadgeTone::Accent,
+                1,
+            ),
+            (
+                "61cd882",
+                "perf(wgpu): batch rounded rect SDF draw calls",
+                "perf/sdf",
+                "22m",
+                BadgeTone::Info,
+                2,
+            ),
+            (
+                "4f09e11",
+                "fix(sidebar): collision-free auto_bool subgroups",
+                "main",
+                "48m",
+                BadgeTone::Warning,
+                1,
+            ),
         ],
         161 => [
-            ("200 OK", "POST /webhooks/stripe · invoice.paid", "42ms", "edge-us", BadgeTone::Success, 1),
-            ("200 OK", "POST /webhooks/github · push.main", "68ms", "edge-eu", BadgeTone::Success, 1),
-            ("502 ERR", "POST /webhooks/slack · retry #2 scheduled", "1.8s", "edge-ap", BadgeTone::Danger, 2),
-            ("202 ACC", "POST /webhooks/linear · issue.updated", "51ms", "edge-us", BadgeTone::Info, 1),
+            (
+                "200 OK",
+                "POST /webhooks/stripe · invoice.paid",
+                "42ms",
+                "edge-us",
+                BadgeTone::Success,
+                1,
+            ),
+            (
+                "200 OK",
+                "POST /webhooks/github · push.main",
+                "68ms",
+                "edge-eu",
+                BadgeTone::Success,
+                1,
+            ),
+            (
+                "502 ERR",
+                "POST /webhooks/slack · retry #2 scheduled",
+                "1.8s",
+                "edge-ap",
+                BadgeTone::Danger,
+                2,
+            ),
+            (
+                "202 ACC",
+                "POST /webhooks/linear · issue.updated",
+                "51ms",
+                "edge-us",
+                BadgeTone::Info,
+                1,
+            ),
         ],
         162 => [
-            ("cargo", "Compile eayui-core + eayui-components (wasm32)", "2.4s", "cached", BadgeTone::Success, 1),
-            ("bindgen", "Generate wasm-bindgen JS glue & .wasm", "0.9s", "opt-s", BadgeTone::Info, 1),
-            ("lint", "Verify <= 600 LOC & missing_docs guardrails", "0.2s", "0 warn", BadgeTone::Success, 1),
-            ("deploy", "Upload edge bundle & bump cache key", "1.1s", "running", BadgeTone::Warning, 2),
+            (
+                "cargo",
+                "Compile eayui-core + eayui-components (wasm32)",
+                "2.4s",
+                "cached",
+                BadgeTone::Success,
+                1,
+            ),
+            (
+                "bindgen",
+                "Generate wasm-bindgen JS glue & .wasm",
+                "0.9s",
+                "opt-s",
+                BadgeTone::Info,
+                1,
+            ),
+            (
+                "lint",
+                "Verify <= 600 LOC & missing_docs guardrails",
+                "0.2s",
+                "0 warn",
+                BadgeTone::Success,
+                1,
+            ),
+            (
+                "deploy",
+                "Upload edge bundle & bump cache key",
+                "1.1s",
+                "running",
+                BadgeTone::Warning,
+                2,
+            ),
         ],
         _ => [
-            ("STEP 01", "Trigger pipeline from commit a83f12c", "14:02:11", "passed", BadgeTone::Success, 1),
-            ("STEP 02", "Run clippy, rustdoc & WASM target checks", "14:02:38", "passed", BadgeTone::Success, 1),
-            ("STEP 03", "Canary rollout · 25% global POPs", "14:03:04", "active", BadgeTone::Warning, 2),
-            ("STEP 04", "Promote production & archive audit log", "14:03:45", "queued", BadgeTone::Info, 2),
+            (
+                "STEP 01",
+                "Trigger pipeline from commit a83f12c",
+                "14:02:11",
+                "passed",
+                BadgeTone::Success,
+                1,
+            ),
+            (
+                "STEP 02",
+                "Run clippy, rustdoc & WASM target checks",
+                "14:02:38",
+                "passed",
+                BadgeTone::Success,
+                1,
+            ),
+            (
+                "STEP 03",
+                "Canary rollout · 25% global POPs",
+                "14:03:04",
+                "active",
+                BadgeTone::Warning,
+                2,
+            ),
+            (
+                "STEP 04",
+                "Promote production & archive audit log",
+                "14:03:45",
+                "queued",
+                BadgeTone::Info,
+                2,
+            ),
         ],
     };
 
@@ -153,8 +269,7 @@ fn render_dev_logs_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Node
                         .border(1.0, c.border)
                         .children(tabs)
                         .build(arena),
-                    Status::new("Telemetry Live", StatusKind::Online)
-                        .build(arena, t),
+                    Status::new("Telemetry Live", StatusKind::Online).build(arena, t),
                 ])
                 .build(arena),
             div().col().w_full().gap(6.0).children(rows).build(arena),
@@ -182,8 +297,14 @@ fn render_trust_ops_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Nod
             "Public Status · All Regions Operational",
             "Resolved",
             [
-                ("Investigating", "Elevated edge latency detected in ap-southeast"),
-                ("Identified", "Upstream BGP route flap isolated in 4 minutes"),
+                (
+                    "Investigating",
+                    "Elevated edge latency detected in ap-southeast",
+                ),
+                (
+                    "Identified",
+                    "Upstream BGP route flap isolated in 4 minutes",
+                ),
                 ("Monitoring", "Traffic rerouted; p99 back under 18ms"),
                 ("Resolved", "Incident closed with full postmortem published"),
             ],
@@ -203,8 +324,14 @@ fn render_trust_ops_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Nod
             "Step 3 of 4",
             [
                 ("Email & Phone Verified", "OTP confirmed via hardware key"),
-                ("Government ID Scanned", "Passport MRZ validated automatically"),
-                ("Biometric Liveness", "3D depth match passed 99.4% confidence"),
+                (
+                    "Government ID Scanned",
+                    "Passport MRZ validated automatically",
+                ),
+                (
+                    "Biometric Liveness",
+                    "3D depth match passed 99.4% confidence",
+                ),
                 ("Account Approved", "Instant payout limits unlocked"),
             ],
         ),
@@ -212,9 +339,18 @@ fn render_trust_ops_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Nod
             "SOC 2 Type II & ISO 27001 Governance",
             "Compliant",
             [
-                ("Evidence Automated", "142 continuous cloud controls passing"),
-                ("Access Review Signed", "Zero stale admin keys across production"),
-                ("Pen-Test Verified", "Independent report closed with 0 criticals"),
+                (
+                    "Evidence Automated",
+                    "142 continuous cloud controls passing",
+                ),
+                (
+                    "Access Review Signed",
+                    "Zero stale admin keys across production",
+                ),
+                (
+                    "Pen-Test Verified",
+                    "Independent report closed with 0 criticals",
+                ),
                 ("Certificate Renewed", "Valid through Dec 2027"),
             ],
         ),
@@ -272,13 +408,21 @@ fn render_trust_ops_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Nod
                         .items_center()
                         .justify_center()
                         .rounded(99.0)
-                        .bg(if done { c.success.with_alpha(0.18) } else { c.elevated })
+                        .bg(if done {
+                            c.success.with_alpha(0.18)
+                        } else {
+                            c.elevated
+                        })
                         .border(1.5, if done { c.success } else { c.border_strong })
                         .child(
-                            Icon::new(if done { IconKind::Check } else { IconKind::Clock })
-                                .size(12.0)
-                                .color(if done { c.success } else { c.text_muted })
-                                .build(arena, t),
+                            Icon::new(if done {
+                                IconKind::Check
+                            } else {
+                                IconKind::Clock
+                            })
+                            .size(12.0)
+                            .color(if done { c.success } else { c.text_muted })
+                            .build(arena, t),
                         )
                         .build(arena),
                     div()
@@ -290,9 +434,21 @@ fn render_trust_ops_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Nod
                             text(arena, *sub, c.text_muted, 11.5),
                         ])
                         .build(arena),
-                    Badge::new(if cur { "Current" } else if done { "Verified" } else { "Upcoming" })
-                        .tone(if cur { BadgeTone::Accent } else if done { BadgeTone::Success } else { BadgeTone::Neutral })
-                        .build(arena, t),
+                    Badge::new(if cur {
+                        "Current"
+                    } else if done {
+                        "Verified"
+                    } else {
+                        "Upcoming"
+                    })
+                    .tone(if cur {
+                        BadgeTone::Accent
+                    } else if done {
+                        BadgeTone::Success
+                    } else {
+                        BadgeTone::Neutral
+                    })
+                    .build(arena, t),
                 ])
                 .build(arena)
         })
@@ -313,7 +469,9 @@ fn render_trust_ops_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Nod
                     .gap(8.0)
                     .children([
                         text_semibold(arena, header_title, c.text, 13.5),
-                        Badge::new(badge_txt).tone(BadgeTone::Success).build(arena, t),
+                        Badge::new(badge_txt)
+                            .tone(BadgeTone::Success)
+                            .build(arena, t),
                     ])
                     .build(arena),
                 div()
@@ -341,5 +499,11 @@ fn render_trust_ops_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Nod
     }
     kids.push(div().col().w_full().gap(6.0).children(rows).build(arena));
 
-    div().col().w_full().gap(10.0).p(16.0).children(kids).build(arena)
+    div()
+        .col()
+        .w_full()
+        .gap(10.0)
+        .p(16.0)
+        .children(kids)
+        .build(arena)
 }

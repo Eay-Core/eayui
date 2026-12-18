@@ -194,7 +194,15 @@ impl<'a> JsonTree<'a> {
         let header = self.build_header(arena, theme);
         let mut rows = Vec::new();
         let mut container_idx = 0usize;
-        self.emit_node(arena, theme, None, self.root, 0, &mut container_idx, &mut rows);
+        self.emit_node(
+            arena,
+            theme,
+            None,
+            self.root,
+            0,
+            &mut container_idx,
+            &mut rows,
+        );
 
         let body = div()
             .col()
@@ -250,7 +258,13 @@ impl<'a> JsonTree<'a> {
                 self.copied,
             ));
         }
-        let right = div().row().items_center().gap(5.0).shrink_0().children(btns).build(arena);
+        let right = div()
+            .row()
+            .items_center()
+            .gap(5.0)
+            .shrink_0()
+            .children(btns)
+            .build(arena);
         div()
             .row()
             .w_full()
@@ -283,7 +297,11 @@ impl<'a> JsonTree<'a> {
                 let idx = *container_idx;
                 *container_idx += 1;
                 let expanded = idx >= 64 || (self.expanded_mask & (1u64 << idx)) != 0;
-                let summary = format!("{{ {} {} }}", entries.len(), if entries.len() == 1 { "key" } else { "keys" });
+                let summary = format!(
+                    "{{ {} {} }}",
+                    entries.len(),
+                    if entries.len() == 1 { "key" } else { "keys" }
+                );
                 out.push(self.container_row(arena, theme, indent, key, expanded, &summary, idx));
                 if expanded {
                     for (k, v) in entries {
@@ -295,7 +313,11 @@ impl<'a> JsonTree<'a> {
                 let idx = *container_idx;
                 *container_idx += 1;
                 let expanded = idx >= 64 || (self.expanded_mask & (1u64 << idx)) != 0;
-                let summary = format!("[ {} {} ]", items.len(), if items.len() == 1 { "item" } else { "items" });
+                let summary = format!(
+                    "[ {} {} ]",
+                    items.len(),
+                    if items.len() == 1 { "item" } else { "items" }
+                );
                 out.push(self.container_row(arena, theme, indent, key, expanded, &summary, idx));
                 if expanded {
                     for (i, item) in items.iter().enumerate() {
@@ -380,10 +402,10 @@ impl<'a> JsonTree<'a> {
             .rounded(4.0)
             .hover_bg(c.hover)
             .children(kids);
-        if let Some(base) = self.toggle_base {
-            if idx < 64 {
-                row = row.on_click(base + idx as u64);
-            }
+        if let Some(base) = self.toggle_base
+            && idx < 64
+        {
+            row = row.on_click(base + idx as u64);
         }
         row.build(arena)
     }
@@ -400,7 +422,11 @@ fn mini_btn(
     let lbl = text_medium(
         arena,
         label,
-        if highlight { c.success } else { c.text_secondary },
+        if highlight {
+            c.success
+        } else {
+            c.text_secondary
+        },
         11.0,
     );
     div()
@@ -427,7 +453,10 @@ mod tests {
             ("name", JsonNode::str("eayui")),
             ("version", JsonNode::Num(18.0)),
             ("glass", JsonNode::Bool(true)),
-            ("tags", JsonNode::array([JsonNode::str("wgpu"), JsonNode::Null])),
+            (
+                "tags",
+                JsonNode::array([JsonNode::str("wgpu"), JsonNode::Null]),
+            ),
         ]);
         let json = node.to_pretty_json();
         assert!(json.contains("\"name\": \"eayui\""));

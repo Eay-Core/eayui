@@ -17,11 +17,7 @@ pub(crate) use super::sections::install_copy_payload;
 impl DocsApp {
     /// Renders the center column of `/blocks`: either the dedicated Single Block Detail Page
     /// or the filterable `All blocks` card directory.
-    pub(crate) fn render_blocks_main_content(
-        &self,
-        arena: &mut UiArena,
-        avail_w: f32,
-    ) -> NodeId {
+    pub(crate) fn render_blocks_main_content(&self, arena: &mut UiArena, avail_w: f32) -> NodeId {
         if let Some(idx) = self.blocks.selected_block {
             let entry = find_block_by_index(idx).unwrap_or(&BLOCKS[0]);
             self.render_block_detail_content(arena, entry, avail_w)
@@ -84,7 +80,9 @@ impl DocsApp {
             crumb_kids.extend([sep_sub, text_no_wrap(arena, sub_lbl)]);
         }
         let sep2 = text(arena, "/", c.text_muted, 12.0);
-        let slug_badge = Badge::new(entry.slug).tone(BadgeTone::Neutral).build(arena, t);
+        let slug_badge = Badge::new(entry.slug)
+            .tone(BadgeTone::Neutral)
+            .build(arena, t);
         crumb_kids.extend([sep2, slug_badge]);
 
         let crumbs = div()
@@ -161,10 +159,18 @@ impl DocsApp {
                 .px(12.0)
                 .py(5.0)
                 .rounded(t.radius.full)
-                .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                .bg(if active {
+                    c.elevated
+                } else {
+                    c.canvas.with_alpha(0.0)
+                })
                 .border(
                     if active { 1.0 } else { 0.0 },
-                    if active { c.border_strong } else { c.canvas.with_alpha(0.0) },
+                    if active {
+                        c.border_strong
+                    } else {
+                        c.canvas.with_alpha(0.0)
+                    },
                 )
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
@@ -181,12 +187,24 @@ impl DocsApp {
             .bg(c.surface)
             .border(1.0, c.border)
             .children([
-                syntax_pill(arena, IconKind::Sparkles, "ui! Macro", is_ui, ACT_CODE_SYNTAX_UI),
-                syntax_pill(arena, IconKind::Code, "Builder API", !is_ui, ACT_CODE_SYNTAX_BUILDER),
+                syntax_pill(
+                    arena,
+                    IconKind::Sparkles,
+                    "ui! Macro",
+                    is_ui,
+                    ACT_CODE_SYNTAX_UI,
+                ),
+                syntax_pill(
+                    arena,
+                    IconKind::Code,
+                    "Builder API",
+                    !is_ui,
+                    ACT_CODE_SYNTAX_BUILDER,
+                ),
             ])
             .build(arena);
 
-        let engine_txt = text_mono(arena, "eayui 0.18 · wgpu", c.text_secondary, 11.5);
+        let engine_txt = text_mono(arena, "eayui 0.19 · wgpu", c.text_secondary, 11.5);
         let engine_pill = div()
             .row()
             .items_center()

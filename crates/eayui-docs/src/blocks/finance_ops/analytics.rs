@@ -1,12 +1,12 @@
 //! `analytics-01`: Revenue & Query Console block composing `QueryBuilder`,
 //! `Sparkline`, `Badge`, and `DataTable` with live client-side rule evaluation.
 
+use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::{
     ACT_BLOCKS_AN_ADD, ACT_BLOCKS_AN_CLEAR, ACT_BLOCKS_AN_COPY_SQL, ACT_BLOCKS_AN_CYCLE_OP_BASE,
     ACT_BLOCKS_AN_REMOVE_BASE, ACT_BLOCKS_AN_TOGGLE_BASE, ACT_BLOCKS_AN_TOGGLE_COMB,
 };
-use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, DataTable, QueryBuilder, QueryCombinator,
     QueryOperator, QueryRule, Sparkline, SparklineTone, SparklineVariant, TableCell, TableColumn,
@@ -24,13 +24,62 @@ struct AccountRow {
 }
 
 const ACCOUNTS: &[AccountRow] = &[
-    AccountRow { account: "Acme Cloud", plan: "enterprise", region: "us-east", mrr: 6400, seats: 84, status: "active" },
-    AccountRow { account: "Nusantara Fin", plan: "enterprise", region: "ap-southeast", mrr: 4800, seats: 52, status: "active" },
-    AccountRow { account: "Nordic Compute", plan: "growth", region: "eu-west", mrr: 1950, seats: 24, status: "active" },
-    AccountRow { account: "Kinetix Labs", plan: "enterprise", region: "us-west", mrr: 9200, seats: 120, status: "active" },
-    AccountRow { account: "Vertex Bio", plan: "growth", region: "eu-central", mrr: 2800, seats: 31, status: "trial" },
-    AccountRow { account: "Solstice Media", plan: "starter", region: "ap-southeast", mrr: 640, seats: 9, status: "churned" },
-    AccountRow { account: "Orbit Robotics", plan: "enterprise", region: "eu-west", mrr: 5300, seats: 64, status: "active" },
+    AccountRow {
+        account: "Acme Cloud",
+        plan: "enterprise",
+        region: "us-east",
+        mrr: 6400,
+        seats: 84,
+        status: "active",
+    },
+    AccountRow {
+        account: "Nusantara Fin",
+        plan: "enterprise",
+        region: "ap-southeast",
+        mrr: 4800,
+        seats: 52,
+        status: "active",
+    },
+    AccountRow {
+        account: "Nordic Compute",
+        plan: "growth",
+        region: "eu-west",
+        mrr: 1950,
+        seats: 24,
+        status: "active",
+    },
+    AccountRow {
+        account: "Kinetix Labs",
+        plan: "enterprise",
+        region: "us-west",
+        mrr: 9200,
+        seats: 120,
+        status: "active",
+    },
+    AccountRow {
+        account: "Vertex Bio",
+        plan: "growth",
+        region: "eu-central",
+        mrr: 2800,
+        seats: 31,
+        status: "trial",
+    },
+    AccountRow {
+        account: "Solstice Media",
+        plan: "starter",
+        region: "ap-southeast",
+        mrr: 640,
+        seats: 9,
+        status: "churned",
+    },
+    AccountRow {
+        account: "Orbit Robotics",
+        plan: "enterprise",
+        region: "eu-west",
+        mrr: 5300,
+        seats: 64,
+        status: "active",
+    },
 ];
 
 fn eval_rule(row: &AccountRow, field: &str, op: QueryOperator, value: &str) -> bool {
@@ -157,7 +206,9 @@ impl DocsApp {
             };
 
             let anim_mrr = arena.animate_spring(0xB20_0001, total_mrr as f32).max(0.0);
-            let anim_seats = arena.animate_spring(0xB20_0002, total_seats as f32).max(0.0);
+            let anim_seats = arena
+                .animate_spring(0xB20_0002, total_seats as f32)
+                .max(0.0);
             let anim_avg = arena.animate_spring(0xB20_0003, avg_mrr as f32).max(0.0);
 
             let mrr_trend = [12.0, 14.5, 13.8, 17.2, 19.6, (anim_mrr / 1000.0).max(1.0)];

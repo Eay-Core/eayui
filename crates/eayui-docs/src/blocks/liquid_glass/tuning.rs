@@ -29,9 +29,21 @@ pub(crate) const KNOBS: [(&str, f32, f32, f32); 6] = [
 
 /// Four optical glass presets `(name, base material, multiplier overrides)` for the floating studio.
 pub(crate) const GLASS_PRESETS: [(&str, LiquidGlass, [f32; 6]); 4] = [
-    ("Regular", LiquidGlass::REGULAR, [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]),
-    ("Clear", LiquidGlass::CLEAR, [0.85, 0.75, 0.6, 0.45, 0.9, 1.05]),
-    ("Thick", LiquidGlass::THICK, [1.35, 1.45, 1.4, 1.65, 1.25, 1.15]),
+    (
+        "Regular",
+        LiquidGlass::REGULAR,
+        [1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+    ),
+    (
+        "Clear",
+        LiquidGlass::CLEAR,
+        [0.85, 0.75, 0.6, 0.45, 0.9, 1.05],
+    ),
+    (
+        "Thick",
+        LiquidGlass::THICK,
+        [1.35, 1.45, 1.4, 1.65, 1.25, 1.15],
+    ),
     ("Lens", LiquidGlass::LENS, [2.1, 1.8, 3.0, 0.65, 1.65, 1.35]),
 ];
 
@@ -174,7 +186,11 @@ impl Tune {
     /// Compact URL-safe encoding (`1.00,1.00,1.00,1.00,1.00,1.00`) for shareable links.
     #[must_use]
     pub(crate) fn encode_compact(self) -> String {
-        self.k.iter().map(|v| format!("{v:.2}")).collect::<Vec<_>>().join(",")
+        self.k
+            .iter()
+            .map(|v| format!("{v:.2}"))
+            .collect::<Vec<_>>()
+            .join(",")
     }
 
     /// Parses six comma-separated multipliers from a shareable URL query parameter.

@@ -279,7 +279,8 @@ impl<'a> Timeline<'a> {
             .enumerate()
             .map(|(idx, item)| {
                 let (dot_col, badge_tone) = status_colors(theme, item.status);
-                let is_active = self.active_index == Some(idx) || item.status == TimelineStatus::Active;
+                let is_active =
+                    self.active_index == Some(idx) || item.status == TimelineStatus::Active;
                 let is_done = self.active_index.is_some_and(|a| idx <= a)
                     || item.status == TimelineStatus::Completed;
                 let focus_t = if self.animated {
@@ -366,8 +367,16 @@ impl<'a> Timeline<'a> {
                     .grow(1.0)
                     .min_w(0.0)
                     .gap(3.0)
-                    .px(if focus_t > 0.02 || item.on_click.is_some() { 8.0 } else { 0.0 })
-                    .py(if focus_t > 0.02 || item.on_click.is_some() { 5.0 } else { 0.0 })
+                    .px(if focus_t > 0.02 || item.on_click.is_some() {
+                        8.0
+                    } else {
+                        0.0
+                    })
+                    .py(if focus_t > 0.02 || item.on_click.is_some() {
+                        5.0
+                    } else {
+                        0.0
+                    })
                     .rounded(theme.radius.sm)
                     .children(body_parts);
                 if focus_t > 0.02 {
@@ -410,7 +419,8 @@ impl<'a> Timeline<'a> {
             .enumerate()
             .map(|(idx, item)| {
                 let (dot_col, badge_tone) = status_colors(theme, item.status);
-                let is_active = self.active_index == Some(idx) || item.status == TimelineStatus::Active;
+                let is_active =
+                    self.active_index == Some(idx) || item.status == TimelineStatus::Active;
                 let is_done = self.active_index.is_some_and(|a| idx <= a)
                     || item.status == TimelineStatus::Completed;
                 let focus_t = if self.animated {
@@ -480,7 +490,12 @@ impl<'a> Timeline<'a> {
                     .rounded(theme.radius.md)
                     .children([
                         axis_row,
-                        div().col().w_full().gap(3.0).children(text_parts).build(arena),
+                        div()
+                            .col()
+                            .w_full()
+                            .gap(3.0)
+                            .children(text_parts)
+                            .build(arena),
                     ]);
                 if focus_t > 0.02 {
                     cell = cell

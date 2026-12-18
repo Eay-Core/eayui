@@ -1,9 +1,9 @@
 //! Interactive `Sidebar -> Variants` block #22: `sidebar-custom-width`
 //! (Spanbench Settings Console comparing `Narrow`, `Default`, `Wide`, and `Roomy` widths).
 
-use crate::blocks::explorer::BlockMeta;
 use super::{ACT_SV_CW_COLLAPSE, ACT_SV_CW_ITEM_BASE, ACT_SV_CW_WIDTH_BASE};
 use crate::DocsApp;
+use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
     Icon, IconKind, Separator, SidebarSide, build_sidebar_resize_handle, resolve_sidebar_resize,
 };
@@ -20,23 +20,93 @@ struct WidthPreset {
 }
 
 const CW_PRESETS: [WidthPreset; 4] = [
-    WidthPreset { name: "Narrow", rem: "14rem", px: 224.0, cut_count: 6 },
-    WidthPreset { name: "Default", rem: "16rem", px: 256.0, cut_count: 4 },
-    WidthPreset { name: "Wide", rem: "19rem", px: 304.0, cut_count: 0 },
-    WidthPreset { name: "Roomy", rem: "22rem", px: 352.0, cut_count: 0 },
+    WidthPreset {
+        name: "Narrow",
+        rem: "14rem",
+        px: 224.0,
+        cut_count: 6,
+    },
+    WidthPreset {
+        name: "Default",
+        rem: "16rem",
+        px: 256.0,
+        cut_count: 4,
+    },
+    WidthPreset {
+        name: "Wide",
+        rem: "19rem",
+        px: 304.0,
+        cut_count: 0,
+    },
+    WidthPreset {
+        name: "Roomy",
+        rem: "22rem",
+        px: 352.0,
+        cut_count: 0,
+    },
 ];
 
 const CW_NAV: [(usize, IconKind, &str, &str); 10] = [
-    (0, IconKind::Settings, "General", "The project's name, its region and who is told when a deploy fails."),
-    (0, IconKind::Globe, "Domains and certificates", "Custom domains, apex redirects, and automated TLS certificate renewals."),
-    (0, IconKind::KeyRound, "Environment variables and secrets", "Encrypted runtime secrets scoped per preview, staging, and production branch."),
-    (0, IconKind::Hammer, "Build cache and deployment hooks", "Incremental Cargo artifact caching, WASM opt passes, and deploy webhooks."),
-    (0, IconKind::Workflow, "Webhook configuration and signing", "Outbound event endpoints, HMAC signing secrets, and automatic retry backoff."),
-    (1, IconKind::CreditCard, "Billing and subscription", "Seat allocation, invoice history, spending caps, and payment methods."),
-    (1, IconKind::Group, "Team members and permissions", "Role-based access control, pending invites, and workspace ownership."),
-    (1, IconKind::ShieldCheck, "Single sign-on and directory sync", "SAML 2.0 identity providers, SCIM group provisioning, and enforced MFA."),
-    (1, IconKind::ScrollText, "Log retention and audit trail", "Immutable security logs, export streams, and compliance retention windows."),
-    (1, IconKind::Bell, "Notifications", "Deploy alerts, incident escalation channels, and weekly digest rules."),
+    (
+        0,
+        IconKind::Settings,
+        "General",
+        "The project's name, its region and who is told when a deploy fails.",
+    ),
+    (
+        0,
+        IconKind::Globe,
+        "Domains and certificates",
+        "Custom domains, apex redirects, and automated TLS certificate renewals.",
+    ),
+    (
+        0,
+        IconKind::KeyRound,
+        "Environment variables and secrets",
+        "Encrypted runtime secrets scoped per preview, staging, and production branch.",
+    ),
+    (
+        0,
+        IconKind::Hammer,
+        "Build cache and deployment hooks",
+        "Incremental Cargo artifact caching, WASM opt passes, and deploy webhooks.",
+    ),
+    (
+        0,
+        IconKind::Workflow,
+        "Webhook configuration and signing",
+        "Outbound event endpoints, HMAC signing secrets, and automatic retry backoff.",
+    ),
+    (
+        1,
+        IconKind::CreditCard,
+        "Billing and subscription",
+        "Seat allocation, invoice history, spending caps, and payment methods.",
+    ),
+    (
+        1,
+        IconKind::Group,
+        "Team members and permissions",
+        "Role-based access control, pending invites, and workspace ownership.",
+    ),
+    (
+        1,
+        IconKind::ShieldCheck,
+        "Single sign-on and directory sync",
+        "SAML 2.0 identity providers, SCIM group provisioning, and enforced MFA.",
+    ),
+    (
+        1,
+        IconKind::ScrollText,
+        "Log retention and audit trail",
+        "Immutable security logs, export streams, and compliance retention windows.",
+    ),
+    (
+        1,
+        IconKind::Bell,
+        "Notifications",
+        "Deploy alerts, incident escalation channels, and weekly digest rules.",
+    ),
 ];
 
 fn truncate_label(label: &str, max_chars: usize) -> String {
@@ -69,7 +139,11 @@ impl DocsApp {
         let active_item = sv.cw_item % CW_NAV.len();
         let (_, _, active_title, active_desc) = CW_NAV[active_item];
 
-        let pref_w = if compact { preset.px.min(200.0) } else { preset.px };
+        let pref_w = if compact {
+            preset.px.min(200.0)
+        } else {
+            preset.px
+        };
         let rs = resolve_sidebar_resize(
             arena,
             0x5356_4357_512E,
@@ -410,7 +484,8 @@ impl DocsApp {
             .build(arena);
 
         let status_line = if sv.cw_collapsed {
-            "Rail collapsed: 0 px — click the panel icon or any width preset to restore.".to_string()
+            "Rail collapsed: 0 px — click the panel icon or any width preset to restore."
+                .to_string()
         } else {
             let rem_val = smooth_w / 16.0;
             let dragged = (rs.width - pref_w).abs() > 2.0;

@@ -169,12 +169,30 @@ impl DocsApp {
 
         // Curated NamedTheme recipes (25..31)
         const RECIPES: [(&str, &str); 6] = [
-            ("Theme Recipe: Ocean", "Cool slate surfaces with sky-blue accent"),
-            ("Theme Recipe: Forest", "Organic neutral surfaces with emerald accent"),
-            ("Theme Recipe: Sunset", "Warm stone surfaces with amber-orange accent"),
-            ("Theme Recipe: Grape", "Zinc surfaces with vibrant violet accent"),
-            ("Theme Recipe: Rose", "Neutral surfaces with crimson-rose accent"),
-            ("Theme Recipe: Graphite", "Pure monochrome high-contrast palette"),
+            (
+                "Theme Recipe: Ocean",
+                "Cool slate surfaces with sky-blue accent",
+            ),
+            (
+                "Theme Recipe: Forest",
+                "Organic neutral surfaces with emerald accent",
+            ),
+            (
+                "Theme Recipe: Sunset",
+                "Warm stone surfaces with amber-orange accent",
+            ),
+            (
+                "Theme Recipe: Grape",
+                "Zinc surfaces with vibrant violet accent",
+            ),
+            (
+                "Theme Recipe: Rose",
+                "Neutral surfaces with crimson-rose accent",
+            ),
+            (
+                "Theme Recipe: Graphite",
+                "Pure monochrome high-contrast palette",
+            ),
         ];
         for (i, &(label, detail)) in RECIPES.iter().enumerate() {
             items.push(
@@ -186,9 +204,15 @@ impl DocsApp {
 
         // Density presets (31..34)
         const DENSITIES: [(&str, &str); 3] = [
-            ("Density: Compact", "Tighter 0.75x spacing for dense IDE & data views"),
+            (
+                "Density: Compact",
+                "Tighter 0.75x spacing for dense IDE & data views",
+            ),
             ("Density: Default", "Balanced 1.0x spacing scale"),
-            ("Density: Comfortable", "Airy 1.25x spacing for editorial & touch layouts"),
+            (
+                "Density: Comfortable",
+                "Airy 1.25x spacing for editorial & touch layouts",
+            ),
         ];
         for (i, &(label, detail)) in DENSITIES.iter().enumerate() {
             items.push(
@@ -267,14 +291,38 @@ impl DocsApp {
 
         // Featured Blocks quick-jumps (34..42)
         const FEATURED_BLOCKS: [(&str, &str); 8] = [
-            ("Block: PR Code Review (review-01)", "CodeDiff + JsonTree AST inspector"),
-            ("Block: Revenue Query Console (analytics-01)", "QueryBuilder + Sparklines + DataTable"),
-            ("Block: Liquid Glass Desktop (glass-01)", "Refracting cards, dock & optical sliders"),
-            ("Block: SaaS Dashboard (dashboard-01)", "Sidebar + KPI tiles + Area chart + Table"),
-            ("Block: AI Chat Workspace (chat-01)", "Threads, prompt composer & attachments"),
-            ("Block: Developer IDE (ide-01)", "CodeEditor + API console + Terminal"),
-            ("Block: Checkout & Sign-Off (checkout-01)", "Multi-currency input + SignaturePad + QR"),
-            ("Block: Mobile Sliver Feed (media-feed-01)", "SliverAppBar + MasonryGrid + Pull-to-refresh"),
+            (
+                "Block: PR Code Review (review-01)",
+                "CodeDiff + JsonTree AST inspector",
+            ),
+            (
+                "Block: Revenue Query Console (analytics-01)",
+                "QueryBuilder + Sparklines + DataTable",
+            ),
+            (
+                "Block: Liquid Glass Desktop (glass-01)",
+                "Refracting cards, dock & optical sliders",
+            ),
+            (
+                "Block: SaaS Dashboard (dashboard-01)",
+                "Sidebar + KPI tiles + Area chart + Table",
+            ),
+            (
+                "Block: AI Chat Workspace (chat-01)",
+                "Threads, prompt composer & attachments",
+            ),
+            (
+                "Block: Developer IDE (ide-01)",
+                "CodeEditor + API console + Terminal",
+            ),
+            (
+                "Block: Checkout & Sign-Off (checkout-01)",
+                "Multi-currency input + SignaturePad + QR",
+            ),
+            (
+                "Block: Mobile Sliver Feed (media-feed-01)",
+                "SliverAppBar + MasonryGrid + Pull-to-refresh",
+            ),
         ];
         for (i, &(label, detail)) in FEATURED_BLOCKS.iter().enumerate() {
             items.push(
@@ -286,12 +334,30 @@ impl DocsApp {
 
         // Icon gallery quick-searches (42..48)
         const ICON_SEARCHES: [(&str, &str); 6] = [
-            ("Icons Search: arrows", "Jump to /icons filtered by arrow glyphs"),
-            ("Icons Search: chart", "Jump to /icons filtered by chart & analytics icons"),
-            ("Icons Search: git", "Jump to /icons filtered by git & code review icons"),
-            ("Icons Search: sparkle", "Jump to /icons filtered by AI & magic icons"),
-            ("Icons Search: file", "Jump to /icons filtered by file & document icons"),
-            ("Icons Search: play", "Jump to /icons filtered by media playback icons"),
+            (
+                "Icons Search: arrows",
+                "Jump to /icons filtered by arrow glyphs",
+            ),
+            (
+                "Icons Search: chart",
+                "Jump to /icons filtered by chart & analytics icons",
+            ),
+            (
+                "Icons Search: git",
+                "Jump to /icons filtered by git & code review icons",
+            ),
+            (
+                "Icons Search: sparkle",
+                "Jump to /icons filtered by AI & magic icons",
+            ),
+            (
+                "Icons Search: file",
+                "Jump to /icons filtered by file & document icons",
+            ),
+            (
+                "Icons Search: play",
+                "Jump to /icons filtered by media playback icons",
+            ),
         ];
         for (i, &(label, detail)) in ICON_SEARCHES.iter().enumerate() {
             items.push(

@@ -8,9 +8,8 @@ use eayui_core::{Density, NamedTheme};
 /// Generates a complete `Cargo.toml` matching the selected template & features.
 pub(super) fn generate_cargo_toml(st: &StarterGenState) -> String {
     let pkg = st.template.crate_name();
-    let mut out = format!(
-        "[package]\nname = \"{pkg}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n"
-    );
+    let mut out =
+        format!("[package]\nname = \"{pkg}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n");
     if st.feat_wasm {
         out.push_str("[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n\n");
     }
@@ -25,9 +24,7 @@ pub(super) fn generate_cargo_toml(st: &StarterGenState) -> String {
             "\n[target.'cfg(target_arch = \"wasm32\")'.dependencies]\nwasm-bindgen = \"0.2\"\nweb-sys = { version = \"0.3\", features = [\"Window\", \"Document\"] }\n",
         );
     }
-    out.push_str(
-        "\n[profile.release]\nopt-level = \"s\"\nlto = true\ncodegen-units = 1\n",
-    );
+    out.push_str("\n[profile.release]\nopt-level = \"s\"\nlto = true\ncodegen-units = 1\n");
     out
 }
 

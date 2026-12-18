@@ -1,10 +1,10 @@
+use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::*;
-use crate::DocsApp;
 use eayui_components::{
-    AnimatePreset, AnimatedSwitcher, Avatar, AvatarStatus, Badge, BadgeTone, Button,
-    ButtonVariant, Calendar, ControlSize, Icon, IconKind, LayoutGrid, Separator, Switch, Toast,
-    ToastTone, month_name, ui,
+    AnimatePreset, AnimatedSwitcher, Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant,
+    Calendar, ControlSize, Icon, IconKind, LayoutGrid, Separator, Switch, Toast, ToastTone,
+    month_name, ui,
 };
 use eayui_core::{NodeId, UiArena};
 

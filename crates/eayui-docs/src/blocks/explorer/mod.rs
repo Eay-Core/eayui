@@ -5,6 +5,8 @@
 pub(crate) mod chrome;
 pub(crate) mod detail;
 pub(crate) mod fullscreen;
+mod mobile_bar;
+mod overview_grid;
 pub(crate) mod sections;
 pub(crate) mod sidebar;
 mod thumbnails;

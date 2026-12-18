@@ -59,13 +59,29 @@ pub(super) fn render_block_thumbnail(
                         .grow(1.0)
                         .gap(5.0)
                         .children([
-                            div().grow(1.0).h_full().rounded(4.0).bg(c.surface).border(1.0, c.border).build(arena),
-                            div().grow(1.0).h_full().rounded(4.0).bg(c.surface).border(1.0, c.border).build(arena),
+                            div()
+                                .grow(1.0)
+                                .h_full()
+                                .rounded(4.0)
+                                .bg(c.surface)
+                                .border(1.0, c.border)
+                                .build(arena),
+                            div()
+                                .grow(1.0)
+                                .h_full()
+                                .rounded(4.0)
+                                .bg(c.surface)
+                                .border(1.0, c.border)
+                                .build(arena),
                         ])
                         .build(arena),
                 ])
                 .build(arena);
-            let kids = if right_side { [main, rail] } else { [rail, main] };
+            let kids = if right_side {
+                [main, rail]
+            } else {
+                [rail, main]
+            };
             div().row().w_full().h_full().children(kids).build(arena)
         }
         BlockCategory::Dashboard | BlockCategory::Stats | BlockCategory::Billing => {
@@ -94,9 +110,27 @@ pub(super) fn render_block_thumbnail(
                         .w_full()
                         .gap(5.0)
                         .children([
-                            div().grow(1.0).h(14.0).rounded(4.0).bg(c.surface).border(1.0, c.border).build(arena),
-                            div().grow(1.0).h(14.0).rounded(4.0).bg(c.surface).border(1.0, c.border).build(arena),
-                            div().grow(1.0).h(14.0).rounded(4.0).bg(c.surface).border(1.0, c.border).build(arena),
+                            div()
+                                .grow(1.0)
+                                .h(14.0)
+                                .rounded(4.0)
+                                .bg(c.surface)
+                                .border(1.0, c.border)
+                                .build(arena),
+                            div()
+                                .grow(1.0)
+                                .h(14.0)
+                                .rounded(4.0)
+                                .bg(c.surface)
+                                .border(1.0, c.border)
+                                .build(arena),
+                            div()
+                                .grow(1.0)
+                                .h(14.0)
+                                .rounded(4.0)
+                                .bg(c.surface)
+                                .border(1.0, c.border)
+                                .build(arena),
                         ])
                         .build(arena),
                     div()
@@ -129,10 +163,24 @@ pub(super) fn render_block_thumbnail(
                     .items_center()
                     .children([
                         div().w(8.0).h(8.0).rounded(99.0).bg(c.accent).build(arena),
-                        div().w(2.0).grow(1.0).bg(c.accent.with_alpha(0.55)).build(arena),
-                        div().w(7.0).h(7.0).rounded(99.0).bg(c.border_strong).build(arena),
+                        div()
+                            .w(2.0)
+                            .grow(1.0)
+                            .bg(c.accent.with_alpha(0.55))
+                            .build(arena),
+                        div()
+                            .w(7.0)
+                            .h(7.0)
+                            .rounded(99.0)
+                            .bg(c.border_strong)
+                            .build(arena),
                         div().w(2.0).grow(1.0).bg(c.border).build(arena),
-                        div().w(7.0).h(7.0).rounded(99.0).bg(c.border_strong).build(arena),
+                        div()
+                            .w(7.0)
+                            .h(7.0)
+                            .rounded(99.0)
+                            .bg(c.border_strong)
+                            .build(arena),
                     ])
                     .build(arena),
                 div()
@@ -261,7 +309,11 @@ pub(super) fn render_block_thumbnail(
             .p(10.0)
             .bg_gradient(Gradient::linear_stops(
                 135.0,
-                &[Rgba::hex(0x1E293B), Rgba::hex(0x4F46E5), Rgba::hex(0xC084FC)],
+                &[
+                    Rgba::hex(0x1E293B),
+                    Rgba::hex(0x4F46E5),
+                    Rgba::hex(0xC084FC),
+                ],
             ))
             .children([
                 div()
@@ -303,7 +355,10 @@ pub(super) fn render_block_thumbnail(
                     .build(arena),
             ])
             .build(arena),
-        BlockCategory::Kanban | BlockCategory::Features | BlockCategory::Pricing | BlockCategory::Testimonials => div()
+        BlockCategory::Kanban
+        | BlockCategory::Features
+        | BlockCategory::Pricing
+        | BlockCategory::Testimonials => div()
             .row()
             .w_full()
             .h_full()
@@ -320,7 +375,12 @@ pub(super) fn render_block_thumbnail(
                     .bg(c.surface)
                     .border(1.0, if i == 1 { c.accent } else { c.border })
                     .children([
-                        bar(arena, 28.0, 5.0, if i == 1 { c.accent } else { c.text_muted }),
+                        bar(
+                            arena,
+                            28.0,
+                            5.0,
+                            if i == 1 { c.accent } else { c.text_muted },
+                        ),
                         bar(arena, 40.0, 4.0, c.border_strong),
                         bar(arena, 32.0, 4.0, c.border),
                     ])
@@ -367,31 +427,33 @@ pub(super) fn render_block_thumbnail(
                     .build(arena),
             ])
             .build(arena),
-        BlockCategory::CommandMenu | BlockCategory::Authentication | BlockCategory::EmptyState => div()
-            .col()
-            .w_full()
-            .h_full()
-            .items_center()
-            .justify_center()
-            .p(8.0)
-            .child(
-                div()
-                    .col()
-                    .w(124.0)
-                    .p(8.0)
-                    .gap(5.0)
-                    .rounded(6.0)
-                    .bg(c.surface)
-                    .border(1.0, c.border_strong)
-                    .children([
-                        bar(arena, 82.0, 6.0, c.accent),
-                        bar(arena, 102.0, 4.5, c.border_strong),
-                        bar(arena, 92.0, 4.5, c.border),
-                        bar(arena, 68.0, 4.5, c.border),
-                    ])
-                    .build(arena),
-            )
-            .build(arena),
+        BlockCategory::CommandMenu | BlockCategory::Authentication | BlockCategory::EmptyState => {
+            div()
+                .col()
+                .w_full()
+                .h_full()
+                .items_center()
+                .justify_center()
+                .p(8.0)
+                .child(
+                    div()
+                        .col()
+                        .w(124.0)
+                        .p(8.0)
+                        .gap(5.0)
+                        .rounded(6.0)
+                        .bg(c.surface)
+                        .border(1.0, c.border_strong)
+                        .children([
+                            bar(arena, 82.0, 6.0, c.accent),
+                            bar(arena, 102.0, 4.5, c.border_strong),
+                            bar(arena, 92.0, 4.5, c.border),
+                            bar(arena, 68.0, 4.5, c.border),
+                        ])
+                        .build(arena),
+                )
+                .build(arena)
+        }
         _ => div()
             .row()
             .w_full()

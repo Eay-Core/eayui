@@ -1,6 +1,6 @@
+use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::*;
-use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, AppShell, Attachment, Avatar, AvatarStatus, Badge, BadgeTone,
     Button, ButtonVariant, ChatMarker, ChatMessage, ChatRole, ControlSize, IconKind, InputPrompt,

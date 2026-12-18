@@ -1,8 +1,8 @@
 //! Media & Creative Studio block (`studio-01`).
 
+use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::*;
-use crate::DocsApp;
 use crate::previews::{DEMO_PHOTOS, ensure_demo_photos};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, AudioPlayer, Badge, BadgeTone, Button, ButtonVariant,
@@ -33,7 +33,8 @@ impl DocsApp {
             (preview_w - 28.0).clamp(280.0, 560.0)
         };
 
-        let smooth_sec = arena.animate_spring(0xB15_0002, if b.studio_playing { 64.0 } else { 42.0 });
+        let smooth_sec =
+            arena.animate_spring(0xB15_0002, if b.studio_playing { 64.0 } else { 42.0 });
         let video = VideoPlayer::new("eayui Launch Film — Master Cut", 184.0)
             .poster(DEMO_PHOTOS[0].id)
             .size(half_w, 200.0)
@@ -57,7 +58,9 @@ impl DocsApp {
             .on_toggle_play(ACT_BLOCKS_STUDIO_PLAY)
             .build(arena, t);
 
-        let smooth_split = arena.animate_spring(0xB15_0001, b.studio_split).clamp(0.05, 0.95);
+        let smooth_split = arena
+            .animate_spring(0xB15_0001, b.studio_split)
+            .clamp(0.05, 0.95);
         let compare = ImageCompare::new(DEMO_PHOTOS[1].id, DEMO_PHOTOS[2].id)
             .size(half_w, 178.0)
             .split(smooth_split)

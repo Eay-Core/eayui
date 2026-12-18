@@ -232,6 +232,7 @@ impl DocsApp {
             | ComponentId::QueryBuilder
             | ComponentId::CodeDiff
             | ComponentId::JsonTree
+            | ComponentId::NavLinks
             | ComponentId::RotaryKnob
             | ComponentId::Sparkline
             | ComponentId::ShortcutInput

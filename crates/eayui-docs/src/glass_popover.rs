@@ -84,7 +84,11 @@ pub(crate) fn glassify_page_surfaces(
         if !has_border || is_clickable {
             continue;
         }
-        let glass = if is_elevated { base_thick } else { base_regular };
+        let glass = if is_elevated {
+            base_thick
+        } else {
+            base_regular
+        };
         node.style.liquid_glass = Some(glass);
         node.style.bg = Some(bg.with_alpha(if theme.is_dark() { 0.22 } else { 0.34 }));
         if let Some(bdr) = node.style.border_color {
@@ -215,7 +219,12 @@ impl DocsApp {
             .rounded(t.radius.sm)
             .hover_bg(c.hover)
             .on_click(ACT_CLOSE_GLASS_POPOVER)
-            .child(Icon::new(IconKind::Close).size(13.0).color(c.text_muted).build(arena, t))
+            .child(
+                Icon::new(IconKind::Close)
+                    .size(13.0)
+                    .color(c.text_muted)
+                    .build(arena, t),
+            )
             .build(arena);
         let header = div()
             .row()
@@ -262,7 +271,11 @@ impl DocsApp {
                     .justify_center()
                     .py(5.0)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.accent } else { c.elevated.with_alpha(0.65) })
+                    .bg(if active {
+                        c.accent
+                    } else {
+                        c.elevated.with_alpha(0.65)
+                    })
                     .border(1.0, if active { c.accent } else { c.border })
                     .hover_bg(if active { c.accent } else { c.hover })
                     .on_click(ACT_GLASS_PRESET_BASE + i as u64)
@@ -270,7 +283,12 @@ impl DocsApp {
                     .build(arena)
             })
             .collect();
-        let presets = div().row().w_full().gap(5.0).children(preset_btns).build(arena);
+        let presets = div()
+            .row()
+            .w_full()
+            .gap(5.0)
+            .children(preset_btns)
+            .build(arena);
 
         // 6 live tuning sliders
         let mults = tune.multipliers();
@@ -299,7 +317,9 @@ impl DocsApp {
             .w_full()
             .gap(1.5)
             .p(9.0)
-            .bg(c.canvas.with_alpha(if self.nav.glass { 0.65 } else { 0.92 }))
+            .bg(c
+                .canvas
+                .with_alpha(if self.nav.glass { 0.65 } else { 0.92 }))
             .border(1.0, c.border)
             .rounded(t.radius.md)
             .clip()

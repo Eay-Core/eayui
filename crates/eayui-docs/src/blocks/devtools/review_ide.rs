@@ -1,6 +1,7 @@
 //! `review-01`: PR Code Review & AST Inspector showcase block composing
 //! `CodeDiff`, `JsonTree`, file switcher, and PR approval controls.
 
+use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::{
     ACT_BLOCKS_REV_APPROVE, ACT_BLOCKS_REV_COPY_JSON, ACT_BLOCKS_REV_COPY_PATCH,
@@ -8,7 +9,6 @@ use crate::blocks::state::{
     ACT_BLOCKS_REV_JSON_COLLAPSE, ACT_BLOCKS_REV_JSON_EXPAND, ACT_BLOCKS_REV_JSON_TOGGLE_BASE,
     ACT_BLOCKS_REV_REQUEST_CHANGES,
 };
-use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonSize, ButtonVariant, CodeDiff,
     IconKind, JsonNode, JsonTree,
@@ -50,20 +50,29 @@ pub(crate) fn review_manifest_node(file_idx: usize, approval_state: u8) -> JsonN
         _ => "review_required",
     };
     JsonNode::object([
-        ("pr", JsonNode::str("#418 · Seamless Liquid Glass & Diff Inspector")),
+        (
+            "pr",
+            JsonNode::str("#418 · Seamless Liquid Glass & Diff Inspector"),
+        ),
         ("status", JsonNode::str(status)),
         ("active_file", JsonNode::str(file.path)),
-        ("checks", JsonNode::object([
-            ("wasm_build", JsonNode::str("passed")),
-            ("loc_guardrail", JsonNode::Bool(true)),
-            ("missing_docs", JsonNode::Num(0.0)),
-            ("frame_budget_ms", JsonNode::Num(0.42)),
-        ])),
-        ("ast_symbols", JsonNode::array([
-            JsonNode::str("CodeDiff"),
-            JsonNode::str("JsonTree"),
-            JsonNode::str("LiquidGlass"),
-        ])),
+        (
+            "checks",
+            JsonNode::object([
+                ("wasm_build", JsonNode::str("passed")),
+                ("loc_guardrail", JsonNode::Bool(true)),
+                ("missing_docs", JsonNode::Num(0.0)),
+                ("frame_budget_ms", JsonNode::Num(0.42)),
+            ]),
+        ),
+        (
+            "ast_symbols",
+            JsonNode::array([
+                JsonNode::str("CodeDiff"),
+                JsonNode::str("JsonTree"),
+                JsonNode::str("LiquidGlass"),
+            ]),
+        ),
     ])
 }
 
@@ -98,7 +107,9 @@ impl DocsApp {
                 .items_center()
                 .gap(8.0)
                 .children([
-                    Badge::new("PR #418").tone(BadgeTone::Neutral).build(arena, t),
+                    Badge::new("PR #418")
+                        .tone(BadgeTone::Neutral)
+                        .build(arena, t),
                     text_semibold(arena, "Seamless Liquid Glass & CodeDiff", c.text, 13.5),
                     Badge::new(status_lbl).tone(status_tone).build(arena, t),
                 ])
@@ -119,12 +130,16 @@ impl DocsApp {
                         .size(ButtonSize::Sm)
                         .on_click(ACT_BLOCKS_REV_REQUEST_CHANGES)
                         .build(arena, t),
-                    Button::new(if b.rev_approval == 1 { "Approved" } else { "Approve PR" })
-                        .leading_icon(IconKind::Check)
-                        .variant(ButtonVariant::Primary)
-                        .size(ButtonSize::Sm)
-                        .on_click(ACT_BLOCKS_REV_APPROVE)
-                        .build(arena, t),
+                    Button::new(if b.rev_approval == 1 {
+                        "Approved"
+                    } else {
+                        "Approve PR"
+                    })
+                    .leading_icon(IconKind::Check)
+                    .variant(ButtonVariant::Primary)
+                    .size(ButtonSize::Sm)
+                    .on_click(ACT_BLOCKS_REV_APPROVE)
+                    .build(arena, t),
                 ])
                 .build(arena);
 
@@ -148,7 +163,8 @@ impl DocsApp {
                 .enumerate()
                 .map(|(i, f)| {
                     let active = i == file_idx;
-                    let act_t = arena.animate_spring(0xB21_0000 + i as u64, if active { 1.0 } else { 0.0 });
+                    let act_t =
+                        arena.animate_spring(0xB21_0000 + i as u64, if active { 1.0 } else { 0.0 });
                     let short = f.path.rsplit('/').next().unwrap_or(f.path);
                     let lbl = if active {
                         text_medium(arena, short, c.text, 11.5)
@@ -179,7 +195,13 @@ impl DocsApp {
                 .justify_between()
                 .gap(8.0)
                 .children([
-                    div().row().wrap().items_center().gap(6.0).children(file_pills).build(arena),
+                    div()
+                        .row()
+                        .wrap()
+                        .items_center()
+                        .gap(6.0)
+                        .children(file_pills)
+                        .build(arena),
                     text_mono(arena, "3 files changed · +14 -5", c.text_muted, 11.0),
                 ])
                 .build(arena);
@@ -223,7 +245,12 @@ impl DocsApp {
             .build(arena);
 
             let workspace = if compact {
-                div().col().w_full().gap(12.0).children([diff, tree]).build(arena)
+                div()
+                    .col()
+                    .w_full()
+                    .gap(12.0)
+                    .children([diff, tree])
+                    .build(arena)
             } else {
                 div()
                     .row()
@@ -231,8 +258,20 @@ impl DocsApp {
                     .items_start()
                     .gap(12.0)
                     .children([
-                        div().col().grow(1.45).basis(0.0).min_w(0.0).child(diff).build(arena),
-                        div().col().grow(1.0).basis(0.0).min_w(0.0).child(tree).build(arena),
+                        div()
+                            .col()
+                            .grow(1.45)
+                            .basis(0.0)
+                            .min_w(0.0)
+                            .child(diff)
+                            .build(arena),
+                        div()
+                            .col()
+                            .grow(1.0)
+                            .basis(0.0)
+                            .min_w(0.0)
+                            .child(tree)
+                            .build(arena),
                     ])
                     .build(arena)
             };

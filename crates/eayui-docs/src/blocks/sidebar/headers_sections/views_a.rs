@@ -32,7 +32,12 @@ impl DocsApp {
                 "Eay Core",
                 "Enterprise",
                 "Production",
-                ["Renderer Core", "Component Library", "WASM Docs", "Benchmarks"],
+                [
+                    "Renderer Core",
+                    "Component Library",
+                    "WASM Docs",
+                    "Benchmarks",
+                ],
             ),
             (
                 "AC",
@@ -116,7 +121,11 @@ impl DocsApp {
                     .px(10.0)
                     .py(7.0)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                    .bg(if active {
+                        c.elevated
+                    } else {
+                        c.canvas.with_alpha(0.0)
+                    })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
                     .on_click(ACT_HS_WS_ITEM_BASE + i as u64)
@@ -143,7 +152,12 @@ impl DocsApp {
         let mut ws_kids = vec![
             trigger,
             text_semibold(arena, "PROJECTS", c.text_muted, 10.0),
-            div().col().w_full().gap(3.0).children(route_nodes).build(arena),
+            div()
+                .col()
+                .w_full()
+                .gap(3.0)
+                .children(route_nodes)
+                .build(arena),
         ];
         if !compact {
             ws_kids.push(build_sidebar_resize_handle(
@@ -157,7 +171,11 @@ impl DocsApp {
 
         let sidebar = div()
             .col()
-            .w(if compact { preview_w - 2.0 } else { ws_rs.width })
+            .w(if compact {
+                preview_w - 2.0
+            } else {
+                ws_rs.width
+            })
             .shrink_0()
             .clip()
             .p(12.0)
@@ -187,7 +205,7 @@ impl DocsApp {
                     .items_center()
                     .gap(8.0)
                     .children([
-                        text_semibold(arena, &format!("{org_name} / {active_route}"), c.text, 16.0),
+                        text_semibold(arena, format!("{org_name} / {active_route}"), c.text, 16.0),
                         Badge::new(env).tone(BadgeTone::Accent).build(arena, t),
                     ])
                     .build(arena),
@@ -224,7 +242,11 @@ impl DocsApp {
                         .px(10.0)
                         .py(7.5)
                         .rounded(t.radius.sm)
-                        .bg(if sel { c.elevated } else { c.canvas.with_alpha(0.0) })
+                        .bg(if sel {
+                            c.elevated
+                        } else {
+                            c.canvas.with_alpha(0.0)
+                        })
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
                         .on_click(ACT_HS_WS_ORG_BASE + i as u64)
@@ -337,7 +359,10 @@ impl DocsApp {
                     .items_center()
                     .gap(6.0)
                     .children([
-                        Icon::new(IconKind::Search).size(13.0).color(c.text_muted).build(arena, t),
+                        Icon::new(IconKind::Search)
+                            .size(13.0)
+                            .color(c.text_muted)
+                            .build(arena, t),
                         text(arena, "Jump to view...", c.text_muted, 12.0),
                     ])
                     .build(arena),
@@ -385,7 +410,12 @@ impl DocsApp {
             })
             .map(|(i, &(name, ic, _, starred))| {
                 let active = hs.sh_item == i;
-                let lbl = text_medium(arena, name, if active { c.text } else { c.text_muted }, 12.0);
+                let lbl = text_medium(
+                    arena,
+                    name,
+                    if active { c.text } else { c.text_muted },
+                    12.0,
+                );
                 div()
                     .row()
                     .w_full()
@@ -394,7 +424,11 @@ impl DocsApp {
                     .px(9.0)
                     .py(7.0)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                    .bg(if active {
+                        c.elevated
+                    } else {
+                        c.canvas.with_alpha(0.0)
+                    })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
                     .on_click(ACT_HS_SH_ITEM_BASE + i as u64)
@@ -412,7 +446,10 @@ impl DocsApp {
                             ])
                             .build(arena),
                         if starred {
-                            Icon::new(IconKind::Star).size(11.0).color(c.accent).build(arena, t)
+                            Icon::new(IconKind::Star)
+                                .size(11.0)
+                                .color(c.accent)
+                                .build(arena, t)
                         } else {
                             div().w(0.0).h(0.0).build(arena)
                         },
@@ -435,7 +472,12 @@ impl DocsApp {
             })
             .children([
                 search_bar,
-                div().row().w_full().gap(4.0).children(scope_pills).build(arena),
+                div()
+                    .row()
+                    .w_full()
+                    .gap(4.0)
+                    .children(scope_pills)
+                    .build(arena),
                 div().col().w_full().gap(3.0).children(rows).build(arena),
             ])
             .build(arena);

@@ -118,9 +118,19 @@ fn build_status_bar(
 
     let left = match chrome {
         ScreenChrome::Laptop => {
-            let dot = div().w(5.5 * s).h(5.5 * s).rounded(99.0).bg(fg).build(arena);
+            let dot = div()
+                .w(5.5 * s)
+                .h(5.5 * s)
+                .rounded(99.0)
+                .bg(fg)
+                .build(arena);
             let lbl = text_semibold(arena, "Studio", fg, font);
-            div().row().items_center().gap(6.0 * s).children([dot, lbl]).build(arena)
+            div()
+                .row()
+                .items_center()
+                .gap(6.0 * s)
+                .children([dot, lbl])
+                .build(arena)
         }
         ScreenChrome::Android => text_semibold(arena, "12:30", fg, font),
         _ => text_semibold(arena, "9:41", fg, font),
@@ -151,11 +161,17 @@ fn build_status_bar(
         .border(1.0, dim)
         .child(bat_fill)
         .build(arena);
+    // A laptop menu bar shows a clock, not cellular bars.
+    let status = if matches!(chrome, ScreenChrome::Laptop) {
+        text_semibold(arena, "Mon 9:41", fg, font)
+    } else {
+        bars
+    };
     let right = div()
         .row()
         .items_center()
         .gap(5.0 * s)
-        .children([bars, battery])
+        .children([status, battery])
         .build(arena);
 
     let bg = if matches!(chrome, ScreenChrome::Laptop) {

@@ -1,0 +1,131 @@
+//! More `DataTable` builder setters (selection, drag, pagination, layout).
+
+use super::*;
+
+impl<'a> DataTable<'a> {
+    /// Enables checkbox selection with explicit `indeterminate` header state.
+    #[must_use]
+    pub fn selectable_indeterminate(
+        mut self,
+        all_selected: bool,
+        indeterminate: bool,
+        on_toggle_all: ActionId,
+    ) -> Self {
+        self.selection = Some(SelectionConfig {
+            all_selected,
+            indeterminate: indeterminate && !all_selected,
+            on_toggle_all,
+        });
+        self
+    }
+
+    /// Enables vertical drag-and-drop row reordering on a leading 6-dot GPU grip rail.
+    ///
+    /// Drag events emit `action_id` with normalized `ratio_y` spanning the visible data rows.
+    #[must_use]
+    pub fn row_drag(mut self, action_id: ActionId, active_visual_row: Option<usize>) -> Self {
+        self.row_drag = Some(RowDragConfig {
+            action_id,
+            active_visual_row,
+        });
+        self
+    }
+
+    /// Enables horizontal drag-and-drop column reordering directly on the column header strip.
+    ///
+    /// Drag events emit `action_id` with normalized `ratio_x` spanning the visible data columns.
+    #[must_use]
+    pub fn col_drag(mut self, action_id: ActionId, active_visual_col: Option<usize>) -> Self {
+        self.col_drag = Some(ColDragConfig {
+            action_id,
+            active_visual_col,
+        });
+        self
+    }
+
+    /// Enables built-in client-side pagination with a shadcn-style footer bar.
+    #[must_use]
+    pub fn pagination(
+        mut self,
+        page: usize,
+        page_size: usize,
+        on_prev: ActionId,
+        on_next: ActionId,
+    ) -> Self {
+        let existing_sizes = self.pagination.and_then(|p| p.page_sizes);
+        self.pagination = Some(PaginationConfig {
+            page,
+            page_size,
+            on_prev,
+            on_next,
+            page_sizes: existing_sizes,
+        });
+        self
+    }
+
+    /// Adds interactive rows-per-page chips (`base_action + idx`) to the pagination footer.
+    #[must_use]
+    pub fn page_sizes(mut self, sizes: &'static [usize], base_action: ActionId) -> Self {
+        if let Some(ref mut pg) = self.pagination {
+            pg.page_sizes = Some((sizes, base_action));
+        }
+        self
+    }
+
+    /// Pins the header row at the top while scrolling data rows inside a fixed `body_height`.
+    #[must_use]
+    pub fn sticky_header(mut self, body_height: f32, scroll_id: ScrollId) -> Self {
+        self.sticky_scroll = Some(StickyScrollConfig {
+            max_height: body_height.max(80.0),
+            scroll_id,
+            sticky_header: true,
+        });
+        self
+    }
+
+    /// Scrolls the entire table (header + rows) inside a fixed viewport `height`.
+    #[must_use]
+    pub fn fixed_height(mut self, height: f32, scroll_id: ScrollId) -> Self {
+        self.sticky_scroll = Some(StickyScrollConfig {
+            max_height: height.max(96.0),
+            scroll_id,
+            sticky_header: false,
+        });
+        self
+    }
+
+    /// Sets horizontal reading direction (`TableDirection::Ltr` or `TableDirection::Rtl`).
+    #[must_use]
+    pub fn direction(mut self, direction: TableDirection) -> Self {
+        self.direction = direction;
+        self
+    }
+
+    /// Attaches a custom toolbar node (e.g. filter chips, columns dropdown) above the table.
+    #[must_use]
+    pub fn toolbar(mut self, node: NodeId) -> Self {
+        self.toolbar = Some(node);
+        self
+    }
+
+    /// Attaches an optional extra bar beneath the table (e.g. active row action inspector).
+    #[must_use]
+    pub fn footer_extra(mut self, node: NodeId) -> Self {
+        self.footer_extra = Some(node);
+        self
+    }
+
+    /// Overrides the width of the trailing `Actions` column in logical pixels.
+    #[must_use]
+    pub fn action_col_width(mut self, width: f32) -> Self {
+        self.action_col_width = Some(width.max(48.0));
+        self
+    }
+
+    /// Applies per-instance style overrides.
+    #[must_use]
+    pub fn style(mut self, style: DataTableStyle) -> Self {
+        self.style = style;
+        self
+    }
+}

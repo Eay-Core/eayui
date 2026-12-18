@@ -427,17 +427,15 @@ impl<'a> Select<'a> {
         let pop = arena.animate_spring(menu_key, if is_open { 1.0 } else { 0.0 });
         if is_open || pop > 0.02 {
             let t = pop.clamp(0.0, 1.0);
-            if is_open {
-                if let Some(dismiss_act) = self.on_dismiss {
-                    let scrim = div()
-                        .absolute()
-                        .inset_all(0.0)
-                        .z_index(SELECT_Z_INDEX)
-                        .tab_stop(false)
-                        .on_click(dismiss_act)
-                        .build(arena);
-                    root_children.push(scrim);
-                }
+            if is_open && let Some(dismiss_act) = self.on_dismiss {
+                let scrim = div()
+                    .absolute()
+                    .inset_all(0.0)
+                    .z_index(SELECT_Z_INDEX)
+                    .tab_stop(false)
+                    .on_click(dismiss_act)
+                    .build(arena);
+                root_children.push(scrim);
             }
 
             let menu_pad = theme.space.xs;

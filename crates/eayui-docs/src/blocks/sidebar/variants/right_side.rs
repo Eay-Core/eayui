@@ -31,11 +31,36 @@ impl DocsApp {
         let active = sv.rt_item % 5;
 
         const PANELS: [(IconKind, &str, &str, &str); 5] = [
-            (IconKind::FileText, "Outline", "4 sections", "Jump directly to headings, hero frames, and export anchors."),
-            (IconKind::Sliders, "Properties", "Tokenized", "Inspect width, corner radius, shadow blur, and Liquid Glass refraction."),
-            (IconKind::Activity, "Activity", "6 events", "Track recent layout edits, theme swaps, and published builds."),
-            (IconKind::MessageCircle, "Comments", "2 threads", "Inline reviewer notes anchored to the active design frame."),
-            (IconKind::Download, "Export", "Rust / WASM", "Generate production ui! macro code or release WebAssembly bundles."),
+            (
+                IconKind::FileText,
+                "Outline",
+                "4 sections",
+                "Jump directly to headings, hero frames, and export anchors.",
+            ),
+            (
+                IconKind::Sliders,
+                "Properties",
+                "Tokenized",
+                "Inspect width, corner radius, shadow blur, and Liquid Glass refraction.",
+            ),
+            (
+                IconKind::Activity,
+                "Activity",
+                "6 events",
+                "Track recent layout edits, theme swaps, and published builds.",
+            ),
+            (
+                IconKind::MessageCircle,
+                "Comments",
+                "2 threads",
+                "Inline reviewer notes anchored to the active design frame.",
+            ),
+            (
+                IconKind::Download,
+                "Export",
+                "Rust / WASM",
+                "Generate production ui! macro code or release WebAssembly bundles.",
+            ),
         ];
 
         let (_, act_lbl, act_tag, act_desc) = PANELS[active];
@@ -57,7 +82,9 @@ impl DocsApp {
                     .gap(8.0)
                     .children([
                         text_semibold(arena, "Design Canvas", c.text, 13.5),
-                        Badge::new("side=\"right\"").tone(BadgeTone::Accent).build(arena, t),
+                        Badge::new("side=\"right\"")
+                            .tone(BadgeTone::Accent)
+                            .build(arena, t),
                     ])
                     .build(arena),
                 div()
@@ -66,7 +93,13 @@ impl DocsApp {
                     .gap(6.0)
                     .children([
                         pill_btn(arena, t, "Bordered", !sv.rt_floating, ACT_SV_RT_STYLE_BASE),
-                        pill_btn(arena, t, "Floating", sv.rt_floating, ACT_SV_RT_STYLE_BASE + 1),
+                        pill_btn(
+                            arena,
+                            t,
+                            "Floating",
+                            sv.rt_floating,
+                            ACT_SV_RT_STYLE_BASE + 1,
+                        ),
                         icon_toggle_btn(arena, t, IconKind::PanelRight, ACT_SV_RT_TOGGLE),
                     ])
                     .build(arena),
@@ -113,8 +146,16 @@ impl DocsApp {
                             arena,
                             t,
                             "Dock Style",
-                            if sv.rt_floating { "Floating" } else { "Bordered" },
-                            if sv.rt_open { "248 px open" } else { "Collapsed" },
+                            if sv.rt_floating {
+                                "Floating"
+                            } else {
+                                "Bordered"
+                            },
+                            if sv.rt_open {
+                                "248 px open"
+                            } else {
+                                "Collapsed"
+                            },
                         ),
                     ])
                     .build(arena),

@@ -3,9 +3,9 @@
 
 use crate::blocks::catalog::{BLOCKS, BlockCategory, BlockEntry, block_matches_query};
 use crate::blocks::state::{
-    ACT_BLOCKS_CAT_TOGGLE_BASE, ACT_BLOCKS_CLEAR_SEARCH, ACT_BLOCKS_NEXT, ACT_BLOCKS_PREV,
-    ACT_BLOCKS_SELECT_BASE, ACT_BLOCKS_SHOW_ALL, ACT_BLOCKS_SHOW_CAT_BASE,
-    ACT_BLOCKS_TOGGLE_SIDEBAR, ACT_BLOCKS_TOGGLE_SWITCHER,
+    ACT_BLOCKS_CAT_TOGGLE_BASE, ACT_BLOCKS_CLEAR_SEARCH, ACT_BLOCKS_SELECT_BASE,
+    ACT_BLOCKS_SHOW_ALL, ACT_BLOCKS_SHOW_CAT_BASE, ACT_BLOCKS_TOGGLE_SIDEBAR,
+    ACT_BLOCKS_TOGGLE_SWITCHER,
 };
 use crate::chrome_sidebar::{PANEL_INSET, floating_panel};
 use crate::detail_sections::render_explorer_switcher_menu;
@@ -45,24 +45,58 @@ pub(crate) fn render_sidebar_search_pill(
         arena.bind_auto_field_text(key, n, c.focus_ring, c.accent.with_alpha(0.32));
         n
     };
-    let txt_wrap = div().row().grow(1.0).min_w(0.0).items_center().clip()
-        .child(text_no_wrap(arena, txt_node)).build(arena);
+    let txt_wrap = div()
+        .row()
+        .grow(1.0)
+        .min_w(0.0)
+        .items_center()
+        .clip()
+        .child(text_no_wrap(arena, txt_node))
+        .build(arena);
 
     let mut kids = vec![lead_ic, txt_wrap];
     if !value.is_empty() {
-        let clear_ic = Icon::new(IconKind::Close).size(11.0).color(c.text_muted).build(arena, theme);
+        let clear_ic = Icon::new(IconKind::Close)
+            .size(11.0)
+            .color(c.text_muted)
+            .build(arena, theme);
         kids.push(
-            div().row().w(18.0).h(18.0).shrink_0().items_center().justify_center()
-                .rounded(theme.radius.full).hover_bg(c.hover).cursor(CursorStyle::Pointer)
-                .on_click(clear_action).child(clear_ic).build(arena),
+            div()
+                .row()
+                .w(18.0)
+                .h(18.0)
+                .shrink_0()
+                .items_center()
+                .justify_center()
+                .rounded(theme.radius.full)
+                .hover_bg(c.hover)
+                .cursor(CursorStyle::Pointer)
+                .on_click(clear_action)
+                .child(clear_ic)
+                .build(arena),
         );
     }
-    let border_c = if focused { c.focus_ring } else { c.border_strong.with_alpha(0.75) };
+    let border_c = if focused {
+        c.focus_ring
+    } else {
+        c.border_strong.with_alpha(0.75)
+    };
     div()
-        .row().w_full().items_center().gap(7.0).px(11.0).py(7.0).rounded(theme.radius.full)
-        .bg(c.canvas.with_alpha(if theme.is_dark() { 0.82 } else { 0.96 }))
-        .border(1.0, border_c).cursor(CursorStyle::Text).on_click(click_act)
-        .children(kids).build(arena)
+        .row()
+        .w_full()
+        .items_center()
+        .gap(7.0)
+        .px(11.0)
+        .py(7.0)
+        .rounded(theme.radius.full)
+        .bg(c
+            .canvas
+            .with_alpha(if theme.is_dark() { 0.82 } else { 0.96 }))
+        .border(1.0, border_c)
+        .cursor(CursorStyle::Text)
+        .on_click(click_act)
+        .children(kids)
+        .build(arena)
 }
 
 impl DocsApp {
@@ -114,8 +148,13 @@ impl DocsApp {
             .px(10.0)
             .py(7.0)
             .rounded(t.radius.md)
-            .bg(c.elevated.with_alpha(if self.nav.glass { 0.36 } else { 0.65 }))
-            .border(1.0, c.border.with_alpha(if self.nav.glass { 0.55 } else { 1.0 }))
+            .bg(c
+                .elevated
+                .with_alpha(if self.nav.glass { 0.36 } else { 0.65 }))
+            .border(
+                1.0,
+                c.border.with_alpha(if self.nav.glass { 0.55 } else { 1.0 }),
+            )
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
             .on_click(ACT_BLOCKS_TOGGLE_SWITCHER)
@@ -160,9 +199,11 @@ impl DocsApp {
         );
 
         let mut pinned_kids = vec![top_row];
-        if let Some(menu) = arena.collapsible_box(0xB10C_5017_0001, self.blocks.switcher_open, |arena| {
-            render_explorer_switcher_menu(arena, t, false)
-        }) {
+        if let Some(menu) =
+            arena.collapsible_box(0xB10C_5017_0001, self.blocks.switcher_open, |arena| {
+                render_explorer_switcher_menu(arena, t, false)
+            })
+        {
             pinned_kids.push(menu);
         }
         pinned_kids.push(search_pill);
@@ -182,7 +223,8 @@ impl DocsApp {
         let mut items: Vec<NodeId> = Vec::new();
 
         // "All blocks" overview link
-        let all_active = self.blocks.selected_block.is_none() && self.blocks.filter_category.is_none();
+        let all_active =
+            self.blocks.selected_block.is_none() && self.blocks.filter_category.is_none();
         let all_lbl = if all_active {
             text_semibold(arena, "All blocks", c.text, 12.5)
         } else {
@@ -229,7 +271,11 @@ impl DocsApp {
                 IconKind::ChevronRight
             })
             .size(12.0)
-            .color(if has_active_child { c.text } else { c.text_muted })
+            .color(if has_active_child {
+                c.text
+            } else {
+                c.text_muted
+            })
             .build(arena, t);
             let cat_lbl = if is_open || has_active_child {
                 text_semibold(arena, cat.label(), c.text, 12.5)
@@ -259,10 +305,8 @@ impl DocsApp {
                 .build(arena);
             items.push(cat_hdr);
 
-            if let Some(cat_box) = arena.collapsible_box(
-                0xB10C_CA70_0000_0000 + cat_idx as u64,
-                is_open,
-                |arena| {
+            if let Some(cat_box) =
+                arena.collapsible_box(0xB10C_CA70_0000_0000 + cat_idx as u64, is_open, |arena| {
                     let mut child_nodes = Vec::with_capacity(cat_blocks.len() + 1);
                     if !searching {
                         let cat_all_active = self.blocks.selected_block.is_none()
@@ -324,7 +368,11 @@ impl DocsApp {
                             let sub_lbl = text_medium(
                                 arena,
                                 sub_name,
-                                if sub_open || sub_active { c.text } else { c.text_secondary },
+                                if sub_open || sub_active {
+                                    c.text
+                                } else {
+                                    c.text_secondary
+                                },
                                 12.0,
                             );
                             let sub_cnt = text_mono(
@@ -382,8 +430,8 @@ impl DocsApp {
                         .pb(4.0)
                         .children(child_nodes)
                         .build(arena)
-                },
-            ) {
+                })
+            {
                 items.push(cat_box);
             }
         }
@@ -491,56 +539,5 @@ impl DocsApp {
             row = row.bg(c.elevated).border(1.0, c.border);
         }
         row.build(arena)
-    }
-
-    /// Handles `/blocks` switcher toggle, subgroup expand/collapse, and "All <category> blocks" filters.
-    pub(crate) fn handle_blocks_explorer_extra(&mut self, action_id: ActionId) -> bool {
-        match action_id {
-            ACT_BLOCKS_TOGGLE_SWITCHER => {
-                self.blocks.switcher_open = !self.blocks.switcher_open;
-                true
-            }
-            id if (ACT_BLOCKS_SHOW_CAT_BASE..ACT_BLOCKS_SHOW_CAT_BASE + 64).contains(&id) => {
-                let cat_idx = (id - ACT_BLOCKS_SHOW_CAT_BASE) as usize;
-                self.blocks.selected_block = None;
-                self.blocks.filter_category = BlockCategory::ALL.get(cat_idx).copied();
-                self.blocks.fullscreen_preview = false;
-                self.blocks.switcher_open = false;
-                self.sync_browser_hash();
-                true
-            }
-            _ => false,
-        }
-    }
-
-    /// Compact search + quick-jump bar rendered above `/blocks` content on narrow viewports (`< 820px`).
-    pub(crate) fn render_blocks_mobile_bar(&self, arena: &mut UiArena) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-        let search = render_sidebar_search_pill(
-            arena, t, FIELD_BLOCKS_SEARCH, &self.blocks.sidebar_query, "Filter blocks",
-            ACT_BLOCKS_CLEAR_SEARCH,
-        );
-        let all_lbl = text_medium(arena, "All blocks", c.text, 12.0);
-        let all_btn = div()
-            .row().shrink_0().items_center().gap(5.0).px(10.0).py(6.5)
-            .rounded(t.radius.full).bg(c.surface).border(1.0, c.border).hover_bg(c.hover)
-            .cursor(CursorStyle::Pointer).on_click(ACT_BLOCKS_SHOW_ALL)
-            .children([
-                Icon::new(IconKind::LayoutGrid).size(12.5).color(c.text_muted).build(arena, t),
-                text_no_wrap(arena, all_lbl),
-            ]).build(arena);
-        let nav_btn = |arena: &mut UiArena, ic: IconKind, act: ActionId| {
-            div().row().w(28.0).h(28.0).shrink_0().items_center().justify_center()
-                .rounded(t.radius.full).bg(c.surface).border(1.0, c.border).hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer).on_click(act)
-                .child(Icon::new(ic).size(13.5).color(c.text).build(arena, t)).build(arena)
-        };
-        div().row().wrap().w_full().items_center().gap(8.0).pb(12.0).children([
-            div().row().grow(1.0).min_w(160.0).child(search).build(arena),
-            all_btn,
-            nav_btn(arena, IconKind::ChevronLeft, ACT_BLOCKS_PREV),
-            nav_btn(arena, IconKind::ChevronRight, ACT_BLOCKS_NEXT),
-        ]).build(arena)
     }
 }

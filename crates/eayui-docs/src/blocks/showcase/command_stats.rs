@@ -24,11 +24,29 @@ impl DocsApp {
 
         const ITEMS: [(&str, &str, &str, usize, IconKind); 6] = [
             ("Create New Project", "Workspace", "⌘N", 1, IconKind::Rocket),
-            ("Switch Color Theme", "Appearance", "⌘T", 1, IconKind::Sparkles),
-            ("Toggle Liquid Glass", "Appearance", "⌘G", 1, IconKind::Layers),
+            (
+                "Switch Color Theme",
+                "Appearance",
+                "⌘T",
+                1,
+                IconKind::Sparkles,
+            ),
+            (
+                "Toggle Liquid Glass",
+                "Appearance",
+                "⌘G",
+                1,
+                IconKind::Layers,
+            ),
             ("Inspect Layout Tree", "DevTools", "⌘⇧I", 2, IconKind::Code),
             ("Run Cargo Check", "DevTools", "⌘⇧B", 2, IconKind::Terminal),
-            ("Open Billing Portal", "Account", "⌘,", 1, IconKind::CreditCard),
+            (
+                "Open Billing Portal",
+                "Account",
+                "⌘,",
+                1,
+                IconKind::CreditCard,
+            ),
         ];
 
         let pills: Vec<NodeId> = ["All", "Actions", "DevTools"]
@@ -135,7 +153,12 @@ impl DocsApp {
                                     .size(15.0)
                                     .color(c.accent)
                                     .build(arena, t),
-                                text(arena, "Type a command or click to pin...", c.text_muted, 12.5),
+                                text(
+                                    arena,
+                                    "Type a command or click to pin...",
+                                    c.text_muted,
+                                    12.5,
+                                ),
                             ])
                             .build(arena),
                         div().row().gap(4.0).children(pills).build(arena),
@@ -145,7 +168,16 @@ impl DocsApp {
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 45, "command-launcher", "Command Menu Launcher", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            45,
+            "command-launcher",
+            "Command Menu Launcher",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 
     /// #46 `command-search` — Scoped global workspace search with instant result preview.
@@ -162,10 +194,30 @@ impl DocsApp {
         let selected = if self.blocks.sc.is_on(46, 1) { 1 } else { 0 };
 
         const RESULTS: [(&str, &str, &str, usize); 4] = [
-            ("crates/eayui-core/src/renderer.rs", "GPU Instanced Quad Pipeline", "428 LOC · Modified 2m ago", 0),
-            ("crates/eayui-docs/src/blocks/catalog.rs", "28-Category Blocks Registry", "266 LOC · Modified 6m ago", 0),
-            ("docs/liquid-glass-guide.md", "Optical Refraction & Rim Tuning", "Docs · Updated today", 1),
-            ("PR #418 — Fix Offcanvas Z-Index", "Merged by eka · +24 -4", "Pull Request · #418", 2),
+            (
+                "crates/eayui-core/src/renderer.rs",
+                "GPU Instanced Quad Pipeline",
+                "428 LOC · Modified 2m ago",
+                0,
+            ),
+            (
+                "crates/eayui-docs/src/blocks/catalog.rs",
+                "28-Category Blocks Registry",
+                "266 LOC · Modified 6m ago",
+                0,
+            ),
+            (
+                "docs/liquid-glass-guide.md",
+                "Optical Refraction & Rim Tuning",
+                "Docs · Updated today",
+                1,
+            ),
+            (
+                "PR #418 — Fix Offcanvas Z-Index",
+                "Merged by eka · +24 -4",
+                "Pull Request · #418",
+                2,
+            ),
         ];
 
         let scope_pills: Vec<NodeId> = ["Code", "Docs", "Issues"]
@@ -217,7 +269,9 @@ impl DocsApp {
             .bg(c.surface)
             .border(1.0, c.border)
             .children([
-                Badge::new("Instant Preview").tone(BadgeTone::Accent).build(arena, t),
+                Badge::new("Instant Preview")
+                    .tone(BadgeTone::Accent)
+                    .build(arena, t),
                 text_semibold(arena, active_item.1, c.text, 15.0),
                 text_mono(arena, active_item.0, c.accent, 11.0),
                 text(arena, active_item.2, c.text_muted, 11.5),
@@ -274,7 +328,10 @@ impl DocsApp {
                             .items_center()
                             .gap(8.0)
                             .children([
-                                Icon::new(IconKind::Search).size(15.0).color(c.text_muted).build(arena, t),
+                                Icon::new(IconKind::Search)
+                                    .size(15.0)
+                                    .color(c.text_muted)
+                                    .build(arena, t),
                                 text_semibold(arena, "Search workspace", c.text, 14.0),
                             ])
                             .build(arena),
@@ -301,7 +358,16 @@ impl DocsApp {
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 46, "command-search", "Global Workspace Search", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            46,
+            "command-search",
+            "Global Workspace Search",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 
     /// #47 `stats-kpi-grid` — Executive KPI strip with timeframe switcher (`7D / 30D / 90D`).
@@ -348,7 +414,13 @@ impl DocsApp {
             .map(|&(lbl, val, delta)| sc_metric(arena, t, lbl, val, delta))
             .collect();
 
-        let cards_raw = div().row().wrap().w_full().gap(10.0).children(cards).build(arena);
+        let cards_raw = div()
+            .row()
+            .wrap()
+            .w_full()
+            .gap(10.0)
+            .children(cards)
+            .build(arena);
         let cards_anim = AnimatedSwitcher::new(0x5C47_5001, range as u64, cards_raw)
             .preset(AnimatePreset::SlideUp)
             .distance(6.0)
@@ -377,7 +449,12 @@ impl DocsApp {
                             .gap(2.0)
                             .children([
                                 text_semibold(arena, "Platform Growth Telemetry", c.text, 16.0),
-                                text(arena, "Live rollup across native desktop & WebGPU deployments.", c.text_muted, 11.5),
+                                text(
+                                    arena,
+                                    "Live rollup across native desktop & WebGPU deployments.",
+                                    c.text_muted,
+                                    11.5,
+                                ),
                             ])
                             .build(arena),
                         div().row().gap(4.0).children(pills).build(arena),
@@ -387,7 +464,16 @@ impl DocsApp {
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 47, "stats-kpi-grid", "Executive KPI Strip", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            47,
+            "stats-kpi-grid",
+            "Executive KPI Strip",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 
     /// #48 `stats-funnel` — Acquisition & activation conversion funnel with channel switcher.
@@ -475,6 +561,15 @@ impl DocsApp {
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 48, "stats-funnel", "Conversion Funnel Stats", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            48,
+            "stats-funnel",
+            "Conversion Funnel Stats",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 }

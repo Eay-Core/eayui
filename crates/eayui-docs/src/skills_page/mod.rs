@@ -369,12 +369,7 @@ impl DocsApp {
             file_rows.push(row.build(arena));
         }
 
-        let sidebar_hdr = text_semibold(
-            arena,
-            "PACKAGE FILES",
-            c.text_muted,
-            t.type_scale.caption,
-        );
+        let sidebar_hdr = text_semibold(arena, "PACKAGE FILES", c.text_muted, t.type_scale.caption);
         let mut sidebar = div()
             .col()
             .gap(4.0)

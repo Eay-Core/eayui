@@ -21,11 +21,26 @@ impl DocsApp {
         let annual = self.blocks.sc.is_on(49, 0);
 
         let rows: Vec<NodeId> = [
-            ("161 Core GPU Components", "Included", "Included", "Included"),
+            (
+                "161 Core GPU Components",
+                "Included",
+                "Included",
+                "Included",
+            ),
             ("63 Production /blocks", "12 Free", "All 63", "All + Custom"),
-            ("Liquid Glass Optical Shaders", "Basic", "Full Studio", "Custom WGSL"),
+            (
+                "Liquid Glass Optical Shaders",
+                "Basic",
+                "Full Studio",
+                "Custom WGSL",
+            ),
             ("Commercial Team Seats", "1 Seat", "Up to 10", "Unlimited"),
-            ("Dedicated Slack & SLA", "Community", "48h Email", "4h Priority"),
+            (
+                "Dedicated Slack & SLA",
+                "Community",
+                "48h Email",
+                "4h Priority",
+            ),
         ]
         .iter()
         .map(|&(feat, s, p, e)| {
@@ -37,10 +52,30 @@ impl DocsApp {
                 .px(12.0)
                 .border_sides(BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border))
                 .children([
-                    div().row().grow(1.8).basis(0.0).child(text_medium(arena, feat, c.text, 12.0)).build(arena),
-                    div().row().grow(1.0).basis(0.0).child(text(arena, s, c.text_muted, 11.5)).build(arena),
-                    div().row().grow(1.0).basis(0.0).child(text_semibold(arena, p, c.accent, 11.5)).build(arena),
-                    div().row().grow(1.0).basis(0.0).child(text(arena, e, c.text_secondary, 11.5)).build(arena),
+                    div()
+                        .row()
+                        .grow(1.8)
+                        .basis(0.0)
+                        .child(text_medium(arena, feat, c.text, 12.0))
+                        .build(arena),
+                    div()
+                        .row()
+                        .grow(1.0)
+                        .basis(0.0)
+                        .child(text(arena, s, c.text_muted, 11.5))
+                        .build(arena),
+                    div()
+                        .row()
+                        .grow(1.0)
+                        .basis(0.0)
+                        .child(text_semibold(arena, p, c.accent, 11.5))
+                        .build(arena),
+                    div()
+                        .row()
+                        .grow(1.0)
+                        .basis(0.0)
+                        .child(text(arena, e, c.text_secondary, 11.5))
+                        .build(arena),
                 ])
                 .build(arena)
         })
@@ -72,7 +107,11 @@ impl DocsApp {
                         sc_pill(
                             arena,
                             t,
-                            if annual { "Annual Billing (-20%)" } else { "Monthly Billing" },
+                            if annual {
+                                "Annual Billing (-20%)"
+                            } else {
+                                "Monthly Billing"
+                            },
                             annual,
                             act_toggle(49, 0),
                         ),
@@ -92,10 +131,40 @@ impl DocsApp {
                             .py(11.0)
                             .bg(c.elevated)
                             .children([
-                                div().row().grow(1.8).basis(0.0).child(text_semibold(arena, "Capability", c.text, 12.0)).build(arena),
-                                div().row().grow(1.0).basis(0.0).child(text_semibold(arena, "OSS · $0", c.text, 12.0)).build(arena),
-                                div().row().grow(1.0).basis(0.0).child(text_semibold(arena, &format!("Pro · {pro_price}"), c.accent, 12.0)).build(arena),
-                                div().row().grow(1.0).basis(0.0).child(text_semibold(arena, &format!("Scale · {ent_price}"), c.text, 12.0)).build(arena),
+                                div()
+                                    .row()
+                                    .grow(1.8)
+                                    .basis(0.0)
+                                    .child(text_semibold(arena, "Capability", c.text, 12.0))
+                                    .build(arena),
+                                div()
+                                    .row()
+                                    .grow(1.0)
+                                    .basis(0.0)
+                                    .child(text_semibold(arena, "OSS · $0", c.text, 12.0))
+                                    .build(arena),
+                                div()
+                                    .row()
+                                    .grow(1.0)
+                                    .basis(0.0)
+                                    .child(text_semibold(
+                                        arena,
+                                        format!("Pro · {pro_price}"),
+                                        c.accent,
+                                        12.0,
+                                    ))
+                                    .build(arena),
+                                div()
+                                    .row()
+                                    .grow(1.0)
+                                    .basis(0.0)
+                                    .child(text_semibold(
+                                        arena,
+                                        format!("Scale · {ent_price}"),
+                                        c.text,
+                                        12.0,
+                                    ))
+                                    .build(arena),
                             ])
                             .build(arena),
                         div().col().w_full().children(rows).build(arena),
@@ -104,7 +173,16 @@ impl DocsApp {
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 49, "pricing-comparison", "Feature Comparison Pricing", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            49,
+            "pricing-comparison",
+            "Feature Comparison Pricing",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 
     /// #50 `billing-usage` — Metered usage breakdown, quota bars & invoice history.
@@ -120,8 +198,24 @@ impl DocsApp {
         let auto_topup = self.blocks.sc.is_on(50, 0);
 
         let meters: Vec<NodeId> = [
-            ("Edge WASM Bandwidth", if auto_topup { "642 GB / 2 TB" } else { "642 GB / 1 TB" }, if auto_topup { 0.32 } else { 0.64 }),
-            ("Build Runner Minutes", if auto_topup { "1,840 / 5,000 min" } else { "1,840 / 2,500 min" }, if auto_topup { 0.37 } else { 0.74 }),
+            (
+                "Edge WASM Bandwidth",
+                if auto_topup {
+                    "642 GB / 2 TB"
+                } else {
+                    "642 GB / 1 TB"
+                },
+                if auto_topup { 0.32 } else { 0.64 },
+            ),
+            (
+                "Build Runner Minutes",
+                if auto_topup {
+                    "1,840 / 5,000 min"
+                } else {
+                    "1,840 / 2,500 min"
+                },
+                if auto_topup { 0.37 } else { 0.74 },
+            ),
             ("Team Collaborators", "7 / 10 seats", 0.70),
         ]
         .iter()
@@ -208,22 +302,60 @@ impl DocsApp {
                             .col()
                             .gap(2.0)
                             .children([
-                                text_semibold(arena, "Scale Plan · Cycle ends Dec 31", c.text, 16.0),
-                                text(arena, "Visa ending in 4242 · Next invoice estimated $149.00", c.text_muted, 11.5),
+                                text_semibold(
+                                    arena,
+                                    "Scale Plan · Cycle ends Dec 31",
+                                    c.text,
+                                    16.0,
+                                ),
+                                text(
+                                    arena,
+                                    "Visa ending in 4242 · Next invoice estimated $149.00",
+                                    c.text_muted,
+                                    11.5,
+                                ),
                             ])
                             .build(arena),
-                        Button::new(if auto_topup { "Auto-Scale: On" } else { "Auto-Scale: Off" })
-                            .variant(if auto_topup { ButtonVariant::Primary } else { ButtonVariant::Outline })
-                            .size(ControlSize::Sm)
-                            .on_click(act_toggle(50, 0))
-                            .build(arena, t),
+                        Button::new(if auto_topup {
+                            "Auto-Scale: On"
+                        } else {
+                            "Auto-Scale: Off"
+                        })
+                        .variant(if auto_topup {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        })
+                        .size(ControlSize::Sm)
+                        .on_click(act_toggle(50, 0))
+                        .build(arena, t),
                     ])
                     .build(arena),
-                div().row().wrap().w_full().gap(10.0).children(meters).build(arena),
-                div().col().w_full().gap(6.0).children(invoices).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(10.0)
+                    .children(meters)
+                    .build(arena),
+                div()
+                    .col()
+                    .w_full()
+                    .gap(6.0)
+                    .children(invoices)
+                    .build(arena),
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 50, "billing-usage", "Metered Billing & Invoices", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            50,
+            "billing-usage",
+            "Metered Billing & Invoices",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 }

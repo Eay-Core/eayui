@@ -43,7 +43,14 @@ pub(super) fn build_marker(
             } else {
                 c.elevated
             })
-            .border(1.5, if is_active || is_done { dot_col } else { c.border_strong })
+            .border(
+                1.5,
+                if is_active || is_done {
+                    dot_col
+                } else {
+                    c.border_strong
+                },
+            )
             .child(text_semibold(
                 arena,
                 format!("{}", idx + 1),
@@ -60,7 +67,14 @@ pub(super) fn build_marker(
             .justify_center()
             .rounded(theme.radius.full)
             .bg(if is_active { dot_col } else { c.elevated })
-            .border(1.5, if is_active || is_done { dot_col } else { c.border_strong })
+            .border(
+                1.5,
+                if is_active || is_done {
+                    dot_col
+                } else {
+                    c.border_strong
+                },
+            )
             .child(
                 Icon::new(icon.unwrap_or(if is_done {
                     IconKind::Check
@@ -80,14 +94,22 @@ pub(super) fn build_marker(
             .items_center()
             .justify_center()
             .rounded(theme.radius.full)
-            .bg(if is_active { dot_col.with_alpha(0.22) } else { c.canvas })
+            .bg(if is_active {
+                dot_col.with_alpha(0.22)
+            } else {
+                c.canvas
+            })
             .border(2.0, dot_col)
             .child(
                 div()
                     .w(6.0)
                     .h(6.0)
                     .rounded(theme.radius.full)
-                    .bg(if is_active || is_done { dot_col } else { c.border_strong })
+                    .bg(if is_active || is_done {
+                        dot_col
+                    } else {
+                        c.border_strong
+                    })
                     .build(arena),
             )
             .build(arena),
@@ -127,7 +149,10 @@ pub(super) fn build_vertical_connector(
             .w(2.5)
             .h(len)
             .rounded(2.0)
-            .bg_gradient(Gradient::linear_stops(180.0, &[c.accent, c.info, c.border_strong]))
+            .bg_gradient(Gradient::linear_stops(
+                180.0,
+                &[c.accent, c.info, c.border_strong],
+            ))
             .build(arena),
         TimelineRailStyle::Solid => div().w(2.0).h(len).bg(col).rounded(1.0).build(arena),
     }
@@ -162,7 +187,10 @@ pub(super) fn build_horizontal_connector(
             .grow(1.0)
             .h(2.5)
             .rounded(2.0)
-            .bg_gradient(Gradient::linear_stops(90.0, &[c.accent, c.info, c.border_strong]))
+            .bg_gradient(Gradient::linear_stops(
+                90.0,
+                &[c.accent, c.info, c.border_strong],
+            ))
             .build(arena),
         TimelineRailStyle::Solid => div().grow(1.0).h(2.0).bg(col).rounded(1.0).build(arena),
     }

@@ -513,7 +513,11 @@ pub(super) fn build_workspace_editors_preview(
             for (i, &(lbl, _)) in rails.iter().enumerate() {
                 ctrl_kids.push(
                     Button::new(lbl)
-                        .variant(if rail_idx == i { ButtonVariant::Primary } else { ButtonVariant::Ghost })
+                        .variant(if rail_idx == i {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
                         .size(ButtonSize::Sm)
                         .on_click(auto_set_action(K_RAIL, i as u16))
                         .build(arena, theme),
@@ -522,22 +526,36 @@ pub(super) fn build_workspace_editors_preview(
             for (i, &(lbl, _)) in markers.iter().enumerate() {
                 ctrl_kids.push(
                     Button::new(lbl)
-                        .variant(if marker_idx == i { ButtonVariant::Outline } else { ButtonVariant::Ghost })
+                        .variant(if marker_idx == i {
+                            ButtonVariant::Outline
+                        } else {
+                            ButtonVariant::Ghost
+                        })
                         .size(ButtonSize::Sm)
                         .on_click(auto_set_action(K_MARKER, i as u16))
                         .build(arena, theme),
                 );
             }
-            let controls = div().row().wrap().w_full().gap(4.0).children(ctrl_kids).build(arena);
+            let controls = div()
+                .row()
+                .wrap()
+                .w_full()
+                .gap(4.0)
+                .children(ctrl_kids)
+                .build(arena);
             let tl = Timeline::new([
                 TimelineItem::new("Published eayui v0.22 WASM", "Just now")
-                    .description("GPU-instanced components compiled with spring reveals and zero DOM.")
+                    .description(
+                        "GPU-instanced components compiled with spring reveals and zero DOM.",
+                    )
                     .status(TimelineStatus::Completed)
                     .icon(IconKind::Check)
                     .badge("Released")
                     .on_click(auto_set_action(K_ACTIVE, 0)),
                 TimelineItem::new("Spring Motion & Theme Studio", "12m ago")
-                    .description("Modal, Sheet, AlertDialog, Select, Toast, Sonner, and live presets.")
+                    .description(
+                        "Modal, Sheet, AlertDialog, Select, Toast, Sonner, and live presets.",
+                    )
                     .status(TimelineStatus::Active)
                     .icon(IconKind::Sparkles)
                     .badge("Active")
@@ -558,7 +576,12 @@ pub(super) fn build_workspace_editors_preview(
             .active_index(active_idx)
             .anim_id(0x746C_7072_0099)
             .build(arena, theme);
-            div().col().w(stage_w).gap(theme.space.md).children([controls, tl]).build(arena)
+            div()
+                .col()
+                .w(stage_w)
+                .gap(theme.space.md)
+                .children([controls, tl])
+                .build(arena)
         }
         _ => return None,
     };

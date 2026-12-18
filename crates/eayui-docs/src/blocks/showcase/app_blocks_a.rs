@@ -5,7 +5,7 @@
 //! - `Settings`:       `settings-api-keys` (#54)
 //! - `Onboarding`:     `onboarding-checklist` (#55)
 
-use super::{act_tab, act_toggle, sc_bar_spring, sc_check_item, sc_metric, sc_pill, sc_switch_row};
+use super::{act_tab, act_toggle, sc_metric, sc_pill, sc_switch_row};
 use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon,
@@ -29,9 +29,21 @@ impl DocsApp {
         let ran = self.blocks.sc.is_on(51, 1);
 
         let models = [
-            ("Gemini 2.5 Pro", "128k ctx · 0.62s TTFT", "Generated 42 lines of eayui ui! macro code with 0 clippy warnings."),
-            ("Gemini 2.5 Flash", "1M ctx · 0.18s TTFT", "Optimized 6 layout nodes into a single GPU-instanced row pass."),
-            ("Local Qwen 32B", "32k ctx · On-Device", "Verified offline WGSL shader uniforms and zero-copy arena borrows."),
+            (
+                "Gemini 2.5 Pro",
+                "128k ctx · 0.62s TTFT",
+                "Generated 42 lines of eayui ui! macro code with 0 clippy warnings.",
+            ),
+            (
+                "Gemini 2.5 Flash",
+                "1M ctx · 0.18s TTFT",
+                "Optimized 6 layout nodes into a single GPU-instanced row pass.",
+            ),
+            (
+                "Local Qwen 32B",
+                "32k ctx · On-Device",
+                "Verified offline WGSL shader uniforms and zero-copy arena borrows.",
+            ),
         ];
         let (m_name, m_meta, m_out) = models[model];
 
@@ -142,7 +154,16 @@ impl DocsApp {
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 51, "ai-prompt-studio", "AI Prompt & Model Studio", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            51,
+            "ai-prompt-studio",
+            "AI Prompt & Model Studio",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 
     /// #52 `auth-magic-link` — Passwordless magic-link & WebAuthn passkey sign-in card.
@@ -173,10 +194,14 @@ impl DocsApp {
                     .items_center()
                     .gap(8.0)
                     .children([
-                        Icon::new(if method == 0 { IconKind::Mail } else { IconKind::KeyRound })
-                            .size(18.0)
-                            .color(c.accent)
-                            .build(arena, t),
+                        Icon::new(if method == 0 {
+                            IconKind::Mail
+                        } else {
+                            IconKind::KeyRound
+                        })
+                        .size(18.0)
+                        .color(c.accent)
+                        .build(arena, t),
                         text_semibold(arena, "Passwordless Sign In", c.text, 17.0),
                     ])
                     .build(arena),
@@ -219,8 +244,16 @@ impl DocsApp {
                             .bg(c.canvas)
                             .border(1.0, c.border)
                             .children([
-                                Icon::new(IconKind::ShieldCheck).size(18.0).color(c.accent).build(arena, t),
-                                text(arena, "Touch ID / YubiKey ready for origin eayui.dev", c.text_secondary, 12.0),
+                                Icon::new(IconKind::ShieldCheck)
+                                    .size(18.0)
+                                    .color(c.accent)
+                                    .build(arena, t),
+                                text(
+                                    arena,
+                                    "Touch ID / YubiKey ready for origin eayui.dev",
+                                    c.text_secondary,
+                                    12.0,
+                                ),
                             ])
                             .build(arena)
                     };
@@ -231,7 +264,11 @@ impl DocsApp {
                         .build(arena)
                 },
                 Button::new(if sent {
-                    if method == 0 { "Magic Link Sent — Resend" } else { "Passkey Verified" }
+                    if method == 0 {
+                        "Magic Link Sent — Resend"
+                    } else {
+                        "Passkey Verified"
+                    }
                 } else if method == 0 {
                     "Email One-Time Sign-In Link"
                 } else {
@@ -252,8 +289,13 @@ impl DocsApp {
                     if let Some(n) = sent_opt {
                         col = col.child(n);
                     }
-                    col.child(text(arena, "Zero passwords stored. Protected by FIDO2 / WebAuthn.", c.text_muted, 11.0))
-                        .build(arena)
+                    col.child(text(
+                        arena,
+                        "Zero passwords stored. Protected by FIDO2 / WebAuthn.",
+                        c.text_muted,
+                        11.0,
+                    ))
+                    .build(arena)
                 },
             ])
             .build(arena);
@@ -269,7 +311,16 @@ impl DocsApp {
             .child(card)
             .build(arena);
 
-        self.sc_wrap(arena, 52, "auth-magic-link", "Magic Link & Passkey Auth", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            52,
+            "auth-magic-link",
+            "Magic Link & Passkey Auth",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 
     /// #53 `dashboard-monitoring` — Multi-region infrastructure latency & incident health monitor.
@@ -300,7 +351,12 @@ impl DocsApp {
         let services: Vec<NodeId> = [
             ("Edge WASM CDN", "Healthy", "9 ms", BadgeTone::Success),
             ("Auth Token Issuer", "Healthy", "14 ms", BadgeTone::Success),
-            ("Telemetry Ingest Queue", "Elevated", "41 ms", BadgeTone::Warning),
+            (
+                "Telemetry Ingest Queue",
+                "Elevated",
+                "41 ms",
+                BadgeTone::Warning,
+            ),
         ]
         .iter()
         .map(|&(svc, st, lat, tone)| {
@@ -320,7 +376,10 @@ impl DocsApp {
                         .items_center()
                         .gap(8.0)
                         .children([
-                            Icon::new(IconKind::Server).size(14.0).color(c.text_secondary).build(arena, t),
+                            Icon::new(IconKind::Server)
+                                .size(14.0)
+                                .color(c.text_secondary)
+                                .build(arena, t),
                             text_medium(arena, svc, c.text, 12.5),
                         ])
                         .build(arena),
@@ -360,8 +419,16 @@ impl DocsApp {
                             .items_center()
                             .gap(8.0)
                             .children([
-                                Icon::new(IconKind::Activity).size(16.0).color(c.accent).build(arena, t),
-                                text_semibold(arena, &format!("Cluster Health · {r_name}"), c.text, 15.5),
+                                Icon::new(IconKind::Activity)
+                                    .size(16.0)
+                                    .color(c.accent)
+                                    .build(arena, t),
+                                text_semibold(
+                                    arena,
+                                    format!("Cluster Health · {r_name}"),
+                                    c.text,
+                                    15.5,
+                                ),
                             ])
                             .build(arena),
                         div().row().gap(4.0).children(pills).build(arena),
@@ -384,181 +451,24 @@ impl DocsApp {
                         .motion(t.motion)
                         .build(arena)
                 },
-                div().col().w_full().gap(6.0).children(services).build(arena),
-            ])
-            .build(arena);
-
-        self.sc_wrap(arena, 53, "dashboard-monitoring", "Live Infrastructure Monitor", order, preview_w, max_w, body)
-    }
-
-    /// #54 `settings-api-keys` — API token management, key rotation & webhook toggles.
-    pub(super) fn render_sc_settings_api_keys(
-        &self,
-        arena: &mut UiArena,
-        max_w: f32,
-        order: usize,
-    ) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-        let preview_w = self.block_preview_width(arena, 54, max_w);
-        let revealed = self.blocks.sc.is_on(54, 1);
-        let webhooks_on = self.blocks.sc.is_on(54, 0);
-        let ip_allow = self.blocks.sc.is_on(54, 2);
-
-        let keys = [
-            ("Production Publish Key", if revealed { "eay_live_98f2a4c1d7e0b31a" } else { "eay_live_••••••••••••b31a" }, "Used 3m ago"),
-            ("CI Release Runner", if revealed { "eay_ci_44b9e10f82c7a09d" } else { "eay_ci_••••••••••••a09d" }, "Used 2h ago"),
-        ];
-
-        let key_rows: Vec<NodeId> = keys
-            .iter()
-            .map(|&(name, val, seen)| {
                 div()
-                    .row()
-                    .wrap()
+                    .col()
                     .w_full()
-                    .items_center()
-                    .justify_between()
-                    .gap(8.0)
-                    .px(12.0)
-                    .py(10.0)
-                    .rounded(t.radius.md)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .children([
-                        div()
-                            .col()
-                            .gap(2.0)
-                            .children([
-                                text_medium(arena, name, c.text, 12.5),
-                                text_mono(arena, val, c.accent, 11.0),
-                            ])
-                            .build(arena),
-                        text(arena, seen, c.text_muted, 11.0),
-                    ])
-                    .build(arena)
-            })
-            .collect();
-
-        let body = div()
-            .col()
-            .w_full()
-            .gap(14.0)
-            .p(20.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        div()
-                            .col()
-                            .gap(2.0)
-                            .children([
-                                text_semibold(arena, "API Keys & Signing Secrets", c.text, 16.0),
-                                text(arena, "Scoped bearer credentials for CI builds and telemetry ingestion.", c.text_muted, 11.5),
-                            ])
-                            .build(arena),
-                        Button::new(if revealed { "Mask Tokens" } else { "Reveal Tokens" })
-                            .variant(ButtonVariant::Outline)
-                            .size(ControlSize::Sm)
-                            .leading_icon(IconKind::KeyRound)
-                            .on_click(act_toggle(54, 1))
-                            .build(arena, t),
-                    ])
+                    .gap(6.0)
+                    .children(services)
                     .build(arena),
-                div().col().w_full().gap(8.0).children(key_rows).build(arena),
-                sc_switch_row(
-                    arena,
-                    t,
-                    "Signed Webhook Delivery (HMAC-SHA256)",
-                    "Attach X-Eay-Signature headers to every deployment event.",
-                    webhooks_on,
-                    act_toggle(54, 0),
-                ),
-                sc_switch_row(
-                    arena,
-                    t,
-                    "Enforce Static IP Allowlist",
-                    "Reject API requests outside configured corporate CIDR blocks.",
-                    ip_allow,
-                    act_toggle(54, 2),
-                ),
             ])
             .build(arena);
 
-        self.sc_wrap(arena, 54, "settings-api-keys", "API Keys & Webhook Settings", order, preview_w, max_w, body)
-    }
-
-    /// #55 `onboarding-checklist` — Interactive setup checklist with live completion progress bar.
-    pub(super) fn render_sc_onboarding_checklist(
-        &self,
-        arena: &mut UiArena,
-        max_w: f32,
-        order: usize,
-    ) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-        let preview_w = self.block_preview_width(arena, 55, max_w);
-
-        const STEPS: [&str; 5] = [
-            "Add eayui-components to Cargo.toml",
-            "Initialize EayTheme dark/light tokens",
-            "Mount AppShell with responsive Sidebar",
-            "Enable Liquid Glass shader pass on overlays",
-            "Compile release WASM bundle with wasm-pack",
-        ];
-
-        let done_count = (0..5u8).filter(|&b| self.blocks.sc.is_on(55, b)).count();
-        let pct = done_count as f32 / STEPS.len() as f32;
-
-        let items: Vec<NodeId> = STEPS
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| {
-                sc_check_item(arena, t, lbl, self.blocks.sc.is_on(55, i as u8), act_toggle(55, i as u8))
-            })
-            .collect();
-
-        let body = div()
-            .col()
-            .w_full()
-            .gap(14.0)
-            .p(20.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .children([
-                        div()
-                            .col()
-                            .gap(2.0)
-                            .children([
-                                text_semibold(arena, "Workspace Quickstart Checklist", c.text, 16.0),
-                                text(arena, "Click any step to mark progress — live completion updates automatically.", c.text_muted, 11.5),
-                            ])
-                            .build(arena),
-                        Badge::new(&format!("{done_count}/{} Complete", STEPS.len()))
-                            .tone(if done_count == STEPS.len() { BadgeTone::Success } else { BadgeTone::Accent })
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-                sc_bar_spring(arena, t, 0xA55_0001, 8.0, pct.max(0.04)),
-                div().col().w_full().gap(6.0).children(items).build(arena),
-            ])
-            .build(arena);
-
-        self.sc_wrap(arena, 55, "onboarding-checklist", "Workspace Setup Checklist", order, preview_w, max_w, body)
+        self.sc_wrap(
+            arena,
+            53,
+            "dashboard-monitoring",
+            "Live Infrastructure Monitor",
+            order,
+            preview_w,
+            max_w,
+            body,
+        )
     }
 }

@@ -1,8 +1,8 @@
 //! Finance, Checkout & Data Operations blocks (`checkout-01`, `data-ops-01`).
 
+use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::*;
-use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize,
     CsvViewer, CurrencyInput, GanttBoard, GanttTask, GanttTaskTone, IconKind, PhoneInput, QrCode,
@@ -56,7 +56,9 @@ impl DocsApp {
             .caption(format!("{ccy_code} {} · Zero-fee", b.chk_amount))
             .build(arena, t);
         let qr_key = ((b.chk_ccy_idx as u64) << 16)
-            ^ b.chk_amount.bytes().fold(0u64, |a, x| a.wrapping_mul(31).wrapping_add(x as u64));
+            ^ b.chk_amount
+                .bytes()
+                .fold(0u64, |a, x| a.wrapping_mul(31).wrapping_add(x as u64));
         let qr = AnimatedSwitcher::new(0xB16_0001, qr_key, qr_raw)
             .preset(AnimatePreset::Fade)
             .motion(t.motion)
@@ -260,10 +262,18 @@ impl DocsApp {
             .build(arena, t);
 
         let p = [
-            arena.animate_spring(0xB17_0010, b.ops_gantt_progress[0]).clamp(0.0, 1.0),
-            arena.animate_spring(0xB17_0011, b.ops_gantt_progress[1]).clamp(0.0, 1.0),
-            arena.animate_spring(0xB17_0012, b.ops_gantt_progress[2]).clamp(0.0, 1.0),
-            arena.animate_spring(0xB17_0013, b.ops_gantt_progress[3]).clamp(0.0, 1.0),
+            arena
+                .animate_spring(0xB17_0010, b.ops_gantt_progress[0])
+                .clamp(0.0, 1.0),
+            arena
+                .animate_spring(0xB17_0011, b.ops_gantt_progress[1])
+                .clamp(0.0, 1.0),
+            arena
+                .animate_spring(0xB17_0012, b.ops_gantt_progress[2])
+                .clamp(0.0, 1.0),
+            arena
+                .animate_spring(0xB17_0013, b.ops_gantt_progress[3])
+                .clamp(0.0, 1.0),
         ];
         let tasks = [
             GanttTask::new("CORE-1", "GPU Text & Caret Engine", "Core", 0.0, 5.0)

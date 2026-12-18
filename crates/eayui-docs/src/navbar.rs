@@ -3,12 +3,11 @@
 //! theme toggle, CTA) and a hamburger menu panel on narrow viewports.
 
 use crate::blocks::Tune;
-use crate::changelog::parser::WORKSPACE_VERSION;
 use crate::live_stats::{current_live_stats, format_compact_count};
 use crate::{
     ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHANGELOG, ACT_NAV_CHARTS,
     ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_ICONS, ACT_NAV_MOTION, ACT_NAV_SKILLS,
-    ACT_NAV_THEMES, ACT_NAV_TYPESET, ACT_OPEN_GITHUB, ACT_OPEN_PALETTE, DocsApp, Route,
+    ACT_NAV_THEMES, ACT_NAV_TYPESET, ACT_OPEN_GITHUB, DocsApp, Route,
 };
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, Image, LiquidGlass,
@@ -203,13 +202,17 @@ impl DocsApp {
             .items_center()
             .px(t.space.md)
             .gap(t.space.sm)
-            .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border.with_alpha(if self.nav.glass { 0.55 } else { 1.0 })))
+            .border_sides(BorderSides::only(
+                0.0,
+                0.0,
+                1.0,
+                0.0,
+                c.border.with_alpha(if self.nav.glass { 0.55 } else { 1.0 }),
+            ))
             .children([div().w(24.0).shrink_0().build(arena), center, close]);
         if self.nav.glass {
-            let glass = Tune::read(arena).tuned(
-                LiquidGlass::REGULAR.dark(t.is_dark()).tinted(wash),
-                false,
-            );
+            let glass =
+                Tune::read(arena).tuned(LiquidGlass::REGULAR.dark(t.is_dark()).tinted(wash), false);
             return bar.liquid_glass(glass).build(arena);
         }
         bar.bg(c.canvas)
@@ -335,7 +338,11 @@ impl DocsApp {
         let glass_active = self.nav.glass || self.nav.glass_popover_open;
         let glass_icon = Icon::new(IconKind::Droplet)
             .size(15.0)
-            .color(if glass_active { c.accent } else { c.text_secondary })
+            .color(if glass_active {
+                c.accent
+            } else {
+                c.text_secondary
+            })
             .build(arena, t);
         let glass_btn = div()
             .row()
@@ -345,20 +352,41 @@ impl DocsApp {
             .items_center()
             .justify_center()
             .rounded(t.radius.md)
-            .bg(if glass_active { c.accent.with_alpha(0.14) } else { c.canvas.with_alpha(0.0) })
-            .border(if glass_active { 1.0 } else { 0.0 }, c.accent.with_alpha(0.45))
+            .bg(if glass_active {
+                c.accent.with_alpha(0.14)
+            } else {
+                c.canvas.with_alpha(0.0)
+            })
+            .border(
+                if glass_active { 1.0 } else { 0.0 },
+                c.accent.with_alpha(0.45),
+            )
             .hover_bg(c.hover)
             .on_click(crate::glass_popover::ACT_TOGGLE_GLASS_POPOVER)
             .child(glass_icon)
             .build(arena);
         right.push(glass_btn);
         right.push(self.render_theme_studio_nav_btn(arena));
-        let th_pop = if self.theme_pulse_gen == 0 { 1.0 } else {
+        let th_pop = if self.theme_pulse_gen == 0 {
+            1.0
+        } else {
             arena.animate_spring_from(0x5355_4E4D ^ self.theme_pulse_gen, 0.64, 1.0)
         };
-        let th_ic = Icon::new(if self.theme_studio.mode.is_dark() { IconKind::Moon } else { IconKind::Sun })
-            .size(15.0).color(c.text_secondary).build(arena, t);
-        let th_wrap = div().row().items_center().justify_center().scale(th_pop).child(th_ic).build(arena);
+        let th_ic = Icon::new(if self.theme_studio.mode.is_dark() {
+            IconKind::Moon
+        } else {
+            IconKind::Sun
+        })
+        .size(15.0)
+        .color(c.text_secondary)
+        .build(arena, t);
+        let th_wrap = div()
+            .row()
+            .items_center()
+            .justify_center()
+            .scale(th_pop)
+            .child(th_ic)
+            .build(arena);
         right.push(self.icon_btn_node(arena, th_wrap, ACT_CYCLE_THEME));
         if !arena.is_compact() {
             right.push(
@@ -403,9 +431,19 @@ impl DocsApp {
         // Frosted glass over the page backdrop glow; skip expensive blur copy during active theme morph.
         let transitioning = self.theme != self.target_theme;
         let base = bar
-            .bg(c.canvas.with_alpha(if transitioning { 0.92 } else if t.is_dark() { 0.72 } else { 0.8 }))
+            .bg(c.canvas.with_alpha(if transitioning {
+                0.92
+            } else if t.is_dark() {
+                0.72
+            } else {
+                0.8
+            }))
             .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border));
-        if transitioning { base.build(arena) } else { base.backdrop_blur(14.0).build(arena) }
+        if transitioning {
+            base.build(arena)
+        } else {
+            base.backdrop_blur(14.0).build(arena)
+        }
     }
 
     /// Full-width menu panel under the header on narrow viewports.
@@ -473,122 +511,5 @@ impl DocsApp {
                 .children([panel, scrim])
                 .build(arena),
         )
-    }
-
-    fn version_pill(&self, arena: &mut UiArena) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-        let active = self.route == Route::Changelog;
-        let ver = text_mono(
-            arena,
-            format!("v{WORKSPACE_VERSION}"),
-            if active { c.accent } else { c.text_muted },
-            11.0,
-        );
-        div()
-            .row()
-            .shrink_0()
-            .items_center()
-            .px(7.0)
-            .py(2.5)
-            .bg(if active {
-                c.accent.with_alpha(0.16)
-            } else if self.nav.glass {
-                c.surface.with_alpha(0.28)
-            } else {
-                c.surface
-            })
-            .hover_bg(c.hover)
-            .border(1.0, if active { c.accent.with_alpha(0.55) } else { c.border.with_alpha(if self.nav.glass { 0.6 } else { 1.0 }) })
-            .rounded(99.0)
-            .on_click(ACT_NAV_CHANGELOG)
-            .child(text_no_wrap(arena, ver))
-            .build(arena)
-    }
-
-    /// Text link with an accent underline when its page is active.
-    fn nav_link(&self, arena: &mut UiArena, label: &str, active: bool, act: ActionId) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-        let lbl = if active {
-            text_medium(arena, label, c.text, 13.0)
-        } else {
-            text(arena, label, c.text_muted, 13.0)
-        };
-        let bar = div()
-            .w_full()
-            .h(2.0)
-            .rounded(1.0)
-            .bg(if active {
-                c.accent
-            } else {
-                c.accent.with_alpha(0.0)
-            })
-            .build(arena);
-        div()
-            .col()
-            .shrink_0()
-            .items_center()
-            .gap(4.0)
-            .px(7.0)
-            .pt(8.0)
-            .rounded(t.radius.md)
-            .hover_bg(c.hover)
-            .on_click(act)
-            .children([text_no_wrap(arena, lbl), bar])
-            .build(arena)
-    }
-
-    /// Input-looking search trigger with a `⌘K` key cap; icon-only when `full` is false.
-    fn search_field(&self, arena: &mut UiArena, full: bool, wide_input: bool) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-        let icon = Icon::new(IconKind::Search)
-            .size(13.0)
-            .color(c.text_muted)
-            .build(arena, t);
-        if !full {
-            return self.icon_btn_node(arena, icon, ACT_OPEN_PALETTE);
-        }
-        let hint_str = if wide_input {
-            "Search documentation..."
-        } else {
-            "Search docs..."
-        };
-        let hint = text(arena, hint_str, c.text_muted, 12.5);
-        let cmd = Icon::new(IconKind::Command).size(10.0).color(c.text_muted).build(arena, t);
-        let k = text_mono(arena, "K", c.text_muted, 10.5);
-        let cap = div()
-            .row().items_center().shrink_0().gap(1.5).px(5.0).py(1.5)
-            .bg(c.elevated).border(1.0, c.border).rounded(4.0)
-            .children([cmd, text_no_wrap(arena, k)])
-            .build(arena);
-        div()
-            .row().w(if wide_input { 220.0 } else { 172.0 }).h(32.0).shrink_0()
-            .items_center().gap(8.0).pl(10.0).pr(6.0)
-            .bg(c.surface.with_alpha(if self.nav.glass { 0.28 } else { 0.7 }))
-            .hover_bg(c.hover)
-            .border(1.0, c.border.with_alpha(if self.nav.glass { 0.6 } else { 1.0 }))
-            .rounded(t.radius.md)
-            .on_click(ACT_OPEN_PALETTE)
-            .children([
-                icon,
-                div().grow(1.0).min_w(0.0).clip().child(text_no_wrap(arena, hint)).build(arena),
-                cap,
-            ])
-            .build(arena)
-    }
-
-    fn icon_btn(&self, arena: &mut UiArena, kind: IconKind, act: ActionId) -> NodeId {
-        let icon = Icon::new(kind).size(15.0).color(self.theme.colors.text_secondary).build(arena, &self.theme);
-        self.icon_btn_node(arena, icon, act)
-    }
-
-    fn icon_btn_node(&self, arena: &mut UiArena, icon: NodeId, act: ActionId) -> NodeId {
-        div()
-            .row().w(32.0).h(32.0).shrink_0().items_center().justify_center()
-            .rounded(self.theme.radius.md).hover_bg(self.theme.colors.hover)
-            .on_click(act).child(icon)
-            .build(arena)
     }
 }

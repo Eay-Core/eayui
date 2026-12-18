@@ -277,11 +277,9 @@ impl<'a> InteractiveTabs<'a> {
         let c = &theme.colors;
         let active_idx = clamp_active_tab(self.active_index, self.items.len());
         let mut active_panel: Option<NodeId> = None;
-        let base_key = self.anim_id.unwrap_or_else(|| {
-            self.items
-                .first()
-                .map_or(0x4954_4142, |it| it.on_select)
-        });
+        let base_key = self
+            .anim_id
+            .unwrap_or_else(|| self.items.first().map_or(0x4954_4142, |it| it.on_select));
 
         let mut tab_nodes = Vec::with_capacity(self.items.len());
         for (idx, item) in self.items.into_iter().enumerate() {
@@ -482,7 +480,8 @@ impl<'a> InteractiveTabs<'a> {
                 .rounded(s.radius)
                 .child(panel);
             if self.animated {
-                let p_key = 0x4954_4250_0000_0000 ^ (base_key.wrapping_mul(37)) ^ (active_idx as u64 + 1);
+                let p_key =
+                    0x4954_4250_0000_0000 ^ (base_key.wrapping_mul(37)) ^ (active_idx as u64 + 1);
                 let pt = arena.animate_stagger(p_key, 0.0, 0.22);
                 panel_b = panel_b.opacity(pt).translate(0.0, (1.0 - pt) * 6.0);
             }

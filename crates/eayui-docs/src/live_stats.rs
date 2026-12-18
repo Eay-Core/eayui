@@ -69,8 +69,20 @@ fn decode_payload(raw: &str) -> LiveRegistryStats {
     if parts.len() < 9 {
         return LiveRegistryStats::default();
     }
-    let opt_u64 = |s: &str| if s.is_empty() { None } else { s.parse::<u64>().ok() };
-    let opt_str = |s: &str| if s.is_empty() { None } else { Some(s.to_string()) };
+    let opt_u64 = |s: &str| {
+        if s.is_empty() {
+            None
+        } else {
+            s.parse::<u64>().ok()
+        }
+    };
+    let opt_str = |s: &str| {
+        if s.is_empty() {
+            None
+        } else {
+            Some(s.to_string())
+        }
+    };
     LiveRegistryStats {
         loading: parts[0] == "1",
         loaded: parts[1] == "1",

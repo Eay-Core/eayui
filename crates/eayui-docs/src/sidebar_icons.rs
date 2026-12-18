@@ -95,7 +95,7 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::Questionnaire => IconKind::ClipboardPlus,
         ComponentId::TransferList => IconKind::Repeat,
         ComponentId::FilterBar => IconKind::ArrowDownWideNarrow,
-        ComponentId::QueryBuilder => IconKind::Database,
+        ComponentId::QueryBuilder => IconKind::ListFilter,
         ComponentId::RotaryKnob => IconKind::Radio,
         ComponentId::ShortcutInput => IconKind::ArrowBigUp,
 
@@ -220,6 +220,7 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::Sparkline => IconKind::LineChart,
         ComponentId::CodeDiff => IconKind::GitPullRequest,
         ComponentId::JsonTree => IconKind::Braces,
+        ComponentId::NavLinks => IconKind::Route,
     }
 }
 

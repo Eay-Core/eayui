@@ -20,7 +20,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Built for code review tools, CI dashboards, and diff-first developer workspaces. A compact PR header tracks branch status and approval state while a 3-file switcher swaps live Rust patches inside CodeDiff (supporting both Unified and side-by-side Split views with one-click patch export). Alongside it, JsonTree inspects structured CI checks, shader uniforms, and AST metrics with bitmask node folding and formatted JSON copy. Below 840px the split columns stack seamlessly.",
         widgets: &["code-diff", "json-tree", "badge", "button"],
         faqs: &[
-            ("How do I feed real git diffs into CodeDiff?", "Pass the before and after strings directly to CodeDiff::new(path, before, after). The built-in LCS differ computes line-by-line additions, removals, and dual gutter numbers automatically, or use format_unified_patch for clipboard export."),
+            (
+                "How do I feed real git diffs into CodeDiff?",
+                "Pass the before and after strings directly to CodeDiff::new(path, before, after). The built-in LCS differ computes line-by-line additions, removals, and dual gutter numbers automatically, or use format_unified_patch for clipboard export.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],
@@ -36,7 +39,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Combines a syntax-highlighted CodeEditor with tabbed Rust files, an interactive command Terminal for build logs, and an API JSON response pane. Designed for embedded developer consoles, shader playgrounds, and in-app scripting environments that need zero WebView overhead.",
         widgets: &["code-editor", "terminal", "json-viewer", "tabs"],
         faqs: &[
-            ("Can users edit files directly inside CodeEditor?", "Yes. Bind .field_id(...) on CodeEditor to enable full native caret movement, text selection, clipboard paste, and undo/redo synced with EayApp::on_field_change."),
+            (
+                "Can users edit files directly inside CodeEditor?",
+                "Yes. Bind .field_id(...) on CodeEditor to enable full native caret movement, text selection, clipboard paste, and undo/redo synced with EayApp::on_field_change.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],
@@ -52,7 +58,10 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         overview: "Visualizes multi-step AI agent pipelines with selectable FlowEditor nodes, zoom controls, a collapsible ChainOfThought reasoning trace, and live structured payload inspection. Ideal for LLM orchestration consoles, DAG builders, and observability tools.",
         widgets: &["flow-editor", "chain-of-thought", "json-viewer", "badge"],
         faqs: &[
-            ("How are graph nodes linked to the trace inspector?", "Each node emits a deterministic ActionId on click; store the active node index in your app state and pass it to both FlowEditor and the side inspector pane."),
+            (
+                "How are graph nodes linked to the trace inspector?",
+                "Each node emits a deterministic ActionId on click; store the active node index in your app state and pass it to both FlowEditor and the side inspector pane.",
+            ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,
         ],

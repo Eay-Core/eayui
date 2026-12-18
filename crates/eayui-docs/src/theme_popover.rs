@@ -5,14 +5,14 @@ use crate::blocks::Tune;
 use crate::blocks::state::ACT_BLOCKS_MOTION_MODE_BASE;
 use crate::themes::state::{
     ACCENT_PRESETS, ACT_TH_ACCENT_BASE, ACT_TH_BASE_COLOR_BASE, ACT_TH_MODE_DARK,
-    ACT_TH_MODE_LIGHT, ACT_TH_NAMED_BASE, ACT_TH_RADIUS_BASE, ACT_TH_RESET,
-    ACT_TH_TRANSITION_BASE, RADIUS_PRESETS,
+    ACT_TH_MODE_LIGHT, ACT_TH_NAMED_BASE, ACT_TH_RADIUS_BASE, ACT_TH_RESET, ACT_TH_TRANSITION_BASE,
+    RADIUS_PRESETS,
 };
 use crate::{ACT_NAV_THEMES, DocsApp};
 use eayui_components::{Button, ButtonSize, ButtonVariant, Icon, IconKind, LiquidGlass};
 use eayui_core::{
-    BaseColor, CursorStyle, Easing, Gradient, NamedTheme, NodeId, UiArena, auto_toggle_action, div,
-    text, text_medium, text_no_wrap, text_semibold,
+    BaseColor, CursorStyle, Gradient, NamedTheme, NodeId, UiArena, auto_toggle_action, div, text,
+    text_medium, text_no_wrap, text_semibold,
 };
 
 /// Auto-state key storing whether the floating Live Theme Studio popover is open.
@@ -134,7 +134,11 @@ impl DocsApp {
             let mk = |arena: &mut UiArena, label: &str, icon: IconKind, active: bool, act| {
                 let ic = Icon::new(icon)
                     .size(13.0)
-                    .color(if active { c.on_accent } else { c.text_secondary })
+                    .color(if active {
+                        c.on_accent
+                    } else {
+                        c.text_secondary
+                    })
                     .build(arena, t);
                 let lbl = if active {
                     text_medium(arena, label, c.on_accent, 11.5)
@@ -150,7 +154,11 @@ impl DocsApp {
                     .gap(5.0)
                     .py(5.5)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.accent } else { c.elevated.with_alpha(0.65) })
+                    .bg(if active {
+                        c.accent
+                    } else {
+                        c.elevated.with_alpha(0.65)
+                    })
                     .border(1.0, if active { c.accent } else { c.border })
                     .hover_bg(if active { c.accent } else { c.hover })
                     .cursor(CursorStyle::Pointer)
@@ -158,7 +166,13 @@ impl DocsApp {
                     .children([ic, text_no_wrap(arena, lbl)])
                     .build(arena)
             };
-            let dark_btn = mk(arena, "Dark", IconKind::Moon, ts.mode.is_dark(), ACT_TH_MODE_DARK);
+            let dark_btn = mk(
+                arena,
+                "Dark",
+                IconKind::Moon,
+                ts.mode.is_dark(),
+                ACT_TH_MODE_DARK,
+            );
             let light_btn = mk(
                 arena,
                 "Light",
@@ -180,8 +194,7 @@ impl DocsApp {
             .iter()
             .enumerate()
             .map(|(i, &n)| {
-                let active =
-                    ts.base_color == n.base() && ts.adv.custom_accent == Some(n.accent());
+                let active = ts.base_color == n.base() && ts.adv.custom_accent == Some(n.accent());
                 let dot = div()
                     .w(10.0)
                     .h(10.0)
@@ -205,8 +218,15 @@ impl DocsApp {
                     .px(8.0)
                     .py(4.0)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.elevated } else { c.canvas.with_alpha(0.7) })
-                    .border(if active { 1.5 } else { 1.0 }, if active { c.accent } else { c.border })
+                    .bg(if active {
+                        c.elevated
+                    } else {
+                        c.canvas.with_alpha(0.7)
+                    })
+                    .border(
+                        if active { 1.5 } else { 1.0 },
+                        if active { c.accent } else { c.border },
+                    )
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
                     .on_click(ACT_TH_NAMED_BASE + i as u64)
@@ -220,7 +240,13 @@ impl DocsApp {
             .gap(5.0)
             .children([
                 recipe_lbl,
-                div().row().wrap().w_full().gap(5.0).children(recipe_chips).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(5.0)
+                    .children(recipe_chips)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -247,7 +273,11 @@ impl DocsApp {
                     .bg(fill)
                     .border(
                         if active { 2.0 } else { 1.0 },
-                        if active { c.text } else { c.border_strong.with_alpha(0.7) },
+                        if active {
+                            c.text
+                        } else {
+                            c.border_strong.with_alpha(0.7)
+                        },
                     )
                     .cursor(CursorStyle::Pointer)
                     .on_click(ACT_TH_ACCENT_BASE + i as u64);
@@ -306,8 +336,15 @@ impl DocsApp {
                     .px(7.5)
                     .py(3.5)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.elevated } else { c.canvas.with_alpha(0.65) })
-                    .border(if active { 1.5 } else { 1.0 }, if active { c.accent } else { c.border })
+                    .bg(if active {
+                        c.elevated
+                    } else {
+                        c.canvas.with_alpha(0.65)
+                    })
+                    .border(
+                        if active { 1.5 } else { 1.0 },
+                        if active { c.accent } else { c.border },
+                    )
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
                     .on_click(ACT_TH_BASE_COLOR_BASE + i as u64)
@@ -321,7 +358,13 @@ impl DocsApp {
             .gap(5.0)
             .children([
                 base_lbl,
-                div().row().wrap().w_full().gap(4.5).children(base_chips).build(arena),
+                div()
+                    .row()
+                    .wrap()
+                    .w_full()
+                    .gap(4.5)
+                    .children(base_chips)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -344,7 +387,11 @@ impl DocsApp {
                     .justify_center()
                     .py(4.5)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.accent } else { c.elevated.with_alpha(0.6) })
+                    .bg(if active {
+                        c.accent
+                    } else {
+                        c.elevated.with_alpha(0.6)
+                    })
                     .border(1.0, if active { c.accent } else { c.border })
                     .hover_bg(if active { c.accent } else { c.hover })
                     .cursor(CursorStyle::Pointer)
@@ -359,7 +406,12 @@ impl DocsApp {
             .gap(5.0)
             .children([
                 rad_lbl,
-                div().row().w_full().gap(4.0).children(rad_btns).build(arena),
+                div()
+                    .row()
+                    .w_full()
+                    .gap(4.0)
+                    .children(rad_btns)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -382,7 +434,11 @@ impl DocsApp {
                     .justify_center()
                     .py(4.5)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.accent } else { c.elevated.with_alpha(0.6) })
+                    .bg(if active {
+                        c.accent
+                    } else {
+                        c.elevated.with_alpha(0.6)
+                    })
                     .border(1.0, if active { c.accent } else { c.border })
                     .hover_bg(if active { c.accent } else { c.hover })
                     .cursor(CursorStyle::Pointer)
@@ -397,7 +453,12 @@ impl DocsApp {
             .gap(5.0)
             .children([
                 mot_lbl,
-                div().row().w_full().gap(4.0).children(mot_btns).build(arena),
+                div()
+                    .row()
+                    .w_full()
+                    .gap(4.0)
+                    .children(mot_btns)
+                    .build(arena),
             ])
             .build(arena);
 
@@ -421,7 +482,11 @@ impl DocsApp {
                     .justify_center()
                     .py(4.5)
                     .rounded(t.radius.sm)
-                    .bg(if active { c.accent } else { c.elevated.with_alpha(0.6) })
+                    .bg(if active {
+                        c.accent
+                    } else {
+                        c.elevated.with_alpha(0.6)
+                    })
                     .border(1.0, if active { c.accent } else { c.border })
                     .hover_bg(if active { c.accent } else { c.hover })
                     .cursor(CursorStyle::Pointer)
@@ -497,94 +562,5 @@ impl DocsApp {
                 .children([scrim, positioned])
                 .build(arena),
         )
-    }
-
-    /// Emits the selected GPU theme-switch overlay effect (`Radial`, `Curtain`, or `Iris`).
-    pub(crate) fn render_theme_wave(&self, arena: &mut UiArena) -> Option<NodeId> {
-        let style = self.theme_studio.transition_style;
-        if self.theme_pulse_gen == 0 || style == 0 || style == 4 {
-            return None;
-        }
-        let dur = if style == 2 { 0.30 } else { 0.34 };
-        let p = arena.animate_tween_from(
-            0x7468_7761_7665 ^ self.theme_pulse_gen,
-            0.0,
-            1.0,
-            dur,
-            Easing::EaseOut,
-        );
-        if p >= 0.995 {
-            return None;
-        }
-        let env = (p * std::f32::consts::PI).sin();
-        let tc = &self.target_theme.colors;
-        let ring_a = (0.22 * env).clamp(0.0, 0.26);
-        let wash_a = (0.10 * env).clamp(0.0, 0.14);
-        match style {
-            2 => {
-                // Curtain: luminous top-to-bottom gradient sweep.
-                let vh = arena.viewport_height.max(600.0);
-                let band_h = (vh * 0.42).clamp(180.0, 380.0);
-                let y = -band_h + (vh + band_h * 1.15) * p;
-                Some(
-                    div()
-                        .absolute()
-                        .inset(Some(0.0), Some(0.0), None, Some(0.0))
-                        .h(band_h)
-                        .z_index(280)
-                        .translate(0.0, y)
-                        .bg_gradient(Gradient::linear_stops(
-                            180.0,
-                            &[
-                                tc.accent.with_alpha(0.0),
-                                tc.accent.with_alpha(ring_a),
-                                tc.canvas.with_alpha(wash_a),
-                                tc.accent.with_alpha(0.0),
-                            ],
-                        ))
-                        .build(arena),
-                )
-            }
-            3 => {
-                // Iris: circular spotlight pulse expanding from viewport center.
-                let radius = 0.05 + 1.15 * p;
-                Some(
-                    div()
-                        .absolute()
-                        .inset_all(0.0)
-                        .z_index(280)
-                        .bg_gradient(Gradient::radial_stops(
-                            [0.5, 0.5],
-                            radius,
-                            &[
-                                tc.canvas.with_alpha(wash_a * 0.5),
-                                tc.accent.with_alpha(ring_a),
-                                tc.accent.with_alpha(0.0),
-                            ],
-                        ))
-                        .build(arena),
-                )
-            }
-            _ => {
-                // Radial: expanding wave sweeping from the top-right Navbar theme button.
-                let radius = 0.08 + 1.42 * p;
-                Some(
-                    div()
-                        .absolute()
-                        .inset_all(0.0)
-                        .z_index(280)
-                        .bg_gradient(Gradient::radial_stops(
-                            [0.91, 0.04],
-                            radius,
-                            &[
-                                tc.canvas.with_alpha(wash_a * 0.4),
-                                tc.accent.with_alpha(ring_a),
-                                tc.accent.with_alpha(0.0),
-                            ],
-                        ))
-                        .build(arena),
-                )
-            }
-        }
     }
 }

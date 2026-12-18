@@ -5,9 +5,13 @@ use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, Status, StatusKind,
 };
 use eayui_core::{
-    CursorStyle, EayTheme, Gradient, NodeId, Rgba, UiArena, auto_set_action, div, text, text_medium,
-    text_mono, text_semibold,
+    CursorStyle, EayTheme, Gradient, NodeId, Rgba, UiArena, auto_set_action, div, text,
+    text_medium, text_mono, text_semibold,
 };
+
+#[path = "rails_connector.rs"]
+mod connector;
+use connector::build_connector;
 
 #[derive(Clone, Copy)]
 struct RailEvent {
@@ -181,7 +185,13 @@ fn render_rail_row(
             .w(8.0)
             .h(8.0)
             .rounded(99.0)
-            .bg(if is_cur { c.accent } else if is_done { c.success } else { c.border_strong })
+            .bg(if is_cur {
+                c.accent
+            } else if is_done {
+                c.success
+            } else {
+                c.border_strong
+            })
             .build(arena);
         let row_left = div()
             .row()
@@ -201,8 +211,19 @@ fn render_rail_row(
             .px(12.0)
             .py(9.0)
             .rounded(t.radius.md)
-            .bg(if is_cur { c.elevated } else { Rgba::rgba8(0, 0, 0, 0) })
-            .border(1.0, if is_cur { c.accent.with_alpha(0.4) } else { c.border.with_alpha(0.5) })
+            .bg(if is_cur {
+                c.elevated
+            } else {
+                Rgba::rgba8(0, 0, 0, 0)
+            })
+            .border(
+                1.0,
+                if is_cur {
+                    c.accent.with_alpha(0.4)
+                } else {
+                    c.border.with_alpha(0.5)
+                },
+            )
             .hover_bg(c.elevated)
             .cursor(CursorStyle::Pointer)
             .on_click(auto_set_action(sel_key, idx as u16))
@@ -241,7 +262,12 @@ fn render_rail_row(
     };
     let show_desc = variant != 100 || is_cur;
     let mut content_kids = Vec::with_capacity(3);
-    let mut top_row_kids = vec![text_semibold(arena, ev.title, c.text, if variant == 100 { 12.5 } else { 13.5 })];
+    let mut top_row_kids = vec![text_semibold(
+        arena,
+        ev.title,
+        c.text,
+        if variant == 100 { 12.5 } else { 13.5 },
+    )];
     if variant == 111 {
         top_row_kids.push(Status::new(ev.tag, ev.status).build(arena, t));
     } else if variant != 108 {
@@ -280,8 +306,15 @@ fn render_rail_row(
                 .gap(6.0)
                 .pt(2.0)
                 .children([
-                    Badge::new("Active focus").tone(BadgeTone::Accent).build(arena, t),
-                    text_medium(arena, "Click any milestone to focus", c.text_secondary, 11.0),
+                    Badge::new("Active focus")
+                        .tone(BadgeTone::Accent)
+                        .build(arena, t),
+                    text_medium(
+                        arena,
+                        "Click any milestone to focus",
+                        c.text_secondary,
+                        11.0,
+                    ),
                 ])
                 .build(arena),
         );
@@ -296,7 +329,11 @@ fn render_rail_row(
         .pt(2.0)
         .pb(pad_b)
         .rounded(t.radius.md)
-        .bg(if is_cur { c.elevated.with_alpha(0.65) } else { Rgba::rgba8(0, 0, 0, 0) })
+        .bg(if is_cur {
+            c.elevated.with_alpha(0.65)
+        } else {
+            Rgba::rgba8(0, 0, 0, 0)
+        })
         .hover_bg(c.elevated.with_alpha(0.45))
         .cursor(CursorStyle::Pointer)
         .on_click(auto_set_action(sel_key, idx as u16))
@@ -311,7 +348,12 @@ fn render_rail_row(
                 .w(54.0)
                 .pt(4.0)
                 .shrink_0()
-                .child(text_mono(arena, ev.time, if is_cur { c.accent } else { c.text_muted }, 11.5))
+                .child(text_mono(
+                    arena,
+                    ev.time,
+                    if is_cur { c.accent } else { c.text_muted },
+                    11.5,
+                ))
                 .build(arena),
         );
     }
@@ -346,12 +388,24 @@ fn build_marker(
             .items_center()
             .justify_center()
             .rounded(99.0)
-            .bg(if is_cur { c.accent } else if is_done { c.elevated } else { c.canvas })
+            .bg(if is_cur {
+                c.accent
+            } else if is_done {
+                c.elevated
+            } else {
+                c.canvas
+            })
             .border(1.5, if is_done { c.accent } else { c.border_strong })
             .child(
                 Icon::new(ev.icon)
                     .size(13.0)
-                    .color(if is_cur { c.on_accent } else if is_done { c.accent } else { c.text_muted })
+                    .color(if is_cur {
+                        c.on_accent
+                    } else if is_done {
+                        c.accent
+                    } else {
+                        c.text_muted
+                    })
                     .build(arena, t),
             )
             .build(arena),
@@ -363,12 +417,24 @@ fn build_marker(
             .items_center()
             .justify_center()
             .rounded(99.0)
-            .bg(if is_cur { c.accent } else if is_done { c.accent.with_alpha(0.18) } else { c.elevated })
+            .bg(if is_cur {
+                c.accent
+            } else if is_done {
+                c.accent.with_alpha(0.18)
+            } else {
+                c.elevated
+            })
             .border(1.5, if is_done { c.accent } else { c.border_strong })
             .child(text_semibold(
                 arena,
                 format!("{}", idx + 1),
-                if is_cur { c.on_accent } else if is_done { c.accent } else { c.text_muted },
+                if is_cur {
+                    c.on_accent
+                } else if is_done {
+                    c.accent
+                } else {
+                    c.text_muted
+                },
                 11.5,
             ))
             .build(arena),
@@ -396,7 +462,13 @@ fn build_marker(
             .w(15.0)
             .h(15.0)
             .rounded(99.0)
-            .bg(if is_cur { c.accent } else if is_done { c.surface } else { c.canvas })
+            .bg(if is_cur {
+                c.accent
+            } else if is_done {
+                c.surface
+            } else {
+                c.canvas
+            })
             .border(3.0, if is_done { c.accent } else { c.border_strong })
             .build(arena),
         // Minimal Line (108) or Compact (100)
@@ -405,7 +477,13 @@ fn build_marker(
             .h(8.0)
             .mt(6.0)
             .rounded(99.0)
-            .bg(if is_cur { c.accent } else if is_done { c.text_secondary } else { c.border_strong })
+            .bg(if is_cur {
+                c.accent
+            } else if is_done {
+                c.text_secondary
+            } else {
+                c.border_strong
+            })
             .build(arena),
         // Default crisp ring dot
         _ => div()
@@ -413,97 +491,14 @@ fn build_marker(
             .h(12.0)
             .mt(4.0)
             .rounded(99.0)
-            .bg(if is_cur { c.accent } else if is_done { c.accent.with_alpha(0.25) } else { c.canvas })
+            .bg(if is_cur {
+                c.accent
+            } else if is_done {
+                c.accent.with_alpha(0.25)
+            } else {
+                c.canvas
+            })
             .border(2.0, if is_done { c.accent } else { c.border_strong })
-            .build(arena),
-    }
-}
-
-fn build_connector(
-    arena: &mut UiArena,
-    t: &EayTheme,
-    variant: usize,
-    rail_col: Rgba,
-    is_done: bool,
-) -> NodeId {
-    let c = &t.colors;
-    match variant {
-        // Dashed Line (102): vertical dash segments
-        102 => {
-            let segs: Vec<NodeId> = (0..5)
-                .map(|_| div().w(2.0).h(5.0).rounded(1.0).bg(rail_col).build(arena))
-                .collect();
-            div()
-                .col()
-                .grow(1.0)
-                .items_center()
-                .justify_center()
-                .gap(4.0)
-                .py(4.0)
-                .children(segs)
-                .build(arena)
-        }
-        // Dotted Path (103) & Vertical Dots (113)
-        103 | 113 => {
-            let count = if variant == 113 { 4 } else { 6 };
-            let sz = if variant == 113 { 4.5 } else { 3.0 };
-            let dots: Vec<NodeId> = (0..count)
-                .map(|_| div().w(sz).h(sz).rounded(99.0).bg(rail_col.with_alpha(0.85)).build(arena))
-                .collect();
-            div()
-                .col()
-                .grow(1.0)
-                .items_center()
-                .justify_center()
-                .gap(if variant == 113 { 6.0 } else { 4.0 })
-                .py(4.0)
-                .children(dots)
-                .build(arena)
-        }
-        // Double Line (104): twin parallel tracks
-        104 => div()
-            .row()
-            .grow(1.0)
-            .min_h(26.0)
-            .gap(3.0)
-            .py(3.0)
-            .children([
-                div().w(1.5).h_full().bg(rail_col).build(arena),
-                div().w(1.5).h_full().bg(rail_col.with_alpha(0.45)).build(arena),
-            ])
-            .build(arena),
-        // Gradient Connector (105)
-        105 => div()
-            .w(3.0)
-            .grow(1.0)
-            .min_h(28.0)
-            .rounded(99.0)
-            .bg_gradient(Gradient::linear_stops(
-                180.0,
-                &[c.accent, c.info, c.success],
-            ))
-            .build(arena),
-        // Minimal Line (108): 1px hairline
-        108 => div()
-            .w(1.0)
-            .grow(1.0)
-            .min_h(24.0)
-            .bg(if is_done { c.text_muted.with_alpha(0.5) } else { c.border })
-            .build(arena),
-        // Thick Rail (112): bold 5px spine
-        112 => div()
-            .w(5.0)
-            .grow(1.0)
-            .min_h(28.0)
-            .rounded(99.0)
-            .bg(if is_done { c.accent } else { c.border })
-            .build(arena),
-        // Standard crisp 2px rail
-        _ => div()
-            .w(2.0)
-            .grow(1.0)
-            .min_h(24.0)
-            .bg(rail_col.with_alpha(if is_done { 0.85 } else { 0.45 }))
             .build(arena),
     }
 }

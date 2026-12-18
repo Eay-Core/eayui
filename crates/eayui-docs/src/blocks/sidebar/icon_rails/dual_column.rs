@@ -27,10 +27,26 @@ const DOMAINS: [DomainSpec; 5] = [
         name: "Inbox",
         badge: "14",
         items: [
-            ("Priority Triage", "6", "Escalated customer threads and production alerts."),
-            ("Assigned to Me", "4", "Reviews and sprint questions awaiting your reply."),
-            ("Mentions", "4", "Direct @mentions across PRs, docs, and channels."),
-            ("Snoozed", "2", "Deferred conversations scheduled for tomorrow 9am."),
+            (
+                "Priority Triage",
+                "6",
+                "Escalated customer threads and production alerts.",
+            ),
+            (
+                "Assigned to Me",
+                "4",
+                "Reviews and sprint questions awaiting your reply.",
+            ),
+            (
+                "Mentions",
+                "4",
+                "Direct @mentions across PRs, docs, and channels.",
+            ),
+            (
+                "Snoozed",
+                "2",
+                "Deferred conversations scheduled for tomorrow 9am.",
+            ),
             ("Archive", "128", "Resolved threads searchable in < 12ms."),
         ],
     },
@@ -39,11 +55,31 @@ const DOMAINS: [DomainSpec; 5] = [
         name: "Projects",
         badge: "5",
         items: [
-            ("eayui Core", "v0.18", "WGSL shaders, Taffy layout, and cosmic-text shaping."),
-            ("Component Kit", "161", "Pure-Rust accessible widgets with zero HTML/CSS."),
-            ("Liquid Glass", "GPU", "Multi-pass optical refraction and backdrop blur."),
-            ("Blocks Library", "30", "Production workspace shells and sidebar patterns."),
-            ("WASM Runtime", "120Hz", "WebGL2 / WebGPU zero-copy frame loop."),
+            (
+                "eayui Core",
+                "v0.18",
+                "WGSL shaders, Taffy layout, and cosmic-text shaping.",
+            ),
+            (
+                "Component Kit",
+                "161",
+                "Pure-Rust accessible widgets with zero HTML/CSS.",
+            ),
+            (
+                "Liquid Glass",
+                "GPU",
+                "Multi-pass optical refraction and backdrop blur.",
+            ),
+            (
+                "Blocks Library",
+                "30",
+                "Production workspace shells and sidebar patterns.",
+            ),
+            (
+                "WASM Runtime",
+                "120Hz",
+                "WebGL2 / WebGPU zero-copy frame loop.",
+            ),
         ],
     },
     DomainSpec {
@@ -51,11 +87,31 @@ const DOMAINS: [DomainSpec; 5] = [
         name: "Docs",
         badge: "New",
         items: [
-            ("Quick Start", "3 min", "Add eayui to Cargo.toml and render your first frame."),
-            ("ui! Macro DSL", "Guide", "Flutter-inspired declarative layout syntax."),
-            ("BoxDecoration", "API", "Gradients, multi-shadows, borders, and blur."),
-            ("Responsive API", "Grid", "Mobile-first breakpoints and LayoutGrid presets."),
-            ("Agent Skills", "SKILL", "Official SKILL.md package for AI coding agents."),
+            (
+                "Quick Start",
+                "3 min",
+                "Add eayui to Cargo.toml and render your first frame.",
+            ),
+            (
+                "ui! Macro DSL",
+                "Guide",
+                "Flutter-inspired declarative layout syntax.",
+            ),
+            (
+                "BoxDecoration",
+                "API",
+                "Gradients, multi-shadows, borders, and blur.",
+            ),
+            (
+                "Responsive API",
+                "Grid",
+                "Mobile-first breakpoints and LayoutGrid presets.",
+            ),
+            (
+                "Agent Skills",
+                "SKILL",
+                "Official SKILL.md package for AI coding agents.",
+            ),
         ],
     },
     DomainSpec {
@@ -63,11 +119,31 @@ const DOMAINS: [DomainSpec; 5] = [
         name: "Analytics",
         badge: "Live",
         items: [
-            ("Frame Pacing", "0.4ms", "P50 / P99 GPU render pass timings across targets."),
-            ("Bundle Weight", "1.1MB", "Release wasm-opt footprint with brotli compression."),
-            ("Active Sessions", "4.8k", "Concurrent desktop and browser canvas users."),
-            ("Error Rate", "0.00%", "Zero panics recorded across the last 24h window."),
-            ("Exports", "CSV", "Scheduled Parquet and CSV telemetry snapshots."),
+            (
+                "Frame Pacing",
+                "0.4ms",
+                "P50 / P99 GPU render pass timings across targets.",
+            ),
+            (
+                "Bundle Weight",
+                "1.1MB",
+                "Release wasm-opt footprint with brotli compression.",
+            ),
+            (
+                "Active Sessions",
+                "4.8k",
+                "Concurrent desktop and browser canvas users.",
+            ),
+            (
+                "Error Rate",
+                "0.00%",
+                "Zero panics recorded across the last 24h window.",
+            ),
+            (
+                "Exports",
+                "CSV",
+                "Scheduled Parquet and CSV telemetry snapshots.",
+            ),
         ],
     },
     DomainSpec {
@@ -75,11 +151,31 @@ const DOMAINS: [DomainSpec; 5] = [
         name: "Settings",
         badge: "Org",
         items: [
-            ("Workspace", "Pro", "Organization identity, custom domain, and seats."),
-            ("Members & Roles", "14", "RBAC policies and SSO directory sync."),
-            ("API Tokens", "3", "Scoped read/write keys with automatic rotation."),
-            ("Webhooks", "6", "Signed delivery endpoints with retry backoff."),
-            ("Audit Log", "90d", "Immutable security trail for compliance exports."),
+            (
+                "Workspace",
+                "Pro",
+                "Organization identity, custom domain, and seats.",
+            ),
+            (
+                "Members & Roles",
+                "14",
+                "RBAC policies and SSO directory sync.",
+            ),
+            (
+                "API Tokens",
+                "3",
+                "Scoped read/write keys with automatic rotation.",
+            ),
+            (
+                "Webhooks",
+                "6",
+                "Signed delivery endpoints with retry backoff.",
+            ),
+            (
+                "Audit Log",
+                "90d",
+                "Immutable security trail for compliance exports.",
+            ),
         ],
     },
 ];
@@ -125,10 +221,8 @@ impl DocsApp {
             if active {
                 btn = btn.bg(c.surface).border(1.0, c.border_strong);
             }
-            let ind_h = arena.animate_spring(
-                0x4952_4443_1000 + i as u64,
-                if active { 18.0 } else { 0.0 },
-            );
+            let ind_h =
+                arena.animate_spring(0x4952_4443_1000 + i as u64, if active { 18.0 } else { 0.0 });
             let indicator = div()
                 .w(3.0)
                 .h(ind_h.max(0.0))
@@ -154,7 +248,12 @@ impl DocsApp {
             .justify_center()
             .rounded(t.radius.md)
             .bg(c.text)
-            .child(Icon::new(IconKind::Zap).size(15.0).color(c.canvas).build(arena, t))
+            .child(
+                Icon::new(IconKind::Zap)
+                    .size(15.0)
+                    .color(c.canvas)
+                    .build(arena, t),
+            )
             .build(arena);
 
         let user_avatar = div()
@@ -189,7 +288,12 @@ impl DocsApp {
                     .gap(12.0)
                     .children([
                         brand_badge,
-                        div().col().w_full().gap(4.0).children(primary_icons).build(arena),
+                        div()
+                            .col()
+                            .w_full()
+                            .gap(4.0)
+                            .children(primary_icons)
+                            .build(arena),
                     ])
                     .build(arena),
                 user_avatar,
@@ -229,7 +333,9 @@ impl DocsApp {
                     .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
                     .children([
                         text_semibold(arena, domain.name, c.text, 13.0),
-                        Badge::new(domain.badge).tone(BadgeTone::Neutral).build(arena, t),
+                        Badge::new(domain.badge)
+                            .tone(BadgeTone::Neutral)
+                            .build(arena, t),
                     ])
                     .build(arena),
             ];
@@ -307,13 +413,20 @@ impl DocsApp {
                     .children([
                         icon_toggle_btn(arena, t, IconKind::PanelLeft, ACT_IR_DC_TOGGLE_SEC),
                         text(arena, domain.name, c.text_muted, 12.5),
-                        Icon::new(IconKind::ChevronRight).size(12.0).color(c.text_muted).build(arena, t),
+                        Icon::new(IconKind::ChevronRight)
+                            .size(12.0)
+                            .color(c.text_muted)
+                            .build(arena, t),
                         text_semibold(arena, item_name, c.text, 13.0),
                     ])
                     .build(arena),
-                Badge::new(if show_sec { "56px + 216px" } else { "56px Icon Only" })
-                    .tone(BadgeTone::Accent)
-                    .build(arena, t),
+                Badge::new(if show_sec {
+                    "56px + 216px"
+                } else {
+                    "56px Icon Only"
+                })
+                .tone(BadgeTone::Accent)
+                .build(arena, t),
             ])
             .build(arena);
 
@@ -340,7 +453,9 @@ impl DocsApp {
                             .justify_between()
                             .children([
                                 text_semibold(arena, item_name, c.text, 14.5),
-                                Badge::new(item_meta).tone(BadgeTone::Neutral).build(arena, t),
+                                Badge::new(item_meta)
+                                    .tone(BadgeTone::Neutral)
+                                    .build(arena, t),
                             ])
                             .build(arena),
                         text(arena, item_desc, c.text_muted, 12.5),
@@ -366,7 +481,14 @@ impl DocsApp {
             ])
             .build(arena);
 
-        cols.push(div().col().grow(1.0).min_w(0.0).children([hdr, body]).build(arena));
+        cols.push(
+            div()
+                .col()
+                .grow(1.0)
+                .min_w(0.0)
+                .children([hdr, body])
+                .build(arena),
+        );
 
         let shell = div()
             .row()

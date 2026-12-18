@@ -1,10 +1,10 @@
+use crate::DocsApp;
 use crate::blocks::snippets::block_snippet;
 use crate::blocks::state::{
     ACT_BLOCKS_CODE_BASE, ACT_BLOCKS_COPY_BASE, ACT_BLOCKS_MOTION_MODE_BASE,
     ACT_BLOCKS_OPEN_PLAYGROUND, ACT_BLOCKS_RESET_PREVIEW, ACT_BLOCKS_TOGGLE_FULLSCREEN,
     ACT_BLOCKS_VIEWPORT_BASE,
 };
-use crate::DocsApp;
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{CursorStyle, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold};
 
@@ -83,8 +83,9 @@ impl DocsApp {
         let in_detail = self.blocks.selected_block == Some(idx);
 
         // Smooth entrance reveal
-        let stagger_key =
-            0x424C_4B53_0000_0000 ^ ((self.blocks.selected_block.unwrap_or(99) as u64) << 8) ^ (idx as u64);
+        let stagger_key = 0x424C_4B53_0000_0000
+            ^ ((self.blocks.selected_block.unwrap_or(99) as u64) << 8)
+            ^ (idx as u64);
         let reveal = arena.animate_stagger(stagger_key, stagger_order as f32 * 0.04, 0.28);
         let reveal_y = (1.0 - reveal) * 10.0;
 
@@ -103,10 +104,18 @@ impl DocsApp {
                 .px(12.0)
                 .py(5.0)
                 .rounded(t.radius.full)
-                .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                .bg(if active {
+                    c.elevated
+                } else {
+                    c.canvas.with_alpha(0.0)
+                })
                 .border(
                     if active { 1.0 } else { 0.0 },
-                    if active { c.border_strong } else { c.canvas.with_alpha(0.0) },
+                    if active {
+                        c.border_strong
+                    } else {
+                        c.canvas.with_alpha(0.0)
+                    },
                 )
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
@@ -121,7 +130,12 @@ impl DocsApp {
             .shrink_0()
             .gap(4.0)
             .children([
-                make_seg(arena, "Preview", !is_code, ACT_BLOCKS_CODE_BASE + idx as u64),
+                make_seg(
+                    arena,
+                    "Preview",
+                    !is_code,
+                    ACT_BLOCKS_CODE_BASE + idx as u64,
+                ),
                 make_seg(arena, "Code", is_code, ACT_BLOCKS_CODE_BASE + idx as u64),
             ])
             .build(arena);
@@ -139,10 +153,18 @@ impl DocsApp {
                 .items_center()
                 .justify_center()
                 .rounded(t.radius.sm)
-                .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+                .bg(if active {
+                    c.elevated
+                } else {
+                    c.canvas.with_alpha(0.0)
+                })
                 .border(
                     if active { 1.0 } else { 0.0 },
-                    if active { c.border_strong } else { c.canvas.with_alpha(0.0) },
+                    if active {
+                        c.border_strong
+                    } else {
+                        c.canvas.with_alpha(0.0)
+                    },
                 )
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
@@ -278,7 +300,9 @@ impl DocsApp {
         let left_slot = if in_detail {
             mode_seg
         } else {
-            let slug_badge = Badge::new(meta.slug).tone(BadgeTone::Accent).build(arena, t);
+            let slug_badge = Badge::new(meta.slug)
+                .tone(BadgeTone::Accent)
+                .build(arena, t);
             let title_row = div()
                 .row()
                 .wrap()

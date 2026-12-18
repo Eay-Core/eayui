@@ -350,6 +350,8 @@ pub enum ComponentId {
     CodeDiff,
     /// Collapsible typed `JsonTree` inspector with bitmask folding and JSON export.
     JsonTree,
+    /// `NavLinks` link row with a spring-animated sliding indicator.
+    NavLinks,
     /// Pure-GPU SDF circular `RotaryKnob` dial control.
     RotaryKnob,
     /// Compact inline GPU `Sparkline` trend chart.
@@ -425,7 +427,7 @@ mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 162] {
+const fn build_components() -> [ComponentDoc; 163] {
     let groups: [&[ComponentDoc]; 16] = [
         form::DOCS,
         nav_overlays::DOCS,
@@ -444,7 +446,7 @@ const fn build_components() -> [ComponentDoc; 162] {
         rich_widgets::DOCS,
         effects::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 162];
+    let mut out = [form::DOCS[0]; 163];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -456,14 +458,14 @@ const fn build_components() -> [ComponentDoc; 162] {
         }
         g += 1;
     }
-    assert!(dst == 162, "COMPONENTS count mismatch");
+    assert!(dst == 163, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 162 documented `eayui` builders.
+/// Complete ordered catalog of all 163 documented `eayui` builders.
 // Const keeps `COMPONENTS.len()` usable in const contexts; it is built once at compile time.
 #[allow(clippy::large_const_arrays)]
-pub const COMPONENTS: [ComponentDoc; 162] = build_components();
+pub const COMPONENTS: [ComponentDoc; 163] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -491,11 +493,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_162_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 162);
+    fn catalog_should_cover_all_163_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 163);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 162);
+        assert_eq!(slugs.len(), 163);
     }
 }

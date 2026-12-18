@@ -68,15 +68,8 @@ pub fn compute_line_diff(before: &str, after: &str) -> Vec<CodeDiffLine> {
             });
             i += 1;
             j += 1;
-        } else if j < n && (i == m || dp[i][j + 1] >= dp[i + 1][j]) {
-            out.push(CodeDiffLine {
-                kind: CodeDiffKind::Added,
-                old_line: None,
-                new_line: Some(j + 1),
-                content: b[j].to_owned(),
-            });
-            j += 1;
-        } else {
+        } else if i < m && (j == n || dp[i + 1][j] >= dp[i][j + 1]) {
+            // Ties remove first, like git (`-old` before `+new`).
             out.push(CodeDiffLine {
                 kind: CodeDiffKind::Removed,
                 old_line: Some(i + 1),
@@ -84,6 +77,14 @@ pub fn compute_line_diff(before: &str, after: &str) -> Vec<CodeDiffLine> {
                 content: a[i].to_owned(),
             });
             i += 1;
+        } else {
+            out.push(CodeDiffLine {
+                kind: CodeDiffKind::Added,
+                old_line: None,
+                new_line: Some(j + 1),
+                content: b[j].to_owned(),
+            });
+            j += 1;
         }
     }
     out
@@ -192,8 +193,14 @@ impl<'a> CodeDiff<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let lines = compute_line_diff(self.before, self.after);
-        let added = lines.iter().filter(|l| l.kind == CodeDiffKind::Added).count();
-        let removed = lines.iter().filter(|l| l.kind == CodeDiffKind::Removed).count();
+        let added = lines
+            .iter()
+            .filter(|l| l.kind == CodeDiffKind::Added)
+            .count();
+        let removed = lines
+            .iter()
+            .filter(|l| l.kind == CodeDiffKind::Removed)
+            .count();
 
         let header = self.build_header(arena, theme, added, removed);
         let body = match self.mode {
@@ -258,8 +265,20 @@ impl<'a> CodeDiff<'a> {
 
         let mut right_kids = Vec::new();
         if let (Some(u_act), Some(s_act)) = (self.on_mode_unified, self.on_mode_split) {
-            let u_btn = mode_tab(arena, theme, "Unified", self.mode == CodeDiffMode::Unified, u_act);
-            let s_btn = mode_tab(arena, theme, "Split", self.mode == CodeDiffMode::Split, s_act);
+            let u_btn = mode_tab(
+                arena,
+                theme,
+                "Unified",
+                self.mode == CodeDiffMode::Unified,
+                u_act,
+            );
+            let s_btn = mode_tab(
+                arena,
+                theme,
+                "Split",
+                self.mode == CodeDiffMode::Split,
+                s_act,
+            );
             right_kids.push(
                 div()
                     .row()
@@ -280,12 +299,20 @@ impl<'a> CodeDiff<'a> {
                 IconKind::Copy
             })
             .size(12.0)
-            .color(if self.copied { c.success } else { c.text_secondary })
+            .color(if self.copied {
+                c.success
+            } else {
+                c.text_secondary
+            })
             .build(arena, theme);
             let lbl = text_medium(
                 arena,
                 if self.copied { "Copied" } else { "Copy patch" },
-                if self.copied { c.success } else { c.text_secondary },
+                if self.copied {
+                    c.success
+                } else {
+                    c.text_secondary
+                },
                 11.0,
             );
             right_kids.push(
@@ -387,12 +414,7 @@ impl<'a> CodeDiff<'a> {
         div().col().w_full().py(4.0).children(rows).build(arena)
     }
 
-    fn build_split(
-        &self,
-        arena: &mut UiArena,
-        theme: &EayTheme,
-        lines: &[CodeDiffLine],
-    ) -> NodeId {
+    fn build_split(&self, arena: &mut UiArena, theme: &EayTheme, lines: &[CodeDiffLine]) -> NodeId {
         let c = &theme.colors;
         let pairs = pair_split_rows(lines);
         let rows: Vec<NodeId> = pairs
@@ -431,7 +453,11 @@ fn mode_tab(
         .px(7.0)
         .py(3.0)
         .rounded(3.0)
-        .bg(if active { c.elevated } else { c.canvas.with_alpha(0.0) })
+        .bg(if active {
+            c.elevated
+        } else {
+            c.canvas.with_alpha(0.0)
+        })
         .hover_bg(c.hover)
         .on_click(act)
         .child(text_no_wrap(arena, lbl))
@@ -552,22 +578,5 @@ fn split_cell(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn compute_line_diff_detects_add_remove_and_context() {
-        let lines = compute_line_diff("a\nb\nc", "a\nx\nc\nd");
-        assert_eq!(lines.iter().filter(|l| l.kind == CodeDiffKind::Removed).count(), 1);
-        assert_eq!(lines.iter().filter(|l| l.kind == CodeDiffKind::Added).count(), 2);
-        assert_eq!(lines.iter().filter(|l| l.kind == CodeDiffKind::Context).count(), 2);
-    }
-
-    #[test]
-    fn format_unified_patch_includes_git_headers() {
-        let patch = format_unified_patch("src/main.rs", "old", "new");
-        assert!(patch.contains("--- a/src/main.rs"));
-        assert!(patch.contains("+++ b/src/main.rs"));
-        assert!(patch.contains("-old\n+new\n"));
-    }
-}
+#[path = "code_diff_tests.rs"]
+mod tests;

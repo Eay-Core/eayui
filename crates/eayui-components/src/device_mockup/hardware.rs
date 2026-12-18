@@ -150,7 +150,12 @@ pub(crate) fn build_laptop(arena: &mut UiArena, theme: &EayTheme, p: BuildParams
         .w(lid_w)
         .h(lid_h)
         .rounded_corners(outer_r)
-        .bg_linear_3(145.0, pal.side_wall_mid, pal.side_wall_deep, pal.bezel_black)
+        .bg_linear_3(
+            145.0,
+            pal.side_wall_mid,
+            pal.side_wall_deep,
+            pal.bezel_black,
+        )
         .translate(pose.depth_x * 0.72, pose.depth_y * 0.32)
         .box_shadow(BoxShadow::new(
             pose.shadow_x * 0.7,
@@ -195,16 +200,13 @@ pub(crate) fn build_laptop(arena: &mut UiArena, theme: &EayTheme, p: BuildParams
         .children([lid_back, lid_front])
         .build(arena);
 
-    // Metallic recessed hinge cylinder connecting lid and deck.
+    // Dark hinge gap where the lid meets the base (front view).
     let hinge = div()
-        .w(lid_w * 0.74)
-        .h(7.0 * s)
-        .bg_linear_3(180.0, rgb(14, 15, 18), rgb(54, 58, 66), pal.hinge_dark)
-        .rounded_b(4.0 * s)
-        .shadow_inset(0.0, 1.0, 2.0, 0.0, Rgba::rgba8(255, 255, 255, 50))
+        .w(lid_w - 2.0 * outer_r.bottom_left - 12.0 * s)
+        .h(3.0 * s)
+        .bg_linear(180.0, rgb(10, 11, 14), pal.hinge_dark)
         .build(arena);
 
-    // Sculpted 3D lower aluminum deck: angled keyboard surface + front metallic thickness lip.
     let deck = build_laptop_deck(arena, pal, pose, deck_w, s);
 
     let pad_x = 24.0 * s;
@@ -221,7 +223,7 @@ pub(crate) fn build_laptop(arena: &mut UiArena, theme: &EayTheme, p: BuildParams
         .build(arena)
 }
 
-/// Builds the angled keyboard deck, trackpad recess, thumb-scoop lip, and floor shadow.
+/// Builds the front-facing aluminium base: one thin slab with a centred thumb scoop.
 fn build_laptop_deck(
     arena: &mut UiArena,
     pal: FinishPalette,
@@ -229,115 +231,48 @@ fn build_laptop_deck(
     deck_w: f32,
     s: f32,
 ) -> NodeId {
-    // 3 rows of subtle recessed keycaps for authentic 3D perspective depth.
-    let mut key_rows = Vec::with_capacity(3);
-    for row in 0..3 {
-        let count = if row == 2 { 11 } else { 13 };
-        let mut keys = Vec::with_capacity(count);
-        for col in 0..count {
-            let grow = if row == 2 && col == 5 { 4.2 } else { 1.0 };
-            keys.push(
-                div()
-                    .h(4.2 * s)
-                    .grow(grow)
-                    .bg(Rgba::rgba8(14, 16, 20, 210))
-                    .rounded(1.5 * s)
-                    .build(arena),
-            );
-        }
-        key_rows.push(
-            div()
-                .row()
-                .w_full()
-                .gap(2.5 * s)
-                .children(keys)
-                .build(arena),
-        );
-    }
-
-    let keyboard_well = div()
-        .col()
-        .w(deck_w * 0.72)
-        .px(5.0 * s)
-        .py(3.5 * s)
-        .gap(2.5 * s)
-        .bg(Rgba::rgba8(10, 11, 14, 95))
-        .rounded(4.0 * s)
-        .shadow_inset(0.0, 1.0, 2.0, 0.0, Rgba::rgba8(0, 0, 0, 110))
-        .children(key_rows)
-        .build(arena);
-
-    let trackpad = div()
-        .w(deck_w * 0.24)
-        .h(7.0 * s)
-        .rounded(3.0 * s)
-        .bg(pal.deck_top.lerp(rgb(0, 0, 0), 0.12))
-        .border(1.0, Rgba::rgba8(0, 0, 0, 48))
-        .build(arena);
-
-    let deck_surface = div()
-        .col()
-        .items_center()
-        .w(deck_w - 8.0 * s)
-        .pt(5.0 * s)
-        .pb(4.0 * s)
-        .gap(4.0 * s)
-        .rounded_t(6.0 * s)
-        .bg_linear_3(180.0, pal.frame_dark, pal.deck_top, pal.deck_front_light)
-        .shadow_inset(0.0, 1.0, 1.5, 0.0, pal.rim_highlight)
-        .children([keyboard_well, trackpad])
-        .build(arena);
-
-    // Thumb-scoop notch centered on the front aluminum thickness edge.
     let thumb_notch = div()
-        .w(68.0 * s)
-        .h(5.0 * s)
+        .w(deck_w * 0.17)
+        .h(4.5 * s)
         .rounded_b(5.0 * s)
-        .bg_linear(180.0, pal.frame_dark, pal.side_wall_deep)
-        .shadow_inset(0.0, 1.0, 2.0, 0.0, Rgba::rgba8(0, 0, 0, 140))
-        .build(arena);
-
-    let front_lip = div()
-        .col()
-        .items_center()
-        .w(deck_w)
-        .h(13.0 * s)
-        .rounded_corners(BorderRadius {
-            top_left: 2.0 * s,
-            top_right: 2.0 * s,
-            bottom_right: 11.0 * s,
-            bottom_left: 11.0 * s,
-        })
-        .bg_linear_3(
-            90.0,
-            pal.deck_front_dark,
-            pal.deck_front_light,
-            pal.deck_front_dark,
-        )
-        .shadow_inset(0.0, 1.0, 1.5, 0.0, pal.rim_highlight)
-        .shadow_inset(0.0, -2.0, 3.0, 0.0, Rgba::rgba8(0, 0, 0, 130))
-        .box_shadow(BoxShadow::new(
-            pose.shadow_x * 0.45,
-            10.0 * s + pose.depth_y * 0.4,
-            26.0 * s,
-            -2.0 * s,
-            Rgba::rgba8(0, 0, 0, 155),
-        ))
-        .box_shadow(BoxShadow::new(
-            0.0,
-            3.0 * s,
-            6.0 * s,
-            0.0,
-            Rgba::rgba8(0, 0, 0, 110),
-        ))
-        .child(thumb_notch)
+        .bg_linear(180.0, pal.side_wall_deep, pal.deck_front_dark)
+        .shadow_inset(0.0, 1.5, 2.0, 0.0, Rgba::rgba8(0, 0, 0, 120))
         .build(arena);
 
     div()
         .col()
         .items_center()
         .w(deck_w)
-        .children([deck_surface, front_lip])
+        .h(14.0 * s)
+        .rounded_corners(BorderRadius {
+            top_left: 3.0 * s,
+            top_right: 3.0 * s,
+            bottom_right: 12.0 * s,
+            bottom_left: 12.0 * s,
+        })
+        .bg_linear_3(
+            180.0,
+            pal.deck_front_light,
+            pal.deck_top,
+            pal.deck_front_dark,
+        )
+        .shadow_inset(0.0, 1.0, 1.5, 0.0, pal.rim_highlight)
+        .shadow_inset(0.0, -2.0, 3.0, 0.0, Rgba::rgba8(0, 0, 0, 90))
+        .box_shadow(BoxShadow::new(
+            pose.shadow_x * 0.45,
+            10.0 * s + pose.depth_y * 0.4,
+            26.0 * s,
+            -2.0 * s,
+            Rgba::rgba8(0, 0, 0, 140),
+        ))
+        .box_shadow(BoxShadow::new(
+            0.0,
+            3.0 * s,
+            6.0 * s,
+            0.0,
+            Rgba::rgba8(0, 0, 0, 100),
+        ))
+        .child(thumb_notch)
         .build(arena)
 }
 
@@ -368,7 +303,12 @@ fn wrap_3d_slab(arena: &mut UiArena, spec: SlabSpec) -> NodeId {
         .w(spec.w)
         .h(spec.h)
         .rounded_corners(spec.outer_r)
-        .bg_linear_3(140.0, pal.side_wall_mid, pal.side_wall_deep, pal.bezel_black)
+        .bg_linear_3(
+            140.0,
+            pal.side_wall_mid,
+            pal.side_wall_deep,
+            pal.bezel_black,
+        )
         .translate(pose.depth_x, pose.depth_y)
         .box_shadow(BoxShadow::new(
             pose.shadow_x,
@@ -381,7 +321,7 @@ fn wrap_3d_slab(arena: &mut UiArena, spec: SlabSpec) -> NodeId {
             pose.shadow_x * 0.35,
             pose.shadow_y * 0.35,
             10.0 * s,
-            -1.0 * s,
+            -s,
             Rgba::rgba8(0, 0, 0, 110),
         ))
         .build(arena);
