@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena};
 
 use crate::IconKind;
 
@@ -40,14 +40,14 @@ pub struct ComboboxOption<'a> {
 impl<'a> ComboboxOption<'a> {
     /// Creates a new [`ComboboxOption`].
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_select: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, on_select: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             description: None,
             group: None,
             badge: None,
             disabled: false,
-            on_select,
+            on_select: on_select.into().id(),
         }
     }
 
@@ -314,8 +314,8 @@ impl<'a> Combobox<'a> {
 
     /// Sets the action dispatched when clicking the clear button.
     #[must_use]
-    pub const fn on_clear(mut self, action: ActionId) -> Self {
-        self.on_clear = Some(action);
+    pub fn on_clear(mut self, action: impl Into<Action>) -> Self {
+        self.on_clear = Some(action.into().id());
         self.show_clear = true;
         self
     }
@@ -378,15 +378,15 @@ impl<'a> Combobox<'a> {
 
     /// Sets trigger toggle action.
     #[must_use]
-    pub const fn on_toggle(mut self, action: ActionId) -> Self {
-        self.on_toggle = Some(action);
+    pub fn on_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle = Some(action.into().id());
         self
     }
 
     /// Sets action dispatched when clicking directly into the search input field.
     #[must_use]
-    pub const fn on_input_click(mut self, action: ActionId) -> Self {
-        self.on_input_click = Some(action);
+    pub fn on_input_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_input_click = Some(action.into().id());
         self
     }
 
@@ -401,8 +401,8 @@ impl<'a> Combobox<'a> {
 
     /// Sets backdrop scrim dismissal action.
     #[must_use]
-    pub const fn on_dismiss(mut self, action: ActionId) -> Self {
-        self.on_dismiss = Some(action);
+    pub fn on_dismiss(mut self, action: impl Into<Action>) -> Self {
+        self.on_dismiss = Some(action.into().id());
         self
     }
 

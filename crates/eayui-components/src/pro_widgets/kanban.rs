@@ -2,7 +2,9 @@
 //! badges, progress bars, assignee chips, and column transition actions.
 
 use crate::{Badge, BadgeTone, Button, ButtonSize, ButtonVariant, ProgressBar, Separator};
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold,
+};
 
 /// Priority level for a [`KanbanCard`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -145,8 +147,8 @@ impl<'a> KanbanColumn<'a> {
 
     /// Attaches an `+ Add` button action in this column header.
     #[must_use]
-    pub const fn on_add(mut self, action: ActionId) -> Self {
-        self.on_add = Some(action);
+    pub fn on_add(mut self, action: impl Into<Action>) -> Self {
+        self.on_add = Some(action.into().id());
         self
     }
 }

@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, IconKind};
 
@@ -142,10 +142,10 @@ pub struct SplitItem<'a> {
 impl<'a> SplitItem<'a> {
     /// Creates a menu row.
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 }
@@ -189,10 +189,10 @@ pub struct SplitButton<'a> {
 impl<'a> SplitButton<'a> {
     /// Creates a split button. `on_primary` is the main click.
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_primary: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, on_primary: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
-            on_primary,
+            on_primary: on_primary.into().id(),
             on_toggle: None,
             open: false,
             items: Vec::new(),
@@ -202,8 +202,8 @@ impl<'a> SplitButton<'a> {
 
     /// Action that toggles `open` in app state.
     #[must_use]
-    pub fn on_toggle(mut self, action: ActionId) -> Self {
-        self.on_toggle = Some(action);
+    pub fn on_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle = Some(action.into().id());
         self
     }
 
@@ -435,11 +435,11 @@ pub struct CopyButton<'a> {
 impl<'a> CopyButton<'a> {
     /// Creates a copy button.
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             copied: false,
-            on_click,
+            on_click: on_click.into().id(),
             style: CopyButtonStyle::default(),
         }
     }

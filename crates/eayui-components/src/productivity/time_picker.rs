@@ -1,6 +1,6 @@
 //! Standalone [`TimePicker`] (hour / minute, optional 12-hour clock).
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -102,24 +102,24 @@ impl TimePicker {
 
     /// Actions for the hour steppers.
     #[must_use]
-    pub fn on_hour(mut self, down: ActionId, up: ActionId) -> Self {
-        self.on_hour_down = Some(down);
-        self.on_hour_up = Some(up);
+    pub fn on_hour(mut self, down: impl Into<Action>, up: impl Into<Action>) -> Self {
+        self.on_hour_down = Some(down.into().id());
+        self.on_hour_up = Some(up.into().id());
         self
     }
 
     /// Actions for the minute steppers.
     #[must_use]
-    pub fn on_minute(mut self, down: ActionId, up: ActionId) -> Self {
-        self.on_minute_down = Some(down);
-        self.on_minute_up = Some(up);
+    pub fn on_minute(mut self, down: impl Into<Action>, up: impl Into<Action>) -> Self {
+        self.on_minute_down = Some(down.into().id());
+        self.on_minute_up = Some(up.into().id());
         self
     }
 
     /// Action that flips AM/PM (add 12 hours in app state).
     #[must_use]
-    pub fn on_toggle_period(mut self, action: ActionId) -> Self {
-        self.on_toggle_period = Some(action);
+    pub fn on_toggle_period(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_period = Some(action.into().id());
         self
     }
 

@@ -1,5 +1,5 @@
 use crate::{BORDER_W, Button, ButtonSize, ButtonVariant, IconKind};
-use eayui_core::{ActionId, EayTheme, NodeId, ScrollId, UiArena, div};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div};
 
 /// Reorders `items` by removing the element at `from` and inserting it at `to`.
 pub fn reorder_slice<T>(items: &mut [T], from: usize, to: usize) {
@@ -51,9 +51,9 @@ impl ReorderableItem {
 
     /// Attaches optional move-up and move-down actions for keyboard/click reordering.
     #[must_use]
-    pub const fn with_step_actions(mut self, up: ActionId, down: ActionId) -> Self {
-        self.move_up = Some(up);
-        self.move_down = Some(down);
+    pub fn with_step_actions(mut self, up: impl Into<Action>, down: impl Into<Action>) -> Self {
+        self.move_up = Some(up.into().id());
+        self.move_down = Some(down.into().id());
         self
     }
 }
@@ -95,8 +95,8 @@ impl ReorderableListView {
 
     /// Wires vertical pointer drag gestures to `action_id` (`on_drag` / `on_drag_end`).
     #[must_use]
-    pub fn on_drag(mut self, action_id: ActionId) -> Self {
-        self.on_drag = Some(action_id);
+    pub fn on_drag(mut self, action_id: impl Into<Action>) -> Self {
+        self.on_drag = Some(action_id.into().id());
         self
     }
 

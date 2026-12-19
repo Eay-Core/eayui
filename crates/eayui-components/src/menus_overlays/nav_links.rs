@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    AUTO_ACTION, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium,
+    AUTO_ACTION, Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium,
     text_mono, text_no_wrap,
 };
 
@@ -67,8 +67,8 @@ impl<'a> NavLink<'a> {
 
     /// Action dispatched when the link is clicked.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = action;
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = action.into().id();
         self
     }
 }

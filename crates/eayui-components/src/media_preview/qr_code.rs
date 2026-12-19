@@ -3,7 +3,9 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+};
 
 use crate::BORDER_W;
 
@@ -415,8 +417,8 @@ impl<'a> QrCode<'a> {
 
     /// Action fired when clicking the QR card or Copy payload button.
     #[must_use]
-    pub const fn on_copy(mut self, action: ActionId) -> Self {
-        self.on_copy = Some(action);
+    pub fn on_copy(mut self, action: impl Into<Action>) -> Self {
+        self.on_copy = Some(action.into().id());
         self
     }
 

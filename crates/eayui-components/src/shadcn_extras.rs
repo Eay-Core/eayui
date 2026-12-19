@@ -5,8 +5,8 @@ use std::borrow::Cow;
 use std::f32::consts::TAU;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
-    text_semibold,
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+    text_no_wrap, text_semibold,
 };
 
 use crate::{BORDER_W, ControlSize, Icon, IconKind};
@@ -143,12 +143,12 @@ pub struct ToggleGroupItem<'a> {
 impl<'a> ToggleGroupItem<'a> {
     /// Creates a new [`ToggleGroupItem`].
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, pressed: bool, on_click: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, pressed: bool, on_click: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             icon: None,
             pressed,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 

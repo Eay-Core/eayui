@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_weighted};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_weighted,
+};
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 
@@ -156,7 +158,7 @@ pub struct ModalDialog<'a> {
 impl<'a> ModalDialog<'a> {
     /// Creates a new [`ModalDialog`] with `title` and `on_dismiss` action.
     #[must_use]
-    pub fn new(title: impl Into<Cow<'a, str>>, on_dismiss: ActionId) -> Self {
+    pub fn new(title: impl Into<Cow<'a, str>>, on_dismiss: impl Into<Action>) -> Self {
         Self {
             title: title.into(),
             description: None,
@@ -173,7 +175,7 @@ impl<'a> ModalDialog<'a> {
             body: Vec::new(),
             footer_left: None,
             footer_actions: Vec::new(),
-            on_dismiss,
+            on_dismiss: on_dismiss.into().id(),
             style: ModalDialogStyle::default(),
         }
     }

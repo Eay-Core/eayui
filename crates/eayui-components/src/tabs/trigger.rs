@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text, text_medium, text_no_wrap,
+    Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text, text_medium, text_no_wrap,
 };
 
 use crate::{BORDER_W, ControlSize, Icon, IconKind};
@@ -30,7 +30,7 @@ pub struct TabsTrigger<'a> {
 impl<'a> TabsTrigger<'a> {
     /// Creates a new [`TabsTrigger`] with `label`, `active` state, and click `on_click`.
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             active,
@@ -40,7 +40,7 @@ impl<'a> TabsTrigger<'a> {
             orientation: TabsOrientation::Horizontal,
             direction: TabsDirection::Ltr,
             size: ControlSize::Sm,
-            on_click,
+            on_click: on_click.into().id(),
             anim_id: None,
             animated: true,
             style: TabsStyle::default(),

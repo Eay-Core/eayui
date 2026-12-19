@@ -97,15 +97,15 @@ impl<'a> CsvViewer<'a> {
 
     /// Action fired when clicking the delimiter pill.
     #[must_use]
-    pub const fn on_cycle_delimiter(mut self, action: ActionId) -> Self {
-        self.on_cycle_delimiter = Some(action);
+    pub fn on_cycle_delimiter(mut self, action: impl Into<eayui_core::Action>) -> Self {
+        self.on_cycle_delimiter = Some(action.into().id());
         self
     }
 
     /// Action fired when clicking the Copy CSV button.
     #[must_use]
-    pub const fn on_copy(mut self, action: ActionId) -> Self {
-        self.on_copy = Some(action);
+    pub fn on_copy(mut self, action: impl Into<eayui_core::Action>) -> Self {
+        self.on_copy = Some(action.into().id());
         self
     }
 

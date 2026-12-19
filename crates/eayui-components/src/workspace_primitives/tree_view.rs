@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text_medium, text_semibold,
+    Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text_medium, text_semibold,
 };
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
@@ -28,14 +28,14 @@ pub struct TreeNode<'a> {
 impl<'a> TreeNode<'a> {
     /// Creates a leaf [`TreeNode`] with `label` and `on_click` action.
     #[must_use]
-    pub fn leaf(label: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
+    pub fn leaf(label: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             icon: None,
             badge: None,
             selected: false,
             expanded: false,
-            on_click,
+            on_click: on_click.into().id(),
             children: Vec::new(),
         }
     }
@@ -45,7 +45,7 @@ impl<'a> TreeNode<'a> {
     pub fn branch(
         label: impl Into<Cow<'a, str>>,
         expanded: bool,
-        on_click: ActionId,
+        on_click: impl Into<Action>,
         children: impl IntoIterator<Item = TreeNode<'a>>,
     ) -> Self {
         Self {
@@ -54,7 +54,7 @@ impl<'a> TreeNode<'a> {
             badge: None,
             selected: false,
             expanded,
-            on_click,
+            on_click: on_click.into().id(),
             children: children.into_iter().collect(),
         }
     }

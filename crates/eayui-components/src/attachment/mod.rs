@@ -11,7 +11,7 @@ pub use parts::{AttachmentContent, AttachmentDescription, AttachmentMedia, Attac
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, BoxDecoration, EayTheme, ImageId, NodeId, Rgba, UiArena, decorate_node, div,
+    Action, ActionId, BoxDecoration, EayTheme, ImageId, NodeId, Rgba, UiArena, decorate_node, div,
 };
 
 use crate::{BORDER_W, IconKind};
@@ -310,8 +310,8 @@ impl<'a> Attachment<'a> {
 
     /// Adds a trailing remove (`X`) action dispatching `action`.
     #[must_use]
-    pub fn on_remove(mut self, action: ActionId) -> Self {
-        self.on_remove = Some(action);
+    pub fn on_remove(mut self, action: impl Into<Action>) -> Self {
+        self.on_remove = Some(action.into().id());
         self
     }
 
@@ -324,7 +324,8 @@ impl<'a> Attachment<'a> {
 
     /// Shorthand for attaching a full-card click trigger dispatching `action`.
     #[must_use]
-    pub fn on_trigger(mut self, action: ActionId) -> Self {
+    pub fn on_trigger(mut self, action: impl Into<Action>) -> Self {
+        let action = action.into().id();
         self.trigger = Some(AttachmentTrigger::new(action));
         self
     }

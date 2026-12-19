@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text_semibold};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text_semibold};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize};
 
@@ -113,11 +113,11 @@ pub struct Collapsible<'a> {
 impl<'a> Collapsible<'a> {
     /// Creates a new [`Collapsible`].
     #[must_use]
-    pub fn new(title: impl Into<Cow<'a, str>>, open: bool, on_toggle: ActionId) -> Self {
+    pub fn new(title: impl Into<Cow<'a, str>>, open: bool, on_toggle: impl Into<Action>) -> Self {
         Self {
             title: title.into(),
             open,
-            on_toggle,
+            on_toggle: on_toggle.into().id(),
             body: None,
         }
     }
@@ -254,15 +254,15 @@ impl Pagination {
     pub fn new(
         current: usize,
         total: usize,
-        on_prev: ActionId,
-        on_next: ActionId,
+        on_prev: impl Into<Action>,
+        on_next: impl Into<Action>,
         on_page_base: ActionId,
     ) -> Self {
         Self {
             current: current.max(1),
             total: total.max(1),
-            on_prev,
-            on_next,
+            on_prev: on_prev.into().id(),
+            on_next: on_next.into().id(),
             on_page_base,
             variant: PaginationVariant::default(),
             max_visible: 5,

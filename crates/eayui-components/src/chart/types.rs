@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div};
 
 #[cfg(doc)]
 use super::Chart;
@@ -223,8 +223,8 @@ impl<'a> ChartSeries<'a> {
 
     /// Attaches a click action ID to this series's legend pill.
     #[must_use]
-    pub fn on_toggle(mut self, action: ActionId) -> Self {
-        self.on_toggle = Some(action);
+    pub fn on_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle = Some(action.into().id());
         self
     }
 }

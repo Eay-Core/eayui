@@ -1,7 +1,7 @@
 //! Multi-line [`TextArea`] input container.
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
 use std::borrow::Cow;
 
 const TEXTAREA_CARET_W: f32 = 2.0;
@@ -244,8 +244,8 @@ impl<'a> TextArea<'a> {
 
     /// Attaches a click action ID to focus the text area.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 

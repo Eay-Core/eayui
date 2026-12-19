@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, auto_toggle_action, div, text, text_mono,
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, auto_toggle_action, div, text, text_mono,
 };
 
 use crate::BORDER_W;
@@ -180,29 +180,29 @@ impl<'a> JsonViewer<'a> {
 
     /// Action fired when clicking Expand All.
     #[must_use]
-    pub const fn on_expand_all(mut self, action: ActionId) -> Self {
-        self.on_expand_all = Some(action);
+    pub fn on_expand_all(mut self, action: impl Into<Action>) -> Self {
+        self.on_expand_all = Some(action.into().id());
         self
     }
 
     /// Action fired when clicking Collapse All.
     #[must_use]
-    pub const fn on_collapse_all(mut self, action: ActionId) -> Self {
-        self.on_collapse_all = Some(action);
+    pub fn on_collapse_all(mut self, action: impl Into<Action>) -> Self {
+        self.on_collapse_all = Some(action.into().id());
         self
     }
 
     /// Action fired when clicking Copy JSON in the toolbar.
     #[must_use]
-    pub const fn on_copy(mut self, action: ActionId) -> Self {
-        self.on_copy = Some(action);
+    pub fn on_copy(mut self, action: impl Into<Action>) -> Self {
+        self.on_copy = Some(action.into().id());
         self
     }
 
     /// Action fired when clicking Copy Path in the inspector footer.
     #[must_use]
-    pub const fn on_copy_path(mut self, action: ActionId) -> Self {
-        self.on_copy_path = Some(action);
+    pub fn on_copy_path(mut self, action: impl Into<Action>) -> Self {
+        self.on_copy_path = Some(action.into().id());
         self
     }
 

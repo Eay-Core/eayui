@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
 
 #[cfg(doc)]
 use super::AvatarDetailPopup;
@@ -162,8 +162,8 @@ impl<'a> Avatar<'a> {
 
     /// Registers a click [`ActionId`] (for opening [`AvatarDetailPopup`] or dropdown menus).
     #[must_use]
-    pub const fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 

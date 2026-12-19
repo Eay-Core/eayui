@@ -239,9 +239,10 @@ impl UiArena {
         id
     }
 
-    /// Returns `true` if `action_id` is currently hovered by the pointer.
-    pub fn is_hovered(&self, action_id: ActionId) -> bool {
-        self.hovered_action == Some(action_id)
+    /// Returns `true` if the node carrying `action` (a message or a plain id)
+    /// is currently hovered by the pointer.
+    pub fn is_hovered(&self, action: impl Into<super::Action>) -> bool {
+        self.hovered_action == Some(action.into().id())
     }
 
     /// Returns the smoothed hover factor (`0.0..=1.0`) for `node_id`.
@@ -255,8 +256,10 @@ impl UiArena {
         }
     }
 
-    /// Returns the smoothed hover factor (`0.0..=1.0`) for `action_id`.
-    pub fn hover_factor(&self, action_id: ActionId) -> f32 {
+    /// Returns the smoothed hover factor (`0.0..=1.0`) for the node carrying
+    /// `action` (a message or a plain id).
+    pub fn hover_factor(&self, action: impl Into<super::Action>) -> f32 {
+        let action_id = action.into().id();
         if let Some(&t) = self.hover_progress.get(&action_id) {
             t.clamp(0.0, 1.0)
         } else if self.hovered_action == Some(action_id) {

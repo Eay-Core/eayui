@@ -208,36 +208,36 @@ impl<'a> AudioPlayer<'a> {
 
     /// Action fired when the Play / Pause button is clicked.
     #[must_use]
-    pub const fn on_toggle_play(mut self, action: ActionId) -> Self {
-        self.on_toggle_play = Some(action);
+    pub fn on_toggle_play(mut self, action: impl Into<eayui_core::Action>) -> Self {
+        self.on_toggle_play = Some(action.into().id());
         self
     }
 
     /// Drag action (`ratio_x` in `0.0..=1.0`) fired when scrubbing the waveform.
     #[must_use]
-    pub const fn on_seek_drag(mut self, action: ActionId) -> Self {
-        self.on_seek_drag = Some(action);
+    pub fn on_seek_drag(mut self, action: impl Into<eayui_core::Action>) -> Self {
+        self.on_seek_drag = Some(action.into().id());
         self
     }
 
     /// Action fired when the Mute toggle is clicked.
     #[must_use]
-    pub const fn on_toggle_mute(mut self, action: ActionId) -> Self {
-        self.on_toggle_mute = Some(action);
+    pub fn on_toggle_mute(mut self, action: impl Into<eayui_core::Action>) -> Self {
+        self.on_toggle_mute = Some(action.into().id());
         self
     }
 
     /// Drag action (`ratio_x` in `0.0..=1.0`) fired when adjusting the volume bar.
     #[must_use]
-    pub const fn on_volume_drag(mut self, action: ActionId) -> Self {
-        self.on_volume_drag = Some(action);
+    pub fn on_volume_drag(mut self, action: impl Into<eayui_core::Action>) -> Self {
+        self.on_volume_drag = Some(action.into().id());
         self
     }
 
     /// Action fired when the playback speed pill is clicked.
     #[must_use]
-    pub const fn on_cycle_speed(mut self, action: ActionId) -> Self {
-        self.on_cycle_speed = Some(action);
+    pub fn on_cycle_speed(mut self, action: impl Into<eayui_core::Action>) -> Self {
+        self.on_cycle_speed = Some(action.into().id());
         self
     }
 

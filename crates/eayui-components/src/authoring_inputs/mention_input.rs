@@ -1,7 +1,7 @@
 use crate::BORDER_W;
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
-    text_semibold,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
+    text_mono, text_semibold,
 };
 use std::borrow::Cow;
 
@@ -157,8 +157,8 @@ impl<'a> MentionInput<'a> {
     }
 
     /// Action dispatched when clicking the composer body.
-    pub fn on_focus(mut self, action: ActionId) -> Self {
-        self.on_focus = Some(action);
+    pub fn on_focus(mut self, action: impl Into<Action>) -> Self {
+        self.on_focus = Some(action.into().id());
         self
     }
 
@@ -181,13 +181,13 @@ impl<'a> MentionInput<'a> {
     /// Actions for quick `@` and `#` trigger buttons and Clear.
     pub fn on_triggers(
         mut self,
-        at_act: ActionId,
-        hash_act: ActionId,
-        clear_act: ActionId,
+        at_act: impl Into<Action>,
+        hash_act: impl Into<Action>,
+        clear_act: impl Into<Action>,
     ) -> Self {
-        self.on_trigger_at = Some(at_act);
-        self.on_trigger_hash = Some(hash_act);
-        self.on_clear = Some(clear_act);
+        self.on_trigger_at = Some(at_act.into().id());
+        self.on_trigger_hash = Some(hash_act.into().id());
+        self.on_clear = Some(clear_act.into().id());
         self
     }
 

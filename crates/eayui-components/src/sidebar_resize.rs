@@ -1,6 +1,6 @@
 //! Drag-to-resize state and edge handle helpers for [`crate::Sidebar`] and custom sidebar layouts.
 
-use eayui_core::{ActionId, CursorStyle, EayTheme, NodeId, UiArena, div};
+use eayui_core::{Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div};
 
 /// Default minimum expanded width in logical pixels when a [`crate::Sidebar`] is resizable.
 pub const SIDEBAR_MIN_WIDTH: f32 = 180.0;
@@ -96,9 +96,10 @@ pub fn build_sidebar_resize_handle(
     arena: &mut UiArena,
     theme: &EayTheme,
     side: SidebarSide,
-    action: ActionId,
+    action: impl Into<Action>,
     dragging: bool,
 ) -> NodeId {
+    let action = action.into().id();
     let c = &theme.colors;
     let bar = if dragging {
         div().w(2.0).h_full().bg(c.accent).build(arena)
@@ -141,9 +142,10 @@ pub fn build_sidebar_resize_handle(
 pub fn build_sidebar_resize_divider(
     arena: &mut UiArena,
     theme: &EayTheme,
-    action: ActionId,
+    action: impl Into<Action>,
     dragging: bool,
 ) -> NodeId {
+    let action = action.into().id();
     let c = &theme.colors;
     let line_w = if dragging { 2.0 } else { 1.0 };
     let line_color = if dragging { c.accent } else { c.border };

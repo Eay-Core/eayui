@@ -2,7 +2,8 @@
 
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text, text_medium, text_mono, text_no_wrap,
+    Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text, text_medium, text_mono,
+    text_no_wrap,
 };
 
 /// Default z-index for the command palette modal overlay.
@@ -31,12 +32,12 @@ pub struct CommandItem<'a> {
 
 impl<'a> CommandItem<'a> {
     /// Construct a new command item with a label and action ID.
-    pub const fn new(label: &'a str, action_id: ActionId) -> Self {
+    pub fn new(label: &'a str, action_id: impl Into<Action>) -> Self {
         Self {
             label,
             detail: None,
             shortcut: None,
-            action_id,
+            action_id: action_id.into().id(),
         }
     }
 
@@ -90,7 +91,7 @@ impl<'a> CommandPalette<'a> {
         query: &'a str,
         items: &'a [CommandItem<'a>],
         selected_index: usize,
-        on_dismiss: ActionId,
+        on_dismiss: impl Into<Action>,
     ) -> Self {
         Self {
             query,
@@ -98,7 +99,7 @@ impl<'a> CommandPalette<'a> {
             items,
             selected_index,
             scroll_id: Some(PALETTE_DEFAULT_SCROLL_ID),
-            on_dismiss,
+            on_dismiss: on_dismiss.into().id(),
             on_focus_input: None,
             field_id: None,
         }
@@ -117,8 +118,8 @@ impl<'a> CommandPalette<'a> {
     }
 
     /// Optional action dispatched when clicking the search input.
-    pub fn on_focus_input(mut self, action_id: ActionId) -> Self {
-        self.on_focus_input = Some(action_id);
+    pub fn on_focus_input(mut self, action_id: impl Into<Action>) -> Self {
+        self.on_focus_input = Some(action_id.into().id());
         self
     }
 

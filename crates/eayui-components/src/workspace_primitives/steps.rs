@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
 };
 
 use crate::{BORDER_W, FOCUS_RING_W, Icon, IconKind};
@@ -64,8 +64,8 @@ impl<'a> StepItem<'a> {
 
     /// Attaches a click action ID to navigate to this step.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 }

@@ -4,7 +4,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+    text_no_wrap,
 };
 
 use crate::{Button, ButtonSize, ButtonVariant, Icon, IconKind};
@@ -165,8 +166,8 @@ impl<'a> InputGroupButton<'a> {
 
     /// Dispatches `action` on click.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 
@@ -253,8 +254,8 @@ impl<'a> InputGroupInput<'a> {
 
     /// Dispatches `action` when clicked to focus this input.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 
@@ -398,8 +399,8 @@ impl<'a> InputGroupTextarea<'a> {
 
     /// Dispatches `action` when clicked to focus this textarea.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 

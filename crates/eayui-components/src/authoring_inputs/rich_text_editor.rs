@@ -1,7 +1,7 @@
 use crate::BORDER_W;
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_medium,
-    text_mono, text_semibold,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_bold,
+    text_medium, text_mono, text_semibold,
 };
 
 /// Block formatting style inside a [`RichTextEditor`].
@@ -166,20 +166,20 @@ impl<'a> RichTextEditor<'a> {
     }
 
     /// Sets action for toggling bold emphasis on the active block.
-    pub fn on_bold_toggle(mut self, action: ActionId) -> Self {
-        self.on_bold_toggle = Some(action);
+    pub fn on_bold_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_bold_toggle = Some(action.into().id());
         self
     }
 
     /// Sets action for inserting a new paragraph block.
-    pub fn on_add_block(mut self, action: ActionId) -> Self {
-        self.on_add_block = Some(action);
+    pub fn on_add_block(mut self, action: impl Into<Action>) -> Self {
+        self.on_add_block = Some(action.into().id());
         self
     }
 
     /// Sets action for toggling the `/` slash command menu.
-    pub fn on_slash_toggle(mut self, action: ActionId) -> Self {
-        self.on_slash_toggle = Some(action);
+    pub fn on_slash_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_slash_toggle = Some(action.into().id());
         self
     }
 

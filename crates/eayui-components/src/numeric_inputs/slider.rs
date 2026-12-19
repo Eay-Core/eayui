@@ -1,7 +1,7 @@
 //! Continuous and stepped range [`Slider`].
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
 use std::borrow::Cow;
 
 const SLIDER_DEFAULT_WIDTH: f32 = 240.0;
@@ -249,15 +249,15 @@ impl<'a> Slider<'a> {
 
     /// Attaches a click action ID on the slider track (ignored when disabled).
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 
     /// Attaches a drag/seek action ID dispatched via `EayApp::on_drag(action, ratio_x, ratio_y)`.
     #[must_use]
-    pub fn on_change(mut self, action: ActionId) -> Self {
-        self.on_change = Some(action);
+    pub fn on_change(mut self, action: impl Into<Action>) -> Self {
+        self.on_change = Some(action.into().id());
         self
     }
 

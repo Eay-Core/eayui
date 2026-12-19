@@ -13,7 +13,8 @@
 //! the arena ([`UiArena::adopt_staged_messages`]); the arena hands a message
 //! back to [`crate::EayApp::update`] when its node is activated.
 //!
-//! Id layout: `[16-bit tag][48-bit hash]`.
+//! Id layout: `[16-bit tag][48-bit hash]` for one message, and
+//! `[16-bit tag][28-bit family][20-bit index]` for a family made by [`indexed`].
 
 use super::{ActionId, UiArena};
 use std::any::{Any, TypeId, type_name};
@@ -24,6 +25,10 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 const TAG_SHIFT: u32 = 48;
 const TAG_MESSAGE: u64 = 0xA0E0;
 const HASH_MASK: u64 = (1 << TAG_SHIFT) - 1;
+const TAG_INDEXED: u64 = 0xA0E1;
+const INDEX_BITS: u32 = 20;
+const INDEX_MASK: u64 = (1 << INDEX_BITS) - 1;
+const FAMILY_MASK: u64 = (1 << (TAG_SHIFT - INDEX_BITS)) - 1;
 
 /// A value that can be attached to a node as its event.
 ///
@@ -71,16 +76,7 @@ impl From<ActionId> for Action {
 impl<M: Message> From<M> for Action {
     fn from(msg: M) -> Self {
         let id = message_id(&msg);
-        STAGED.with_borrow_mut(|staged| match staged.get(&id) {
-            Some(existing) => debug_assert!(
-                existing.as_any().downcast_ref::<M>() == Some(&msg),
-                "two different `{}` messages share one id",
-                type_name::<M>(),
-            ),
-            None => {
-                staged.insert(id, Box::new(msg));
-            }
-        });
+        stage(id, &msg, || Staged::One(Box::new(msg.clone())));
         Self(id)
     }
 }
@@ -94,10 +90,59 @@ pub fn message_id<M: Message>(msg: &M) -> ActionId {
     (TAG_MESSAGE << TAG_SHIFT) | (hasher.finish() & HASH_MASK)
 }
 
-/// `true` when `action` was made by [`message_id`].
+/// The base id of a family of messages `make(0)`, `make(1)`, …: the id of
+/// `make(i)` is `base + i`.
+///
+/// This is how a message is given to a component that takes a base action and
+/// emits `base + index` (tabs, rows, swatches, …):
+///
+/// ```
+/// use eayui_core::{Message, indexed};
+///
+/// #[derive(Clone, PartialEq, Eq, Hash)]
+/// enum Msg {
+///     Tab(usize),
+/// }
+/// impl Message for Msg {}
+///
+/// let base = indexed(Msg::Tab);
+/// // e.g. `.on_select_base(base)`; selecting the third tab delivers `Msg::Tab(2)`.
+/// # let _ = base;
+/// ```
+///
+/// Families are told apart by their first message, so two families must
+/// differ in `make(0)`. An index is limited to 20 bits.
+#[must_use]
+pub fn indexed<M: Message>(make: impl Fn(usize) -> M + 'static) -> ActionId {
+    let first = make(0);
+    let family = message_id(&first);
+    let base =
+        (TAG_INDEXED << TAG_SHIFT) | (((family ^ (family >> 24)) & FAMILY_MASK) << INDEX_BITS);
+    stage(base, &first, || Staged::Family {
+        first: Box::new(first.clone()),
+        make: Box::new(move |index| Box::new(make(index))),
+    });
+    base
+}
+
+/// `true` when `action` was made from a message ([`message_id`] or [`indexed`]).
 #[must_use]
 pub const fn is_message_id(action: ActionId) -> bool {
-    action >> TAG_SHIFT == TAG_MESSAGE
+    matches!(action >> TAG_SHIFT, TAG_MESSAGE | TAG_INDEXED)
+}
+
+/// Sets a message aside under `id` unless it is already there.
+fn stage<M: Message>(id: ActionId, msg: &M, entry: impl FnOnce() -> Staged) {
+    STAGED.with_borrow_mut(|staged| match staged.get(&id) {
+        Some(existing) => debug_assert!(
+            existing.sample().as_any().downcast_ref::<M>() == Some(msg),
+            "two different `{}` messages share one id",
+            type_name::<M>(),
+        ),
+        None => {
+            staged.insert(id, entry());
+        }
+    });
 }
 
 /// A stored message with its type erased, so [`UiArena`] needs no type parameter.
@@ -116,7 +161,40 @@ impl<M: Message> StoredMessage for M {
     }
 }
 
-pub(crate) type MessageTable = HashMap<ActionId, Box<dyn StoredMessage>>;
+/// What an id stands for: one message, or a family indexed from a base id.
+pub(crate) enum Staged {
+    One(Box<dyn StoredMessage>),
+    Family {
+        first: Box<dyn StoredMessage>,
+        make: Box<dyn Fn(usize) -> Box<dyn StoredMessage>>,
+    },
+}
+
+impl Staged {
+    /// A message of this entry, for type and collision checks.
+    fn sample(&self) -> &dyn StoredMessage {
+        match self {
+            Self::One(msg) | Self::Family { first: msg, .. } => msg.as_ref(),
+        }
+    }
+}
+
+pub(crate) type MessageTable = HashMap<ActionId, Staged>;
+
+/// The message `action` stands for in `table`, when it is an `M`.
+fn resolve<M: Message>(table: &MessageTable, action: ActionId) -> Option<M> {
+    if action >> TAG_SHIFT == TAG_INDEXED {
+        let Staged::Family { make, .. } = table.get(&(action & !INDEX_MASK))? else {
+            return None;
+        };
+        let message = make((action & INDEX_MASK) as usize);
+        return message.as_any().downcast_ref::<M>().cloned();
+    }
+    match table.get(&action)? {
+        Staged::One(message) => message.as_any().downcast_ref::<M>().cloned(),
+        Staged::Family { .. } => None,
+    }
+}
 
 thread_local! {
     /// Messages turned into an [`Action`] since the last [`UiArena::clear`] on
@@ -151,12 +229,7 @@ impl UiArena {
         if !is_message_id(action) {
             return None;
         }
-        let find = |table: &MessageTable| {
-            table
-                .get(&action)
-                .and_then(|m| m.as_any().downcast_ref::<M>().cloned())
-        };
-        find(&self.messages).or_else(|| STAGED.with_borrow(find))
+        resolve(&self.messages, action).or_else(|| STAGED.with_borrow(|t| resolve(t, action)))
     }
 
     /// Takes over the messages staged while this frame was built. Called by
@@ -170,7 +243,7 @@ impl UiArena {
     pub(crate) fn adopt_staged_messages(&mut self) {
         let staged = STAGED.with_borrow_mut(std::mem::take);
         if let Some(expected) = self.expected_message {
-            for message in staged.values() {
+            for message in staged.values().map(Staged::sample) {
                 debug_assert!(
                     message.as_any().type_id() == expected.type_id,
                     "message of type `{}` was put on a node, but the app receives `{}`; \
@@ -238,6 +311,29 @@ mod tests {
         // Asking for another type, or for a message nobody made, finds nothing.
         assert_eq!(arena.message_for::<Other>(action.id()), None);
         assert_eq!(arena.message_for::<Msg>(message_id(&Msg::Save)), None);
+    }
+
+    #[test]
+    fn an_indexed_family_maps_base_plus_index_to_its_message() {
+        let mut arena = UiArena::default();
+        arena.clear();
+        let base = indexed(Msg::Select);
+        assert!(is_message_id(base) && is_message_id(base + 41));
+        assert_eq!(base, indexed(Msg::Select));
+        assert_eq!(arena.message_for::<Msg>(base), Some(Msg::Select(0)));
+        assert_eq!(arena.message_for::<Msg>(base + 41), Some(Msg::Select(41)));
+        assert_eq!(arena.message_for::<Other>(base + 41), None);
+
+        // A family that starts from another message has another base.
+        let offset = indexed(|i| Msg::Select(i + 100));
+        assert_ne!(base & !INDEX_MASK, offset & !INDEX_MASK);
+        assert_eq!(arena.message_for::<Msg>(offset + 1), Some(Msg::Select(101)));
+
+        // Adopted with the frame, gone with the next one.
+        arena.adopt_staged_messages();
+        assert_eq!(arena.message_for::<Msg>(base + 2), Some(Msg::Select(2)));
+        arena.clear();
+        assert_eq!(arena.message_for::<Msg>(base + 2), None);
     }
 
     #[test]

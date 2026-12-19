@@ -5,7 +5,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, ImageId, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+    Action, ActionId, EayTheme, ImageId, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
 };
 
 use super::audio_player::AudioPlayer;
@@ -232,22 +232,22 @@ impl<'a> FilePreview<'a> {
 
     /// Action fired when clicking Download.
     #[must_use]
-    pub const fn on_download(mut self, action: ActionId) -> Self {
-        self.on_download = Some(action);
+    pub fn on_download(mut self, action: impl Into<Action>) -> Self {
+        self.on_download = Some(action.into().id());
         self
     }
 
     /// Action fired when clicking Copy.
     #[must_use]
-    pub const fn on_copy(mut self, action: ActionId) -> Self {
-        self.on_copy = Some(action);
+    pub fn on_copy(mut self, action: impl Into<Action>) -> Self {
+        self.on_copy = Some(action.into().id());
         self
     }
 
     /// Action fired when clicking Expand / Fullscreen.
     #[must_use]
-    pub const fn on_fullscreen(mut self, action: ActionId) -> Self {
-        self.on_fullscreen = Some(action);
+    pub fn on_fullscreen(mut self, action: impl Into<Action>) -> Self {
+        self.on_fullscreen = Some(action.into().id());
         self
     }
 

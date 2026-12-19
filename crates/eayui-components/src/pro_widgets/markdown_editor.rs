@@ -6,8 +6,8 @@ use crate::icons::{Icon, IconKind};
 use crate::typeset::TypesetConfig;
 use crate::{Button, ButtonSize, ButtonVariant};
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, ScrollId, UiArena, div, text_medium, text_mono,
-    text_no_wrap,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, ScrollId, UiArena, div, text_medium,
+    text_mono, text_no_wrap,
 };
 
 /// Active view layout for [`MarkdownEditor`].
@@ -83,10 +83,10 @@ impl<'a> MarkdownEditor<'a> {
     /// - `on_insert_base..+8` inserts `H2`, `Bold`, `Italic`, `Code`, `List`, `Task`, `Quote`, `Table`
     ///   (app-wired editors only; built-in ones format the selection themselves).
     #[must_use]
-    pub const fn new(
+    pub fn new(
         value: &'a str,
         mode: MarkdownEditorMode,
-        on_focus: ActionId,
+        on_focus: impl Into<Action>,
         on_mode_base: ActionId,
         on_insert_base: ActionId,
     ) -> Self {
@@ -95,7 +95,7 @@ impl<'a> MarkdownEditor<'a> {
             mode,
             variant: MarkdownEditorVariant::Default,
             focused: false,
-            on_focus,
+            on_focus: on_focus.into().id(),
             on_mode_base,
             on_insert_base,
             on_copy: None,
@@ -141,13 +141,17 @@ impl<'a> MarkdownEditor<'a> {
 
     /// Creates a dedicated editor-only Markdown composer (hides mode switcher & preview pane).
     #[must_use]
-    pub const fn editor_only(value: &'a str, on_focus: ActionId, on_insert_base: ActionId) -> Self {
+    pub fn editor_only(
+        value: &'a str,
+        on_focus: impl Into<Action>,
+        on_insert_base: ActionId,
+    ) -> Self {
         Self {
             value,
             mode: MarkdownEditorMode::Write,
             variant: MarkdownEditorVariant::Default,
             focused: false,
-            on_focus,
+            on_focus: on_focus.into().id(),
             on_mode_base: 0,
             on_insert_base,
             on_copy: None,
@@ -251,7 +255,8 @@ impl<'a> MarkdownEditor<'a> {
 
     /// Attaches an optional Copy Markdown button in the header bar.
     #[must_use]
-    pub const fn on_copy(mut self, action: ActionId, copied: bool) -> Self {
+    pub fn on_copy(mut self, action: impl Into<Action>, copied: bool) -> Self {
+        let action = action.into().id();
         self.on_copy = Some((action, copied));
         self
     }

@@ -3,7 +3,7 @@
 use crate::forms_extended::label::{Label, LabelDirection};
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
 };
 use std::borrow::Cow;
 
@@ -116,8 +116,8 @@ impl<'a> FormField<'a> {
 
     /// Connects clicking the field label to the associated control's focus/toggle [`ActionId`].
     #[must_use]
-    pub fn html_for(mut self, action: ActionId) -> Self {
-        self.label_action = Some(action);
+    pub fn html_for(mut self, action: impl Into<Action>) -> Self {
+        self.label_action = Some(action.into().id());
         self
     }
 
@@ -301,8 +301,8 @@ impl<'a> InputOtp<'a> {
 
     /// Attaches a click action ID to focus the OTP input.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 

@@ -3,8 +3,8 @@
 //! zoom, and 90-degree rotation.
 
 use eayui_core::{
-    ActionId, BoxDecoration, DecorationImage, EayTheme, ImageFit, ImageId, NodeId, Rgba, UiArena,
-    div, text_mono,
+    Action, ActionId, BoxDecoration, DecorationImage, EayTheme, ImageFit, ImageId, NodeId, Rgba,
+    UiArena, div, text_mono,
 };
 
 use crate::BORDER_W;
@@ -248,8 +248,8 @@ impl ImageCropper {
 
     /// Drag action (`ratio_x`, `ratio_y`) moving the crop box across the image.
     #[must_use]
-    pub const fn on_drag(mut self, action: ActionId) -> Self {
-        self.on_drag = Some(action);
+    pub fn on_drag(mut self, action: impl Into<Action>) -> Self {
+        self.on_drag = Some(action.into().id());
         self
     }
 
@@ -262,36 +262,36 @@ impl ImageCropper {
 
     /// Action fired on Zoom Out.
     #[must_use]
-    pub const fn on_zoom_out(mut self, action: ActionId) -> Self {
-        self.on_zoom_out = Some(action);
+    pub fn on_zoom_out(mut self, action: impl Into<Action>) -> Self {
+        self.on_zoom_out = Some(action.into().id());
         self
     }
 
     /// Action fired on Zoom In.
     #[must_use]
-    pub const fn on_zoom_in(mut self, action: ActionId) -> Self {
-        self.on_zoom_in = Some(action);
+    pub fn on_zoom_in(mut self, action: impl Into<Action>) -> Self {
+        self.on_zoom_in = Some(action.into().id());
         self
     }
 
     /// Action fired on Rotate `90°`.
     #[must_use]
-    pub const fn on_rotate(mut self, action: ActionId) -> Self {
-        self.on_rotate = Some(action);
+    pub fn on_rotate(mut self, action: impl Into<Action>) -> Self {
+        self.on_rotate = Some(action.into().id());
         self
     }
 
     /// Action fired on Reset.
     #[must_use]
-    pub const fn on_reset(mut self, action: ActionId) -> Self {
-        self.on_reset = Some(action);
+    pub fn on_reset(mut self, action: impl Into<Action>) -> Self {
+        self.on_reset = Some(action.into().id());
         self
     }
 
     /// Action fired on Apply Crop.
     #[must_use]
-    pub const fn on_apply(mut self, action: ActionId) -> Self {
-        self.on_apply = Some(action);
+    pub fn on_apply(mut self, action: impl Into<Action>) -> Self {
+        self.on_apply = Some(action.into().id());
         self
     }
 

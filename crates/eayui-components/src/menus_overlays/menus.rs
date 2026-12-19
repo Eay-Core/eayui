@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text};
+use eayui_core::{Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
 #[cfg(doc)]
@@ -24,11 +24,11 @@ pub struct MenuItem<'a> {
 impl<'a> MenuItem<'a> {
     /// Creates a standard enabled [`MenuItem`].
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             shortcut: None,
-            on_click,
+            on_click: on_click.into().id(),
             destructive: false,
             disabled: false,
         }
@@ -151,15 +151,15 @@ impl<'a> DropdownMenu<'a> {
 
     /// Attaches trigger toggle action.
     #[must_use]
-    pub fn on_toggle(mut self, action: ActionId) -> Self {
-        self.on_toggle = Some(action);
+    pub fn on_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle = Some(action.into().id());
         self
     }
 
     /// Attaches scrim dismissal action.
     #[must_use]
-    pub fn on_dismiss(mut self, action: ActionId) -> Self {
-        self.on_dismiss = Some(action);
+    pub fn on_dismiss(mut self, action: impl Into<Action>) -> Self {
+        self.on_dismiss = Some(action.into().id());
         self
     }
 

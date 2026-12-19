@@ -18,7 +18,7 @@ pub use view::{
     resolve_color_field_style,
 };
 
-use eayui_core::{ActionId, Rgba};
+use eayui_core::{Action, ActionId, Rgba};
 
 /// 2D saturation / value area drag (`ratio_x` = saturation, `ratio_y` = 1 - value).
 pub const COLOR_FIELD_SV: ActionId = 0;
@@ -240,7 +240,14 @@ impl ColorFieldState {
     }
 
     /// Applies a drag from the field built with `base`. Returns `true` if handled.
-    pub fn handle_drag(&mut self, base: ActionId, action: ActionId, rx: f32, ry: f32) -> bool {
+    pub fn handle_drag(
+        &mut self,
+        base: ActionId,
+        action: impl Into<Action>,
+        rx: f32,
+        ry: f32,
+    ) -> bool {
+        let action = action.into().id();
         let Some(off) = action.checked_sub(base) else {
             return false;
         };
@@ -261,7 +268,13 @@ impl ColorFieldState {
 
     /// Applies a click from the field built with `base`; `swatches` must match
     /// the field's `.swatches(..)`. Returns `true` if handled.
-    pub fn handle_click(&mut self, base: ActionId, action: ActionId, swatches: &[Rgba]) -> bool {
+    pub fn handle_click(
+        &mut self,
+        base: ActionId,
+        action: impl Into<Action>,
+        swatches: &[Rgba],
+    ) -> bool {
+        let action = action.into().id();
         let Some(off) = action.checked_sub(base) else {
             return false;
         };

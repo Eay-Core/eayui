@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use std::f32::consts::{FRAC_PI_4, PI};
 
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, GpuShape, NodeId, Rgba, UiArena, div, text_medium,
+    Action, ActionId, CursorStyle, EayTheme, GpuShape, NodeId, Rgba, UiArena, div, text_medium,
     text_semibold,
 };
 
@@ -220,15 +220,15 @@ impl<'a> RotaryKnob<'a> {
 
     /// Attaches a continuous drag scrubbing action (`EayApp::on_drag`).
     #[must_use]
-    pub fn on_drag(mut self, action: ActionId) -> Self {
-        self.on_drag = Some(action);
+    pub fn on_drag(mut self, action: impl Into<Action>) -> Self {
+        self.on_drag = Some(action.into().id());
         self
     }
 
     /// Attaches a click step/reset action (`EayApp::on_action`).
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 

@@ -3,7 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
+    text_semibold,
 };
 use eayui_icons::{Icon, IconKind};
 
@@ -158,22 +159,22 @@ impl<'a> ShortcutInput<'a> {
 
     /// Action dispatched when clicking the field to start/stop recording.
     #[must_use]
-    pub fn on_toggle_record(mut self, action: ActionId) -> Self {
-        self.on_toggle_record = Some(action);
+    pub fn on_toggle_record(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_record = Some(action.into().id());
         self
     }
 
     /// Action dispatched when clicking the Clear (`×`) button.
     #[must_use]
-    pub fn on_clear(mut self, action: ActionId) -> Self {
-        self.on_clear = Some(action);
+    pub fn on_clear(mut self, action: impl Into<Action>) -> Self {
+        self.on_clear = Some(action.into().id());
         self
     }
 
     /// Action dispatched when clicking the Reset default shortcut button.
     #[must_use]
-    pub fn on_reset(mut self, action: ActionId) -> Self {
-        self.on_reset = Some(action);
+    pub fn on_reset(mut self, action: impl Into<Action>) -> Self {
+        self.on_reset = Some(action.into().id());
         self
     }
 

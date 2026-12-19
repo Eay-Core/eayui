@@ -7,7 +7,7 @@ use crate::forms_extended::date_math::{
 };
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
 };
 
 /// Layout text direction for [`Calendar`] and [`crate::DatePicker`].
@@ -199,17 +199,21 @@ impl Calendar {
 
     /// Attaches navigation actions for previous and next month buttons.
     #[must_use]
-    pub fn on_navigate(mut self, prev: ActionId, next: ActionId) -> Self {
-        self.on_prev_month = Some(prev);
-        self.on_next_month = Some(next);
+    pub fn on_navigate(mut self, prev: impl Into<Action>, next: impl Into<Action>) -> Self {
+        self.on_prev_month = Some(prev.into().id());
+        self.on_next_month = Some(next.into().id());
         self
     }
 
     /// Enables interactive Month & Year dropdown-style caption controls.
     #[must_use]
-    pub fn caption_dropdowns(mut self, prev_year: ActionId, next_year: ActionId) -> Self {
-        self.on_prev_year = Some(prev_year);
-        self.on_next_year = Some(next_year);
+    pub fn caption_dropdowns(
+        mut self,
+        prev_year: impl Into<Action>,
+        next_year: impl Into<Action>,
+    ) -> Self {
+        self.on_prev_year = Some(prev_year.into().id());
+        self.on_next_year = Some(next_year.into().id());
         self
     }
 

@@ -2,8 +2,8 @@
 
 use crate::{Icon, IconKind};
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, FontWeight, Gradient, LiquidGlass, NodeId, Rgba, UiArena, div,
-    text_medium, text_no_wrap, text_weighted,
+    Action, ActionId, CursorStyle, EayTheme, FontWeight, Gradient, LiquidGlass, NodeId, Rgba,
+    UiArena, div, text_medium, text_no_wrap, text_weighted,
 };
 
 /// Width of a [`DockItem::divider`] line including its margins.
@@ -24,11 +24,11 @@ pub struct DockItem<'a> {
 impl<'a> DockItem<'a> {
     /// Creates an entry showing `icon`, labelled `label`, dispatching `action`.
     #[must_use]
-    pub const fn new(icon: IconKind, label: &'a str, action: ActionId) -> Self {
+    pub fn new(icon: IconKind, label: &'a str, action: impl Into<Action>) -> Self {
         Self {
             icon,
             label,
-            action,
+            action: action.into().id(),
             active: false,
             color: None,
             badge: 0,

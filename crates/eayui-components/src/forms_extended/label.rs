@@ -1,7 +1,9 @@
 //! Base-Nova compatible [`Label`] primitive (field composition lives in `field_suite`).
 
 use crate::{Icon, IconKind};
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap,
+};
 use std::borrow::Cow;
 
 // ---------------------------------------------------------------------------
@@ -124,15 +126,15 @@ impl<'a> Label<'a> {
     /// Associates this label with a target control's focus or toggle [`ActionId`]
     /// (the Rust/GPU equivalent of HTML `<label htmlFor="...">`).
     #[must_use]
-    pub fn html_for(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn html_for(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 
     /// Alias for [`Self::html_for`] to dispatch `action` when the label is clicked.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 

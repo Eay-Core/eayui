@@ -1,7 +1,7 @@
 //! Resizable split-panel group with live pointer drag, optional 6-dot GPU SDF
 //! grip handle, nested composition, vertical orientation, and RTL mirroring.
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div};
 
 use crate::BORDER_W;
 
@@ -131,15 +131,15 @@ impl Resizable {
     ///
     /// Receives normalized `(ratio_x, ratio_y)` in `0.0..=1.0` via `EayApp::on_drag`.
     #[must_use]
-    pub fn on_drag(mut self, action: ActionId) -> Self {
-        self.on_drag = Some(action);
+    pub fn on_drag(mut self, action: impl Into<Action>) -> Self {
+        self.on_drag = Some(action.into().id());
         self
     }
 
     /// Attaches a fallback click action on the divider handle to cycle split ratios.
     #[must_use]
-    pub fn on_step_split(mut self, action: ActionId) -> Self {
-        self.on_step_split = Some(action);
+    pub fn on_step_split(mut self, action: impl Into<Action>) -> Self {
+        self.on_step_split = Some(action.into().id());
         self
     }
 

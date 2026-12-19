@@ -3,7 +3,9 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap,
+};
 
 use crate::{
     BORDER_W, ControlSize, ControlState, FOCUS_RING_W, SWITCH_INSET, SWITCH_KNOB, SWITCH_TRACK_H,
@@ -251,8 +253,8 @@ impl<'a> Switch<'a> {
 
     /// Attaches the action fired when clicked (ignored when disabled).
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 

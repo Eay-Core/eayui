@@ -1,6 +1,6 @@
 //! Squarified treemap layout engine and item/tone data model.
 
-use eayui_core::{ActionId, Rect, Rgba};
+use eayui_core::{Action, ActionId, Rect, Rgba};
 use std::borrow::Cow;
 
 /// Semantic tone or category palette for a [`TreemapItem`].
@@ -90,8 +90,8 @@ impl<'a> TreemapItem<'a> {
     }
 
     /// Attach a click action ID to inspect/select this cell.
-    pub const fn on_click(mut self, action_id: ActionId) -> Self {
-        self.action_id = Some(action_id);
+    pub fn on_click(mut self, action_id: impl Into<Action>) -> Self {
+        self.action_id = Some(action_id.into().id());
         self
     }
 }

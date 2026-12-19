@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -131,20 +131,21 @@ impl<'a> FieldLabel<'a> {
 
     /// Wraps an entire [`super::Field`] node as an interactive Base-Nova Choice Card.
     #[must_use]
-    pub fn choice_card(child: NodeId, selected: bool, on_click: ActionId) -> Self {
+    pub fn choice_card(child: NodeId, selected: bool, on_click: impl Into<Action>) -> Self {
         Self {
             inner: FieldLabelInner::ChoiceCard {
                 child,
                 selected,
                 disabled: false,
-                on_click,
+                on_click: on_click.into().id(),
             },
         }
     }
 
     /// Associates a text [`FieldLabel`] with a target control [`ActionId`].
     #[must_use]
-    pub fn html_for(mut self, action: ActionId) -> Self {
+    pub fn html_for(mut self, action: impl Into<Action>) -> Self {
+        let action = action.into().id();
         if let FieldLabelInner::Text(ref mut l) = self.inner {
             *l = l.clone().html_for(action);
         }

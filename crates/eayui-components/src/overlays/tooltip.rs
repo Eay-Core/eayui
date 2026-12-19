@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text};
 
 use super::tooltip_types::{
     TooltipContent, TooltipDirection, TooltipPlacement, TooltipProvider, TooltipStyle,
@@ -159,8 +159,8 @@ impl<'a> Tooltip<'a> {
 
     /// Wires pointer hover activation through an [`ActionId`] (also enables disabled triggers).
     #[must_use]
-    pub const fn hover_action(mut self, action: ActionId) -> Self {
-        self.hover_action = Some(action);
+    pub fn hover_action(mut self, action: impl Into<Action>) -> Self {
+        self.hover_action = Some(action.into().id());
         self
     }
 

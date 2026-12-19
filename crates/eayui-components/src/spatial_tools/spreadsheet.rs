@@ -1,7 +1,7 @@
 use crate::BORDER_W;
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_medium,
-    text_mono, text_semibold,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text,
+    text_medium, text_mono, text_semibold,
 };
 
 use super::formula::{col_index_to_label, evaluate_formula};
@@ -104,8 +104,8 @@ impl<'a> Spreadsheet<'a> {
     }
 
     /// Sets [`ActionId`] for focusing the formula bar.
-    pub fn on_formula_click(mut self, action: ActionId) -> Self {
-        self.on_formula_click = Some(action);
+    pub fn on_formula_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_formula_click = Some(action.into().id());
         self
     }
 

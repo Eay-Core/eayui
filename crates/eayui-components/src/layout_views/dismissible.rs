@@ -1,5 +1,5 @@
 use crate::{BORDER_W, BadgeTone, Icon, IconKind};
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_semibold};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_semibold};
 
 /// Permitted horizontal swipe directions for [`Dismissible`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -119,8 +119,8 @@ impl Dismissible {
 
     /// Wires horizontal pointer drag gestures on the foreground surface to `action_id`.
     #[must_use]
-    pub fn on_drag(mut self, action_id: ActionId) -> Self {
-        self.on_drag = Some(action_id);
+    pub fn on_drag(mut self, action_id: impl Into<Action>) -> Self {
+        self.on_drag = Some(action_id.into().id());
         self
     }
 

@@ -1,7 +1,7 @@
 use crate::BORDER_W;
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
-    text_semibold,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
+    text_mono, text_semibold,
 };
 use std::borrow::Cow;
 
@@ -232,8 +232,8 @@ impl<'a> PhoneInput<'a> {
     }
 
     /// Action dispatched when clicking the number input.
-    pub fn on_focus(mut self, action: ActionId) -> Self {
-        self.on_focus = Some(action);
+    pub fn on_focus(mut self, action: impl Into<Action>) -> Self {
+        self.on_focus = Some(action.into().id());
         self
     }
 
@@ -248,8 +248,8 @@ impl<'a> PhoneInput<'a> {
     }
 
     /// Action dispatched when clicking the country dial prefix button.
-    pub fn on_toggle_dropdown(mut self, action: ActionId) -> Self {
-        self.on_toggle_dropdown = Some(action);
+    pub fn on_toggle_dropdown(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_dropdown = Some(action.into().id());
         self
     }
 
@@ -260,8 +260,8 @@ impl<'a> PhoneInput<'a> {
     }
 
     /// Action dispatched when clearing the number.
-    pub fn on_clear(mut self, action: ActionId) -> Self {
-        self.on_clear = Some(action);
+    pub fn on_clear(mut self, action: impl Into<Action>) -> Self {
+        self.on_clear = Some(action.into().id());
         self
     }
 

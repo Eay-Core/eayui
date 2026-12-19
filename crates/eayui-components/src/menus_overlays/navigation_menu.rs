@@ -5,7 +5,9 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap,
+};
 
 use crate::{BORDER_W, Icon, IconKind, POPOVER_Z_INDEX};
 
@@ -67,12 +69,12 @@ pub struct NavMenuItem<'a> {
 impl<'a> NavMenuItem<'a> {
     /// Creates a new [`NavMenuItem`].
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             icon: None,
             has_content: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 
@@ -105,14 +107,14 @@ pub struct NavigationMenuTrigger<'a> {
 impl<'a> NavigationMenuTrigger<'a> {
     /// Creates a new [`NavigationMenuTrigger`].
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             active,
             has_chevron: true,
             icon: None,
             rtl: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 
@@ -199,8 +201,9 @@ pub fn navigation_menu_trigger_style<'a>(
     theme: &EayTheme,
     label: impl Into<Cow<'a, str>>,
     active: bool,
-    on_click: ActionId,
+    on_click: impl Into<Action>,
 ) -> NodeId {
+    let on_click = on_click.into().id();
     NavigationMenuTrigger::new(label, active, on_click)
         .chevron(false)
         .build(arena, theme)
@@ -221,14 +224,14 @@ pub struct NavigationMenuLink<'a> {
 impl<'a> NavigationMenuLink<'a> {
     /// Creates a [`NavigationMenuLink`] with `title` and click `on_click`.
     #[must_use]
-    pub fn new(title: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
+    pub fn new(title: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
         Self {
             title: title.into(),
             description: None,
             icon: None,
             active: false,
             rtl: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 

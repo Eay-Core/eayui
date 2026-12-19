@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono, text_semibold,
+    Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono, text_semibold,
 };
 
 use crate::{
@@ -297,13 +297,13 @@ pub struct InputPrompt<'a> {
 impl<'a> InputPrompt<'a> {
     /// Creates a new [`InputPrompt`] composer.
     #[must_use]
-    pub fn new(value: impl Into<Cow<'a, str>>, on_send: ActionId) -> Self {
+    pub fn new(value: impl Into<Cow<'a, str>>, on_send: impl Into<Action>) -> Self {
         Self {
             value: value.into(),
             placeholder: Cow::Borrowed("Ask anything about your Rust workspace..."),
             model_badge: None,
             attachments: Vec::new(),
-            on_send,
+            on_send: on_send.into().id(),
             on_attach: None,
             field_id: None,
         }
@@ -332,8 +332,8 @@ impl<'a> InputPrompt<'a> {
 
     /// Adds a leading attach (`+`) button dispatching `action`.
     #[must_use]
-    pub fn on_attach(mut self, action: ActionId) -> Self {
-        self.on_attach = Some(action);
+    pub fn on_attach(mut self, action: impl Into<Action>) -> Self {
+        self.on_attach = Some(action.into().id());
         self
     }
 

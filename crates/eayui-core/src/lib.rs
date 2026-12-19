@@ -30,9 +30,9 @@ pub use element::{
     ImageDecodeError, ImageFit, ImageId, ImageRegistry, Justify, LiquidGlass, Message, NodeId,
     Outline, Rect, Responsive, ScrollId, TextEdit, UiArena, UiMount, UiNode, auto_drag_action,
     auto_field_action, auto_field_of, auto_set_action, auto_step_action, auto_toggle_action,
-    decode_rgba8, decorate_node, div, drag_layout_key, is_message_id, message_id, step_spring,
-    text, text_bold, text_medium, text_mono, text_no_wrap, text_semibold, text_weighted,
-    text_with_family,
+    decode_rgba8, decorate_node, div, drag_layout_key, indexed, is_message_id, message_id,
+    step_spring, text, text_bold, text_medium, text_mono, text_no_wrap, text_semibold,
+    text_weighted, text_with_family,
 };
 pub use error::{EayError, Result};
 pub use motion::{Easing, Spring, Tween};

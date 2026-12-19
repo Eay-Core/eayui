@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_medium, text_mono,
+    Action, ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_medium, text_mono,
     text_no_wrap,
 };
 
@@ -39,12 +39,12 @@ pub struct SelectOption<'a> {
 impl<'a> SelectOption<'a> {
     /// Creates an enabled [`SelectOption`].
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_select: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, on_select: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             detail: None,
             group: None,
-            on_select,
+            on_select: on_select.into().id(),
             disabled: false,
         }
     }
@@ -287,15 +287,15 @@ impl<'a> Select<'a> {
 
     /// Action dispatched when clicking the trigger button to open/close the menu.
     #[must_use]
-    pub fn on_toggle(mut self, action: ActionId) -> Self {
-        self.on_toggle = Some(action);
+    pub fn on_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle = Some(action.into().id());
         self
     }
 
     /// Action dispatched when clicking the transparent backdrop scrim behind an open menu.
     #[must_use]
-    pub fn on_dismiss(mut self, action: ActionId) -> Self {
-        self.on_dismiss = Some(action);
+    pub fn on_dismiss(mut self, action: impl Into<Action>) -> Self {
+        self.on_dismiss = Some(action.into().id());
         self
     }
 

@@ -2,7 +2,7 @@ use super::{
     DRAG_FEEDBACK_Z_INDEX, DragAxis, DragDropStyle, DragFeedback, DragPlaceholder,
     resolve_drag_drop_style,
 };
-use eayui_core::{ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, drag_layout_key};
+use eayui_core::{Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, drag_layout_key};
 
 type BuildFn<'a> = Box<dyn Fn(&mut UiArena, &EayTheme) -> NodeId + 'a>;
 
@@ -29,9 +29,12 @@ pub struct Draggable<'a> {
 impl<'a> Draggable<'a> {
     /// Creates a drag source with drag [`ActionId`] `action`; `child` may be called twice
     /// (slot + feedback) unless [`Self::feedback`] is set.
-    pub fn new(action: ActionId, child: impl Fn(&mut UiArena, &EayTheme) -> NodeId + 'a) -> Self {
+    pub fn new(
+        action: impl Into<Action>,
+        child: impl Fn(&mut UiArena, &EayTheme) -> NodeId + 'a,
+    ) -> Self {
         Self {
-            action,
+            action: action.into().id(),
             child: Box::new(child),
             feedback: None,
             feedback_variant: DragFeedback::default(),

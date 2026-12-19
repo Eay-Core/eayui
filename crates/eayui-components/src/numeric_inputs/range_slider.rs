@@ -4,7 +4,7 @@ use crate::{
     BORDER_W, ControlSize, ControlState, ResolvedSliderStyle, SliderStyle, normalize_slider_ratio,
     resolve_slider_style, step_slider_value,
 };
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_mono};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_mono};
 use std::borrow::Cow;
 
 const RANGE_DEFAULT_WIDTH: f32 = 240.0;
@@ -101,15 +101,15 @@ impl<'a> RangeSlider<'a> {
 
     /// Drag action for the low thumb. Prefer [`Self::on_slide`] so the ratio is along the track.
     #[must_use]
-    pub fn on_change_low(mut self, action: ActionId) -> Self {
-        self.on_change_low = Some(action);
+    pub fn on_change_low(mut self, action: impl Into<Action>) -> Self {
+        self.on_change_low = Some(action.into().id());
         self
     }
 
     /// Drag action for the high thumb. Prefer [`Self::on_slide`] so the ratio is along the track.
     #[must_use]
-    pub fn on_change_high(mut self, action: ActionId) -> Self {
-        self.on_change_high = Some(action);
+    pub fn on_change_high(mut self, action: impl Into<Action>) -> Self {
+        self.on_change_high = Some(action.into().id());
         self
     }
 
@@ -117,8 +117,8 @@ impl<'a> RangeSlider<'a> {
     ///
     /// The app picks the nearer thumb (see [`range_targets_high`]) and keeps that choice until drag end.
     #[must_use]
-    pub fn on_slide(mut self, action: ActionId) -> Self {
-        self.on_slide = Some(action);
+    pub fn on_slide(mut self, action: impl Into<Action>) -> Self {
+        self.on_slide = Some(action.into().id());
         self
     }
 

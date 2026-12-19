@@ -125,11 +125,9 @@ impl App {
             Fruit::Oranges => self.oranges,
         };
         let card = counter_view(arena, t, title, count, |c| Msg::Counter(fruit, c));
-        // `Slider` still takes a plain id (components are RFC step 3).
-        let slide = arena.message(Msg::Slide(fruit));
         let slider = Slider::new(count as f32, 0.0, MAX as f32)
             .width(340.0)
-            .on_change(slide)
+            .on_change(Msg::Slide(fruit))
             .build(arena, t);
         let label = text(
             arena,
@@ -198,8 +196,6 @@ impl EayApp for App {
     }
 
     fn view(&self, arena: &mut UiArena, t: &EayTheme) -> NodeId {
-        // `Modal` still takes a plain id (components are RFC step 3).
-        let close = arena.message(Msg::CloseDialog);
         let left = self.column(arena, t, Fruit::Apples, "Apples");
         let right = self.column(arena, t, Fruit::Oranges, "Oranges");
         let total = self.apples + self.oranges;
@@ -237,7 +233,7 @@ impl EayApp for App {
             .variant(ButtonVariant::Primary)
             .on_click(Msg::ConfirmReset)
             .build(arena, t);
-        let dialog = Modal::new("Reset both counters?", close)
+        let dialog = Modal::new("Reset both counters?", Msg::CloseDialog)
             .description("Apples and Oranges go back to zero.")
             .footer_actions([cancel, confirm])
             .build_animated(arena, t, self.dialog_open, DIALOG_ANIM);

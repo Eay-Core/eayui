@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_semibold};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_semibold};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind, ToastTone};
 
@@ -48,15 +48,16 @@ impl<'a> SonnerItem<'a> {
 
     /// Attaches an inline action button (e.g. `"Undo"`).
     #[must_use]
-    pub fn action(mut self, label: impl Into<Cow<'a, str>>, action: ActionId) -> Self {
+    pub fn action(mut self, label: impl Into<Cow<'a, str>>, action: impl Into<Action>) -> Self {
+        let action = action.into().id();
         self.action = Some((label.into(), action));
         self
     }
 
     /// Attaches a dismiss action ID.
     #[must_use]
-    pub fn on_dismiss(mut self, action: ActionId) -> Self {
-        self.on_dismiss = Some(action);
+    pub fn on_dismiss(mut self, action: impl Into<Action>) -> Self {
+        self.on_dismiss = Some(action.into().id());
         self
     }
 }

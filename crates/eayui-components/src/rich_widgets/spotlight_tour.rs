@@ -3,7 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
+    text_semibold,
 };
 use eayui_icons::{Icon, IconKind};
 
@@ -176,10 +177,15 @@ impl<'a> SpotlightTour<'a> {
 
     /// Wires Back, Next/Finish, and Skip buttons.
     #[must_use]
-    pub fn on_nav(mut self, prev: ActionId, next: ActionId, skip: ActionId) -> Self {
-        self.on_prev = Some(prev);
-        self.on_next = Some(next);
-        self.on_skip = Some(skip);
+    pub fn on_nav(
+        mut self,
+        prev: impl Into<Action>,
+        next: impl Into<Action>,
+        skip: impl Into<Action>,
+    ) -> Self {
+        self.on_prev = Some(prev.into().id());
+        self.on_next = Some(next.into().id());
+        self.on_skip = Some(skip.into().id());
         self
     }
 
@@ -192,8 +198,8 @@ impl<'a> SpotlightTour<'a> {
 
     /// Action dispatched by the `"Restart tour"` button in completed state.
     #[must_use]
-    pub fn on_restart(mut self, action: ActionId) -> Self {
-        self.on_restart = Some(action);
+    pub fn on_restart(mut self, action: impl Into<Action>) -> Self {
+        self.on_restart = Some(action.into().id());
         self
     }
 

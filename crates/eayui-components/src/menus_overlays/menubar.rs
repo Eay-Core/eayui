@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, FocusNav, NodeId, UiArena, div};
+use eayui_core::{Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div};
 
 use super::menus::{MenuItem, build_menu_panel};
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
@@ -21,12 +21,12 @@ impl<'a> MenubarMenu<'a> {
     #[must_use]
     pub fn new(
         label: impl Into<Cow<'a, str>>,
-        on_toggle: ActionId,
+        on_toggle: impl Into<Action>,
         items: impl IntoIterator<Item = MenuItem<'a>>,
     ) -> Self {
         Self {
             label: label.into(),
-            on_toggle,
+            on_toggle: on_toggle.into().id(),
             items: items.into_iter().collect(),
         }
     }

@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind};
 
@@ -20,13 +20,13 @@ pub struct QuestionnaireInput<'a> {
 impl<'a> QuestionnaireInput<'a> {
     /// Creates a [`QuestionnaireInput`] displaying `value`.
     #[must_use]
-    pub fn new(value: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
+    pub fn new(value: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
         Self {
             value: value.into(),
             placeholder: Cow::Borrowed("Type your answer..."),
             focused: false,
             invalid: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 
@@ -193,11 +193,11 @@ pub struct QuestionnairePrevious<'a> {
 impl<'a> QuestionnairePrevious<'a> {
     /// Creates a "Previous" button dispatching `on_click`.
     #[must_use]
-    pub fn new(on_click: ActionId) -> Self {
+    pub fn new(on_click: impl Into<Action>) -> Self {
         Self {
             label: Cow::Borrowed("Previous"),
             disabled: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 
@@ -238,11 +238,11 @@ pub struct QuestionnaireSkip<'a> {
 impl<'a> QuestionnaireSkip<'a> {
     /// Creates a "Skip" ghost button dispatching `on_click`.
     #[must_use]
-    pub fn new(on_click: ActionId) -> Self {
+    pub fn new(on_click: impl Into<Action>) -> Self {
         Self {
             label: Cow::Borrowed("Skip"),
             disabled: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 
@@ -282,11 +282,11 @@ pub struct QuestionnaireNext<'a> {
 impl<'a> QuestionnaireNext<'a> {
     /// Creates a "Next" primary button dispatching `on_click`.
     #[must_use]
-    pub fn new(on_click: ActionId) -> Self {
+    pub fn new(on_click: impl Into<Action>) -> Self {
         Self {
             label: Cow::Borrowed("Next"),
             disabled: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 
@@ -327,11 +327,11 @@ pub struct QuestionnaireSubmit<'a> {
 impl<'a> QuestionnaireSubmit<'a> {
     /// Creates a "Submit" primary button dispatching `on_click`.
     #[must_use]
-    pub fn new(on_click: ActionId) -> Self {
+    pub fn new(on_click: impl Into<Action>) -> Self {
         Self {
             label: Cow::Borrowed("Submit"),
             disabled: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 

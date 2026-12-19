@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+    text_semibold,
 };
 
 #[cfg(doc)]
@@ -93,8 +94,8 @@ impl<'a> AvatarGroupCount<'a> {
 
     /// Registers a click [`ActionId`].
     #[must_use]
-    pub const fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 
@@ -257,7 +258,7 @@ impl<'a> AvatarDetailPopup<'a> {
         name: impl Into<Cow<'a, str>>,
         handle: impl Into<Cow<'a, str>>,
         avatar_preview: NodeId,
-        on_dismiss: ActionId,
+        on_dismiss: impl Into<Action>,
     ) -> Self {
         Self {
             id: 0xA7A7_0001,
@@ -271,7 +272,7 @@ impl<'a> AvatarDetailPopup<'a> {
             avatar_preview,
             properties: Vec::new(),
             footer_actions: Vec::new(),
-            on_dismiss,
+            on_dismiss: on_dismiss.into().id(),
             dismiss_on_scrim: true,
         }
     }

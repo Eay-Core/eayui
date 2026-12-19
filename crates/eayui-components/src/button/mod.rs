@@ -23,8 +23,9 @@ pub fn button_link(
     label: &str,
     variant: ButtonVariant,
     size: impl Into<ButtonSize>,
-    on_click: ActionId,
+    on_click: impl Into<Action>,
 ) -> NodeId {
+    let on_click = on_click.into().id();
     let s = button_variants(theme, variant, size);
     let fg = s.fg.unwrap_or(theme.colors.text);
     let raw = text_medium(
@@ -349,8 +350,9 @@ pub fn button(
     theme: &EayTheme,
     label: &str,
     variant: ButtonVariant,
-    on_click: ActionId,
+    on_click: impl Into<Action>,
 ) -> NodeId {
+    let on_click = on_click.into().id();
     Button::new(label)
         .variant(variant)
         .on_click(on_click)

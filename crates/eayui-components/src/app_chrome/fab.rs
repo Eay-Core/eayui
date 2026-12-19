@@ -1,6 +1,6 @@
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold,
+    Action, ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold,
 };
 
 /// Size preset for [`FloatingActionButton`].
@@ -43,11 +43,11 @@ pub struct FabDialItem {
 impl FabDialItem {
     /// Creates a new [`FabDialItem`].
     #[must_use]
-    pub fn new(label: impl Into<String>, icon: IconKind, action: ActionId) -> Self {
+    pub fn new(label: impl Into<String>, icon: IconKind, action: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             icon,
-            action,
+            action: action.into().id(),
         }
     }
 }
@@ -68,7 +68,8 @@ pub struct FloatingActionButton {
 impl FloatingActionButton {
     /// Creates a circular [`FloatingActionButton`] with `icon` and `on_click`.
     #[must_use]
-    pub fn new(icon: IconKind, on_click: ActionId) -> Self {
+    pub fn new(icon: IconKind, on_click: impl Into<Action>) -> Self {
+        let on_click = on_click.into().id();
         Self {
             id: on_click,
             icon,
@@ -83,7 +84,8 @@ impl FloatingActionButton {
 
     /// Creates an extended pill [`FloatingActionButton`] with icon and text `label`.
     #[must_use]
-    pub fn extended(icon: IconKind, label: impl Into<String>, on_click: ActionId) -> Self {
+    pub fn extended(icon: IconKind, label: impl Into<String>, on_click: impl Into<Action>) -> Self {
+        let on_click = on_click.into().id();
         Self::new(icon, on_click)
             .size(FabSize::Extended)
             .label(label)

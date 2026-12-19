@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, FocusNav, NodeId, Rgba, Spring, UiArena, div, text, text_medium,
+    Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, Spring, UiArena, div, text, text_medium,
 };
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
@@ -41,11 +41,11 @@ pub struct RadioItem<'a> {
 impl<'a> RadioItem<'a> {
     /// Creates a new enabled [`RadioItem`].
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_select: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, on_select: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             description: None,
-            on_select,
+            on_select: on_select.into().id(),
             disabled: false,
         }
     }
