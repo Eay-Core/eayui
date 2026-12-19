@@ -28,7 +28,7 @@ WebGL2 fallback) with **zero HTML, zero CSS, and zero WebView**.
 
 ## Dependency
 
-Use the umbrella crate: `eayui = "0.19"` (features `components` + `macros` default, optional `theme-file`), then `use eayui::prelude::*;` — it brings `EayApp`, `UiArena`, `EayTheme`, `BoxDecoration`, `div`, `ui!`, and every component. Individual crates (`eayui-core`, `eayui-components`) still work.
+Use the umbrella crate: `eayui = "0.20"` (features `components` + `macros` default, optional `theme-file`), then `use eayui::prelude::*;` — it brings `EayApp`, `UiArena`, `EayTheme`, `BoxDecoration`, `div`, `ui!`, and every component. Individual crates (`eayui-core`, `eayui-components`) still work.
 
 ---
 

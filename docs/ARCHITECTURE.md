@@ -28,7 +28,7 @@
 | `crates/eayui-core` | Engine: `UiArena`, `taffy` Flexbox solver, `TextEngine` shaping cache, spring/scroll/tween motion, focus management, `BoxDecoration` / `DecorateNode` / `DecoratedBox`, `UiMount`, `EayTheme` tokens, the `winit`/`wgpu` native + WASM runner, and five WGSL shaders. |
 | `crates/eayui-macros` | Proc-macro crate providing the compile-time `ui!(arena, theme => ...)` DSL. |
 | `crates/eayui-icons` | 1,064 rounded-line GPU SDF icons across 47 categories (`IconKind`), re-exported by `eayui-components`. |
-| `crates/eayui-components` | 163 documented Builder + `ui!` components, the `viz` chart gallery, and motion helpers, with `#![deny(missing_docs)]`. |
+| `crates/eayui-components` | 169 documented Builder + `ui!` components, the `viz` chart gallery, and motion helpers, with `#![deny(missing_docs)]`. |
 | `crates/eayui-docs` | Interactive documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Icons`, `Typeset`, `Motion`, `Themes`, `AI`, `Skills`, `Changelog`, `Benchmarks`) compiled natively and to WASM for GitHub Pages (`landing/`). |
 | `crates/eayui-showcase` | Native desktop component kitchen-sink binary. |
 | `examples/*` | Six runnable apps: `minimal` (canonical starter), `counter`, `styling`, `dashboard`, `financial-dashboard`, `chat`. |
