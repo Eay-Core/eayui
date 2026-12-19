@@ -46,6 +46,7 @@ mod icons_page;
 mod input_group_item_handlers;
 mod live_stats;
 mod motion_page;
+mod msg;
 mod navbar;
 mod navbar_parts;
 mod pages;
@@ -66,6 +67,7 @@ mod view_overlays;
 
 pub(crate) use anchors::*;
 pub(crate) use browser_interop::copy_to_clipboard;
+pub use msg::{Msg, Nav, PaletteItem};
 pub use themes::ThemePreset;
 
 use catalog::ComponentId;
@@ -368,7 +370,7 @@ impl DocsApp {
 }
 
 impl EayApp for DocsApp {
-    type Msg = ();
+    type Msg = msg::Msg;
 
     fn title(&self) -> &str {
         "eayui — Pure Rust Component Library"
@@ -388,6 +390,10 @@ impl EayApp for DocsApp {
     fn on_frame(&mut self, _: &mut UiArena, animated: &EayTheme) {
         self.theme = *animated;
     }
+    fn update(&mut self, msg: msg::Msg) {
+        self.apply(msg);
+    }
+
     fn on_action(&mut self, action_id: ActionId) {
         self.handle_action(action_id);
     }

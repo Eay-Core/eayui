@@ -1,9 +1,9 @@
 //! Small navbar pieces: version pill, nav links, search field and icon buttons.
 
 use crate::changelog::parser::WORKSPACE_VERSION;
-use crate::{ACT_NAV_CHANGELOG, ACT_OPEN_PALETTE, DocsApp, Route};
+use crate::{DocsApp, Msg, Nav, Route};
 use eayui_components::{Icon, IconKind};
-use eayui_core::{ActionId, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap};
+use eayui_core::{Action, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap};
 
 impl DocsApp {
     pub(crate) fn version_pill(&self, arena: &mut UiArena) -> NodeId {
@@ -39,7 +39,7 @@ impl DocsApp {
                 },
             )
             .rounded(99.0)
-            .on_click(ACT_NAV_CHANGELOG)
+            .on_click(Msg::Nav(Nav::Changelog))
             .child(text_no_wrap(arena, ver))
             .build(arena)
     }
@@ -50,7 +50,7 @@ impl DocsApp {
         arena: &mut UiArena,
         label: &str,
         active: bool,
-        act: ActionId,
+        act: impl Into<Action>,
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
@@ -92,7 +92,7 @@ impl DocsApp {
             .color(c.text_muted)
             .build(arena, t);
         if !full {
-            return self.icon_btn_node(arena, icon, ACT_OPEN_PALETTE);
+            return self.icon_btn_node(arena, icon, Msg::OpenPalette);
         }
         let hint_str = if wide_input {
             "Search documentation..."
@@ -135,7 +135,7 @@ impl DocsApp {
                 c.border.with_alpha(if self.nav.glass { 0.6 } else { 1.0 }),
             )
             .rounded(t.radius.md)
-            .on_click(ACT_OPEN_PALETTE)
+            .on_click(Msg::OpenPalette)
             .children([
                 icon,
                 div()
@@ -149,7 +149,12 @@ impl DocsApp {
             .build(arena)
     }
 
-    pub(crate) fn icon_btn(&self, arena: &mut UiArena, kind: IconKind, act: ActionId) -> NodeId {
+    pub(crate) fn icon_btn(
+        &self,
+        arena: &mut UiArena,
+        kind: IconKind,
+        act: impl Into<Action>,
+    ) -> NodeId {
         let icon = Icon::new(kind)
             .size(15.0)
             .color(self.theme.colors.text_secondary)
@@ -157,7 +162,12 @@ impl DocsApp {
         self.icon_btn_node(arena, icon, act)
     }
 
-    pub(crate) fn icon_btn_node(&self, arena: &mut UiArena, icon: NodeId, act: ActionId) -> NodeId {
+    pub(crate) fn icon_btn_node(
+        &self,
+        arena: &mut UiArena,
+        icon: NodeId,
+        act: impl Into<Action>,
+    ) -> NodeId {
         div()
             .row()
             .w(32.0)

@@ -2,7 +2,7 @@
 use crate::anchors::*;
 use crate::catalog::{COMPONENTS, find_by_id};
 use crate::previews::*;
-use crate::{DetailTab, DocsApp, FocusedField, Route, ThemePreset, copy_to_clipboard};
+use crate::{DetailTab, DocsApp, FocusedField, Msg, Nav, Route, ThemePreset, copy_to_clipboard};
 use eayui_components::{
     AvatarShape, AvatarSize, CheckboxState, DialogSize, DialogTone, SheetSide, SortDirection,
     TabVariant, TooltipPlacement, filter_commands, slider_value_from_ratio, step_slide_index,
@@ -35,43 +35,23 @@ impl DocsApp {
             return;
         }
         match action_id {
-            crate::navbar::ACT_DISMISS_ANNOUNCE => self.nav.announce_dismissed = true,
-            crate::navbar::ACT_TOGGLE_NAV_MENU => self.nav.menu_open = !self.nav.menu_open,
-            crate::navbar::ACT_TOGGLE_GLASS => {
-                self.nav.glass = !self.nav.glass;
-                crate::browser_interop::save_pref(
-                    crate::navbar::GLASS_PREF_KEY,
-                    if self.nav.glass { "1" } else { "0" },
-                );
-            }
-            ACT_NAV_HOME => self.navigate_to(Route::Home),
-            ACT_NAV_DOCS => self.navigate_to(Route::Docs),
-            ACT_NAV_COMPONENTS => {
-                self.detail_ui.switcher_open = false;
-                self.blocks.switcher_open = false;
-                self.navigate_to(Route::ComponentsIndex);
-            }
-            ACT_NAV_BLOCKS => {
-                self.detail_ui.switcher_open = false;
-                self.blocks.switcher_open = false;
-                self.navigate_to(Route::Blocks);
-            }
-            ACT_NAV_AI => self.navigate_to(Route::Ai),
-            ACT_NAV_CHARTS => self.navigate_to(Route::Charts),
-            ACT_NAV_ICONS => self.navigate_to(Route::Icons),
-            ACT_NAV_CHANGELOG => self.navigate_to(Route::Changelog),
-            ACT_NAV_SKILLS => self.navigate_to(Route::Skills),
+            crate::navbar::ACT_DISMISS_ANNOUNCE => self.apply(Msg::DismissAnnounce),
+            crate::navbar::ACT_TOGGLE_NAV_MENU => self.apply(Msg::ToggleNavMenu),
+            crate::navbar::ACT_TOGGLE_GLASS => self.apply(Msg::ToggleGlass),
+            ACT_NAV_HOME => self.apply(Msg::Nav(Nav::Home)),
+            ACT_NAV_DOCS => self.apply(Msg::Nav(Nav::Docs)),
+            ACT_NAV_COMPONENTS => self.apply(Msg::Nav(Nav::Components)),
+            ACT_NAV_BLOCKS => self.apply(Msg::Nav(Nav::Blocks)),
+            ACT_NAV_AI => self.apply(Msg::Nav(Nav::Ai)),
+            ACT_NAV_CHARTS => self.apply(Msg::Nav(Nav::Charts)),
+            ACT_NAV_ICONS => self.apply(Msg::Nav(Nav::Icons)),
+            ACT_NAV_CHANGELOG => self.apply(Msg::Nav(Nav::Changelog)),
+            ACT_NAV_SKILLS => self.apply(Msg::Nav(Nav::Skills)),
             ACT_LIVE_STATS_REFRESH => crate::live_stats::request_live_stats(true),
-            ACT_NAV_STARTER => {
-                self.navigate_to(Route::Docs);
-                self.pending_toc_anchor
-                    .set(Some((SCROLL_MAIN, ANCHOR_DOCS_STARTER)));
-            }
-            ACT_SIDEBAR_CLEAR_SEARCH => {
-                self.sidebar_query.clear();
-            }
-            ACT_NAV_THEMES => self.navigate_to(Route::Themes),
-            ACT_NAV_BENCHMARKS => self.navigate_to(Route::Benchmarks),
+            ACT_NAV_STARTER => self.apply(Msg::Nav(Nav::Starter)),
+            ACT_SIDEBAR_CLEAR_SEARCH => self.apply(Msg::ClearSidebarSearch),
+            ACT_NAV_THEMES => self.apply(Msg::Nav(Nav::Themes)),
+            ACT_NAV_BENCHMARKS => self.apply(Msg::Nav(Nav::Benchmarks)),
             ACT_DETAIL_TAB_PREVIEW => {
                 self.detail_tab = DetailTab::Preview;
                 self.code_copied = false;
@@ -96,22 +76,12 @@ impl DocsApp {
                 self.playground.copied = false;
                 self.blocks.copied_block = None;
             }
-            ACT_COPY_CODE => {
-                self.code_copied = true;
-                if let Route::ComponentDetail(id) = self.route {
-                    let snippet = self.component_code_snippet(id);
-                    copy_to_clipboard(&snippet);
-                }
-            }
+            ACT_COPY_CODE => self.apply(Msg::CopyCode),
             ACT_COPY_AGENT_SKILL => {
                 self.skill_copied = true;
                 copy_to_clipboard("npx skills add eay-core/eayui --skill eayui");
             }
-            ACT_OPEN_GITHUB => {
-                crate::browser_interop::open_external_url(
-                    crate::changelog::parser::GITHUB_REPO_URL,
-                );
-            }
+            ACT_OPEN_GITHUB => self.apply(Msg::OpenGithub),
             ACT_OPEN_CRATES_IO => {
                 crate::browser_interop::open_external_url(
                     crate::changelog::parser::CRATES_IO_ROOT_URL,
@@ -126,24 +96,15 @@ impl DocsApp {
                 copy_to_clipboard("cargo add eayui");
                 self.changelog.copied_key = Some(0);
             }
-            ACT_CYCLE_THEME => {
-                self.theme_studio.mode = self.theme_studio.mode.toggle();
-                self.preset = if self.theme_studio.mode.is_dark() {
-                    ThemePreset::Dark
-                } else {
-                    ThemePreset::Light
-                };
-                self.rebuild_theme();
-            }
-            ACT_OPEN_PALETTE | ACT_PREVIEW_OPEN_PALETTE => {
+            ACT_CYCLE_THEME => self.apply(Msg::CycleTheme),
+            ACT_OPEN_PALETTE => self.apply(Msg::OpenPalette),
+            ACT_PREVIEW_OPEN_PALETTE => {
                 self.palette_open = true;
                 self.palette_query.clear();
                 self.palette_selected = 0;
                 self.palette_scroll_sync.set(true);
             }
-            ACT_CLOSE_PALETTE => {
-                self.palette_open = false;
-            }
+            ACT_CLOSE_PALETTE => self.apply(Msg::ClosePalette),
             ACT_PREVIEW_OPEN_DRAWER => {
                 self.preview.drawer_open = true;
             }

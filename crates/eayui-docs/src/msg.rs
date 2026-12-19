@@ -1,0 +1,218 @@
+//! Typed messages of the docs portal: what a click means, instead of a number.
+//!
+//! The portal is moving from numeric action ids to messages one area at a
+//! time (state model RFC, step 5). Areas already moved put a [`Msg`] on their
+//! nodes and handle it in [`DocsApp::update`]; the rest still use ids and
+//! `on_action`. Both work side by side until the last area is moved.
+
+use crate::{DocsApp, Route};
+use eayui_core::Message;
+
+/// Everything a migrated part of the portal can ask the app to do.
+///
+/// Public only because it is the [`eayui_core::EayApp::Msg`] of [`DocsApp`].
+/// Every payload is `Copy`, so `Msg` is too and can sit in tables of nav entries.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Msg {
+    /// Go to a top-level route.
+    Nav(Nav),
+    /// Dismiss the announcement bar.
+    DismissAnnounce,
+    /// Open or close the menu on narrow viewports.
+    ToggleNavMenu,
+    /// Turn liquid glass on or off.
+    ToggleGlass,
+    /// Open or close the Liquid Glass Studio.
+    ToggleGlassPopover,
+    /// Switch between dark and light.
+    CycleTheme,
+    /// Open the repository on GitHub.
+    OpenGithub,
+    /// Open the command palette.
+    OpenPalette,
+    /// Close the command palette.
+    ClosePalette,
+    /// Copy the code of the open component page.
+    CopyCode,
+    /// Clear the sidebar search.
+    ClearSidebarSearch,
+    /// Show or hide the docs sidebar.
+    ToggleDocsSidebar,
+    /// Open or close the sidebar switcher.
+    ToggleSidebarSwitcher,
+    /// Open the component page at this catalog index.
+    /// Open the component page at this catalog index.
+    SelectComponent(usize),
+    /// Fold or unfold the sidebar section at this index.
+    /// Fold or unfold the sidebar section at this index.
+    SidebarSection(usize),
+    /// Scroll to the table-of-contents entry at this index.
+    /// Scroll to the table-of-contents entry at this index.
+    TocSection(usize),
+    /// An entry picked in the command palette.
+    /// Run the command palette entry that was picked.
+    Palette(PaletteItem),
+}
+
+impl Message for Msg {}
+
+/// A top-level route reachable from the navbar and the sidebar.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Nav {
+    /// The landing page.
+    Home,
+    /// The documentation index.
+    Docs,
+    /// The component catalog.
+    Components,
+    /// The blocks gallery.
+    Blocks,
+    /// The AI components page.
+    Ai,
+    /// The charts gallery.
+    Charts,
+    /// The icon gallery.
+    Icons,
+    /// The theme studio.
+    Themes,
+    /// The typeset page.
+    Typeset,
+    /// The motion page.
+    Motion,
+    /// The benchmarks page.
+    Benchmarks,
+    /// The agent skills page.
+    Skills,
+    /// The changelog.
+    Changelog,
+    /// The docs page, scrolled to the starter section.
+    /// The docs page, scrolled to the starter section.
+    Starter,
+}
+
+impl Nav {
+    fn route(self) -> Route {
+        match self {
+            Self::Home => Route::Home,
+            Self::Docs | Self::Starter => Route::Docs,
+            Self::Components => Route::ComponentsIndex,
+            Self::Blocks => Route::Blocks,
+            Self::Ai => Route::Ai,
+            Self::Charts => Route::Charts,
+            Self::Icons => Route::Icons,
+            Self::Themes => Route::Themes,
+            Self::Typeset => Route::Typeset,
+            Self::Motion => Route::Motion,
+            Self::Benchmarks => Route::Benchmarks,
+            Self::Skills => Route::Skills,
+            Self::Changelog => Route::Changelog,
+        }
+    }
+}
+
+/// An entry of the command palette.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum PaletteItem {
+    /// The component at this catalog index.
+    /// The component at this catalog index.
+    /// The component at this catalog index.
+    Component(usize),
+    /// One of the fixed commands and shortcuts (formerly `extra_base + n`).
+    /// One of the fixed commands and shortcuts.
+    /// One of the fixed commands and shortcuts.
+    Extra(u8),
+}
+
+impl DocsApp {
+    /// Handles a message from a migrated part of the portal.
+    pub(crate) fn apply(&mut self, msg: Msg) {
+        self.kbd_focus_ring_active = false;
+        match msg {
+            Msg::Nav(nav) => {
+                if matches!(nav, Nav::Components | Nav::Blocks) {
+                    self.detail_ui.switcher_open = false;
+                    self.blocks.switcher_open = false;
+                }
+                self.navigate_to(nav.route());
+                if nav == Nav::Starter {
+                    self.pending_toc_anchor
+                        .set(Some((crate::SCROLL_MAIN, crate::ANCHOR_DOCS_STARTER)));
+                }
+            }
+            Msg::DismissAnnounce => self.nav.announce_dismissed = true,
+            Msg::ToggleNavMenu => self.nav.menu_open = !self.nav.menu_open,
+            Msg::ToggleGlass => {
+                self.nav.glass = !self.nav.glass;
+                crate::browser_interop::save_pref(
+                    crate::navbar::GLASS_PREF_KEY,
+                    if self.nav.glass { "1" } else { "0" },
+                );
+            }
+            Msg::ToggleGlassPopover => {
+                self.nav.glass_popover_open = !self.nav.glass_popover_open;
+                self.nav.glass_code_copied = false;
+                self.nav.share_url_copied = false;
+            }
+            Msg::CycleTheme => self.toggle_theme_mode(),
+            Msg::OpenGithub => {
+                crate::browser_interop::open_external_url(
+                    crate::changelog::parser::GITHUB_REPO_URL,
+                );
+            }
+            Msg::OpenPalette => {
+                self.palette_open = true;
+                self.palette_query.clear();
+                self.palette_selected = 0;
+                self.palette_scroll_sync.set(true);
+            }
+            Msg::ClosePalette => self.palette_open = false,
+            Msg::CopyCode => {
+                self.code_copied = true;
+                if let Route::ComponentDetail(id) = self.route {
+                    let snippet = self.component_code_snippet(id);
+                    crate::copy_to_clipboard(&snippet);
+                }
+            }
+            Msg::ClearSidebarSearch => self.sidebar_query.clear(),
+            Msg::ToggleDocsSidebar => {
+                self.detail_ui.sidebar_open = !self.detail_ui.sidebar_open;
+                self.detail_ui.switcher_open = false;
+            }
+            Msg::ToggleSidebarSwitcher => {
+                self.detail_ui.switcher_open = !self.detail_ui.switcher_open;
+            }
+            Msg::SelectComponent(idx) => {
+                if let Some(doc) = crate::catalog::COMPONENTS.get(idx) {
+                    self.navigate_to(Route::ComponentDetail(doc.id));
+                }
+            }
+            Msg::SidebarSection(idx) => {
+                if let Some(open) = self.sidebar_sections_open.get_mut(idx) {
+                    *open = !*open;
+                }
+            }
+            Msg::TocSection(idx) => {
+                let entries = self.current_toc_entries();
+                if let Some(&(_, anchor)) = entries.get(idx) {
+                    self.pending_toc_anchor
+                        .set(Some((self.current_main_scroll_id(), anchor)));
+                }
+            }
+            Msg::Palette(item) => {
+                self.run_palette_item(item);
+                self.palette_open = false;
+            }
+        }
+    }
+
+    /// Switches between dark and light, keeping the current preset family.
+    fn toggle_theme_mode(&mut self) {
+        self.theme_studio.mode = self.theme_studio.mode.toggle();
+        self.preset = if self.theme_studio.mode.is_dark() {
+            crate::ThemePreset::Dark
+        } else {
+            crate::ThemePreset::Light
+        };
+        self.rebuild_theme();
+    }
+}

@@ -2,7 +2,7 @@
 
 use eayui_components::{Icon, IconKind};
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
+    Action, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
     text_no_wrap, text_semibold,
 };
 
@@ -14,7 +14,7 @@ pub(crate) fn section_header(
     icon: IconKind,
     open: bool,
     count: usize,
-    action: ActionId,
+    action: impl Into<Action>,
 ) -> NodeId {
     let c = &theme.colors;
     let chev = Icon::new(if open {
@@ -61,7 +61,7 @@ pub(crate) fn sidebar_link(
     label: &str,
     icon: IconKind,
     active: bool,
-    action: ActionId,
+    action: impl Into<Action>,
 ) -> NodeId {
     let c = &theme.colors;
     let icon_color = if active { c.accent } else { c.text_muted };

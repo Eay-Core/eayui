@@ -329,3 +329,33 @@ fn virtual_list_rows_select_and_jump() {
     assert_eq!(app.preview.scroll_gestures.virtual_selected, Some(500_000));
     assert!(arena.scroll_offset(crate::previews::SCROLL_PREVIEW_VIRTUAL) > 14_000_000.0);
 }
+
+#[test]
+fn chrome_messages_and_their_old_ids_do_the_same_thing() {
+    let component = crate::Msg::SelectComponent(3);
+    let by_message = {
+        let mut app = DocsApp::new(Route::Home);
+        app.apply(component);
+        app.route
+    };
+    let by_id = {
+        let mut app = DocsApp::new(Route::Home);
+        app.on_action(crate::ACT_SELECT_COMPONENT_BASE + 3);
+        app.route
+    };
+    assert_eq!(by_message, by_id);
+    assert_eq!(by_message, Route::ComponentDetail(COMPONENTS[3].id));
+
+    let mut app = DocsApp::new(Route::Home);
+    app.apply(crate::Msg::Nav(crate::Nav::Blocks));
+    assert_eq!(app.route, Route::Blocks);
+
+    // A message reaches the app through the engine's table, not through on_action.
+    let mut arena = eayui_core::UiArena::default();
+    arena.clear();
+    let id = arena.message(crate::Msg::Nav(crate::Nav::Charts));
+    assert_eq!(
+        arena.message_for::<crate::Msg>(id),
+        Some(crate::Msg::Nav(crate::Nav::Charts))
+    );
+}

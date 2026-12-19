@@ -4,11 +4,7 @@
 
 use crate::blocks::Tune;
 use crate::live_stats::{current_live_stats, format_compact_count};
-use crate::{
-    ACT_CYCLE_THEME, ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHANGELOG, ACT_NAV_CHARTS,
-    ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME, ACT_NAV_ICONS, ACT_NAV_MOTION, ACT_NAV_SKILLS,
-    ACT_NAV_THEMES, ACT_NAV_TYPESET, ACT_OPEN_GITHUB, DocsApp, Route,
-};
+use crate::{DocsApp, Msg, Nav, Route};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, Image, LiquidGlass,
 };
@@ -81,19 +77,23 @@ pub(crate) fn brand_mark(arena: &mut UiArena, theme: &EayTheme, size: f32) -> No
 }
 
 /// `(label, route-active, action)` for every top-level page, in menu order.
-fn nav_entries(route: Route) -> [(&'static str, bool, ActionId); 10] {
+fn nav_entries(route: Route) -> [(&'static str, bool, Msg); 10] {
     let comp = matches!(route, Route::ComponentsIndex | Route::ComponentDetail(_));
     [
-        ("Docs", route == Route::Docs, ACT_NAV_DOCS),
-        ("Components", comp, ACT_NAV_COMPONENTS),
-        ("Blocks", route == Route::Blocks, ACT_NAV_BLOCKS),
-        ("Charts", route == Route::Charts, ACT_NAV_CHARTS),
-        ("Icons", route == Route::Icons, ACT_NAV_ICONS),
-        ("Themes", route == Route::Themes, ACT_NAV_THEMES),
-        ("Skills", route == Route::Skills, ACT_NAV_SKILLS),
-        ("Typeset", route == Route::Typeset, ACT_NAV_TYPESET),
-        ("Motion", route == Route::Motion, ACT_NAV_MOTION),
-        ("Benchmarks", route == Route::Benchmarks, ACT_NAV_BENCHMARKS),
+        ("Docs", route == Route::Docs, Msg::Nav(Nav::Docs)),
+        ("Components", comp, Msg::Nav(Nav::Components)),
+        ("Blocks", route == Route::Blocks, Msg::Nav(Nav::Blocks)),
+        ("Charts", route == Route::Charts, Msg::Nav(Nav::Charts)),
+        ("Icons", route == Route::Icons, Msg::Nav(Nav::Icons)),
+        ("Themes", route == Route::Themes, Msg::Nav(Nav::Themes)),
+        ("Skills", route == Route::Skills, Msg::Nav(Nav::Skills)),
+        ("Typeset", route == Route::Typeset, Msg::Nav(Nav::Typeset)),
+        ("Motion", route == Route::Motion, Msg::Nav(Nav::Motion)),
+        (
+            "Benchmarks",
+            route == Route::Benchmarks,
+            Msg::Nav(Nav::Benchmarks),
+        ),
     ]
 }
 
@@ -161,7 +161,7 @@ impl DocsApp {
             .py(2.0)
             .rounded(t.radius.sm)
             .hover_bg(c.hover)
-            .on_click(ACT_NAV_CHANGELOG)
+            .on_click(Msg::Nav(Nav::Changelog))
             .children([text_no_wrap(arena, link), arrow])
             .build(arena);
         let center = div()
@@ -187,7 +187,7 @@ impl DocsApp {
             .justify_center()
             .rounded(t.radius.sm)
             .hover_bg(c.hover)
-            .on_click(ACT_DISMISS_ANNOUNCE)
+            .on_click(Msg::DismissAnnounce)
             .child(
                 Icon::new(IconKind::Close)
                     .size(12.0)
@@ -247,7 +247,7 @@ impl DocsApp {
             .py(2.0)
             .rounded(t.radius.md)
             .hover_bg(c.hover)
-            .on_click(ACT_NAV_HOME)
+            .on_click(Msg::Nav(Nav::Home))
             .children([mark, text_no_wrap(arena, word)])
             .build(arena);
         let mut left = Vec::with_capacity(4);
@@ -259,7 +259,7 @@ impl DocsApp {
                 } else {
                     IconKind::Menu
                 },
-                ACT_TOGGLE_NAV_MENU,
+                Msg::ToggleNavMenu,
             ));
         }
         left.push(brand);
@@ -333,7 +333,7 @@ impl DocsApp {
                 .px(if show_gh_meta { 9.0 } else { 0.0 })
                 .rounded(t.radius.md)
                 .hover_bg(c.hover)
-                .on_click(ACT_OPEN_GITHUB)
+                .on_click(Msg::OpenGithub)
                 .children(gh_kids)
                 .build(arena),
         );
@@ -364,7 +364,7 @@ impl DocsApp {
                 c.accent.with_alpha(0.45),
             )
             .hover_bg(c.hover)
-            .on_click(crate::glass_popover::ACT_TOGGLE_GLASS_POPOVER)
+            .on_click(Msg::ToggleGlassPopover)
             .child(glass_icon)
             .build(arena);
         right.push(glass_btn);
@@ -389,13 +389,13 @@ impl DocsApp {
             .scale(th_pop)
             .child(th_ic)
             .build(arena);
-        right.push(self.icon_btn_node(arena, th_wrap, ACT_CYCLE_THEME));
+        right.push(self.icon_btn_node(arena, th_wrap, Msg::CycleTheme));
         if !arena.is_compact() {
             right.push(
                 Button::new("Get Started")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_NAV_DOCS)
+                    .on_click(Msg::Nav(Nav::Docs))
                     .build(arena, t),
             );
         }
@@ -502,7 +502,7 @@ impl DocsApp {
             .w_full()
             .grow(1.0)
             .bg(c.canvas.with_alpha(0.55))
-            .on_click(ACT_TOGGLE_NAV_MENU)
+            .on_click(Msg::ToggleNavMenu)
             .build(arena);
         Some(
             div()
