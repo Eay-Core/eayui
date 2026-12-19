@@ -14,7 +14,7 @@ description: >
 `eayui` is an immediate-mode, GPU-instanced Rust UI framework powered by `wgpu`, `taffy`
 Flexbox, `cosmic-text`, and custom WGSL SDF shaders. It compiles identically to native
 desktop (Metal / Vulkan / DX12) and WebAssembly (`wasm32-unknown-unknown` with WebGPU /
-WebGL2 fallback) with **zero HTML, zero CSS, and zero WebView**.
+WebGL2 fallback) with **zero HTML or CSS rendering and zero WebView**: every pixel is drawn on the GPU.
 
 ## Reference Map (Load Only What You Need)
 
