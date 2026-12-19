@@ -7,13 +7,9 @@ use eayui_components::{
     ColorPicker, ColorSwatch, ControlSize, Kbd, Meter, ProgressBar, Rating, Separator, Spinner,
     Status, StatusKind, Stepper, Switch, Timeline, TimelineItem, TimelineStatus, ui,
 };
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, text};
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena, indexed, text};
 
-use crate::{
-    ACCENT_HEXES, ACT_ACCENT_BASE, ACT_ACCORDION_BASE, ACT_COPY_SNIPPET, ACT_RATING_BASE,
-    ACT_TASK_TOGGLE_BASE, ACT_TOGGLE_ALERTS, ACT_TOGGLE_AUTO_REBAL, ACT_TOGGLE_DIAG,
-    ACT_WORKERS_DEC, ACT_WORKERS_INC, FinancialApp,
-};
+use crate::{ACCENT_HEXES, FinancialApp, Msg};
 
 const TASK_LABELS: [&str; 4] = [
     "Ship v0.14 WASM bundle to Pages",
@@ -97,7 +93,7 @@ fn telemetry_card(app: &FinancialApp, arena: &mut UiArena, t: &EayTheme) -> Node
                 if app.diagnostics_running { "Stop" } else { "Diagnose" },
                 variant: if app.diagnostics_running { ButtonVariant::Danger } else { ButtonVariant::Outline },
                 size: ControlSize::Sm,
-                on_click: ACT_TOGGLE_DIAG,
+                on_click: Msg::ToggleDiagnostics,
             ),
             children: [
                 Row(
@@ -168,7 +164,7 @@ fn team_sprint_card(app: &FinancialApp, arena: &mut UiArena, t: &EayTheme) -> No
             };
             Checkbox::new(state)
                 .label(*label)
-                .on_click(ACT_TASK_TOGGLE_BASE + i as u64)
+                .on_click(Msg::ToggleTask(i))
                 .build(arena, t)
         })
         .collect();
@@ -209,17 +205,17 @@ fn controls_theme_card(app: &FinancialApp, arena: &mut UiArena, t: &EayTheme) ->
     let swatches = ACCENT_HEXES.iter().map(|(name, hex)| {
         ColorSwatch::new(*name, Rgba::parse_hex(hex).unwrap_or(t.colors.accent))
     });
-    let picker = ColorPicker::new(swatches, app.accent_idx, ACT_ACCENT_BASE)
+    let picker = ColorPicker::new(swatches, app.accent_idx, indexed(Msg::Accent))
         .label("Live App Accent")
         .build(arena, t);
     let rating = Rating::new(app.rating, 5)
         .label("Workspace UX")
-        .on_select_base(ACT_RATING_BASE)
+        .on_select_base(indexed(Msg::Rating))
         .build(arena, t);
     let stepper = Stepper::new(app.workers, 1, 16)
         .label("Worker Threads")
-        .on_decrement(ACT_WORKERS_DEC)
-        .on_increment(ACT_WORKERS_INC)
+        .on_decrement(Msg::WorkersDec)
+        .on_increment(Msg::WorkersInc)
         .build(arena, t);
 
     ui!(arena, t =>
@@ -230,8 +226,8 @@ fn controls_theme_card(app: &FinancialApp, arena: &mut UiArena, t: &EayTheme) ->
             children: [
                 picker,
                 Separator::horizontal(),
-                Switch("Auto-rebalance idle cash", app.auto_rebalance, on_click: ACT_TOGGLE_AUTO_REBAL),
-                Switch("Real-time threshold alerts", app.live_alerts, on_click: ACT_TOGGLE_ALERTS),
+                Switch("Auto-rebalance idle cash", app.auto_rebalance, on_click: Msg::ToggleAutoRebalance),
+                Switch("Real-time threshold alerts", app.live_alerts, on_click: Msg::ToggleAlerts),
                 Separator::horizontal(),
                 stepper,
                 rating,
@@ -293,7 +289,7 @@ fn snippet_and_runbook_card(app: &FinancialApp, arena: &mut UiArena, t: &EayThem
         .filename("overview_widget.rs")
         .language("rust")
         .copied(app.snippet_copied)
-        .on_copy(ACT_COPY_SNIPPET)
+        .on_copy(Msg::CopySnippet)
         .build(arena, t);
 
     let b0 = text(
@@ -319,19 +315,19 @@ fn snippet_and_runbook_card(app: &FinancialApp, arena: &mut UiArena, t: &EayThem
         AccordionItem::new(
             "How does live re-theming work?",
             app.accordion_open[0],
-            ACT_ACCORDION_BASE,
+            Msg::ToggleAccordion(0),
         )
         .body(b0),
         AccordionItem::new(
             "Why 0% idle CPU at 120 FPS?",
             app.accordion_open[1],
-            ACT_ACCORDION_BASE + 1,
+            Msg::ToggleAccordion(1),
         )
         .body(b1),
         AccordionItem::new(
             "Can this compile to WebAssembly?",
             app.accordion_open[2],
-            ACT_ACCORDION_BASE + 2,
+            Msg::ToggleAccordion(2),
         )
         .body(b2),
     ])

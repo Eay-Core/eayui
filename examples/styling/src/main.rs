@@ -11,15 +11,21 @@ use eayui_components::{
     Separator, ui,
 };
 use eayui_core::{
-    ActionId, EayApp, EayTheme, NodeId, RadiusScale, Result, Rgba, ScrollId, UiArena, run_app,
+    EayApp, EayTheme, Message, NodeId, RadiusScale, Result, Rgba, ScrollId, UiArena, run_app,
 };
 
 const SCROLL_MAIN: ScrollId = 71;
-const ACT_PRESET_BASE: ActionId = 100;
-const ACT_RADIUS_SM: ActionId = 200;
-const ACT_RADIUS_MD: ActionId = 201;
-const ACT_RADIUS_LG: ActionId = 202;
-const ACT_TOGGLE_TILT: ActionId = 210;
+/// Everything that can happen in this app.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Msg {
+    /// Pick the colour preset at this index.
+    Preset(usize),
+    /// Set the base corner radius, in whole pixels.
+    Radius(u32),
+    ToggleTilt,
+}
+
+impl Message for Msg {}
 
 const SLATE_TOML: &str = include_str!("../../monochrome-slate.toml");
 
@@ -69,7 +75,7 @@ impl StylingApp {
 }
 
 impl EayApp for StylingApp {
-    type Msg = ();
+    type Msg = Msg;
 
     fn title(&self) -> &str {
         "eayui — BoxDecoration & Theming Studio"
@@ -79,26 +85,17 @@ impl EayApp for StylingApp {
         &self.theme
     }
 
-    fn on_action(&mut self, action_id: ActionId) {
-        match action_id {
-            id if (ACT_PRESET_BASE..ACT_PRESET_BASE + 5).contains(&id) => {
-                self.preset = (id - ACT_PRESET_BASE) as usize;
+    fn update(&mut self, msg: Msg) {
+        match msg {
+            Msg::Preset(index) => {
+                self.preset = index;
                 self.rebuild_theme();
             }
-            ACT_RADIUS_SM => {
-                self.base_radius = 4.0;
+            Msg::Radius(px) => {
+                self.base_radius = px as f32;
                 self.rebuild_theme();
             }
-            ACT_RADIUS_MD => {
-                self.base_radius = 8.0;
-                self.rebuild_theme();
-            }
-            ACT_RADIUS_LG => {
-                self.base_radius = 14.0;
-                self.rebuild_theme();
-            }
-            ACT_TOGGLE_TILT => self.tilted = !self.tilted,
-            _ => {}
+            Msg::ToggleTilt => self.tilted = !self.tilted,
         }
     }
 
@@ -215,7 +212,7 @@ impl EayApp for StylingApp {
                                                     name,
                                                     variant: if self.preset == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                                     size: ControlSize::Sm,
-                                                    on_click: ACT_PRESET_BASE + i as u64,
+                                                    on_click: Msg::Preset(i),
                                                 )
                                             }
                                         ],
@@ -227,9 +224,9 @@ impl EayApp for StylingApp {
                                         items_center,
                                         children: [
                                             Text("Corner radius:", color: c.text_secondary, size: t.type_scale.small),
-                                            Button("Sharp (4px)", variant: if self.base_radius < 6.0 { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: ACT_RADIUS_SM),
-                                            Button("Balanced (8px)", variant: if (self.base_radius - 8.0).abs() < 0.5 { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: ACT_RADIUS_MD),
-                                            Button("Pill (14px)", variant: if self.base_radius > 10.0 { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: ACT_RADIUS_LG),
+                                            Button("Sharp (4px)", variant: if self.base_radius < 6.0 { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Radius(4)),
+                                            Button("Balanced (8px)", variant: if (self.base_radius - 8.0).abs() < 0.5 { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Radius(8)),
+                                            Button("Pill (14px)", variant: if self.base_radius > 10.0 { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Radius(14)),
                                         ],
                                     ),
                                 ],
@@ -258,7 +255,7 @@ impl EayApp for StylingApp {
                                                 if self.tilted { "Reset transform" } else { "Tilt & scale" },
                                                 variant: ButtonVariant::Secondary,
                                                 size: ControlSize::Sm,
-                                                on_click: ACT_TOGGLE_TILT,
+                                                on_click: Msg::ToggleTilt,
                                             ),
                                         ],
                                     ),

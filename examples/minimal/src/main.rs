@@ -10,24 +10,28 @@ use eayui_components::{
     AppShell, Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind, Navbar, Sidebar,
     SidebarGroup, SidebarItem, UserTile, ui,
 };
-use eayui_core::{ActionId, EayApp, EayTheme, NodeId, Result, UiArena, run_app};
+use eayui_core::{EayApp, EayTheme, Message, NodeId, Result, UiArena, run_app};
 use winit::keyboard::{ModifiersState, NamedKey};
 
-pub(crate) const ACT_NAV_DASH: ActionId = 1;
-pub(crate) const ACT_NAV_ACCOUNT: ActionId = 2;
-pub(crate) const ACT_NAV_FEEDBACK: ActionId = 3;
-pub(crate) const ACT_TOGGLE_THEME: ActionId = 10;
-pub(crate) const ACT_FOCUS_EMAIL: ActionId = 20;
-pub(crate) const ACT_FOCUS_PASSWORD: ActionId = 21;
-pub(crate) const ACT_TOGGLE_NOTIFS: ActionId = 30;
-pub(crate) const ACT_TOGGLE_SHOW_PW: ActionId = 31;
-pub(crate) const ACT_SELECT_TOGGLE: ActionId = 40;
-pub(crate) const ACT_SELECT_DISMISS: ActionId = 41;
-pub(crate) const ACT_SELECT_OPT_BASE: ActionId = 42;
-pub(crate) const ACT_BUMP_PROGRESS: ActionId = 50;
-pub(crate) const ACT_SAVE: ActionId = 60;
+/// Everything that can happen in this app.
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub(crate) enum Msg {
+    Nav(Page),
+    ToggleTheme,
+    Focus(FocusField),
+    ToggleNotifs,
+    ToggleShowPassword,
+    ToggleSelect,
+    DismissSelect,
+    /// Pick the region at this index in the select.
+    Region(usize),
+    BumpProgress,
+    Save,
+}
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+impl Message for Msg {}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Page {
     Dashboard,
     Account,
@@ -49,7 +53,7 @@ pub(crate) struct DemoApp {
     pub(crate) saved_flash: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum FocusField {
     None,
     Email,
@@ -84,7 +88,7 @@ impl DemoApp {
 }
 
 impl EayApp for DemoApp {
-    type Msg = ();
+    type Msg = Msg;
 
     fn title(&self) -> &str {
         "eayui demo"
@@ -94,31 +98,27 @@ impl EayApp for DemoApp {
         &self.theme
     }
 
-    fn on_action(&mut self, action_id: ActionId) {
+    fn update(&mut self, msg: Msg) {
         self.saved_flash = false;
-        match action_id {
-            ACT_NAV_DASH => self.page = Page::Dashboard,
-            ACT_NAV_ACCOUNT => self.page = Page::Account,
-            ACT_NAV_FEEDBACK => self.page = Page::Feedback,
-            ACT_TOGGLE_THEME => {
+        match msg {
+            Msg::Nav(page) => self.page = page,
+            Msg::ToggleTheme => {
                 self.dark = !self.dark;
                 self.apply_theme();
             }
-            ACT_FOCUS_EMAIL => self.focus = FocusField::Email,
-            ACT_FOCUS_PASSWORD => self.focus = FocusField::Password,
-            ACT_TOGGLE_NOTIFS => self.notifs = !self.notifs,
-            ACT_TOGGLE_SHOW_PW => self.show_password = !self.show_password,
-            ACT_SELECT_TOGGLE => self.select_open = !self.select_open,
-            ACT_SELECT_DISMISS => self.select_open = false,
-            id if (ACT_SELECT_OPT_BASE..ACT_SELECT_OPT_BASE + 8).contains(&id) => {
-                self.region = Some((id - ACT_SELECT_OPT_BASE) as usize);
+            Msg::Focus(field) => self.focus = field,
+            Msg::ToggleNotifs => self.notifs = !self.notifs,
+            Msg::ToggleShowPassword => self.show_password = !self.show_password,
+            Msg::ToggleSelect => self.select_open = !self.select_open,
+            Msg::DismissSelect => self.select_open = false,
+            Msg::Region(index) => {
+                self.region = Some(index);
                 self.select_open = false;
             }
-            ACT_BUMP_PROGRESS => {
+            Msg::BumpProgress => {
                 self.progress = (self.progress + 0.12).clamp(0.0, 1.0);
             }
-            ACT_SAVE => self.saved_flash = true,
-            _ => {}
+            Msg::Save => self.saved_flash = true,
         }
     }
 
@@ -170,11 +170,11 @@ impl EayApp for DemoApp {
                         SidebarGroup::new(
                             "App",
                             [
-                                SidebarItem::new("Dashboard", self.page == Page::Dashboard, ACT_NAV_DASH)
+                                SidebarItem::new("Dashboard", self.page == Page::Dashboard, Msg::Nav(Page::Dashboard))
                                     .icon(IconKind::Grid),
-                                SidebarItem::new("Account", self.page == Page::Account, ACT_NAV_ACCOUNT)
+                                SidebarItem::new("Account", self.page == Page::Account, Msg::Nav(Page::Account))
                                     .icon(IconKind::Settings),
-                                SidebarItem::new("Feedback", self.page == Page::Feedback, ACT_NAV_FEEDBACK)
+                                SidebarItem::new("Feedback", self.page == Page::Feedback, Msg::Nav(Page::Feedback))
                                     .icon(IconKind::Star),
                             ],
                         ),
@@ -190,7 +190,7 @@ impl EayApp for DemoApp {
                             if self.dark { "Light" } else { "Dark" },
                             variant: ButtonVariant::Ghost,
                             size: ControlSize::Sm,
-                            on_click: ACT_TOGGLE_THEME,
+                            on_click: Msg::ToggleTheme,
                         ),
                     ],
                 ),

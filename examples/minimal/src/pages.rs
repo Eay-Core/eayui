@@ -6,11 +6,7 @@ use eayui_components::{
 };
 use eayui_core::{EayTheme, NodeId, UiArena};
 
-use crate::{
-    ACT_BUMP_PROGRESS, ACT_FOCUS_EMAIL, ACT_FOCUS_PASSWORD, ACT_SAVE, ACT_SELECT_DISMISS,
-    ACT_SELECT_OPT_BASE, ACT_SELECT_TOGGLE, ACT_TOGGLE_NOTIFS, ACT_TOGGLE_SHOW_PW, DemoApp,
-    FocusField,
-};
+use crate::{DemoApp, FocusField, Msg};
 
 pub(crate) fn dashboard(app: &DemoApp, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
     let t = theme;
@@ -55,7 +51,7 @@ pub(crate) fn dashboard(app: &DemoApp, arena: &mut UiArena, theme: &EayTheme) ->
                             "Advance pipeline",
                             variant: ButtonVariant::Primary,
                             size: ControlSize::Sm,
-                            on_click: ACT_BUMP_PROGRESS,
+                            on_click: Msg::BumpProgress,
                         ),
                     ],
                 ),
@@ -78,7 +74,7 @@ pub(crate) fn account(app: &DemoApp, arena: &mut UiArena, theme: &EayTheme) -> N
     ]
     .into_iter()
     .enumerate()
-    .map(|(i, label)| SelectOption::new(label, ACT_SELECT_OPT_BASE + i as u64));
+    .map(|(i, label)| SelectOption::new(label, Msg::Region(i)));
 
     ui!(arena, t =>
         Card(
@@ -97,7 +93,7 @@ pub(crate) fn account(app: &DemoApp, arena: &mut UiArena, theme: &EayTheme) -> N
                     label: "Work email",
                     placeholder: "name@company.com",
                     focused: app.focus == FocusField::Email,
-                    on_click: ACT_FOCUS_EMAIL,
+                    on_click: Msg::Focus(FocusField::Email),
                 ),
                 TextInput(
                     app.password.as_str(),
@@ -105,9 +101,9 @@ pub(crate) fn account(app: &DemoApp, arena: &mut UiArena, theme: &EayTheme) -> N
                     placeholder: "••••••••",
                     password: !app.show_password,
                     focused: app.focus == FocusField::Password,
-                    on_click: ACT_FOCUS_PASSWORD,
+                    on_click: Msg::Focus(FocusField::Password),
                 ),
-                Switch("Show password", app.show_password, on_click: ACT_TOGGLE_SHOW_PW),
+                Switch("Show password", app.show_password, on_click: Msg::ToggleShowPassword),
                 TextInput(
                     "org_eay_core",
                     label: "Organization ID",
@@ -121,10 +117,10 @@ pub(crate) fn account(app: &DemoApp, arena: &mut UiArena, theme: &EayTheme) -> N
                     placeholder: "Pick a region…",
                     invalid: app.region.is_none(),
                     open: app.select_open,
-                    on_toggle: ACT_SELECT_TOGGLE,
-                    on_dismiss: ACT_SELECT_DISMISS,
+                    on_toggle: Msg::ToggleSelect,
+                    on_dismiss: Msg::DismissSelect,
                 ),
-                Button("Save changes", variant: ButtonVariant::Primary, on_click: ACT_SAVE),
+                Button("Save changes", variant: ButtonVariant::Primary, on_click: Msg::Save),
             ],
         )
     )
@@ -151,7 +147,7 @@ pub(crate) fn feedback(app: &DemoApp, arena: &mut UiArena, theme: &EayTheme) -> 
             "Preferences",
             subtitle: "Toggle state drives the banner tone below",
             children: [
-                Switch("Email notifications", app.notifs, on_click: ACT_TOGGLE_NOTIFS),
+                Switch("Email notifications", app.notifs, on_click: Msg::ToggleNotifs),
                 AlertBanner(banner_title, banner_body, tone: banner_tone),
             ],
         )

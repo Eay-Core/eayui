@@ -357,8 +357,14 @@ impl<'a> TagInput<'a> {
 
     /// Appends clickable quick-add suggestion pills below the input box.
     #[must_use]
-    pub fn suggestions(mut self, items: impl IntoIterator<Item = (&'a str, ActionId)>) -> Self {
-        self.suggestions = items.into_iter().collect();
+    pub fn suggestions<A: Into<Action>>(
+        mut self,
+        items: impl IntoIterator<Item = (&'a str, A)>,
+    ) -> Self {
+        self.suggestions = items
+            .into_iter()
+            .map(|(label, action)| (label, action.into().id()))
+            .collect();
         self
     }
 

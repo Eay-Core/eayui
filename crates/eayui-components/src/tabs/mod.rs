@@ -8,7 +8,7 @@ pub use trigger::{TabsList, TabsTrigger};
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div};
 
 use crate::ControlSize;
 
@@ -266,17 +266,19 @@ pub struct Tabs<'a> {
 }
 
 impl<'a> Tabs<'a> {
-    /// Creates a new [`Tabs`] strip with `items` and an `active_index`.
+    /// Creates a new [`Tabs`] strip with `items` (a label and what selecting
+    /// it dispatches: a message or a plain action id) and an `active_index`.
     #[must_use]
-    pub fn new<I, S>(items: I, active_index: usize) -> Self
+    pub fn new<I, S, A>(items: I, active_index: usize) -> Self
     where
-        I: IntoIterator<Item = (S, ActionId)>,
+        I: IntoIterator<Item = (S, A)>,
         S: Into<Cow<'a, str>>,
+        A: Into<Action>,
     {
         Self {
             items: items
                 .into_iter()
-                .map(|(label, action)| (label.into(), action))
+                .map(|(label, action)| (label.into(), action.into().id()))
                 .collect(),
             active_index,
             size: ControlSize::Md,

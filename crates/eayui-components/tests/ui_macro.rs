@@ -261,3 +261,48 @@ fn widget_props_lists_let_and_no_wrap_match_builders() {
     let root = div().col().children(kids).build(arena);
     assert_eq!(got, dump(&b, root));
 }
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+enum Msg {
+    Save,
+    Row(usize),
+    Cell { row: usize },
+}
+impl eayui_core::Message for Msg {}
+
+#[test]
+fn enum_variant_props_are_values_not_widgets() {
+    let theme = &EayTheme::dark();
+    let mut a = UiArena::default();
+    a.clear();
+    let arena = &mut a;
+    let root = ui!(arena, theme =>
+        Column(children: [
+            Button("unit", on_click: Msg::Save),
+            Button("tuple", on_click: Msg::Row(7)),
+            Button("struct", on_click: Msg::Cell { row: 2 }),
+            Container(on_click: Msg::Row(8), child: Text("div")),
+            for i in 0..2usize {
+                Button(format!("row {i}"), on_click: Msg::Row(i))
+            },
+        ])
+    );
+    let clicks: Vec<Msg> = a
+        .nodes
+        .iter()
+        .filter_map(|n| n.on_click)
+        .filter_map(|id| a.message_for::<Msg>(id))
+        .collect();
+    assert_eq!(
+        clicks,
+        [
+            Msg::Save,
+            Msg::Row(7),
+            Msg::Cell { row: 2 },
+            Msg::Row(8),
+            Msg::Row(0),
+            Msg::Row(1),
+        ]
+    );
+    assert!(a.nodes.get(root).is_some());
+}

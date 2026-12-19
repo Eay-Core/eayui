@@ -97,12 +97,28 @@ impl Parse for Node {
 }
 
 /// `UpperPath(...)` followed by `,` or end of input. Anything else (e.g. `Foo(x).bar()`,
-/// `make_row(arena, theme)`, `{ expr }`) is treated as a plain expression.
+/// `make_row(arena, theme)`, `{ expr }`) is treated as a plain expression, and so is
+/// `Type::Variant(..)`: a path whose parent segment is capitalised names an enum
+/// variant or associated function (`Msg::SelectRow(7)`), not a widget in a module.
 fn looks_like_widget(input: ParseStream) -> bool {
     let fork = input.fork();
     let Ok(path) = fork.call(Path::parse_mod_style) else {
         return false;
     };
+    let capitalised = |ident: &Ident| {
+        ident
+            .to_string()
+            .starts_with(|c: char| c.is_ascii_uppercase())
+    };
+    if path
+        .segments
+        .iter()
+        .rev()
+        .nth(1)
+        .is_some_and(|s| capitalised(&s.ident))
+    {
+        return false;
+    }
     // Prelude tuple variants are values, never widgets.
     let upper = path.segments.last().is_some_and(|s| {
         let name = s.ident.to_string();

@@ -10,16 +10,23 @@ use eayui_components::{
     ChatRole, ControlSize, IconKind, InputPrompt, Navbar, Sidebar, SidebarGroup, SidebarItem,
     Typeset, UserTile, ui,
 };
-use eayui_core::{ActionId, EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, run_app};
+use eayui_core::{EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, run_app};
 use winit::keyboard::{ModifiersState, NamedKey};
 
 const SCROLL_THREAD: ScrollId = 91;
-const ACT_THREAD_SHADERS: ActionId = 1;
-const ACT_THREAD_RELEASE: ActionId = 2;
-const ACT_TOGGLE_THEME: ActionId = 10;
-const ACT_SEND: ActionId = 20;
-const ACT_ATTACH: ActionId = 21;
-const ACT_REMOVE_ATTACH: ActionId = 22;
+/// Everything that can happen in this app.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Msg {
+    /// Open the conversation at this index.
+    Thread(usize),
+    ToggleTheme,
+    Send,
+    ToggleAttachment,
+    RemoveAttachment,
+}
+
+// This app has its own `Message` (a chat message), so the trait is named in full.
+impl eayui_core::Message for Msg {}
 
 struct Message {
     id: u64,
@@ -100,7 +107,7 @@ impl ChatApp {
 }
 
 impl EayApp for ChatApp {
-    type Msg = ();
+    type Msg = Msg;
 
     fn title(&self) -> &str {
         "eayui — AI Chat Workspace"
@@ -110,11 +117,10 @@ impl EayApp for ChatApp {
         &self.theme
     }
 
-    fn on_action(&mut self, action_id: ActionId) {
-        match action_id {
-            ACT_THREAD_SHADERS => self.thread = 0,
-            ACT_THREAD_RELEASE => self.thread = 1,
-            ACT_TOGGLE_THEME => {
+    fn update(&mut self, msg: Msg) {
+        match msg {
+            Msg::Thread(index) => self.thread = index,
+            Msg::ToggleTheme => {
                 self.dark = !self.dark;
                 self.theme = if self.dark {
                     EayTheme::dark()
@@ -122,10 +128,9 @@ impl EayApp for ChatApp {
                     EayTheme::light()
                 };
             }
-            ACT_SEND => self.send_draft(),
-            ACT_ATTACH => self.attached = !self.attached,
-            ACT_REMOVE_ATTACH => self.attached = false,
-            _ => {}
+            Msg::Send => self.send_draft(),
+            Msg::ToggleAttachment => self.attached = !self.attached,
+            Msg::RemoveAttachment => self.attached = false,
         }
     }
 
@@ -153,14 +158,14 @@ impl EayApp for ChatApp {
         .build(arena, t);
 
         // InputPrompt attachments stay Builder (chip NodeIds).
-        let mut prompt = InputPrompt::new(self.draft.as_str(), ACT_SEND)
+        let mut prompt = InputPrompt::new(self.draft.as_str(), Msg::Send)
             .placeholder("Type anywhere and press Enter to send...")
             .model_badge("eayui-local")
-            .on_attach(ACT_ATTACH);
+            .on_attach(Msg::ToggleAttachment);
         if self.attached {
             let chip = Attachment::new("shader.wgsl")
                 .meta("14 KB")
-                .on_remove(ACT_REMOVE_ATTACH)
+                .on_remove(Msg::RemoveAttachment)
                 .build(arena, t);
             prompt = prompt.attachments([chip]);
         }
@@ -212,9 +217,9 @@ impl EayApp for ChatApp {
                         SidebarGroup::new(
                             "Threads",
                             [
-                                SidebarItem::new("WGSL Shaders", self.thread == 0, ACT_THREAD_SHADERS)
+                                SidebarItem::new("WGSL Shaders", self.thread == 0, Msg::Thread(0))
                                     .icon(IconKind::Sparkles),
-                                SidebarItem::new("Release Notes", self.thread == 1, ACT_THREAD_RELEASE)
+                                SidebarItem::new("Release Notes", self.thread == 1, Msg::Thread(1))
                                     .icon(IconKind::File),
                             ],
                         ),
@@ -230,7 +235,7 @@ impl EayApp for ChatApp {
                             if self.dark { "Light" } else { "Dark" },
                             variant: ButtonVariant::Ghost,
                             size: ControlSize::Sm,
-                            on_click: ACT_TOGGLE_THEME,
+                            on_click: Msg::ToggleTheme,
                         ),
                     ],
                 ),
