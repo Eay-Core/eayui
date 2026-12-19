@@ -530,6 +530,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "eayui-state-model"
+version = "0.20.0"
+dependencies = [
+ "eayui-components",
+ "eayui-core",
+]
+
+[[package]]
 name = "eayui-styling"
 version = "0.20.0"
 dependencies = [
