@@ -104,6 +104,7 @@ impl UiArena {
     pub(crate) fn step_layout_anims(&mut self, dt: f32) -> bool {
         // Critically damped; settles in about `motion.normal_ms`.
         let w = 6.0 / (self.motion.normal_ms.max(1) as f32 / 1000.0);
+        let spring = crate::motion::Spring::new(w * w, 2.0 * w);
         let mut moving = false;
         for a in self.layout_anims.values_mut() {
             for (o, v) in [
@@ -114,8 +115,7 @@ impl UiArena {
                     (*o, *v) = (0.0, 0.0);
                     continue;
                 }
-                *v += (-w * w * *o - 2.0 * w * *v) * dt;
-                *o += *v * dt;
+                (*o, *v) = spring.step(*o, *v, 0.0, dt);
                 moving = true;
             }
         }

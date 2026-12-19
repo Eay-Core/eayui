@@ -40,6 +40,7 @@ mod fields_bridge;
 mod forms_demo_handlers;
 mod ft_handlers;
 mod glass_popover;
+mod glass_surfaces;
 mod home;
 mod icons_page;
 mod input_group_item_handlers;
@@ -285,6 +286,9 @@ impl DocsApp {
             home: home::HomeState::default(),
             nav: navbar::NavChrome {
                 glass: browser_interop::load_pref(navbar::GLASS_PREF_KEY).as_deref() == Some("1"),
+                glass_backdrop: browser_interop::load_pref(view_host::GLASS_BACKDROP_PREF_KEY)
+                    .and_then(|v| v.parse::<usize>().ok())
+                    .map_or(0, |i| i.min(view_host::GLASS_BACKDROPS.len() - 1)),
                 ..navbar::NavChrome::default()
             },
             blocks: blocks::BlocksState::default(),
@@ -451,6 +455,9 @@ impl EayApp for DocsApp {
     fn view(&self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
         self.motion.prefers.set(arena.prefers_reduced_motion);
         arena.reduced_motion = self.motion.reduced.unwrap_or(arena.prefers_reduced_motion);
+        let solid = arena.prefers_reduced_transparency;
+        arena.reduced_transparency =
+            arena.auto_bool(examples::glass_controls::REDUCE_TRANSPARENCY_KEY, solid);
         self.release_fields_for_palette(arena);
         self.render_root_view(arena)
     }

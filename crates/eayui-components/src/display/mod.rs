@@ -9,7 +9,8 @@ mod tests;
 
 pub use alert_progress::{
     AlertBanner, AlertBannerStyle, ProgressBar, ProgressBarStyle, ResolvedAlertBannerStyle,
-    ResolvedProgressBarStyle, resolve_alert_banner_style, resolve_progress_bar_style,
+    ResolvedProgressBarStyle, indeterminate_offset, resolve_alert_banner_style,
+    resolve_progress_bar_style,
 };
 pub use badge_stat::{
     Badge, BadgeStyle, BadgeVariant, ResolvedBadgeStyle, ResolvedStatTileStyle, StatTile,

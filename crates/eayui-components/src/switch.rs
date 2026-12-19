@@ -154,6 +154,7 @@ pub struct Switch<'a> {
     direction: SwitchDirection,
     anim_id: Option<u64>,
     on_click: Option<ActionId>,
+    glass: bool,
     style: SwitchStyle,
 }
 
@@ -173,6 +174,7 @@ impl<'a> Switch<'a> {
             direction: SwitchDirection::Ltr,
             anim_id: None,
             on_click: None,
+            glass: false,
             style: SwitchStyle::default(),
         }
     }
@@ -254,6 +256,14 @@ impl<'a> Switch<'a> {
         self
     }
 
+    /// Turns the knob into a glass lens while the switch is held: it grows
+    /// and shows the track through it, then settles back on release.
+    #[must_use]
+    pub fn glass(mut self, glass: bool) -> Self {
+        self.glass = glass;
+        self
+    }
+
     /// Applies per-instance style overrides.
     #[must_use]
     pub fn style(mut self, style: SwitchStyle) -> Self {
@@ -298,13 +308,19 @@ impl<'a> Switch<'a> {
         let knob_bg = off_s.knob_bg.lerp(on_s.knob_bg, t);
 
         let spacer = div().w(left_x).h(1.0).shrink_0().build(arena);
+        let lens = match self.anim_id.or(self.on_click) {
+            Some(key) if self.glass && !self.state.disabled => {
+                let held = self.on_click.is_some() && arena.active_action == self.on_click;
+                crate::glass_lens::lens_progress(arena, 0x5717_6C00_0000_0000 ^ key, held)
+            }
+            _ => 0.0,
+        };
         let knob = div()
             .w(s.knob_size)
             .h(s.knob_size)
             .shrink_0()
-            .bg(knob_bg)
-            .rounded(theme.radius.full)
-            .build(arena);
+            .rounded(theme.radius.full);
+        let knob = crate::glass_lens::lens_thumb(arena, knob, knob_bg, lens, 0.3).build(arena);
 
         let track = div()
             .row()

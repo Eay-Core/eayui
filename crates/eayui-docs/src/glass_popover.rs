@@ -1,8 +1,9 @@
 //! Floating Navbar Liquid Glass Studio popover, live `BoxDecoration` + `LiquidGlass`
-//! Rust code exporter, and app-wide surface/overlay glassification passes.
+//! Rust code exporter, and the overlay glass pass (page surfaces: `glass_surfaces`).
 
 use crate::blocks::{GLASS_PRESETS, KNOBS, RESET, SLIDER, Tune};
 use crate::navbar::{ACT_TOGGLE_GLASS, GLASS_PREF_KEY};
+use crate::view_host::{GLASS_BACKDROP_PREF_KEY, GLASS_BACKDROPS};
 use crate::{DocsApp, copy_to_clipboard};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Icon, IconKind, LiquidGlass, Slider,
@@ -24,6 +25,8 @@ pub(crate) const ACT_GLASS_PRESET_BASE: ActionId = 18_940;
 pub(crate) const ACT_GLASS_COPY_CODE: ActionId = 18_945;
 /// Copies a shareable URL encoding active theme, density, and Liquid Glass tuning.
 pub(crate) const ACT_GLASS_COPY_SHARE: ActionId = 18_946;
+/// Selects one of the glass-mode page backdrops (`GLASS_BACKDROPS`).
+pub(crate) const ACT_GLASS_BACKDROP_BASE: ActionId = 18_950;
 
 /// Generates a copy-ready Rust `BoxDecoration` + `LiquidGlass` snippet reflecting `tune`.
 #[must_use]
@@ -46,55 +49,6 @@ pub(crate) fn generate_glass_rust_code(preset_idx: usize, tune: Tune, dark: bool
          \x20   }});",
         g.refraction, g.depth, g.dispersion, g.blur, g.rim, g.saturation, g.dark
     )
-}
-
-/// Upgrades solid surface/elevated containers in `range` into tuned Liquid Glass panels
-/// across non-Home docs routes when app-wide Liquid Glass mode is enabled.
-pub(crate) fn glassify_page_surfaces(
-    arena: &mut UiArena,
-    range: Range<usize>,
-    theme: &EayTheme,
-    tune: Tune,
-) {
-    let c = &theme.colors;
-    let base_regular = tune.tuned(LiquidGlass::REGULAR.dark(theme.is_dark()), false);
-    let base_thick = tune.tuned(LiquidGlass::THICK.dark(theme.is_dark()), false);
-
-    for node in &mut arena.nodes[range] {
-        if node.style.liquid_glass.is_some() {
-            node.style.liquid_glass = Some(tune.tuned(node.style.liquid_glass.unwrap(), false));
-            continue;
-        }
-        let Some(bg) = node.style.bg else {
-            continue;
-        };
-        if bg.a < 0.85 {
-            continue;
-        }
-        let is_surface = rgba_close(bg, c.surface);
-        let is_elevated = rgba_close(bg, c.elevated);
-        if !is_surface && !is_elevated {
-            continue;
-        }
-        // Only glassify structural cards/panels/sidebars (bordered or clearly sized),
-        // leaving tiny inline badges/pills and interactive buttons crisp.
-        let has_border =
-            node.style.border_width > 0.0 || node.style.border_sides.iter().any(|&w| w > 0.0);
-        let is_clickable = node.on_click.is_some();
-        if !has_border || is_clickable {
-            continue;
-        }
-        let glass = if is_elevated {
-            base_thick
-        } else {
-            base_regular
-        };
-        node.style.liquid_glass = Some(glass);
-        node.style.bg = Some(bg.with_alpha(if theme.is_dark() { 0.22 } else { 0.34 }));
-        if let Some(bdr) = node.style.border_color {
-            node.style.border_color = Some(bdr.with_alpha(0.55));
-        }
-    }
 }
 
 /// Upgrades overlay dialog/drawer/palette cards in `range` into thick tuned Liquid Glass,
@@ -157,6 +111,18 @@ impl DocsApp {
                 self.nav.glass_code_copied = false;
                 self.nav.share_url_copied = false;
                 crate::browser_interop::save_pref(GLASS_PREF_KEY, "1");
+                true
+            }
+            id if (ACT_GLASS_BACKDROP_BASE
+                ..ACT_GLASS_BACKDROP_BASE + GLASS_BACKDROPS.len() as u64)
+                .contains(&id) =>
+            {
+                let idx = (id - ACT_GLASS_BACKDROP_BASE) as usize;
+                self.nav.glass = true;
+                self.nav.glass_backdrop = idx;
+                self.nav.share_url_copied = false;
+                crate::browser_interop::save_pref(GLASS_PREF_KEY, "1");
+                crate::browser_interop::save_pref(GLASS_BACKDROP_PREF_KEY, &idx.to_string());
                 true
             }
             ACT_GLASS_COPY_CODE => {
@@ -290,6 +256,64 @@ impl DocsApp {
             .children(preset_btns)
             .build(arena);
 
+        // Page backdrop behind the glass
+        let backdrop_btns: Vec<NodeId> = GLASS_BACKDROPS
+            .iter()
+            .enumerate()
+            .map(|(i, &name)| {
+                let active = self.nav.glass && self.nav.glass_backdrop == i;
+                // Swatch: the option's two strongest lights.
+                let lights = crate::view_host::glass_backdrop_lights(i, t);
+                let (a, b) = (lights[0].2, lights[1 % lights.len()].2);
+                let swatch = div()
+                    .w_full()
+                    .h(22.0)
+                    .rounded(t.radius.sm)
+                    .bg_linear(120.0, c.canvas.lerp(a, 0.75), c.canvas.lerp(b, 0.75))
+                    .build(arena);
+                let lbl = text(
+                    arena,
+                    name,
+                    if active { c.text } else { c.text_muted },
+                    10.0,
+                );
+                div()
+                    .col()
+                    .grow(1.0)
+                    .basis(0.0)
+                    .items_center()
+                    .gap(3.0)
+                    .p(3.0)
+                    .rounded(t.radius.md)
+                    .border(
+                        1.0,
+                        if active {
+                            c.accent
+                        } else {
+                            c.border.with_alpha(0.0)
+                        },
+                    )
+                    .hover_bg(c.hover.with_alpha(0.5))
+                    .on_click(ACT_GLASS_BACKDROP_BASE + i as u64)
+                    .children([swatch, text_no_wrap(arena, lbl)])
+                    .build(arena)
+            })
+            .collect();
+        let backdrop_row = div()
+            .col()
+            .w_full()
+            .gap(5.0)
+            .children([
+                text_medium(arena, "Backdrop", c.text_secondary, 11.0),
+                div()
+                    .row()
+                    .w_full()
+                    .gap(4.0)
+                    .children(backdrop_btns)
+                    .build(arena),
+            ])
+            .build(arena);
+
         // 6 live tuning sliders
         let mults = tune.multipliers();
         let sliders: Vec<NodeId> = KNOBS
@@ -384,7 +408,15 @@ impl DocsApp {
             .border(1.0, c.border_strong.with_alpha(0.75))
             .box_shadow(t.shadow.lg)
             .blocks_pointer()
-            .children([header, mode_row, presets, slider_col, code_box, actions]);
+            .children([
+                header,
+                mode_row,
+                presets,
+                backdrop_row,
+                slider_col,
+                code_box,
+                actions,
+            ]);
 
         panel = if self.nav.glass {
             let g = tune.tuned(LiquidGlass::THICK.dark(t.is_dark()), false);

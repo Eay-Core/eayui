@@ -204,6 +204,11 @@ pub(super) const DOCS: &[ComponentDoc] = &[
             ),
             ("step", "Option<f32>", "Optional quantization increment"),
             (
+                "glass",
+                "bool",
+                "Thumb turns into a glass lens and grows while it is dragged",
+            ),
+            (
                 "label / show_value",
                 "Cow<str> / bool",
                 "Optional heading and formatted readout",
@@ -293,6 +298,11 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "on_click",
                 "ActionId",
                 "Action dispatched on click (ignored when disabled)",
+            ),
+            (
+                "glass",
+                "bool",
+                "Knob turns into a glass lens and grows while the switch is held",
             ),
         ],
     },

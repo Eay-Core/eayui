@@ -40,6 +40,11 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Disables pointer interaction across all segments",
             ),
             (
+                "glass(bool)",
+                "bool",
+                "Frosted glass strip with a clear glass thumb that swells while pressed",
+            ),
+            (
                 "SegmentOption::icon",
                 "IconKind",
                 "Attaches a leading vector GPU icon",

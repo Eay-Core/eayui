@@ -30,8 +30,14 @@ pub(crate) const ACT_MOTION_SHUFFLE: ActionId = 9007;
 pub(crate) const ACT_MOTION_REDUCED: ActionId = 9008;
 pub(crate) const ACT_MOTION_BUMP: ActionId = 9009;
 pub(crate) const ACT_MOTION_KEYFRAMES: ActionId = 9040;
-pub(crate) const ACT_MOTION_EASING_BASE: ActionId = 9010;
+// One id per `Easing::ALL` entry; kept clear of the other ranges so the list can grow.
+pub(crate) const ACT_MOTION_EASING_BASE: ActionId = 9050;
 pub(crate) const ACT_MOTION_PRESET_BASE: ActionId = 9020;
+// The preset ids must end before the next id, and the easing ids start after it.
+const _: () = assert!(
+    ACT_MOTION_PRESET_BASE + AnimatePreset::ALL.len() as u64 <= ACT_MOTION_KEYFRAMES
+        && ACT_MOTION_KEYFRAMES < ACT_MOTION_EASING_BASE
+);
 
 /// Interactive state for the `/motion` demos.
 pub(crate) struct MotionState {

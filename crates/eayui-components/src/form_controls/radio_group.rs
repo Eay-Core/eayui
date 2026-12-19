@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text, text_medium};
+use eayui_core::{
+    ActionId, EayTheme, FocusNav, NodeId, Rgba, Spring, UiArena, div, text, text_medium,
+};
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
 
@@ -8,6 +10,10 @@ use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
 const RADIO_SIZE_SM: f32 = 14.0;
 const RADIO_SIZE_MD: f32 = 18.0;
 pub(super) const RADIO_SIZE_LG: f32 = 22.0;
+
+const RADIO_KEY: u64 = 0x5241_4449_0000_0000;
+/// Slightly under-damped, so the dot lands with a small pop (~6% overshoot).
+const DOT_SPRING: Spring = Spring::new(500.0, 30.0);
 
 /// Layout orientation for [`RadioGroup`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -234,19 +240,18 @@ impl<'a> RadioGroup<'a> {
             let is_selected = self.selected == Some(idx);
             let item_disabled = self.state.disabled || item.disabled;
 
+            // Selection progress: the ring colour, its width and the dot all follow it.
+            let key = RADIO_KEY ^ crate::auto::key(arena, ("radio-dot", &labels, idx));
+            let target = if is_selected { 1.0 } else { 0.0 };
+            let pop = arena.animate_spring_with(key, target, DOT_SPRING);
+            let t = pop.clamp(0.0, 1.0);
+
             let ring_border = if item_disabled {
                 theme.colors.border
-            } else if is_selected {
-                s.active_border
             } else {
-                s.inactive_border
+                s.inactive_border.lerp(s.active_border, t)
             };
-
-            let ring_border_w = if is_selected {
-                s.border_width.max(BORDER_W)
-            } else {
-                BORDER_W
-            };
+            let ring_border_w = BORDER_W + (s.border_width.max(BORDER_W) - BORDER_W) * t;
 
             let mut ring_builder = div()
                 .row()
@@ -263,12 +268,14 @@ impl<'a> RadioGroup<'a> {
                 .border(ring_border_w, ring_border)
                 .rounded(theme.radius.full);
 
-            if is_selected {
+            if t > 0.02 {
                 let dot_size = (s.ring_size * 0.44).round().max(4.0);
                 let dot = div()
                     .w(dot_size)
                     .h(dot_size)
                     .shrink_0()
+                    .scale(pop.max(0.05))
+                    .opacity(t)
                     .bg(if item_disabled {
                         theme.colors.text_muted
                     } else {

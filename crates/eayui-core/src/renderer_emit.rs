@@ -1,5 +1,5 @@
 use super::emit_text::{emit_text_edit, recolor_runs};
-use super::{BackdropBlurCmd, FrameDrawList, ImageDrawItem, ImageInstance, RectInstance};
+use super::{FrameDrawList, ImageDrawItem, ImageInstance, RectInstance};
 use crate::element::{
     BorderRadius, BorderStyle, BoxShadow, GpuShape, Gradient, ImageFit, NodeId, NodeKind, Rect,
     UiArena,
@@ -266,23 +266,18 @@ pub(super) fn emit_single_node(
         }
     }
 
-    // 2. Frosted-glass Backdrop Blur (flushes everything painted before this node!)
-    let glass = node.style.liquid_glass;
-    if (node.style.backdrop_blur > 0.0 || glass.is_some())
-        && bounds.width > 0.5
-        && bounds.height > 0.5
-    {
-        draw_list.push_backdrop_blur(BackdropBlurCmd {
-            clip_rect: node.clip_rect,
-            rect: [bounds.x, bounds.y, bounds.width, bounds.height],
-            radii: radii.to_array(),
-            blur_radius: glass.map_or(node.style.backdrop_blur, |g| g.blur),
-            rounded_clip_rect: rc.0,
-            rounded_clip_radii: rc.1,
-            transform: xform,
-            glass,
-        });
-    }
+    // 2. Frosted / glass backdrop (flushes everything painted before this node)
+    let r4 = radii.to_array();
+    super::backdrop::emit_backdrop(
+        arena,
+        node_id,
+        bounds,
+        r4,
+        rc,
+        xform,
+        node_opacity,
+        draw_list,
+    );
 
     // 3. Main shape / fill / image / inset shadows / borders / outline
     if let Some(shape) = node.style.gpu_shape {

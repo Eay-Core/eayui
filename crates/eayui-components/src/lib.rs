@@ -30,8 +30,10 @@ pub mod effects;
 mod field_state;
 pub mod form_controls;
 pub mod forms_extended;
-/// Smooth rounded-corner GPU SDF icons (`eayui-icons`).
 pub use eayui_icons as icons;
+/// Smooth rounded-corner GPU SDF icons (`eayui-icons`).
+pub use glass_lens::lens_pose;
+mod glass_lens;
 pub mod input_group;
 pub mod item;
 pub mod keyframes;
@@ -142,7 +144,7 @@ pub use display::{
     AlertBanner, AlertBannerStyle, Badge, BadgeStyle, BadgeVariant, Card, CardAction, CardContent,
     CardDescription, CardDirection, CardFooter, CardHeader, CardSize, CardStyle, CardTitle,
     ProgressBar, ProgressBarStyle, ResolvedAlertBannerStyle, ResolvedBadgeStyle, ResolvedCardStyle,
-    ResolvedProgressBarStyle, ResolvedStatTileStyle, StatTile, StatTileStyle,
+    ResolvedProgressBarStyle, ResolvedStatTileStyle, StatTile, StatTileStyle, indeterminate_offset,
     resolve_alert_banner_style, resolve_badge_style, resolve_card_style,
     resolve_progress_bar_style, resolve_stat_tile_style,
 };
@@ -159,10 +161,12 @@ pub use eayui_core::{
 #[cfg(feature = "macros")]
 pub use eayui_macros::ui;
 pub use effects::{
-    AnimatedIcon, BentoGrid, BentoItem, BorderBeam, Countdown, DockItem, GlassPanel, GlowCard,
-    IconDock, IconMotion, IconTrigger, OrbitingCircles, PatternBackground, PatternKind, PulseRings,
-    WordRotate, dock_magnification, icon_motion_at, orbit_position, pattern_lens, pattern_mask,
-    split_duration,
+    AnimatedIcon, BentoGrid, BentoItem, BorderBeam, Confetti, ConfettiParticle, Countdown,
+    DockItem, DotsMotion, GlassPanel, GlowCard, IconDock, IconMotion, IconTrigger, LoadingDots,
+    Magnetic, OrbitingCircles, PatternBackground, PatternKind, PulseRings, RevealUnit,
+    RollingNumber, Swap, SwapMotion, TextReveal, WordRotate, confetti_particle, digit_slot_ratio,
+    dock_magnification, dot_level, icon_motion_at, magnetic_offset, orbit_position, pattern_lens,
+    pattern_mask, reveal_units, rolling_digit, rolling_step, split_duration, swap_pose,
 };
 pub use form_controls::{
     Checkbox, CheckboxDirection, CheckboxState, CheckboxStyle, RadioGroup, RadioGroupStyle,
@@ -264,7 +268,7 @@ pub use overlays::{
 pub use pro_widgets::{
     DateRangePicker, DateRangePreset, DockPane, DockPanel, DockRegion, KanbanBoard, KanbanCard,
     KanbanColumn, KanbanPriority, MarkdownEditor, MarkdownEditorMode, MarkdownEditorVariant,
-    SegmentOption, SegmentedControl, SegmentedSize, format_date_range,
+    SegmentOption, SegmentedControl, SegmentedSize, format_date_range, segmented_thumb,
 };
 pub use productivity::{
     CircularProgress, CircularProgressStyle, CopyButton, CopyButtonStyle, DiffKind, DiffViewer,

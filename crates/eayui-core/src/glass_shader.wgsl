@@ -5,8 +5,9 @@
 // from further inside. Red bends more than blue (dispersion).
 //
 // Differences from the original: one rounded rect per draw (no fused shapes),
-// no drop shadow / light spill / press glow (eayui draws shadows itself), and
-// the backdrop blur comes from eayui's 2-pass Gaussian instead of mip levels.
+// no drop shadow / light spill (eayui draws shadows itself), and the backdrop
+// comes from eayui's snapshot (already blurred when the material asks for it)
+// instead of mip levels.
 // Only textureSampleLevel is used, so non-uniform branches are WebGPU-safe.
 
 struct Globals {
@@ -30,6 +31,7 @@ struct GlassParams {
     rim: vec4<f32>,        // [rim, rim_width_px, rim_base, dark_edge]
     light: vec4<f32>,      // [inner_glow, inner_shadow, dark, tint_follow]
     tint: vec4<f32>,
+    backdrop: vec4<f32>,   // [backdrop uv per physical px x, y, press 0..1, 0]
 };
 
 @group(2) @binding(0) var<uniform> g: GlassParams;
@@ -123,7 +125,18 @@ fn lens(depth: f32) -> f32 {
 
 fn sample_bg(p: vec2<f32>) -> vec3<f32> {
     let q = clamp(p, vec2<f32>(0.5), globals.viewport_size - vec2<f32>(0.5));
-    return textureSampleLevel(src_tex, src_sampler, q / globals.viewport_size, 0.0).rgb;
+    return textureSampleLevel(src_tex, src_sampler, q * g.backdrop.xy, 0.0).rgb;
+}
+
+// Element space to screen space for directions (the element's own rotation).
+fn to_screen(v: vec2<f32>) -> vec2<f32> {
+    let r = g.transform.w;
+    if (abs(r) < 0.0001) {
+        return v;
+    }
+    let c = cos(r);
+    let s = sin(r);
+    return vec2<f32>(v.x * c - v.y * s, v.x * s + v.y * c);
 }
 
 @fragment
@@ -150,12 +163,14 @@ fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
     let half = min(half_box.x, half_box.y);
     let depth = max(-d, 0.0);
     let xs = g.transform.z;
-    // Screen-space step along the normal (scale only; rotation is ignored).
-    let ns = n * xs;
+    // The outline normal as it points on screen: a rotated element bends the
+    // backdrop along its turned edge and is still lit from the top of the screen.
+    let n_screen = to_screen(n);
+    let ns = n_screen * xs;
 
     // Virtual light from above.
     let light_dir = vec2<f32>(0.0, -1.0);
-    let facing = dot(n, light_dir);
+    let facing = dot(n_screen, light_dir);
     let near = max(facing, 0.0);
     let far = max(-facing, 0.0);
 
@@ -195,6 +210,9 @@ fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
         let toned = g.tint.rgb * (0.86 + 0.26 * lum) + vec3<f32>(0.05 * lum);
         c = mix(c, mix(g.tint.rgb, toned, g.light.w), g.tint.a);
     }
+    // Pressed glass lights up from within.
+    let press = clamp(g.backdrop.z, 0.0, 1.0);
+    c = mix(c, vec3<f32>(1.0), press * mix(0.10, 0.07, g.light.z));
 
     // Directional light: soft shade on the near side, focused light far side.
     let body = max(min(half * 0.95, 34.0 * k), 1.0);
@@ -207,7 +225,7 @@ fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
     let edge = gauss(max(sd - 0.18 * k, 0.0) / max(0.40 * k, 0.7));
     if (edge > 0.01 && g.rim.w > 0.0) {
         let q = mix(in.local - n * half, vec2<f32>(0.0), 0.8);
-        let body_c = vibrance(sample_bg(in.screen + (q - in.local) * xs), 3.0);
+        let body_c = vibrance(sample_bg(in.screen + to_screen(q - in.local) * xs), 3.0);
         let kd = g.rim.w * edge * (1.0 - 0.92 * smoothstep(0.1, 0.8, far));
         c = mix(c, body_c * 0.5, kd);
     }
@@ -228,7 +246,7 @@ fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
     let dir = (1.0 - 0.9 * g.rim.w) * pow(near, 1.6) + pow(far, 1.2);
     let key = g.rim.z + (1.0 - g.rim.z) * min(dir, 1.0);
     let rim_rgb = mix(vec3<f32>(1.0), min(vibrance(c, 1.4) * 1.5 + 0.15, vec3<f32>(1.0)), 0.25);
-    let rim_a = clamp(g.rim.x * (key * profile + dir * halo), 0.0, 1.0);
+    let rim_a = clamp(g.rim.x * (1.0 + 0.35 * press) * (key * profile + dir * halo), 0.0, 1.0);
     c = mix(c, rim_rgb, rim_a);
 
     return vec4<f32>(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)), a);

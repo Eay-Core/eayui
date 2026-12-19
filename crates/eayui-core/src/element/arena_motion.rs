@@ -1,5 +1,10 @@
-use super::{NodeId, UiArena, div, step_spring};
+use super::{NodeId, UiArena, div, spring_at_rest, step_spring};
 use crate::motion::{Easing, Spring, Tween};
+
+/// Distance below which an [`UiArena::animate_value`] has arrived.
+const VALUE_REST_DELTA: f32 = 0.001;
+/// Distance (logical px) below which a smoothed scroll offset has arrived.
+const SCROLL_REST_DELTA: f32 = 0.35;
 
 impl UiArena {
     /// Registers or updates a smoothly animated scalar value keyed by `key`.
@@ -190,10 +195,12 @@ impl UiArena {
             return 1.0;
         }
         let start = *self.stagger_starts.entry(key).or_insert(self.elapsed_secs);
-        let elapsed = (self.elapsed_secs - start - delay_secs.max(0.0)).max(0.0);
-        let linear = (elapsed / duration_secs.max(0.01)).clamp(0.0, 1.0);
+        let since = self.elapsed_secs - start - delay_secs.max(0.0);
+        let linear = (since.max(0.0) / duration_secs.max(0.01)).clamp(0.0, 1.0);
         if linear < 1.0 {
             self.wants_continuous_frame = true;
+            // Waiting out the delay only needs a wake-up; the move itself needs every frame.
+            self.wants_smooth_frame |= since >= 0.0;
         }
         linear
     }
@@ -260,40 +267,28 @@ impl UiArena {
         });
         for (current, target) in self.animated_values.values_mut() {
             let diff = *target - *current;
-            if diff.abs() <= 0.004 {
+            if diff.abs() <= VALUE_REST_DELTA {
                 *current = *target;
             } else {
                 *current += diff * smooth_alpha;
                 animating = true;
             }
         }
-        let spring_substeps = if dt > 0.012 { 2 } else { 1 };
-        let sub_dt = dt / spring_substeps as f32;
         for (key, (current, velocity, target)) in self.spring_values.iter_mut() {
-            if (*target - *current).abs() <= 0.003 && velocity.abs() <= 0.012 {
-                *current = *target;
-                *velocity = 0.0;
+            if spring_at_rest(*current, *velocity, *target) {
+                (*current, *velocity) = (*target, 0.0);
                 continue;
             }
             let spring = self.spring_configs.get(key).copied().unwrap_or_default();
-            for _ in 0..spring_substeps {
-                let (next_val, next_vel) = step_spring(
-                    *current,
-                    *velocity,
-                    *target,
-                    spring.stiffness,
-                    spring.damping,
-                    sub_dt,
-                );
-                *current = next_val;
-                *velocity = next_vel;
-            }
-            if (*target - *current).abs() <= 0.003 && velocity.abs() <= 0.012 {
-                *current = *target;
-                *velocity = 0.0;
-            } else {
-                animating = true;
-            }
+            (*current, *velocity) = step_spring(
+                *current,
+                *velocity,
+                *target,
+                spring.stiffness,
+                spring.damping,
+                dt,
+            );
+            animating |= (*current, *velocity) != (*target, 0.0);
         }
         for (&scroll_id, &target) in &self.scroll_offsets {
             let current = self
@@ -301,7 +296,7 @@ impl UiArena {
                 .entry(scroll_id)
                 .or_insert(target);
             let diff = target - *current;
-            if diff.abs() <= 0.35 {
+            if diff.abs() <= SCROLL_REST_DELTA {
                 *current = target;
             } else {
                 *current += diff * scroll_alpha;
@@ -314,7 +309,7 @@ impl UiArena {
                 .entry(scroll_id)
                 .or_insert(target);
             let diff = target - *current;
-            if diff.abs() <= 0.35 {
+            if diff.abs() <= SCROLL_REST_DELTA {
                 *current = target;
             } else {
                 *current += diff * scroll_alpha;
@@ -322,6 +317,32 @@ impl UiArena {
             }
         }
         animating
+    }
+
+    /// Returns `true` while any animated value, spring, tween or smoothed scroll
+    /// offset still has distance to cover.
+    ///
+    /// Call it after `view`: targets set during the frame count, which the flag
+    /// returned by [`Self::step_animations`] cannot know about yet.
+    #[must_use]
+    pub fn has_pending_motion(&self) -> bool {
+        let scrolling = |targets: &std::collections::HashMap<u64, f32>,
+                         visual: &std::collections::HashMap<u64, f32>| {
+            targets.iter().any(|(id, target)| {
+                (target - visual.get(id).unwrap_or(target)).abs() > SCROLL_REST_DELTA
+            })
+        };
+        self.has_active_tweens()
+            || self
+                .animated_values
+                .values()
+                .any(|(current, target)| (target - current).abs() > VALUE_REST_DELTA)
+            || self
+                .spring_values
+                .values()
+                .any(|&(current, velocity, target)| !spring_at_rest(current, velocity, target))
+            || scrolling(&self.scroll_offsets, &self.visual_scroll_offsets)
+            || scrolling(&self.scroll_offsets_x, &self.visual_scroll_offsets_x)
     }
 }
 
@@ -359,6 +380,61 @@ mod tests {
         };
         assert!(peak(Spring::BOUNCY) > 1.05);
         assert!(peak(Spring::DEFAULT) <= 1.01);
+    }
+
+    #[test]
+    fn spring_should_follow_the_same_path_at_any_frame_rate() {
+        // Value of a wobbly 0 -> 1 spring after 0.2 s, stepped at `fps`.
+        let at = |fps: u32| {
+            let mut arena = UiArena::default();
+            arena.animate_spring_with(9, 0.0, Spring::WOBBLY);
+            arena.animate_spring_with(9, 1.0, Spring::WOBBLY);
+            for _ in 0..fps / 5 {
+                arena.step_animations(1.0 / fps as f32);
+            }
+            arena.animate_spring_with(9, 1.0, Spring::WOBBLY)
+        };
+        let (slow, normal, fast) = (at(30), at(60), at(120));
+        assert!(
+            (slow - fast).abs() < 0.01,
+            "30 fps {slow} vs 120 fps {fast}"
+        );
+        assert!(
+            (normal - fast).abs() < 0.01,
+            "60 fps {normal} vs 120 fps {fast}"
+        );
+    }
+
+    #[test]
+    fn stagger_should_ask_for_full_rate_frames_only_while_moving() {
+        let mut arena = UiArena::default();
+        // Still inside its delay: a wake-up is enough.
+        arena.stagger_progress(1, 0.5, 0.3);
+        assert!(arena.wants_continuous_frame && !arena.wants_smooth_frame);
+        arena.elapsed_secs = 0.6;
+        assert!(arena.stagger_progress(1, 0.5, 0.3) > 0.0);
+        assert!(arena.wants_smooth_frame);
+        arena.clear();
+        arena.elapsed_secs = 2.0;
+        assert_eq!(arena.stagger_progress(1, 0.5, 0.3), 1.0);
+        assert!(!arena.wants_smooth_frame && !arena.wants_continuous_frame);
+    }
+
+    #[test]
+    fn pending_motion_should_see_targets_set_after_the_step() {
+        let mut arena = UiArena::default();
+        arena.animate_spring(1, 0.0);
+        arena.animate_value(2, 0.0);
+        assert!(!arena.step_animations(1.0 / 60.0) && !arena.has_pending_motion());
+        arena.animate_spring(1, 1.0);
+        assert!(arena.has_pending_motion());
+        for _ in 0..240 {
+            arena.step_animations(1.0 / 60.0);
+        }
+        assert!(!arena.has_pending_motion());
+        assert_eq!(arena.animate_spring(1, 1.0), 1.0);
+        arena.animate_value(2, 5.0);
+        assert!(arena.has_pending_motion());
     }
 
     #[test]

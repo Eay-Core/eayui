@@ -1,3 +1,5 @@
+#[path = "renderer_backdrop.rs"]
+pub(crate) mod backdrop;
 #[path = "renderer_emit.rs"]
 mod emit;
 #[path = "renderer_emit_text.rs"]
@@ -57,7 +59,7 @@ pub struct ImageDrawItem {
     pub instance: ImageInstance,
 }
 
-/// Draw command parameters for a 2-pass frosted-glass backdrop blur region.
+/// Draw command for a frosted (blurred) or [`crate::LiquidGlass`] surface over the scene behind it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BackdropBlurCmd {
     /// Optional logical scissor rectangle.
@@ -76,6 +78,8 @@ pub struct BackdropBlurCmd {
     pub transform: [f32; 4],
     /// Refracting glass drawn over the (optionally blurred) backdrop.
     pub glass: Option<crate::LiquidGlass>,
+    /// Press feedback of the surface (`0.0..=1.0`); glass brightens with it.
+    pub press: f32,
 }
 
 /// Ordered GPU draw command interleaving SDF rects, textured images, backdrop blurs, and glyphs.
@@ -85,7 +89,7 @@ pub enum DrawCmd {
     Rects(ScissorRange),
     /// Draw a single textured [`crate::DecorationImage`] at index into [`FrameDrawList::images`].
     Image(u32),
-    /// Run a 2-pass Gaussian backdrop blur over the previously rendered scene.
+    /// Draw a frosted or glass surface over the previously rendered scene.
     BackdropBlur(BackdropBlurCmd),
     /// Draw a contiguous range of glyph quads from [`FrameDrawList::glyphs`].
     Glyphs(ScissorRange),

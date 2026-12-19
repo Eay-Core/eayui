@@ -13,4 +13,4 @@ pub use date_range_picker::{DateRangePicker, DateRangePreset, format_date_range}
 pub use dock_panel::{DockPane, DockPanel, DockRegion};
 pub use kanban::{KanbanBoard, KanbanCard, KanbanColumn, KanbanPriority};
 pub use markdown_editor::{MarkdownEditor, MarkdownEditorMode, MarkdownEditorVariant};
-pub use segmented_split::{SegmentOption, SegmentedControl, SegmentedSize};
+pub use segmented_split::{SegmentOption, SegmentedControl, SegmentedSize, segmented_thumb};

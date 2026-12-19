@@ -166,6 +166,7 @@ pub struct Slider<'a> {
     state: ControlState,
     on_click: Option<ActionId>,
     on_change: Option<ActionId>,
+    glass: bool,
     style: SliderStyle,
 }
 
@@ -185,6 +186,7 @@ impl<'a> Slider<'a> {
             state: ControlState::default(),
             on_click: None,
             on_change: None,
+            glass: false,
             style: SliderStyle::default(),
         }
     }
@@ -256,6 +258,14 @@ impl<'a> Slider<'a> {
     #[must_use]
     pub fn on_change(mut self, action: ActionId) -> Self {
         self.on_change = Some(action);
+        self
+    }
+
+    /// Turns the thumb into a glass lens while it is dragged: it grows and
+    /// shows the track and fill through it, then settles back on release.
+    #[must_use]
+    pub fn glass(mut self, glass: bool) -> Self {
+        self.glass = glass;
         self
     }
 
@@ -342,16 +352,24 @@ impl<'a> Slider<'a> {
             s.thumb_border
         };
 
+        let lens = match interactive_act {
+            Some(act) if self.glass => {
+                crate::glass_lens::lens_progress(arena, 0x511D_6C00_0000_0000 ^ act, is_dragging)
+            }
+            _ => 0.0,
+        };
+        // The ring fades with the fill so the held thumb is all lens.
+        let ring = thumb_border.with_alpha(thumb_border.a * crate::lens_pose(lens, 0.0).0);
         let thumb = div()
             .absolute()
             .inset(Some(thumb_top), None, None, Some(thumb_left))
             .w(s.thumb_width)
             .h(s.thumb_height)
-            .bg(s.thumb_bg)
-            .border(thumb_border_w, thumb_border)
+            .border(thumb_border_w, ring)
             .rounded(theme.radius.full)
-            .box_shadow(theme.shadow.sm)
-            .build(arena);
+            .box_shadow(theme.shadow.sm);
+        let thumb =
+            crate::glass_lens::lens_thumb(arena, thumb, s.thumb_bg, lens, 0.45).build(arena);
 
         let mut slider_rail = div().row().w(self.width).h(rail_h).children([track, thumb]);
 
