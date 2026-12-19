@@ -1,7 +1,7 @@
 //! Shared navigation chrome: sidebars, code blocks, and command palette items (top bar lives in `navbar.rs`).
 
 use crate::catalog::COMPONENTS;
-use crate::{ACT_COPY_CODE, ACT_PALETTE_ITEM_BASE, DocsApp};
+use crate::{DocsApp, Msg, PaletteItem};
 use eayui_components::{Button, ButtonVariant, CommandItem, ControlSize, Separator};
 use eayui_core::{NodeId, UiArena, div, text_medium, text_mono, text_no_wrap};
 
@@ -21,7 +21,7 @@ impl DocsApp {
         let copy_btn = Button::new(if self.code_copied { "Copied!" } else { "Copy" })
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)
-            .on_click(ACT_COPY_CODE)
+            .on_click(Msg::CopyCode)
             .build(arena, t);
         let header = div()
             .row()
@@ -125,7 +125,6 @@ impl DocsApp {
     }
 
     pub(crate) fn palette_items(&self) -> Vec<CommandItem<'static>> {
-        let extra_base = ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64;
         let mut items: Vec<CommandItem<'static>> = Vec::with_capacity(COMPONENTS.len() + 48);
 
         // Quick Actions (Glass, Share URL, Theme Mode, CLI)
@@ -136,35 +135,50 @@ impl DocsApp {
                 } else {
                     "Liquid Glass: Turn On"
                 },
-                extra_base + 20,
+                Msg::Palette(PaletteItem::Extra(20)),
             )
             .detail("Toggle seamless GPU refraction across every route & overlay")
             .shortcut("Glass"),
         );
         items.push(
-            CommandItem::new("Open Liquid Glass Studio", extra_base + 21)
-                .detail("Adjust refraction, blur, dispersion, presets & export Rust code")
-                .shortcut("Studio"),
+            CommandItem::new(
+                "Open Liquid Glass Studio",
+                Msg::Palette(PaletteItem::Extra(21)),
+            )
+            .detail("Adjust refraction, blur, dispersion, presets & export Rust code")
+            .shortcut("Studio"),
         );
         items.push(
-            CommandItem::new("Copy Shareable Theme & Glass URL", extra_base + 22)
-                .detail("Copy a deep link preserving active theme, density & glass tuning")
-                .shortcut("Share"),
+            CommandItem::new(
+                "Copy Shareable Theme & Glass URL",
+                Msg::Palette(PaletteItem::Extra(22)),
+            )
+            .detail("Copy a deep link preserving active theme, density & glass tuning")
+            .shortcut("Share"),
         );
         items.push(
-            CommandItem::new("Switch Dark / Light Mode", extra_base + 1)
-                .detail("Toggle between Dark and Light appearance")
-                .shortcut("Theme"),
+            CommandItem::new(
+                "Switch Dark / Light Mode",
+                Msg::Palette(PaletteItem::Extra(1)),
+            )
+            .detail("Toggle between Dark and Light appearance")
+            .shortcut("Theme"),
         );
         items.push(
-            CommandItem::new("Copy: cargo add eayui", extra_base + 23)
-                .detail("Copy Cargo install command to clipboard")
-                .shortcut("CLI"),
+            CommandItem::new(
+                "Copy: cargo add eayui",
+                Msg::Palette(PaletteItem::Extra(23)),
+            )
+            .detail("Copy Cargo install command to clipboard")
+            .shortcut("CLI"),
         );
         items.push(
-            CommandItem::new("Copy: npx skills add eay-core/eayui", extra_base + 24)
-                .detail("Install the official eayui AI agent skill package")
-                .shortcut("Skill"),
+            CommandItem::new(
+                "Copy: npx skills add eay-core/eayui",
+                Msg::Palette(PaletteItem::Extra(24)),
+            )
+            .detail("Install the official eayui AI agent skill package")
+            .shortcut("Skill"),
         );
 
         // Curated NamedTheme recipes (25..31)
@@ -196,7 +210,7 @@ impl DocsApp {
         ];
         for (i, &(label, detail)) in RECIPES.iter().enumerate() {
             items.push(
-                CommandItem::new(label, extra_base + 25 + i as u64)
+                CommandItem::new(label, Msg::Palette(PaletteItem::Extra(25 + i as u8)))
                     .detail(detail)
                     .shortcut("Recipe"),
             );
@@ -216,7 +230,7 @@ impl DocsApp {
         ];
         for (i, &(label, detail)) in DENSITIES.iter().enumerate() {
             items.push(
-                CommandItem::new(label, extra_base + 31 + i as u64)
+                CommandItem::new(label, Msg::Palette(PaletteItem::Extra(31 + i as u8)))
                     .detail(detail)
                     .shortcut("Density"),
             );
@@ -224,67 +238,73 @@ impl DocsApp {
 
         // Pages
         items.push(
-            CommandItem::new("Components Directory", extra_base)
+            CommandItem::new("Components Directory", Msg::Palette(PaletteItem::Extra(0)))
                 .detail("Browse all 161 eayui-components widgets")
                 .shortcut("/docs/components"),
         );
         items.push(
-            CommandItem::new("UI Blocks", extra_base + 6)
+            CommandItem::new("UI Blocks", Msg::Palette(PaletteItem::Extra(6)))
                 .detail("22 full-page SaaS, DevTools, Liquid Glass & workspace templates")
                 .shortcut("/blocks"),
         );
         items.push(
-            CommandItem::new("AI Agent Skills", extra_base + 12)
+            CommandItem::new("AI Agent Skills", Msg::Palette(PaletteItem::Extra(12)))
                 .detail("Multi-agent CLI install tabs & live SKILL.md explorer")
                 .shortcut("/skills"),
         );
         items.push(
-            CommandItem::new("Starter App Generator", extra_base + 13)
-                .detail("Generate Cargo.toml, src/main.rs & WASM starter scaffold")
-                .shortcut("/docs"),
+            CommandItem::new(
+                "Starter App Generator",
+                Msg::Palette(PaletteItem::Extra(13)),
+            )
+            .detail("Generate Cargo.toml, src/main.rs & WASM starter scaffold")
+            .shortcut("/docs"),
         );
         items.push(
-            CommandItem::new("Icons Gallery", extra_base + 5)
+            CommandItem::new("Icons Gallery", Msg::Palette(PaletteItem::Extra(5)))
                 .detail("Search 1,064 GPU SDF icons across 47 categories")
                 .shortcut("/icons"),
         );
         items.push(
-            CommandItem::new("Charts Gallery", extra_base + 7)
+            CommandItem::new("Charts Gallery", Msg::Palette(PaletteItem::Extra(7)))
                 .detail("GPU-accelerated area, bar, line, pie & radar charts")
                 .shortcut("/charts"),
         );
         items.push(
-            CommandItem::new("Theme Studio", extra_base + 8)
+            CommandItem::new("Theme Studio", Msg::Palette(PaletteItem::Extra(8)))
                 .detail("Live colour palettes, NamedTheme recipes & WCAG audit")
                 .shortcut("/themes"),
         );
         items.push(
-            CommandItem::new("Motion & Transitions", extra_base + 9)
+            CommandItem::new("Motion & Transitions", Msg::Palette(PaletteItem::Extra(9)))
                 .detail("120 FPS springs, choreography & reduced-motion")
                 .shortcut("/motion"),
         );
         items.push(
-            CommandItem::new("Typeset Docs & Builder", extra_base + 2)
-                .detail("Pure Rust typographic rhythm & Markdown builder")
-                .shortcut("/typeset"),
+            CommandItem::new(
+                "Typeset Docs & Builder",
+                Msg::Palette(PaletteItem::Extra(2)),
+            )
+            .detail("Pure Rust typographic rhythm & Markdown builder")
+            .shortcut("/typeset"),
         );
         items.push(
-            CommandItem::new("GPU Stress Benchmarks", extra_base + 3)
+            CommandItem::new("GPU Stress Benchmarks", Msg::Palette(PaletteItem::Extra(3)))
                 .detail("10K VirtualList, 500 SDF Cards & Spring Storm")
                 .shortcut("/benchmarks"),
         );
         items.push(
-            CommandItem::new("AI Components", extra_base + 4)
+            CommandItem::new("AI Components", Msg::Palette(PaletteItem::Extra(4)))
                 .detail("Agent thread patterns composed from eayui widgets")
                 .shortcut("/ai"),
         );
         items.push(
-            CommandItem::new("Changelog & Releases", extra_base + 10)
+            CommandItem::new("Changelog & Releases", Msg::Palette(PaletteItem::Extra(10)))
                 .detail("Live GitHub & crates.io synced release notes & version history")
                 .shortcut("/changelog"),
         );
         items.push(
-            CommandItem::new("Open on crates.io", extra_base + 11)
+            CommandItem::new("Open on crates.io", Msg::Palette(PaletteItem::Extra(11)))
                 .detail("View published eayui crate registry page on crates.io")
                 .shortcut("crates.io"),
         );
@@ -326,7 +346,7 @@ impl DocsApp {
         ];
         for (i, &(label, detail)) in FEATURED_BLOCKS.iter().enumerate() {
             items.push(
-                CommandItem::new(label, extra_base + 34 + i as u64)
+                CommandItem::new(label, Msg::Palette(PaletteItem::Extra(34 + i as u8)))
                     .detail(detail)
                     .shortcut("Block"),
             );
@@ -361,7 +381,7 @@ impl DocsApp {
         ];
         for (i, &(label, detail)) in ICON_SEARCHES.iter().enumerate() {
             items.push(
-                CommandItem::new(label, extra_base + 42 + i as u64)
+                CommandItem::new(label, Msg::Palette(PaletteItem::Extra(42 + i as u8)))
                     .detail(detail)
                     .shortcut("Icons"),
             );
@@ -370,7 +390,7 @@ impl DocsApp {
         // All 161 components
         for (idx, c) in COMPONENTS.iter().enumerate() {
             items.push(
-                CommandItem::new(c.name, ACT_PALETTE_ITEM_BASE + idx as u64)
+                CommandItem::new(c.name, Msg::Palette(PaletteItem::Component(idx)))
                     .detail(c.category.label())
                     .shortcut("Component"),
             );
@@ -379,25 +399,20 @@ impl DocsApp {
     }
 
     /// Executes an item picked from the `⌘K` Command Palette.
-    pub(crate) fn handle_palette_action(&mut self, action_id: eayui_core::ActionId) {
-        let idx = (action_id - ACT_PALETTE_ITEM_BASE) as usize;
-        let base = COMPONENTS.len();
-        if let Some(doc) = COMPONENTS.get(idx) {
-            self.navigate_to(crate::Route::ComponentDetail(doc.id));
-            self.palette_open = false;
-            return;
-        }
-        match idx - base {
-            0 => self.navigate_to(crate::Route::ComponentsIndex),
-            1 => {
-                self.theme_studio.mode = self.theme_studio.mode.toggle();
-                self.preset = if self.theme_studio.mode.is_dark() {
-                    crate::ThemePreset::Dark
-                } else {
-                    crate::ThemePreset::Light
-                };
-                self.rebuild_theme();
+    /// Runs a command palette entry.
+    pub(crate) fn run_palette_item(&mut self, item: PaletteItem) {
+        let n = match item {
+            PaletteItem::Component(idx) => {
+                if let Some(doc) = COMPONENTS.get(idx) {
+                    self.navigate_to(crate::Route::ComponentDetail(doc.id));
+                }
+                return;
             }
+            PaletteItem::Extra(n) => usize::from(n),
+        };
+        match n {
+            0 => self.navigate_to(crate::Route::ComponentsIndex),
+            1 => self.apply(Msg::CycleTheme),
             2 => self.navigate_to(crate::Route::Typeset),
             3 => self.navigate_to(crate::Route::Benchmarks),
             4 => self.navigate_to(crate::Route::Ai),

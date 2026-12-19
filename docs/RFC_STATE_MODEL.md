@@ -256,7 +256,7 @@ Each step lands separately and passes `cargo xtask check --full`. The numeric AP
 | 2 | **Done.** `eayui-core` builders (`on_click`, `on_drag`, `drop_target`, `on_context_menu`) take `impl Into<Action>`, so a message or a plain id; `ui!` needed no change. `Button` converted as the pattern for step 3. |
 | 3 | **Done.** `eayui-components`: 298 `ActionId` parameters across 120 files take `impl Into<Action>`; the `*_base` methods accept `indexed(..)` unchanged. `is_hovered`, `hover_factor`, `dragging`, and `set_modal_dismiss` on the arena take a message too. |
 | 4 | **Done.** `examples/*` (counter, styling, chat, minimal, dashboard, financial-dashboard) and `eayui-showcase`: each app has its own `Msg`, `update` replaces `on_action`, and every `ACT_*` constant is gone. |
-| 5 | `eayui-docs`: 254 files, 1,416 `ACT_*` constants. The largest step; done page group by page group. |
+| 5 | In progress, one area per PR. **5a done:** the portal has its `Msg` (`crates/eayui-docs/src/msg.rs`); navbar, sidebars, table of contents, code copy, and the command palette put messages on their nodes. Their old numeric ids still work and run the same code. The other areas (1,212 `ACT_*` constants) still use ids. |
 | 6 | Remove `on_action`, the numeric overloads, and the `*_base` methods; rename the `*_msg` drag callbacks. Update the docs, the agent skill, the portal snippets, and the starter-project template (which targets the published version). Release as `0.21.0` with a breaking-change note. |
 
 `examples/state-model` is deleted in step 6; until then it is the reference for the intended app-side code.

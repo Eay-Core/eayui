@@ -8,18 +8,13 @@ use crate::detail_sections::render_explorer_switcher_menu;
 use crate::fields::FIELD_SIDEBAR_SEARCH;
 use crate::pages_components::component_matches_query;
 use crate::sidebar_icons::{category_icon, component_icon};
-use crate::{
-    ACT_NAV_BENCHMARKS, ACT_NAV_CHANGELOG, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_HOME,
-    ACT_NAV_MOTION, ACT_NAV_SKILLS, ACT_NAV_THEMES, ACT_NAV_TYPESET, ACT_SELECT_COMPONENT_BASE,
-    ACT_SIDEBAR_CLEAR_SEARCH, ACT_SIDEBAR_SECTION_BASE, ACT_TOGGLE_DOCS_SIDEBAR,
-    ACT_TOGGLE_SIDEBAR_SWITCHER, DocsApp, Route, SCROLL_SIDEBAR,
-};
+use crate::{DocsApp, Msg, Nav, Route, SCROLL_SIDEBAR};
 use eayui_components::{
     Icon, IconKind, SidebarResizeState, SidebarSide, build_sidebar_resize_handle,
 };
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
-    text_no_wrap, text_semibold,
+    CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap,
+    text_semibold,
 };
 
 /// Tracking keys for the sticky section header (sidebar viewport, last scroll
@@ -30,7 +25,7 @@ const STICKY_HDR_KEY: u64 = 0x5EC7_1C00_0000_0100;
 
 /// A section header as rendered in the sidebar, kept so it can be re-drawn
 /// pinned at the top.
-type HeaderSpec = (usize, &'static str, IconKind, bool, usize, ActionId);
+type HeaderSpec = (usize, &'static str, IconKind, bool, usize, Msg);
 
 impl DocsApp {
     /// Renders the left documentation sidebar with spring collapse, drag-to-resize,
@@ -73,7 +68,7 @@ impl DocsApp {
             )
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(ACT_TOGGLE_SIDEBAR_SWITCHER)
+            .on_click(Msg::ToggleSidebarSwitcher)
             .children([
                 div()
                     .row()
@@ -107,7 +102,7 @@ impl DocsApp {
             .border(1.0, c.border)
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(ACT_TOGGLE_DOCS_SIDEBAR)
+            .on_click(Msg::ToggleDocsSidebar)
             .child(
                 Icon::new(IconKind::PanelLeftClose)
                     .size(14.0)
@@ -130,7 +125,7 @@ impl DocsApp {
             FIELD_SIDEBAR_SEARCH,
             &self.sidebar_query,
             "Filter components",
-            ACT_SIDEBAR_CLEAR_SEARCH,
+            Msg::ClearSidebarSearch,
         );
 
         let mut pinned_kids = vec![top_row];
@@ -164,60 +159,60 @@ impl DocsApp {
         let mut headers: Vec<HeaderSpec> = Vec::new();
         let mut matched_any = false;
 
-        let gs_entries: [(&str, IconKind, bool, ActionId); 9] = [
+        let gs_entries: [(&str, IconKind, bool, Msg); 9] = [
             (
                 "Overview",
                 IconKind::Home,
                 self.route == Route::Home,
-                ACT_NAV_HOME,
+                Msg::Nav(Nav::Home),
             ),
             (
                 "Introduction",
                 IconKind::BookOpen,
                 self.route == Route::Docs,
-                ACT_NAV_DOCS,
+                Msg::Nav(Nav::Docs),
             ),
             (
                 "All Components",
                 IconKind::Blocks,
                 self.route == Route::ComponentsIndex,
-                ACT_NAV_COMPONENTS,
+                Msg::Nav(Nav::Components),
             ),
             (
                 "Typeset",
                 IconKind::TypeOutline,
                 self.route == Route::Typeset,
-                ACT_NAV_TYPESET,
+                Msg::Nav(Nav::Typeset),
             ),
             (
                 "Motion & Transitions",
                 IconKind::Orbit,
                 self.route == Route::Motion,
-                ACT_NAV_MOTION,
+                Msg::Nav(Nav::Motion),
             ),
             (
                 "Theming",
                 IconKind::Palette,
                 self.route == Route::Themes,
-                ACT_NAV_THEMES,
+                Msg::Nav(Nav::Themes),
             ),
             (
                 "Benchmarks",
                 IconKind::Zap,
                 self.route == Route::Benchmarks,
-                ACT_NAV_BENCHMARKS,
+                Msg::Nav(Nav::Benchmarks),
             ),
             (
                 "AI Agent Skills",
                 IconKind::Sparkles,
                 self.route == Route::Skills,
-                ACT_NAV_SKILLS,
+                Msg::Nav(Nav::Skills),
             ),
             (
                 "Changelog",
                 IconKind::History,
                 self.route == Route::Changelog,
-                ACT_NAV_CHANGELOG,
+                Msg::Nav(Nav::Changelog),
             ),
         ];
         let gs_filtered: Vec<_> = gs_entries
@@ -233,7 +228,7 @@ impl DocsApp {
                 IconKind::Rocket,
                 gs_open,
                 gs_filtered.len(),
-                ACT_SIDEBAR_SECTION_BASE,
+                Msg::SidebarSection(0),
             );
             nodes.push(tracked_header(arena, t, spec));
             headers.push(spec);
@@ -266,7 +261,7 @@ impl DocsApp {
                 IconKind::BrainCircuit,
                 ai_open,
                 6,
-                ACT_SIDEBAR_SECTION_BASE + ai_sec_idx as u64,
+                Msg::SidebarSection(ai_sec_idx),
             );
             nodes.push(tracked_header(arena, t, spec));
             headers.push(spec);
@@ -299,7 +294,7 @@ impl DocsApp {
                 category_icon(cat),
                 is_open,
                 matching_docs.len(),
-                ACT_SIDEBAR_SECTION_BASE + sec_idx as u64,
+                Msg::SidebarSection(sec_idx),
             );
             nodes.push(tracked_header(arena, t, spec));
             headers.push(spec);
@@ -316,7 +311,7 @@ impl DocsApp {
                                 doc.name,
                                 component_icon(doc.id),
                                 is_active,
-                                ACT_SELECT_COMPONENT_BASE + idx as u64,
+                                Msg::SelectComponent(idx),
                             )
                         })
                         .collect();
@@ -348,7 +343,7 @@ impl DocsApp {
                 .border(1.0, c.border)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_SIDEBAR_CLEAR_SEARCH)
+                .on_click(Msg::ClearSidebarSearch)
                 .child(text_no_wrap(arena, clear_lbl))
                 .build(arena);
             nodes.push(

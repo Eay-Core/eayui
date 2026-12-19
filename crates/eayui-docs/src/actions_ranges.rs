@@ -3,6 +3,7 @@ use crate::anchors::*;
 use crate::catalog::{COMPONENTS, Category};
 use crate::previews::*;
 use crate::{DocsApp, FocusedField, Route, copy_to_clipboard};
+use crate::{Msg, Nav, PaletteItem};
 use eayui_components::{
     ControlSize, ControlState, DialogSize, DialogTone, SheetSide, SortDirection, TabVariant,
     TreemapPattern, TypesetConfig, TypesetPreset, filter_commands,
@@ -64,9 +65,7 @@ impl DocsApp {
                 .contains(&id) =>
             {
                 let idx = (id - ACT_SELECT_COMPONENT_BASE) as usize;
-                if let Some(doc) = COMPONENTS.get(idx) {
-                    self.navigate_to(Route::ComponentDetail(doc.id));
-                }
+                self.apply(Msg::SelectComponent(idx));
             }
             id if (ACT_PREVIEW_TABS_BASE..ACT_PREVIEW_TABS_BASE + 4).contains(&id) => {
                 self.preview.active_tab = (id - ACT_PREVIEW_TABS_BASE) as usize;
@@ -416,7 +415,7 @@ impl DocsApp {
             }
             id if (ACT_SIDEBAR_SECTION_BASE..ACT_SIDEBAR_SECTION_BASE + 8).contains(&id) => {
                 let idx = (id - ACT_SIDEBAR_SECTION_BASE) as usize;
-                self.sidebar_sections_open[idx] = !self.sidebar_sections_open[idx];
+                self.apply(Msg::SidebarSection(idx));
             }
             id if (ACT_PREVIEW_ITABS_SELECT_BASE..ACT_PREVIEW_ITABS_SELECT_BASE + 4)
                 .contains(&id) =>
@@ -464,7 +463,7 @@ impl DocsApp {
                     _ => DialogTone::Info,
                 };
             }
-            ACT_NAV_TYPESET => self.navigate_to(Route::Typeset),
+            ACT_NAV_TYPESET => self.apply(Msg::Nav(Nav::Typeset)),
             ACT_TYPESET_TAB_DOCS => {
                 self.typeset_builder_mode = false;
             }
@@ -529,16 +528,18 @@ impl DocsApp {
             }
             id if (ACT_TOC_SECTION_BASE..ACT_TOC_SECTION_BASE + 20).contains(&id) => {
                 let idx = (id - ACT_TOC_SECTION_BASE) as usize;
-                let entries = self.current_toc_entries();
-                if let Some(&(_, anchor)) = entries.get(idx) {
-                    self.pending_toc_anchor
-                        .set(Some((self.current_main_scroll_id(), anchor)));
-                }
+                self.apply(Msg::TocSection(idx));
             }
             id if (ACT_PALETTE_ITEM_BASE..ACT_PALETTE_ITEM_BASE + COMPONENTS.len() as u64 + 64)
                 .contains(&id) =>
             {
-                self.handle_palette_action(id);
+                let idx = (id - ACT_PALETTE_ITEM_BASE) as usize;
+                let components = COMPONENTS.len();
+                self.apply(Msg::Palette(if idx < components {
+                    PaletteItem::Component(idx)
+                } else {
+                    PaletteItem::Extra((idx - components) as u8)
+                }));
             }
             _ => return false,
         }

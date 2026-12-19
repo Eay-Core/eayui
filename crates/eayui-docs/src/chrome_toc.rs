@@ -3,7 +3,7 @@
 //! Shared navigation chrome: top navbar, left/right sidebars, code blocks, and command palette items.
 
 use crate::chrome_sidebar::PANEL_INSET;
-use crate::{ACT_NAV_THEMES, ACT_TOC_SECTION_BASE, DocsApp};
+use crate::{DocsApp, Msg, Nav};
 use eayui_components::{Button, ButtonVariant, ControlSize};
 use eayui_core::{NodeId, UiArena, div, text, text_medium, text_semibold};
 
@@ -36,7 +36,7 @@ impl DocsApp {
                 .py(6.0)
                 .rounded(t.radius.md)
                 .hover_bg(c.elevated)
-                .on_click(ACT_TOC_SECTION_BASE + idx as u64)
+                .on_click(Msg::TocSection(idx))
                 .child(txt);
             if is_active {
                 item = item.bg(c.elevated).border(1.0, c.border);
@@ -55,7 +55,7 @@ impl DocsApp {
         let promo_cta = Button::new("Explore Themes")
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(ACT_NAV_THEMES)
+            .on_click(Msg::Nav(Nav::Themes))
             .build(arena, t);
         let promo_card = div()
             .col()

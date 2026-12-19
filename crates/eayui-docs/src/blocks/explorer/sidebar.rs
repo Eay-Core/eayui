@@ -15,7 +15,7 @@ use eayui_components::{
     Icon, IconKind, SidebarResizeState, SidebarSide, build_sidebar_resize_handle,
 };
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, UiArena, auto_field_action, auto_field_of, div, text,
+    CursorStyle, EayTheme, NodeId, UiArena, auto_field_action, auto_field_of, div, text,
     text_medium, text_mono, text_no_wrap, text_semibold,
 };
 
@@ -27,7 +27,7 @@ pub(crate) fn render_sidebar_search_pill(
     field_id: u64,
     value: &str,
     placeholder: &str,
-    clear_action: ActionId,
+    clear_action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     let c = &theme.colors;
     let click_act = auto_field_action(field_id);
