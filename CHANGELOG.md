@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-19
+
 ### Added
 - **Six motion-first components (`eayui-components`, 169 documented components).** `TextReveal` (headline that assembles word by word or letter by letter), `RollingNumber` (odometer where only the changed digits roll), `LoadingDots` (typing / thinking indicator in Bounce, Pulse and Fade styles), `Swap` (spring transition between two states of one control), `Magnetic` (content that leans toward the pointer) and `Confetti` (particle burst when a counter changes). Each has a docs page with a live preview, mounts in `ui!`, and respects `reduced_motion`.
 - **Easing curves and spring presets (`eayui-core`).** `Easing::{EaseOutQuart, EaseOutQuint, EaseOutExpo, EaseInOutQuart}` plus the `Easing::EMPHASIZED` and `Easing::SMOOTH` presets; `Spring::SMOOTH`, `Spring::STIFF` and `Spring::with_duration(secs, bounce)`. Theme files accept the new easing names.
@@ -400,7 +402,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/Eay-Core/eayui/compare/v0.19.0...v0.20.0
+[0.19.0]: https://github.com/Eay-Core/eayui/compare/v0.18.0...v0.19.0
+[0.18.0]: https://github.com/Eay-Core/eayui/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Eay-Core/eayui/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Eay-Core/eayui/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Eay-Core/eayui/compare/v0.14.0...v0.15.0

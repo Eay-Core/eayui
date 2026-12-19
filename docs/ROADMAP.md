@@ -1,6 +1,6 @@
 # `eayui` — Product Roadmap
 
-Current release: **`v0.19.0`**. Phases 1–4 are shipped. Phases 5–9 are planned; each item is specified in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
+Current release: **`v0.20.0`**. Phases 1–4 are shipped. Phases 5–9 are planned; each item is specified in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
 
 ## Where the Framework Stands
 
@@ -9,7 +9,7 @@ Current release: **`v0.19.0`**. Phases 1–4 are shipped. Phases 5–9 are plann
 | GPU renderer (SDF shapes, text, images, backdrop blur, liquid glass) | Shipped |
 | Flexbox layout, scroll physics, springs, FLIP layout animation | Shipped |
 | Native desktop + WebAssembly runners | Shipped |
-| 163 documented components, 1,064 icons, `ui!` macro, theming | Shipped |
+| 169 documented components, 1,064 icons, `ui!` macro, theming | Shipped |
 | Keyboard focus (Tab cycle, focus traps, roving groups) | Shipped, coverage not audited |
 | Touch input | Pointer and scroll only |
 | Clipboard | Works, through shell tools on native |
@@ -48,13 +48,13 @@ Current release: **`v0.19.0`**. Phases 1–4 are shipped. Phases 5–9 are plann
 - `DataTable`, `Calendar` / `DatePicker`, `Drawer`, `ModalDialog`, `Resizable` upgrades with RTL.
 - Z-ordered interleaved rect/glyph passes, 600-line file guardrail, strict CI.
 
-### Phase 4b: Authoring Surface & Catalog Growth (`v0.10.0` – `v0.19.0`)
+### Phase 4b: Authoring Surface & Catalog Growth (`v0.10.0` – `v0.20.0`)
 - `eayui` umbrella crate with `prelude`, and the `ui!` declarative macro (`eayui-macros`).
 - Universal `BoxDecoration` (gradients, layered and inset shadows, per-corner radii, dashed borders, backdrop blur, images, transforms), `DecorateNode`, `DecoratedBox`.
 - `eayui-icons`: 1,064 rounded-line SDF icons across 47 categories.
 - Liquid glass, image pipeline, sixth SDF mode (rounded stroke).
 - Arena-owned auto-state, drag and drop (`Draggable`, `DragTarget`, `on_drop`), responsive `Breakpoint` API, motion system (tweens, `Presence`, `AnimatedSwitcher`, keyframes).
-- Catalog grown to 163 documented components, the `viz` chart gallery, and blocks across 30 categories.
+- Catalog grown to 169 documented components, the `viz` chart gallery, and blocks across 30 categories.
 - Six runnable examples and the `cargo xtask` check pipeline.
 
 ---
