@@ -118,11 +118,8 @@ These block real applications. Without them an app cannot accept Japanese text, 
 ### S1. Composable state and scoped actions
 
 - **Today:** every event arrives at one `EayApp::on_action(ActionId)` with `ActionId = u64`. Apps reserve numeric ranges by hand (`on_*_base(base)` emits `base + index`). Arena-owned auto-state (`auto_int`, `auto_bool`, …) covers simple widgets, but there is no way to package state, view, and update as a reusable unit.
-- **Build:** design first, as a short RFC in `docs/`. Candidates:
-  - Scoped action namespaces: `arena.scope(key, |arena| ...)` offsets or hashes child `ActionId`s, and `on_action` receives `(scope_path, local_id)`.
-  - Typed messages: nodes carry a boxed message instead of a `u64`, Elm-style, with `map` for child components.
-  - A `Component` trait with `State`, `view`, and `update`, stored in the arena by key.
-- **Constraint:** the current `ActionId` API must keep working; 163 components and every example depend on it.
+- **Decided 2026-12-19:** typed messages, replacing the numeric API. The three candidates, the prototype, the engine design, and the six migration steps are in [`RFC_STATE_MODEL.md`](RFC_STATE_MODEL.md).
+- **Build:** the migration steps in the RFC, in order. The numeric API keeps working until the last step and is then removed.
 - **Done when:** a non-trivial widget (for example `DataTable` with sort, filter, and paging state) can be dropped into an app twice with no manual id-range bookkeeping.
 
 ### S2. Incremental layout and build
@@ -203,6 +200,6 @@ These block real applications. Without them an app cannot accept Japanese text, 
 ## Open Decisions
 
 1. ~~**WASM accessibility and IME**~~ **Decided 2026-12-19:** the pillar means "no DOM rendering". Invisible helper elements are allowed for text composition and assistive technology only. See [`ARCHITECTURE.md` section 6](ARCHITECTURE.md#6-web-dom-scope).
-2. **State model (S1):** scoped ids, typed messages, or a component trait. This shapes the public API more than any other item and should be settled before 1.0.
+2. ~~**State model (S1)**~~ **Decided 2026-12-19:** typed messages. See [`RFC_STATE_MODEL.md`](RFC_STATE_MODEL.md).
 3. **Path rendering (S4):** tessellation or cached rasterisation.
 4. **System fonts (F4):** on by default or behind a feature.

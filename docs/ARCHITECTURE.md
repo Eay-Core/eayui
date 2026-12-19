@@ -96,7 +96,7 @@ The engine does not yet provide the following. Each is specified in [`FOUNDATION
 | Bundled fonts only; no colour emoji | F4 |
 | Native clipboard shells out to platform tools | F5 |
 | No screen-reader accessibility tree (native or web) | A1, A2 |
-| All events go to one global `on_action(ActionId)` | S1 |
+| All events go to one global `on_action(ActionId)` (replacement decided in [`RFC_STATE_MODEL.md`](RFC_STATE_MODEL.md)) | S1 |
 | Arena and `TaffyTree` are rebuilt on every frame | S2 |
 | Flexbox only; CSS Grid is not exposed | S3 |
 | No custom paint, path, or SVG API | S4 |

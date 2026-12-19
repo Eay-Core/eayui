@@ -9,7 +9,7 @@ use eayui_core::{ActionId, EayApp, EayTheme, NodeId, UiArena};
 
 // ---- the reusable widget ---------------------------------------------------
 
-#[derive(Clone, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub enum CounterMsg {
     Inc,
     Dec,
@@ -47,7 +47,7 @@ fn counter_update(counter: &mut Counter, msg: CounterMsg) {
 
 // ---- the app ---------------------------------------------------------------
 
-#[derive(Clone, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 enum Msg {
     Apples(CounterMsg),
     Oranges(CounterMsg),
