@@ -84,6 +84,8 @@ impl DemoApp {
 }
 
 impl EayApp for DemoApp {
+    type Msg = ();
+
     fn title(&self) -> &str {
         "eayui demo"
     }

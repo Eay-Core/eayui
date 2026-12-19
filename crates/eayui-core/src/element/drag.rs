@@ -27,6 +27,18 @@ pub struct DragSession {
     pub target_bounds: Option<Rect>,
 }
 
+/// A finished drag whose source carried a typed message, handed to
+/// [`crate::EayApp::on_drop_msg`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct DropEvent<M> {
+    /// Message of the dragged node ([`crate::DivBuilder::on_drag`]).
+    pub source: M,
+    /// Message of the [`crate::DivBuilder::drop_target`] under the pointer, if any.
+    pub target: Option<M>,
+    /// Pointer travel and bounds of the drag.
+    pub session: DragSession,
+}
+
 impl DragSession {
     /// Pointer travel `(dx, dy)` since the press.
     #[must_use]

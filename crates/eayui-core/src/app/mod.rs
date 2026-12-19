@@ -1,3 +1,4 @@
+mod deliver;
 mod frame_pacer;
 mod gpu;
 mod gpu_backdrop;
@@ -11,7 +12,7 @@ mod runner_wasm;
 #[cfg(test)]
 mod tests;
 
-use crate::element::{ActionId, CursorStyle, NodeId, UiArena};
+use crate::element::{ActionId, CursorStyle, DropEvent, Message, NodeId, UiArena};
 #[cfg(doc)]
 use crate::error::EayError;
 use crate::error::Result;
@@ -56,8 +57,27 @@ pub trait EayApp {
     /// Active design theme used to style the frame.
     fn theme(&self) -> &EayTheme;
 
-    /// Dispatched when a clickable node with an [`ActionId`] is activated.
-    fn on_action(&mut self, action_id: ActionId);
+    /// The message type this app receives from its nodes. Use `()` for an app
+    /// that attaches no messages.
+    type Msg: Message;
+
+    /// Dispatched when a node carrying a message (see [`UiArena::message`]) is
+    /// activated by click, keyboard, or right-click.
+    fn update(&mut self, _msg: Self::Msg) {}
+
+    /// Dispatched when a clickable node with a plain numeric [`ActionId`] is
+    /// activated. Nodes carrying a message go to [`Self::update`] instead.
+    fn on_action(&mut self, _action_id: ActionId) {}
+
+    /// [`Self::on_drag`] for a dragged node that carries a message.
+    fn on_drag_msg(&mut self, _msg: Self::Msg, _ratio_x: f32, _ratio_y: f32) {}
+
+    /// [`Self::on_drag_end`] for a dragged node that carries a message.
+    fn on_drag_end_msg(&mut self, _msg: Self::Msg) {}
+
+    /// [`Self::on_drop`] for a dragged node that carries a message; the drop
+    /// target's message is resolved too.
+    fn on_drop_msg(&mut self, _drop: DropEvent<Self::Msg>) {}
 
     /// Dispatched on pointer press and drag over a node with [`crate::DivBuilder::on_drag`].
     ///
@@ -127,6 +147,13 @@ pub trait EayApp {
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId;
 }
 
+/// A fresh arena that knows which message type `A` receives.
+fn arena_for<A: EayApp>() -> UiArena {
+    let mut arena = UiArena::default();
+    arena.expect_message_type::<A::Msg>();
+    arena
+}
+
 /// Initializes the window, `wgpu` surface, and event loop for `app`.
 ///
 /// # Errors
@@ -140,7 +167,7 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             app,
             window: None,
             gpu: None,
-            arena: UiArena::default(),
+            arena: arena_for::<A>(),
             text_engine: TextEngine::new(),
             draw_list: FrameDrawList::default(),
             cursor_pos: (0.0, 0.0),
@@ -178,7 +205,7 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             window: None,
             gpu: None,
             proxy: Some(proxy),
-            arena: UiArena::default(),
+            arena: arena_for::<A>(),
             text_engine: TextEngine::new(),
             draw_list: FrameDrawList::default(),
             cursor_pos: (0.0, 0.0),

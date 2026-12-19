@@ -32,6 +32,8 @@ impl CounterApp {
 }
 
 impl EayApp for CounterApp {
+    type Msg = ();
+
     fn title(&self) -> &str {
         "eayui — Counter"
     }

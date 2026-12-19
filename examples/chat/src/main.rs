@@ -100,6 +100,8 @@ impl ChatApp {
 }
 
 impl EayApp for ChatApp {
+    type Msg = ();
+
     fn title(&self) -> &str {
         "eayui — AI Chat Workspace"
     }

@@ -180,8 +180,13 @@ impl<A: EayApp> EayWindowRunner<A> {
             self.flush_auto_field_events();
             self.reveal_auto_field_caret();
         } else if !self.arena.auto_state_action(action) {
-            self.app.on_action(action);
+            self.deliver_action(action);
         }
+    }
+
+    /// Hands an activation to the app (see [`super::deliver`]).
+    pub(super) fn deliver_action(&mut self, action: crate::ActionId) {
+        super::deliver::action(&mut self.app, &self.arena, action);
     }
 
     /// Named-key routing: auto text fields first, then paging / focus / activation,
@@ -322,7 +327,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             if let Some(field) = focused {
                 // App focus action first: some toggle focus based on the previous state.
                 if let Some(action) = action {
-                    self.app.on_action(action);
+                    self.deliver_action(action);
                 }
                 self.app.on_field_focus(field, true);
             }

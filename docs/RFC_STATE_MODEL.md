@@ -147,6 +147,8 @@ pub trait EayApp {
 }
 ```
 
+While the numeric callbacks still exist (steps 1 to 5), the message versions of the three drag callbacks are named `on_drag_msg`, `on_drag_end_msg`, and `on_drop_msg`. Step 6 removes the numeric ones and renames these to the names above.
+
 - `UiArena` holds a per-frame table `ActionId -> Box<dyn Any>`, cleared with the nodes. The arena and the component builders get **no type parameter**.
 - `arena.message(msg) -> ActionId` registers a message. The id is `[16-bit tag][48-bit hash of (TypeId, msg)]`.
 - The runner looks an incoming id up in the table and calls `update`. Ids in the auto-state tag ranges are applied by the arena first, exactly as today.
@@ -215,7 +217,7 @@ The alternative is a `UiArena<M>` type parameter, which makes this a compile err
 
 ## 6. What the prototype showed
 
-Verified by tests in `examples/state-model` (11 passing):
+Verified by tests in `examples/state-model`:
 
 - Messages written inline in `ui!`, including one carrying data inside a `for` loop.
 - A `Slider` drag reaching the right counter with its ratio.
@@ -224,11 +226,11 @@ Verified by tests in `examples/state-model` (11 passing):
 - Ids are unique per button and identical on the next frame.
 - The type-erased table reports an unwrapped child message at build time.
 
-Cost of registering 10,000 messages in one frame, release build, Apple Silicon laptop: about 0.6 ms with a typed table and 0.9 ms type-erased (SipHash plus one allocation per message). A faster hasher and a reused allocation are the obvious reductions if a large screen needs them.
+Cost of registering 10,000 messages in one frame, release build, Apple Silicon laptop: about 0.6 ms with a typed table and 0.9 ms type-erased in the prototype, and about 2 ms measured on the engine after step 1 (SipHash, one allocation per message, and freeing the previous frame's table). That is roughly 0.2 µs per clickable node. Using the ids directly as table keys without rehashing was tried and made no measurable difference; reusing allocations across frames is the remaining reduction if a very large screen needs it.
 
 Not verified:
 
-- The prototype keeps the table beside the arena and bridges through today's `on_action`. The runner integration in section 5 is designed, not built.
+- Step 1 is built: the table lives in the arena and the runner delivers messages, covered by unit tests in `eayui-core` (`element/message.rs`, `app/deliver.rs`). Builders and `ui!` taking messages directly (step 2) is not built; until then ids are made with `arena.message(..)` before the tree is written.
 - Behaviour was tested by calling the app callbacks; the window was launched but not clicked through.
 - Keyboard focus order, focus traps, and context menus with message ids.
 - A hash collision between two different messages is detected in debug builds (the typed table asserts); the resolution strategy is not designed. At 48 bits it is improbable, not impossible.
@@ -240,11 +242,11 @@ Each step lands separately and passes `cargo xtask check --full`. The numeric AP
 
 | Step | Scope |
 | :--- | :--- |
-| 1 | `eayui-core`: `Message`, the arena table, `EayApp::Msg` / `update`, `DropEvent`, runner dispatch. `on_action` stays as the fallback for ids with no message. |
+| 1 | **Done.** `eayui-core`: `Message`, the arena table, `EayApp::Msg` / `update`, `DropEvent`, runner dispatch. `on_action` stays as the fallback for ids with no message. Every existing app declares `type Msg = ();`. |
 | 2 | `eayui-core` builders (`on_click`, `on_drag`, `drop_target`, `on_context_menu`) and `ui!` accept messages. |
 | 3 | `eayui-components`, one category at a time: 146 `on_*` methods take messages; 34 `*_base` methods become functions. |
 | 4 | `examples/*` and `eayui-showcase`. |
 | 5 | `eayui-docs`: 254 files, 1,416 `ACT_*` constants. The largest step; done page group by page group. |
-| 6 | Remove `on_action`, the numeric overloads, and the `*_base` methods. Update the docs, the agent skill, and the snippets in the portal. Release as `0.21.0` with a breaking-change note. |
+| 6 | Remove `on_action`, the numeric overloads, and the `*_base` methods; rename the `*_msg` drag callbacks. Update the docs, the agent skill, the portal snippets, and the starter-project template (which targets the published version). Release as `0.21.0` with a breaking-change note. |
 
 `examples/state-model` is deleted in step 6; until then it is the reference for the intended app-side code.

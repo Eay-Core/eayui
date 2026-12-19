@@ -83,6 +83,9 @@ pub struct UiArena {
     pub(crate) focus_trap_restore: Option<(ActionId, bool)>,
     /// Escape dismisses this action while a modal (or similar) is open.
     pub modal_dismiss_action: Option<ActionId>,
+    /// This frame's typed messages by id (see [`Self::message`]).
+    pub(crate) messages: HashMap<ActionId, Box<dyn super::message::StoredMessage>>,
+    pub(crate) expected_message: Option<super::message::ExpectedMessage>,
     /// When `true`, Space is reserved for text entry instead of activating focus.
     pub text_capture: bool,
     pub(crate) auto_fields: HashMap<u64, super::auto_field::AutoField>,
@@ -187,6 +190,8 @@ impl Default for UiArena {
             focus_trap_was_active: false,
             focus_trap_restore: None,
             modal_dismiss_action: None,
+            messages: HashMap::new(),
+            expected_message: None,
             text_capture: false,
             auto_fields: HashMap::new(),
             auto_field_seen: HashMap::new(),
@@ -215,6 +220,7 @@ impl UiArena {
         self.focus_order.clear();
         self.focus_trap_root = None;
         self.modal_dismiss_action = None;
+        self.messages.clear();
         self.text_capture = false;
         self.auto_field_seen.clear();
         self.auto_field_nodes.clear();

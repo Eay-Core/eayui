@@ -527,6 +527,7 @@ mod drag;
 mod edit_buffer;
 mod layout_anim;
 mod liquid_glass;
+mod message;
 mod micro;
 mod pointer;
 #[cfg(test)]
@@ -551,7 +552,8 @@ pub use decoration_media::{
     BoxDecoration, DecorationImage, ImageData, ImageDecodeError, ImageFit, ImageId, ImageRegistry,
     decode_rgba8,
 };
-pub use drag::{DRAG_SLOP, DragSession};
+pub use drag::{DRAG_SLOP, DragSession, DropEvent};
 pub use layout_anim::drag_layout_key;
 pub use liquid_glass::LiquidGlass;
+pub use message::{Message, is_message_id, message_id};
 pub use pointer::PointerTracker;

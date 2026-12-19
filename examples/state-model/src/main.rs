@@ -8,11 +8,12 @@
 //! cargo run -p eayui-state-model -- scoped     # option 1: scoped action namespaces
 //! cargo run -p eayui-state-model -- typed      # option 2: typed messages
 //! cargo run -p eayui-state-model -- component  # option 3: component trait
-//! cargo run -p eayui-state-model -- full       # option 2 with a slider, drag and drop, and a dialog
+//! cargo run -p eayui-state-model -- full       # option 2 on the engine API: slider, drag and drop, dialog
 //! ```
 //!
-//! `engine_*.rs` is what `eayui-core` would provide; `app_*.rs` is what an
-//! application author would write. Nothing here changes the engine.
+//! `engine_*.rs` is what `eayui-core` would provide for each candidate;
+//! `app_*.rs` is what an application author would write. The `full` variant
+//! uses the typed-message API that `eayui-core` now has.
 
 mod app_component;
 mod app_scoped;
@@ -102,13 +103,9 @@ mod tests {
 #[cfg(test)]
 mod full_tests {
     use crate::app_typed_full::{App, CounterMsg, Fruit, Msg};
-    use crate::engine_typed::message_id;
-    use eayui_core::{ActionId, DragSession, EayApp, EayTheme, Rect, UiArena};
-
-    /// The id the erased table gives an app message.
-    fn id_of(msg: &Msg) -> ActionId {
-        message_id(&(std::any::TypeId::of::<Msg>(), msg))
-    }
+    use eayui_core::{
+        ActionId, DragSession, DropEvent, EayApp, EayTheme, Rect, UiArena, message_id,
+    };
 
     /// Builds one frame and returns the arena, as the runner would.
     fn frame(app: &App) -> UiArena {
@@ -117,25 +114,36 @@ mod full_tests {
         arena
     }
 
-    fn drop_of(source: ActionId, target: Option<ActionId>, dx: f32) -> DragSession {
-        DragSession {
+    /// The message the runner would deliver for a node carrying `id`.
+    fn delivered(arena: &UiArena, id: ActionId) -> Msg {
+        arena
+            .message_for::<Msg>(id)
+            .expect("a node carries this message")
+    }
+
+    fn drop_of(source: Msg, target: Option<Msg>, dx: f32) -> DropEvent<Msg> {
+        DropEvent {
             source,
-            source_bounds: Rect::default(),
-            start: (0.0, 0.0),
-            pos: (dx, 0.0),
             target,
-            target_bounds: None,
+            session: DragSession {
+                source: 0,
+                source_bounds: Rect::default(),
+                start: (0.0, 0.0),
+                pos: (dx, 0.0),
+                target: None,
+                target_bounds: None,
+            },
         }
     }
 
     #[test]
-    fn inline_ui_messages_with_data_reach_the_right_counter() {
+    fn messages_with_data_reach_the_right_counter() {
         let mut app = App::new();
         let arena = frame(&app);
-        let set_50 = id_of(&Msg::Counter(Fruit::Oranges, CounterMsg::Set(50)));
+        let set_50 = message_id(&Msg::Counter(Fruit::Oranges, CounterMsg::Set(50)));
         assert!(arena.nodes.iter().any(|n| n.on_click == Some(set_50)));
-        app.on_action(set_50);
-        app.on_action(id_of(&Msg::Counter(Fruit::Apples, CounterMsg::Inc)));
+        app.update(delivered(&arena, set_50));
+        app.update(Msg::Counter(Fruit::Apples, CounterMsg::Inc));
         assert_eq!((app.apples, app.oranges), (21, 50));
     }
 
@@ -143,9 +151,9 @@ mod full_tests {
     fn slider_drag_carries_its_ratio() {
         let mut app = App::new();
         let arena = frame(&app);
-        let slide = id_of(&Msg::Slide(Fruit::Oranges));
+        let slide = message_id(&Msg::Slide(Fruit::Oranges));
         assert!(arena.nodes.iter().any(|n| n.on_drag == Some(slide)));
-        app.on_drag(slide, 0.42, 0.0);
+        app.on_drag_msg(delivered(&arena, slide), 0.42, 0.0);
         assert_eq!((app.apples, app.oranges), (20, 42));
     }
 
@@ -153,8 +161,8 @@ mod full_tests {
     fn drag_and_drop_moves_between_cards() {
         let mut app = App::new();
         let arena = frame(&app);
-        let grab = id_of(&Msg::Grab(Fruit::Apples));
-        let onto = id_of(&Msg::DropOn(Fruit::Oranges));
+        let grab = message_id(&Msg::Grab(Fruit::Apples));
+        let onto = message_id(&Msg::DropOn(Fruit::Oranges));
         assert!(arena.nodes.iter().any(|n| n.on_drag == Some(grab)));
         assert!(
             arena
@@ -163,79 +171,43 @@ mod full_tests {
                 .any(|n| n.style.drop_target == Some(onto))
         );
 
-        app.on_drop(drop_of(grab, Some(onto), 120.0));
+        let (grab, onto) = (delivered(&arena, grab), delivered(&arena, onto));
+        app.on_drop_msg(drop_of(grab.clone(), Some(onto.clone()), 120.0));
         assert_eq!((app.apples, app.oranges), (15, 5));
 
         // A click without travel, a drop on nothing, and a drop on itself do nothing.
-        app.on_drop(drop_of(grab, Some(onto), 1.0));
-        app.on_drop(drop_of(grab, None, 120.0));
-        let own = id_of(&Msg::DropOn(Fruit::Apples));
-        app.on_drop(drop_of(grab, Some(own), 120.0));
+        app.on_drop_msg(drop_of(grab.clone(), Some(onto), 1.0));
+        app.on_drop_msg(drop_of(grab.clone(), None, 120.0));
+        app.on_drop_msg(drop_of(grab, Some(Msg::DropOn(Fruit::Apples)), 120.0));
         assert_eq!((app.apples, app.oranges), (15, 5));
     }
 
     #[test]
     fn dialog_at_the_root_opens_confirms_and_closes() {
         let mut app = App::new();
-        let confirm = id_of(&Msg::ConfirmReset);
-        // A message is only known once a frame has put it on a node.
-        app.on_action(id_of(&Msg::AskReset));
-        assert!(!app.dialog_open);
-
-        let _ = frame(&app);
-        app.on_action(id_of(&Msg::AskReset));
+        let confirm = message_id(&Msg::ConfirmReset);
+        app.update(Msg::AskReset);
         assert!(app.dialog_open);
         let arena = frame(&app);
         assert!(arena.nodes.iter().any(|n| n.on_click == Some(confirm)));
 
-        app.on_action(confirm);
+        app.update(delivered(&arena, confirm));
         assert_eq!((app.apples, app.oranges, app.dialog_open), (0, 0, false));
     }
 
-    /// Cost of turning messages into ids, the only per-node work this adds.
+    /// Cost of registering messages, the only per-node work this adds.
     #[test]
     fn ten_thousand_messages_per_frame_cost() {
-        let table = crate::engine_typed::Messages::new();
+        let mut arena = UiArena::default();
         let start = std::time::Instant::now();
         for _ in 0..10 {
+            arena.clear();
             for i in 0..10_000 {
-                let _ = table.send(Msg::Counter(Fruit::Apples, CounterMsg::Set(i)));
+                let _ = arena.message(Msg::Counter(Fruit::Apples, CounterMsg::Set(i)));
             }
         }
         let per_frame = start.elapsed() / 10;
         println!("10k messages per frame: {per_frame:?}");
-        assert!(per_frame.as_millis() < 50, "took {per_frame:?}");
-    }
-
-    /// With the type erased, a child message sent without being wrapped is
-    /// reported as soon as the node is built, before anyone clicks it.
-    #[test]
-    fn erased_table_reports_an_unwrapped_child_message_at_build_time() {
-        use crate::engine_typed::ErasedMessages;
-        let table = ErasedMessages::for_app::<Msg>();
-        let good = table.send(Msg::Counter(Fruit::Apples, CounterMsg::Inc));
-        assert!(table.wrong_types().is_empty());
-        assert!(table.get::<Msg>(good).is_some());
-
-        let bad = table.send(CounterMsg::Inc); // forgot `Msg::Counter(..)`
-        assert_eq!(table.wrong_types().len(), 1);
-        assert!(table.get::<Msg>(bad).is_none());
-        assert_ne!(good, bad);
-    }
-
-    /// The erased table adds one allocation per message.
-    #[test]
-    fn ten_thousand_erased_messages_per_frame_cost() {
-        use crate::engine_typed::ErasedMessages;
-        let table = ErasedMessages::for_app::<Msg>();
-        let start = std::time::Instant::now();
-        for _ in 0..10 {
-            for i in 0..10_000 {
-                let _ = table.send(Msg::Counter(Fruit::Apples, CounterMsg::Set(i)));
-            }
-        }
-        let per_frame = start.elapsed() / 10;
-        println!("10k erased messages per frame: {per_frame:?}");
         assert!(per_frame.as_millis() < 50, "took {per_frame:?}");
     }
 }

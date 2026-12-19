@@ -125,6 +125,8 @@ impl ShowcaseApp {
 }
 
 impl EayApp for ShowcaseApp {
+    type Msg = ();
+
     fn title(&self) -> &str {
         "eayui — Native WGSL SDF Component Showcase"
     }
