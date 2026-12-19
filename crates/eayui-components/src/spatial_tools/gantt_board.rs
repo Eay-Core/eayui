@@ -1,7 +1,7 @@
 use crate::BORDER_W;
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text_medium, text_mono,
-    text_semibold,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text_medium,
+    text_mono, text_semibold,
 };
 use std::borrow::Cow;
 
@@ -173,8 +173,8 @@ impl<'a> GanttBoard<'a> {
     }
 
     /// Sets action to increment the selected task's progress by +10%.
-    pub fn on_advance_progress(mut self, action: ActionId) -> Self {
-        self.on_advance_progress = Some(action);
+    pub fn on_advance_progress(mut self, action: impl Into<Action>) -> Self {
+        self.on_advance_progress = Some(action.into().id());
         self
     }
 

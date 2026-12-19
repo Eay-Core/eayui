@@ -3,7 +3,9 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold,
+};
 
 use crate::{BORDER_W, Icon, IconKind, Kbd};
 
@@ -248,7 +250,11 @@ pub struct QuestionnaireChoice<'a> {
 impl<'a> QuestionnaireChoice<'a> {
     /// Creates a [`QuestionnaireChoice`] option card.
     #[must_use]
-    pub fn new(title: impl Into<Cow<'a, str>>, selected: bool, on_click: ActionId) -> Self {
+    pub fn new(
+        title: impl Into<Cow<'a, str>>,
+        selected: bool,
+        on_click: impl Into<Action>,
+    ) -> Self {
         Self {
             title: title.into(),
             description: None,
@@ -256,7 +262,7 @@ impl<'a> QuestionnaireChoice<'a> {
             multiple: false,
             disabled: false,
             shortcut: None,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 

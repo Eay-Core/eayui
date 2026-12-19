@@ -3,7 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
+    text_semibold,
 };
 use eayui_icons::{Icon, IconKind};
 
@@ -215,15 +216,15 @@ impl<'a> FilterBar<'a> {
 
     /// Action dispatched by the `+ Add filter` button.
     #[must_use]
-    pub fn on_add(mut self, action: ActionId) -> Self {
-        self.on_add = Some(action);
+    pub fn on_add(mut self, action: impl Into<Action>) -> Self {
+        self.on_add = Some(action.into().id());
         self
     }
 
     /// Action dispatched by the `Clear all` button.
     #[must_use]
-    pub fn on_clear_all(mut self, action: ActionId) -> Self {
-        self.on_clear_all = Some(action);
+    pub fn on_clear_all(mut self, action: impl Into<Action>) -> Self {
+        self.on_clear_all = Some(action.into().id());
         self
     }
 

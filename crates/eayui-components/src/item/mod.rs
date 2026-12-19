@@ -9,7 +9,7 @@ pub use parts::{
     ItemActions, ItemContent, ItemDescription, ItemFooter, ItemHeader, ItemMedia, ItemTitle,
 };
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div};
 
 use crate::{BORDER_W, FOCUS_RING_W, Separator};
 
@@ -322,7 +322,8 @@ impl Item {
     /// Makes the entire item clickable and applies link hover/focus treatment
     /// (mirrors shadcn's `render={<a href="..." />}`).
     #[must_use]
-    pub fn as_link(mut self, on_click: ActionId) -> Self {
+    pub fn as_link(mut self, on_click: impl Into<Action>) -> Self {
+        let on_click = on_click.into().id();
         self.as_link = true;
         self.on_click = Some(on_click);
         self
@@ -330,8 +331,8 @@ impl Item {
 
     /// Dispatches `on_click` when the item surface is clicked.
     #[must_use]
-    pub fn on_click(mut self, on_click: ActionId) -> Self {
-        self.on_click = Some(on_click);
+    pub fn on_click(mut self, on_click: impl Into<Action>) -> Self {
+        self.on_click = Some(on_click.into().id());
         self
     }
 

@@ -4,7 +4,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold,
+    Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
+    text_semibold,
 };
 
 pub use crate::button_group::ButtonGroup;
@@ -41,15 +42,15 @@ impl<'a> ChipItem<'a> {
 
     /// Attaches a click action ID.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 
     /// Attaches a trailing remove (`X`) action ID.
     #[must_use]
-    pub fn on_remove(mut self, action: ActionId) -> Self {
-        self.on_remove = Some(action);
+    pub fn on_remove(mut self, action: impl Into<Action>) -> Self {
+        self.on_remove = Some(action.into().id());
         self
     }
 }
@@ -273,11 +274,15 @@ pub struct MultiSelectOption<'a> {
 impl<'a> MultiSelectOption<'a> {
     /// Creates a new [`MultiSelectOption`].
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, selected: bool, on_toggle: ActionId) -> Self {
+    pub fn new(
+        label: impl Into<Cow<'a, str>>,
+        selected: bool,
+        on_toggle: impl Into<Action>,
+    ) -> Self {
         Self {
             label: label.into(),
             selected,
-            on_toggle,
+            on_toggle: on_toggle.into().id(),
         }
     }
 }
@@ -298,13 +303,13 @@ impl<'a> MultiSelect<'a> {
     pub fn new(
         options: impl IntoIterator<Item = MultiSelectOption<'a>>,
         open: bool,
-        on_toggle_open: ActionId,
+        on_toggle_open: impl Into<Action>,
     ) -> Self {
         Self {
             options: options.into_iter().collect(),
             placeholder: Cow::Borrowed("Select frameworks..."),
             open,
-            on_toggle_open,
+            on_toggle_open: on_toggle_open.into().id(),
             width: 300.0,
         }
     }
@@ -451,11 +456,11 @@ pub struct Dropzone<'a> {
 impl<'a> Dropzone<'a> {
     /// Creates a new [`Dropzone`] card.
     #[must_use]
-    pub fn new(title: impl Into<Cow<'a, str>>, on_browse: ActionId) -> Self {
+    pub fn new(title: impl Into<Cow<'a, str>>, on_browse: impl Into<Action>) -> Self {
         Self {
             title: title.into(),
             subtitle: Cow::Borrowed("PNG, JPG, WGSL, or JSON up to 25 MB"),
-            on_browse,
+            on_browse: on_browse.into().id(),
         }
     }
 

@@ -5,8 +5,8 @@
 use std::fmt;
 
 use eayui_core::{
-    ActionId, BorderRadius, BoxDecoration, DecorationImage, EayTheme, ImageFit, ImageId, NodeId,
-    UiArena, decorate_node, div, text,
+    Action, ActionId, BorderRadius, BoxDecoration, DecorationImage, EayTheme, ImageFit, ImageId,
+    NodeId, UiArena, decorate_node, div, text,
 };
 
 pub use super::image_fallbacks::{
@@ -461,29 +461,29 @@ impl Image {
 
     /// Click action (zoom / lightbox). Ignored while loading.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 
     /// Renders an interactive Retry button inside the `Error` state dispatching `action`.
     #[must_use]
-    pub fn on_retry(mut self, action: ActionId) -> Self {
-        self.on_retry = Some(action);
+    pub fn on_retry(mut self, action: impl Into<Action>) -> Self {
+        self.on_retry = Some(action.into().id());
         self
     }
 
     /// Registers an optional load-completed lifecycle action hook.
     #[must_use]
-    pub fn on_load(mut self, action: ActionId) -> Self {
-        self.on_load = Some(action);
+    pub fn on_load(mut self, action: impl Into<Action>) -> Self {
+        self.on_load = Some(action.into().id());
         self
     }
 
     /// Registers an optional load-failed lifecycle action hook.
     #[must_use]
-    pub fn on_error(mut self, action: ActionId) -> Self {
-        self.on_error = Some(action);
+    pub fn on_error(mut self, action: impl Into<Action>) -> Self {
+        self.on_error = Some(action.into().id());
         self
     }
 

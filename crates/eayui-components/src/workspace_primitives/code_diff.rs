@@ -1,7 +1,7 @@
 //! Structured source-code diff viewer with unified and side-by-side split views.
 
 use eayui_core::{
-    ActionId, BoxDecoration, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
+    Action, ActionId, BoxDecoration, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
     text_no_wrap, text_semibold,
 };
 use eayui_icons::{Icon, IconKind};
@@ -168,16 +168,16 @@ impl<'a> CodeDiff<'a> {
 
     /// Wires click actions for switching between Unified and Split views.
     #[must_use]
-    pub fn on_mode_actions(mut self, unified: ActionId, split: ActionId) -> Self {
-        self.on_mode_unified = Some(unified);
-        self.on_mode_split = Some(split);
+    pub fn on_mode_actions(mut self, unified: impl Into<Action>, split: impl Into<Action>) -> Self {
+        self.on_mode_unified = Some(unified.into().id());
+        self.on_mode_split = Some(split.into().id());
         self
     }
 
     /// Wires an action to copy the unified `.diff` patch.
     #[must_use]
-    pub fn on_copy_patch(mut self, action: ActionId, copied: bool) -> Self {
-        self.on_copy_patch = Some(action);
+    pub fn on_copy_patch(mut self, action: impl Into<Action>, copied: bool) -> Self {
+        self.on_copy_patch = Some(action.into().id());
         self.copied = copied;
         self
     }

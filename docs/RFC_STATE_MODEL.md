@@ -133,7 +133,10 @@ let total = self.count(APPLES) + self.count(ORANGES); // asks the store for each
 ```rust
 /// Anything that can be attached to a node as an event.
 pub trait Message: Clone + Eq + Hash + 'static {}
-impl<T: Clone + Eq + Hash + 'static> Message for T {}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Msg { Save, SelectRow(usize) }
+impl Message for Msg {}   // explicit marker, one line per message type
 
 pub trait EayApp {
     /// The one message type this app receives.
@@ -149,10 +152,13 @@ pub trait EayApp {
 
 While the numeric callbacks still exist (steps 1 to 5), the message versions of the three drag callbacks are named `on_drag_msg`, `on_drag_end_msg`, and `on_drop_msg`. Step 6 removes the numeric ones and renames these to the names above.
 
-- `UiArena` holds a per-frame table `ActionId -> Box<dyn Any>`, cleared with the nodes. The arena and the component builders get **no type parameter**.
-- `arena.message(msg) -> ActionId` registers a message. The id is `[16-bit tag][48-bit hash of (TypeId, msg)]`.
+- `Message` is an explicit marker rather than implemented for every `Clone + Eq + Hash` type. Builders take `impl Into<Action>`, where an `Action` is a message or a plain `ActionId`; a blanket implementation would make `u64` a message and the two could not be told apart. It can become a blanket implementation in step 6, when plain ids are gone.
+- `Action` is a `Copy` wrapper around the node's `ActionId`. The id of a message is `[16-bit tag][48-bit hash of (TypeId, msg)]`.
+- Converting a message into an `Action` sets the message aside in a per-thread staging table and returns its id. Builders therefore keep storing a plain id and need no arena, which is what lets all 169 components accept messages without changing how they use the id internally.
+- After `view`, the runner moves the staged messages into the arena's per-frame table (`ActionId -> message`, type-erased). Both are emptied when the next frame starts. The arena and the component builders get **no type parameter**.
 - The runner looks an incoming id up in the table and calls `update`. Ids in the auto-state tag ranges are applied by the arena first, exactly as today.
 - An id with no entry is ignored: a click can only come from a node built in the current frame.
+- Messages adopted by one arena are unaffected by another arena on the same thread starting its frame (needed for multiple windows).
 
 ### Builders and `ui!`
 
@@ -166,12 +172,14 @@ ui!(arena, t => Button("Save", on_click: Msg::Save))
 
 `ui!` needs no grammar change; `on_click:` already takes any expression.
 
-Methods that took a base take a function instead:
+A component that takes a base and emits `base + index` is given a family of messages with `indexed`:
 
 ```rust
 // before: .on_select_base(ACT_TAB_BASE)        -> emits ACT_TAB_BASE + index
-// after:  .on_select(|index| Msg::Tab(index))
+// after:  .on_select_base(indexed(Msg::Tab))   -> delivers Msg::Tab(index)
 ```
+
+`indexed(make)` returns a base id in its own tag range (`[16-bit tag][28-bit family][20-bit index]`); the arena maps `base + i` back to `make(i)`. Families are told apart by `make(0)`. The component's own arithmetic is untouched. Step 6 can rename these methods to drop `_base` and take the function directly.
 
 ### Reusable stateful widgets
 
@@ -211,7 +219,7 @@ Still keyed by `ActionId`. Queries take a message: `arena.is_hovered(&Msg::Save)
 
 ### The one check that moves to runtime
 
-Because the table is type-erased, sending a child message without wrapping it (`CounterMsg::Inc` where `Msg::Counter(.., CounterMsg::Inc)` was meant) compiles. The arena knows the app's message type, so it reports the mismatch with both type names **when the node is built**, on the first frame it appears, not when it is clicked. Debug builds panic; release builds log once and drop the event.
+Because the table is type-erased, sending a child message without wrapping it (`CounterMsg::Inc` where `Msg::Counter(.., CounterMsg::Inc)` was meant) compiles. The arena knows the app's message type, so it reports the mismatch with both type names **when the frame has been built**, on the first frame the node appears, not when it is clicked. Debug builds panic; release builds drop the event.
 
 The alternative is a `UiArena<M>` type parameter, which makes this a compile error but adds a type parameter to every builder, to `UiMount`, and to all 169 components. Rejected for now: the cost is paid everywhere and the mistake it prevents surfaces on first render anyway. It can be revisited if the runtime check proves too weak.
 
@@ -230,7 +238,8 @@ Cost of registering 10,000 messages in one frame, release build, Apple Silicon l
 
 Not verified:
 
-- Step 1 is built: the table lives in the arena and the runner delivers messages, covered by unit tests in `eayui-core` (`element/message.rs`, `app/deliver.rs`). Builders and `ui!` taking messages directly (step 2) is not built; until then ids are made with `arena.message(..)` before the tree is written.
+- Steps 1 to 3 are built: the runner delivers messages; `div()` builders, `ui!`, and every component setter and constructor that took an `ActionId` take a message or a plain id; base actions take `indexed(..)`. Covered by unit tests in `eayui-core` (`element/message.rs`, `app/deliver.rs`) and `eayui-components` (`message_tests.rs`). The component conversion was mechanical and is verified by the compiler and the existing suite; only a sample of components is tested with messages.
+- Three component parameters are not converted and still take ids, for which `arena.message(msg)` gives one: `Option<ActionId>` arguments (`StatusBar::item` / `trailing`, `KanbanCard::move_actions`), the `(label, ActionId)` pairs of `TagInput::suggestions`, and the `Fn(ActionId) -> bool` predicate of `DropTarget::accepts`.
 - Behaviour was tested by calling the app callbacks; the window was launched but not clicked through.
 - Keyboard focus order, focus traps, and context menus with message ids.
 - A hash collision between two different messages is detected in debug builds (the typed table asserts); the resolution strategy is not designed. At 48 bits it is improbable, not impossible.
@@ -243,8 +252,8 @@ Each step lands separately and passes `cargo xtask check --full`. The numeric AP
 | Step | Scope |
 | :--- | :--- |
 | 1 | **Done.** `eayui-core`: `Message`, the arena table, `EayApp::Msg` / `update`, `DropEvent`, runner dispatch. `on_action` stays as the fallback for ids with no message. Every existing app declares `type Msg = ();`. |
-| 2 | `eayui-core` builders (`on_click`, `on_drag`, `drop_target`, `on_context_menu`) and `ui!` accept messages. |
-| 3 | `eayui-components`, one category at a time: 146 `on_*` methods take messages; 34 `*_base` methods become functions. |
+| 2 | **Done.** `eayui-core` builders (`on_click`, `on_drag`, `drop_target`, `on_context_menu`) take `impl Into<Action>`, so a message or a plain id; `ui!` needed no change. `Button` converted as the pattern for step 3. |
+| 3 | **Done.** `eayui-components`: 298 `ActionId` parameters across 120 files take `impl Into<Action>`; the `*_base` methods accept `indexed(..)` unchanged. `is_hovered`, `hover_factor`, `dragging`, and `set_modal_dismiss` on the arena take a message too. |
 | 4 | `examples/*` and `eayui-showcase`. |
 | 5 | `eayui-docs`: 254 files, 1,416 `ACT_*` constants. The largest step; done page group by page group. |
 | 6 | Remove `on_action`, the numeric overloads, and the `*_base` methods; rename the `*_msg` drag callbacks. Update the docs, the agent skill, the portal snippets, and the starter-project template (which targets the published version). Release as `0.21.0` with a breaking-change note. |

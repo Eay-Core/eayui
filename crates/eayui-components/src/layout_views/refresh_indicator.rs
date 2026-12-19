@@ -1,5 +1,5 @@
 use crate::{BORDER_W, Button, ButtonSize, ButtonVariant, Icon, IconKind, Spinner};
-use eayui_core::{ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text, text_medium};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text, text_medium};
 
 /// Current lifecycle phase of a [`RefreshIndicator`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -58,15 +58,15 @@ impl RefreshIndicator {
 
     /// Sets click action triggered by the built-in refresh pill / retry button.
     #[must_use]
-    pub fn on_refresh(mut self, action_id: ActionId) -> Self {
-        self.on_refresh = Some(action_id);
+    pub fn on_refresh(mut self, action_id: impl Into<Action>) -> Self {
+        self.on_refresh = Some(action_id.into().id());
         self
     }
 
     /// Wires vertical pull-down drag gestures on the pull zone to `action_id`.
     #[must_use]
-    pub fn on_pull_drag(mut self, action_id: ActionId) -> Self {
-        self.on_pull_drag = Some(action_id);
+    pub fn on_pull_drag(mut self, action_id: impl Into<Action>) -> Self {
+        self.on_pull_drag = Some(action_id.into().id());
         self
     }
 

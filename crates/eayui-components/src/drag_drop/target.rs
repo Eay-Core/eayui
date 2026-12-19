@@ -1,5 +1,5 @@
 use super::{DragDropStyle, DropState, DropZoneVariant, resolve_drag_drop_style};
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div};
 
 type TargetFn<'a> = Box<dyn FnOnce(&mut UiArena, &EayTheme, DropState) -> NodeId + 'a>;
 
@@ -20,11 +20,11 @@ pub struct DragTarget<'a> {
 impl<'a> DragTarget<'a> {
     /// Creates a drop area reported as `action`.
     pub fn new(
-        action: ActionId,
+        action: impl Into<Action>,
         builder: impl FnOnce(&mut UiArena, &EayTheme, DropState) -> NodeId + 'a,
     ) -> Self {
         Self {
-            action,
+            action: action.into().id(),
             builder: Box::new(builder),
             accepts: Box::new(|_| true),
             variant: DropZoneVariant::default(),
@@ -61,9 +61,10 @@ impl<'a> DragTarget<'a> {
     #[must_use]
     pub fn state(
         arena: &UiArena,
-        action: ActionId,
+        action: impl Into<Action>,
         accepts: impl Fn(ActionId) -> bool,
     ) -> DropState {
+        let action = action.into().id();
         let Some(drag) = arena.active_drag() else {
             return DropState::Idle;
         };

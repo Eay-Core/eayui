@@ -3,8 +3,8 @@
 use crate::icons::{Icon, IconKind};
 use crate::{Badge, BadgeTone};
 use eayui_core::{
-    ActionId, DivBuilder, EayTheme, FocusNav, LiquidGlass, NodeId, Rgba, Spring, UiArena, div,
-    text_medium, text_no_wrap, text_semibold,
+    Action, ActionId, DivBuilder, EayTheme, FocusNav, LiquidGlass, NodeId, Rgba, Spring, UiArena,
+    div, text_medium, text_no_wrap, text_semibold,
 };
 
 const SEGMENT_KEY: u64 = 0x5345_474D_0000_0000;
@@ -49,12 +49,12 @@ pub struct SegmentOption<'a> {
 impl<'a> SegmentOption<'a> {
     /// Creates a new segment option with `label` and `action`.
     #[must_use]
-    pub const fn new(label: &'a str, action: ActionId) -> Self {
+    pub fn new(label: &'a str, action: impl Into<Action>) -> Self {
         Self {
             label,
             icon: None,
             badge: None,
-            action,
+            action: action.into().id(),
         }
     }
 

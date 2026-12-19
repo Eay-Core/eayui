@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, BoxDecoration, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold,
+    Action, ActionId, BoxDecoration, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_semibold,
 };
 
 use crate::{
@@ -128,8 +129,8 @@ impl<'a> Toast<'a> {
 
     /// Attaches an optional dismiss action button.
     #[must_use]
-    pub fn on_dismiss(mut self, action: ActionId) -> Self {
-        self.on_dismiss = Some(action);
+    pub fn on_dismiss(mut self, action: impl Into<Action>) -> Self {
+        self.on_dismiss = Some(action.into().id());
         self
     }
 
@@ -156,7 +157,8 @@ impl<'a> Toast<'a> {
 
     /// Attaches an inline action button (e.g. `"Undo"`) inside the toast.
     #[must_use]
-    pub fn action(mut self, label: impl Into<Cow<'a, str>>, action: ActionId) -> Self {
+    pub fn action(mut self, label: impl Into<Cow<'a, str>>, action: impl Into<Action>) -> Self {
+        let action = action.into().id();
         self.action = Some((label.into(), action));
         self
     }

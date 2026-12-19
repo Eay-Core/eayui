@@ -60,27 +60,31 @@ impl<'a> FlowEditor<'a> {
     }
 
     /// Sets drag [`ActionId`] on the canvas to reposition the selected node smoothly.
-    pub fn on_canvas_drag(mut self, action: ActionId) -> Self {
-        self.on_canvas_drag = Some(action);
+    pub fn on_canvas_drag(mut self, action: impl Into<eayui_core::Action>) -> Self {
+        self.on_canvas_drag = Some(action.into().id());
         self
     }
 
     /// Sets zoom-in and zoom-out toolbar actions.
-    pub fn on_zoom(mut self, zoom_out: ActionId, zoom_in: ActionId) -> Self {
-        self.on_zoom_out = Some(zoom_out);
-        self.on_zoom_in = Some(zoom_in);
+    pub fn on_zoom(
+        mut self,
+        zoom_out: impl Into<eayui_core::Action>,
+        zoom_in: impl Into<eayui_core::Action>,
+    ) -> Self {
+        self.on_zoom_out = Some(zoom_out.into().id());
+        self.on_zoom_in = Some(zoom_in.into().id());
         self
     }
 
     /// Sets action for the `+ Add Node` toolbar button.
-    pub fn on_add_node(mut self, action: ActionId) -> Self {
-        self.on_add_node = Some(action);
+    pub fn on_add_node(mut self, action: impl Into<eayui_core::Action>) -> Self {
+        self.on_add_node = Some(action.into().id());
         self
     }
 
     /// Sets action for resetting node positions.
-    pub fn on_reset(mut self, action: ActionId) -> Self {
-        self.on_reset = Some(action);
+    pub fn on_reset(mut self, action: impl Into<eayui_core::Action>) -> Self {
+        self.on_reset = Some(action.into().id());
         self
     }
 

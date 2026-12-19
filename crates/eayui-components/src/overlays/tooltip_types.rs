@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use super::Tooltip;
 #[cfg(doc)]
 use eayui_core::UiArena;
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba};
 
 /// Default z-index for [`super::Tooltip`] floating hints (above modals).
 pub const TOOLTIP_Z_INDEX: i32 = 300;
@@ -139,8 +139,8 @@ impl TooltipTrigger {
 
     /// Attaches a hover action ID so [`UiArena::is_hovered`] drives open/close smoothly.
     #[must_use]
-    pub const fn hover_action(mut self, action: ActionId) -> Self {
-        self.hover_action = Some(action);
+    pub fn hover_action(mut self, action: impl Into<Action>) -> Self {
+        self.hover_action = Some(action.into().id());
         self
     }
 

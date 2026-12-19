@@ -1,7 +1,7 @@
 //! A slide-over split drawer overlay with backdrop dimming and a scrollable body.
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize};
-use eayui_core::{ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text};
 
 /// Default z-index for the drawer overlay layer.
 pub const DRAWER_Z_INDEX: i32 = 100;
@@ -32,14 +32,14 @@ pub struct SplitDrawer<'a> {
 
 impl<'a> SplitDrawer<'a> {
     /// Create a new right-anchored drawer with a title and close action.
-    pub fn new(title: &'a str, on_close: ActionId) -> Self {
+    pub fn new(title: &'a str, on_close: impl Into<Action>) -> Self {
         Self {
             title,
             subtitle: None,
             side: DrawerSide::Right,
             width: DRAWER_DEFAULT_WIDTH,
             scroll_id: None,
-            on_close,
+            on_close: on_close.into().id(),
             content: Vec::new(),
         }
     }
@@ -200,9 +200,10 @@ pub fn split_drawer(
     arena: &mut UiArena,
     theme: &EayTheme,
     title: &str,
-    on_close: ActionId,
+    on_close: impl Into<Action>,
     content: impl IntoIterator<Item = NodeId>,
 ) -> NodeId {
+    let on_close = on_close.into().id();
     SplitDrawer::new(title, on_close)
         .children(content)
         .build(arena, theme)

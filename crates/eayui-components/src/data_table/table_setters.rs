@@ -9,12 +9,12 @@ impl<'a> DataTable<'a> {
         mut self,
         all_selected: bool,
         indeterminate: bool,
-        on_toggle_all: ActionId,
+        on_toggle_all: impl Into<eayui_core::Action>,
     ) -> Self {
         self.selection = Some(SelectionConfig {
             all_selected,
             indeterminate: indeterminate && !all_selected,
-            on_toggle_all,
+            on_toggle_all: on_toggle_all.into().id(),
         });
         self
     }
@@ -23,9 +23,13 @@ impl<'a> DataTable<'a> {
     ///
     /// Drag events emit `action_id` with normalized `ratio_y` spanning the visible data rows.
     #[must_use]
-    pub fn row_drag(mut self, action_id: ActionId, active_visual_row: Option<usize>) -> Self {
+    pub fn row_drag(
+        mut self,
+        action_id: impl Into<eayui_core::Action>,
+        active_visual_row: Option<usize>,
+    ) -> Self {
         self.row_drag = Some(RowDragConfig {
-            action_id,
+            action_id: action_id.into().id(),
             active_visual_row,
         });
         self
@@ -35,9 +39,13 @@ impl<'a> DataTable<'a> {
     ///
     /// Drag events emit `action_id` with normalized `ratio_x` spanning the visible data columns.
     #[must_use]
-    pub fn col_drag(mut self, action_id: ActionId, active_visual_col: Option<usize>) -> Self {
+    pub fn col_drag(
+        mut self,
+        action_id: impl Into<eayui_core::Action>,
+        active_visual_col: Option<usize>,
+    ) -> Self {
         self.col_drag = Some(ColDragConfig {
-            action_id,
+            action_id: action_id.into().id(),
             active_visual_col,
         });
         self
@@ -49,15 +57,15 @@ impl<'a> DataTable<'a> {
         mut self,
         page: usize,
         page_size: usize,
-        on_prev: ActionId,
-        on_next: ActionId,
+        on_prev: impl Into<eayui_core::Action>,
+        on_next: impl Into<eayui_core::Action>,
     ) -> Self {
         let existing_sizes = self.pagination.and_then(|p| p.page_sizes);
         self.pagination = Some(PaginationConfig {
             page,
             page_size,
-            on_prev,
-            on_next,
+            on_prev: on_prev.into().id(),
+            on_next: on_next.into().id(),
             page_sizes: existing_sizes,
         });
         self

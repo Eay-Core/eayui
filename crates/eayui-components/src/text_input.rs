@@ -2,7 +2,7 @@
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
 use eayui_core::{
-    ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
+    Action, ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
 };
 use std::borrow::Cow;
 
@@ -289,8 +289,8 @@ impl<'a> TextInput<'a> {
     }
 
     /// Register the click action used to focus the input.
-    pub fn on_click(mut self, action_id: ActionId) -> Self {
-        self.on_click = Some(action_id);
+    pub fn on_click(mut self, action_id: impl Into<Action>) -> Self {
+        self.on_click = Some(action_id.into().id());
         self
     }
 

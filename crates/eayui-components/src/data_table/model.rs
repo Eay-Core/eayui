@@ -3,7 +3,7 @@ use std::cmp::Ordering;
 
 #[cfg(doc)]
 use super::DataTable;
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, ScrollId};
 
 /// Width of the leading checkbox column when row selection is enabled.
 pub(super) const SELECT_COL_W: f32 = 36.0;
@@ -137,8 +137,8 @@ impl<'a> TableColumn<'a> {
 
     /// Makes this column sortable, dispatching `on_sort` when the header is clicked.
     #[must_use]
-    pub fn sortable(mut self, on_sort: ActionId) -> Self {
-        self.on_sort = Some(on_sort);
+    pub fn sortable(mut self, on_sort: impl Into<Action>) -> Self {
+        self.on_sort = Some(on_sort.into().id());
         self
     }
 
@@ -291,8 +291,8 @@ impl<'a> TableRow<'a> {
 
     /// Attaches a click action ID to this row.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 
@@ -317,8 +317,8 @@ impl<'a> TableRow<'a> {
 
     /// Attaches a trailing row-action trigger (`•••`) to this row.
     #[must_use]
-    pub fn row_action(mut self, action: ActionId) -> Self {
-        self.on_action = Some(action);
+    pub fn row_action(mut self, action: impl Into<Action>) -> Self {
+        self.on_action = Some(action.into().id());
         self
     }
 

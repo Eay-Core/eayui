@@ -51,8 +51,8 @@ impl<'a> EmojiPicker<'a> {
     }
 
     /// Action dispatched when clicking the search field.
-    pub fn on_search_click(mut self, action: ActionId) -> Self {
-        self.on_search_click = Some(action);
+    pub fn on_search_click(mut self, action: impl Into<eayui_core::Action>) -> Self {
+        self.on_search_click = Some(action.into().id());
         self
     }
 

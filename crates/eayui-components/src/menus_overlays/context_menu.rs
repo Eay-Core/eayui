@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena};
 
 use crate::IconKind;
 
@@ -167,12 +167,12 @@ impl<'a> From<MenuItem<'a>> for ContextMenuEntry<'a> {
 impl<'a> ContextMenuEntry<'a> {
     /// Creates a standard clickable [`ContextMenuEntry::Item`].
     #[must_use]
-    pub fn item(label: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
+    pub fn item(label: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
         Self::Item(ContextMenuItem {
             label: label.into(),
             icon: None,
             shortcut: None,
-            on_click,
+            on_click: on_click.into().id(),
             destructive: false,
             disabled: false,
             inset: false,
@@ -184,14 +184,16 @@ impl<'a> ContextMenuEntry<'a> {
     pub fn item_with_icon(
         label: impl Into<Cow<'a, str>>,
         icon: IconKind,
-        on_click: ActionId,
+        on_click: impl Into<Action>,
     ) -> Self {
+        let on_click = on_click.into().id();
         Self::item(label, on_click).icon(icon)
     }
 
     /// Creates a destructive (`variant="destructive"`) clickable item.
     #[must_use]
-    pub fn destructive(label: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
+    pub fn destructive(label: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
+        let on_click = on_click.into().id();
         Self::item(label, on_click).destructive_style(true)
     }
 
@@ -221,25 +223,33 @@ impl<'a> ContextMenuEntry<'a> {
 
     /// Creates a toggleable checkbox row (`ContextMenuCheckboxItem`).
     #[must_use]
-    pub fn checkbox(label: impl Into<Cow<'a, str>>, checked: bool, on_click: ActionId) -> Self {
+    pub fn checkbox(
+        label: impl Into<Cow<'a, str>>,
+        checked: bool,
+        on_click: impl Into<Action>,
+    ) -> Self {
         Self::Checkbox {
             label: label.into(),
             checked,
             shortcut: None,
             disabled: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 
     /// Creates an exclusive radio row (`ContextMenuRadioItem`).
     #[must_use]
-    pub fn radio(label: impl Into<Cow<'a, str>>, selected: bool, on_click: ActionId) -> Self {
+    pub fn radio(
+        label: impl Into<Cow<'a, str>>,
+        selected: bool,
+        on_click: impl Into<Action>,
+    ) -> Self {
         Self::Radio {
             label: label.into(),
             selected,
             shortcut: None,
             disabled: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 
@@ -248,7 +258,7 @@ impl<'a> ContextMenuEntry<'a> {
     pub fn sub(
         label: impl Into<Cow<'a, str>>,
         open: bool,
-        on_toggle: ActionId,
+        on_toggle: impl Into<Action>,
         items: impl IntoIterator<Item = ContextMenuEntry<'a>>,
     ) -> Self {
         Self::Sub {
@@ -256,7 +266,7 @@ impl<'a> ContextMenuEntry<'a> {
             icon: None,
             open,
             disabled: false,
-            on_toggle,
+            on_toggle: on_toggle.into().id(),
             side: ContextMenuSide::InlineEnd,
             align: ContextMenuAlign::Start,
             items: items.into_iter().collect(),
@@ -420,8 +430,8 @@ impl<'a> ContextMenu<'a> {
 
     /// Attaches scrim dismissal action.
     #[must_use]
-    pub fn on_dismiss(mut self, action: ActionId) -> Self {
-        self.on_dismiss = Some(action);
+    pub fn on_dismiss(mut self, action: impl Into<Action>) -> Self {
+        self.on_dismiss = Some(action.into().id());
         self
     }
 

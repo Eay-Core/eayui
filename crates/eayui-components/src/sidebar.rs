@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
 };
 
 use crate::{BORDER_W, Icon, IconKind};
@@ -28,11 +28,11 @@ pub struct SidebarSubItem<'a> {
 impl<'a> SidebarSubItem<'a> {
     /// Creates a new [`SidebarSubItem`].
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             active,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 }
@@ -60,11 +60,11 @@ pub struct SidebarItem<'a> {
 impl<'a> SidebarItem<'a> {
     /// Creates a new [`SidebarItem`].
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, active: bool, on_click: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             active,
-            on_click,
+            on_click: on_click.into().id(),
             icon: None,
             badge: None,
             children: Vec::new(),
@@ -260,8 +260,8 @@ impl<'a> Sidebar<'a> {
 
     /// Optionally overrides the drag [`ActionId`] used by the resize edge handle.
     #[must_use]
-    pub fn on_resize(mut self, action: ActionId) -> Self {
-        self.on_resize = Some(action);
+    pub fn on_resize(mut self, action: impl Into<Action>) -> Self {
+        self.on_resize = Some(action.into().id());
         self.resizable = true;
         self
     }

@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_mono};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_mono};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -200,22 +200,22 @@ impl<'a> NumberInput<'a> {
 
     /// Action for the decrement button (omitted when `value` is already at `min`).
     #[must_use]
-    pub fn on_decrement(mut self, action: ActionId) -> Self {
-        self.on_decrement = Some(action);
+    pub fn on_decrement(mut self, action: impl Into<Action>) -> Self {
+        self.on_decrement = Some(action.into().id());
         self
     }
 
     /// Action for the increment button (omitted when `value` is already at `max`).
     #[must_use]
-    pub fn on_increment(mut self, action: ActionId) -> Self {
-        self.on_increment = Some(action);
+    pub fn on_increment(mut self, action: impl Into<Action>) -> Self {
+        self.on_increment = Some(action.into().id());
         self
     }
 
     /// Action when the value field is clicked (focus the input in app state).
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 

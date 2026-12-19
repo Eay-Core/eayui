@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, CursorStyle, EayTheme, FocusNav, NodeId, ScrollId, UiArena, div, text};
+use eayui_core::{
+    Action, ActionId, CursorStyle, EayTheme, FocusNav, NodeId, ScrollId, UiArena, div, text,
+};
 
 use super::helpers::{
     build_action_header_cell, build_action_row_cell, build_body_cell, build_checkbox_cell,
@@ -106,11 +108,11 @@ impl<'a> DataTable<'a> {
 
     /// Enables a leading checkbox selection column with a header toggle-all action.
     #[must_use]
-    pub fn selectable(mut self, all_selected: bool, on_toggle_all: ActionId) -> Self {
+    pub fn selectable(mut self, all_selected: bool, on_toggle_all: impl Into<Action>) -> Self {
         self.selection = Some(SelectionConfig {
             all_selected,
             indeterminate: false,
-            on_toggle_all,
+            on_toggle_all: on_toggle_all.into().id(),
         });
         self
     }

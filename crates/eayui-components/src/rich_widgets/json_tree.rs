@@ -1,7 +1,8 @@
 //! Collapsible JSON tree inspector with typed value colouring, bitmask folding, and JSON export.
 
 use eayui_core::{
-    ActionId, BoxDecoration, EayTheme, NodeId, UiArena, div, text_medium, text_mono, text_no_wrap,
+    Action, ActionId, BoxDecoration, EayTheme, NodeId, UiArena, div, text_medium, text_mono,
+    text_no_wrap,
 };
 use eayui_icons::{Icon, IconKind};
 
@@ -167,16 +168,20 @@ impl<'a> JsonTree<'a> {
 
     /// Wires optional Expand All and Collapse All toolbar actions.
     #[must_use]
-    pub fn on_expand_collapse(mut self, expand_all: ActionId, collapse_all: ActionId) -> Self {
-        self.on_expand_all = Some(expand_all);
-        self.on_collapse_all = Some(collapse_all);
+    pub fn on_expand_collapse(
+        mut self,
+        expand_all: impl Into<Action>,
+        collapse_all: impl Into<Action>,
+    ) -> Self {
+        self.on_expand_all = Some(expand_all.into().id());
+        self.on_collapse_all = Some(collapse_all.into().id());
         self
     }
 
     /// Wires an optional Copy JSON action button.
     #[must_use]
-    pub fn on_copy_json(mut self, action: ActionId, copied: bool) -> Self {
-        self.on_copy_json = Some(action);
+    pub fn on_copy_json(mut self, action: impl Into<Action>, copied: bool) -> Self {
+        self.on_copy_json = Some(action.into().id());
         self.copied = copied;
         self
     }

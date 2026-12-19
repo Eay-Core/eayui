@@ -555,5 +555,5 @@ pub use decoration_media::{
 pub use drag::{DRAG_SLOP, DragSession, DropEvent};
 pub use layout_anim::drag_layout_key;
 pub use liquid_glass::LiquidGlass;
-pub use message::{Message, is_message_id, message_id};
+pub use message::{Action, Message, indexed, is_message_id, message_id};
 pub use pointer::PointerTracker;

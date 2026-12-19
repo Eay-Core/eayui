@@ -66,9 +66,11 @@ impl DragSession {
 }
 
 impl UiArena {
-    /// Returns the live drag when `source` is being dragged past [`DRAG_SLOP`].
+    /// Returns the live drag when the node carrying `source` (a message or a
+    /// plain id) is being dragged past [`DRAG_SLOP`].
     #[must_use]
-    pub fn dragging(&self, source: ActionId) -> Option<DragSession> {
+    pub fn dragging(&self, source: impl Into<super::Action>) -> Option<DragSession> {
+        let source = source.into().id();
         self.drag.filter(|d| d.source == source && d.is_dragging())
     }
 

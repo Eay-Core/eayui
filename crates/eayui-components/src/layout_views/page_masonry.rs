@@ -1,5 +1,5 @@
 use crate::{BORDER_W, Button, ButtonSize, ButtonVariant, IconKind};
-use eayui_core::{ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text};
 
 // ---------------------------------------------------------------------------
 // PageView (Horizontal / Vertical Snap-Paging Viewport)
@@ -62,14 +62,14 @@ impl PageView {
     pub fn new(
         pages: impl IntoIterator<Item = NodeId>,
         current: usize,
-        on_prev: ActionId,
-        on_next: ActionId,
+        on_prev: impl Into<Action>,
+        on_next: impl Into<Action>,
     ) -> Self {
         Self {
             pages: pages.into_iter().collect(),
             current,
-            on_prev,
-            on_next,
+            on_prev: on_prev.into().id(),
+            on_next: on_next.into().id(),
             on_select_page: None,
             axis: PageAxis::Horizontal,
             width: 380.0,

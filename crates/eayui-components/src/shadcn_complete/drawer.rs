@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_weighted};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_weighted,
+};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, DRAWER_Z_INDEX, Icon, IconKind};
 
@@ -43,13 +45,13 @@ pub struct Drawer<'a> {
 impl<'a> Drawer<'a> {
     /// Creates a new bottom [`Drawer`] with `title` and `on_dismiss` action.
     #[must_use]
-    pub fn new(title: impl Into<Cow<'a, str>>, on_dismiss: ActionId) -> Self {
+    pub fn new(title: impl Into<Cow<'a, str>>, on_dismiss: impl Into<Action>) -> Self {
         Self {
             title: title.into(),
             description: None,
             children: Vec::new(),
             footer: Vec::new(),
-            on_dismiss,
+            on_dismiss: on_dismiss.into().id(),
             max_width: 540.0,
             side_width: 400.0,
             swipe_direction: DrawerSwipeDirection::Down,

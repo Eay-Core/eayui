@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_weighted,
+    Action, ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_weighted,
 };
 
 #[cfg(doc)]
@@ -88,14 +88,14 @@ pub struct Modal<'a> {
 impl<'a> Modal<'a> {
     /// Creates a new [`Modal`] with a title and dismissal [`ActionId`] (used on scrim and close button).
     #[must_use]
-    pub fn new(title: impl Into<Cow<'a, str>>, on_dismiss: ActionId) -> Self {
+    pub fn new(title: impl Into<Cow<'a, str>>, on_dismiss: impl Into<Action>) -> Self {
         Self {
             title: title.into(),
             description: None,
             body: Vec::new(),
             footer: Vec::new(),
             show_close_button: true,
-            on_dismiss,
+            on_dismiss: on_dismiss.into().id(),
             animated: true,
             anim_id: None,
             style: ModalStyle::default(),

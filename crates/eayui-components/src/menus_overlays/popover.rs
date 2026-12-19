@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
 
 use crate::BORDER_W;
 
@@ -323,8 +323,8 @@ impl Popover {
 
     /// Attaches backdrop scrim dismissal action.
     #[must_use]
-    pub fn on_dismiss(mut self, action: ActionId) -> Self {
-        self.on_dismiss = Some(action);
+    pub fn on_dismiss(mut self, action: impl Into<Action>) -> Self {
+        self.on_dismiss = Some(action.into().id());
         self
     }
 

@@ -1,6 +1,5 @@
-//! Option 2 on the real engine API (`EayApp::Msg`, `UiArena::message`,
-//! `update`, `on_drag_msg`, `on_drop_msg`), covering the cases the small demo
-//! does not:
+//! Option 2 on the real engine API (`EayApp::Msg`, `update`, `on_drag_msg`,
+//! `on_drop_msg`), covering the cases the small demo does not:
 //!
 //! - messages written inline in `ui!`, including one that carries data
 //!   (`Set(n)` replaces the `base + index` pattern);
@@ -31,6 +30,8 @@ pub enum CounterMsg {
     Set(i32),
 }
 
+impl Message for CounterMsg {}
+
 /// `wrap` turns a counter message into the caller's message type; this is
 /// how a reusable widget is composed into an app.
 fn counter_view<M: Message>(
@@ -40,10 +41,6 @@ fn counter_view<M: Message>(
     count: i32,
     wrap: impl Fn(CounterMsg) -> M,
 ) -> NodeId {
-    // Until builders take messages directly (RFC step 2), ids are made first.
-    let inc = arena.message(wrap(CounterMsg::Inc));
-    let dec = arena.message(wrap(CounterMsg::Dec));
-    let presets = [10, 50].map(|n| (n, arena.message(wrap(CounterMsg::Set(n)))));
     ui!(arena, t =>
         Card(
             title,
@@ -55,10 +52,14 @@ fn counter_view<M: Message>(
                     gap: t.space.sm,
                     items_center,
                     children: [
-                        Button("+1", variant: ButtonVariant::Primary, on_click: inc),
-                        Button("-1", variant: ButtonVariant::Secondary, on_click: dec),
-                        for (n, set) in presets {
-                            Button(format!("Set {n}"), variant: ButtonVariant::Outline, on_click: set)
+                        Button("+1", variant: ButtonVariant::Primary, on_click: wrap(CounterMsg::Inc)),
+                        Button("-1", variant: ButtonVariant::Secondary, on_click: wrap(CounterMsg::Dec)),
+                        for n in [10, 50] {
+                            Button(
+                                format!("Set {n}"),
+                                variant: ButtonVariant::Outline,
+                                on_click: wrap(CounterMsg::Set(n)),
+                            )
                         },
                     ],
                 ),
@@ -92,6 +93,8 @@ pub enum Msg {
     ConfirmReset,
 }
 
+impl Message for Msg {}
+
 pub struct App {
     theme: EayTheme,
     pub apples: i32,
@@ -122,12 +125,9 @@ impl App {
             Fruit::Oranges => self.oranges,
         };
         let card = counter_view(arena, t, title, count, |c| Msg::Counter(fruit, c));
-        let slide = arena.message(Msg::Slide(fruit));
-        let grab = arena.message(Msg::Grab(fruit));
-        let drop_on = arena.message(Msg::DropOn(fruit));
         let slider = Slider::new(count as f32, 0.0, MAX as f32)
             .width(340.0)
-            .on_change(slide)
+            .on_change(Msg::Slide(fruit))
             .build(arena, t);
         let label = text(
             arena,
@@ -140,13 +140,13 @@ impl App {
             .rounded(t.radius.md)
             .bg(t.colors.elevated)
             .cursor(CursorStyle::Pointer)
-            .on_drag(grab)
+            .on_drag(Msg::Grab(fruit))
             .child(label)
             .build(arena);
         div()
             .col()
             .gap(t.space.md)
-            .drop_target(drop_on)
+            .drop_target(Msg::DropOn(fruit))
             .children([card, slider, handle])
             .build(arena)
     }
@@ -196,9 +196,6 @@ impl EayApp for App {
     }
 
     fn view(&self, arena: &mut UiArena, t: &EayTheme) -> NodeId {
-        let ask_reset = arena.message(Msg::AskReset);
-        let close = arena.message(Msg::CloseDialog);
-        let confirm_reset = arena.message(Msg::ConfirmReset);
         let left = self.column(arena, t, Fruit::Apples, "Apples");
         let right = self.column(arena, t, Fruit::Oranges, "Oranges");
         let total = self.apples + self.oranges;
@@ -219,7 +216,7 @@ impl EayApp for App {
                         items_center,
                         children: [
                             Text(format!("Total: {total}"), size: t.type_scale.body, color: t.colors.text_muted),
-                            Button("Reset both…", variant: ButtonVariant::Ghost, on_click: ask_reset),
+                            Button("Reset both…", variant: ButtonVariant::Ghost, on_click: Msg::AskReset),
                         ],
                     ),
                 ],
@@ -230,13 +227,13 @@ impl EayApp for App {
         // need no path back to anything: each one says what it means.
         let cancel = Button::new("Cancel")
             .variant(ButtonVariant::Secondary)
-            .on_click(close)
+            .on_click(Msg::CloseDialog)
             .build(arena, t);
         let confirm = Button::new("Reset")
             .variant(ButtonVariant::Primary)
-            .on_click(confirm_reset)
+            .on_click(Msg::ConfirmReset)
             .build(arena, t);
-        let dialog = Modal::new("Reset both counters?", close)
+        let dialog = Modal::new("Reset both counters?", Msg::CloseDialog)
             .description("Apples and Oranges go back to zero.")
             .footer_actions([cancel, confirm])
             .build_animated(arena, t, self.dialog_open, DIALOG_ANIM);

@@ -9,7 +9,7 @@ pub use pattern::TreemapPattern;
 
 use crate::BORDER_W;
 use eayui_core::{
-    ActionId, BoxShadow, CursorStyle, EayTheme, NodeId, Rect, Rgba, UiArena, div, text,
+    Action, ActionId, BoxShadow, CursorStyle, EayTheme, NodeId, Rect, Rgba, UiArena, div, text,
     text_medium, text_mono, text_semibold,
 };
 use std::borrow::Cow;
@@ -195,8 +195,8 @@ impl<'a> TreemapCanvas<'a> {
     }
 
     /// Attach an [`ActionId`] for a `Replay` button in the header to re-trigger the entrance wave.
-    pub const fn on_replay(mut self, action: ActionId) -> Self {
-        self.on_replay = Some(action);
+    pub fn on_replay(mut self, action: impl Into<Action>) -> Self {
+        self.on_replay = Some(action.into().id());
         self
     }
 

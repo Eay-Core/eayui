@@ -4,8 +4,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, BorderRadius, BoxDecoration, DecorationImage, EayTheme, ImageFit, ImageId, NodeId,
-    Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
+    Action, ActionId, BorderRadius, BoxDecoration, DecorationImage, EayTheme, ImageFit, ImageId,
+    NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
 };
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind};
@@ -53,7 +53,7 @@ pub struct ImageLightbox<'a> {
 impl<'a> ImageLightbox<'a> {
     /// Creates a lightbox overlay bound to `open`, texture `image`, and `on_close`.
     #[must_use]
-    pub fn new(open: bool, image: ImageId, on_close: ActionId) -> Self {
+    pub fn new(open: bool, image: ImageId, on_close: impl Into<Action>) -> Self {
         Self {
             open,
             image,
@@ -63,7 +63,7 @@ impl<'a> ImageLightbox<'a> {
             index_label: None,
             zoom: 1.0,
             fit: ImageFit::Contain,
-            on_close,
+            on_close: on_close.into().id(),
             on_prev: None,
             on_next: None,
             on_zoom_in: None,
@@ -117,9 +117,9 @@ impl<'a> ImageLightbox<'a> {
 
     /// Wires optional previous/next gallery navigation actions.
     #[must_use]
-    pub fn on_navigate(mut self, prev: ActionId, next: ActionId) -> Self {
-        self.on_prev = Some(prev);
-        self.on_next = Some(next);
+    pub fn on_navigate(mut self, prev: impl Into<Action>, next: impl Into<Action>) -> Self {
+        self.on_prev = Some(prev.into().id());
+        self.on_next = Some(next.into().id());
         self
     }
 
@@ -127,20 +127,20 @@ impl<'a> ImageLightbox<'a> {
     #[must_use]
     pub fn on_zoom_controls(
         mut self,
-        zoom_out: ActionId,
-        zoom_reset: ActionId,
-        zoom_in: ActionId,
+        zoom_out: impl Into<Action>,
+        zoom_reset: impl Into<Action>,
+        zoom_in: impl Into<Action>,
     ) -> Self {
-        self.on_zoom_out = Some(zoom_out);
-        self.on_zoom_reset = Some(zoom_reset);
-        self.on_zoom_in = Some(zoom_in);
+        self.on_zoom_out = Some(zoom_out.into().id());
+        self.on_zoom_reset = Some(zoom_reset.into().id());
+        self.on_zoom_in = Some(zoom_in.into().id());
         self
     }
 
     /// Wires a `Contain` / `Cover` toggle button in the top toolbar.
     #[must_use]
-    pub fn on_toggle_fit(mut self, action: ActionId) -> Self {
-        self.on_toggle_fit = Some(action);
+    pub fn on_toggle_fit(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_fit = Some(action.into().id());
         self
     }
 

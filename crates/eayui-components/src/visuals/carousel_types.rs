@@ -1,4 +1,4 @@
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div};
 
 #[cfg(doc)]
 use super::Carousel;
@@ -216,10 +216,10 @@ pub struct CarouselNavButton {
 impl CarouselNavButton {
     /// Creates a circular navigation button with `icon` and `action`.
     #[must_use]
-    pub const fn new(icon: IconKind, action: ActionId) -> Self {
+    pub fn new(icon: IconKind, action: impl Into<Action>) -> Self {
         Self {
             icon,
-            action,
+            action: action.into().id(),
             disabled: false,
         }
     }

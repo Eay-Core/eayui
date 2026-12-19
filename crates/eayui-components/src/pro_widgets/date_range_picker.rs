@@ -3,7 +3,9 @@
 use crate::forms_extended::{days_in_month, month_name, month_short, weekday_of_day};
 use crate::icons::{Icon, IconKind};
 use crate::{Button, ButtonSize, ButtonVariant, Separator};
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold,
+};
 
 /// Quick preset option displayed beside a [`DateRangePicker`].
 #[derive(Debug, Clone, Copy)]
@@ -17,7 +19,8 @@ pub struct DateRangePreset<'a> {
 impl<'a> DateRangePreset<'a> {
     /// Creates a new [`DateRangePreset`].
     #[must_use]
-    pub const fn new(label: &'a str, action: ActionId) -> Self {
+    pub fn new(label: &'a str, action: impl Into<Action>) -> Self {
+        let action = action.into().id();
         Self { label, action }
     }
 }
@@ -59,8 +62,8 @@ impl<'a> DateRangePicker<'a> {
         year: i32,
         month: u32,
         on_day_base: ActionId,
-        on_prev_month: ActionId,
-        on_next_month: ActionId,
+        on_prev_month: impl Into<Action>,
+        on_next_month: impl Into<Action>,
     ) -> Self {
         Self {
             year,
@@ -69,8 +72,8 @@ impl<'a> DateRangePicker<'a> {
             end_day: None,
             presets: Vec::new(),
             on_day_base,
-            on_prev_month,
-            on_next_month,
+            on_prev_month: on_prev_month.into().id(),
+            on_next_month: on_next_month.into().id(),
             on_clear: None,
         }
     }
@@ -92,8 +95,8 @@ impl<'a> DateRangePicker<'a> {
 
     /// Attaches a Clear button action in the range header.
     #[must_use]
-    pub const fn on_clear(mut self, action: ActionId) -> Self {
-        self.on_clear = Some(action);
+    pub fn on_clear(mut self, action: impl Into<Action>) -> Self {
+        self.on_clear = Some(action.into().id());
         self
     }
 

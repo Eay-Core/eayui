@@ -3,8 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text, text_medium,
-    text_semibold,
+    Action, ActionId, CursorStyle, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text,
+    text_medium, text_semibold,
 };
 use eayui_icons::{Icon, IconKind};
 
@@ -218,23 +218,23 @@ impl<'a> TransferList<'a> {
     #[must_use]
     pub fn on_move(
         mut self,
-        to_target: ActionId,
-        to_source: ActionId,
-        all_to_target: ActionId,
-        all_to_source: ActionId,
+        to_target: impl Into<Action>,
+        to_source: impl Into<Action>,
+        all_to_target: impl Into<Action>,
+        all_to_source: impl Into<Action>,
     ) -> Self {
-        self.on_move_right = Some(to_target);
-        self.on_move_left = Some(to_source);
-        self.on_move_all_right = Some(all_to_target);
-        self.on_move_all_left = Some(all_to_source);
+        self.on_move_right = Some(to_target.into().id());
+        self.on_move_left = Some(to_source.into().id());
+        self.on_move_all_right = Some(all_to_target.into().id());
+        self.on_move_all_left = Some(all_to_source.into().id());
         self
     }
 
     /// Wires the header "Select all" toggles for the source and target panes.
     #[must_use]
-    pub fn on_toggle_all(mut self, source_all: ActionId, target_all: ActionId) -> Self {
-        self.on_toggle_all_source = Some(source_all);
-        self.on_toggle_all_target = Some(target_all);
+    pub fn on_toggle_all(mut self, source: impl Into<Action>, target: impl Into<Action>) -> Self {
+        self.on_toggle_all_source = Some(source.into().id());
+        self.on_toggle_all_target = Some(target.into().id());
         self
     }
 

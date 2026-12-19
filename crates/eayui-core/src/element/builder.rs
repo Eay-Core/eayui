@@ -1,6 +1,6 @@
 use super::{
-    ActionId, Align, BoxStyle, CursorStyle, FlexDir, FocusNav, FontFamily, FontWeight, GpuShape,
-    Justify, NodeId, NodeKind, Rect, ScrollId, UiArena, UiNode,
+    Action, ActionId, Align, BoxStyle, CursorStyle, FlexDir, FocusNav, FontFamily, FontWeight,
+    GpuShape, Justify, NodeId, NodeKind, Rect, ScrollId, UiArena, UiNode,
 };
 use crate::theme::{EayTheme, Rgba};
 
@@ -295,9 +295,11 @@ impl DivBuilder {
         self
     }
 
-    /// Marks this container as a drop target reported as [`super::DragSession::target`] while hovered by a drag.
-    pub fn drop_target(mut self, action_id: ActionId) -> Self {
-        self.style.drop_target = Some(action_id);
+    /// Marks this container as a drop target reported while hovered by a drag:
+    /// as [`super::DropEvent::target`] for a message, or as
+    /// [`super::DragSession::target`] for a plain [`super::ActionId`].
+    pub fn drop_target(mut self, action: impl Into<Action>) -> Self {
+        self.style.drop_target = Some(action.into().id());
         self
     }
 
@@ -357,21 +359,25 @@ impl DivBuilder {
         self.inset(Some(value), Some(value), Some(value), Some(value))
     }
 
-    /// Attaches an [`ActionId`] dispatched when this container is clicked.
-    pub fn on_click(mut self, action_id: ActionId) -> Self {
-        self.on_click = Some(action_id);
+    /// Attaches what is dispatched when this container is clicked: a typed
+    /// [`super::Message`] (to [`crate::EayApp::update`]) or a plain
+    /// [`super::ActionId`] (to [`crate::EayApp::on_action`]).
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 
-    /// Attaches an [`ActionId`] dispatched when this container is right-clicked.
-    pub fn on_context_menu(mut self, action_id: ActionId) -> Self {
-        self.on_context_menu = Some(action_id);
+    /// Attaches what is dispatched when this container is right-clicked
+    /// (see [`Self::on_click`]).
+    pub fn on_context_menu(mut self, action: impl Into<Action>) -> Self {
+        self.on_context_menu = Some(action.into().id());
         self
     }
 
-    /// Attaches an [`ActionId`] dispatched on pointer press and drag with normalized `(x, y)` ratios.
-    pub fn on_drag(mut self, action_id: ActionId) -> Self {
-        self.on_drag = Some(action_id);
+    /// Attaches what is dispatched on pointer press and drag, together with
+    /// the normalized `(x, y)` ratios (see [`Self::on_click`]).
+    pub fn on_drag(mut self, action: impl Into<Action>) -> Self {
+        self.on_drag = Some(action.into().id());
         self
     }
 

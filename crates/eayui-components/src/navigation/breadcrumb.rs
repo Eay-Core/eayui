@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap,
+};
 
 use crate::{Icon, IconKind};
 
@@ -25,7 +27,8 @@ impl<'a> BreadcrumbItem<'a> {
 
     /// Creates a clickable ancestor [`BreadcrumbItem`].
     #[must_use]
-    pub fn link(label: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
+    pub fn link(label: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
+        let on_click = on_click.into().id();
         Self {
             label: label.into(),
             on_click: Some(on_click),

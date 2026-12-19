@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_weighted};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_weighted};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, MODAL_Z_INDEX};
 
@@ -60,8 +60,8 @@ impl<'a> AlertDialog<'a> {
     pub fn new(
         title: impl Into<Cow<'a, str>>,
         description: impl Into<Cow<'a, str>>,
-        on_cancel: ActionId,
-        on_confirm: ActionId,
+        on_cancel: impl Into<Action>,
+        on_confirm: impl Into<Action>,
     ) -> Self {
         Self {
             title: title.into(),
@@ -69,8 +69,8 @@ impl<'a> AlertDialog<'a> {
             cancel_label: Cow::Borrowed("Cancel"),
             confirm_label: Cow::Borrowed("Continue"),
             destructive: true,
-            on_cancel,
-            on_confirm,
+            on_cancel: on_cancel.into().id(),
+            on_confirm: on_confirm.into().id(),
             animated: true,
             anim_id: None,
             style: AlertDialogStyle::default(),

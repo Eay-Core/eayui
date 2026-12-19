@@ -2,7 +2,9 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+};
 
 use crate::BORDER_W;
 
@@ -325,13 +327,13 @@ impl<'a> Notice<'a> {
         title: impl Into<Cow<'a, str>>,
         body: impl Into<Cow<'a, str>>,
         unread: bool,
-        on_open: ActionId,
+        on_open: impl Into<Action>,
     ) -> Self {
         Self {
             title: title.into(),
             body: body.into(),
             unread,
-            on_open,
+            on_open: on_open.into().id(),
         }
     }
 }

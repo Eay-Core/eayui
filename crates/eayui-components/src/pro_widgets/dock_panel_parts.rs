@@ -4,7 +4,7 @@
 use super::DockRegion;
 use crate::icons::{Icon, IconKind};
 use eayui_core::{
-    AUTO_ACTION, ActionId, CursorStyle, EayTheme, NodeId, UiArena, auto_drag_action, div,
+    AUTO_ACTION, Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, auto_drag_action, div,
     text_medium,
 };
 
@@ -35,19 +35,19 @@ pub struct DockPane<'a> {
 impl<'a> DockPane<'a> {
     /// Creates a new [`DockPane`] descriptor.
     #[must_use]
-    pub const fn new(
+    pub fn new(
         title: &'a str,
         open: bool,
         size: f32,
         body: NodeId,
-        on_toggle: ActionId,
+        on_toggle: impl Into<Action>,
     ) -> Self {
         Self {
             title,
             open,
             size,
             body,
-            on_toggle,
+            on_toggle: on_toggle.into().id(),
             tabs: &[],
             active_tab: 0,
             on_tab_base: AUTO_ACTION,

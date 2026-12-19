@@ -4,8 +4,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, BoxDecoration, DecorationImage, EayTheme, Gradient, ImageFit, ImageId, NodeId, Rgba,
-    UiArena, div, text, text_medium, text_mono,
+    Action, ActionId, BoxDecoration, DecorationImage, EayTheme, Gradient, ImageFit, ImageId,
+    NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
 };
 
 use super::audio_player::{build_play_button, format_media_time};
@@ -236,50 +236,50 @@ impl<'a> VideoPlayer<'a> {
 
     /// Action fired when toggling Play/Pause.
     #[must_use]
-    pub const fn on_toggle_play(mut self, action: ActionId) -> Self {
-        self.on_toggle_play = Some(action);
+    pub fn on_toggle_play(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_play = Some(action.into().id());
         self
     }
 
     /// Drag action (`ratio_x`) fired when scrubbing the timeline.
     #[must_use]
-    pub const fn on_seek_drag(mut self, action: ActionId) -> Self {
-        self.on_seek_drag = Some(action);
+    pub fn on_seek_drag(mut self, action: impl Into<Action>) -> Self {
+        self.on_seek_drag = Some(action.into().id());
         self
     }
 
     /// Action fired when toggling mute.
     #[must_use]
-    pub const fn on_toggle_mute(mut self, action: ActionId) -> Self {
-        self.on_toggle_mute = Some(action);
+    pub fn on_toggle_mute(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_mute = Some(action.into().id());
         self
     }
 
     /// Action fired when cycling playback speed.
     #[must_use]
-    pub const fn on_cycle_speed(mut self, action: ActionId) -> Self {
-        self.on_cycle_speed = Some(action);
+    pub fn on_cycle_speed(mut self, action: impl Into<Action>) -> Self {
+        self.on_cycle_speed = Some(action.into().id());
         self
     }
 
     /// Action fired when toggling CC subtitles.
     #[must_use]
-    pub const fn on_toggle_captions(mut self, action: ActionId) -> Self {
-        self.on_toggle_captions = Some(action);
+    pub fn on_toggle_captions(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_captions = Some(action.into().id());
         self
     }
 
     /// Action fired when toggling PiP mode.
     #[must_use]
-    pub const fn on_toggle_pip(mut self, action: ActionId) -> Self {
-        self.on_toggle_pip = Some(action);
+    pub fn on_toggle_pip(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_pip = Some(action.into().id());
         self
     }
 
     /// Action fired when toggling Fullscreen mode.
     #[must_use]
-    pub const fn on_toggle_fullscreen(mut self, action: ActionId) -> Self {
-        self.on_toggle_fullscreen = Some(action);
+    pub fn on_toggle_fullscreen(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_fullscreen = Some(action.into().id());
         self
     }
 

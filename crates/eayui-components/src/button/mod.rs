@@ -10,7 +10,7 @@ pub use style::{
 };
 
 use eayui_core::{
-    ActionId, BoxDecoration, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap,
+    Action, ActionId, BoxDecoration, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap,
 };
 use std::borrow::Cow;
 
@@ -23,8 +23,9 @@ pub fn button_link(
     label: &str,
     variant: ButtonVariant,
     size: impl Into<ButtonSize>,
-    on_click: ActionId,
+    on_click: impl Into<Action>,
 ) -> NodeId {
+    let on_click = on_click.into().id();
     let s = button_variants(theme, variant, size);
     let fg = s.fg.unwrap_or(theme.colors.text);
     let raw = text_medium(
@@ -189,9 +190,10 @@ impl<'a> Button<'a> {
         self
     }
 
-    /// Attaches a click action ID (ignored when `disabled(true)` or `loading(true)`).
-    pub fn on_click(mut self, action_id: ActionId) -> Self {
-        self.on_click = Some(action_id);
+    /// Attaches what a click dispatches: a typed message or a plain action ID
+    /// (ignored when `disabled(true)` or `loading(true)`).
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 
@@ -348,8 +350,9 @@ pub fn button(
     theme: &EayTheme,
     label: &str,
     variant: ButtonVariant,
-    on_click: ActionId,
+    on_click: impl Into<Action>,
 ) -> NodeId {
+    let on_click = on_click.into().id();
     Button::new(label)
         .variant(variant)
         .on_click(on_click)

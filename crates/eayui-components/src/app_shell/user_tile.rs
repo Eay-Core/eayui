@@ -3,7 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_no_wrap, text_semibold,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_no_wrap,
+    text_semibold,
 };
 
 use crate::{Avatar, AvatarShape, AvatarStatus, BORDER_W, ControlSize, Icon, IconKind, IconStyle};
@@ -153,8 +154,8 @@ impl<'a> UserTile<'a> {
 
     /// Attaches a click action ID (e.g. to open account menu).
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 

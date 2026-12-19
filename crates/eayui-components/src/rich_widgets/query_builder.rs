@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
     text_no_wrap, text_semibold,
 };
 use eayui_icons::{Icon, IconKind};
@@ -88,8 +88,8 @@ impl<'a> QueryBuilder<'a> {
 
     /// Action triggered when clicking the `ALL (AND)` / `ANY (OR)` combinator pill.
     #[must_use]
-    pub fn on_toggle_combinator(mut self, action: ActionId) -> Self {
-        self.on_toggle_combinator = Some(action);
+    pub fn on_toggle_combinator(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_combinator = Some(action.into().id());
         self
     }
 
@@ -116,22 +116,22 @@ impl<'a> QueryBuilder<'a> {
 
     /// Action triggered when clicking `+ Add Rule`.
     #[must_use]
-    pub fn on_add_rule(mut self, action: ActionId) -> Self {
-        self.on_add_rule = Some(action);
+    pub fn on_add_rule(mut self, action: impl Into<Action>) -> Self {
+        self.on_add_rule = Some(action.into().id());
         self
     }
 
     /// Action triggered when clicking `Clear`.
     #[must_use]
-    pub fn on_clear_all(mut self, action: ActionId) -> Self {
-        self.on_clear_all = Some(action);
+    pub fn on_clear_all(mut self, action: impl Into<Action>) -> Self {
+        self.on_clear_all = Some(action.into().id());
         self
     }
 
     /// Action triggered when clicking `Copy SQL`.
     #[must_use]
-    pub fn on_copy_sql(mut self, action: ActionId) -> Self {
-        self.on_copy_sql = Some(action);
+    pub fn on_copy_sql(mut self, action: impl Into<Action>) -> Self {
+        self.on_copy_sql = Some(action.into().id());
         self
     }
 

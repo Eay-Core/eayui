@@ -3,8 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, BoxDecoration, DecorationImage, EayTheme, ImageFit, ImageId, NodeId, Rgba, UiArena,
-    div, text_mono,
+    Action, ActionId, BoxDecoration, DecorationImage, EayTheme, ImageFit, ImageId, NodeId, Rgba,
+    UiArena, div, text_mono,
 };
 
 use crate::BORDER_W;
@@ -138,8 +138,8 @@ impl<'a> ImageCompare<'a> {
 
     /// Drag action updating split ratio (`ratio_x` for horizontal, `ratio_y` for vertical).
     #[must_use]
-    pub const fn on_drag(mut self, action: ActionId) -> Self {
-        self.on_drag = Some(action);
+    pub fn on_drag(mut self, action: impl Into<Action>) -> Self {
+        self.on_drag = Some(action.into().id());
         self
     }
 

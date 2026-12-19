@@ -1,4 +1,4 @@
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text};
 
 use super::carousel_types::{
     CarouselAlign, CarouselDirection, CarouselNavButton, CarouselOptions, CarouselOrientation,
@@ -35,9 +35,11 @@ impl Carousel {
     pub fn new(
         slides: impl IntoIterator<Item = NodeId>,
         active: usize,
-        on_prev: ActionId,
-        on_next: ActionId,
+        on_prev: impl Into<Action>,
+        on_next: impl Into<Action>,
     ) -> Self {
+        let on_prev = on_prev.into().id();
+        let on_next = on_next.into().id();
         Self {
             id: 0xCA05_E100_0000_0001 ^ on_prev.wrapping_mul(31) ^ on_next,
             slides: slides.into_iter().collect(),
@@ -137,8 +139,8 @@ impl Carousel {
 
     /// Enables drag/swipe scrubbing across the viewport stage.
     #[must_use]
-    pub const fn on_scrub(mut self, drag_action: ActionId) -> Self {
-        self.on_scrub = Some(drag_action);
+    pub fn on_scrub(mut self, drag_action: impl Into<Action>) -> Self {
+        self.on_scrub = Some(drag_action.into().id());
         self
     }
 

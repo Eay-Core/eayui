@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
 
 use super::tooltip::ChartTooltipEntry;
 use super::types::ChartSeries;
@@ -176,8 +176,8 @@ impl<'a> ChartLegendItem<'a> {
 
     /// Attaches a click action ID to toggle the associated series.
     #[must_use]
-    pub fn on_toggle(mut self, action: ActionId) -> Self {
-        self.on_toggle = Some(action);
+    pub fn on_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle = Some(action.into().id());
         self
     }
 }

@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -26,11 +26,15 @@ pub struct AccordionItem<'a> {
 impl<'a> AccordionItem<'a> {
     /// Creates a new [`AccordionItem`].
     #[must_use]
-    pub fn new(title: impl Into<Cow<'a, str>>, expanded: bool, on_toggle: ActionId) -> Self {
+    pub fn new(
+        title: impl Into<Cow<'a, str>>,
+        expanded: bool,
+        on_toggle: impl Into<Action>,
+    ) -> Self {
         Self {
             title: title.into(),
             expanded,
-            on_toggle,
+            on_toggle: on_toggle.into().id(),
             body: None,
         }
     }

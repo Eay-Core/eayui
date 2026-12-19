@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono, text_no_wrap,
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono, text_no_wrap,
 };
 
 use super::code_highlight::{CodeSpan, CodeTokenKind, highlight_code, render_code_line_nodes};
@@ -145,8 +145,8 @@ impl<'a> CodeBlock<'a> {
 
     /// Attaches a copy button action ID to the header bar.
     #[must_use]
-    pub fn on_copy(mut self, action: ActionId) -> Self {
-        self.on_copy = Some(action);
+    pub fn on_copy(mut self, action: impl Into<Action>) -> Self {
+        self.on_copy = Some(action.into().id());
         self
     }
 

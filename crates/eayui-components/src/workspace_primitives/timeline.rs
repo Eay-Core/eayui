@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_mono, text_semibold,
+    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_mono,
+    text_semibold,
 };
 
 use crate::{Badge, IconKind};
@@ -130,8 +131,8 @@ impl<'a> TimelineItem<'a> {
 
     /// Makes this timeline item clickable, dispatching `action`.
     #[must_use]
-    pub fn on_click(mut self, action: ActionId) -> Self {
-        self.on_click = Some(action);
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into().id());
         self
     }
 }

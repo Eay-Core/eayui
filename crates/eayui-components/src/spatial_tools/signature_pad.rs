@@ -1,7 +1,7 @@
 use crate::BORDER_W;
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, GpuShape, NodeId, Rgba, UiArena, div, text, text_medium,
-    text_mono,
+    Action, ActionId, CursorStyle, EayTheme, GpuShape, NodeId, Rgba, UiArena, div, text,
+    text_medium, text_mono,
 };
 
 /// A single freehand ink stroke composed of normalized `(0.0..=1.0)` points.
@@ -139,8 +139,8 @@ impl<'a> SignaturePad<'a> {
     }
 
     /// Attaches the drag [`ActionId`] fired while drawing on the canvas.
-    pub fn on_draw_drag(mut self, action: ActionId) -> Self {
-        self.on_draw_drag = Some(action);
+    pub fn on_draw_drag(mut self, action: impl Into<Action>) -> Self {
+        self.on_draw_drag = Some(action.into().id());
         self
     }
 
@@ -157,10 +157,15 @@ impl<'a> SignaturePad<'a> {
     }
 
     /// Attaches undo, clear, and sample actions.
-    pub fn on_actions(mut self, undo: ActionId, clear: ActionId, sample: ActionId) -> Self {
-        self.on_undo = Some(undo);
-        self.on_clear = Some(clear);
-        self.on_sample = Some(sample);
+    pub fn on_actions(
+        mut self,
+        undo: impl Into<Action>,
+        clear: impl Into<Action>,
+        sample: impl Into<Action>,
+    ) -> Self {
+        self.on_undo = Some(undo.into().id());
+        self.on_clear = Some(clear.into().id());
+        self.on_sample = Some(sample.into().id());
         self
     }
 

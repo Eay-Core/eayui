@@ -4,7 +4,7 @@
 mod user_tile;
 pub use user_tile::{ResolvedUserTileStyle, UserTile, UserTileStyle, resolve_user_tile_style};
 
-use eayui_core::{ActionId, EayTheme, NodeId, Responsive, Rgba, UiArena, div};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Responsive, Rgba, UiArena, div};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -95,8 +95,8 @@ impl Navbar {
 
     /// Adds a leading sidebar toggle icon button with a vertical divider.
     #[must_use]
-    pub fn on_toggle_sidebar(mut self, action: ActionId) -> Self {
-        self.sidebar_toggle = Some(action);
+    pub fn on_toggle_sidebar(mut self, action: impl Into<Action>) -> Self {
+        self.sidebar_toggle = Some(action.into().id());
         self
     }
 
@@ -327,7 +327,8 @@ impl AppShell {
     /// slide-over drawer shown while `open`; tapping the scrim fires `on_dismiss`.
     /// Without this call the sidebar is simply hidden on phones.
     #[must_use]
-    pub fn compact_drawer(mut self, open: bool, on_dismiss: ActionId) -> Self {
+    pub fn compact_drawer(mut self, open: bool, on_dismiss: impl Into<Action>) -> Self {
+        let on_dismiss = on_dismiss.into().id();
         self.drawer = Some((open, on_dismiss));
         self
     }

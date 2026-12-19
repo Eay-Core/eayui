@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::f32::consts::TAU;
 
-use eayui_core::{ActionId, Easing, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{Action, ActionId, Easing, EayTheme, NodeId, Rgba, UiArena, div, text};
 
 use crate::{Badge, BadgeTone, Icon, IconKind, Spinner};
 
@@ -65,8 +65,8 @@ impl<'a> ChainStep<'a> {
 
     /// Dispatched when the step row is clicked (only when it has detail).
     #[must_use]
-    pub fn on_toggle(mut self, action: ActionId) -> Self {
-        self.on_toggle = Some(action);
+    pub fn on_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle = Some(action.into().id());
         self
     }
 
@@ -176,8 +176,8 @@ impl<'a> ChainOfThought<'a> {
 
     /// Dispatched when the summary row is clicked.
     #[must_use]
-    pub fn on_toggle(mut self, action: ActionId) -> Self {
-        self.on_toggle = Some(action);
+    pub fn on_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle = Some(action.into().id());
         self
     }
 

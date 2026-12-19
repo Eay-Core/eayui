@@ -8,10 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Typed messages (`eayui-core`).** A node can carry a value of the app's own type instead of a hand-picked number. `UiArena::message(msg)` returns the id to put on `on_click`, `on_drag`, or `drop_target`; the runner hands the value back through `EayApp::update`, `on_drag_msg`, `on_drag_end_msg`, and `on_drop_msg` (`DropEvent` carries the source and target messages). Any `Clone + Eq + Hash` type is a `Message`. A message of the wrong type is reported in debug builds when its node is built. Design and migration plan: `docs/RFC_STATE_MODEL.md`.
+- **Typed messages (`eayui-core`, `eayui-components`).** A node can carry a value of the app's own type instead of a hand-picked number: write `.on_click(Msg::Save)`, or `on_click: Msg::Save` in `ui!`, and receive it in `EayApp::update`. Every builder method and constructor that took an `ActionId` (`div()`, and all components) now takes `impl Into<Action>`, so a message or a plain id. Drags and drops arrive through `on_drag_msg`, `on_drag_end_msg`, and `on_drop_msg` (`DropEvent` carries the source and target messages). A component that emits `base + index` takes `indexed(Msg::Tab)` and delivers `Msg::Tab(index)`. `UiArena::is_hovered`, `hover_factor`, `dragging`, and `set_modal_dismiss` take a message too. A message type is marked with `impl Message for Msg {}`; one of the wrong type is reported in debug builds when the frame is built. `Action`, `DropEvent`, `Message`, `indexed`, and `message_id` are in the prelude. Design and migration plan: `docs/RFC_STATE_MODEL.md`.
 
 ### Changed
 - **Breaking: `EayApp` has a required `Msg` associated type.** Add `type Msg = ();` to an app that attaches no messages. `on_action` now has a default empty body; plain numeric ids still reach it.
+- **Breaking: builder setters that took an `ActionId` are no longer `const fn`** (they convert their argument), for example `VideoPlayer::on_toggle_play` and `CodeEditor::on_copy`.
 
 ## [0.20.0] - 2026-12-19
 

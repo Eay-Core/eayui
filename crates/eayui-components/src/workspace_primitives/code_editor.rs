@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div};
 
 use super::code_editor_chrome::{
     HeaderSpec, build_diag_strip, build_editor_header, build_editor_status_bar,
@@ -35,13 +35,13 @@ impl<'a> CodeEditorTab<'a> {
     pub fn new(
         label: impl Into<Cow<'a, str>>,
         language: impl Into<Cow<'a, str>>,
-        on_select: ActionId,
+        on_select: impl Into<Action>,
     ) -> Self {
         Self {
             label: label.into(),
             language: language.into(),
             modified: false,
-            on_select,
+            on_select: on_select.into().id(),
         }
     }
 
@@ -279,8 +279,8 @@ impl<'a> CodeEditor<'a> {
 
     /// Action dispatched when clicking the editor canvas to focus it.
     #[must_use]
-    pub const fn on_focus(mut self, action: ActionId) -> Self {
-        self.on_focus = Some(action);
+    pub fn on_focus(mut self, action: impl Into<Action>) -> Self {
+        self.on_focus = Some(action.into().id());
         self
     }
 
@@ -293,8 +293,8 @@ impl<'a> CodeEditor<'a> {
 
     /// Attaches a Copy action button in the top-right toolbar.
     #[must_use]
-    pub const fn on_copy(mut self, action: ActionId) -> Self {
-        self.on_copy = Some(action);
+    pub fn on_copy(mut self, action: impl Into<Action>) -> Self {
+        self.on_copy = Some(action.into().id());
         self
     }
 
@@ -307,15 +307,15 @@ impl<'a> CodeEditor<'a> {
 
     /// Attaches a `#` button in the toolbar to toggle line numbers.
     #[must_use]
-    pub const fn on_toggle_lines(mut self, action: ActionId) -> Self {
-        self.on_toggle_lines = Some(action);
+    pub fn on_toggle_lines(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_lines = Some(action.into().id());
         self
     }
 
     /// Attaches a Reset action button in the toolbar.
     #[must_use]
-    pub const fn on_reset(mut self, action: ActionId) -> Self {
-        self.on_reset = Some(action);
+    pub fn on_reset(mut self, action: impl Into<Action>) -> Self {
+        self.on_reset = Some(action.into().id());
         self
     }
 

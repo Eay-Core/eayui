@@ -97,8 +97,8 @@ impl UiArena {
     }
 
     /// Registers the `Escape` dismiss action while an overlay owns the keyboard.
-    pub fn set_modal_dismiss(&mut self, action: ActionId) {
-        self.modal_dismiss_action = Some(action);
+    pub fn set_modal_dismiss(&mut self, action: impl Into<super::Action>) {
+        self.modal_dismiss_action = Some(action.into().id());
     }
 
     /// Marks that a focused text field owns `Space` / character input this frame.

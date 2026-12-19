@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, BoxDecoration, EayTheme, Gradient, NodeId, Rgba, UiArena, decorate_node, div,
+    Action, ActionId, BoxDecoration, EayTheme, Gradient, NodeId, Rgba, UiArena, decorate_node, div,
 };
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind};
@@ -59,7 +59,7 @@ pub struct AttachmentAction<'a> {
 impl<'a> AttachmentAction<'a> {
     /// Creates an icon-only [`AttachmentAction`] (default `icon-xs` ghost style).
     #[must_use]
-    pub fn icon(icon: IconKind, on_click: ActionId) -> Self {
+    pub fn icon(icon: IconKind, on_click: impl Into<Action>) -> Self {
         Self {
             icon: Some(icon),
             label: None,
@@ -67,13 +67,13 @@ impl<'a> AttachmentAction<'a> {
             variant: ButtonVariant::Ghost,
             size: ControlSize::Sm,
             disabled: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 
     /// Creates a labeled [`AttachmentAction`] button.
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_click: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
         Self {
             icon: None,
             label: Some(label.into()),
@@ -81,7 +81,7 @@ impl<'a> AttachmentAction<'a> {
             variant: ButtonVariant::Ghost,
             size: ControlSize::Sm,
             disabled: false,
-            on_click,
+            on_click: on_click.into().id(),
         }
     }
 
@@ -172,9 +172,9 @@ pub struct AttachmentTrigger<'a> {
 impl<'a> AttachmentTrigger<'a> {
     /// Creates a new [`AttachmentTrigger`] dispatching `on_click`.
     #[must_use]
-    pub fn new(on_click: ActionId) -> Self {
+    pub fn new(on_click: impl Into<Action>) -> Self {
         Self {
-            on_click,
+            on_click: on_click.into().id(),
             aria_label: None,
         }
     }
@@ -269,7 +269,9 @@ impl AttachmentGroup {
 
     /// Enables interactive left/right snap scroll buttons dispatching `on_prev` / `on_next`.
     #[must_use]
-    pub fn on_scroll(mut self, on_prev: ActionId, on_next: ActionId) -> Self {
+    pub fn on_scroll(mut self, on_prev: impl Into<Action>, on_next: impl Into<Action>) -> Self {
+        let on_prev = on_prev.into().id();
+        let on_next = on_next.into().id();
         self.on_prev = Some(on_prev);
         self.on_next = Some(on_next);
         self

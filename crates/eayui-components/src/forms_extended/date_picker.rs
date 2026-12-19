@@ -3,7 +3,7 @@
 use crate::forms_extended::calendar::{Calendar, CalendarDirection};
 use crate::forms_extended::date_math::{format_date, format_date_short};
 use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
 use std::borrow::Cow;
 
 /// Quick-select preset item displayed inside a [`DatePicker`] popover.
@@ -20,10 +20,10 @@ pub struct DatePreset<'a> {
 impl<'a> DatePreset<'a> {
     /// Creates a new [`DatePreset`].
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, action_id: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, action_id: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
-            action_id,
+            action_id: action_id.into().id(),
             active: false,
         }
     }
@@ -151,31 +151,35 @@ impl<'a> DatePicker<'a> {
 
     /// Attaches trigger toggle action.
     #[must_use]
-    pub fn on_toggle(mut self, action: ActionId) -> Self {
-        self.on_toggle = Some(action);
+    pub fn on_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle = Some(action.into().id());
         self
     }
 
     /// Attaches scrim dismissal action.
     #[must_use]
-    pub fn on_dismiss(mut self, action: ActionId) -> Self {
-        self.on_dismiss = Some(action);
+    pub fn on_dismiss(mut self, action: impl Into<Action>) -> Self {
+        self.on_dismiss = Some(action.into().id());
         self
     }
 
     /// Attaches month navigation actions.
     #[must_use]
-    pub fn on_navigate(mut self, prev: ActionId, next: ActionId) -> Self {
-        self.on_prev_month = Some(prev);
-        self.on_next_month = Some(next);
+    pub fn on_navigate(mut self, prev: impl Into<Action>, next: impl Into<Action>) -> Self {
+        self.on_prev_month = Some(prev.into().id());
+        self.on_next_month = Some(next.into().id());
         self
     }
 
     /// Enables interactive Month & Year dropdown caption controls (e.g. for Date of Birth).
     #[must_use]
-    pub fn caption_dropdowns(mut self, prev_year: ActionId, next_year: ActionId) -> Self {
-        self.on_prev_year = Some(prev_year);
-        self.on_next_year = Some(next_year);
+    pub fn caption_dropdowns(
+        mut self,
+        prev_year: impl Into<Action>,
+        next_year: impl Into<Action>,
+    ) -> Self {
+        self.on_prev_year = Some(prev_year.into().id());
+        self.on_next_year = Some(next_year.into().id());
         self
     }
 

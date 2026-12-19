@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_semibold};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_semibold,
+};
 
 use crate::{BORDER_W, Badge, BadgeTone, ControlSize, Icon, IconKind};
 
@@ -51,10 +53,10 @@ pub struct InteractiveTabItem<'a> {
 impl<'a> InteractiveTabItem<'a> {
     /// Creates a new [`InteractiveTabItem`] with `label` and `on_select` action.
     #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_select: ActionId) -> Self {
+    pub fn new(label: impl Into<Cow<'a, str>>, on_select: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
-            on_select,
+            on_select: on_select.into().id(),
             icon: None,
             badge: None,
             disabled: false,
@@ -86,8 +88,8 @@ impl<'a> InteractiveTabItem<'a> {
 
     /// Enables a trailing close (`X`) button firing `action`.
     #[must_use]
-    pub fn on_close(mut self, action: ActionId) -> Self {
-        self.on_close = Some(action);
+    pub fn on_close(mut self, action: impl Into<Action>) -> Self {
+        self.on_close = Some(action.into().id());
         self
     }
 

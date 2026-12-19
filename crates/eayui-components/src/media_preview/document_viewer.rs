@@ -4,7 +4,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+    text_semibold,
 };
 
 use crate::BORDER_W;
@@ -169,15 +170,15 @@ impl<'a> DocumentViewer<'a> {
 
     /// Action fired when clicking Previous Page.
     #[must_use]
-    pub const fn on_prev_page(mut self, action: ActionId) -> Self {
-        self.on_prev_page = Some(action);
+    pub fn on_prev_page(mut self, action: impl Into<Action>) -> Self {
+        self.on_prev_page = Some(action.into().id());
         self
     }
 
     /// Action fired when clicking Next Page.
     #[must_use]
-    pub const fn on_next_page(mut self, action: ActionId) -> Self {
-        self.on_next_page = Some(action);
+    pub fn on_next_page(mut self, action: impl Into<Action>) -> Self {
+        self.on_next_page = Some(action.into().id());
         self
     }
 
@@ -190,36 +191,36 @@ impl<'a> DocumentViewer<'a> {
 
     /// Action fired on Zoom Out (`-`).
     #[must_use]
-    pub const fn on_zoom_out(mut self, action: ActionId) -> Self {
-        self.on_zoom_out = Some(action);
+    pub fn on_zoom_out(mut self, action: impl Into<Action>) -> Self {
+        self.on_zoom_out = Some(action.into().id());
         self
     }
 
     /// Action fired on Zoom In (`+`).
     #[must_use]
-    pub const fn on_zoom_in(mut self, action: ActionId) -> Self {
-        self.on_zoom_in = Some(action);
+    pub fn on_zoom_in(mut self, action: impl Into<Action>) -> Self {
+        self.on_zoom_in = Some(action.into().id());
         self
     }
 
     /// Action fired on clicking the zoom readout (`100%`).
     #[must_use]
-    pub const fn on_zoom_reset(mut self, action: ActionId) -> Self {
-        self.on_zoom_reset = Some(action);
+    pub fn on_zoom_reset(mut self, action: impl Into<Action>) -> Self {
+        self.on_zoom_reset = Some(action.into().id());
         self
     }
 
     /// Action fired on clicking Rotate (`90°`).
     #[must_use]
-    pub const fn on_rotate(mut self, action: ActionId) -> Self {
-        self.on_rotate = Some(action);
+    pub fn on_rotate(mut self, action: impl Into<Action>) -> Self {
+        self.on_rotate = Some(action.into().id());
         self
     }
 
     /// Action fired when toggling the thumbnail sidebar.
     #[must_use]
-    pub const fn on_toggle_thumbs(mut self, action: ActionId) -> Self {
-        self.on_toggle_thumbs = Some(action);
+    pub fn on_toggle_thumbs(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle_thumbs = Some(action.into().id());
         self
     }
 

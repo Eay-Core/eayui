@@ -1,6 +1,7 @@
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold,
+    Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
+    text_semibold,
 };
 
 // ---------------------------------------------------------------------------
@@ -23,11 +24,11 @@ pub struct NavRailDestination {
 impl NavRailDestination {
     /// Creates a new [`NavRailDestination`].
     #[must_use]
-    pub fn new(label: impl Into<String>, icon: IconKind, action: ActionId) -> Self {
+    pub fn new(label: impl Into<String>, icon: IconKind, action: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             icon,
-            action,
+            action: action.into().id(),
             badge: None,
         }
     }
@@ -307,7 +308,7 @@ impl<'a> TagInput<'a> {
     pub fn new(
         tags: &'a [String],
         draft: &'a str,
-        on_focus: ActionId,
+        on_focus: impl Into<Action>,
         on_remove_base: ActionId,
     ) -> Self {
         Self {
@@ -316,7 +317,7 @@ impl<'a> TagInput<'a> {
             placeholder: "Type tag and press Enter...",
             focused: false,
             max_tags: 8,
-            on_focus,
+            on_focus: on_focus.into().id(),
             on_remove_base,
             suggestions: Vec::new(),
             width: None,

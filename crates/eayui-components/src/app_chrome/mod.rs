@@ -10,7 +10,8 @@ pub use rail_tags::{NavRailDestination, NavigationRail, TagInput, add_unique_tag
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 use eayui_core::{
-    ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold,
+    Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
+    text_semibold,
 };
 
 // ---------------------------------------------------------------------------
@@ -39,7 +40,7 @@ impl ExpansionTile {
         id: u64,
         title: impl Into<String>,
         expanded: bool,
-        on_toggle: ActionId,
+        on_toggle: impl Into<Action>,
         body: NodeId,
     ) -> Self {
         Self {
@@ -47,7 +48,7 @@ impl ExpansionTile {
             title: title.into(),
             subtitle: None,
             expanded,
-            on_toggle,
+            on_toggle: on_toggle.into().id(),
             leading_icon: None,
             badge: None,
             body,
@@ -261,11 +262,11 @@ pub struct BottomNavItem {
 impl BottomNavItem {
     /// Creates a new [`BottomNavItem`].
     #[must_use]
-    pub fn new(label: impl Into<String>, icon: IconKind, action: ActionId) -> Self {
+    pub fn new(label: impl Into<String>, icon: IconKind, action: impl Into<Action>) -> Self {
         Self {
             label: label.into(),
             icon,
-            action,
+            action: action.into().id(),
             badge: None,
         }
     }

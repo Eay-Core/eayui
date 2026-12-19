@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -103,14 +103,14 @@ pub struct Sheet<'a> {
 impl<'a> Sheet<'a> {
     /// Creates a new right-anchored [`Sheet`] with `title` and `on_dismiss` action.
     #[must_use]
-    pub fn new(title: impl Into<Cow<'a, str>>, on_dismiss: ActionId) -> Self {
+    pub fn new(title: impl Into<Cow<'a, str>>, on_dismiss: impl Into<Action>) -> Self {
         Self {
             title: title.into(),
             description: None,
             side: SheetSide::Right,
             body: Vec::new(),
             footer: Vec::new(),
-            on_dismiss,
+            on_dismiss: on_dismiss.into().id(),
             animated: true,
             anim_id: None,
             style: SheetStyle::default(),
