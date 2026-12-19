@@ -1,10 +1,6 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::*;
-use crate::previews::{
-    ACT_PREVIEW_CHART_SELECT_BASE, ACT_PREVIEW_TABLE_PAGE_NEXT, ACT_PREVIEW_TABLE_PAGE_PREV,
-    ACT_PREVIEW_TABLE_ROW_BASE, ACT_PREVIEW_TABLE_SORT_BASE, ACT_PREVIEW_TABLE_TOGGLE_ALL,
-};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, AppShell, AvatarStatus, BadgeTone, Button, ButtonVariant,
     Chart, ChartKind, ChartSeries, ColumnAlign, ControlSize, DataTable, IconKind, LayoutGrid,
@@ -165,7 +161,7 @@ impl DocsApp {
             .map(|(i, &(hdr, sec, st, tgt, rev))| {
                 TableRow::new([hdr, sec, st, tgt, rev])
                     .selected(self.preview.table_selected[i])
-                    .on_click(ACT_PREVIEW_TABLE_ROW_BASE + i as u64)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRow(i)))
             })
             .collect();
         let filter = b.dash_status_filter;
@@ -185,25 +181,25 @@ impl DocsApp {
         let table_raw = ui!(arena, t =>
             DataTable(
                 [
-                    TableColumn::new("Header").sortable(ACT_PREVIEW_TABLE_SORT_BASE),
+                    TableColumn::new("Header").sortable(crate::Msg::Preview(crate::PreviewMsg::TableSort(0))),
                     TableColumn::new("Section")
                         .width(if compact { 76.0 } else { 96.0 })
-                        .sortable(ACT_PREVIEW_TABLE_SORT_BASE + 1),
+                        .sortable(crate::Msg::Preview(crate::PreviewMsg::TableSort(1))),
                     TableColumn::new("Status")
                         .width(88.0)
                         .align(ColumnAlign::Center)
-                        .sortable(ACT_PREVIEW_TABLE_SORT_BASE + 2),
+                        .sortable(crate::Msg::Preview(crate::PreviewMsg::TableSort(2))),
                     TableColumn::new("Target")
                         .width(64.0)
                         .align(ColumnAlign::Right)
-                        .sortable(ACT_PREVIEW_TABLE_SORT_BASE + 3),
+                        .sortable(crate::Msg::Preview(crate::PreviewMsg::TableSort(3))),
                     TableColumn::new("Reviewer").width(if compact { 82.0 } else { 112.0 }),
                 ],
                 rows,
                 sort: (self.preview.table_sort_col, self.preview.table_sort_dir),
-                selectable: (all_selected, ACT_PREVIEW_TABLE_TOGGLE_ALL),
+                selectable: (all_selected, crate::Msg::Preview(crate::PreviewMsg::TableToggleAll)),
                 compact: true,
-                pagination: (self.preview.table_page, 4, ACT_PREVIEW_TABLE_PAGE_PREV, ACT_PREVIEW_TABLE_PAGE_NEXT),
+                pagination: (self.preview.table_page, 4, crate::Msg::Preview(crate::PreviewMsg::TablePagePrev), crate::Msg::Preview(crate::PreviewMsg::TablePageNext)),
             )
         );
         let table_anim = AnimatedSwitcher::new(
@@ -289,7 +285,7 @@ impl DocsApp {
                             .legend_bottom(true)
                             .size((content_w - 28.0).clamp(240.0, 860.0), 130.0)
                             .selected(self.preview.chart_selected)
-                            .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
+                            .on_select_base(eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i))))
                             .id(5011 + b.dash_range as u64),
                         ],
                     ),

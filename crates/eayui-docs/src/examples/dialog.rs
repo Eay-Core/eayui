@@ -3,7 +3,6 @@ use crate::anchors::{
     ANCHOR_DIALOG_COMPOSITION, ANCHOR_DIALOG_CUSTOM_CLOSE, ANCHOR_DIALOG_NO_CLOSE,
     ANCHOR_DIALOG_RTL, ANCHOR_DIALOG_SCROLLABLE, ANCHOR_DIALOG_STICKY_FOOTER,
 };
-use crate::previews::ACT_PREVIEW_DIALOG_PRESET_BASE;
 use eayui_components::{Button, ButtonVariant, ControlSize};
 use eayui_core::{NodeId, UiArena, div, text, text_mono};
 
@@ -82,7 +81,7 @@ impl DocsApp {
         let custom_btn = Button::new("Share Link Dialog")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_DIALOG_PRESET_BASE + 1)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogPreset(1)))
             .build(arena, t);
         let custom_hint = text(
             arena,
@@ -112,7 +111,7 @@ impl DocsApp {
         let no_close_btn = Button::new("Open No-Close Dialog")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_DIALOG_PRESET_BASE + 2)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogPreset(2)))
             .build(arena, t);
         let no_close_hint = text(
             arena,
@@ -142,7 +141,7 @@ impl DocsApp {
         let sticky_btn = Button::new("Open Sticky Footer Dialog")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_DIALOG_PRESET_BASE + 3)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogPreset(3)))
             .build(arena, t);
         let sticky_hint = text(
             arena,
@@ -172,7 +171,7 @@ impl DocsApp {
         let scroll_btn = Button::new("Open Scrollable Content")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_DIALOG_PRESET_BASE + 4)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogPreset(4)))
             .build(arena, t);
         let scroll_hint = text(
             arena,
@@ -202,7 +201,7 @@ impl DocsApp {
         let rtl_btn = Button::new("Open RTL Dialog")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_DIALOG_PRESET_BASE + 5)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogPreset(5)))
             .build(arena, t);
         let rtl_hint = text(
             arena,

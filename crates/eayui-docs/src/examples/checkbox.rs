@@ -8,7 +8,7 @@ use crate::anchors::{
 use crate::previews::{
     ACT_CB_BASIC, ACT_CB_CONTROLLED, ACT_CB_DEMO_CARD, ACT_CB_DEMO_DESC, ACT_CB_DEMO_TERMS,
     ACT_CB_DESC, ACT_CB_GROUP_BASE, ACT_CB_INVALID, ACT_CB_RTL_BASE, ACT_CB_TABLE_ALL,
-    ACT_CB_TABLE_ROW_BASE, ACT_PREVIEW_CHECKBOX, PreviewState,
+    ACT_CB_TABLE_ROW_BASE, PreviewState,
 };
 use eayui_components::{
     Badge, BadgeTone, Checkbox, CheckboxDirection, CheckboxState, ControlSize, Separator,
@@ -94,7 +94,7 @@ impl DocsApp {
                 CheckboxState::Checked => "Tri-state: Checked (click to cycle)",
                 CheckboxState::Indeterminate => "Tri-state: Indeterminate (click to cycle)",
             })
-            .on_click(ACT_PREVIEW_CHECKBOX)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::Checkbox))
             .build(arena, t);
         let status_badge = Badge::new(if fd.cb_controlled {
             "checked: true"

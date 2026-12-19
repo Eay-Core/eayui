@@ -23,7 +23,7 @@ pub(super) fn build_chart_preview(
     let toggle = Button::new(format!("Chart: {} (cycle)", mode_names[mode_idx]))
         .variant(ButtonVariant::Secondary)
         .size(ControlSize::Sm)
-        .on_click(ACT_PREVIEW_CHART_TOGGLE)
+        .on_click(crate::Msg::Preview(crate::PreviewMsg::ChartToggle))
         .build(arena, theme);
     let library_btn = Button::new("Open Charts Library")
         .variant(ButtonVariant::Outline)
@@ -58,7 +58,9 @@ pub(super) fn build_chart_preview(
         .title("Area Chart - Desktop vs Mobile")
         .subtitle("Anti-aliased Catmull-Rom GPU spline with vertical gradient")
         .selected(state.chart_selected)
-        .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
+        .on_select_base(eayui_core::indexed(|i| {
+            crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i))
+        }))
         .id(102)
         .build(arena, theme),
         2 => Chart::multi_series(
@@ -77,7 +79,9 @@ pub(super) fn build_chart_preview(
         .title("Line Chart - Multiple Series")
         .subtitle("Click any month column to inspect values")
         .selected(state.chart_selected)
-        .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
+        .on_select_base(eayui_core::indexed(|i| {
+            crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i))
+        }))
         .id(103)
         .build(arena, theme),
         3 => Chart::new([
@@ -93,7 +97,9 @@ pub(super) fn build_chart_preview(
         .show_legend(true)
         .size(stage_w, 165.0)
         .title("Donut Chart - Browser Visitors")
-        .on_select_base(ACT_PREVIEW_CHART_PIE_BASE)
+        .on_select_base(eayui_core::indexed(|i| {
+            crate::Msg::Preview(crate::PreviewMsg::ChartPie(i))
+        }))
         .id(104)
         .build(arena, theme),
         4 => Chart::multi_series(
@@ -145,7 +151,9 @@ pub(super) fn build_chart_preview(
         .size(stage_w, 155.0)
         .title("Horizontal Bar - Custom Labels")
         .selected(state.chart_horiz_selected)
-        .on_select_base(ACT_PREVIEW_CHART_HORIZ_BASE)
+        .on_select_base(eayui_core::indexed(|i| {
+            crate::Msg::Preview(crate::PreviewMsg::ChartHoriz(i))
+        }))
         .id(108)
         .build(arena, theme),
         _ => Chart::multi_series(
@@ -153,10 +161,10 @@ pub(super) fn build_chart_preview(
             [
                 ChartSeries::new("Desktop", pal[2], desk)
                     .hidden(state.chart_series_hidden[0])
-                    .on_toggle(ACT_PREVIEW_CHART_SERIES_BASE),
+                    .on_toggle(crate::Msg::Preview(crate::PreviewMsg::ChartSeries(0))),
                 ChartSeries::new("Mobile", pal[0], mob)
                     .hidden(state.chart_series_hidden[1])
-                    .on_toggle(ACT_PREVIEW_CHART_SERIES_BASE + 1),
+                    .on_toggle(crate::Msg::Preview(crate::PreviewMsg::ChartSeries(1))),
             ],
         )
         .kind(ChartKind::GroupedBar)
@@ -166,7 +174,9 @@ pub(super) fn build_chart_preview(
         .title("Bar Chart - Desktop vs Mobile")
         .subtitle("Click bars or legend items to inspect and toggle series")
         .selected(state.chart_selected)
-        .on_select_base(ACT_PREVIEW_CHART_SELECT_BASE)
+        .on_select_base(eayui_core::indexed(|i| {
+            crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i))
+        }))
         .id(101)
         .build(arena, theme),
     };

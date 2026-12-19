@@ -52,6 +52,7 @@ mod navbar_parts;
 mod pages;
 mod pages_components;
 mod playground;
+mod preview_msg;
 mod qpn_handlers;
 mod routing;
 mod share_url;
@@ -68,6 +69,7 @@ mod view_overlays;
 pub(crate) use anchors::*;
 pub(crate) use browser_interop::copy_to_clipboard;
 pub use msg::{Msg, Nav, PaletteItem};
+pub use preview_msg::PreviewMsg;
 pub use themes::ThemePreset;
 
 use catalog::ComponentId;
@@ -402,8 +404,20 @@ impl EayApp for DocsApp {
         self.handle_drag(action_id, ratio_x, ratio_y);
     }
 
+    fn on_drag_msg(&mut self, msg: msg::Msg, ratio_x: f32, ratio_y: f32) {
+        if let msg::Msg::Preview(p) = msg {
+            self.handle_drag(p.action_id(), ratio_x, ratio_y);
+        }
+    }
+
     fn on_drag_end(&mut self, action_id: ActionId) {
         self.handle_drag_end(action_id);
+    }
+
+    fn on_drag_end_msg(&mut self, msg: msg::Msg) {
+        if let msg::Msg::Preview(p) = msg {
+            self.handle_drag_end(p.action_id());
+        }
     }
 
     fn on_drop(&mut self, drop: eayui_core::DragSession) {

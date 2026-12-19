@@ -1,8 +1,4 @@
 use crate::DocsApp;
-use crate::previews::{
-    ACT_PREVIEW_CHIP_TOGGLE_BASE, ACT_PREVIEW_COLOR_BASE, ACT_PREVIEW_PRIMARY,
-    ACT_PREVIEW_SECONDARY,
-};
 use eayui_components::{
     Badge, BadgeTone, Card, ChipItem, Chips, ColorFieldVariant, ColorPicker, ColorSwatch, Dropzone,
     MultiSelect, MultiSelectOption,
@@ -24,7 +20,7 @@ impl DocsApp {
                 ColorSwatch::new("Amber", Rgba::hex(0xF59E0B)),
             ],
             self.preview.color.selected,
-            ACT_PREVIEW_COLOR_BASE,
+            eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::Color(i))),
         )
         .label("Brand Accent Palette")
         .build(arena, t);
@@ -39,7 +35,7 @@ impl DocsApp {
                 ColorSwatch::new("Paper", Rgba::hex(0xFAFAFA)),
             ],
             self.preview.color.selected,
-            ACT_PREVIEW_COLOR_BASE,
+            eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::Color(i))),
         )
         .label("Monochrome Surface Scale")
         .build(arena, t);
@@ -98,26 +94,26 @@ impl DocsApp {
 
         let filters = Chips::new([
             ChipItem::new("All Crates", self.preview.chips_active[0])
-                .on_click(ACT_PREVIEW_CHIP_TOGGLE_BASE),
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::ChipToggle(0))),
             ChipItem::new("No-Std Ready", self.preview.chips_active[1])
-                .on_click(ACT_PREVIEW_CHIP_TOGGLE_BASE + 1),
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::ChipToggle(1))),
             ChipItem::new("WebGPU", self.preview.chips_active[2])
-                .on_click(ACT_PREVIEW_CHIP_TOGGLE_BASE + 2),
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::ChipToggle(2))),
             ChipItem::new("WCAG AA", self.preview.chips_active[3])
-                .on_click(ACT_PREVIEW_CHIP_TOGGLE_BASE + 3),
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::ChipToggle(3))),
         ])
         .build(arena, t);
 
         let removable = Chips::new([
             ChipItem::new("tag:release", true)
-                .on_click(ACT_PREVIEW_SECONDARY)
-                .on_remove(ACT_PREVIEW_SECONDARY),
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
+                .on_remove(crate::previews::ACT_PREVIEW_SECONDARY),
             ChipItem::new("target:wasm32", true)
-                .on_click(ACT_PREVIEW_SECONDARY)
-                .on_remove(ACT_PREVIEW_SECONDARY),
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
+                .on_remove(crate::previews::ACT_PREVIEW_SECONDARY),
             ChipItem::new("gpu:wgpu", true)
-                .on_click(ACT_PREVIEW_SECONDARY)
-                .on_remove(ACT_PREVIEW_SECONDARY),
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
+                .on_remove(crate::previews::ACT_PREVIEW_SECONDARY),
         ])
         .build(arena, t);
 
@@ -143,26 +139,42 @@ impl DocsApp {
 
         let targets = MultiSelect::new(
             [
-                MultiSelectOption::new("Metal (macOS)", sel[0], ACT_PREVIEW_SECONDARY),
-                MultiSelectOption::new("Vulkan (Linux)", sel[1], ACT_PREVIEW_SECONDARY),
-                MultiSelectOption::new("WebGPU (Browser)", sel[2], ACT_PREVIEW_SECONDARY),
-                MultiSelectOption::new("WebGL2 Fallback", sel[3], ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new(
+                    "Metal (macOS)",
+                    sel[0],
+                    crate::previews::ACT_PREVIEW_SECONDARY,
+                ),
+                MultiSelectOption::new(
+                    "Vulkan (Linux)",
+                    sel[1],
+                    crate::previews::ACT_PREVIEW_SECONDARY,
+                ),
+                MultiSelectOption::new(
+                    "WebGPU (Browser)",
+                    sel[2],
+                    crate::previews::ACT_PREVIEW_SECONDARY,
+                ),
+                MultiSelectOption::new(
+                    "WebGL2 Fallback",
+                    sel[3],
+                    crate::previews::ACT_PREVIEW_SECONDARY,
+                ),
             ],
             false,
-            ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY,
         )
         .width(360.0)
         .build(arena, t);
 
         let expanded = MultiSelect::new(
             [
-                MultiSelectOption::new("Docs", sel[0], ACT_PREVIEW_SECONDARY),
-                MultiSelectOption::new("Blocks", sel[1], ACT_PREVIEW_SECONDARY),
-                MultiSelectOption::new("Charts", sel[2], ACT_PREVIEW_SECONDARY),
-                MultiSelectOption::new("Themes", sel[3], ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new("Docs", sel[0], crate::previews::ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new("Blocks", sel[1], crate::previews::ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new("Charts", sel[2], crate::previews::ACT_PREVIEW_SECONDARY),
+                MultiSelectOption::new("Themes", sel[3], crate::previews::ACT_PREVIEW_SECONDARY),
             ],
             true,
-            ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY,
         )
         .width(360.0)
         .build(arena, t);
@@ -189,14 +201,16 @@ impl DocsApp {
 
         let shader_dz = Dropzone::new(
             "Drop .wgsl shaders or .ttf fonts here (max 10 MB)",
-            ACT_PREVIEW_PRIMARY,
+            crate::Msg::Preview(crate::PreviewMsg::Primary),
         )
         .build(arena, t);
         let shader_wrap = div().col().w(440.0).child(shader_dz).build(arena);
 
-        let compact_dz =
-            Dropzone::new("Upload team avatar (PNG, WebP, SVG)", ACT_PREVIEW_SECONDARY)
-                .build(arena, t);
+        let compact_dz = Dropzone::new(
+            "Upload team avatar (PNG, WebP, SVG)",
+            crate::previews::ACT_PREVIEW_SECONDARY,
+        )
+        .build(arena, t);
         let meta = div()
             .row()
             .w_full()

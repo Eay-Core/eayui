@@ -297,7 +297,7 @@ impl DocsApp {
             FocusedField::DateTimeInput,
             &p.dp_time_text,
             time_focused,
-            ACT_DP_TIME_FOCUS,
+            eayui_core::Action::from(ACT_DP_TIME_FOCUS),
         );
         let time_focused = field.focused;
         let time_txt = text_mono(arena, &p.dp_time_text, c.text, t.type_scale.small);

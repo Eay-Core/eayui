@@ -1,10 +1,4 @@
 use crate::DocsApp;
-use crate::previews::{
-    ACT_PREVIEW_DROPDOWN_TOGGLE, ACT_PREVIEW_HOVERCARD_TOGGLE, ACT_PREVIEW_OPEN_ALERT_DIALOG,
-    ACT_PREVIEW_OPEN_DRAWER, ACT_PREVIEW_OPEN_PALETTE, ACT_PREVIEW_OPEN_SHEET, ACT_PREVIEW_PRIMARY,
-    ACT_PREVIEW_SECONDARY, ACT_PREVIEW_SHEET_SIDE_BASE, ACT_PREVIEW_SONNER_DISMISS_BASE,
-    ACT_PREVIEW_SONNER_RESET, ACT_PREVIEW_TOAST_TOGGLE,
-};
 use eayui_components::{
     Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, DropdownMenu,
     HoverCard, IconKind, Kbd, MenuItem, Separator, SheetSide, Sonner, SonnerItem, Toast, ToastTone,
@@ -18,17 +12,17 @@ impl DocsApp {
 
         let destruct_btn = Button::new("Delete Workspace")
             .variant(ButtonVariant::Danger)
-            .on_click(ACT_PREVIEW_OPEN_ALERT_DIALOG)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::OpenAlertDialog))
             .build(arena, t);
         let cancel_static = Button::new("Cancel")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_SECONDARY)
+            .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t);
         let confirm_static = Button::new("Continue")
             .variant(ButtonVariant::Danger)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_OPEN_ALERT_DIALOG)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::OpenAlertDialog))
             .build(arena, t);
 
         let preview_card = Card::new("Are you absolutely sure?")
@@ -75,7 +69,7 @@ impl DocsApp {
         let open_btn = Button::new("Launch Command Palette")
             .variant(ButtonVariant::Primary)
             .leading_icon(IconKind::Command)
-            .on_click(ACT_PREVIEW_OPEN_PALETTE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::OpenPalette))
             .build(arena, t);
         let kbd_row = div()
             .row()
@@ -153,27 +147,45 @@ impl DocsApp {
         let account = DropdownMenu::new(
             "My Account ▾",
             [
-                MenuItem::new("Profile", ACT_PREVIEW_DROPDOWN_TOGGLE).shortcut("Shift+Cmd+P"),
-                MenuItem::new("Billing", ACT_PREVIEW_DROPDOWN_TOGGLE).shortcut("Cmd+B"),
-                MenuItem::new("Team Settings", ACT_PREVIEW_DROPDOWN_TOGGLE).shortcut("Cmd+S"),
-                MenuItem::new("Log out", ACT_PREVIEW_DROPDOWN_TOGGLE).destructive(true),
+                MenuItem::new(
+                    "Profile",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                )
+                .shortcut("Shift+Cmd+P"),
+                MenuItem::new(
+                    "Billing",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                )
+                .shortcut("Cmd+B"),
+                MenuItem::new(
+                    "Team Settings",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                )
+                .shortcut("Cmd+S"),
+                MenuItem::new(
+                    "Log out",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                )
+                .destructive(true),
             ],
         )
         .open(self.preview.dropdown_open)
-        .on_toggle(ACT_PREVIEW_DROPDOWN_TOGGLE)
-        .on_dismiss(ACT_PREVIEW_DROPDOWN_TOGGLE)
+        .on_toggle(crate::Msg::Preview(crate::PreviewMsg::DropdownToggle))
+        .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::DropdownToggle))
         .build(arena, t);
 
         let actions = DropdownMenu::new(
             "Actions ▾",
             [
-                MenuItem::new("Duplicate", ACT_PREVIEW_SECONDARY).shortcut("Cmd+D"),
-                MenuItem::new("Archive", ACT_PREVIEW_SECONDARY),
-                MenuItem::new("Delete Permanently", ACT_PREVIEW_SECONDARY).destructive(true),
+                MenuItem::new("Duplicate", crate::previews::ACT_PREVIEW_SECONDARY)
+                    .shortcut("Cmd+D"),
+                MenuItem::new("Archive", crate::previews::ACT_PREVIEW_SECONDARY),
+                MenuItem::new("Delete Permanently", crate::previews::ACT_PREVIEW_SECONDARY)
+                    .destructive(true),
             ],
         )
         .open(true)
-        .on_toggle(ACT_PREVIEW_SECONDARY)
+        .on_toggle(crate::previews::ACT_PREVIEW_SECONDARY)
         .build(arena, t);
 
         vec![
@@ -198,7 +210,7 @@ impl DocsApp {
 
         let trig = Button::new("@eayui")
             .variant(ButtonVariant::Link)
-            .on_click(ACT_PREVIEW_HOVERCARD_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::HovercardToggle))
             .build(arena, t);
         let av = Avatar::new("Eay UI")
             .size(ControlSize::Md)
@@ -236,7 +248,7 @@ impl DocsApp {
         let trig2 = Button::new("v0.10.0-wasm")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_HOVERCARD_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::HovercardToggle))
             .build(arena, t);
         let rel_body = div()
             .col()
@@ -299,13 +311,15 @@ impl DocsApp {
                     ButtonVariant::Outline
                 })
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_SHEET_SIDE_BASE + idx)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::SheetSide(
+                    idx as usize,
+                )))
                 .build(arena, t)
         })
         .collect();
         let launch = Button::new("Launch Sheet")
             .variant(ButtonVariant::Primary)
-            .on_click(ACT_PREVIEW_OPEN_SHEET)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::OpenSheet))
             .build(arena, t);
         let controls = div()
             .col()
@@ -331,7 +345,7 @@ impl DocsApp {
 
         let launch_btn = Button::new("Open Inspector SplitDrawer")
             .variant(ButtonVariant::Primary)
-            .on_click(ACT_PREVIEW_OPEN_DRAWER)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::OpenDrawer))
             .build(arena, t);
         let note = text(
             arena,
@@ -423,13 +437,13 @@ impl DocsApp {
                 "Click the close icon to dismiss this live toast.",
             )
             .tone(ToastTone::Success)
-            .on_dismiss(ACT_PREVIEW_TOAST_TOGGLE)
+            .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::ToastToggle))
             .build(arena, t)
         } else {
             Button::new("Show Dismissible Toast Again")
                 .variant(ButtonVariant::Secondary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_TOAST_TOGGLE)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::ToastToggle))
                 .build(arena, t)
         };
 
@@ -456,12 +470,12 @@ impl DocsApp {
             SonnerItem::new("Event has been created")
                 .description("Sunday, December 03, 2026 at 9:00 AM")
                 .tone(ToastTone::Info)
-                .action("Undo", ACT_PREVIEW_PRIMARY)
-                .on_dismiss(ACT_PREVIEW_SONNER_DISMISS_BASE),
+                .action("Undo", crate::Msg::Preview(crate::PreviewMsg::Primary))
+                .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::SonnerDismiss(0))),
             SonnerItem::new("WASM Bundle Verified")
                 .description("Zero warnings across 85 components.")
                 .tone(ToastTone::Success)
-                .on_dismiss(ACT_PREVIEW_SONNER_DISMISS_BASE + 1),
+                .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::SonnerDismiss(1))),
         ])
         .width(380.0)
         .build(arena, t);
@@ -470,11 +484,11 @@ impl DocsApp {
             SonnerItem::new("Rate Limit Approaching")
                 .description("92% of monthly API quota consumed.")
                 .tone(ToastTone::Warning)
-                .action("Upgrade", ACT_PREVIEW_SECONDARY),
+                .action("Upgrade", crate::previews::ACT_PREVIEW_SECONDARY),
             SonnerItem::new("Build Failed")
                 .description("Missing shader binding at group(0) binding(2).")
                 .tone(ToastTone::Danger)
-                .action("Retry", ACT_PREVIEW_SONNER_RESET),
+                .action("Retry", crate::Msg::Preview(crate::PreviewMsg::SonnerReset)),
         ])
         .width(380.0)
         .build(arena, t);

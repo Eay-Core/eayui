@@ -3,9 +3,9 @@
 
 use crate::DocsApp;
 use crate::previews::{
-    ACT_PREVIEW_SECONDARY, ACT_PRO_DR_CLEAR, ACT_PRO_DR_DAY_BASE, ACT_PRO_DR_NEXT,
-    ACT_PRO_DR_PRESET_BASE, ACT_PRO_DR_PREV, ACT_PRO_KB_ADD, ACT_PRO_MD_COMMENT_MODE_BASE,
-    ACT_PRO_MD_COPY, ACT_PRO_MD_INSERT_BASE, ACT_PRO_MD_MODE_BASE,
+    ACT_PRO_DR_CLEAR, ACT_PRO_DR_DAY_BASE, ACT_PRO_DR_NEXT, ACT_PRO_DR_PRESET_BASE,
+    ACT_PRO_DR_PREV, ACT_PRO_KB_ADD, ACT_PRO_MD_COMMENT_MODE_BASE, ACT_PRO_MD_COPY,
+    ACT_PRO_MD_INSERT_BASE, ACT_PRO_MD_MODE_BASE,
 };
 use eayui_components::{
     DateRangePicker, DateRangePreset, DockPane, DockPanel, IconKind, KanbanBoard, KanbanCard,
@@ -25,9 +25,9 @@ impl DocsApp {
             .children([
                 SegmentedControl::new(
                     [
-                        SegmentOption::new("Day", ACT_PREVIEW_SECONDARY),
-                        SegmentOption::new("Week", ACT_PREVIEW_SECONDARY),
-                        SegmentOption::new("Month", ACT_PREVIEW_SECONDARY),
+                        SegmentOption::new("Day", crate::previews::ACT_PREVIEW_SECONDARY),
+                        SegmentOption::new("Week", crate::previews::ACT_PREVIEW_SECONDARY),
+                        SegmentOption::new("Month", crate::previews::ACT_PREVIEW_SECONDARY),
                     ],
                     0,
                 )
@@ -35,9 +35,12 @@ impl DocsApp {
                 .build(arena, t),
                 SegmentedControl::new(
                     [
-                        SegmentOption::new("Code", ACT_PREVIEW_SECONDARY).icon(IconKind::Command),
-                        SegmentOption::new("Preview", ACT_PREVIEW_SECONDARY).icon(IconKind::Eye),
-                        SegmentOption::new("Diff", ACT_PREVIEW_SECONDARY).badge("+4"),
+                        SegmentOption::new("Code", crate::previews::ACT_PREVIEW_SECONDARY)
+                            .icon(IconKind::Command),
+                        SegmentOption::new("Preview", crate::previews::ACT_PREVIEW_SECONDARY)
+                            .icon(IconKind::Eye),
+                        SegmentOption::new("Diff", crate::previews::ACT_PREVIEW_SECONDARY)
+                            .badge("+4"),
                     ],
                     1,
                 )
@@ -53,8 +56,9 @@ impl DocsApp {
             .child(
                 SegmentedControl::new(
                     [
-                        SegmentOption::new("Monthly", ACT_PREVIEW_SECONDARY),
-                        SegmentOption::new("Annual", ACT_PREVIEW_SECONDARY).badge("-20%"),
+                        SegmentOption::new("Monthly", crate::previews::ACT_PREVIEW_SECONDARY),
+                        SegmentOption::new("Annual", crate::previews::ACT_PREVIEW_SECONDARY)
+                            .badge("-20%"),
                     ],
                     0,
                 )

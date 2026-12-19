@@ -8,11 +8,9 @@ use crate::code_syntax::{CodeSyntax, format_import_for_syntax};
 use crate::previews::build_preview;
 use crate::{
     ACT_CODE_SYNTAX_BUILDER, ACT_CODE_SYNTAX_UI, ACT_COPY_CODE, ACT_CYCLE_THEME,
-    ACT_DETAIL_TAB_CODE, ACT_DETAIL_TAB_PLAYGROUND, ACT_DETAIL_TAB_PREVIEW, ACT_MATRIX_SIZE_LG,
-    ACT_MATRIX_SIZE_MD, ACT_MATRIX_SIZE_SM, ACT_MATRIX_STATE_DEFAULT, ACT_MATRIX_STATE_DISABLED,
-    ACT_MATRIX_STATE_FOCUSED, ACT_MATRIX_STATE_INVALID, ACT_NAV_COMPONENTS, ACT_NAV_DOCS,
-    ACT_SELECT_COMPONENT_BASE, ACT_TOGGLE_DOCS_SIDEBAR, ANCHOR_COMP_API, ANCHOR_COMP_EXAMPLES,
-    ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DetailTab, DocsApp,
+    ACT_DETAIL_TAB_CODE, ACT_DETAIL_TAB_PLAYGROUND, ACT_DETAIL_TAB_PREVIEW, ACT_NAV_COMPONENTS,
+    ACT_NAV_DOCS, ACT_SELECT_COMPONENT_BASE, ACT_TOGGLE_DOCS_SIDEBAR, ANCHOR_COMP_API,
+    ANCHOR_COMP_EXAMPLES, ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DetailTab, DocsApp,
 };
 use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, DataTable,
@@ -510,7 +508,11 @@ impl DocsApp {
     fn render_control_matrix_bar(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let btn = |arena: &mut UiArena, lbl: &str, active: bool, danger: bool, act: ActionId| {
+        let btn = |arena: &mut UiArena,
+                   lbl: &str,
+                   active: bool,
+                   danger: bool,
+                   act: eayui_core::Action| {
             Button::new(lbl)
                 .variant(if active {
                     if danger {
@@ -544,21 +546,21 @@ impl DocsApp {
                     "Sm",
                     self.preview.size == ControlSize::Sm,
                     false,
-                    ACT_MATRIX_SIZE_SM,
+                    eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::SizeSm)),
                 ),
                 btn(
                     arena,
                     "Md",
                     self.preview.size == ControlSize::Md,
                     false,
-                    ACT_MATRIX_SIZE_MD,
+                    eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::SizeMd)),
                 ),
                 btn(
                     arena,
                     "Lg",
                     self.preview.size == ControlSize::Lg,
                     false,
-                    ACT_MATRIX_SIZE_LG,
+                    eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::SizeLg)),
                 ),
                 Separator::vertical().length(14.0).build(arena, t),
                 btn(
@@ -566,28 +568,28 @@ impl DocsApp {
                     "Default",
                     is_default,
                     false,
-                    ACT_MATRIX_STATE_DEFAULT,
+                    eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::StateDefault)),
                 ),
                 btn(
                     arena,
                     "Focused",
                     self.preview.control_state.focused,
                     false,
-                    ACT_MATRIX_STATE_FOCUSED,
+                    eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::StateFocused)),
                 ),
                 btn(
                     arena,
                     "Disabled",
                     self.preview.control_state.disabled,
                     false,
-                    ACT_MATRIX_STATE_DISABLED,
+                    eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::StateDisabled)),
                 ),
                 btn(
                     arena,
                     "Invalid",
                     self.preview.input_invalid,
                     true,
-                    ACT_MATRIX_STATE_INVALID,
+                    eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::StateInvalid)),
                 ),
             ])
             .build(arena)

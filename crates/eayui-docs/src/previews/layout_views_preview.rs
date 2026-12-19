@@ -8,7 +8,6 @@ use eayui_core::{
     EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_semibold,
 };
 
-use super::actions::ACT_PREVIEW_PRIMARY;
 use super::layout_views_state::*;
 use super::state::PreviewState;
 
@@ -373,7 +372,7 @@ pub(super) fn build_layout_views_preview(
                 .variant(ButtonVariant::Primary)
                 .size(ControlSize::Sm)
                 .leading_icon(IconKind::Sparkles)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, theme);
             let stack = Stack::new(base)
                 .layer(Positioned::align(badge, lv.stack_badge_pos, 12.0).z_index(2))

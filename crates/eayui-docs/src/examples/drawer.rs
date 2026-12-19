@@ -3,12 +3,6 @@ use crate::anchors::{
     ANCHOR_DRAWER_COMPOSITION, ANCHOR_DRAWER_HANDLE, ANCHOR_DRAWER_NESTED, ANCHOR_DRAWER_NON_MODAL,
     ANCHOR_DRAWER_POSITION, ANCHOR_DRAWER_RESPONSIVE, ANCHOR_DRAWER_SNAP,
 };
-use crate::previews::{
-    ACT_PREVIEW_DIALOG_PRESET_BASE, ACT_PREVIEW_SHADCN_DRAWER_DIR_BASE,
-    ACT_PREVIEW_SHADCN_DRAWER_HANDLE, ACT_PREVIEW_SHADCN_DRAWER_LOCK,
-    ACT_PREVIEW_SHADCN_DRAWER_MODAL, ACT_PREVIEW_SHADCN_DRAWER_OPEN,
-    ACT_PREVIEW_SHADCN_DRAWER_OPEN_NESTED_DEMO, ACT_PREVIEW_SHADCN_DRAWER_SNAP_TOGGLE,
-};
 use eayui_components::{Button, ButtonVariant, ControlSize, DrawerSwipeDirection};
 use eayui_core::{NodeId, UiArena, div, text, text_mono};
 
@@ -101,7 +95,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_SHADCN_DRAWER_DIR_BASE + off)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerDir(
+                        off as usize,
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -131,12 +127,12 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Secondary)
         .size(ControlSize::Sm)
-        .on_click(ACT_PREVIEW_SHADCN_DRAWER_HANDLE)
+        .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerHandle))
         .build(arena, t);
         let handle_open = Button::new("Open Drawer")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_SHADCN_DRAWER_OPEN)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerOpen))
             .build(arena, t);
         let handle_body = div()
             .row()
@@ -160,7 +156,9 @@ impl DocsApp {
         let nested_open = Button::new("Launch Nested Drawers")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_SHADCN_DRAWER_OPEN_NESTED_DEMO)
+            .on_click(crate::Msg::Preview(
+                crate::PreviewMsg::ShadcnDrawerOpenNestedDemo,
+            ))
             .build(arena, t);
         let nested_hint = text(
             arena,
@@ -194,7 +192,7 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Secondary)
         .size(ControlSize::Sm)
-        .on_click(ACT_PREVIEW_SHADCN_DRAWER_MODAL)
+        .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerModal))
         .build(arena, t);
         let lock_btn = Button::new(if p.shadcn_drawer_lock_dismiss {
             "Outside Click: Locked"
@@ -203,12 +201,12 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_PREVIEW_SHADCN_DRAWER_LOCK)
+        .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerLock))
         .build(arena, t);
         let non_modal_open = Button::new("Preview")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_SHADCN_DRAWER_OPEN)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerOpen))
             .build(arena, t);
         let non_modal_body = div()
             .row()
@@ -240,7 +238,9 @@ impl DocsApp {
             ButtonVariant::Outline
         })
         .size(ControlSize::Sm)
-        .on_click(ACT_PREVIEW_SHADCN_DRAWER_SNAP_TOGGLE)
+        .on_click(crate::Msg::Preview(
+            crate::PreviewMsg::ShadcnDrawerSnapToggle,
+        ))
         .build(arena, t);
         let snap_body = div().row().items_center().child(snap_btn).build(arena);
         let sec_snap = div()
@@ -258,9 +258,9 @@ impl DocsApp {
         // 7. Responsive Dialog / Drawer
         let is_desktop = !arena.is_compact();
         let resp_action = if is_desktop {
-            ACT_PREVIEW_DIALOG_PRESET_BASE
+            crate::Msg::Preview(crate::PreviewMsg::DialogPreset(0))
         } else {
-            ACT_PREVIEW_SHADCN_DRAWER_OPEN
+            crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerOpen)
         };
         let resp_btn = Button::new(if is_desktop {
             "Edit Profile (Desktop -> Dialog)"

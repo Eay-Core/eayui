@@ -217,7 +217,7 @@ impl DocsApp {
                     )
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_COMP_INSTALL_TAB_BASE + i as u64)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::InstallTab(i)))
                     .child(text_no_wrap(arena, txt))
                     .build(arena)
             })
@@ -268,7 +268,9 @@ impl DocsApp {
                         ButtonVariant::Secondary
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_COMP_INSTALL_COPY)
+                    .on_click(eayui_core::Action::from(crate::Msg::Preview(
+                        crate::PreviewMsg::InstallCopy,
+                    )))
                     .build(arena, t);
                 div()
                     .row()
@@ -353,7 +355,9 @@ impl DocsApp {
                         })
                         .variant(ButtonVariant::Primary)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_COMP_INSTALL_COPY)
+                        .on_click(eayui_core::Action::from(crate::Msg::Preview(
+                            crate::PreviewMsg::InstallCopy,
+                        )))
                         .build(arena, t),
                         Button::new("Open /skills")
                             .variant(ButtonVariant::Outline)
@@ -391,7 +395,7 @@ impl DocsApp {
                     &filename,
                     &snippet,
                     true,
-                    ACT_COMP_INSTALL_COPY,
+                    eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::InstallCopy)),
                     copied,
                 );
                 div().col().w_full().p(12.0).child(block).build(arena)
@@ -474,7 +478,7 @@ impl DocsApp {
                 .rounded(t.radius.sm)
                 .hover_bg(c.elevated.with_alpha(0.55))
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_COMP_FAQ_BASE + i as u64)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Faq(i)))
                 .children([
                     div()
                         .grow(1.0)

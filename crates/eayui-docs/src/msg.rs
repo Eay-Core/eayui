@@ -52,6 +52,8 @@ pub enum Msg {
     /// An entry picked in the command palette.
     /// Run the command palette entry that was picked.
     Palette(PaletteItem),
+    /// Something on a component page: the preview matrix, a preview, an example.
+    Preview(crate::PreviewMsg),
 }
 
 impl Message for Msg {}
@@ -202,6 +204,9 @@ impl DocsApp {
                 self.run_palette_item(item);
                 self.palette_open = false;
             }
+            // Component pages still handle their actions by the numeric id
+            // each message stands for; their handlers move later in step 5.
+            Msg::Preview(preview) => self.handle_action(preview.action_id()),
         }
     }
 

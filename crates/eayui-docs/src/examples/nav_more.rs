@@ -1,18 +1,10 @@
 use crate::DocsApp;
-use crate::previews::{
-    ACT_PREVIEW_ACCORDION_BASE, ACT_PREVIEW_COLLAPSIBLE_TOGGLE, ACT_PREVIEW_MENUBAR_BASE,
-    ACT_PREVIEW_PAGE_BASE, ACT_PREVIEW_PAGE_NEXT, ACT_PREVIEW_PAGE_PREV, ACT_PREVIEW_PRIMARY,
-    ACT_PREVIEW_SECONDARY,
-};
+use crate::previews::ACT_PREVIEW_SECONDARY;
 use eayui_components::{
-    Accordion, AccordionItem, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant,
-    Collapsible, ControlSize, IconKind, Kbd, MenuItem, Menubar, MenubarMenu, Pagination,
-    ScrollArea, Separator, ToggleGroup, ToggleGroupItem, Toolbar,
+    Accordion, AccordionItem, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Collapsible, MenuItem,
+    Menubar, MenubarMenu, Pagination,
 };
-use eayui_core::{NodeId, ScrollId, UiArena, div, text, text_medium, text_semibold};
-
-const SCROLL_EX_CHANGELOG: ScrollId = 9101;
-const SCROLL_EX_LOGS: ScrollId = 9102;
+use eayui_core::{NodeId, UiArena, div, text, text_medium};
 
 impl DocsApp {
     pub(super) fn examples_accordion(&self, arena: &mut UiArena) -> Vec<NodeId> {
@@ -24,7 +16,7 @@ impl DocsApp {
             AccordionItem::new(
                 "How does GPU layout work?",
                 open[0],
-                ACT_PREVIEW_ACCORDION_BASE,
+                crate::Msg::Preview(crate::PreviewMsg::Accordion(0)),
             )
             .body(text(
                 arena,
@@ -35,7 +27,7 @@ impl DocsApp {
             AccordionItem::new(
                 "Can I override component styles?",
                 open[1],
-                ACT_PREVIEW_ACCORDION_BASE + 1,
+                crate::Msg::Preview(crate::PreviewMsg::Accordion(1)),
             )
             .body(text(
                 arena,
@@ -46,7 +38,7 @@ impl DocsApp {
             AccordionItem::new(
                 "Does it run on WebAssembly?",
                 open[2],
-                ACT_PREVIEW_ACCORDION_BASE + 2,
+                crate::Msg::Preview(crate::PreviewMsg::Accordion(2)),
             )
             .body(text(
                 arena,
@@ -79,17 +71,20 @@ impl DocsApp {
             AccordionItem::new(
                 "Release Highlights & Artifacts",
                 true,
-                ACT_PREVIEW_SECONDARY,
+                crate::previews::ACT_PREVIEW_SECONDARY,
             )
             .body(badge_row),
-            AccordionItem::new("Browser Compatibility Notes", false, ACT_PREVIEW_SECONDARY).body(
-                text(
-                    arena,
-                    "Supports Chrome, Safari, Edge, and Firefox via WebGPU or WebGL2.",
-                    c.text_muted,
-                    t.type_scale.small,
-                ),
-            ),
+            AccordionItem::new(
+                "Browser Compatibility Notes",
+                false,
+                crate::previews::ACT_PREVIEW_SECONDARY,
+            )
+            .body(text(
+                arena,
+                "Supports Chrome, Safari, Edge, and Firefox via WebGPU or WebGL2.",
+                c.text_muted,
+                t.type_scale.small,
+            )),
         ])
         .id(2)
         .build(arena, t);
@@ -115,25 +110,25 @@ impl DocsApp {
         let t = &self.theme;
 
         let default_bc = Breadcrumb::new([
-            BreadcrumbItem::link("Home", ACT_PREVIEW_SECONDARY),
-            BreadcrumbItem::link("Components", ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("Home", crate::previews::ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("Components", crate::previews::ACT_PREVIEW_SECONDARY),
             BreadcrumbItem::current("Breadcrumb"),
         ])
         .build(arena, t);
 
         let custom_sep = Breadcrumb::new([
-            BreadcrumbItem::link("eayui", ACT_PREVIEW_SECONDARY),
-            BreadcrumbItem::link("crates", ACT_PREVIEW_SECONDARY),
-            BreadcrumbItem::link("eayui-docs", ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("eayui", crate::previews::ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("crates", crate::previews::ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("eayui-docs", crate::previews::ACT_PREVIEW_SECONDARY),
             BreadcrumbItem::current("examples"),
         ])
         .separator("›")
         .build(arena, t);
 
         let arrow_sep = Breadcrumb::new([
-            BreadcrumbItem::link("Workspace", ACT_PREVIEW_SECONDARY),
-            BreadcrumbItem::link("Production", ACT_PREVIEW_SECONDARY),
-            BreadcrumbItem::link("Deployments", ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("Workspace", crate::previews::ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("Production", crate::previews::ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("Deployments", crate::previews::ACT_PREVIEW_SECONDARY),
             BreadcrumbItem::current("rel-2026-12"),
         ])
         .separator("→")
@@ -146,9 +141,9 @@ impl DocsApp {
             .build(arena);
 
         let collapsed = Breadcrumb::new([
-            BreadcrumbItem::link("Root", ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("Root", crate::previews::ACT_PREVIEW_SECONDARY),
             BreadcrumbItem::link("...", ACT_PREVIEW_SECONDARY),
-            BreadcrumbItem::link("Forms", ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("Forms", crate::previews::ACT_PREVIEW_SECONDARY),
             BreadcrumbItem::current("Field"),
         ])
         .build(arena, t);
@@ -193,7 +188,7 @@ impl DocsApp {
         let live = Collapsible::new(
             "@eayui starred 3 repositories",
             self.preview.collapsible_open,
-            ACT_PREVIEW_COLLAPSIBLE_TOGGLE,
+            crate::Msg::Preview(crate::PreviewMsg::CollapsibleToggle),
         )
         .body(body)
         .build(arena, t);
@@ -216,9 +211,13 @@ impl DocsApp {
                 ),
             ])
             .build(arena);
-        let expanded = Collapsible::new("Advanced GPU Pipeline Flags", true, ACT_PREVIEW_SECONDARY)
-            .body(adv_body)
-            .build(arena, t);
+        let expanded = Collapsible::new(
+            "Advanced GPU Pipeline Flags",
+            true,
+            crate::previews::ACT_PREVIEW_SECONDARY,
+        )
+        .body(adv_body)
+        .build(arena, t);
         let adv_wrap = div().col().w(400.0).child(expanded).build(arena);
 
         vec![
@@ -244,31 +243,54 @@ impl DocsApp {
             [
                 MenubarMenu::new(
                     "File",
-                    ACT_PREVIEW_MENUBAR_BASE,
+                    crate::Msg::Preview(crate::PreviewMsg::Menubar(0)),
                     [
-                        MenuItem::new("New Workspace", ACT_PREVIEW_MENUBAR_BASE).shortcut("Cmd+N"),
-                        MenuItem::new("Open Recent...", ACT_PREVIEW_MENUBAR_BASE).shortcut("Cmd+O"),
-                        MenuItem::new("Save All", ACT_PREVIEW_MENUBAR_BASE).shortcut("Cmd+S"),
+                        MenuItem::new(
+                            "New Workspace",
+                            crate::Msg::Preview(crate::PreviewMsg::Menubar(0)),
+                        )
+                        .shortcut("Cmd+N"),
+                        MenuItem::new(
+                            "Open Recent...",
+                            crate::Msg::Preview(crate::PreviewMsg::Menubar(0)),
+                        )
+                        .shortcut("Cmd+O"),
+                        MenuItem::new(
+                            "Save All",
+                            crate::Msg::Preview(crate::PreviewMsg::Menubar(0)),
+                        )
+                        .shortcut("Cmd+S"),
                     ],
                 ),
                 MenubarMenu::new(
                     "Edit",
-                    ACT_PREVIEW_MENUBAR_BASE + 1,
+                    crate::Msg::Preview(crate::PreviewMsg::Menubar(1)),
                     [
-                        MenuItem::new("Undo", ACT_PREVIEW_MENUBAR_BASE + 1).shortcut("Cmd+Z"),
-                        MenuItem::new("Redo", ACT_PREVIEW_MENUBAR_BASE + 1).shortcut("Shift+Cmd+Z"),
-                        MenuItem::new("Find in Files", ACT_PREVIEW_MENUBAR_BASE + 1)
-                            .shortcut("Shift+Cmd+F"),
+                        MenuItem::new("Undo", crate::Msg::Preview(crate::PreviewMsg::Menubar(1)))
+                            .shortcut("Cmd+Z"),
+                        MenuItem::new("Redo", crate::Msg::Preview(crate::PreviewMsg::Menubar(1)))
+                            .shortcut("Shift+Cmd+Z"),
+                        MenuItem::new(
+                            "Find in Files",
+                            crate::Msg::Preview(crate::PreviewMsg::Menubar(1)),
+                        )
+                        .shortcut("Shift+Cmd+F"),
                     ],
                 ),
                 MenubarMenu::new(
                     "View",
-                    ACT_PREVIEW_MENUBAR_BASE + 2,
+                    crate::Msg::Preview(crate::PreviewMsg::Menubar(2)),
                     [
-                        MenuItem::new("Command Palette", ACT_PREVIEW_MENUBAR_BASE + 2)
-                            .shortcut("Cmd+K"),
-                        MenuItem::new("Toggle Sidebar", ACT_PREVIEW_MENUBAR_BASE + 2)
-                            .shortcut("Cmd+B"),
+                        MenuItem::new(
+                            "Command Palette",
+                            crate::Msg::Preview(crate::PreviewMsg::Menubar(2)),
+                        )
+                        .shortcut("Cmd+K"),
+                        MenuItem::new(
+                            "Toggle Sidebar",
+                            crate::Msg::Preview(crate::PreviewMsg::Menubar(2)),
+                        )
+                        .shortcut("Cmd+B"),
                     ],
                 ),
             ],
@@ -280,13 +302,19 @@ impl DocsApp {
             [
                 MenubarMenu::new(
                     "Canvas",
-                    ACT_PREVIEW_SECONDARY,
-                    [MenuItem::new("Zoom to Fit", ACT_PREVIEW_SECONDARY).shortcut("Shift+1")],
+                    crate::previews::ACT_PREVIEW_SECONDARY,
+                    [
+                        MenuItem::new("Zoom to Fit", crate::previews::ACT_PREVIEW_SECONDARY)
+                            .shortcut("Shift+1"),
+                    ],
                 ),
                 MenubarMenu::new(
                     "Export",
-                    ACT_PREVIEW_SECONDARY,
-                    [MenuItem::new("Export PNG", ACT_PREVIEW_SECONDARY).shortcut("Cmd+E")],
+                    crate::previews::ACT_PREVIEW_SECONDARY,
+                    [
+                        MenuItem::new("Export PNG", crate::previews::ACT_PREVIEW_SECONDARY)
+                            .shortcut("Cmd+E"),
+                    ],
                 ),
             ],
             None,
@@ -316,9 +344,9 @@ impl DocsApp {
         let live = Pagination::new(
             self.preview.pagination.current,
             10,
-            ACT_PREVIEW_PAGE_PREV,
-            ACT_PREVIEW_PAGE_NEXT,
-            ACT_PREVIEW_PAGE_BASE,
+            crate::Msg::Preview(crate::PreviewMsg::PagePrev),
+            crate::Msg::Preview(crate::PreviewMsg::PageNext),
+            eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::Page(i))),
         )
         .build(arena, t);
         let caption = text(
@@ -340,17 +368,17 @@ impl DocsApp {
         let start = Pagination::new(
             1,
             5,
-            ACT_PREVIEW_SECONDARY,
-            ACT_PREVIEW_SECONDARY,
-            ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY,
         )
         .build(arena, t);
         let end = Pagination::new(
             5,
             5,
-            ACT_PREVIEW_SECONDARY,
-            ACT_PREVIEW_SECONDARY,
-            ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY,
         )
         .build(arena, t);
         let bounds = div()
@@ -380,203 +408,5 @@ impl DocsApp {
             frames.push(self.example_frame(arena, title, desc, body));
         }
         frames
-    }
-
-    pub(super) fn examples_scroll_area(&self, arena: &mut UiArena) -> Vec<NodeId> {
-        let t = &self.theme;
-        let c = &t.colors;
-
-        let tags: Vec<NodeId> = (1..=16)
-            .map(|i| {
-                let row = div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .py(4.0)
-                    .children([
-                        text(
-                            arena,
-                            format!("v0.{}.0-beta", 20 - i),
-                            c.text,
-                            t.type_scale.small,
-                        ),
-                        Badge::new("tag").tone(BadgeTone::Neutral).build(arena, t),
-                    ])
-                    .build(arena);
-                let sep = Separator::horizontal().build(arena, t);
-                div().col().w_full().children([row, sep]).build(arena)
-            })
-            .collect();
-        let release_scroll = ScrollArea::new(SCROLL_EX_CHANGELOG, 170.0)
-            .width(340.0)
-            .children(tags)
-            .build(arena, t);
-
-        let logs: Vec<NodeId> = (1..=14)
-            .map(|i| {
-                text(
-                    arena,
-                    format!("[00:{i:02}.142] compiled shader pipeline #{i} (0.18ms)"),
-                    c.text_secondary,
-                    t.type_scale.caption,
-                )
-            })
-            .collect();
-        let log_scroll = ScrollArea::new(SCROLL_EX_LOGS, 130.0)
-            .width(420.0)
-            .children(logs)
-            .build(arena, t);
-
-        vec![
-            self.example_frame(
-                arena,
-                "Release Tags Viewport",
-                "Wheel-scrollable bordered list with per-row separators and badges.",
-                release_scroll,
-            ),
-            self.example_frame(
-                arena,
-                "Build Output Stream",
-                "Compact fixed-height scrollable log region with GPU clipping.",
-                log_scroll,
-            ),
-        ]
-    }
-
-    pub(super) fn examples_separator(&self, arena: &mut UiArena) -> Vec<NodeId> {
-        let t = &self.theme;
-        let c = &t.colors;
-
-        let heading = text_semibold(arena, "eayui Primitives", c.text, t.type_scale.body);
-        let sub = text(
-            arena,
-            "An open-source Pure Rust GPU component library.",
-            c.text_muted,
-            t.type_scale.small,
-        );
-        let h_sep = Separator::horizontal().margin(8.0).build(arena, t);
-        let links = div()
-            .row()
-            .items_center()
-            .gap(t.space.md)
-            .children([
-                text(arena, "Blog", c.text, t.type_scale.small),
-                Separator::vertical().length(16.0).build(arena, t),
-                text(arena, "Docs", c.text, t.type_scale.small),
-                Separator::vertical().length(16.0).build(arena, t),
-                text(arena, "Source", c.text, t.type_scale.small),
-            ])
-            .build(arena);
-        let editorial = div()
-            .col()
-            .w(360.0)
-            .gap(4.0)
-            .children([heading, sub, h_sep, links])
-            .build(arena);
-
-        let menu_list = div()
-            .col()
-            .w(260.0)
-            .p(t.space.sm)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.md)
-            .gap(6.0)
-            .children([
-                text(arena, "Account Settings", c.text, t.type_scale.small),
-                text(arena, "API Tokens", c.text, t.type_scale.small),
-                Separator::horizontal().margin(2.0).build(arena, t),
-                text(arena, "Billing & Invoices", c.text, t.type_scale.small),
-                Separator::horizontal().margin(2.0).build(arena, t),
-                text(arena, "Sign Out", c.danger, t.type_scale.small),
-            ])
-            .build(arena);
-
-        vec![
-            self.example_frame(
-                arena,
-                "Horizontal & Vertical Composition",
-                "Combines a horizontal section divider with vertical inline link separators.",
-                editorial,
-            ),
-            self.example_frame(
-                arena,
-                "Menu Group Dividers",
-                "Subtle 1px rules separating semantic command groups inside panels.",
-                menu_list,
-            ),
-        ]
-    }
-
-    pub(super) fn examples_toolbar(&self, arena: &mut UiArena) -> Vec<NodeId> {
-        let t = &self.theme;
-
-        let fmt = ToggleGroup::new([
-            ToggleGroupItem::new("B", true, ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("I", true, ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("U", false, ACT_PREVIEW_SECONDARY),
-        ])
-        .size(ControlSize::Sm)
-        .build(arena, t);
-        let align = ToggleGroup::new([
-            ToggleGroupItem::new("Left", true, ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("Center", false, ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("Right", false, ACT_PREVIEW_SECONDARY),
-        ])
-        .size(ControlSize::Sm)
-        .build(arena, t);
-        let editor_tb = Toolbar::new([
-            fmt,
-            Separator::vertical().length(18.0).build(arena, t),
-            align,
-            Separator::vertical().length(18.0).build(arena, t),
-            Button::new("Publish")
-                .variant(ButtonVariant::Primary)
-                .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_PRIMARY)
-                .build(arena, t),
-        ])
-        .build(arena, t);
-
-        let canvas_tb = Toolbar::new([
-            Button::new("")
-                .variant(ButtonVariant::Ghost)
-                .size(ControlSize::Sm)
-                .leading_icon(IconKind::Search)
-                .on_click(ACT_PREVIEW_SECONDARY)
-                .build(arena, t),
-            Button::new("")
-                .variant(ButtonVariant::Ghost)
-                .size(ControlSize::Sm)
-                .leading_icon(IconKind::Grid)
-                .on_click(ACT_PREVIEW_SECONDARY)
-                .build(arena, t),
-            Separator::vertical().length(18.0).build(arena, t),
-            Kbd::new("100%").build(arena, t),
-            Separator::vertical().length(18.0).build(arena, t),
-            Button::new("Run")
-                .variant(ButtonVariant::Secondary)
-                .size(ControlSize::Sm)
-                .leading_icon(IconKind::Sparkles)
-                .on_click(ACT_PREVIEW_PRIMARY)
-                .build(arena, t),
-        ])
-        .build(arena, t);
-
-        vec![
-            self.example_frame(
-                arena,
-                "Rich Text Formatting Toolbar",
-                "Joins ToggleGroups, vertical Separators, and a primary Publish action.",
-                editor_tb,
-            ),
-            self.example_frame(
-                arena,
-                "Canvas Inspector Toolbar",
-                "Icon actions, zoom keycap readout, and secondary run button.",
-                canvas_tb,
-            ),
-        ]
     }
 }

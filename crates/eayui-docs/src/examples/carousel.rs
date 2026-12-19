@@ -1,11 +1,3 @@
-use crate::previews::{
-    ACT_PREVIEW_CAROUSEL_API_DOT_BASE, ACT_PREVIEW_CAROUSEL_API_NEXT,
-    ACT_PREVIEW_CAROUSEL_API_PREV, ACT_PREVIEW_CAROUSEL_AUTO_NEXT, ACT_PREVIEW_CAROUSEL_AUTO_PREV,
-    ACT_PREVIEW_CAROUSEL_AUTO_TOGGLE, ACT_PREVIEW_CAROUSEL_RTL_NEXT, ACT_PREVIEW_CAROUSEL_RTL_PREV,
-    ACT_PREVIEW_CAROUSEL_SIZE_NEXT, ACT_PREVIEW_CAROUSEL_SIZE_PREV,
-    ACT_PREVIEW_CAROUSEL_SPACE_NEXT, ACT_PREVIEW_CAROUSEL_SPACE_PREV,
-    ACT_PREVIEW_CAROUSEL_VERT_NEXT, ACT_PREVIEW_CAROUSEL_VERT_PREV,
-};
 use crate::{
     ANCHOR_CAROUSEL_API, ANCHOR_CAROUSEL_COMPOSITION, ANCHOR_CAROUSEL_ORIENTATION,
     ANCHOR_CAROUSEL_PLUGINS, ANCHOR_CAROUSEL_RTL, ANCHOR_CAROUSEL_SIZES, ANCHOR_CAROUSEL_SPACING,
@@ -81,8 +73,8 @@ impl DocsApp {
         let size_carousel = Carousel::new(
             size_slides,
             self.preview.carousel_size_slide,
-            ACT_PREVIEW_CAROUSEL_SIZE_PREV,
-            ACT_PREVIEW_CAROUSEL_SIZE_NEXT,
+            crate::Msg::Preview(crate::PreviewMsg::CarouselSizePrev),
+            crate::Msg::Preview(crate::PreviewMsg::CarouselSizeNext),
         )
         .id(0xCA05_0010)
         .size(440.0, 148.0)
@@ -107,8 +99,8 @@ impl DocsApp {
         let space_carousel = Carousel::new(
             space_slides,
             self.preview.carousel_space_slide,
-            ACT_PREVIEW_CAROUSEL_SPACE_PREV,
-            ACT_PREVIEW_CAROUSEL_SPACE_NEXT,
+            crate::Msg::Preview(crate::PreviewMsg::CarouselSpacePrev),
+            crate::Msg::Preview(crate::PreviewMsg::CarouselSpaceNext),
         )
         .id(0xCA05_0020)
         .size(440.0, 148.0)
@@ -133,8 +125,8 @@ impl DocsApp {
         let vert_carousel = Carousel::new(
             vert_slides,
             self.preview.carousel_vert_slide,
-            ACT_PREVIEW_CAROUSEL_VERT_PREV,
-            ACT_PREVIEW_CAROUSEL_VERT_NEXT,
+            crate::Msg::Preview(crate::PreviewMsg::CarouselVertPrev),
+            crate::Msg::Preview(crate::PreviewMsg::CarouselVertNext),
         )
         .id(0xCA05_0030)
         .size(340.0, 200.0)
@@ -162,14 +154,16 @@ impl DocsApp {
         let api_carousel = Carousel::new(
             api_slides,
             api.selected_snap(),
-            ACT_PREVIEW_CAROUSEL_API_PREV,
-            ACT_PREVIEW_CAROUSEL_API_NEXT,
+            crate::Msg::Preview(crate::PreviewMsg::CarouselApiPrev),
+            crate::Msg::Preview(crate::PreviewMsg::CarouselApiNext),
         )
         .id(0xCA05_0040)
         .size(360.0, 152.0)
         .loop_slides(false)
         .show_counter(true)
-        .on_select_dot(ACT_PREVIEW_CAROUSEL_API_DOT_BASE)
+        .on_select_dot(eayui_core::indexed(|i| {
+            crate::Msg::Preview(crate::PreviewMsg::CarouselApiDot(i))
+        }))
         .build(arena, t);
 
         let api_status = div()
@@ -240,8 +234,8 @@ impl DocsApp {
         let auto_carousel = Carousel::new(
             auto_slides,
             self.preview.carousel_auto_slide,
-            ACT_PREVIEW_CAROUSEL_AUTO_PREV,
-            ACT_PREVIEW_CAROUSEL_AUTO_NEXT,
+            crate::Msg::Preview(crate::PreviewMsg::CarouselAutoPrev),
+            crate::Msg::Preview(crate::PreviewMsg::CarouselAutoNext),
         )
         .id(0xCA05_0050)
         .size(360.0, 156.0)
@@ -256,7 +250,7 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_PREVIEW_CAROUSEL_AUTO_TOGGLE)
+        .on_click(crate::Msg::Preview(crate::PreviewMsg::CarouselAutoToggle))
         .build(arena, t);
 
         let auto_stack = div()
@@ -282,8 +276,8 @@ impl DocsApp {
         let rtl_carousel = Carousel::new(
             rtl_slides,
             self.preview.carousel_rtl_slide,
-            ACT_PREVIEW_CAROUSEL_RTL_PREV,
-            ACT_PREVIEW_CAROUSEL_RTL_NEXT,
+            crate::Msg::Preview(crate::PreviewMsg::CarouselRtlPrev),
+            crate::Msg::Preview(crate::PreviewMsg::CarouselRtlNext),
         )
         .id(0xCA05_0060)
         .size(380.0, 148.0)

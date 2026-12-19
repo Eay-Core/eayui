@@ -1,10 +1,5 @@
 use crate::previews::{
-    ACT_PREVIEW_AVATAR_BADGE_CYCLE, ACT_PREVIEW_AVATAR_DISABLED_TOGGLE,
-    ACT_PREVIEW_AVATAR_DROPDOWN_ITEM_BASE, ACT_PREVIEW_AVATAR_DROPDOWN_TOGGLE,
-    ACT_PREVIEW_AVATAR_IMAGE_TOGGLE, ACT_PREVIEW_AVATAR_OPEN_BASE, ACT_PREVIEW_AVATAR_POPUP_TOGGLE,
-    ACT_PREVIEW_AVATAR_RING_TOGGLE, ACT_PREVIEW_AVATAR_SHAPE_TOGGLE, ACT_PREVIEW_AVATAR_TINT_CYCLE,
-    AVATAR_PROFILES, avatar_badge_label, avatar_custom_badge, avatar_custom_tint,
-    avatar_tint_label,
+    AVATAR_PROFILES, avatar_badge_label, avatar_custom_badge, avatar_custom_tint, avatar_tint_label,
 };
 use crate::{ANCHOR_AVATAR_DROPDOWN, ANCHOR_AVATAR_POPUP, ANCHOR_AVATAR_RTL, DocsApp};
 use eayui_components::{
@@ -12,7 +7,7 @@ use eayui_components::{
     AvatarImage, AvatarShape, AvatarSize, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant,
     ControlSize, IconKind, Separator, UserTile,
 };
-use eayui_core::{ActionId, NodeId, Rgba, UiArena, div, text, text_medium, text_mono};
+use eayui_core::{NodeId, Rgba, UiArena, div, text, text_medium, text_mono};
 
 impl DocsApp {
     pub(super) fn examples_avatar_extra(&self, arena: &mut UiArena) -> Vec<NodeId> {
@@ -37,7 +32,7 @@ impl DocsApp {
                         .ring(true)
                         .direction(dir)
                         .popup_enabled(popup_on)
-                        .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + i as ActionId)
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarOpen(i)))
                         .build(arena, t)
                 })
                 .collect()
@@ -48,7 +43,7 @@ impl DocsApp {
             .image(AvatarImage::new(p0.src, "@nannndev"))
             .fallback(AvatarFallback::new("ND"))
             .badge(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255)))
-            .on_click(ACT_PREVIEW_AVATAR_DROPDOWN_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarDropdownToggle))
             .build(arena, t);
 
         let dd_t = arena
@@ -85,7 +80,9 @@ impl DocsApp {
                     .py(6.0)
                     .rounded(t.radius.sm)
                     .hover_bg(c.hover)
-                    .on_click(ACT_PREVIEW_AVATAR_DROPDOWN_ITEM_BASE + offset)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarDropdownItem(
+                        offset as usize,
+                    )))
                     .children([
                         text_medium(arena, lbl, fg, t.type_scale.small),
                         text_mono(arena, shortcut, c.text_muted, 10.0),
@@ -154,7 +151,7 @@ impl DocsApp {
             .badge(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255)))
             .direction(AvatarDirection::Rtl)
             .popup_enabled(popup_on)
-            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarOpen(0)))
             .build(arena, t);
         let rtl_icon = Avatar::new(AVATAR_PROFILES[3].name)
             .avatar_size(AvatarSize::Lg)
@@ -163,11 +160,11 @@ impl DocsApp {
             .badge(AvatarBadge::with_icon(IconKind::Plus))
             .direction(AvatarDirection::Rtl)
             .popup_enabled(popup_on)
-            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 3)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarOpen(3)))
             .build(arena, t);
         let rtl_cnt = AvatarGroupCount::new("+3")
             .size(AvatarSize::Default)
-            .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 3)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarOpen(3)))
             .build(arena, t);
         let rtl_group = AvatarGroup::new(build_group_members(arena, AvatarDirection::Rtl))
             .item_size(AvatarSize::Default.px())
@@ -212,7 +209,7 @@ impl DocsApp {
                     .ring(self.preview.avatar_ring_enabled)
                     .disabled(is_disabled)
                     .popup_enabled(popup_on)
-                    .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + i as ActionId);
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarOpen(i)));
                 if let Some(col) = tint {
                     av = av.ring_color(col);
                     if !self.preview.avatar_show_image {
@@ -257,7 +254,7 @@ impl DocsApp {
                     ButtonVariant::Outline
                 })
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_AVATAR_POPUP_TOGGLE)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarPopupToggle))
                 .build(arena, t),
                 Button::new(if is_disabled {
                     "Enable Avatars"
@@ -270,7 +267,7 @@ impl DocsApp {
                     ButtonVariant::Outline
                 })
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_AVATAR_DISABLED_TOGGLE)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarDisabledToggle))
                 .build(arena, t),
                 Button::new(if self.preview.avatar_show_image {
                     "Image -> Fallback"
@@ -279,7 +276,7 @@ impl DocsApp {
                 })
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_AVATAR_IMAGE_TOGGLE)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarImageToggle))
                 .build(arena, t),
             ])
             .build(arena);
@@ -296,7 +293,7 @@ impl DocsApp {
                 })
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_AVATAR_SHAPE_TOGGLE)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarShapeToggle))
                 .build(arena, t),
                 Button::new(format!(
                     "Badge: {}",
@@ -304,7 +301,7 @@ impl DocsApp {
                 ))
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_AVATAR_BADGE_CYCLE)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarBadgeCycle))
                 .build(arena, t),
                 Button::new(if self.preview.avatar_ring_enabled {
                     "Ring: On"
@@ -313,7 +310,7 @@ impl DocsApp {
                 })
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_AVATAR_RING_TOGGLE)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarRingToggle))
                 .build(arena, t),
                 Button::new(format!(
                     "Tint: {}",
@@ -321,7 +318,7 @@ impl DocsApp {
                 ))
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_AVATAR_TINT_CYCLE)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarTintCycle))
                 .build(arena, t),
             ])
             .build(arena);
@@ -369,7 +366,7 @@ impl DocsApp {
                     .subtitle("github.com/Eay-Core/eayui")
                     .status(AvatarStatus::Online)
                     .bordered(true)
-                    .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarOpen(0)))
                     .build(arena, t),
             )
             .build(arena);

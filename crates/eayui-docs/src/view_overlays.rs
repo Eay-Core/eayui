@@ -49,20 +49,28 @@ impl DocsApp {
                 let custom_x = Button::new("Dismiss")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_DIALOG_CLOSE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogClose))
                     .build(arena, &self.theme);
                 let close_btn = Button::new("Close")
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_DIALOG_CLOSE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogClose))
                     .build(arena, &self.theme);
-                ModalDialog::new("Share link", ACT_PREVIEW_DIALOG_CLOSE)
-                    .description("Anyone who has this link will be able to view this document.")
-                    .size(DialogSize::Sm)
-                    .custom_close(custom_x)
-                    .child(link_box)
-                    .footer_actions([close_btn])
-                    .build_animated(arena, &self.theme, p.dialog_demo_open, ANIM_DIALOG_DEMO)
+                ModalDialog::new(
+                    "Share link",
+                    crate::Msg::Preview(crate::PreviewMsg::DialogClose),
+                )
+                .description("Anyone who has this link will be able to view this document.")
+                .size(DialogSize::Sm)
+                .custom_close(custom_x)
+                .child(link_box)
+                .footer_actions([close_btn])
+                .build_animated(
+                    arena,
+                    &self.theme,
+                    p.dialog_demo_open,
+                    ANIM_DIALOG_DEMO,
+                )
             }
             2 => {
                 // No Close Button (explicit footer acknowledgement)
@@ -75,17 +83,23 @@ impl DocsApp {
                 let ack = Button::new("Got it")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_DIALOG_CLOSE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogClose))
                     .build(arena, &self.theme);
-                ModalDialog::new("No Close Button", ACT_PREVIEW_DIALOG_CLOSE)
-                    .description(
-                        "This dialog does not show a close button in the top-right corner.",
-                    )
-                    .size(DialogSize::Sm)
-                    .show_close_button(false)
-                    .child(note)
-                    .footer_actions([ack])
-                    .build_animated(arena, &self.theme, p.dialog_demo_open, ANIM_DIALOG_DEMO)
+                ModalDialog::new(
+                    "No Close Button",
+                    crate::Msg::Preview(crate::PreviewMsg::DialogClose),
+                )
+                .description("This dialog does not show a close button in the top-right corner.")
+                .size(DialogSize::Sm)
+                .show_close_button(false)
+                .child(note)
+                .footer_actions([ack])
+                .build_animated(
+                    arena,
+                    &self.theme,
+                    p.dialog_demo_open,
+                    ANIM_DIALOG_DEMO,
+                )
             }
             3 => {
                 // Sticky Footer with scrollable terms
@@ -104,20 +118,28 @@ impl DocsApp {
                 let close_btn = Button::new("Close")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_DIALOG_CLOSE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogClose))
                     .build(arena, &self.theme);
                 let accept_btn = Button::new("Accept Terms")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_DIALOG_CLOSE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogClose))
                     .build(arena, &self.theme);
-                ModalDialog::new("Sticky Footer", ACT_PREVIEW_DIALOG_CLOSE)
-                    .description("Header and footer stay pinned while the body scrolls cleanly.")
-                    .size(DialogSize::Md)
-                    .scroll_body(SCROLL_PREVIEW_DIALOG_BODY, 210.0)
-                    .children(paragraphs)
-                    .footer_actions([close_btn, accept_btn])
-                    .build_animated(arena, &self.theme, p.dialog_demo_open, ANIM_DIALOG_DEMO)
+                ModalDialog::new(
+                    "Sticky Footer",
+                    crate::Msg::Preview(crate::PreviewMsg::DialogClose),
+                )
+                .description("Header and footer stay pinned while the body scrolls cleanly.")
+                .size(DialogSize::Md)
+                .scroll_body(SCROLL_PREVIEW_DIALOG_BODY, 210.0)
+                .children(paragraphs)
+                .footer_actions([close_btn, accept_btn])
+                .build_animated(
+                    arena,
+                    &self.theme,
+                    p.dialog_demo_open,
+                    ANIM_DIALOG_DEMO,
+                )
             }
             4 => {
                 // Scrollable Content
@@ -133,14 +155,20 @@ impl DocsApp {
                         )
                     })
                     .collect::<Vec<_>>();
-                ModalDialog::new("Scrollable Content", ACT_PREVIEW_DIALOG_CLOSE)
-                    .description(
-                        "Long-form dialog content inside a clipped vertical scroll viewport.",
-                    )
-                    .size(DialogSize::Md)
-                    .scroll_body(SCROLL_PREVIEW_DIALOG_BODY, 240.0)
-                    .children(paragraphs)
-                    .build_animated(arena, &self.theme, p.dialog_demo_open, ANIM_DIALOG_DEMO)
+                ModalDialog::new(
+                    "Scrollable Content",
+                    crate::Msg::Preview(crate::PreviewMsg::DialogClose),
+                )
+                .description("Long-form dialog content inside a clipped vertical scroll viewport.")
+                .size(DialogSize::Md)
+                .scroll_body(SCROLL_PREVIEW_DIALOG_BODY, 240.0)
+                .children(paragraphs)
+                .build_animated(
+                    arena,
+                    &self.theme,
+                    p.dialog_demo_open,
+                    ANIM_DIALOG_DEMO,
+                )
             }
             5 => {
                 // RTL Direction (mirrored layout with clean Latin labels, zero missing glyphs)
@@ -150,22 +178,32 @@ impl DocsApp {
                 let cancel = Button::new("Cancel")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_DIALOG_CLOSE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogClose))
                     .build(arena, &self.theme);
                 let save = Button::new("Save Changes")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_DIALOG_CLOSE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogClose))
                     .build(arena, &self.theme);
-                ModalDialog::new("Edit Profile  [dir=\"rtl\"]", ACT_PREVIEW_DIALOG_CLOSE)
-                    .description("Close button, header title, fields, and footer actions mirror automatically.")
-                    .badge("RTL")
-                    .icon(IconKind::Grid)
-                    .direction(DialogDirection::Rtl)
-                    .size(DialogSize::Md)
-                    .children([field_a, field_b])
-                    .footer_actions([cancel, save])
-                    .build_animated(arena, &self.theme, p.dialog_demo_open, ANIM_DIALOG_DEMO)
+                ModalDialog::new(
+                    "Edit Profile  [dir=\"rtl\"]",
+                    crate::Msg::Preview(crate::PreviewMsg::DialogClose),
+                )
+                .description(
+                    "Close button, header title, fields, and footer actions mirror automatically.",
+                )
+                .badge("RTL")
+                .icon(IconKind::Grid)
+                .direction(DialogDirection::Rtl)
+                .size(DialogSize::Md)
+                .children([field_a, field_b])
+                .footer_actions([cancel, save])
+                .build_animated(
+                    arena,
+                    &self.theme,
+                    p.dialog_demo_open,
+                    ANIM_DIALOG_DEMO,
+                )
             }
             _ => {
                 // Default 0: Edit Profile
@@ -188,21 +226,29 @@ impl DocsApp {
                 let cancel = Button::new("Cancel")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_DIALOG_CLOSE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogClose))
                     .build(arena, &self.theme);
                 let save = Button::new("Save changes")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_DIALOG_CLOSE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::DialogClose))
                     .build(arena, &self.theme);
-                ModalDialog::new("Edit profile", ACT_PREVIEW_DIALOG_CLOSE)
-                    .description("Make changes to your profile here. Click save when you're done.")
-                    .size(DialogSize::Sm)
-                    .tone(DialogTone::Neutral)
-                    .children([field_name, field_user])
-                    .footer_left(kbd_hint)
-                    .footer_actions([cancel, save])
-                    .build_animated(arena, &self.theme, p.dialog_demo_open, ANIM_DIALOG_DEMO)
+                ModalDialog::new(
+                    "Edit profile",
+                    crate::Msg::Preview(crate::PreviewMsg::DialogClose),
+                )
+                .description("Make changes to your profile here. Click save when you're done.")
+                .size(DialogSize::Sm)
+                .tone(DialogTone::Neutral)
+                .children([field_name, field_user])
+                .footer_left(kbd_hint)
+                .footer_actions([cancel, save])
+                .build_animated(
+                    arena,
+                    &self.theme,
+                    p.dialog_demo_open,
+                    ANIM_DIALOG_DEMO,
+                )
             }
         };
         if let Some(node) = dlg_opt {
@@ -248,12 +294,12 @@ impl DocsApp {
         let goal_dec = Button::new("-")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_SHADCN_DRAWER_GOAL_DEC)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerGoalDec))
             .build(arena, &self.theme);
         let goal_inc = Button::new("+")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_SHADCN_DRAWER_GOAL_INC)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerGoalInc))
             .build(arena, &self.theme);
         let goal_center = div()
             .col()
@@ -309,33 +355,40 @@ impl DocsApp {
         let nested_btn = Button::new("Open Nested Drawer")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_SHADCN_DRAWER_NESTED_OPEN)
+            .on_click(crate::Msg::Preview(
+                crate::PreviewMsg::ShadcnDrawerNestedOpen,
+            ))
             .build(arena, &self.theme);
         let cancel_drawer = Button::new("Cancel")
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_SHADCN_DRAWER_CLOSE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerClose))
             .build(arena, &self.theme);
         let submit_drawer = Button::new("Submit")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_SHADCN_DRAWER_CLOSE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerClose))
             .build(arena, &self.theme);
 
-        let mut drawer_b = Drawer::new("Move Goal", ACT_PREVIEW_SHADCN_DRAWER_CLOSE)
-            .description("Set your daily activity goal with smooth GPU spring physics.")
-            .swipe_direction(p.shadcn_drawer_dir)
-            .show_swipe_handle(p.shadcn_drawer_handle)
-            .modal(p.shadcn_drawer_modal)
-            .disable_pointer_dismissal(p.shadcn_drawer_lock_dismiss)
-            .nested_open(p.shadcn_drawer_nested_open)
-            .children([meta_row, goal_row, chart_box])
-            .footer_actions([nested_btn, cancel_drawer, submit_drawer]);
+        let mut drawer_b = Drawer::new(
+            "Move Goal",
+            crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerClose),
+        )
+        .description("Set your daily activity goal with smooth GPU spring physics.")
+        .swipe_direction(p.shadcn_drawer_dir)
+        .show_swipe_handle(p.shadcn_drawer_handle)
+        .modal(p.shadcn_drawer_modal)
+        .disable_pointer_dismissal(p.shadcn_drawer_lock_dismiss)
+        .nested_open(p.shadcn_drawer_nested_open)
+        .children([meta_row, goal_row, chart_box])
+        .footer_actions([nested_btn, cancel_drawer, submit_drawer]);
         if p.shadcn_drawer_snap_enabled {
             drawer_b = drawer_b.snap_points(
                 SNAP_POINTS,
                 p.shadcn_drawer_snap_idx,
-                ACT_PREVIEW_SHADCN_DRAWER_SNAP_BASE,
+                eayui_core::indexed(|i| {
+                    crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerSnap(i))
+                }),
             );
         }
         if let Some(drawer_node) =
@@ -354,11 +407,13 @@ impl DocsApp {
         let nested_close = Button::new("Back to Parent")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_SHADCN_DRAWER_NESTED_CLOSE)
+            .on_click(crate::Msg::Preview(
+                crate::PreviewMsg::ShadcnDrawerNestedClose,
+            ))
             .build(arena, &self.theme);
         if let Some(nested_node) = Drawer::new(
             "Nested Activity Breakdown",
-            ACT_PREVIEW_SHADCN_DRAWER_NESTED_CLOSE,
+            crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerNestedClose),
         )
         .description("Stacked child drawer with independent spring enter/exit motion.")
         .swipe_direction(p.shadcn_drawer_dir)

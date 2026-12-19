@@ -40,87 +40,28 @@ pub(super) fn build_form_nav_preview(
     let bar_w = stage_w.min(360.0);
     let _ = (component, stage_w, bar_w);
     let node = match id {
-        ComponentId::Button => {
-            let icon_sz = match state.size {
-                ControlSize::Sm => ButtonSize::IconSm,
-                ControlSize::Md => ButtonSize::Icon,
-                ControlSize::Lg => ButtonSize::IconLg,
-            };
-            let make_btn = |arena: &mut UiArena, lbl: &str, v: ButtonVariant, act: ActionId| {
-                Button::new(lbl)
-                    .variant(v)
-                    .size(state.size)
-                    .focused(state.control_state.focused)
-                    .disabled(state.control_state.disabled)
-                    .on_click(act)
-                    .build(arena, theme)
-            };
-            let hero_out = make_btn(arena, "Button", ButtonVariant::Outline, ACT_PREVIEW_PRIMARY);
-            let hero_icon = Button::new("")
-                .variant(ButtonVariant::Outline)
-                .size(icon_sz)
-                .leading_icon(IconKind::ArrowRight)
-                .focused(state.control_state.focused)
-                .disabled(state.control_state.disabled)
-                .on_click(ACT_PREVIEW_PRIMARY)
-                .build(arena, theme);
-            let b_pri = make_btn(
-                arena,
-                "Primary",
-                ButtonVariant::Primary,
-                ACT_PREVIEW_PRIMARY,
-            );
-            let b_sec = make_btn(
-                arena,
-                "Secondary",
-                ButtonVariant::Secondary,
-                ACT_PREVIEW_SECONDARY,
-            );
-            let b_gh = make_btn(arena, "Ghost", ButtonVariant::Ghost, ACT_PREVIEW_SECONDARY);
-            let b_dn = make_btn(
-                arena,
-                "Destructive",
-                ButtonVariant::Danger,
-                ACT_PREVIEW_SECONDARY,
-            );
-            let b_ln = make_btn(arena, "Link", ButtonVariant::Link, ACT_PREVIEW_SECONDARY);
-            let top_row = div()
-                .row()
-                .items_center()
-                .gap(theme.space.xs)
-                .children([hero_out, hero_icon])
-                .build(arena);
-            let variants_row = div()
-                .row()
-                .items_center()
-                .gap(theme.space.sm)
-                .children([b_pri, b_sec, b_gh, b_dn, b_ln])
-                .build(arena);
-            let counter = text(
-                arena,
-                format!("Clicks: {}", state.button_clicks),
-                theme.colors.text_muted,
-                theme.type_scale.small,
-            );
-            div()
-                .col()
-                .items_center()
-                .gap(theme.space.md)
-                .children([top_row, variants_row, counter])
-                .build(arena)
-        }
+        ComponentId::Button => super::form_nav_button::button_matrix(arena, theme, state),
         ComponentId::Checkbox => {
             crate::examples::checkbox::build_checkbox_hero_preview(arena, theme, state)
         }
         ComponentId::RadioGroup => {
             let vertical = RadioGroup::new(
                 [
-                    RadioItem::new("Metal (macOS)", ACT_PREVIEW_RADIO_BASE)
-                        .description("Native Apple Silicon GPU backend"),
-                    RadioItem::new("Vulkan (Linux / Win)", ACT_PREVIEW_RADIO_BASE + 1)
-                        .description("Cross-platform low-overhead API"),
-                    RadioItem::new("WebGPU / WebGL2", ACT_PREVIEW_RADIO_BASE + 2)
-                        .description("Browser WASM canvas target"),
+                    RadioItem::new(
+                        "Metal (macOS)",
+                        eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::Radio(0))),
+                    )
+                    .description("Native Apple Silicon GPU backend"),
+                    RadioItem::new(
+                        "Vulkan (Linux / Win)",
+                        eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::Radio(1))),
+                    )
+                    .description("Cross-platform low-overhead API"),
+                    RadioItem::new(
+                        "WebGPU / WebGL2",
+                        eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::Radio(2))),
+                    )
+                    .description("Browser WASM canvas target"),
                 ],
                 Some(state.radio_selected),
             )
@@ -133,12 +74,27 @@ pub(super) fn build_form_nav_preview(
         ComponentId::Select => {
             let sel = Select::new(
                 [
-                    SelectOption::new("Monochrome Dark", ACT_PREVIEW_SELECT_OPT_BASE)
-                        .detail("Default"),
-                    SelectOption::new("Alabaster Light", ACT_PREVIEW_SELECT_OPT_BASE + 1)
-                        .detail("WCAG AA"),
-                    SelectOption::new("Cobalt Accent", ACT_PREVIEW_SELECT_OPT_BASE + 2)
-                        .detail("Brand"),
+                    SelectOption::new(
+                        "Monochrome Dark",
+                        eayui_core::Action::from(crate::Msg::Preview(
+                            crate::PreviewMsg::SelectOpt(0),
+                        )),
+                    )
+                    .detail("Default"),
+                    SelectOption::new(
+                        "Alabaster Light",
+                        eayui_core::Action::from(crate::Msg::Preview(
+                            crate::PreviewMsg::SelectOpt(1),
+                        )),
+                    )
+                    .detail("WCAG AA"),
+                    SelectOption::new(
+                        "Cobalt Accent",
+                        eayui_core::Action::from(crate::Msg::Preview(
+                            crate::PreviewMsg::SelectOpt(2),
+                        )),
+                    )
+                    .detail("Brand"),
                 ],
                 state.select_selected,
             )
@@ -147,8 +103,12 @@ pub(super) fn build_form_nav_preview(
             .open(state.select_open)
             .size(state.size)
             .state(state.control_state)
-            .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
-            .on_dismiss(ACT_PREVIEW_SELECT_DISMISS)
+            .on_toggle(eayui_core::Action::from(crate::Msg::Preview(
+                crate::PreviewMsg::SelectToggle,
+            )))
+            .on_dismiss(eayui_core::Action::from(crate::Msg::Preview(
+                crate::PreviewMsg::SelectDismiss,
+            )))
             .build(arena, theme);
             div().col().gap(theme.space.sm).child(sel).build(arena)
         }
@@ -159,7 +119,9 @@ pub(super) fn build_form_nav_preview(
                 .label("Render Scale (%) — drag or click track")
                 .size(state.size)
                 .state(state.control_state)
-                .on_change(ACT_PREVIEW_SLIDER_STEP)
+                .on_change(eayui_core::Action::from(crate::Msg::Preview(
+                    crate::PreviewMsg::SliderStep,
+                )))
                 .build(arena, theme);
             let s2 = Slider::new(state.slider_opacity, 0.0, 1.0)
                 .step(0.05)
@@ -167,7 +129,9 @@ pub(super) fn build_form_nav_preview(
                 .label("Surface Opacity — drag or click track")
                 .size(state.size)
                 .state(state.control_state)
-                .on_change(ACT_PREVIEW_SLIDER_OPACITY)
+                .on_change(eayui_core::Action::from(crate::Msg::Preview(
+                    crate::PreviewMsg::SliderOpacity,
+                )))
                 .build(arena, theme);
             div()
                 .col()
@@ -180,8 +144,12 @@ pub(super) fn build_form_nav_preview(
                 .label("Worker Threads (0..10)")
                 .size(state.size)
                 .state(state.control_state)
-                .on_decrement(ACT_PREVIEW_STEPPER_DEC)
-                .on_increment(ACT_PREVIEW_STEPPER_INC)
+                .on_decrement(eayui_core::Action::from(crate::Msg::Preview(
+                    crate::PreviewMsg::StepperDec,
+                )))
+                .on_increment(eayui_core::Action::from(crate::Msg::Preview(
+                    crate::PreviewMsg::StepperInc,
+                )))
                 .build(arena, theme);
             div().row().child(st).build(arena)
         }
@@ -237,19 +205,19 @@ pub(super) fn build_form_nav_preview(
                 AccordionItem::new(
                     "Is it accessible?",
                     state.accordion_open[0],
-                    ACT_PREVIEW_ACCORDION_BASE,
+                    eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::Accordion(0))),
                 )
                 .body(b0),
                 AccordionItem::new(
                     "Is it styled?",
                     state.accordion_open[1],
-                    ACT_PREVIEW_ACCORDION_BASE + 1,
+                    eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::Accordion(1))),
                 )
                 .body(b1),
                 AccordionItem::new(
                     "Is it animated?",
                     state.accordion_open[2],
-                    ACT_PREVIEW_ACCORDION_BASE + 2,
+                    eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::Accordion(2))),
                 )
                 .body(b2),
             ])
@@ -258,15 +226,15 @@ pub(super) fn build_form_nav_preview(
         }
         ComponentId::Breadcrumb => {
             let bc1 = Breadcrumb::new([
-                BreadcrumbItem::link("Workspace", ACT_PREVIEW_SECONDARY),
-                BreadcrumbItem::link("Crates", ACT_PREVIEW_SECONDARY),
-                BreadcrumbItem::link("eayui-components", ACT_PREVIEW_SECONDARY),
+                BreadcrumbItem::link("Workspace", crate::previews::ACT_PREVIEW_SECONDARY),
+                BreadcrumbItem::link("Crates", crate::previews::ACT_PREVIEW_SECONDARY),
+                BreadcrumbItem::link("eayui-components", crate::previews::ACT_PREVIEW_SECONDARY),
                 BreadcrumbItem::current("navigation.rs"),
             ])
             .build(arena, theme);
             let bc2 = Breadcrumb::new([
-                BreadcrumbItem::link("Docs", ACT_PREVIEW_SECONDARY),
-                BreadcrumbItem::link("Components", ACT_PREVIEW_SECONDARY),
+                BreadcrumbItem::link("Docs", crate::previews::ACT_PREVIEW_SECONDARY),
+                BreadcrumbItem::link("Components", crate::previews::ACT_PREVIEW_SECONDARY),
                 BreadcrumbItem::current("Breadcrumb"),
             ])
             .separator(">")
@@ -339,7 +307,9 @@ pub(super) fn build_form_nav_preview(
         ComponentId::CommandPalette => {
             let btn = Button::new("Open CommandPalette (Cmd+K)")
                 .variant(ButtonVariant::Primary)
-                .on_click(ACT_PREVIEW_OPEN_PALETTE)
+                .on_click(eayui_core::Action::from(crate::Msg::Preview(
+                    crate::PreviewMsg::OpenPalette,
+                )))
                 .build(arena, theme);
             let note = text(
                 arena,
@@ -356,11 +326,15 @@ pub(super) fn build_form_nav_preview(
         ComponentId::Modal => {
             let edit_btn = Button::new("Edit Profile")
                 .variant(ButtonVariant::Outline)
-                .on_click(ACT_PREVIEW_DIALOG_PRESET_BASE)
+                .on_click(eayui_core::Action::from(crate::Msg::Preview(
+                    crate::PreviewMsg::DialogPreset(0),
+                )))
                 .build(arena, theme);
             let modal_btn = Button::new("Open Release Modal")
                 .variant(ButtonVariant::Primary)
-                .on_click(ACT_PREVIEW_OPEN_MODAL)
+                .on_click(eayui_core::Action::from(crate::Msg::Preview(
+                    crate::PreviewMsg::OpenModal,
+                )))
                 .build(arena, theme);
             let row = div()
                 .row()
@@ -384,7 +358,9 @@ pub(super) fn build_form_nav_preview(
         ComponentId::SplitDrawer => {
             let btn = Button::new("Open SplitDrawer")
                 .variant(ButtonVariant::Primary)
-                .on_click(ACT_PREVIEW_OPEN_DRAWER)
+                .on_click(eayui_core::Action::from(crate::Msg::Preview(
+                    crate::PreviewMsg::OpenDrawer,
+                )))
                 .build(arena, theme);
             let note = text(
                 arena,
@@ -404,7 +380,9 @@ pub(super) fn build_form_nav_preview(
                 items.push(
                     Toast::new("Deployment Ready", "eayui-docs WASM bundle built in 1.8s.")
                         .tone(ToastTone::Success)
-                        .on_dismiss(ACT_PREVIEW_TOAST_TOGGLE)
+                        .on_dismiss(eayui_core::Action::from(crate::Msg::Preview(
+                            crate::PreviewMsg::ToastToggle,
+                        )))
                         .build(arena, theme),
                 );
             } else {
@@ -412,7 +390,9 @@ pub(super) fn build_form_nav_preview(
                     Button::new("Restore Dismissed Toast")
                         .variant(ButtonVariant::Secondary)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_PREVIEW_TOAST_TOGGLE)
+                        .on_click(eayui_core::Action::from(crate::Msg::Preview(
+                            crate::PreviewMsg::ToastToggle,
+                        )))
                         .build(arena, theme),
                 );
             }
@@ -441,7 +421,9 @@ pub(super) fn build_form_nav_preview(
 
             let trigger = Button::new("Hover")
                 .variant(ButtonVariant::Outline)
-                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_DEMO)
+                .on_click(eayui_core::Action::from(crate::Msg::Preview(
+                    crate::PreviewMsg::TooltipHoverDemo,
+                )))
                 .build(arena, theme);
 
             let tip = Tooltip::from_content(
@@ -451,7 +433,9 @@ pub(super) fn build_form_nav_preview(
                 trigger,
             )
             .provider(provider)
-            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_DEMO)
+            .hover_action(eayui_core::Action::from(crate::Msg::Preview(
+                crate::PreviewMsg::TooltipHoverDemo,
+            )))
             .visible(state.tooltip_pinned)
             .build(arena, theme);
 
@@ -481,7 +465,9 @@ pub(super) fn build_form_nav_preview(
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_PREVIEW_TOOLTIP_SIDE_BASE + offset)
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::TooltipSide(
+                            offset as usize,
+                        )))
                         .build(arena, theme),
                 );
             }
@@ -493,7 +479,9 @@ pub(super) fn build_form_nav_preview(
             })
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_TOOLTIP_ARROW_TOGGLE)
+            .on_click(eayui_core::Action::from(crate::Msg::Preview(
+                crate::PreviewMsg::TooltipArrowToggle,
+            )))
             .build(arena, theme);
 
             let pin_btn = Button::new(if state.tooltip_pinned {
@@ -507,7 +495,9 @@ pub(super) fn build_form_nav_preview(
                 ButtonVariant::Secondary
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_TOOLTIP_PIN_TOGGLE)
+            .on_click(eayui_core::Action::from(crate::Msg::Preview(
+                crate::PreviewMsg::TooltipPinToggle,
+            )))
             .build(arena, theme);
 
             let controls = div()

@@ -6,8 +6,7 @@ use crate::anchors::{
     ANCHOR_SW_RTL, ANCHOR_SW_SIZE,
 };
 use crate::previews::{
-    ACT_PREVIEW_SWITCH, ACT_SW_CARD_BASE, ACT_SW_DESC, ACT_SW_INVALID, ACT_SW_RTL_BASE,
-    ACT_SW_SIZE_BASE, PreviewState,
+    ACT_SW_CARD_BASE, ACT_SW_DESC, ACT_SW_INVALID, ACT_SW_RTL_BASE, ACT_SW_SIZE_BASE, PreviewState,
 };
 use eayui_components::{
     Badge, BadgeTone, ControlSize, FieldError, Separator, Switch, SwitchDirection,
@@ -25,7 +24,7 @@ pub(crate) fn build_switch_hero_preview(
         .size(state.size)
         .state(state.control_state)
         .invalid(state.input_invalid)
-        .on_click(ACT_PREVIEW_SWITCH)
+        .on_click(crate::Msg::Preview(crate::PreviewMsg::Switch))
         .build(arena, theme);
     let status = Badge::new(if state.switch_on { "On" } else { "Off" })
         .tone(if state.input_invalid {

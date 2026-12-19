@@ -1,9 +1,6 @@
 //! Upgraded `/docs/components` directory with live search, category filters, and uniform GPU cards.
 
 use crate::catalog::{COMPONENTS, Category, ComponentDoc};
-use crate::previews::{
-    ACT_COMP_CAT_ALL, ACT_COMP_CAT_BASE, ACT_COMP_SEARCH_CLEAR, ACT_COMP_SEARCH_FOCUS,
-};
 use crate::{ACT_NAV_HOME, ACT_SELECT_COMPONENT_BASE, ANCHOR_CAT_BASE, DocsApp, FocusedField};
 use eayui_components::{Breadcrumb, BreadcrumbItem, Icon, IconKind};
 use eayui_core::{
@@ -258,7 +255,7 @@ impl DocsApp {
             FocusedField::ComponentsSearch,
             &self.components_query,
             search_focused,
-            ACT_COMP_SEARCH_FOCUS,
+            eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::SearchFocus)),
         );
         let search_focused = field.focused;
         let text_node = if !self.components_query.is_empty() && search_focused {
@@ -334,7 +331,7 @@ impl DocsApp {
                     .bg(c.surface)
                     .hover_bg(c.hover)
                     .border(1.0, c.border)
-                    .on_click(ACT_COMP_SEARCH_CLEAR)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::SearchClear))
                     .cursor(CursorStyle::Pointer)
                     .child(
                         Icon::new(IconKind::Close)
@@ -410,7 +407,7 @@ impl DocsApp {
                 .bg(if all_active { c.accent } else { c.canvas })
                 .hover_bg(if all_active { c.accent } else { c.hover })
                 .border(1.0, if all_active { c.accent } else { c.border })
-                .on_click(ACT_COMP_CAT_ALL)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::CatAll))
                 .cursor(CursorStyle::Pointer)
                 .child(text_medium(
                     arena,
@@ -457,7 +454,7 @@ impl DocsApp {
                         c.hover
                     })
                     .border(1.0, if active { cat_col } else { c.border })
-                    .on_click(ACT_COMP_CAT_BASE + idx as ActionId)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Cat(idx)))
                     .cursor(CursorStyle::Pointer)
                     .child(
                         div()

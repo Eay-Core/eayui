@@ -44,7 +44,9 @@ pub(super) fn build_workspace_controls_preview(
             .label("GPU Engine Craft")
             .size(state.size)
             .read_only(state.control_state.disabled)
-            .on_select_base(ACT_PREVIEW_RATING_BASE)
+            .on_select_base(eayui_core::indexed(|i| {
+                crate::Msg::Preview(crate::PreviewMsg::Rating(i))
+            }))
             .build(arena, theme),
         ComponentId::ColorPicker => {
             let swatches = [
@@ -55,9 +57,13 @@ pub(super) fn build_workspace_controls_preview(
                 ColorSwatch::new("Rose", Rgba::hex(0xF43F5E)),
                 ColorSwatch::new("Amber", Rgba::hex(0xF59E0B)),
             ];
-            let picker = ColorPicker::new(swatches, state.color.selected, ACT_PREVIEW_COLOR_BASE)
-                .label("Accent Token Swatch")
-                .build(arena, theme);
+            let picker = ColorPicker::new(
+                swatches,
+                state.color.selected,
+                eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::Color(i))),
+            )
+            .label("Accent Token Swatch")
+            .build(arena, theme);
             div().col().w(bar_w).child(picker).build(arena)
         }
         ComponentId::Meter => {
@@ -67,7 +73,7 @@ pub(super) fn build_workspace_controls_preview(
             ))
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_METER_STEP)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::MeterStep))
             .build(arena, theme);
             let seg_btn = Button::new(if state.meter_segmented {
                 "Style: Segmented"
@@ -76,7 +82,7 @@ pub(super) fn build_workspace_controls_preview(
             })
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_METER_SEGMENTS)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::MeterSegments))
             .build(arena, theme);
             let mut m1 = Meter::new("GPU VRAM Allocation", state.meter_value * 0.08, 8.0)
                 .unit("GB")
@@ -120,7 +126,7 @@ pub(super) fn build_workspace_controls_preview(
                             ButtonVariant::Secondary
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_PREVIEW_ITABS_VARIANT_BASE + i as u64)
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::ItabsVariant(i)))
                         .build(arena, theme)
                 })
                 .collect();
@@ -172,11 +178,11 @@ pub(super) fn build_workspace_controls_preview(
                 items.push(
                     InteractiveTabItem::new(
                         *label,
-                        ACT_PREVIEW_ITABS_SELECT_BASE + rendered_idx as u64,
+                        crate::Msg::Preview(crate::PreviewMsg::ItabsSelect(rendered_idx)),
                     )
                     .icon(*icon)
                     .badge(*badge)
-                    .on_close(ACT_PREVIEW_ITABS_CLOSE_BASE + orig_idx as u64)
+                    .on_close(crate::Msg::Preview(crate::PreviewMsg::ItabsClose(orig_idx)))
                     .panel(panel),
                 );
             }
@@ -189,7 +195,7 @@ pub(super) fn build_workspace_controls_preview(
                 .p(5.0)
                 .rounded(theme.radius.sm)
                 .hover_bg(theme.colors.hover)
-                .on_click(ACT_PREVIEW_ITABS_RESET)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::ItabsReset))
                 .child(
                     Icon::new(IconKind::Plus)
                         .size(13.0)
@@ -216,7 +222,7 @@ pub(super) fn build_workspace_controls_preview(
                 let empty_btn = Button::new("Restore All Tabs")
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_ITABS_RESET)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::ItabsReset))
                     .build(arena, theme);
                 col_children.push(empty_btn);
             }
@@ -246,7 +252,7 @@ pub(super) fn build_workspace_controls_preview(
                             ButtonVariant::Secondary
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_PREVIEW_MDIALOG_SIZE_BASE + i as u64)
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::MdialogSize(i)))
                         .build(arena, theme)
                 })
                 .collect();
@@ -268,7 +274,7 @@ pub(super) fn build_workspace_controls_preview(
                             ButtonVariant::Secondary
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_PREVIEW_MDIALOG_TONE_BASE + i as u64)
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::MdialogTone(i)))
                         .build(arena, theme)
                 })
                 .collect();
@@ -280,7 +286,7 @@ pub(super) fn build_workspace_controls_preview(
             })
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_MDIALOG_SCRIM_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::MdialogScrimToggle))
             .build(arena, theme);
 
             let open_btn = Button::new("Open Modal Dialog")
@@ -289,7 +295,7 @@ pub(super) fn build_workspace_controls_preview(
                 } else {
                     ButtonVariant::Primary
                 })
-                .on_click(ACT_PREVIEW_MDIALOG_OPEN)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::MdialogOpen))
                 .build(arena, theme);
 
             div()
@@ -316,14 +322,14 @@ pub(super) fn build_workspace_controls_preview(
                             ButtonVariant::Secondary
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_PREVIEW_TYPESET_PRESET_BASE + i as u64)
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::TypesetPreset(i)))
                         .build(arena, theme)
                 })
                 .collect();
             let open_builder = Button::new("Open Typeset Builder")
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_TYPESET_OPEN_BUILDER)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::TypesetOpenBuilder))
                 .build(arena, theme);
             let top_bar = div()
                 .row()

@@ -445,9 +445,10 @@ impl DocsApp {
         title: &str,
         code: &str,
         show_line_numbers: bool,
-        copy_action: ActionId,
+        copy_action: impl Into<eayui_core::Action>,
         is_copied: bool,
     ) -> NodeId {
+        let copy_action = copy_action.into().id();
         let t = &self.theme;
         let c = &t.colors;
 

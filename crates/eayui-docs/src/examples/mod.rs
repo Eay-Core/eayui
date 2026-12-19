@@ -45,6 +45,7 @@ mod layout_views;
 mod media_preview;
 mod motion_fx;
 mod nav_more;
+mod nav_more_chrome;
 pub(crate) mod navigation_menu;
 mod overlays_more;
 pub(crate) mod popover;

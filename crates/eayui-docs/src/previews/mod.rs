@@ -18,6 +18,7 @@ pub(crate) mod drag_drop_view;
 mod effects_view;
 mod extended;
 mod form_nav;
+mod form_nav_button;
 mod forms_demo_state;
 pub(crate) mod ft_state;
 mod glass_playground;
@@ -45,6 +46,7 @@ mod state;
 mod visuals_shadcn;
 mod workspace_controls;
 mod workspace_editors;
+mod workspace_editors_timeline;
 
 pub use actions::*;
 pub use app_chrome_state::*;

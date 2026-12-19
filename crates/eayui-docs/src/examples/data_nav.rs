@@ -1,5 +1,4 @@
 use crate::DocsApp;
-use crate::previews::ACT_PREVIEW_SECONDARY;
 use eayui_components::{
     AvatarStatus, IconKind, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem, UserTile,
 };
@@ -11,9 +10,12 @@ impl DocsApp {
         let collapsed = Sidebar::new([SidebarGroup::new(
             "Platform",
             [
-                SidebarItem::new("Dashboard", true, ACT_PREVIEW_SECONDARY).icon(IconKind::Grid),
-                SidebarItem::new("Search", false, ACT_PREVIEW_SECONDARY).icon(IconKind::Search),
-                SidebarItem::new("Docs", false, ACT_PREVIEW_SECONDARY).icon(IconKind::Copy),
+                SidebarItem::new("Dashboard", true, crate::previews::ACT_PREVIEW_SECONDARY)
+                    .icon(IconKind::Grid),
+                SidebarItem::new("Search", false, crate::previews::ACT_PREVIEW_SECONDARY)
+                    .icon(IconKind::Search),
+                SidebarItem::new("Docs", false, crate::previews::ACT_PREVIEW_SECONDARY)
+                    .icon(IconKind::Copy),
             ],
         )])
         .collapsed(true)
@@ -27,13 +29,23 @@ impl DocsApp {
 
         let nested = Sidebar::new([SidebarGroup::new(
             "Workspace",
-            [SidebarItem::new("Playground", true, ACT_PREVIEW_SECONDARY)
-                .icon(IconKind::Grid)
-                .expanded(true)
-                .children([
-                    SidebarSubItem::new("History", true, ACT_PREVIEW_SECONDARY),
-                    SidebarSubItem::new("Starred", false, ACT_PREVIEW_SECONDARY),
-                ])],
+            [
+                SidebarItem::new("Playground", true, crate::previews::ACT_PREVIEW_SECONDARY)
+                    .icon(IconKind::Grid)
+                    .expanded(true)
+                    .children([
+                        SidebarSubItem::new(
+                            "History",
+                            true,
+                            crate::previews::ACT_PREVIEW_SECONDARY,
+                        ),
+                        SidebarSubItem::new(
+                            "Starred",
+                            false,
+                            crate::previews::ACT_PREVIEW_SECONDARY,
+                        ),
+                    ]),
+            ],
         )])
         .width(210.0)
         .build(arena, t);

@@ -3,10 +3,7 @@ use crate::anchors::{
     ANCHOR_DT_FORMATTING, ANCHOR_DT_PAGINATION, ANCHOR_DT_REORDER, ANCHOR_DT_RTL, ANCHOR_DT_STICKY,
     ANCHOR_DT_VISIBILITY,
 };
-use crate::previews::{
-    ACT_PREVIEW_TABLE_EX_COL_DRAG, ACT_PREVIEW_TABLE_EX_ROW_DRAG,
-    ACT_PREVIEW_TABLE_ROW_ACTION_BASE, SCROLL_PREVIEW_TABLE_FIXED, SCROLL_PREVIEW_TABLE_STICKY,
-};
+use crate::previews::{SCROLL_PREVIEW_TABLE_FIXED, SCROLL_PREVIEW_TABLE_STICKY};
 use eayui_components::{
     ColumnAlign, DataTable, SortDirection, TableColumn, TableDirection, TableRow,
 };
@@ -151,11 +148,11 @@ impl DocsApp {
 
         let reorder_table = DataTable::new(reorder_cols, reorder_rows)
             .row_drag(
-                ACT_PREVIEW_TABLE_EX_ROW_DRAG,
+                crate::Msg::Preview(crate::PreviewMsg::TableExRowDrag),
                 self.preview.table_drag_row_visual,
             )
             .col_drag(
-                ACT_PREVIEW_TABLE_EX_COL_DRAG,
+                crate::Msg::Preview(crate::PreviewMsg::TableExColDrag),
                 self.preview.table_drag_col_visual,
             )
             .compact(true)
@@ -196,7 +193,9 @@ impl DocsApp {
             eayui_components::Button::new("Inspect")
                 .variant(eayui_components::ButtonVariant::Outline)
                 .size(eayui_components::ControlSize::Sm)
-                .on_click(ACT_PREVIEW_TABLE_ROW_ACTION_BASE + row_idx)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRowAction(
+                    row_idx as usize,
+                )))
                 .build(arena, t)
         };
         let m0 = build_member_obj(arena, "Nadia Kusuma", "@nadia");
@@ -331,11 +330,11 @@ impl DocsApp {
             [
                 TableRow::new(["INV-001", "Paid", "ken99@example.com", "$316.00"])
                     .selected(true)
-                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE),
+                    .row_action(crate::Msg::Preview(crate::PreviewMsg::TableRowAction(0))),
                 TableRow::new(["INV-002", "Pending", "abe45@example.com", "$242.00"])
-                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE + 1),
+                    .row_action(crate::Msg::Preview(crate::PreviewMsg::TableRowAction(1))),
                 TableRow::new(["INV-003", "Paid", "silas22@example.com", "$874.00"])
-                    .row_action(ACT_PREVIEW_TABLE_ROW_ACTION_BASE + 2),
+                    .row_action(crate::Msg::Preview(crate::PreviewMsg::TableRowAction(2))),
             ],
         )
         .selectable_indeterminate(false, true, 0)
