@@ -6,7 +6,7 @@
 
 Provide a **zero-runtime-overhead, Flutter-inspired declarative widget DSL** (`ui!`) on top of `eayui`'s existing Builder API so developers can write nested, named-parameter UI trees without manually threading `arena` / `theme` or calling `.build(arena, theme)` on every widget.
 
-All existing 83 components, tests, and Builder APIs remain 100% intact and interoperable—`ui!` simply desugars at compile time into standard `eayui` builder calls.
+All existing components, tests, and Builder APIs remain 100% intact and interoperable—`ui!` simply desugars at compile time into standard `eayui` builder calls.
 
 ---
 

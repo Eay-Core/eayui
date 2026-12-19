@@ -7,39 +7,53 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust 2024](https://img.shields.io/badge/rust-edition%202024-orange.svg)](Cargo.toml)
 
-**Pure Rust Custom GPU UI Engine, Industrial Monochrome Design System, and 106-Component Library for Native Desktop & WebAssembly.**
+**Pure Rust GPU UI framework and design system for native desktop and WebAssembly: a custom `wgpu` engine, 163 documented components, 1,064 icons, and a declarative `ui!` macro.**
 
 Live Interactive WASM Demo: **[eay-core.github.io/eayui](https://eay-core.github.io/eayui/)**
 
-Built from scratch on top of `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytemuck`—zero webviews, zero HTML/CSS, 120 FPS instanced 5-mode WGSL SDF rendering with soft drop-shadows, real-time spring/damping physics, hierarchical GPU opacity/translate animations, RTL support, bundled **Inter** (400/500/600/700) + **JetBrains Mono** with shaping cache, and WCAG AA monochrome design tokens across native desktop (Metal/Vulkan/DX12) and WebAssembly (WebGPU + WebGL2 fallback).
+Built on `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytemuck` with zero webviews and zero HTML/CSS. Instanced six-mode WGSL SDF rendering, spring and tween motion, universal `BoxDecoration` styling, RTL support, bundled **Inter** (400/500/600/700) + **JetBrains Mono**, and contrast-guarded design tokens across native desktop (Metal/Vulkan/DX12) and WebAssembly (WebGPU + WebGL2 fallback).
+
+```toml
+[dependencies]
+eayui = "0.19"
+```
+
+```rust
+use eayui::prelude::*;
+```
+
+> **Status:** `v0.19.0`, pre-1.0. The renderer, layout, and component catalog are in place. IME input, async tasks, multi-window, custom fonts, and screen-reader accessibility are not yet implemented; see the [Roadmap](docs/ROADMAP.md) before building a production app.
 
 ---
 
 ## Highlights
 
-- **Zero-Webview GPU Engine (`eayui-core`):** Flat `Vec<UiNode>` arena (`UiArena`), `taffy` Flexbox solver, z-ordered scissor-batched draw passes (`FrameDrawList`), and a **5-mode WGSL SDF shader** (`RoundedBox`/shadow, `Pie/Donut/Radial Arc`, `Solid/Dashed Line`, `Vertical-Gradient Area`, `Filled Triangle`).
-- **83 Themed Components + 28 GPU `Icon` Glyphs (`eayui-components`):** Pure Rust Builder API with deterministic `*Style` overrides, `ControlSize`/`ControlState`, and explicit `Ltr`/`Rtl` directionality across core controls, overlays, tables, charts, and calendars.
-- **Motion & High-Throughput Primitives:** Frame-`dt` spring animations (`animate_spring`), smooth damped scrolling (`ScrollId`), `Animate` / `AnimateGroup` GPU transform inheritance, `VirtualList` (1,000,000+ rows in constant arena nodes), and `TreemapCanvas`.
-- **Rich Data & Productivity Suites:** Drag-and-drop `DataTable` (sorting, pagination, sticky headers, column visibility), multi-mode GPU `Chart` (`Bar`, `Line`, `Area`, `Pie`, `Donut`, `Radar`, `Radial`, `Sparkline`), Gregorian & Persian `Calendar`/`DatePicker` with natural-language date parsing, `Typeset` Markdown prose, AI Chat Suite, and `AppShell`.
+- **Zero-Webview GPU Engine (`eayui-core`):** Flat `Vec<UiNode>` arena (`UiArena`), `taffy` Flexbox solver, z-ordered scissor-batched draw passes (`FrameDrawList`), a **six-mode WGSL SDF shader** (full `BoxDecoration` box, arc, line, gradient area, triangle, rounded stroke), plus image, backdrop-blur, and liquid-glass pipelines.
+- **Declarative `ui!` Macro (`eayui-macros`):** Flutter-style compile-time DSL (`Column`, `Row`, `Container`, named props, `if` / `for` / `match` / `let`) that desugars to the Builder API with no runtime cost.
+- **163 Documented Components + 1,064 Icons (`eayui-components`, `eayui-icons`):** Builder API with `*Style` overrides, `ControlSize` / `ControlState`, and explicit `Ltr` / `Rtl` direction across form controls, overlays, navigation, tables, charts, media preview, spatial tools, and AI chat.
+- **Universal Styling:** `BoxDecoration` (multi-stop gradients, layered and inset shadows, per-corner radii, dashed borders, outline rings, images, backdrop blur, liquid glass, transforms) on any node through `.decoration(..)`, `.decorate(arena, deco)`, or `DecoratedBox`.
+- **Motion & High-Throughput Primitives:** Springs, tweens, `Animate` / `AnimateGroup`, `Presence`, FLIP layout animation, damped scrolling, and `VirtualList` (1,000,000+ rows in constant arena nodes).
+- **Theming:** `EayTheme` tokens for colour, spacing, radius, type, shadow, motion, and font; base-colour and named presets, density scaling, live cross-fade, and TOML theme files.
 
 ---
 
 ## Workspace Architecture
 
-- **`crates/eayui-core`**: Instanced `wgpu` 5-mode SDF & glyph atlas pipelines, flat `UiArena`, `taffy` Flexbox layout solver, `TextEngine` shaping cache (`Inter` 400/500/600/700 + `JetBrains Mono`), spring/scroll physics, and WCAG-guarded `EayTheme` tokens (`builder`, `lerp`, optional TOML loader).
-- **`crates/eayui-components`**: **83 themed Builder API components** + **28 geometric GPU `Icon` glyphs**:
-  - **Primitives, Actions & Motion:** `Button`, `ButtonGroup`, `Badge`, `Icon`, `Label`, `Separator`, `Skeleton`, `Spinner`, `Kbd`, `Status`, `Chips`, `Toolbar`, `Empty`, `Avatar` (`AvatarGroup`, `AvatarDetailPopup`), `AspectRatio`, `Typeset`, `Animate`, `AnimateGroup`
-  - **Forms & Inputs:** `TextInput`, `TextArea`, `InputGroup`, `InputOtp`, `Checkbox`, `RadioGroup`, `Switch`, `Toggle`, `ToggleGroup`, `Slider`, `Stepper`, `Select`, `MultiSelect`, `Combobox`, `Calendar`, `DatePicker`, `Dropzone`, `FormField`
-  - **Feedback & Overlays:** `AlertBanner`, `Modal`, `ModalDialog`, `AlertDialog`, `Sheet`, `SplitDrawer`, `Drawer`, `Popover`, `HoverCard`, `Tooltip` (`TooltipProvider`), `Toast`, `Sonner`, `ProgressBar`
-  - **Navigation, Menus & App Shell:** `AppShell`, `Navbar`, `Sidebar`, `UserTile`, `LayoutGrid`, `Tabs`, `InteractiveTabs`, `Breadcrumb`, `Pagination`, `DropdownMenu`, `ContextMenu`, `Menubar`, `NavigationMenu`, `CommandPalette`
-  - **Layout & Disclosure:** `Card` (`CardHeader`/`CardContent`/`CardFooter`), `Accordion`, `Collapsible`, `Resizable`, `ScrollArea`, `Carousel`
-  - **Data Display & Visualization:** `StatTile`, `Table`, `DataTable`, `VirtualList`, `Chart` (`ChartConfig`, `ChartTooltip`, `ChartLegend`), `TreemapCanvas`
-  - **AI Chat Suite:** `ChatBubble`, `ChatMessage`, `ChatMarker`, `InputPrompt`, `Attachment`
-  - **Workspace & Developer:** `CodeBlock`, `TreeView`, `Steps`, `Timeline`, `Rating`, `ColorPicker`, `Meter`
-- **`crates/eayui-docs`**: Interactive documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Themes`) compiled natively for desktop and to `wasm32-unknown-unknown` for GitHub Pages (`landing/`).
-- **`crates/eayui-showcase`**: Native Rust desktop component kitchen-sink (`cargo run -p eayui-showcase`).
-- **`examples/minimal`**: Canonical starter app (`cargo run -p eayui-minimal`) — copy this crate for new products.
-- **`landing/`**: WebAssembly host auto-deployed to GitHub Pages via `.github/workflows/pages.yml`.
+- **`crates/eayui`**: Umbrella crate re-exporting everything through `eayui::prelude::*` (features `components`, `macros`, `theme-file`).
+- **`crates/eayui-core`**: Engine — `UiArena`, `taffy` layout, `TextEngine` shaping cache, motion and scroll physics, focus management, `BoxDecoration`, `EayTheme`, the native + WASM runner, and five WGSL shaders.
+- **`crates/eayui-macros`**: The `ui!` procedural macro.
+- **`crates/eayui-icons`**: 1,064 rounded-line GPU SDF icons across 47 categories.
+- **`crates/eayui-components`**: 163 documented components in six categories (full list in [docs/COMPONENTS.md](docs/COMPONENTS.md)):
+  - **Form Controls (48):** `Button`, `TextInput`, `Select`, `Combobox`, `DatePicker`, `Slider`, `ColorPicker`, `PasswordInput`, `RichTextEditor`, …
+  - **Layout & Views (21):** `AppShell`, `DockPanel`, `LayoutGrid`, `Resizable`, `VirtualList`, `ListView`, `MasonryGrid`, …
+  - **Navigation (19):** `Navbar`, `Sidebar`, `Tabs`, `NavigationMenu`, `TreeView`, `Breadcrumb`, `Pagination`, …
+  - **Overlays & Feedback (20):** `Modal`, `Drawer`, `Sheet`, `Popover`, `Tooltip`, `Toast`, `CommandPalette`, …
+  - **Data & Display (41):** `DataTable`, `Chart`, `Card`, `CodeBlock`, `Typeset`, `KanbanBoard`, `FlowEditor`, `ChatMessage`, …
+  - **Effects & Motion (14):** `GlassPanel`, `GlowCard`, `BorderBeam`, `AnimatedIcon`, `BentoGrid`, …
+- **`crates/eayui-docs`**: Interactive documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Icons`, `Typeset`, `Motion`, `Themes`, `AI`, `Skills`, `Changelog`, `Benchmarks`) compiled natively and to `wasm32-unknown-unknown` for GitHub Pages (`landing/`).
+- **`crates/eayui-showcase`**: Native desktop component kitchen-sink (`cargo run -p eayui-showcase`).
+- **`examples/`**: Six runnable apps — `minimal` (canonical starter), `counter`, `styling`, `dashboard`, `financial-dashboard`, `chat`. See [examples/README.md](examples/README.md).
+- **`landing/`**: WebAssembly host deployed to GitHub Pages by `.github/workflows/pages.yml`.
 
 ---
 
@@ -47,9 +61,11 @@ Built from scratch on top of `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytem
 
 - [Architecture Blueprint](docs/ARCHITECTURE.md)
 - [Design System & Tokens](docs/DESIGN_SYSTEM.md)
-- [Component Catalog (83 Components)](docs/COMPONENTS.md)
+- [Component Catalog (163 Components)](docs/COMPONENTS.md)
 - [GPU Shader & Rendering Pipeline](docs/GPU_PIPELINE.md)
-- [Product Roadmap](docs/ROADMAP.md)
+- [`ui!` Macro DSL](docs/MACRO_DSL_PLAN.md)
+- [Product Roadmap](docs/ROADMAP.md) and [Foundation Plan](docs/FOUNDATION_PLAN.md)
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [AI Agent Skill](skills/eayui/SKILL.md)
 
 ---
 
@@ -73,7 +89,7 @@ npm run dev
 ### Verification & CI Checks
 
 ```bash
-cargo xtask check          # fmt + clippy + tests + 600 LOC
+cargo xtask check          # fmt + clippy + tests + 600 LOC + token lint
 cargo xtask check --full   # also rustdoc + wasm32 (CI parity)
 ```
 

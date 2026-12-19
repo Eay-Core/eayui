@@ -4,11 +4,11 @@ Use this reference when modifying the `eayui` workspace itself (`eayui-core`, `e
 
 ## Workspace Crates
 - `crates/eayui` — Umbrella crate re-exporting `eayui-core` + `eayui-components` + `ui!` with a `prelude` (features: `components`, `macros`, `theme-file`).
-- `crates/eayui-core` — GPU UI engine: `UiArena`, `taffy` Flexbox solver, `TextEngine` (`cosmic-text` + `R8Unorm` shelf-packed atlas), WGSL pipelines (`shader.wgsl`, `text_shader.wgsl`, `image_shader.wgsl`, `blur_shader.wgsl`), z-ordered scissor-batched `FrameDrawList`, spring/scroll physics, `BoxDecoration`, `DecorateNode`, `DecoratedBox`, `UiMount`, `EayTheme`.
+- `crates/eayui-core` — GPU UI engine: `UiArena`, `taffy` Flexbox solver, `TextEngine` (`cosmic-text` + `R8Unorm` shelf-packed atlas), WGSL pipelines (`shader.wgsl`, `text_shader.wgsl`, `image_shader.wgsl`, `blur_shader.wgsl`, `glass_shader.wgsl`), z-ordered scissor-batched `FrameDrawList`, spring/scroll physics, `BoxDecoration`, `DecorateNode`, `DecoratedBox`, `UiMount`, `EayTheme`.
 - `crates/eayui-macros` — Proc-macro crate providing `ui!(arena, theme => ...)`.
 - `crates/eayui-icons` — 1,064 rounded-line GPU SDF icons (`IconKind`, `IconStyle::Duotone`, gradients) re-exported by `eayui-components`.
-- `crates/eayui-components` — 158 documented themed Builder + `ui!`-compatible components (`#![deny(missing_docs)]`). New `ui!`-mountable widgets must be added to `impl_ui_mount!` in `src/mount.rs`. Re-exports `ui!` behind the default `macros` feature and re-exports all `BoxDecoration` / `DecorateNode` / `DecoratedBox` primitives.
-- `crates/eayui-docs` — Full interactive documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Icons`, `Typeset`, `Motion`, `Themes`, `AI`, `Changelog`, `Benchmarks`) compiled to `wasm32-unknown-unknown` and served from `landing/`.
+- `crates/eayui-components` — 163 documented themed Builder + `ui!`-compatible components (`#![deny(missing_docs)]`). New `ui!`-mountable widgets must be added to `impl_ui_mount!` in `src/mount.rs`. Re-exports `ui!` behind the default `macros` feature and re-exports all `BoxDecoration` / `DecorateNode` / `DecoratedBox` primitives.
+- `crates/eayui-docs` — Full interactive documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Icons`, `Typeset`, `Motion`, `Themes`, `AI`, `Skills`, `Changelog`, `Benchmarks`) compiled to `wasm32-unknown-unknown` and served from `landing/`.
 - `crates/eayui-showcase` — Native desktop kitchen-sink demo.
 - `examples/minimal` — Canonical `ui!`-first starter (`cargo run -p eayui-minimal`); Tab focus demo; copy for new products.
 
@@ -17,7 +17,7 @@ Use this reference when modifying the `eayui` workspace itself (`eayui-core`, `e
 ## Non-Negotiable Rules
 
 1. **Max 600 LOC per `.rs` file:** Every `.rs` file under `crates/` must stay `<= 600` lines (enforced by `npm run lint` / `scripts/wasm-task.mjs lint`). Split large modules cleanly by concern.
-2. **Strict Documentation (`#![deny(missing_docs)]`):** Every public type, field, variant, method, and re-export in `eayui-core` and `eayui-components` must have `///` doc comments. Use `#[cfg(doc)] use ...;` for doc-only sibling links so `cargo doc` has zero broken intra-doc links and zero unused-import warnings.
+2. **Strict Documentation (`#![deny(missing_docs)]`):** Every public type, field, variant, method, and re-export in `eayui`, `eayui-core`, `eayui-icons`, `eayui-components`, and `eayui-docs` must have `///` doc comments. Use `#[cfg(doc)] use ...;` for doc-only sibling links so `cargo doc` has zero broken intra-doc links and zero unused-import warnings.
 3. **Dual-Target Parity (Native + WASM):** Gate platform-specific code with `#[cfg(target_arch = "wasm32")]` / `#[cfg(not(target_arch = "wasm32"))]`. Never rely on `std::time::Instant` without gating for WASM.
 4. **Strict WebGPU WGSL Uniform Control Flow:**
    - Chrome's Tint/Naga WebGPU validator **rejects** `textureSample(...)` called after any non-uniform `discard` or non-uniform branch!

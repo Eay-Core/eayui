@@ -1,30 +1,103 @@
 # `eayui` — Product Roadmap
 
-## Phase 1: Core Engine & WGSL SDF Pipeline (Completed — `v0.1.0`)
-- Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`).
-- Flat `UiArena` + declarative `div()` / `text()` builders + `taffy` Flexbox layout solver (`items_center`, `justify_between`, `max_w`, `w_full`).
-- Single-draw-call WGSL instanced SDF rounded-rect & hairline-border GPU pipeline.
-- Interactive hover/focus/press/click hit-testing & keyboard shortcuts (`Cmd+K`, `Esc`, text input).
+Current release: **`v0.19.0`**. Phases 1–4 are shipped. Phases 5–9 are planned; each item is specified in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
 
-## Phase 2: Typography, shadcn/ui Parity & Motion Engine (Completed — `v0.2.0` – `v0.4.0`)
-- Bundled **Inter** (400/500/600/700) + **JetBrains Mono** via `cosmic-text` shelf-packed R8 glyph atlas.
-- Soft SDF drop-shadows, real frame-`dt` spring physics, smooth damped scrolling, live `Skeleton` shimmer, and `EayTheme::lerp`.
-- Interactive `eayui-docs` portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Themes`) with GitHub Pages WASM deployment.
+## Where the Framework Stands
 
-## Phase 3: High-Throughput Visuals, App Shell & 5-Mode SDF Charts (Completed — `v0.5.0` – `v0.7.0`)
+| Area | Status |
+| :--- | :--- |
+| GPU renderer (SDF shapes, text, images, backdrop blur, liquid glass) | Shipped |
+| Flexbox layout, scroll physics, springs, FLIP layout animation | Shipped |
+| Native desktop + WebAssembly runners | Shipped |
+| 163 documented components, 1,064 icons, `ui!` macro, theming | Shipped |
+| Keyboard focus (Tab cycle, focus traps, roving groups) | Shipped, coverage not audited |
+| Touch input | Pointer and scroll only |
+| Clipboard | Works, through shell tools on native |
+| IME / composition input | Missing |
+| Async tasks and event-loop wake | Missing |
+| Window configuration, multi-window, OS file drop | Missing |
+| Custom and system fonts, colour emoji | Missing |
+| Screen-reader accessibility | Missing |
+| Composable component state | Missing (single global `on_action`) |
+| Incremental layout | Missing (full rebuild per frame) |
+| CSS Grid, custom paint, SVG | Missing |
+| CI on macOS and Windows, GPU pixel tests, benchmarks | Missing |
+| Android and iOS | Missing |
+
+---
+
+## Shipped
+
+### Phase 1: Core Engine & WGSL SDF Pipeline (`v0.1.0`)
+- Cargo workspace, flat `UiArena`, `div()` / `text()` builders, `taffy` Flexbox layout.
+- Instanced WGSL SDF rounded-rect and hairline-border pipeline.
+- Hover, focus, press, and click hit-testing; keyboard shortcuts and text input.
+
+### Phase 2: Typography, Motion & Docs Portal (`v0.2.0` – `v0.4.0`)
+- Bundled Inter (400/500/600/700) and JetBrains Mono through `cosmic-text` with a shelf-packed `R8` glyph atlas.
+- Soft SDF drop shadows, frame-`dt` springs, damped scrolling, `Skeleton` shimmer, `EayTheme::lerp`.
+- `eayui-docs` portal deployed to GitHub Pages as WASM.
+
+### Phase 3: High-Throughput Visuals, App Shell & Charts (`v0.5.0` – `v0.7.0`)
 - `VirtualList` (1,000,000+ rows in constant arena nodes) and `TreemapCanvas`.
-- `TextEngine` shaping cache and 5-mode WGSL SDF shader (`RoundedBox`, `Pie/Donut/Radial Arc`, `Line/Dashed`, `Gradient Area Trapezoid`, `Filled Triangle`) powering full `Chart` suite + `ChartConfig`, `ChartTooltip`, and `ChartLegend`.
-- `AppShell`, `Navbar`, collapsible nested `Sidebar`, `UserTile`, `LayoutGrid`, and live Theme Customizer.
-- `Spinner`, `Empty`, `ToggleGroup`, `InputGroup`, `Kbd`, and expanded `Button` variants/icons/loading.
+- `TextEngine` shaping cache and multi-mode SDF shader powering the `Chart` suite.
+- `AppShell`, `Navbar`, `Sidebar`, `UserTile`, `LayoutGrid`, live theme customizer.
 
-## Phase 4: AI Chat, Motion Inheritance, RTL & Modularization (Completed — `v0.8.0` – `v0.9.0+`)
-- Reached **83 Pure Rust GPU components** + **28 GPU `Icon` glyphs**:
-  - AI Chat Suite (`ChatBubble`, `ChatMessage`, `ChatMarker`, `InputPrompt`, `Attachment`).
-  - Action & Workspace primitives (`Chips`, `Dropzone`, `MultiSelect`, `Status`, `Toolbar`, `CodeBlock`, `TreeView`, `Steps`, `Timeline`, `Rating`, `ColorPicker`, `Meter`).
-  - `Typeset` Markdown prose engine, `ButtonGroup`, and GPU opacity/translate inheritance (`Animate`, `AnimateGroup`).
-- Deep upgrades to `DataTable` (drag-and-drop row/column reordering, sticky headers, column visibility), `Calendar` & `DatePicker` (Gregorian/Persian, natural-language date parsing, presets, time picker), `Card`, `Avatar`, `Tooltip`, `Carousel`, `Drawer`, `ModalDialog`, and `Resizable` with RTL support.
-- Z-ordered interleaved rect/glyph draw passes, modularized crate layout, Rust file-length guardrail, and strict CI (`fmt`, `clippy -D warnings`, workspace tests, `rustdoc -D warnings`, `wasm32-unknown-unknown`).
+### Phase 4: AI Chat, Motion Inheritance, RTL & Modularization (`v0.8.0` – `v0.9.0`)
+- 83 components: AI chat suite, workspace primitives, `Typeset` Markdown, `Animate` / `AnimateGroup`.
+- `DataTable`, `Calendar` / `DatePicker`, `Drawer`, `ModalDialog`, `Resizable` upgrades with RTL.
+- Z-ordered interleaved rect/glyph passes, 600-line file guardrail, strict CI.
 
-## Phase 5: Ecosystem Integration (Next)
-- Integrate `eayui-core` & `eayui-components` into **`eay-sweep`**, **`eay-workspace`**, and future native EAY desktop applications.
-- Expand accessibility semantics (screen-reader tree / keyboard roving focus) and automated visual regression snapshots.
+### Phase 4b: Authoring Surface & Catalog Growth (`v0.10.0` – `v0.19.0`)
+- `eayui` umbrella crate with `prelude`, and the `ui!` declarative macro (`eayui-macros`).
+- Universal `BoxDecoration` (gradients, layered and inset shadows, per-corner radii, dashed borders, backdrop blur, images, transforms), `DecorateNode`, `DecoratedBox`.
+- `eayui-icons`: 1,064 rounded-line SDF icons across 47 categories.
+- Liquid glass, image pipeline, sixth SDF mode (rounded stroke).
+- Arena-owned auto-state, drag and drop (`Draggable`, `DragTarget`, `on_drop`), responsive `Breakpoint` API, motion system (tweens, `Presence`, `AnimatedSwitcher`, keyframes).
+- Catalog grown to 163 documented components, the `viz` chart gallery, and blocks across 30 categories.
+- Six runnable examples and the `cargo xtask` check pipeline.
+
+---
+
+## Planned
+
+New components and blocks are paused until Phase 5 is complete.
+
+### Phase 5: Application Foundations
+Blocks real applications today.
+- **F1** IME and composition input (CJK, dead keys).
+- **F2** Async tasks and a `Send` handle to wake the event loop.
+- **F3** Window configuration, multi-window, OS file drop.
+- **F4** Custom fonts, system fallback, colour emoji.
+- **F5** Clipboard through `arboard` instead of shell tools.
+
+### Phase 6: Accessibility
+- **A1** Accessibility tree through AccessKit.
+- **A2** Roles and labels on every component.
+- **A3** Keyboard navigation audit with per-component tests.
+
+### Phase 7: Architecture at Scale
+- **S1** Composable state and scoped actions (design RFC first).
+- **S2** Incremental layout and build.
+- **S3** CSS Grid on `DivBuilder` and in `ui!`.
+- **S4** Custom paint node, paths, SVG.
+
+### Phase 8: Quality and Trust
+- **Q1** CI matrix on Linux, macOS, and Windows.
+- **Q2** GPU pixel regression tests.
+- **Q3** Benchmarks tracked in CI.
+- **Q4** Doc counts and `COMPONENTS.md` generated from code.
+- **Q5** API stability policy and 1.0 criteria.
+
+### Phase 9: Reach
+- **R1** Android and iOS targets.
+- **R2** First real application on `eayui` (`eay-sweep` or `eay-workspace`).
+
+### Suggested Order
+
+1. F1, F2, F5, Q1 — independent and unblock the most.
+2. F3, F4, Q3.
+3. S1 design RFC in parallel with A1.
+4. A2, A3, S3, Q2, Q4.
+5. S2, S4, Q5.
+6. R2 as soon as Phase 5 is done; R1 last.

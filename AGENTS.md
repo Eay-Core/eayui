@@ -9,7 +9,7 @@ Before writing or modifying `eayui` code, load the official Agent Skill in [`ski
 Progressive-disclosure reference files (read on demand):
 - [`skills/eayui/references/ui-macro.md`](skills/eayui/references/ui-macro.md) — `ui!` Flutter-style macro DSL grammar, shorthands, control flow, and Flexbox layout rules.
 - [`skills/eayui/references/box-decoration.md`](skills/eayui/references/box-decoration.md) — universal GPU styling via `BoxDecoration`, `DecorateNode` (`.decorate(arena, dec)`), `DecoratedBox`, and direct `.decoration(...)`.
-- [`skills/eayui/references/components.md`](skills/eayui/references/components.md) — full catalog of all 106 `eayui-components` widgets across 5 categories and 13 `/blocks` templates.
+- [`skills/eayui/references/components.md`](skills/eayui/references/components.md) — full catalog of all 163 documented `eayui-components` widgets across 6 categories and the `/blocks` templates.
 - [`skills/eayui/references/contributing.md`](skills/eayui/references/contributing.md) — workspace architecture, shader rules, and contributor guardrails.
 
 ## Core Conventions
@@ -22,7 +22,7 @@ Progressive-disclosure reference files (read on demand):
 ## Hard Repository Guardrails
 
 1. **Max 600 LOC per `.rs` file** under `crates/` (enforced by `npm run lint`).
-2. **`#![deny(missing_docs)]`** in `eayui-components` and `eayui-docs` — document every public item.
+2. **`#![deny(missing_docs)]`** in `eayui`, `eayui-core`, `eayui-icons`, `eayui-components`, and `eayui-docs` — document every public item.
 3. **Native + WASM Dual-Target Parity** — gate browser-only APIs with `#[cfg(target_arch = "wasm32")]`.
 4. **Strict WGSL Uniform Control Flow** — never call `textureSample` or derivatives (`dpdx`/`dpdy`/`fwidth`) inside non-uniform per-instance branches; use `textureSampleLevel(..., 0.0)`.
 5. **WASM Cache Busting** — bump `VERSION` in `landing/index.html` after rebuilding `eayui-docs` WASM.
@@ -30,7 +30,7 @@ Progressive-disclosure reference files (read on demand):
 ## Verification
 
 ```bash
-cargo xtask check          # fmt + clippy + tests + 600 LOC
+cargo xtask check          # fmt + clippy + tests + 600 LOC + token lint
 cargo xtask check --full   # also rustdoc + wasm32
 npm run build              # Release WASM build (eayui-docs)
 npm run lint               # <= 600 LOC + WASM check

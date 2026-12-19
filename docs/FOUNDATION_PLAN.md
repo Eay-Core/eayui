@@ -1,0 +1,208 @@
+# Implementation Plan — Framework Foundations
+
+> Status: **Planned** (audit of `v0.19.0`, 2026-12-19). Phase overview lives in [`ROADMAP.md`](ROADMAP.md).
+
+## Goal
+
+`eayui` already has its own engine, a native + WASM runner, and 163 documented components. What it lacks is the platform and architecture layer that lets someone outside this repo ship a real application on it. This plan lists every known gap, what the code does today, what to build, and how to tell it is done.
+
+The widget catalog is not the bottleneck: `eayui-core` is about 16k lines against about 88k in `eayui-components` and 131k in `eayui-docs`. Until Phase 5 lands, new components and blocks should wait.
+
+## Work Items at a Glance
+
+| ID | Item | Phase | Size | Depends on |
+| :--- | :--- | :--- | :--- | :--- |
+| F1 | IME and composition input | 5 | M | — |
+| F2 | Async tasks and event-loop wake | 5 | M | — |
+| F3 | Window configuration, multi-window, file drop | 5 | L | F2 |
+| F4 | Custom fonts, system fallback, colour emoji | 5 | L | — |
+| F5 | Clipboard through a crate | 5 | S | — |
+| A1 | Accessibility tree (AccessKit) | 6 | L | — |
+| A2 | Roles and labels on every component | 6 | L | A1 |
+| A3 | Keyboard navigation audit | 6 | M | — |
+| S1 | Composable state and scoped actions | 7 | L | — |
+| S2 | Incremental layout and build | 7 | L | Q3 |
+| S3 | CSS Grid | 7 | S | — |
+| S4 | Custom paint, paths, SVG | 7 | L | — |
+| Q1 | CI on macOS and Windows | 8 | S | — |
+| Q2 | GPU pixel regression tests | 8 | M | — |
+| Q3 | Benchmarks | 8 | M | — |
+| Q4 | Docs generated from code | 8 | S | — |
+| Q5 | API stability policy | 8 | S | S1 |
+| R1 | Android and iOS | 9 | L | F1, F3, F4 |
+| R2 | First real application | 9 | L | Phase 5 |
+
+Sizes are relative: S is a contained change in one or two files, M touches one subsystem, L changes a public contract or spans crates.
+
+---
+
+## Phase 5 — Application Foundations
+
+These block real applications. Without them an app cannot accept Japanese text, show a network response when it arrives, or open a second window.
+
+### F1. IME and composition input
+
+- **Today:** `crates/eayui-core/src/app/runner.rs` handles `KeyboardInput` only. There is no `WindowEvent::Ime` arm and `set_ime_allowed` is never called, so CJK input methods and dead-key sequences produce nothing. The WASM runner (`runner_wasm.rs`) has no composition handling either.
+- **Build:**
+  - Call `window.set_ime_allowed(true)` while a text field holds focus and `false` otherwise.
+  - Handle `Ime::Preedit` (draw the composing string underlined at the caret without committing it) and `Ime::Commit` (route through the same path as `on_text_input`).
+  - Report the caret rectangle with `set_ime_cursor_area` so the candidate window appears next to the caret.
+  - Add preedit state to the built-in text field (`element/auto_field.rs`, `element/edit_buffer.rs`).
+  - On WASM, listen for `compositionstart` / `compositionupdate` / `compositionend` on the canvas host. Decision needed: browsers only fire these reliably on a focusable text element, which means a hidden input overlay.
+- **Done when:** Japanese (Kana → Kanji), Pinyin, and `´` + `e` → `é` can be typed into `TextInput`, `TextArea`, and `CodeEditor` on macOS, Windows, and in Chrome.
+
+### F2. Async tasks and event-loop wake
+
+- **Today:** `EayApp` (`app/mod.rs`) has no way to hand work to the background and be told when it finishes. On native, the loop is built with `EventLoop::new()` and runs under `ControlFlow::Wait`, so a background thread that finishes cannot trigger a redraw. An `EventLoopProxy` exists only on WASM and is private to the runner.
+- **Build:**
+  - Build the native loop with `EventLoop::<UserEvent>::with_user_event()`, matching WASM.
+  - Expose a cloneable, `Send` handle (working name `AppHandle`) with `request_redraw()` and `dispatch(ActionId)`, delivered to the app once at startup.
+  - Add `EayApp::on_message` or reuse `on_action` for results; keep payloads in app-owned state (channel or `Arc<Mutex<_>>`) so the trait stays object-simple.
+  - Provide a small `spawn` helper: `std::thread` on native, `wasm_bindgen_futures::spawn_local` on WASM.
+- **Done when:** an example fetches data off the UI thread, shows a `Spinner`, and swaps to the result with zero CPU use while waiting.
+
+### F3. Window configuration, multi-window, file drop
+
+- **Today:** one window, created at a hardcoded `1120 × 740` (`runner.rs`). Only `EayApp::title()` is configurable. `WindowId` is ignored in `window_event`. `DroppedFile` / `HoveredFile` are not handled, so `Dropzone` cannot receive OS files.
+- **Build:**
+  - `EayApp::window(&self) -> WindowConfig` with initial size, min/max size, resizable, decorations, transparency, icon, and start position. Defaults keep today's behaviour.
+  - Forward `DroppedFile` / `HoveredFile` / `HoveredFileCancelled` as `EayApp::on_file_drop(paths, pos)` and a hover flag on the arena; the browser equivalent is the `drop` event with `DataTransfer`.
+  - Multi-window: key the per-window state now held in `EayWindowRunner` (`gpu`, `arena`, `draw_list`, pointer and drag state) by `WindowId`; add `AppHandle::open_window(WindowConfig) -> WindowKey` and pass the key into `view`. Native only; WASM stays single-canvas.
+- **Done when:** an example opens a settings window from the main window, each with its own size constraints, and a file dragged from the OS file manager lands in a `Dropzone`.
+
+### F4. Custom fonts, system fallback, colour emoji
+
+- **Today:** `text/mod.rs` builds its font database from six bundled files (Inter ×4, JetBrains Mono, Noto Sans Arabic). There is no public API to add a font and system fonts are not loaded, so CJK text and emoji render as missing glyphs. The glyph atlas is single-channel `R8`, which cannot hold colour glyphs.
+- **Build:**
+  - `TextEngine::load_font_data(bytes)` and a way to reach it before the first frame (`EayApp::fonts()` or through `AppHandle`).
+  - Native: optional system-font fallback behind a feature flag, since scanning system fonts costs startup time. WASM: fonts must be supplied as bytes.
+  - A second RGBA atlas (or an RGBA page) plus a shader branch for colour glyphs. This touches `text/atlas.rs`, `text_shader.wgsl`, and `renderer_emit_text.rs`; keep sampling unconditional per the WGSL uniform-control-flow rule.
+  - Let `FontTokens::ui_family` name a loaded custom family.
+- **Done when:** a brand font can be registered and used as the UI family, and `"日本語 👋"` renders correctly on native (system fallback) and on WASM (supplied font).
+
+### F5. Clipboard through a crate
+
+- **Today:** native copy/paste shells out to `pbcopy` / `pbpaste` / PowerShell (`app/runner_input.rs`, marked `// shortcut:`). It spawns a process per operation and fails on systems without those tools.
+- **Build:** replace `native_clip` with `arboard` (text first; images later for `Image` and `Attachment`). Keep the WASM path as is.
+- **Done when:** copy and paste work on macOS, Windows, X11, and Wayland with no child process.
+
+---
+
+## Phase 6 — Accessibility
+
+### A1. Accessibility tree
+
+- **Today:** no accessibility integration. A few builders store an `aria_label` (`ButtonGroup`, `Attachment`), but nothing sends it to the OS.
+- **Build:**
+  - Add semantic fields to `UiNode`: role, label, value, and state flags (checked, expanded, disabled, selected).
+  - After layout, build an `accesskit::TreeUpdate` from the arena and push it through `accesskit_winit`. Handle incoming action requests (focus, click, set value) by mapping them to the existing focus and `ActionId` paths.
+  - Stable node identity: the arena is rebuilt every frame, so accessibility ids must come from `ActionId` / `layout_key`, not from `NodeId`.
+  - Decision needed for WASM: AccessKit has no web backend. The options are a hidden parallel DOM tree (conflicts with the "zero HTML" pillar) or documenting web builds as not screen-reader accessible.
+- **Done when:** VoiceOver and NVDA can read and operate the `examples/minimal` account form.
+
+### A2. Roles and labels on every component
+
+- **Build:** set role/label/state inside each builder, starting with form controls, then overlays (dialog role, focus trap already exists in `arena_focus.rs`), navigation, and data display. Add an `.a11y_label(..)` builder method where visible text is absent (icon buttons).
+- **Done when:** a unit test walks every catalog preview and fails on any clickable node without a role and a label.
+
+### A3. Keyboard navigation audit
+
+- **Today:** Tab / Shift+Tab, Enter, focus traps, and roving focus groups exist (`element/arena_focus.rs`), but coverage per component is not tracked.
+- **Build:** a per-component table of expected keys (arrows in menus, Home/End in lists, Esc in overlays, Space on toggles) with a test for each, and fixes where behaviour is missing.
+- **Done when:** every interactive component in the catalog is operable without a pointer.
+
+---
+
+## Phase 7 — Architecture at Scale
+
+### S1. Composable state and scoped actions
+
+- **Today:** every event arrives at one `EayApp::on_action(ActionId)` with `ActionId = u64`. Apps reserve numeric ranges by hand (`on_*_base(base)` emits `base + index`). Arena-owned auto-state (`auto_int`, `auto_bool`, …) covers simple widgets, but there is no way to package state, view, and update as a reusable unit.
+- **Build:** design first, as a short RFC in `docs/`. Candidates:
+  - Scoped action namespaces: `arena.scope(key, |arena| ...)` offsets or hashes child `ActionId`s, and `on_action` receives `(scope_path, local_id)`.
+  - Typed messages: nodes carry a boxed message instead of a `u64`, Elm-style, with `map` for child components.
+  - A `Component` trait with `State`, `view`, and `update`, stored in the arena by key.
+- **Constraint:** the current `ActionId` API must keep working; 163 components and every example depend on it.
+- **Done when:** a non-trivial widget (for example `DataTable` with sort, filter, and paging state) can be dropped into an app twice with no manual id-range bookkeeping.
+
+### S2. Incremental layout and build
+
+- **Today:** each redraw clears the arena, runs `view()`, and builds a fresh `TaffyTree` (`layout.rs`). Idle cost is zero because the loop waits, but any animation frame pays for the whole tree.
+- **Build:** measure before changing anything (needs Q3). Then, in order of cost:
+  1. Keep the `TaffyTree` across frames and reuse nodes whose style and children are unchanged, so Taffy's own layout cache applies.
+  2. Skip `view()` when only animation values changed and re-emit the draw list from the retained arena.
+  3. Memoized subtrees keyed by caller-supplied hash.
+- **Done when:** a 10k-node screen with one running spring stays within frame budget, proven by a benchmark.
+
+### S3. CSS Grid
+
+- **Today:** `layout.rs` maps nodes to Flexbox styles only. `LayoutGrid`, `BentoGrid`, and `MasonryGrid` emulate grids with nested flex rows. Taffy already implements CSS Grid.
+- **Build:** expose `grid_template_columns` / `rows`, `gap`, `grid_column` / `grid_row` span and placement on `DivBuilder` and in `ui!`; then reimplement `BentoGrid` on it as proof.
+- **Done when:** a spanning dashboard grid is expressed without nested flex wrappers.
+
+### S4. Custom paint, paths, SVG
+
+- **Today:** drawing is limited to the six SDF modes in `shader.wgsl` (rounded box, arc, line, area trapezoid, triangle, stroke) plus images and glyphs. There is no public path, polygon, or canvas API, and no SVG loading.
+- **Build:**
+  - A `Canvas` node with a paint callback that emits the existing `GpuShape` primitives in local coordinates. This is cheap and covers charts and diagrams.
+  - Arbitrary paths: tessellate with `lyon` into a triangle pipeline, or rasterise to a cached texture. Decide after the `Canvas` node ships.
+  - SVG: rasterise with `resvg` into the existing image pipeline as a first step.
+- **Done when:** an app can draw a custom gauge and display an SVG logo without touching `eayui-core`.
+
+---
+
+## Phase 8 — Quality and Trust
+
+### Q1. CI on macOS and Windows
+
+- **Today:** `.github/workflows/ci.yml` runs on `ubuntu-latest` only. The Metal and DX12 claims are never exercised automatically.
+- **Build:** a matrix over `ubuntu-latest`, `macos-latest`, `windows-latest` for clippy and tests; keep rustdoc and the wasm32 check on Linux only.
+- **Done when:** all three are required checks on `main`.
+
+### Q2. GPU pixel regression tests
+
+- **Today:** `snapshot.rs` hashes draw-list geometry (`draw_list_fingerprint`). It catches layout changes but not shader, blending, blur, or glass regressions.
+- **Build:** render to an offscreen texture, read it back, and compare with committed PNGs under a small tolerance. Use a software adapter in CI (lavapipe on Linux, WARP on Windows). Start with about 20 scenes: one per SDF mode, text, image, backdrop blur, liquid glass, and a few full components in both themes.
+- **Done when:** changing a shader constant fails CI with a diff image attached.
+
+### Q3. Benchmarks
+
+- **Today:** the docs portal has a `Benchmarks` page, but there are no repeatable benchmarks in the repo and none in CI.
+- **Build:** `criterion` benches for `view` + layout + draw-list emission at 1k / 10k / 100k nodes, text shaping cold and warm, and `VirtualList` scroll. Track results per commit.
+- **Done when:** a layout slowdown over a set threshold fails or warns in CI. This is a prerequisite for S2.
+
+### Q4. Docs generated from code
+
+- **Today:** component counts, the crate version, and module lists are typed by hand in a dozen Markdown files and in strings inside `eayui-docs`, and they drift on every release.
+- **Build:** `cargo xtask doc-stats` that reads `COMPONENTS.len()`, the workspace version, and the icon count, then rewrites marked regions in the Markdown files and regenerates `docs/COMPONENTS.md`; run it with `--check` in `cargo xtask check`. Replace hardcoded counts in `eayui-docs` strings with `COMPONENTS.len()`.
+- **Done when:** adding a catalog entry without updating docs fails `cargo xtask check`.
+
+### Q5. API stability policy
+
+- **Build:** write down what is stable (`EayApp`, `UiArena` builders, `EayTheme`, `ui!` grammar) and what is not, adopt `cargo-semver-checks` in the release workflow, and state the criteria for 1.0. Mark growing descriptor structs `#[non_exhaustive]`.
+- **Done when:** the policy is in `CONTRIBUTING.md` and the release workflow enforces it.
+
+---
+
+## Phase 9 — Reach
+
+### R1. Android and iOS
+
+- **Today:** no mobile target. Touch is mapped to pointer and scroll in `runner.rs`, and components already adapt to narrow breakpoints.
+- **Build:** `winit` supports both; the work is the soft keyboard (needs F1), safe-area insets exposed on the arena, surface loss and resume handling, and packaging examples (`cargo-apk` / Xcode project).
+- **Done when:** `examples/minimal` runs on an Android device and an iPhone with working text input.
+
+### R2. First real application
+
+- **Today:** the crate is published but has no production user; `eay-sweep` and `eay-workspace` integration has been "next" since `v0.9`.
+- **Build:** port one real EAY application once Phase 5 is complete, and treat every workaround it needs as a bug in `eayui`.
+- **Done when:** that application ships on `eayui` and its issue list has been folded back into this plan.
+
+---
+
+## Open Decisions
+
+1. **WASM accessibility and IME:** both point toward hidden DOM elements, which conflicts with the "zero HTML" pillar. Decide whether the pillar means "no DOM rendering" (hidden helper elements allowed) or "no DOM at all".
+2. **State model (S1):** scoped ids, typed messages, or a component trait. This shapes the public API more than any other item and should be settled before 1.0.
+3. **Path rendering (S4):** tessellation or cached rasterisation.
+4. **System fonts (F4):** on by default or behind a feature.
