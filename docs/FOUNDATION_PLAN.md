@@ -48,7 +48,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
   - Handle `Ime::Preedit` (draw the composing string underlined at the caret without committing it) and `Ime::Commit` (route through the same path as `on_text_input`).
   - Report the caret rectangle with `set_ime_cursor_area` so the candidate window appears next to the caret.
   - Add preedit state to the built-in text field (`element/auto_field.rs`, `element/edit_buffer.rs`).
-  - On WASM, listen for `compositionstart` / `compositionupdate` / `compositionend` on the canvas host. Decision needed: browsers only fire these reliably on a focusable text element, which means a hidden input overlay.
+  - On WASM, listen for `compositionstart` / `compositionupdate` / `compositionend` on the canvas host. Browsers only fire these reliably on a focusable text element, so the runner focuses a hidden text element while an `eayui` text field is focused (allowed by [`ARCHITECTURE.md` section 6](ARCHITECTURE.md#6-web-dom-scope)).
 - **Done when:** Japanese (Kana → Kanji), Pinyin, and `´` + `e` → `é` can be typed into `TextInput`, `TextArea`, and `CodeEditor` on macOS, Windows, and in Chrome.
 
 ### F2. Async tasks and event-loop wake
@@ -97,7 +97,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
   - Add semantic fields to `UiNode`: role, label, value, and state flags (checked, expanded, disabled, selected).
   - After layout, build an `accesskit::TreeUpdate` from the arena and push it through `accesskit_winit`. Handle incoming action requests (focus, click, set value) by mapping them to the existing focus and `ActionId` paths.
   - Stable node identity: the arena is rebuilt every frame, so accessibility ids must come from `ActionId` / `layout_key`, not from `NodeId`.
-  - Decision needed for WASM: AccessKit has no web backend. The options are a hidden parallel DOM tree (conflicts with the "zero HTML" pillar) or documenting web builds as not screen-reader accessible.
+  - WASM: AccessKit has no web backend, so the runner mirrors the same role/label/value/state into a hidden DOM tree (allowed by [`ARCHITECTURE.md` section 6](ARCHITECTURE.md#6-web-dom-scope)). Build it after the native path is proven.
 - **Done when:** VoiceOver and NVDA can read and operate the `examples/minimal` account form.
 
 ### A2. Roles and labels on every component
@@ -202,7 +202,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 ## Open Decisions
 
-1. **WASM accessibility and IME:** both point toward hidden DOM elements, which conflicts with the "zero HTML" pillar. Decide whether the pillar means "no DOM rendering" (hidden helper elements allowed) or "no DOM at all".
+1. ~~**WASM accessibility and IME**~~ **Decided 2026-12-19:** the pillar means "no DOM rendering". Invisible helper elements are allowed for text composition and assistive technology only. See [`ARCHITECTURE.md` section 6](ARCHITECTURE.md#6-web-dom-scope).
 2. **State model (S1):** scoped ids, typed messages, or a component trait. This shapes the public API more than any other item and should be settled before 1.0.
 3. **Path rendering (S4):** tessellation or cached rasterisation.
 4. **System fonts (F4):** on by default or behind a feature.

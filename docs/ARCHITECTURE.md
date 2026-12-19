@@ -7,7 +7,7 @@
 ## 1. Core Architectural Pillars
 
 1. **Zero Widget Framework Lock-in:** `eayui` owns the entire frame lifecycle directly above OS/GPU hardware abstractions (`winit` + `wgpu` + `taffy` + `cosmic-text`), with no webview and no third-party widget layer.
-2. **Dual-Target Native & WebAssembly:** The same Rust UI code compiles natively (Metal, Vulkan, DX12) and to `wasm32-unknown-unknown` (WebGPU with WebGL2 downlevel fallback) without HTML/CSS or DOM rendering.
+2. **Dual-Target Native & WebAssembly:** The same Rust UI code compiles natively (Metal, Vulkan, DX12) and to `wasm32-unknown-unknown` (WebGPU with WebGL2 downlevel fallback) with every pixel drawn on the GPU canvas and no HTML/CSS or DOM rendering. On web, invisible helper elements are allowed for text composition and assistive technology only (see [section 6](#6-web-dom-scope)).
 3. **Data-Oriented Flat Arena Tree:** Every frame allocates lightweight `UiNode` structs inside a contiguous `Vec<UiNode>` (`UiArena`), referencing children by integer `NodeId` with no `Rc<RefCell<T>>` pointer chasing.
 4. **4-Phase Frame Pipeline (0% Idle CPU):**
    - **Update:** State mutation in `EayApp` callbacks, triggered by `ActionId` clicks, drags and drops, text and key input, scroll, or theme changes. Simple widgets can instead keep arena-owned auto-state (`arena.auto_int`, `auto_bool`, …).
@@ -90,15 +90,43 @@ The engine does not yet provide the following. Each is specified in [`FOUNDATION
 
 | Limit | Plan item |
 | :--- | :--- |
-| No IME / composition input | F1 |
+| No IME / composition input (native or web) | F1 |
 | No async task API; background threads cannot wake the native event loop | F2 |
 | One window at a fixed initial size; no OS file drop | F3 |
 | Bundled fonts only; no colour emoji | F4 |
 | Native clipboard shells out to platform tools | F5 |
-| No screen-reader accessibility tree | A1, A2 |
+| No screen-reader accessibility tree (native or web) | A1, A2 |
 | All events go to one global `on_action(ActionId)` | S1 |
 | Arena and `TaffyTree` are rebuilt on every frame | S2 |
 | Flexbox only; CSS Grid is not exposed | S3 |
 | No custom paint, path, or SVG API | S4 |
 | CI runs on Linux only; no GPU pixel tests or benchmarks | Q1, Q2, Q3 |
 | No Android or iOS target | R1 |
+
+---
+
+## 6. Web DOM Scope
+
+**Decision (2026-12-19):** the "no HTML" pillar means **no DOM rendering**. It does not mean no DOM elements at all. The web build may create invisible helper elements for two purposes, and no others.
+
+| Purpose | Helper | Why the canvas cannot do it |
+| :--- | :--- | :--- |
+| Text composition (IME, dead keys) | One hidden text element that takes focus while an `eayui` text field is focused | Browsers fire `compositionstart` / `compositionupdate` / `compositionend` reliably only on a focusable text element. |
+| Assistive technology | A hidden tree of elements carrying role, label, value, and state, mirrored from the arena | Screen readers read the DOM. A canvas is a single opaque image to them, and AccessKit has no web backend. |
+
+**Rules for helper elements**
+
+1. They are never visible and never take part in layout, painting, or hit-testing. Everything the user sees is drawn by the WGSL pipelines.
+2. They are created and owned by the `eayui-core` WASM runner. Applications and components do not create DOM elements, and no public API exposes them.
+3. They carry no styling beyond what is needed to keep them invisible and positioned at the caret (the IME candidate window follows the element's position).
+4. Native builds are unaffected; all of this is gated with `#[cfg(target_arch = "wasm32")]`.
+
+**Reasoning**
+
+- What the pillar protects is rendering: one renderer, identical pixels on native and web, no CSS. A hidden input changes none of that.
+- The alternative is a web build where Japanese, Chinese, and Korean text cannot be typed and screen readers see nothing. That rules `eayui` out for most real products.
+- Other canvas-rendered toolkits reach the same conclusion: a hidden text element for input and a hidden semantic tree for accessibility.
+
+**Rejected:** "no DOM at all", with web builds documented as lacking IME and screen-reader support.
+
+This decision allows the helpers; it does not build them. Web composition input is plan item F1 and the web accessibility tree is part of A1 in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).

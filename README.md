@@ -11,7 +11,7 @@
 
 Live Interactive WASM Demo: **[eay-core.github.io/eayui](https://eay-core.github.io/eayui/)**
 
-Built on `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytemuck` with zero webviews and zero HTML/CSS. Instanced six-mode WGSL SDF rendering, spring and tween motion, universal `BoxDecoration` styling, RTL support, bundled **Inter** (400/500/600/700) + **JetBrains Mono**, and contrast-guarded design tokens across native desktop (Metal/Vulkan/DX12) and WebAssembly (WebGPU + WebGL2 fallback).
+Built on `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytemuck` with zero webviews and zero HTML/CSS rendering: every pixel is drawn on the GPU. Instanced six-mode WGSL SDF rendering, spring and tween motion, universal `BoxDecoration` styling, RTL support, bundled **Inter** (400/500/600/700) + **JetBrains Mono**, and contrast-guarded design tokens across native desktop (Metal/Vulkan/DX12) and WebAssembly (WebGPU + WebGL2 fallback).
 
 ```toml
 [dependencies]
