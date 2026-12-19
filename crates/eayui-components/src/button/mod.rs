@@ -85,7 +85,7 @@ pub struct Button<'a> {
     direction: ButtonDirection,
     style: ButtonStyle,
     decoration: Option<BoxDecoration>,
-    on_click: Option<Action>,
+    on_click: Option<ActionId>,
 }
 
 impl<'a> Button<'a> {
@@ -192,7 +192,7 @@ impl<'a> Button<'a> {
     /// Attaches what a click dispatches: a typed message or a plain action ID
     /// (ignored when `disabled(true)` or `loading(true)`).
     pub fn on_click(mut self, action: impl Into<Action>) -> Self {
-        self.on_click = Some(action.into());
+        self.on_click = Some(action.into().id());
         self
     }
 

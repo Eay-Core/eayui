@@ -4,14 +4,21 @@
 //! A node still needs a stable [`ActionId`], because hover, press, focus, and
 //! drag state are keyed by it across frames. The id of a message is the hash
 //! of its type and value, so the same message gets the same id every frame
-//! and nobody chooses numbers. The arena remembers which message each id
-//! stands for during the frame; the runner hands it to
-//! [`crate::EayApp::update`] when the node is activated.
+//! and nobody chooses numbers.
+//!
+//! Builders take `impl Into<Action>`. Converting a message into an [`Action`]
+//! yields its id and sets the message aside in a per-thread staging table, so
+//! builders keep storing a plain `Copy` id and need no access to the arena.
+//! When the frame has been built, the runner moves the staged messages into
+//! the arena ([`UiArena::adopt_staged_messages`]); the arena hands a message
+//! back to [`crate::EayApp::update`] when its node is activated.
 //!
 //! Id layout: `[16-bit tag][48-bit hash]`.
 
 use super::{ActionId, UiArena};
 use std::any::{Any, TypeId, type_name};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 const TAG_SHIFT: u32 = 48;
@@ -44,47 +51,37 @@ impl Message for () {}
 /// What a node does when activated: a typed [`Message`] or a plain numeric
 /// [`ActionId`]. Builder methods such as [`crate::DivBuilder::on_click`] take
 /// `impl Into<Action>`, so either can be passed directly.
-pub struct Action {
-    id: ActionId,
-    message: Option<Box<dyn StoredMessage>>,
-}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Action(ActionId);
 
 impl Action {
     /// The id this action puts on its node.
     #[must_use]
-    pub const fn id(&self) -> ActionId {
-        self.id
-    }
-}
-
-impl Clone for Action {
-    fn clone(&self) -> Self {
-        Self {
-            id: self.id,
-            message: self.message.as_ref().map(|m| m.boxed()),
-        }
-    }
-}
-
-impl std::fmt::Debug for Action {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let kind = self.message.as_ref().map_or("id", |m| m.type_name());
-        write!(f, "Action({kind}, {:#x})", self.id)
+    pub const fn id(self) -> ActionId {
+        self.0
     }
 }
 
 impl From<ActionId> for Action {
     fn from(id: ActionId) -> Self {
-        Self { id, message: None }
+        Self(id)
     }
 }
 
 impl<M: Message> From<M> for Action {
     fn from(msg: M) -> Self {
-        Self {
-            id: message_id(&msg),
-            message: Some(Box::new(msg)),
-        }
+        let id = message_id(&msg);
+        STAGED.with_borrow_mut(|staged| match staged.get(&id) {
+            Some(existing) => debug_assert!(
+                existing.as_any().downcast_ref::<M>() == Some(&msg),
+                "two different `{}` messages share one id",
+                type_name::<M>(),
+            ),
+            None => {
+                staged.insert(id, Box::new(msg));
+            }
+        });
+        Self(id)
     }
 }
 
@@ -106,8 +103,6 @@ pub const fn is_message_id(action: ActionId) -> bool {
 /// A stored message with its type erased, so [`UiArena`] needs no type parameter.
 pub(crate) trait StoredMessage {
     fn as_any(&self) -> &dyn Any;
-    fn same(&self, other: &dyn StoredMessage) -> bool;
-    fn boxed(&self) -> Box<dyn StoredMessage>;
     fn type_name(&self) -> &'static str;
 }
 
@@ -116,21 +111,26 @@ impl<M: Message> StoredMessage for M {
         self
     }
 
-    fn boxed(&self) -> Box<dyn StoredMessage> {
-        Box::new(self.clone())
-    }
-
     fn type_name(&self) -> &'static str {
         type_name::<M>()
     }
+}
 
-    fn same(&self, other: &dyn StoredMessage) -> bool {
-        other.as_any().downcast_ref::<M>() == Some(self)
-    }
+pub(crate) type MessageTable = HashMap<ActionId, Box<dyn StoredMessage>>;
+
+thread_local! {
+    /// Messages turned into an [`Action`] since the last [`UiArena::clear`] on
+    /// this thread and not yet adopted by an arena.
+    static STAGED: RefCell<MessageTable> = RefCell::new(MessageTable::new());
+}
+
+/// Empties the staging table (start of a frame).
+pub(crate) fn clear_staged_messages() {
+    STAGED.with_borrow_mut(MessageTable::clear);
 }
 
 /// The message type an app receives, recorded so a message of another type
-/// is reported when its node is built rather than when it is clicked.
+/// is reported when the frame is built rather than when it is clicked.
 #[derive(Clone, Copy)]
 pub(crate) struct ExpectedMessage {
     type_id: TypeId,
@@ -138,56 +138,49 @@ pub(crate) struct ExpectedMessage {
 }
 
 impl UiArena {
-    /// Registers `msg` for this frame and returns the id to put on a node.
-    ///
-    /// Builders that take `impl Into<Action>` do this themselves; call it
-    /// directly when an id is needed before the node is built, for example to
-    /// ask [`Self::is_hovered`] about it.
-    ///
-    /// # Panics
-    /// As [`Self::action`].
+    /// The id of `msg`, for code that needs one outside a builder: for example
+    /// to ask [`Self::is_hovered`] about a node, or to pass to a component
+    /// that takes a plain [`ActionId`].
     pub fn message<M: Message>(&mut self, msg: M) -> ActionId {
-        self.action(msg)
+        Action::from(msg).id()
     }
 
-    /// Resolves what a builder was given to the id for its node, registering
-    /// the message for this frame when there is one.
-    ///
-    /// # Panics
-    /// In debug builds, when the message is not the app's
-    /// [`crate::EayApp::Msg`] (a child message was not wrapped in the app's
-    /// message), or when two different messages hash to the same id.
-    pub fn action(&mut self, action: impl Into<Action>) -> ActionId {
-        let Action { id, message } = action.into();
-        let Some(message) = message else {
-            return id;
-        };
-        if let Some(expected) = self.expected_message {
-            debug_assert!(
-                expected.type_id == message.as_any().type_id(),
-                "message of type `{}` was put on a node, but the app receives `{}`; \
-                 wrap it in the app's message type",
-                message.type_name(),
-                expected.name,
-            );
-        }
-        let previous = self.messages.insert(id, message);
-        debug_assert!(
-            previous.is_none_or(|p| self.messages[&id].same(p.as_ref())),
-            "two different `{}` messages share one id",
-            self.messages[&id].type_name(),
-        );
-        id
-    }
-
-    /// The message registered under `action` this frame, when it is an `M`.
+    /// The message behind `action` this frame, when it is an `M`.
     #[must_use]
     pub fn message_for<M: Message>(&self, action: ActionId) -> Option<M> {
-        self.messages
-            .get(&action)?
-            .as_any()
-            .downcast_ref::<M>()
-            .cloned()
+        if !is_message_id(action) {
+            return None;
+        }
+        let find = |table: &MessageTable| {
+            table
+                .get(&action)
+                .and_then(|m| m.as_any().downcast_ref::<M>().cloned())
+        };
+        find(&self.messages).or_else(|| STAGED.with_borrow(find))
+    }
+
+    /// Takes over the messages staged while this frame was built. Called by
+    /// the runner after `view`, so they stay with this arena when another
+    /// arena on the same thread starts its own frame.
+    ///
+    /// # Panics
+    /// In debug builds, when a staged message is not the app's
+    /// [`crate::EayApp::Msg`]: a child message was put on a node without
+    /// being wrapped in the app's message type.
+    pub(crate) fn adopt_staged_messages(&mut self) {
+        let staged = STAGED.with_borrow_mut(std::mem::take);
+        if let Some(expected) = self.expected_message {
+            for message in staged.values() {
+                debug_assert!(
+                    message.as_any().type_id() == expected.type_id,
+                    "message of type `{}` was put on a node, but the app receives `{}`; \
+                     wrap it in the app's message type",
+                    message.type_name(),
+                    expected.name,
+                );
+            }
+        }
+        self.messages.extend(staged);
     }
 
     /// Records the app's message type (called once by the runner).
@@ -230,86 +223,96 @@ mod tests {
     }
 
     #[test]
-    fn a_registered_message_is_found_until_the_frame_is_cleared() {
+    fn an_action_is_a_message_or_a_plain_id() {
         let mut arena = UiArena::default();
-        let id = arena.message(Msg::Select(7));
-        assert_eq!(arena.message_for::<Msg>(id), Some(Msg::Select(7)));
-        // Registering the same message again is fine and gives the same id.
-        assert_eq!(arena.message(Msg::Select(7)), id);
-        // Asking for another type finds nothing.
-        assert_eq!(arena.message_for::<Other>(id), None);
+        arena.clear();
+        // A plain id passes through and stages nothing.
+        assert_eq!(Action::from(42).id(), 42);
+        assert_eq!(arena.message_for::<Msg>(42), None);
+
+        let action = Action::from(Msg::Select(3));
+        assert_eq!(action.id(), message_id(&Msg::Select(3)));
+        assert_eq!(action, Action::from(Msg::Select(3)));
+        assert_eq!(arena.message(Msg::Select(3)), action.id());
+        assert_eq!(arena.message_for::<Msg>(action.id()), Some(Msg::Select(3)));
+        // Asking for another type, or for a message nobody made, finds nothing.
+        assert_eq!(arena.message_for::<Other>(action.id()), None);
         assert_eq!(arena.message_for::<Msg>(message_id(&Msg::Save)), None);
+    }
+
+    #[test]
+    fn a_message_lasts_until_the_next_frame_starts() {
+        let mut arena = UiArena::default();
+        arena.clear();
+        let id = Action::from(Msg::Select(7)).id();
+        // Found while staged, and after the arena adopts it.
+        assert_eq!(arena.message_for::<Msg>(id), Some(Msg::Select(7)));
+        arena.adopt_staged_messages();
+        assert_eq!(arena.message_for::<Msg>(id), Some(Msg::Select(7)));
 
         arena.clear();
         assert_eq!(arena.message_for::<Msg>(id), None);
     }
 
     #[test]
-    #[cfg(debug_assertions)]
-    #[should_panic(expected = "wrap it in the app's message type")]
-    fn a_message_of_the_wrong_type_is_reported_when_built() {
-        let mut arena = UiArena::default();
-        arena.expect_message_type::<Msg>();
-        let _ = arena.message(Other::Save);
+    fn an_adopted_message_survives_another_arena_starting_its_frame() {
+        let (mut first, mut second) = (UiArena::default(), UiArena::default());
+        first.clear();
+        let id = Action::from(Msg::Save).id();
+        first.adopt_staged_messages();
+
+        second.clear();
+        let _ = Action::from(Msg::Select(1));
+        second.adopt_staged_messages();
+        assert_eq!(first.message_for::<Msg>(id), Some(Msg::Save));
+        assert_eq!(second.message_for::<Msg>(id), None);
     }
 
     #[test]
-    fn an_action_is_a_message_or_a_plain_id() {
+    fn a_div_carries_the_ids_of_its_messages() {
         let mut arena = UiArena::default();
-        // A plain id passes through and registers nothing.
-        assert_eq!(arena.action(42), 42);
-        assert!(arena.messages.is_empty());
-        assert!(!is_message_id(Action::from(42).id()));
-
-        let id = arena.action(Msg::Select(3));
-        assert_eq!(id, message_id(&Msg::Select(3)));
-        assert_eq!(arena.message_for::<Msg>(id), Some(Msg::Select(3)));
-
-        // A cloned action registers the same message.
-        let action = Action::from(Msg::Save);
-        let copy = action.clone();
-        assert_eq!(arena.action(action), arena.action(copy));
-        assert_eq!(arena.messages.len(), 2);
-    }
-
-    #[test]
-    fn a_div_registers_its_messages_when_built() {
-        let mut arena = UiArena::default();
-        let builder = crate::div()
+        arena.clear();
+        let node = crate::div()
             .on_click(Msg::Save)
             .on_drag(Msg::Select(1))
             .on_context_menu(Msg::Select(2))
-            .drop_target(Msg::Select(3));
-        // Nothing is registered until the node exists.
-        assert!(arena.messages.is_empty());
-
-        let node = builder.build(&mut arena);
+            .drop_target(Msg::Select(3))
+            .build(&mut arena);
         let n = &arena.nodes[node];
-        assert_eq!(n.on_click, Some(message_id(&Msg::Save)));
-        assert_eq!(n.on_drag, Some(message_id(&Msg::Select(1))));
-        assert_eq!(n.on_context_menu, Some(message_id(&Msg::Select(2))));
-        assert_eq!(n.style.drop_target, Some(message_id(&Msg::Select(3))));
         for (id, msg) in [
             (n.on_click, Msg::Save),
             (n.on_drag, Msg::Select(1)),
             (n.on_context_menu, Msg::Select(2)),
             (n.style.drop_target, Msg::Select(3)),
         ] {
+            assert_eq!(id, Some(message_id(&msg)));
             assert_eq!(id.and_then(|id| arena.message_for::<Msg>(id)), Some(msg));
         }
 
-        // Plain ids still work and register nothing.
+        // Plain ids still work.
         let plain = crate::div().on_click(7).drop_target(8).build(&mut arena);
         assert_eq!(arena.nodes[plain].on_click, Some(7));
         assert_eq!(arena.nodes[plain].style.drop_target, Some(8));
-        assert_eq!(arena.messages.len(), 4);
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "wrap it in the app's message type")]
+    fn a_message_of_the_wrong_type_is_reported_when_the_frame_is_built() {
+        let mut arena = UiArena::default();
+        arena.clear();
+        arena.expect_message_type::<Msg>();
+        let _ = Action::from(Other::Save);
+        arena.adopt_staged_messages();
     }
 
     #[test]
     fn the_expected_type_is_accepted() {
         let mut arena = UiArena::default();
+        arena.clear();
         arena.expect_message_type::<Msg>();
         let id = arena.message(Msg::Save);
+        arena.adopt_staged_messages();
         assert_eq!(arena.message_for::<Msg>(id), Some(Msg::Save));
     }
 }

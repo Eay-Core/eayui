@@ -1,6 +1,6 @@
 use super::{
-    Action, Align, BoxStyle, CursorStyle, FlexDir, FocusNav, FontFamily, FontWeight, GpuShape,
-    Justify, NodeId, NodeKind, Rect, ScrollId, UiArena, UiNode,
+    Action, ActionId, Align, BoxStyle, CursorStyle, FlexDir, FocusNav, FontFamily, FontWeight,
+    GpuShape, Justify, NodeId, NodeKind, Rect, ScrollId, UiArena, UiNode,
 };
 use crate::theme::{EayTheme, Rgba};
 
@@ -8,10 +8,9 @@ use crate::theme::{EayTheme, Rgba};
 pub struct DivBuilder {
     pub(super) style: BoxStyle,
     children: Vec<NodeId>,
-    on_click: Option<Action>,
-    on_context_menu: Option<Action>,
-    on_drag: Option<Action>,
-    drop_target: Option<Action>,
+    on_click: Option<ActionId>,
+    on_context_menu: Option<ActionId>,
+    on_drag: Option<ActionId>,
 }
 
 /// Starts building a new Flexbox container [`DivBuilder`].
@@ -22,7 +21,6 @@ pub fn div() -> DivBuilder {
         on_click: None,
         on_context_menu: None,
         on_drag: None,
-        drop_target: None,
     }
 }
 
@@ -301,7 +299,7 @@ impl DivBuilder {
     /// as [`super::DropEvent::target`] for a message, or as
     /// [`super::DragSession::target`] for a plain [`super::ActionId`].
     pub fn drop_target(mut self, action: impl Into<Action>) -> Self {
-        self.drop_target = Some(action.into());
+        self.style.drop_target = Some(action.into().id());
         self
     }
 
@@ -365,21 +363,21 @@ impl DivBuilder {
     /// [`super::Message`] (to [`crate::EayApp::update`]) or a plain
     /// [`super::ActionId`] (to [`crate::EayApp::on_action`]).
     pub fn on_click(mut self, action: impl Into<Action>) -> Self {
-        self.on_click = Some(action.into());
+        self.on_click = Some(action.into().id());
         self
     }
 
     /// Attaches what is dispatched when this container is right-clicked
     /// (see [`Self::on_click`]).
     pub fn on_context_menu(mut self, action: impl Into<Action>) -> Self {
-        self.on_context_menu = Some(action.into());
+        self.on_context_menu = Some(action.into().id());
         self
     }
 
     /// Attaches what is dispatched on pointer press and drag, together with
     /// the normalized `(x, y)` ratios (see [`Self::on_click`]).
     pub fn on_drag(mut self, action: impl Into<Action>) -> Self {
-        self.on_drag = Some(action.into());
+        self.on_drag = Some(action.into().id());
         self
     }
 
@@ -433,20 +431,14 @@ impl DivBuilder {
     }
 
     /// Allocates the configured container node inside `arena` and returns its [`NodeId`].
-    pub fn build(mut self, arena: &mut UiArena) -> NodeId {
-        if let Some(target) = self.drop_target {
-            self.style.drop_target = Some(arena.action(target));
-        }
-        let on_click = self.on_click.map(|a| arena.action(a));
-        let on_context_menu = self.on_context_menu.map(|a| arena.action(a));
-        let on_drag = self.on_drag.map(|a| arena.action(a));
+    pub fn build(self, arena: &mut UiArena) -> NodeId {
         arena.alloc(UiNode {
             kind: NodeKind::Container,
             style: self.style,
             children: self.children,
-            on_click,
-            on_context_menu,
-            on_drag,
+            on_click: self.on_click,
+            on_context_menu: self.on_context_menu,
+            on_drag: self.on_drag,
             computed_bounds: Rect::default(),
             clip_rect: None,
             rounded_clip: None,

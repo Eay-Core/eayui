@@ -507,6 +507,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     self.arena.solid_surface = theme.colors.elevated;
                     self.app.on_frame(&mut self.arena, &theme);
                     let root = self.app.view(&mut self.arena, &theme);
+                    self.arena.adopt_staged_messages();
                     if let Err(err) = compute_layout(
                         &mut self.arena,
                         root,

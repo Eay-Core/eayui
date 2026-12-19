@@ -208,7 +208,7 @@ enum Msg {
 impl eayui_core::Message for Msg {}
 
 #[test]
-fn button_should_register_a_message_only_when_it_can_be_clicked() {
+fn button_should_carry_a_message_only_when_it_can_be_clicked() {
     let theme = EayTheme::dark();
     let mut arena = UiArena::default();
     let id = Button::new("Save")
@@ -224,5 +224,4 @@ fn button_should_register_a_message_only_when_it_can_be_clicked() {
         .on_click(Msg::Save)
         .build(&mut arena, &theme);
     assert_eq!(arena.nodes[id].on_click, None);
-    assert_eq!(arena.message_for::<Msg>(action), None);
 }
