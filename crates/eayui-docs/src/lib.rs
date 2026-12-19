@@ -368,6 +368,8 @@ impl DocsApp {
 }
 
 impl EayApp for DocsApp {
+    type Msg = ();
+
     fn title(&self) -> &str {
         "eayui — Pure Rust Component Library"
     }

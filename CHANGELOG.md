@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Typed messages (`eayui-core`).** A node can carry a value of the app's own type instead of a hand-picked number. `UiArena::message(msg)` returns the id to put on `on_click`, `on_drag`, or `drop_target`; the runner hands the value back through `EayApp::update`, `on_drag_msg`, `on_drag_end_msg`, and `on_drop_msg` (`DropEvent` carries the source and target messages). Any `Clone + Eq + Hash` type is a `Message`. A message of the wrong type is reported in debug builds when its node is built. Design and migration plan: `docs/RFC_STATE_MODEL.md`.
+
+### Changed
+- **Breaking: `EayApp` has a required `Msg` associated type.** Add `type Msg = ();` to an app that attaches no messages. `on_action` now has a default empty body; plain numeric ids still reach it.
+
 ## [0.20.0] - 2026-12-19
 
 ### Added

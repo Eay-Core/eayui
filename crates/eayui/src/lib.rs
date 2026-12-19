@@ -19,6 +19,8 @@
 //! }
 //!
 //! impl EayApp for HelloApp {
+//!     type Msg = ();
+//!
 //!     fn title(&self) -> &str { "Hello eayui" }
 //!     fn theme(&self) -> &EayTheme { &self.theme }
 //!     fn on_action(&mut self, _: ActionId) {}

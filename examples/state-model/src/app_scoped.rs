@@ -69,6 +69,8 @@ impl crate::Counts for App {
 }
 
 impl EayApp for App {
+    type Msg = ();
+
     fn title(&self) -> &str {
         "State model: scoped"
     }

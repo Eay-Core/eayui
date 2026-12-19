@@ -190,6 +190,8 @@ impl DashboardApp {
 }
 
 impl EayApp for DashboardApp {
+    type Msg = ();
+
     fn title(&self) -> &str {
         "eayui — Analytics Dashboard"
     }

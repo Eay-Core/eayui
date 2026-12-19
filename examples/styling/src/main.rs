@@ -69,6 +69,8 @@ impl StylingApp {
 }
 
 impl EayApp for StylingApp {
+    type Msg = ();
+
     fn title(&self) -> &str {
         "eayui — BoxDecoration & Theming Studio"
     }

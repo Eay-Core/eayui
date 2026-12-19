@@ -197,7 +197,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
                     let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
                     if !self.arena.auto_state_drag(action_id, rx) {
-                        self.app.on_drag(action_id, rx, ry);
+                        super::deliver::drag(&mut self.app, &self.arena, action_id, rx, ry);
                     }
                     if let Some(win) = &self.window {
                         win.request_redraw();
@@ -283,7 +283,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
                     let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
                     if !self.arena.auto_state_drag(action_id, rx) {
-                        self.app.on_drag(action_id, rx, ry);
+                        super::deliver::drag(&mut self.app, &self.arena, action_id, rx, ry);
                     }
                     self.sync_cursor();
                     if let Some(win) = &self.window {
@@ -331,12 +331,12 @@ impl<A: EayApp> EayWindowRunner<A> {
                     self.arena.active_node = None;
                     self.arena.active_action = None;
                     let (cx, cy) = self.cursor_pos;
-                    if let Some(drop) = self.arena.update_drag(cx, cy) {
-                        self.arena.last_drop = Some(drop);
-                        self.app.on_drop(drop);
+                    let drop = self.arena.update_drag(cx, cy);
+                    if drop.is_some() {
+                        self.arena.last_drop = drop;
                     }
                     self.arena.drag = None;
-                    self.app.on_drag_end(action_id);
+                    super::deliver::drag_end(&mut self.app, &self.arena, action_id, drop);
                     self.sync_cursor();
                     if let Some(win) = &self.window {
                         win.request_redraw();
@@ -367,7 +367,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     .arena
                     .hit_test_context_menu(self.cursor_pos.0, self.cursor_pos.1)
                 {
-                    self.app.on_action(action);
+                    self.deliver_action(action);
                     if let Some(win) = &self.window {
                         win.request_redraw();
                     }

@@ -438,6 +438,8 @@ impl FinancialApp {
 }
 
 impl EayApp for FinancialApp {
+    type Msg = ();
+
     fn title(&self) -> &str {
         "eayui — Financial Dashboard"
     }
