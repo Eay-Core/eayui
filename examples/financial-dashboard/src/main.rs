@@ -16,62 +16,76 @@ use eayui_components::{
     AppShell, Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind, Navbar, Sidebar,
     SidebarGroup, SidebarItem, SortDirection, StatusBar, UserTile, format_number, ui,
 };
-use eayui_core::{ActionId, EayApp, EayTheme, NodeId, Result, ScrollId, UiArena, run_app};
+use eayui_core::{EayApp, EayTheme, Message, NodeId, Result, ScrollId, UiArena, run_app};
 use winit::keyboard::{ModifiersState, NamedKey};
 
 pub(crate) const SCROLL_BODY: ScrollId = 101;
 pub(crate) const SCROLL_DRAWER: ScrollId = 102;
 
-pub(crate) const ACT_NAV_OVERVIEW: ActionId = 1;
-pub(crate) const ACT_NAV_CASHFLOW: ActionId = 2;
-pub(crate) const ACT_NAV_PORTFOLIO: ActionId = 3;
-pub(crate) const ACT_NAV_LEDGER: ActionId = 4;
-pub(crate) const ACT_TOGGLE_SIDEBAR: ActionId = 9;
-pub(crate) const ACT_TOGGLE_THEME: ActionId = 10;
+/// Everything that can happen in this app.
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub(crate) enum Msg {
+    Nav(Section),
+    ToggleSidebar,
+    ToggleTheme,
 
-pub(crate) const ACT_PERIOD_BASE: ActionId = 20;
-pub(crate) const ACT_CHART_BAR: ActionId = 30;
-pub(crate) const ACT_CHART_AREA: ActionId = 31;
-pub(crate) const ACT_CHART_LINE: ActionId = 32;
-pub(crate) const ACT_CHART_SELECT_BASE: ActionId = 300;
+    /// Show the reporting period at this index of `PERIODS`.
+    Period(usize),
+    Chart(ChartMode),
+    /// Select (or deselect) the chart point at this index.
+    ChartSelect(usize),
 
-pub(crate) const ACT_FOCUS_FILTER: ActionId = 40;
-pub(crate) const ACT_CLEAR_FILTER: ActionId = 41;
-pub(crate) const ACT_CAT_FILTER_BASE: ActionId = 42;
-pub(crate) const ACT_SORT_BASE: ActionId = 50;
-pub(crate) const ACT_PAGE_PREV: ActionId = 60;
-pub(crate) const ACT_PAGE_NEXT: ActionId = 61;
+    Focus(FocusTarget),
+    ClearFilter,
+    /// Filter the ledger by the category at this index.
+    CategoryFilter(usize),
+    /// Open the ledger filtered by the category at this index.
+    BudgetJump(usize),
+    /// Sort the ledger by the column at this index.
+    Sort(usize),
+    PagePrev,
+    PageNext,
 
-pub(crate) const ACT_OPEN_TRANSFER: ActionId = 70;
-pub(crate) const ACT_OPEN_DEPOSIT: ActionId = 71;
-pub(crate) const ACT_CLOSE_TRANSFER: ActionId = 72;
-pub(crate) const ACT_CONFIRM_TRANSFER: ActionId = 73;
-pub(crate) const ACT_FOCUS_RECIPIENT: ActionId = 74;
-pub(crate) const ACT_FOCUS_AMOUNT: ActionId = 75;
-pub(crate) const ACT_TX_MODE_SEND: ActionId = 76;
-pub(crate) const ACT_TX_MODE_DEPOSIT: ActionId = 77;
-pub(crate) const ACT_TX_CAT_BASE: ActionId = 80;
-pub(crate) const ACT_DISMISS_NOTICE: ActionId = 90;
+    OpenTransfer,
+    OpenDeposit,
+    CloseTransfer,
+    ConfirmTransfer,
+    /// Switch the transfer form between sending (`false`) and depositing (`true`).
+    TransferIsDeposit(bool),
+    /// Pick the transfer category at this index of `TX_CATEGORIES`.
+    TransferCategory(usize),
+    DismissNotice,
 
-pub(crate) const ACT_BUY_TBILLS: ActionId = 110;
-pub(crate) const ACT_REDEEM_TBILLS: ActionId = 111;
-pub(crate) const ACT_BUY_ETF: ActionId = 112;
+    Rebalance(Trade),
 
-pub(crate) const ACT_ROW_SELECT_BASE: ActionId = 1000;
-pub(crate) const ACT_CLOSE_DRAWER: ActionId = 150;
-pub(crate) const ACT_SETTLE_ENTRY: ActionId = 151;
-pub(crate) const ACT_VOID_ENTRY: ActionId = 152;
-pub(crate) const ACT_BUDGET_JUMP_BASE: ActionId = 160;
-pub(crate) const ACT_TASK_TOGGLE_BASE: ActionId = 200;
-pub(crate) const ACT_ACCENT_BASE: ActionId = 210;
-pub(crate) const ACT_RATING_BASE: ActionId = 220;
-pub(crate) const ACT_WORKERS_DEC: ActionId = 230;
-pub(crate) const ACT_WORKERS_INC: ActionId = 231;
-pub(crate) const ACT_TOGGLE_AUTO_REBAL: ActionId = 232;
-pub(crate) const ACT_TOGGLE_ALERTS: ActionId = 233;
-pub(crate) const ACT_TOGGLE_DIAG: ActionId = 234;
-pub(crate) const ACT_COPY_SNIPPET: ActionId = 235;
-pub(crate) const ACT_ACCORDION_BASE: ActionId = 240;
+    /// Inspect the ledger entry with this id.
+    SelectRow(u64),
+    CloseDrawer,
+    SettleEntry,
+    VoidEntry,
+
+    ToggleTask(usize),
+    Accent(usize),
+    /// A star was picked; the index is zero-based.
+    Rating(usize),
+    WorkersDec,
+    WorkersInc,
+    ToggleAutoRebalance,
+    ToggleAlerts,
+    ToggleDiagnostics,
+    CopySnippet,
+    ToggleAccordion(usize),
+}
+
+impl Message for Msg {}
+
+/// A portfolio trade offered on the Portfolio page.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Trade {
+    BuyTBills,
+    RedeemTBills,
+    BuyEtf,
+}
 
 pub(crate) const ACCENT_HEXES: [(&str, &str); 5] = [
     ("Monochrome", "#F4F4F5"),
@@ -86,7 +100,7 @@ pub(crate) const LEDGER_CATEGORIES: [&str; 6] =
     ["All", "Revenue", "Cloud", "Payroll", "Operations", "Yield"];
 pub(crate) const TX_CATEGORIES: [&str; 4] = ["Cloud", "Payroll", "Operations", "Revenue"];
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Section {
     Overview,
     CashFlow,
@@ -94,7 +108,7 @@ pub(crate) enum Section {
     Ledger,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum FocusTarget {
     None,
     Filter,
@@ -102,7 +116,7 @@ pub(crate) enum FocusTarget {
     Amount,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum ChartMode {
     Bar,
     Area,
@@ -385,9 +399,9 @@ impl FinancialApp {
         self.page = 1;
     }
 
-    fn rebalance(&mut self, action_id: ActionId) {
-        match action_id {
-            ACT_BUY_TBILLS => {
+    fn rebalance(&mut self, trade: Trade) {
+        match trade {
+            Trade::BuyTBills => {
                 if self.balance_usd < 10_000.0 {
                     self.notice = Some((
                         "Need at least $10,000 operating cash to buy T-Bills.".into(),
@@ -402,7 +416,7 @@ impl FinancialApp {
                     BadgeTone::Success,
                 ));
             }
-            ACT_REDEEM_TBILLS => {
+            Trade::RedeemTBills => {
                 if self.tbills_usd < 10_000.0 {
                     self.notice = Some((
                         "T-Bill balance is below $10,000.".into(),
@@ -417,7 +431,7 @@ impl FinancialApp {
                     BadgeTone::Accent,
                 ));
             }
-            ACT_BUY_ETF => {
+            Trade::BuyEtf => {
                 if self.balance_usd < 5_000.0 {
                     self.notice = Some((
                         "Need at least $5,000 operating cash to buy Index ETFs.".into(),
@@ -432,13 +446,12 @@ impl FinancialApp {
                     BadgeTone::Success,
                 ));
             }
-            _ => {}
         }
     }
 }
 
 impl EayApp for FinancialApp {
-    type Msg = ();
+    type Msg = Msg;
 
     fn title(&self) -> &str {
         "eayui — Financial Dashboard"
@@ -448,49 +461,42 @@ impl EayApp for FinancialApp {
         &self.theme
     }
 
-    fn on_action(&mut self, action_id: ActionId) {
-        match action_id {
-            ACT_NAV_OVERVIEW => self.section = Section::Overview,
-            ACT_NAV_CASHFLOW => self.section = Section::CashFlow,
-            ACT_NAV_PORTFOLIO => self.section = Section::Portfolio,
-            ACT_NAV_LEDGER => self.section = Section::Ledger,
-            ACT_TOGGLE_SIDEBAR => self.sidebar_collapsed = !self.sidebar_collapsed,
-            ACT_TOGGLE_THEME => {
+    fn update(&mut self, msg: Msg) {
+        match msg {
+            Msg::Nav(section) => self.section = section,
+            Msg::ToggleSidebar => self.sidebar_collapsed = !self.sidebar_collapsed,
+            Msg::ToggleTheme => {
                 self.dark = !self.dark;
                 self.rebuild_theme();
             }
-            id if (ACT_PERIOD_BASE..ACT_PERIOD_BASE + 4).contains(&id) => {
-                self.period = (id - ACT_PERIOD_BASE) as usize;
+            Msg::Period(index) => {
+                self.period = index;
                 self.selected_chart_idx = None;
             }
-            ACT_CHART_BAR => self.chart_mode = ChartMode::Bar,
-            ACT_CHART_AREA => self.chart_mode = ChartMode::Area,
-            ACT_CHART_LINE => self.chart_mode = ChartMode::Line,
-            id if (ACT_CHART_SELECT_BASE..ACT_CHART_SELECT_BASE + 16).contains(&id) => {
-                let idx = (id - ACT_CHART_SELECT_BASE) as usize;
+            Msg::Chart(mode) => self.chart_mode = mode,
+            Msg::ChartSelect(idx) => {
                 self.selected_chart_idx = if self.selected_chart_idx == Some(idx) {
                     None
                 } else {
                     Some(idx)
                 };
             }
-            ACT_FOCUS_FILTER => self.focus = FocusTarget::Filter,
-            ACT_CLEAR_FILTER => {
+            Msg::Focus(target) => self.focus = target,
+            Msg::ClearFilter => {
                 self.filter.clear();
                 self.category_filter = 0;
                 self.page = 1;
             }
-            id if (ACT_CAT_FILTER_BASE..ACT_CAT_FILTER_BASE + 6).contains(&id) => {
-                self.category_filter = (id - ACT_CAT_FILTER_BASE) as usize;
+            Msg::CategoryFilter(index) => {
+                self.category_filter = index;
                 self.page = 1;
             }
-            id if (ACT_BUDGET_JUMP_BASE..ACT_BUDGET_JUMP_BASE + 6).contains(&id) => {
-                self.category_filter = (id - ACT_BUDGET_JUMP_BASE) as usize;
+            Msg::BudgetJump(index) => {
+                self.category_filter = index;
                 self.section = Section::Ledger;
                 self.page = 1;
             }
-            id if (ACT_SORT_BASE..ACT_SORT_BASE + 5).contains(&id) => {
-                let col = (id - ACT_SORT_BASE) as usize;
+            Msg::Sort(col) => {
                 if self.sort_col == col {
                     self.sort_dir = match self.sort_dir {
                         SortDirection::Asc => SortDirection::Desc,
@@ -501,19 +507,19 @@ impl EayApp for FinancialApp {
                     self.sort_dir = SortDirection::Asc;
                 }
             }
-            ACT_PAGE_PREV => self.page = self.page.saturating_sub(1).max(1),
-            ACT_PAGE_NEXT => {
+            Msg::PagePrev => self.page = self.page.saturating_sub(1).max(1),
+            Msg::PageNext => {
                 self.page += 1;
                 self.clamp_page();
             }
-            ACT_OPEN_TRANSFER => {
+            Msg::OpenTransfer => {
                 self.transfer_open = true;
                 self.transfer_is_deposit = false;
                 self.transfer_cat_idx = 0;
                 self.form_error = None;
                 self.focus = FocusTarget::Recipient;
             }
-            ACT_OPEN_DEPOSIT => {
+            Msg::OpenDeposit => {
                 self.transfer_open = true;
                 self.transfer_is_deposit = true;
                 self.recipient = "Enterprise Client Invoice".into();
@@ -521,32 +527,22 @@ impl EayApp for FinancialApp {
                 self.form_error = None;
                 self.focus = FocusTarget::Recipient;
             }
-            ACT_CLOSE_TRANSFER => {
+            Msg::CloseTransfer => {
                 self.transfer_open = false;
                 self.form_error = None;
                 self.focus = FocusTarget::None;
             }
-            ACT_TX_MODE_SEND => {
-                self.transfer_is_deposit = false;
+            Msg::TransferIsDeposit(deposit) => {
+                self.transfer_is_deposit = deposit;
                 self.form_error = None;
             }
-            ACT_TX_MODE_DEPOSIT => {
-                self.transfer_is_deposit = true;
-                self.form_error = None;
-            }
-            id if (ACT_TX_CAT_BASE..ACT_TX_CAT_BASE + 4).contains(&id) => {
-                self.transfer_cat_idx = (id - ACT_TX_CAT_BASE) as usize;
-            }
-            ACT_CONFIRM_TRANSFER => self.submit_transfer(),
-            ACT_FOCUS_RECIPIENT => self.focus = FocusTarget::Recipient,
-            ACT_FOCUS_AMOUNT => self.focus = FocusTarget::Amount,
-            ACT_DISMISS_NOTICE => self.notice = None,
-            ACT_BUY_TBILLS | ACT_REDEEM_TBILLS | ACT_BUY_ETF => self.rebalance(action_id),
-            id if id >= ACT_ROW_SELECT_BASE => {
-                self.inspected_entry_id = Some(id - ACT_ROW_SELECT_BASE);
-            }
-            ACT_CLOSE_DRAWER => self.inspected_entry_id = None,
-            ACT_SETTLE_ENTRY => {
+            Msg::TransferCategory(index) => self.transfer_cat_idx = index,
+            Msg::ConfirmTransfer => self.submit_transfer(),
+            Msg::DismissNotice => self.notice = None,
+            Msg::Rebalance(trade) => self.rebalance(trade),
+            Msg::SelectRow(id) => self.inspected_entry_id = Some(id),
+            Msg::CloseDrawer => self.inspected_entry_id = None,
+            Msg::SettleEntry => {
                 if let Some(target_id) = self.inspected_entry_id
                     && let Some(entry) = self.entries.iter_mut().find(|e| e.id == target_id)
                 {
@@ -556,7 +552,7 @@ impl EayApp for FinancialApp {
                         Some((format!("Marked \"{name}\" as Settled."), BadgeTone::Success));
                 }
             }
-            ACT_VOID_ENTRY => {
+            Msg::VoidEntry => {
                 if let Some(target_id) = self.inspected_entry_id
                     && let Some(pos) = self.entries.iter().position(|e| e.id == target_id)
                 {
@@ -570,28 +566,27 @@ impl EayApp for FinancialApp {
                     ));
                 }
             }
-            id if (ACT_TASK_TOGGLE_BASE..ACT_TASK_TOGGLE_BASE + 4).contains(&id) => {
-                let idx = (id - ACT_TASK_TOGGLE_BASE) as usize;
-                self.tasks_done[idx] = !self.tasks_done[idx];
+            Msg::ToggleTask(idx) => {
+                if let Some(done) = self.tasks_done.get_mut(idx) {
+                    *done = !*done;
+                }
             }
-            id if (ACT_ACCENT_BASE..ACT_ACCENT_BASE + 5).contains(&id) => {
-                self.accent_idx = (id - ACT_ACCENT_BASE) as usize;
+            Msg::Accent(index) => {
+                self.accent_idx = index;
                 self.rebuild_theme();
             }
-            id if (ACT_RATING_BASE..ACT_RATING_BASE + 5).contains(&id) => {
-                self.rating = (id - ACT_RATING_BASE) as usize + 1;
+            Msg::Rating(star) => self.rating = star + 1,
+            Msg::WorkersDec => self.workers = (self.workers - 1).clamp(1, 16),
+            Msg::WorkersInc => self.workers = (self.workers + 1).clamp(1, 16),
+            Msg::ToggleAutoRebalance => self.auto_rebalance = !self.auto_rebalance,
+            Msg::ToggleAlerts => self.live_alerts = !self.live_alerts,
+            Msg::ToggleDiagnostics => self.diagnostics_running = !self.diagnostics_running,
+            Msg::CopySnippet => self.snippet_copied = !self.snippet_copied,
+            Msg::ToggleAccordion(idx) => {
+                if let Some(open) = self.accordion_open.get_mut(idx) {
+                    *open = !*open;
+                }
             }
-            ACT_WORKERS_DEC => self.workers = (self.workers - 1).clamp(1, 16),
-            ACT_WORKERS_INC => self.workers = (self.workers + 1).clamp(1, 16),
-            ACT_TOGGLE_AUTO_REBAL => self.auto_rebalance = !self.auto_rebalance,
-            ACT_TOGGLE_ALERTS => self.live_alerts = !self.live_alerts,
-            ACT_TOGGLE_DIAG => self.diagnostics_running = !self.diagnostics_running,
-            ACT_COPY_SNIPPET => self.snippet_copied = !self.snippet_copied,
-            id if (ACT_ACCORDION_BASE..ACT_ACCORDION_BASE + 3).contains(&id) => {
-                let idx = (id - ACT_ACCORDION_BASE) as usize;
-                self.accordion_open[idx] = !self.accordion_open[idx];
-            }
-            _ => {}
         }
     }
 
@@ -670,16 +665,19 @@ impl EayApp for FinancialApp {
                     "Net Worth: ${}",
                     format_number(self.total_net_worth(), 0, true)
                 ),
-                Some(ACT_NAV_PORTFOLIO),
+                Some(arena.message(Msg::Nav(Section::Portfolio))),
             )
             .item(
                 format!(
                     "Operating Cash: ${}",
                     format_number(self.balance_usd, 0, true)
                 ),
-                Some(ACT_NAV_OVERVIEW),
+                Some(arena.message(Msg::Nav(Section::Overview))),
             )
-            .item(format!("{pending} Pending"), Some(ACT_NAV_LEDGER))
+            .item(
+                format!("{pending} Pending"),
+                Some(arena.message(Msg::Nav(Section::Ledger))),
+            )
             .trailing(format!("Range: {}", PERIODS[self.period]), None)
             .trailing(
                 if self.dark {
@@ -687,7 +685,7 @@ impl EayApp for FinancialApp {
                 } else {
                     "Theme: Light"
                 },
-                Some(ACT_TOGGLE_THEME),
+                Some(arena.message(Msg::ToggleTheme)),
             )
             .build(arena, t);
 
@@ -717,13 +715,13 @@ impl EayApp for FinancialApp {
                         SidebarGroup::new(
                             "Treasury",
                             [
-                                SidebarItem::new("Overview", self.section == Section::Overview, ACT_NAV_OVERVIEW)
+                                SidebarItem::new("Overview", self.section == Section::Overview, Msg::Nav(Section::Overview))
                                     .icon(IconKind::Grid),
-                                SidebarItem::new("Cash Flow", self.section == Section::CashFlow, ACT_NAV_CASHFLOW)
+                                SidebarItem::new("Cash Flow", self.section == Section::CashFlow, Msg::Nav(Section::CashFlow))
                                     .icon(IconKind::Sparkles),
-                                SidebarItem::new("Portfolio", self.section == Section::Portfolio, ACT_NAV_PORTFOLIO)
+                                SidebarItem::new("Portfolio", self.section == Section::Portfolio, Msg::Nav(Section::Portfolio))
                                     .icon(IconKind::Star),
-                                SidebarItem::new("Ledger", self.section == Section::Ledger, ACT_NAV_LEDGER)
+                                SidebarItem::new("Ledger", self.section == Section::Ledger, Msg::Nav(Section::Ledger))
                                     .icon(IconKind::File),
                             ],
                         ),
@@ -733,7 +731,7 @@ impl EayApp for FinancialApp {
                     header: UserTile("EAY Treasury", subtitle: "USD · Multi-Account"),
                 ),
                 Navbar(
-                    on_toggle_sidebar: ACT_TOGGLE_SIDEBAR,
+                    on_toggle_sidebar: Msg::ToggleSidebar,
                     left: [Text(title, weight: SemiBold)],
                     right: [
                         Badge(PERIODS[self.period], tone: BadgeTone::Accent),
@@ -741,19 +739,19 @@ impl EayApp for FinancialApp {
                             "+ Deposit",
                             variant: ButtonVariant::Outline,
                             size: ControlSize::Sm,
-                            on_click: ACT_OPEN_DEPOSIT,
+                            on_click: Msg::OpenDeposit,
                         ),
                         Button(
                             "New Transfer",
                             variant: ButtonVariant::Primary,
                             size: ControlSize::Sm,
-                            on_click: ACT_OPEN_TRANSFER,
+                            on_click: Msg::OpenTransfer,
                         ),
                         Button(
                             if self.dark { "Light" } else { "Dark" },
                             variant: ButtonVariant::Ghost,
                             size: ControlSize::Sm,
-                            on_click: ACT_TOGGLE_THEME,
+                            on_click: Msg::ToggleTheme,
                         ),
                     ],
                 ),

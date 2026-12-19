@@ -8,12 +8,7 @@ use eayui_components::{
 };
 use eayui_core::{EayTheme, NodeId, UiArena};
 
-use crate::{
-    ACT_BUY_ETF, ACT_BUY_TBILLS, ACT_CAT_FILTER_BASE, ACT_CHART_AREA, ACT_CHART_BAR,
-    ACT_CHART_LINE, ACT_CLEAR_FILTER, ACT_DISMISS_NOTICE, ACT_FOCUS_FILTER, ACT_PAGE_NEXT,
-    ACT_PAGE_PREV, ACT_PERIOD_BASE, ACT_REDEEM_TBILLS, ACT_ROW_SELECT_BASE, ACT_SORT_BASE,
-    ChartMode, FinancialApp, FocusTarget, LEDGER_CATEGORIES, PERIODS,
-};
+use crate::{ChartMode, FinancialApp, FocusTarget, LEDGER_CATEGORIES, Msg, PERIODS, Trade};
 
 pub(crate) fn fmt_usd(amount: f64) -> String {
     format!("${}", format_number(amount, 0, true))
@@ -67,7 +62,7 @@ pub(crate) fn notice_banner(
                     min_w: 0.0,
                     child: AlertBanner("Treasury Update", msg.as_str(), tone: *tone),
                 ),
-                Button("Dismiss", variant: ButtonVariant::Ghost, size: ControlSize::Sm, on_click: ACT_DISMISS_NOTICE),
+                Button("Dismiss", variant: ButtonVariant::Ghost, size: ControlSize::Sm, on_click: Msg::DismissNotice),
             ],
         )
     ))
@@ -141,7 +136,7 @@ pub(crate) fn cashflow(app: &FinancialApp, arena: &mut UiArena, theme: &EayTheme
                                     label,
                                     variant: if app.period == i { ButtonVariant::Primary } else { ButtonVariant::Ghost },
                                     size: ControlSize::Sm,
-                                    on_click: ACT_PERIOD_BASE + i as u64,
+                                    on_click: Msg::Period(i),
                                 )
                             }
                         ],
@@ -150,9 +145,9 @@ pub(crate) fn cashflow(app: &FinancialApp, arena: &mut UiArena, theme: &EayTheme
                         Row(
                             gap: t.space.xs,
                             children: [
-                                Button("Line", variant: if app.chart_mode == ChartMode::Line { ButtonVariant::Primary } else { ButtonVariant::Outline }, size: ControlSize::Sm, on_click: ACT_CHART_LINE),
-                                Button("Area", variant: if app.chart_mode == ChartMode::Area { ButtonVariant::Primary } else { ButtonVariant::Outline }, size: ControlSize::Sm, on_click: ACT_CHART_AREA),
-                                Button("Bar", variant: if app.chart_mode == ChartMode::Bar { ButtonVariant::Primary } else { ButtonVariant::Outline }, size: ControlSize::Sm, on_click: ACT_CHART_BAR),
+                                Button("Line", variant: if app.chart_mode == ChartMode::Line { ButtonVariant::Primary } else { ButtonVariant::Outline }, size: ControlSize::Sm, on_click: Msg::Chart(ChartMode::Line)),
+                                Button("Area", variant: if app.chart_mode == ChartMode::Area { ButtonVariant::Primary } else { ButtonVariant::Outline }, size: ControlSize::Sm, on_click: Msg::Chart(ChartMode::Area)),
+                                Button("Bar", variant: if app.chart_mode == ChartMode::Bar { ButtonVariant::Primary } else { ButtonVariant::Outline }, size: ControlSize::Sm, on_click: Msg::Chart(ChartMode::Bar)),
                             ],
                         ),
                         chart,
@@ -209,9 +204,9 @@ pub(crate) fn portfolio(app: &FinancialApp, arena: &mut UiArena, theme: &EayThem
                         wrap,
                         gap: t.space.xs,
                         children: [
-                            Button("Buy $10k T-Bills", variant: ButtonVariant::Primary, size: ControlSize::Sm, on_click: ACT_BUY_TBILLS),
-                            Button("Redeem $10k T-Bills", variant: ButtonVariant::Outline, size: ControlSize::Sm, on_click: ACT_REDEEM_TBILLS),
-                            Button("Buy $5k ETFs", variant: ButtonVariant::Secondary, size: ControlSize::Sm, on_click: ACT_BUY_ETF),
+                            Button("Buy $10k T-Bills", variant: ButtonVariant::Primary, size: ControlSize::Sm, on_click: Msg::Rebalance(Trade::BuyTBills)),
+                            Button("Redeem $10k T-Bills", variant: ButtonVariant::Outline, size: ControlSize::Sm, on_click: Msg::Rebalance(Trade::RedeemTBills)),
+                            Button("Buy $5k ETFs", variant: ButtonVariant::Secondary, size: ControlSize::Sm, on_click: Msg::Rebalance(Trade::BuyEtf)),
                         ],
                     ),
                     children: [donut],
@@ -275,14 +270,14 @@ pub(crate) fn ledger(app: &FinancialApp, arena: &mut UiArena, theme: &EayTheme) 
     let t = theme;
     let filtered = app.filtered_entries();
     let columns = [
-        TableColumn::new("Date").sortable(ACT_SORT_BASE),
-        TableColumn::new("Counterparty").sortable(ACT_SORT_BASE + 1),
-        TableColumn::new("Category").sortable(ACT_SORT_BASE + 2),
+        TableColumn::new("Date").sortable(Msg::Sort(0)),
+        TableColumn::new("Counterparty").sortable(Msg::Sort(1)),
+        TableColumn::new("Category").sortable(Msg::Sort(2)),
         TableColumn::new("Amount")
             .align(ColumnAlign::Right)
             .mono(true)
-            .sortable(ACT_SORT_BASE + 3),
-        TableColumn::new("Status").sortable(ACT_SORT_BASE + 4),
+            .sortable(Msg::Sort(3)),
+        TableColumn::new("Status").sortable(Msg::Sort(4)),
     ];
 
     let rows: Vec<TableRow<'_>> = filtered
@@ -295,7 +290,7 @@ pub(crate) fn ledger(app: &FinancialApp, arena: &mut UiArena, theme: &EayTheme) 
                 e.formatted_amount(),
                 e.status.to_string(),
             ])
-            .on_click(ACT_ROW_SELECT_BASE + e.id)
+            .on_click(Msg::SelectRow(e.id))
         })
         .collect();
 
@@ -320,10 +315,10 @@ pub(crate) fn ledger(app: &FinancialApp, arena: &mut UiArena, theme: &EayTheme) 
                                     app.filter.as_str(),
                                     placeholder: "Search counterparty, date, or status...",
                                     focused: app.focus == FocusTarget::Filter,
-                                    on_click: ACT_FOCUS_FILTER,
+                                    on_click: Msg::Focus(FocusTarget::Filter),
                                 ),
                                 if has_filter {
-                                    Button("Clear", variant: ButtonVariant::Ghost, size: ControlSize::Sm, on_click: ACT_CLEAR_FILTER)
+                                    Button("Clear", variant: ButtonVariant::Ghost, size: ControlSize::Sm, on_click: Msg::ClearFilter)
                                 }
                             ],
                         ),
@@ -339,7 +334,7 @@ pub(crate) fn ledger(app: &FinancialApp, arena: &mut UiArena, theme: &EayTheme) 
                                 cat,
                                 variant: if app.category_filter == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                 size: ControlSize::Sm,
-                                on_click: ACT_CAT_FILTER_BASE + i as u64,
+                                on_click: Msg::CategoryFilter(i),
                             )
                         }
                     ],
@@ -351,7 +346,7 @@ pub(crate) fn ledger(app: &FinancialApp, arena: &mut UiArena, theme: &EayTheme) 
     let table = DataTable::new(columns, rows)
         .toolbar(toolbar)
         .sort(app.sort_col, app.sort_dir)
-        .pagination(app.page, 5, ACT_PAGE_PREV, ACT_PAGE_NEXT)
+        .pagination(app.page, 5, Msg::PagePrev, Msg::PageNext)
         .empty_message("No transactions match the current filter.")
         .build(arena, t);
 

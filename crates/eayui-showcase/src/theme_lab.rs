@@ -1,9 +1,9 @@
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, Switch, TextInput,
 };
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text};
 
-use crate::{ACT_THEME_BASE, ShowcaseApp};
+use crate::{Msg, ShowcaseApp};
 
 impl ShowcaseApp {
     pub(crate) fn build_theme_lab(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
@@ -20,7 +20,7 @@ impl ShowcaseApp {
                 Button::new(preset.name)
                     .variant(variant)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_THEME_BASE + idx as ActionId)
+                    .on_click(Msg::Theme(idx))
                     .build(arena, theme)
             })
             .collect();

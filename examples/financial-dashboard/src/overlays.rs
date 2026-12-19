@@ -6,11 +6,7 @@ use eayui_components::{
 };
 use eayui_core::{EayTheme, NodeId, UiArena};
 
-use crate::{
-    ACT_CLOSE_DRAWER, ACT_CLOSE_TRANSFER, ACT_CONFIRM_TRANSFER, ACT_FOCUS_AMOUNT,
-    ACT_FOCUS_RECIPIENT, ACT_SETTLE_ENTRY, ACT_TX_CAT_BASE, ACT_TX_MODE_DEPOSIT, ACT_TX_MODE_SEND,
-    ACT_VOID_ENTRY, FinancialApp, FocusTarget, SCROLL_DRAWER, TX_CATEGORIES,
-};
+use crate::{FinancialApp, FocusTarget, Msg, SCROLL_DRAWER, TX_CATEGORIES};
 
 pub(crate) fn transfer_modal(
     app: &FinancialApp,
@@ -35,13 +31,13 @@ pub(crate) fn transfer_modal(
                             "Send Outflow",
                             variant: if !is_dep { ButtonVariant::Primary } else { ButtonVariant::Outline },
                             size: ControlSize::Sm,
-                            on_click: ACT_TX_MODE_SEND,
+                            on_click: Msg::TransferIsDeposit(false),
                         ),
                         Button(
                             "Record Deposit",
                             variant: if is_dep { ButtonVariant::Primary } else { ButtonVariant::Outline },
                             size: ControlSize::Sm,
-                            on_click: ACT_TX_MODE_DEPOSIT,
+                            on_click: Msg::TransferIsDeposit(true),
                         ),
                     ],
                 ),
@@ -53,7 +49,7 @@ pub(crate) fn transfer_modal(
                     label: if is_dep { "Payer / Source" } else { "Recipient" },
                     placeholder: if is_dep { "Client or institution name" } else { "Counterparty name" },
                     focused: app.focus == FocusTarget::Recipient,
-                    on_click: ACT_FOCUS_RECIPIENT,
+                    on_click: Msg::Focus(FocusTarget::Recipient),
                 ),
                 TextInput(
                     app.amount.as_str(),
@@ -61,7 +57,7 @@ pub(crate) fn transfer_modal(
                     placeholder: "1250",
                     hint: format!("Available operating cash: ${}", format_number(app.balance_usd, 2, true)),
                     focused: app.focus == FocusTarget::Amount,
-                    on_click: ACT_FOCUS_AMOUNT,
+                    on_click: Msg::Focus(FocusTarget::Amount),
                 ),
                 if !is_dep {
                     Column(
@@ -78,7 +74,7 @@ pub(crate) fn transfer_modal(
                                             cat,
                                             variant: if app.transfer_cat_idx == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                             size: ControlSize::Sm,
-                                            on_click: ACT_TX_CAT_BASE + i as u64,
+                                            on_click: Msg::TransferCategory(i),
                                         )
                                     }
                                 ],
@@ -93,7 +89,7 @@ pub(crate) fn transfer_modal(
 
     let cancel = Button::new("Cancel")
         .variant(ButtonVariant::Ghost)
-        .on_click(ACT_CLOSE_TRANSFER)
+        .on_click(Msg::CloseTransfer)
         .build(arena, t);
     let confirm = Button::new(if is_dep {
         "Confirm Deposit"
@@ -101,7 +97,7 @@ pub(crate) fn transfer_modal(
         "Confirm Transfer"
     })
     .variant(ButtonVariant::Primary)
-    .on_click(ACT_CONFIRM_TRANSFER)
+    .on_click(Msg::ConfirmTransfer)
     .build(arena, t);
 
     Some(
@@ -111,7 +107,7 @@ pub(crate) fn transfer_modal(
             } else {
                 "New Treasury Transfer"
             },
-            ACT_CLOSE_TRANSFER,
+            Msg::CloseTransfer,
         )
         .description(if is_dep {
             "Adds funds to Operating Cash and appends a settled Revenue entry."
@@ -169,9 +165,9 @@ pub(crate) fn transaction_drawer(
                     gap: t.space.sm,
                     children: [
                         if is_pending {
-                            Button("Approve & Settle", variant: ButtonVariant::Primary, on_click: ACT_SETTLE_ENTRY)
+                            Button("Approve & Settle", variant: ButtonVariant::Primary, on_click: Msg::SettleEntry)
                         }
-                        Button("Void & Refund", variant: ButtonVariant::Danger, on_click: ACT_VOID_ENTRY),
+                        Button("Void & Refund", variant: ButtonVariant::Danger, on_click: Msg::VoidEntry),
                     ],
                 ),
             ],
@@ -179,7 +175,7 @@ pub(crate) fn transaction_drawer(
     );
 
     Some(
-        SplitDrawer::new("Transaction Receipt", ACT_CLOSE_DRAWER)
+        SplitDrawer::new("Transaction Receipt", Msg::CloseDrawer)
             .subtitle("Inspect, settle, or void ledger entry")
             .scroll_y(SCROLL_DRAWER)
             .child(body)

@@ -5,14 +5,10 @@ use eayui_components::{
     Card, Chart, ChartKind, ChartPoint, ChartSeries, CircularProgress, ControlSize, Gradient, Icon,
     IconKind, Outline, ProgressBar, Separator, ui,
 };
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena};
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena, indexed};
 
 use crate::views::{fmt_usd, notice_banner, period_series};
-use crate::{
-    ACT_BUDGET_JUMP_BASE, ACT_CHART_AREA, ACT_CHART_BAR, ACT_CHART_LINE, ACT_CHART_SELECT_BASE,
-    ACT_NAV_LEDGER, ACT_NAV_PORTFOLIO, ACT_OPEN_DEPOSIT, ACT_OPEN_TRANSFER, ACT_PERIOD_BASE,
-    ACT_ROW_SELECT_BASE, ChartMode, FinancialApp, PERIODS,
-};
+use crate::{ChartMode, FinancialApp, Msg, PERIODS, Section};
 
 pub(crate) fn render(app: &FinancialApp, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
     let t = theme;
@@ -202,7 +198,7 @@ fn hero_card(app: &FinancialApp, arena: &mut UiArena, t: &EayTheme, runway_mo: f
                                                 label,
                                                 variant: if app.period == i { ButtonVariant::Primary } else { ButtonVariant::Secondary },
                                                 size: ControlSize::Sm,
-                                                on_click: ACT_PERIOD_BASE + i as u64,
+                                                on_click: Msg::Period(i),
                                             )
                                         }
                                     ],
@@ -210,8 +206,8 @@ fn hero_card(app: &FinancialApp, arena: &mut UiArena, t: &EayTheme, runway_mo: f
                                 Row(
                                     gap: t.space.xs,
                                     children: [
-                                        Button("+ Record Deposit", variant: ButtonVariant::Secondary, size: ControlSize::Sm, on_click: ACT_OPEN_DEPOSIT),
-                                        Button("Send Transfer", variant: ButtonVariant::Primary, size: ControlSize::Sm, on_click: ACT_OPEN_TRANSFER),
+                                        Button("+ Record Deposit", variant: ButtonVariant::Secondary, size: ControlSize::Sm, on_click: Msg::OpenDeposit),
+                                        Button("Send Transfer", variant: ButtonVariant::Primary, size: ControlSize::Sm, on_click: Msg::OpenTransfer),
                                     ],
                                 ),
                             ],
@@ -223,10 +219,10 @@ fn hero_card(app: &FinancialApp, arena: &mut UiArena, t: &EayTheme, runway_mo: f
                     wrap,
                     gap: t.space.sm,
                     children: [
-                        account_pill(arena, t, "Checking", &fmt_usd(app.balance_usd), ACT_NAV_LEDGER),
-                        account_pill(arena, t, "US T-Bills", &fmt_usd(app.tbills_usd), ACT_NAV_PORTFOLIO),
-                        account_pill(arena, t, "Index ETFs", &fmt_usd(app.etf_usd), ACT_NAV_PORTFOLIO),
-                        account_pill(arena, t, "FX Reserve", &fmt_usd(app.fx_usd), ACT_NAV_PORTFOLIO),
+                        account_pill(arena, t, "Checking", &fmt_usd(app.balance_usd), Msg::Nav(Section::Ledger)),
+                        account_pill(arena, t, "US T-Bills", &fmt_usd(app.tbills_usd), Msg::Nav(Section::Portfolio)),
+                        account_pill(arena, t, "Index ETFs", &fmt_usd(app.etf_usd), Msg::Nav(Section::Portfolio)),
+                        account_pill(arena, t, "FX Reserve", &fmt_usd(app.fx_usd), Msg::Nav(Section::Portfolio)),
                     ],
                 ),
             ],
@@ -239,7 +235,7 @@ fn account_pill(
     t: &EayTheme,
     label: &str,
     amount: &str,
-    on_click: ActionId,
+    on_click: Msg,
 ) -> NodeId {
     ui!(arena, t =>
         Container(
@@ -366,7 +362,7 @@ fn performance_chart(
         .show_tooltip(true)
         .animate(true)
         .id(0xF100 + app.period as u64)
-        .on_select_base(ACT_CHART_SELECT_BASE)
+        .on_select_base(indexed(Msg::ChartSelect))
         .selected(app.selected_chart_idx)
         .build(arena, t);
 
@@ -387,9 +383,9 @@ fn performance_chart(
             action: Row(
                 gap: t.space.xs,
                 children: [
-                    Button("Bar", variant: if app.chart_mode == ChartMode::Bar { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: ACT_CHART_BAR),
-                    Button("Area", variant: if app.chart_mode == ChartMode::Area { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: ACT_CHART_AREA),
-                    Button("Line", variant: if app.chart_mode == ChartMode::Line { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: ACT_CHART_LINE),
+                    Button("Bar", variant: if app.chart_mode == ChartMode::Bar { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartMode::Bar)),
+                    Button("Area", variant: if app.chart_mode == ChartMode::Area { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartMode::Area)),
+                    Button("Line", variant: if app.chart_mode == ChartMode::Line { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartMode::Line)),
                 ],
             ),
             children: [
@@ -478,8 +474,8 @@ fn virtual_card_panel(app: &FinancialApp, arena: &mut UiArena, t: &EayTheme) -> 
                     w_full,
                     gap: t.space.xs,
                     children: [
-                        Button("Send Funds", variant: ButtonVariant::Primary, size: ControlSize::Sm, on_click: ACT_OPEN_TRANSFER),
-                        Button("Rebalance", variant: ButtonVariant::Outline, size: ControlSize::Sm, on_click: ACT_NAV_PORTFOLIO),
+                        Button("Send Funds", variant: ButtonVariant::Primary, size: ControlSize::Sm, on_click: Msg::OpenTransfer),
+                        Button("Rebalance", variant: ButtonVariant::Outline, size: ControlSize::Sm, on_click: Msg::Nav(Section::Portfolio)),
                     ],
                 ),
             ],
@@ -513,7 +509,7 @@ fn recent_transactions_card(app: &FinancialApp, arena: &mut UiArena, t: &EayThem
                     py: 8.0,
                     rounded: t.radius.md,
                     hover_bg: c.hover,
-                    on_click: ACT_ROW_SELECT_BASE + entry.id,
+                    on_click: Msg::SelectRow(entry.id),
                     children: [
                         Row(
                             gap: 10.0,
@@ -567,7 +563,7 @@ fn recent_transactions_card(app: &FinancialApp, arena: &mut UiArena, t: &EayThem
             "Recent Transactions",
             subtitle: "Click any entry to inspect receipt or approve pending settlement",
             width: 470.0,
-            action: Button("View All", variant: ButtonVariant::Ghost, size: ControlSize::Sm, on_click: ACT_NAV_LEDGER),
+            action: Button("View All", variant: ButtonVariant::Ghost, size: ControlSize::Sm, on_click: Msg::Nav(Section::Ledger)),
             children: [
                 for node in recent {
                     node
@@ -655,7 +651,7 @@ fn budget_row(
                             items_center,
                             children: [
                                 Text(format!("{} / {}", fmt_usd(spent), fmt_usd(cap)), size: t.type_scale.caption, color: c.text_secondary, family: Mono),
-                                Button("View", variant: ButtonVariant::Ghost, size: ControlSize::Sm, on_click: ACT_BUDGET_JUMP_BASE + ledger_cat_idx as u64),
+                                Button("View", variant: ButtonVariant::Ghost, size: ControlSize::Sm, on_click: Msg::BudgetJump(ledger_cat_idx)),
                             ],
                         ),
                     ],

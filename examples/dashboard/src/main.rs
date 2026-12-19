@@ -11,24 +11,27 @@ use eayui_components::{
     SidebarGroup, SidebarItem, SortDirection, StatTile, TableColumn, TableRow, TextInput, ui,
 };
 use eayui_core::{
-    ActionId, EayApp, EayTheme, ImageId, NodeId, Result, ScrollId, UiArena, decode_rgba8, run_app,
+    EayApp, EayTheme, ImageId, Message, NodeId, Result, ScrollId, UiArena, decode_rgba8, run_app,
 };
 use winit::keyboard::{ModifiersState, NamedKey};
 
 const SCROLL_BODY: ScrollId = 81;
-const ACT_NAV_OVERVIEW: ActionId = 1;
-const ACT_NAV_DEPLOYMENTS: ActionId = 2;
-const ACT_NAV_ACTIVITY: ActionId = 3;
-const ACT_TOGGLE_THEME: ActionId = 10;
-const ACT_CHART_BAR: ActionId = 20;
-const ACT_CHART_LINE: ActionId = 21;
-const ACT_CHART_DONUT: ActionId = 22;
-const ACT_FOCUS_FILTER: ActionId = 30;
-const ACT_SORT_BASE: ActionId = 40;
-const ACT_PAGE_PREV: ActionId = 50;
-const ACT_PAGE_NEXT: ActionId = 51;
+/// Everything that can happen in this app.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Msg {
+    Nav(Tab),
+    ToggleTheme,
+    Chart(ChartKind),
+    FocusFilter,
+    /// Sort the table by the column at this index.
+    Sort(usize),
+    PagePrev,
+    PageNext,
+}
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+impl Message for Msg {}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Tab {
     Overview,
     Deployments,
@@ -103,9 +106,9 @@ impl DashboardApp {
                         action: Row(
                             gap: t.space.xs,
                             children: [
-                                Button("Bar", variant: if self.chart_kind == ChartKind::Bar { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: ACT_CHART_BAR),
-                                Button("Line", variant: if self.chart_kind == ChartKind::Line { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: ACT_CHART_LINE),
-                                Button("Donut", variant: if self.chart_kind == ChartKind::Donut { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: ACT_CHART_DONUT),
+                                Button("Bar", variant: if self.chart_kind == ChartKind::Bar { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartKind::Bar)),
+                                Button("Line", variant: if self.chart_kind == ChartKind::Line { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartKind::Line)),
+                                Button("Donut", variant: if self.chart_kind == ChartKind::Donut { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartKind::Donut)),
                             ],
                         ),
                         children: [chart],
@@ -118,12 +121,12 @@ impl DashboardApp {
     fn deployments(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let t = theme;
         let columns = [
-            TableColumn::new("Service").sortable(ACT_SORT_BASE),
-            TableColumn::new("Region").sortable(ACT_SORT_BASE + 1),
+            TableColumn::new("Service").sortable(Msg::Sort(0)),
+            TableColumn::new("Region").sortable(Msg::Sort(1)),
             TableColumn::new("Latency")
                 .align(ColumnAlign::Right)
-                .sortable(ACT_SORT_BASE + 2),
-            TableColumn::new("Status").sortable(ACT_SORT_BASE + 3),
+                .sortable(Msg::Sort(2)),
+            TableColumn::new("Status").sortable(Msg::Sort(3)),
         ];
         let rows = [
             TableRow::new(["eay-edge-gw", "ap-southeast-1", "4.1 ms", "Healthy"]),
@@ -145,7 +148,7 @@ impl DashboardApp {
                         self.filter.as_str(),
                         placeholder: "Filter services or regions...",
                         focused: self.filter_focused,
-                        on_click: ACT_FOCUS_FILTER,
+                        on_click: Msg::FocusFilter,
                     ),
                     Badge(format!("Page {}", self.page), tone: BadgeTone::Neutral),
                 ],
@@ -156,7 +159,7 @@ impl DashboardApp {
             .toolbar(toolbar)
             .filter_query(self.filter.as_str())
             .sort(self.sort_col, self.sort_dir)
-            .pagination(self.page, 4, ACT_PAGE_PREV, ACT_PAGE_NEXT)
+            .pagination(self.page, 4, Msg::PagePrev, Msg::PageNext)
             .build(arena, t);
 
         ui!(arena, t =>
@@ -190,7 +193,7 @@ impl DashboardApp {
 }
 
 impl EayApp for DashboardApp {
-    type Msg = ();
+    type Msg = Msg;
 
     fn title(&self) -> &str {
         "eayui — Analytics Dashboard"
@@ -200,12 +203,10 @@ impl EayApp for DashboardApp {
         &self.theme
     }
 
-    fn on_action(&mut self, action_id: ActionId) {
-        match action_id {
-            ACT_NAV_OVERVIEW => self.tab = Tab::Overview,
-            ACT_NAV_DEPLOYMENTS => self.tab = Tab::Deployments,
-            ACT_NAV_ACTIVITY => self.tab = Tab::Activity,
-            ACT_TOGGLE_THEME => {
+    fn update(&mut self, msg: Msg) {
+        match msg {
+            Msg::Nav(tab) => self.tab = tab,
+            Msg::ToggleTheme => {
                 self.dark = !self.dark;
                 self.theme = if self.dark {
                     EayTheme::dark()
@@ -213,12 +214,9 @@ impl EayApp for DashboardApp {
                     EayTheme::light()
                 };
             }
-            ACT_CHART_BAR => self.chart_kind = ChartKind::Bar,
-            ACT_CHART_LINE => self.chart_kind = ChartKind::Line,
-            ACT_CHART_DONUT => self.chart_kind = ChartKind::Donut,
-            ACT_FOCUS_FILTER => self.filter_focused = true,
-            id if (ACT_SORT_BASE..ACT_SORT_BASE + 4).contains(&id) => {
-                let col = (id - ACT_SORT_BASE) as usize;
+            Msg::Chart(kind) => self.chart_kind = kind,
+            Msg::FocusFilter => self.filter_focused = true,
+            Msg::Sort(col) => {
                 if self.sort_col == col {
                     self.sort_dir = match self.sort_dir {
                         SortDirection::Asc => SortDirection::Desc,
@@ -229,9 +227,8 @@ impl EayApp for DashboardApp {
                     self.sort_dir = SortDirection::Asc;
                 }
             }
-            ACT_PAGE_PREV => self.page = self.page.saturating_sub(1).max(1),
-            ACT_PAGE_NEXT => self.page = (self.page + 1).min(2),
-            _ => {}
+            Msg::PagePrev => self.page = self.page.saturating_sub(1).max(1),
+            Msg::PageNext => self.page = (self.page + 1).min(2),
         }
     }
 
@@ -298,11 +295,11 @@ impl EayApp for DashboardApp {
                         SidebarGroup::new(
                             "Telemetry",
                             [
-                                SidebarItem::new("Overview", self.tab == Tab::Overview, ACT_NAV_OVERVIEW)
+                                SidebarItem::new("Overview", self.tab == Tab::Overview, Msg::Nav(Tab::Overview))
                                     .icon(IconKind::Grid),
-                                SidebarItem::new("Deployments", self.tab == Tab::Deployments, ACT_NAV_DEPLOYMENTS)
+                                SidebarItem::new("Deployments", self.tab == Tab::Deployments, Msg::Nav(Tab::Deployments))
                                     .icon(IconKind::File),
-                                SidebarItem::new("Activity", self.tab == Tab::Activity, ACT_NAV_ACTIVITY)
+                                SidebarItem::new("Activity", self.tab == Tab::Activity, Msg::Nav(Tab::Activity))
                                     .icon(IconKind::Calendar),
                             ],
                         ),
@@ -318,7 +315,7 @@ impl EayApp for DashboardApp {
                             if self.dark { "Light" } else { "Dark" },
                             variant: ButtonVariant::Ghost,
                             size: ControlSize::Sm,
-                            on_click: ACT_TOGGLE_THEME,
+                            on_click: Msg::ToggleTheme,
                         ),
                     ],
                 ),

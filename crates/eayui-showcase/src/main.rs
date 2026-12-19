@@ -7,26 +7,32 @@ use eayui_components::{
 };
 use eayui_core::app::{EayApp, run_app};
 use eayui_core::{
-    ActionId, ColorRole, EayError, EayTheme, ImageId, NodeId, UiArena, decode_rgba8, div, text,
+    ColorRole, EayError, EayTheme, ImageId, Message, NodeId, UiArena, decode_rgba8, div, text,
 };
 use winit::keyboard::{ModifiersState, NamedKey};
 
-const ACT_INC_PROGRESS: ActionId = 1;
-const ACT_RESET_PROGRESS: ActionId = 2;
-const ACT_TOGGLE_SAFE_MODE: ActionId = 3;
-const ACT_TOGGLE_AUTO_HASH: ActionId = 4;
-const ACT_FOCUS_INPUT: ActionId = 5;
-const ACT_CYCLE_THEME: ActionId = 6;
-const ACT_OPEN_DRAWER: ActionId = 7;
-const ACT_CLOSE_DRAWER: ActionId = 8;
-const ACT_OPEN_PALETTE: ActionId = 9;
-const ACT_CLOSE_PALETTE: ActionId = 13;
-const ACT_TAB_0: ActionId = 10;
-const ACT_TAB_1: ActionId = 11;
-const ACT_TAB_2: ActionId = 12;
-const ACT_TAB_3: ActionId = 14;
-pub(crate) const ACT_THEME_BASE: ActionId = 50;
-const ACT_TREEMAP_BASE: ActionId = 200;
+/// Everything that can happen in the showcase.
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub(crate) enum Msg {
+    IncProgress,
+    ResetProgress,
+    ToggleSafeMode,
+    ToggleAutoHash,
+    FocusInput,
+    CycleTheme,
+    OpenDrawer,
+    CloseDrawer,
+    OpenPalette,
+    ClosePalette,
+    /// Show the gallery tab at this index.
+    Tab(usize),
+    /// Apply the theme preset at this index.
+    Theme(usize),
+    /// Select the treemap tile at this index.
+    Treemap(usize),
+}
+
+impl Message for Msg {}
 
 /// Width of the scan progress bar; matches the default text input width.
 const PROGRESS_W: f32 = 320.0;
@@ -102,15 +108,15 @@ impl ShowcaseApp {
 
     fn command_items(&self) -> Vec<CommandItem<'static>> {
         vec![
-            CommandItem::new("Cycle Theme Preset", ACT_CYCLE_THEME).shortcut("F2"),
-            CommandItem::new("Open Theme Lab", ACT_TAB_3).shortcut("Tab 4"),
-            CommandItem::new("Open Arena Inspector Drawer", ACT_OPEN_DRAWER).shortcut("Drawer"),
-            CommandItem::new("Advance Scan Progress (+15%)", ACT_INC_PROGRESS).shortcut("+15%"),
-            CommandItem::new("Reset Scan Progress", ACT_RESET_PROGRESS).shortcut("25%"),
-            CommandItem::new("Toggle SafetyGuard Protection", ACT_TOGGLE_SAFE_MODE)
+            CommandItem::new("Cycle Theme Preset", Msg::CycleTheme).shortcut("F2"),
+            CommandItem::new("Open Theme Lab", Msg::Tab(3)).shortcut("Tab 4"),
+            CommandItem::new("Open Arena Inspector Drawer", Msg::OpenDrawer).shortcut("Drawer"),
+            CommandItem::new("Advance Scan Progress (+15%)", Msg::IncProgress).shortcut("+15%"),
+            CommandItem::new("Reset Scan Progress", Msg::ResetProgress).shortcut("25%"),
+            CommandItem::new("Toggle SafetyGuard Protection", Msg::ToggleSafeMode)
                 .shortcut("Switch"),
-            CommandItem::new("Toggle BLAKE3 Hash Caching", ACT_TOGGLE_AUTO_HASH).shortcut("Switch"),
-            CommandItem::new("Focus Search Input", ACT_FOCUS_INPUT).shortcut("Input"),
+            CommandItem::new("Toggle BLAKE3 Hash Caching", Msg::ToggleAutoHash).shortcut("Switch"),
+            CommandItem::new("Focus Search Input", Msg::FocusInput).shortcut("Input"),
         ]
     }
 
@@ -125,7 +131,7 @@ impl ShowcaseApp {
 }
 
 impl EayApp for ShowcaseApp {
-    type Msg = ();
+    type Msg = Msg;
 
     fn title(&self) -> &str {
         "eayui — Native WGSL SDF Component Showcase"
@@ -135,45 +141,38 @@ impl EayApp for ShowcaseApp {
         &self.current_theme().theme
     }
 
-    fn on_action(&mut self, action_id: ActionId) {
+    fn update(&mut self, msg: Msg) {
         self.event_count += 1;
-        match action_id {
-            ACT_INC_PROGRESS => {
+        let opens_palette = msg == Msg::OpenPalette;
+        match msg {
+            Msg::IncProgress => {
                 self.scan_progress = (self.scan_progress + 0.15).min(1.0);
             }
-            ACT_RESET_PROGRESS => {
+            Msg::ResetProgress => {
                 self.scan_progress = 0.25;
             }
-            ACT_TOGGLE_SAFE_MODE => {
+            Msg::ToggleSafeMode => {
                 self.safe_mode = !self.safe_mode;
             }
-            ACT_TOGGLE_AUTO_HASH => {
+            Msg::ToggleAutoHash => {
                 self.auto_hash = !self.auto_hash;
             }
-            ACT_FOCUS_INPUT => {
+            Msg::FocusInput => {
                 self.input_focused = !self.input_focused;
             }
-            ACT_CYCLE_THEME => self.cycle_theme(),
-            ACT_OPEN_DRAWER => self.drawer_open = true,
-            ACT_CLOSE_DRAWER => self.drawer_open = false,
-            ACT_OPEN_PALETTE => {
+            Msg::CycleTheme => self.cycle_theme(),
+            Msg::OpenDrawer => self.drawer_open = true,
+            Msg::CloseDrawer => self.drawer_open = false,
+            Msg::OpenPalette => {
                 self.palette_open = true;
                 self.palette_selected = 0;
             }
-            ACT_CLOSE_PALETTE => self.palette_open = false,
-            ACT_TAB_0 => self.active_tab = 0,
-            ACT_TAB_1 => self.active_tab = 1,
-            ACT_TAB_2 => self.active_tab = 2,
-            ACT_TAB_3 => self.active_tab = 3,
-            id if (ACT_THEME_BASE..ACT_THEME_BASE + 3).contains(&id) => {
-                self.theme_index = (id - ACT_THEME_BASE) as usize;
-            }
-            id if (ACT_TREEMAP_BASE..ACT_TREEMAP_BASE + 16).contains(&id) => {
-                self.treemap_selected = Some((id - ACT_TREEMAP_BASE) as usize);
-            }
-            _ => {}
+            Msg::ClosePalette => self.palette_open = false,
+            Msg::Tab(index) => self.active_tab = index,
+            Msg::Theme(index) => self.theme_index = index,
+            Msg::Treemap(index) => self.treemap_selected = Some(index),
         }
-        if self.palette_open && action_id != ACT_OPEN_PALETTE {
+        if self.palette_open && !opens_palette {
             self.palette_open = false;
         }
     }
@@ -247,9 +246,9 @@ impl EayApp for ShowcaseApp {
                     Text("EAYUI // NATIVE GPU COMPONENT GALLERY", size: theme.type_scale.heading),
                     Badge("WGPU SDF • TAFFY • ZERO WEBVIEW", tone: BadgeTone::Accent),
                     for (label, action) in [
-                        (theme_label.as_str(), ACT_CYCLE_THEME),
-                        ("Inspect Drawer", ACT_OPEN_DRAWER),
-                        ("Commands (Cmd+K)", ACT_OPEN_PALETTE),
+                        (theme_label.as_str(), Msg::CycleTheme),
+                        ("Inspect Drawer", Msg::OpenDrawer),
+                        ("Commands (Cmd+K)", Msg::OpenPalette),
                     ] {
                         Button(
                             label,
@@ -264,10 +263,10 @@ impl EayApp for ShowcaseApp {
 
         let nav_tabs = Tabs::new(
             [
-                ("Controls & Inputs", ACT_TAB_0),
-                ("Telemetry & Status", ACT_TAB_1),
-                ("Safety & Alerts", ACT_TAB_2),
-                ("Theme Lab", ACT_TAB_3),
+                ("Controls & Inputs", Msg::Tab(0)),
+                ("Telemetry & Status", Msg::Tab(1)),
+                ("Safety & Alerts", Msg::Tab(2)),
+                ("Theme Lab", Msg::Tab(3)),
             ],
             self.active_tab,
         )
@@ -300,12 +299,12 @@ impl EayApp for ShowcaseApp {
                     Button::new("Advance (+15%)")
                         .variant(ButtonVariant::Primary)
                         .size(ControlSize::Md)
-                        .on_click(ACT_INC_PROGRESS)
+                        .on_click(Msg::IncProgress)
                         .build(arena, theme),
                     Button::new("Reset")
                         .variant(ButtonVariant::Secondary)
                         .size(ControlSize::Md)
-                        .on_click(ACT_RESET_PROGRESS)
+                        .on_click(Msg::ResetProgress)
                         .build(arena, theme),
                     Button::new("Ghost")
                         .variant(ButtonVariant::Ghost)
@@ -335,7 +334,7 @@ impl EayApp for ShowcaseApp {
                     Button::new("Disabled")
                         .variant(ButtonVariant::Primary)
                         .disabled(true)
-                        .on_click(ACT_INC_PROGRESS)
+                        .on_click(Msg::IncProgress)
                         .build(arena, theme),
                     Button::new("Pill Override")
                         .variant(ButtonVariant::Secondary)
@@ -352,10 +351,10 @@ impl EayApp for ShowcaseApp {
                 .gap(theme.space.sm)
                 .children([
                     Switch::new("SafetyGuard OS Path Protection", self.safe_mode)
-                        .on_click(ACT_TOGGLE_SAFE_MODE)
+                        .on_click(Msg::ToggleSafeMode)
                         .build(arena, theme),
                     Switch::new("BLAKE3 Partial Hash Caching", self.auto_hash)
-                        .on_click(ACT_TOGGLE_AUTO_HASH)
+                        .on_click(Msg::ToggleAutoHash)
                         .build(arena, theme),
                 ])
                 .build(arena);
@@ -363,7 +362,7 @@ impl EayApp for ShowcaseApp {
             let search_box = TextInput::new(&self.query_text)
                 .placeholder("Click here & type to test keyboard input...")
                 .focused(self.input_focused)
-                .on_click(ACT_FOCUS_INPUT)
+                .on_click(Msg::FocusInput)
                 .build(arena, theme);
 
             let left_card = Card::new("Interactive Primitives")
@@ -399,19 +398,19 @@ impl EayApp for ShowcaseApp {
             let treemap_items = [
                 TreemapItem::new("target/debug (1.8 GB)", 1800.0)
                     .tone(TreemapTone::Warning)
-                    .on_click(ACT_TREEMAP_BASE),
+                    .on_click(Msg::Treemap(0)),
                 TreemapItem::new("node_modules (920 MB)", 920.0)
                     .tone(TreemapTone::Danger)
-                    .on_click(ACT_TREEMAP_BASE + 1),
+                    .on_click(Msg::Treemap(1)),
                 TreemapItem::new("crates/eayui (410 MB)", 410.0)
                     .tone(TreemapTone::Accent)
-                    .on_click(ACT_TREEMAP_BASE + 2),
+                    .on_click(Msg::Treemap(2)),
                 TreemapItem::new(".git/objects (260 MB)", 260.0)
                     .tone(TreemapTone::Success)
-                    .on_click(ACT_TREEMAP_BASE + 3),
+                    .on_click(Msg::Treemap(3)),
                 TreemapItem::new("docs (85 MB)", 85.0)
                     .tone(TreemapTone::Neutral)
-                    .on_click(ACT_TREEMAP_BASE + 4),
+                    .on_click(Msg::Treemap(4)),
             ];
             let selected_label = self
                 .treemap_selected
@@ -478,7 +477,7 @@ impl EayApp for ShowcaseApp {
             .tone(BadgeTone::Accent)
             .build(arena, theme);
 
-            let drawer = SplitDrawer::new("Arena Inspector", ACT_CLOSE_DRAWER)
+            let drawer = SplitDrawer::new("Arena Inspector", Msg::CloseDrawer)
                 .subtitle("Slide-over overlay with backdrop scrim & z-layer hit-testing")
                 .scroll_y(2)
                 .children(drawer_items)
@@ -492,7 +491,7 @@ impl EayApp for ShowcaseApp {
                 &self.palette_query,
                 &items,
                 self.palette_selected,
-                ACT_CLOSE_PALETTE,
+                Msg::ClosePalette,
             )
             .build(arena, theme);
             root_children.push(palette);

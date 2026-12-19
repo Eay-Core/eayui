@@ -8,12 +8,18 @@ use eayui_components::{
     Badge, BadgeTone, BorderRadius, BoxDecoration, BoxShadow, Button, ButtonVariant, Card,
     ControlSize, Gradient, ui,
 };
-use eayui_core::{ActionId, EayApp, EayTheme, NodeId, Result, Rgba, UiArena, run_app};
+use eayui_core::{EayApp, EayTheme, Message, NodeId, Result, Rgba, UiArena, run_app};
 
-const ACT_INCREMENT: ActionId = 1;
-const ACT_DECREMENT: ActionId = 2;
-const ACT_RESET: ActionId = 3;
-const ACT_TOGGLE_THEME: ActionId = 4;
+/// Everything that can happen in this app.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Msg {
+    Increment,
+    Decrement,
+    Reset,
+    ToggleTheme,
+}
+
+impl Message for Msg {}
 
 struct CounterApp {
     count: i32,
@@ -32,7 +38,7 @@ impl CounterApp {
 }
 
 impl EayApp for CounterApp {
-    type Msg = ();
+    type Msg = Msg;
 
     fn title(&self) -> &str {
         "eayui — Counter"
@@ -42,12 +48,12 @@ impl EayApp for CounterApp {
         &self.theme
     }
 
-    fn on_action(&mut self, action_id: ActionId) {
-        match action_id {
-            ACT_INCREMENT => self.count += 1,
-            ACT_DECREMENT => self.count -= 1,
-            ACT_RESET => self.count = 0,
-            ACT_TOGGLE_THEME => {
+    fn update(&mut self, msg: Msg) {
+        match msg {
+            Msg::Increment => self.count += 1,
+            Msg::Decrement => self.count -= 1,
+            Msg::Reset => self.count = 0,
+            Msg::ToggleTheme => {
                 self.dark = !self.dark;
                 self.theme = if self.dark {
                     EayTheme::dark()
@@ -55,7 +61,6 @@ impl EayApp for CounterApp {
                     EayTheme::light()
                 };
             }
-            _ => {}
         }
     }
 
@@ -113,17 +118,17 @@ impl EayApp for CounterApp {
                                         "+ Increment",
                                         variant: ButtonVariant::Primary,
                                         decoration: cta_deco,
-                                        on_click: ACT_INCREMENT,
+                                        on_click: Msg::Increment,
                                     ),
                                     Button(
                                         "-1",
                                         variant: ButtonVariant::Secondary,
-                                        on_click: ACT_DECREMENT,
+                                        on_click: Msg::Decrement,
                                     ),
                                     Button(
                                         "Reset",
                                         variant: ButtonVariant::Ghost,
-                                        on_click: ACT_RESET,
+                                        on_click: Msg::Reset,
                                     ),
                                 ],
                             ),
@@ -141,7 +146,7 @@ impl EayApp for CounterApp {
                                         if self.dark { "Light mode" } else { "Dark mode" },
                                         variant: ButtonVariant::Outline,
                                         size: ControlSize::Sm,
-                                        on_click: ACT_TOGGLE_THEME,
+                                        on_click: Msg::ToggleTheme,
                                     ),
                                 ],
                             ),

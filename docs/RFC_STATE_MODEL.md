@@ -239,7 +239,8 @@ Cost of registering 10,000 messages in one frame, release build, Apple Silicon l
 Not verified:
 
 - Steps 1 to 3 are built: the runner delivers messages; `div()` builders, `ui!`, and every component setter and constructor that took an `ActionId` take a message or a plain id; base actions take `indexed(..)`. Covered by unit tests in `eayui-core` (`element/message.rs`, `app/deliver.rs`) and `eayui-components` (`message_tests.rs`). The component conversion was mechanical and is verified by the compiler and the existing suite; only a sample of components is tested with messages.
-- Three component parameters are not converted and still take ids, for which `arena.message(msg)` gives one: `Option<ActionId>` arguments (`StatusBar::item` / `trailing`, `KanbanCard::move_actions`), the `(label, ActionId)` pairs of `TagInput::suggestions`, and the `Fn(ActionId) -> bool` predicate of `DropTarget::accepts`.
+- Two component parameters are not converted and still take ids, for which `arena.message(msg)` gives one: the `Option<ActionId>` arguments (`StatusBar::item` / `trailing`, `KanbanCard::move_actions`) and the `Fn(ActionId) -> bool` predicate of `DropTarget::accepts`. Tuple arguments (`Tabs::new`, `TagInput::suggestions`) accept messages.
+- `ui!` reads `Type::Variant(..)` as a value, not a widget, so messages with data can be written inline (`on_click: Msg::Row(7)`). Found while converting the examples, which is also where `Msg::Preset(i)` first failed to compile.
 - Behaviour was tested by calling the app callbacks; the window was launched but not clicked through.
 - Keyboard focus order, focus traps, and context menus with message ids.
 - A hash collision between two different messages is detected in debug builds (the typed table asserts); the resolution strategy is not designed. At 48 bits it is improbable, not impossible.
@@ -254,7 +255,7 @@ Each step lands separately and passes `cargo xtask check --full`. The numeric AP
 | 1 | **Done.** `eayui-core`: `Message`, the arena table, `EayApp::Msg` / `update`, `DropEvent`, runner dispatch. `on_action` stays as the fallback for ids with no message. Every existing app declares `type Msg = ();`. |
 | 2 | **Done.** `eayui-core` builders (`on_click`, `on_drag`, `drop_target`, `on_context_menu`) take `impl Into<Action>`, so a message or a plain id; `ui!` needed no change. `Button` converted as the pattern for step 3. |
 | 3 | **Done.** `eayui-components`: 298 `ActionId` parameters across 120 files take `impl Into<Action>`; the `*_base` methods accept `indexed(..)` unchanged. `is_hovered`, `hover_factor`, `dragging`, and `set_modal_dismiss` on the arena take a message too. |
-| 4 | `examples/*` and `eayui-showcase`. |
+| 4 | **Done.** `examples/*` (counter, styling, chat, minimal, dashboard, financial-dashboard) and `eayui-showcase`: each app has its own `Msg`, `update` replaces `on_action`, and every `ACT_*` constant is gone. |
 | 5 | `eayui-docs`: 254 files, 1,416 `ACT_*` constants. The largest step; done page group by page group. |
 | 6 | Remove `on_action`, the numeric overloads, and the `*_base` methods; rename the `*_msg` drag callbacks. Update the docs, the agent skill, the portal snippets, and the starter-project template (which targets the published version). Release as `0.21.0` with a breaking-change note. |
 
