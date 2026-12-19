@@ -55,7 +55,7 @@ impl Category {
     }
 }
 
-/// Identifier for one of the 158 documented `eayui-components` builders.
+/// Identifier for one of the 169 documented `eayui-components` builders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ComponentId {
     /// `Accordion` collapsible sections builder.
@@ -384,6 +384,18 @@ pub enum ComponentId {
     PatternBackground,
     /// Sculpted 3D hardware mockup (`iPhone`, `Android`, `Tablet`, `Laptop`).
     DeviceMockup,
+    /// Word-by-word / letter-by-letter `TextReveal` headline.
+    TextReveal,
+    /// Odometer-style `RollingNumber` counter.
+    RollingNumber,
+    /// Typing / thinking `LoadingDots` indicator.
+    LoadingDots,
+    /// Two-state `Swap` transition (sun / moon, play / pause).
+    Swap,
+    /// Pointer-attracted `Magnetic` wrapper.
+    Magnetic,
+    /// Particle-burst `Confetti` celebration.
+    Confetti,
 }
 
 /// Static specification for a component documentation page.
@@ -409,7 +421,6 @@ pub struct ComponentDoc {
     pub props: &'static [(&'static str, &'static str, &'static str)],
 }
 
-/// Complete catalog of all 106 `eayui-components` & core decoration builders.
 mod data_display;
 mod decoration;
 mod effects;
@@ -418,6 +429,7 @@ mod form;
 mod layout_views;
 mod media_preview;
 mod menus_layout;
+mod motion_fx;
 mod nav_overlays;
 mod pro_widgets;
 mod productivity;
@@ -427,8 +439,8 @@ mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 163] {
-    let groups: [&[ComponentDoc]; 16] = [
+const fn build_components() -> [ComponentDoc; 169] {
+    let groups: [&[ComponentDoc]; 17] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
@@ -445,8 +457,9 @@ const fn build_components() -> [ComponentDoc; 163] {
         spatial_authoring::DOCS,
         rich_widgets::DOCS,
         effects::DOCS,
+        motion_fx::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 163];
+    let mut out = [form::DOCS[0]; 169];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -458,14 +471,14 @@ const fn build_components() -> [ComponentDoc; 163] {
         }
         g += 1;
     }
-    assert!(dst == 163, "COMPONENTS count mismatch");
+    assert!(dst == 169, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 163 documented `eayui` builders.
+/// Complete ordered catalog of all 169 documented `eayui` builders.
 // Const keeps `COMPONENTS.len()` usable in const contexts; it is built once at compile time.
 #[allow(clippy::large_const_arrays)]
-pub const COMPONENTS: [ComponentDoc; 163] = build_components();
+pub const COMPONENTS: [ComponentDoc; 169] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -493,11 +506,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_163_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 163);
+    fn catalog_should_cover_all_169_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 169);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 163);
+        assert_eq!(slugs.len(), 169);
     }
 }

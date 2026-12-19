@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Six motion-first components (`eayui-components`, 169 documented components).** `TextReveal` (headline that assembles word by word or letter by letter), `RollingNumber` (odometer where only the changed digits roll), `LoadingDots` (typing / thinking indicator in Bounce, Pulse and Fade styles), `Swap` (spring transition between two states of one control), `Magnetic` (content that leans toward the pointer) and `Confetti` (particle burst when a counter changes). Each has a docs page with a live preview, mounts in `ui!`, and respects `reduced_motion`.
+- **Easing curves and spring presets (`eayui-core`).** `Easing::{EaseOutQuart, EaseOutQuint, EaseOutExpo, EaseInOutQuart}` plus the `Easing::EMPHASIZED` and `Easing::SMOOTH` presets; `Spring::SMOOTH`, `Spring::STIFF` and `Spring::with_duration(secs, bounce)`. Theme files accept the new easing names.
+- **`ProgressBar::animated(key)`.** The fill eases to each new value instead of jumping.
+- **`UiArena::reduced_transparency` (`eayui-core`).** Draws every frosted (`backdrop_blur`) and `LiquidGlass` surface as an opaque fill of `theme.colors.elevated` with a hairline edge. On the web it starts from `prefers-reduced-transparency` (`UiArena::prefers_reduced_transparency`).
+- **Glass controls (`eayui-components`).** `SegmentedControl::glass(true)` frosts the strip and slides a clear glass thumb that swells while pressed; `Switch::glass(true)` and `Slider::glass(true)` turn the knob into a `LiquidGlass::LENS` while it is held.
+- **Glass-mode backdrops (`eayui-docs`).** The Liquid Glass Studio popover has a Backdrop picker with five page backgrounds for glass mode: Aurora (default), Mesh, Horizon, Grid and Mono. The choice is saved and travels in the share URL (`bg=`).
+- **Pressed glass lights up.** A `LiquidGlass` surface that is being pressed brightens and its rim sharpens.
+- **`UiArena::wants_smooth_frame` and `UiArena::has_pending_motion`.** Let custom timed animations ask for full-rate redraws, and let hosts ask whether anything is still moving.
+
+### Changed
+- **Springs are solved exactly.** `Spring::step` uses the closed-form solution of the damped spring, so a spring follows the same path at any frame rate and stays stable on slow frames. Before, the same spring ended up in visibly different places at 30 and 120 fps.
+- **Timed entrances run at the full refresh rate.** `Animate`, `AnimateGroup`, `Keyframes`, tab transitions and everything else built on `stagger_progress` were throttled to the ambient ~30 fps on native; they now redraw every refresh while they move.
+- **Ambient loops run at ~60 fps on native (was ~30).** Spinners, shimmers and other `loop_phase` loops are twice as smooth. A screen that shows only such a loop now rebuilds about twice as often, so pause loops that are off screen.
+- **Frame pacing.** Frame times are smoothed before they reach animations, and the first frame after the app was idle takes one ordinary step instead of up to 50 ms, which removes the jump at the start of hover, scroll and spring motion.
+- **Backdrop blur is a real Gaussian at any radius.** The scene behind a frosted or glass surface is scaled down in halving steps and blurred there, with taps one texel apart. The old nine taps were stretched across the whole radius, so at `backdrop_blur(14.0)` on a 2x display they sat 10 to 14 pixels apart and sharp content showed through as repeated copies. Softness per radius is unchanged.
+- **Backdrop surfaces share snapshots.** Neighbouring frosted or glass surfaces with the same blur now read one snapshot of the scene and are drawn inside the main pass, so a row of glass controls interrupts the frame once instead of once per control. Glass on glass still sees the glass beneath it. Surfaces outside the viewport or their clip are skipped, and uniform buffers are reused across frames instead of created per surface per frame.
+- **App-wide glass mode is uniform (`eayui-docs`).** The navbar droplet toggle now follows one rule: the outermost framed surface of a card is one sheet of glass, and every themed fill inside it (toolbars, code blocks, preview stages, inputs) is a see-through tint of that sheet. Before, a colour heuristic turned some parts of a card to glass and left others opaque: preview stages, code blocks and the component index cards stayed solid next to glass neighbours. Outlined card shells, cards with a soft surface gradient and clickable cards are now included; small buttons on the page stay crisp, and floating menus get a sheet of their own.
+- **`SegmentedControl` slides one thumb.** The selection thumb now glides between segments and stretches to each segment's width instead of cross-fading in place.
+- **`RadioGroup` animates selection.** The dot springs in and shrinks out, and the ring colour eases.
+- **`ProgressBar` indeterminate mode.** The moving segment enters and leaves past the track ends with an eased sweep, so the loop no longer jumps back to the start.
+
+### Fixed
+- **Rotated `LiquidGlass`.** Refraction and rim lighting ignored `.rotate(..)`, so a turned surface bent the backdrop along its unrotated edge. Both now follow the rotation, and the light still comes from the top of the screen.
+- **`/motion` easing picker (`eayui-docs`).** Easing action ids moved to their own range so a longer `Easing::ALL` cannot overlap the preset ids; a compile-time check guards the ranges.
+- **Theme export (`eayui-docs`).** The new easing curves export under their own names instead of falling back to `ease_out`.
+
 ## [0.19.0] - 2026-12-19
 
 ### Added

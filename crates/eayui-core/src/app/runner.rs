@@ -44,6 +44,7 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) last_frame: std::time::Instant,
     #[cfg(target_arch = "wasm32")]
     pub(super) last_frame_ms: Option<f64>,
+    pub(super) pacer: super::frame_pacer::FramePacer,
     pub(super) theme_from: Option<EayTheme>,
     pub(super) theme_target: Option<EayTheme>,
     pub(super) theme_visual: Option<EayTheme>,
@@ -51,9 +52,10 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) startup_error: Option<EayError>,
 }
 
-/// Minimum spacing of redraws requested only by [`UiArena::wants_continuous_frame`] (~30 fps).
+/// Minimum spacing of redraws requested only by [`UiArena::wants_continuous_frame`]
+/// (~60 fps). Kept just under one 60 Hz refresh so every refresh gets a frame.
 #[cfg(not(target_arch = "wasm32"))]
-const AMBIENT_FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_millis(33);
+const AMBIENT_FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_millis(16);
 
 /// Converts a physical cursor position to logical UI coordinates.
 #[inline]
@@ -447,38 +449,19 @@ impl<A: EayApp> EayWindowRunner<A> {
                         return;
                     }
                     #[cfg(not(target_arch = "wasm32"))]
-                    let dt = {
+                    let elapsed = {
                         let now = std::time::Instant::now();
                         let elapsed = now.duration_since(self.last_frame).as_secs_f32();
                         self.last_frame = now;
-                        if !elapsed.is_finite() || elapsed <= 0.0 || elapsed > 0.12 {
-                            1.0 / 60.0
-                        } else {
-                            elapsed.clamp(0.001, 0.05)
-                        }
+                        elapsed
                     };
                     #[cfg(target_arch = "wasm32")]
-                    let dt = {
-                        let now_ms = web_sys::window()
-                            .and_then(|w| w.performance())
-                            .map(|p| p.now());
-                        match (now_ms, self.last_frame_ms) {
-                            (Some(now), Some(prev)) => {
-                                self.last_frame_ms = Some(now);
-                                let elapsed = ((now - prev) / 1000.0) as f32;
-                                if !elapsed.is_finite() || elapsed <= 0.0 || elapsed > 0.12 {
-                                    1.0 / 60.0
-                                } else {
-                                    elapsed.clamp(0.001, 0.05)
-                                }
-                            }
-                            (Some(now), None) => {
-                                self.last_frame_ms = Some(now);
-                                1.0 / 60.0
-                            }
-                            _ => 1.0 / 60.0,
-                        }
-                    };
+                    let elapsed = web_sys::window()
+                        .and_then(|w| w.performance())
+                        .map(|p| p.now())
+                        .and_then(|now| self.last_frame_ms.replace(now).map(|prev| now - prev))
+                        .map_or(f32::NAN, |ms| (ms / 1000.0) as f32);
+                    let dt = self.pacer.step(elapsed);
                     let animating = self.arena.step_animations(dt);
                     self.arena.clear();
                     self.draw_list.clear();
@@ -521,6 +504,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     self.theme_visual = Some(theme);
                     self.text_engine.apply_font_tokens(&theme.font);
                     self.arena.motion = theme.motion;
+                    self.arena.solid_surface = theme.colors.elevated;
                     self.app.on_frame(&mut self.arena, &theme);
                     let root = self.app.view(&mut self.arena, &theme);
                     if let Err(err) = compute_layout(
@@ -550,34 +534,18 @@ impl<A: EayApp> EayWindowRunner<A> {
                         &mut self.text_engine.atlas,
                         &self.arena.images,
                     );
-                    let has_pending_anim = self
-                        .arena
-                        .animated_values
-                        .values()
-                        .any(|(cur, tgt)| (*tgt - *cur).abs() > 0.004);
-                    let has_pending_spring =
-                        self.arena.spring_values.values().any(|(cur, vel, tgt)| {
-                            (*tgt - *cur).abs() > 0.003 || vel.abs() > 0.012
-                        });
-                    let has_pending_scroll =
-                        self.arena.scroll_offsets.iter().any(|(id, tgt)| {
-                            let cur = self.arena.visual_scroll_offset(*id);
-                            (*tgt - cur).abs() > 0.35
-                        }) || self.arena.scroll_offsets_x.iter().any(|(id, tgt)| {
-                            let cur = self.arena.visual_scroll_offset_x(*id);
-                            (*tgt - cur).abs() > 0.35
-                        });
-                    if animating
-                        || self.arena.has_active_tweens()
-                        || has_pending_anim
-                        || has_pending_spring
-                        || has_pending_scroll
-                        || self.text_engine.atlas_overflowed
-                    {
+                    // `animating` predates `view`, so also ask about targets set this frame.
+                    let full_rate = animating
+                        || self.arena.has_pending_motion()
+                        || self.arena.wants_smooth_frame
+                        || self.text_engine.atlas_overflowed;
+                    self.pacer
+                        .set_idle(!full_rate && !self.arena.wants_continuous_frame);
+                    if full_rate {
                         win.request_redraw();
                     } else if self.arena.wants_continuous_frame {
-                        // Ambient-only motion (spinners, shimmer) does not need the display's
-                        // full refresh rate; rebuilding the UI at 120 Hz pins a core.
+                        // Ambient-only motion (spinners, shimmer) is capped at ~60 fps;
+                        // rebuilding the UI at 120 Hz for a spinner pins a core.
                         #[cfg(not(target_arch = "wasm32"))]
                         event_loop.set_control_flow(winit::event_loop::ControlFlow::WaitUntil(
                             self.last_frame + AMBIENT_FRAME_INTERVAL,

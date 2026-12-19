@@ -151,6 +151,12 @@ impl DocsApp {
                     self.nav.glass = on;
                     save_pref(GLASS_PREF_KEY, if on { "1" } else { "0" });
                 }
+                "bg" => {
+                    if let Ok(i) = v.parse::<usize>() {
+                        self.nav.glass_backdrop =
+                            i.min(crate::view_host::GLASS_BACKDROPS.len() - 1);
+                    }
+                }
                 "preset" => {
                     if let Ok(p) = v.parse::<usize>() {
                         self.nav.glass_preset = p.min(3);
@@ -185,9 +191,10 @@ impl DocsApp {
         let density = density_slug(self.theme_studio.adv.opts[ROW_SPACE]);
         let glass = if self.nav.glass { 1 } else { 0 };
         let preset = self.nav.glass_preset;
+        let bg = self.nav.glass_backdrop;
         let tune = self.last_tune_cell.get().encode_compact();
         format!(
-            "{base_url}{route}?mode={mode}&base={base}&accent={accent}&radius={radius}&density={density}&glass={glass}&preset={preset}&tune={tune}"
+            "{base_url}{route}?mode={mode}&base={base}&accent={accent}&radius={radius}&density={density}&glass={glass}&bg={bg}&preset={preset}&tune={tune}"
         )
     }
 }
@@ -207,6 +214,7 @@ mod tests {
         app.theme_studio.adv.opts[ROW_SPACE] = 0;
         app.nav.glass = true;
         app.nav.glass_preset = 3;
+        app.nav.glass_backdrop = 2;
         let url = app.build_share_url();
         let hash = url.split_once('#').map(|(_, h)| format!("#{h}")).unwrap();
 
@@ -220,5 +228,6 @@ mod tests {
         assert_eq!(restored.theme_studio.adv.opts[ROW_SPACE], 0);
         assert!(restored.nav.glass);
         assert_eq!(restored.nav.glass_preset, 3);
+        assert_eq!(restored.nav.glass_backdrop, 2);
     }
 }

@@ -34,6 +34,7 @@ pub(crate) mod field;
 mod field_extra;
 mod forms_extra;
 mod forms_more;
+pub(crate) mod glass_controls;
 mod image;
 pub(crate) mod input_group;
 mod input_group_extra;
@@ -42,6 +43,7 @@ mod item_extra;
 pub(crate) mod label;
 mod layout_views;
 mod media_preview;
+mod motion_fx;
 mod nav_more;
 pub(crate) mod navigation_menu;
 mod overlays_more;
@@ -249,6 +251,12 @@ impl DocsApp {
             | ComponentId::GlassPanel
             | ComponentId::PatternBackground
             | ComponentId::DeviceMockup => self.examples_effects(arena, id),
+            ComponentId::TextReveal
+            | ComponentId::RollingNumber
+            | ComponentId::LoadingDots
+            | ComponentId::Swap
+            | ComponentId::Magnetic
+            | ComponentId::Confetti => self.examples_motion_fx(arena, id),
         };
 
         let mut children = Vec::with_capacity(cards.len() + 2);

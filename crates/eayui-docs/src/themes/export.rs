@@ -222,6 +222,10 @@ pub(crate) fn theme_to_toml(theme: &eayui_core::EayTheme, base: &str) -> String 
         eayui_core::Easing::EaseOutBack => "ease_out_back",
         eayui_core::Easing::EaseOutElastic => "ease_out_elastic",
         eayui_core::Easing::EaseOutBounce => "ease_out_bounce",
+        eayui_core::Easing::EaseOutQuart => "ease_out_quart",
+        eayui_core::Easing::EaseOutQuint => "ease_out_quint",
+        eayui_core::Easing::EaseOutExpo => "ease_out_expo",
+        eayui_core::Easing::EaseInOutQuart => "ease_in_out_quart",
         _ => "ease_out",
     };
     let _ = write!(

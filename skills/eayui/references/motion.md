@@ -32,10 +32,22 @@ opacity are applied after layout and never re-flow siblings. Live docs: `#/motio
 | Pointer-following spotlight | `GlowCard::new(key, child)` |
 | Rolling countdown digits | `Countdown::new(key, remaining_secs)` |
 | Magnifying launcher | `IconDock::new(key, items)` |
+| Headline that assembles word by word / letter by letter | `TextReveal::new(key, text).by(RevealUnit::Word)` |
+| Odometer number (only changed digits roll) | `RollingNumber::new(key, value).prefix("$").decimals(2)` |
+| Typing / thinking indicator | `LoadingDots::new().motion(DotsMotion::Bounce)` |
+| Two-state icon or label toggle (sun / moon, play / pause) | `Swap::new(key, active, on, off).motion(SwapMotion::Rotate)` |
+| Content that leans toward the pointer | `Magnetic::new(key, child).strength(0.3)` |
+| Celebration burst when a counter changes | `Confetti::new(key, burst_count, child)` |
+| Progress fill that eases to each new value | `ProgressBar::new(ratio).animated(key)` |
 
-`Easing`: `Linear`, `EaseIn`, `EaseOut` (default), `EaseInOut`, `EaseOutBack`, `EaseOutElastic`,
-`EaseOutBounce`, `CubicBezier(x1, y1, x2, y2)`, `Easing::STANDARD`. `Spring`: `DEFAULT`
-(critically damped, used by overlays), `GENTLE`, `SNAPPY`, `BOUNCY`, `WOBBLY`, `Spring::new(k, d)`.
+`Easing`: `Linear`, `EaseIn`, `EaseOut` (default), `EaseInOut`, `EaseOutQuart`, `EaseOutQuint`,
+`EaseOutExpo` (each steeper than the last: fast start, long soft landing), `EaseInOutQuart`,
+`EaseOutBack`, `EaseOutElastic`, `EaseOutBounce`, `CubicBezier(x1, y1, x2, y2)`, and the presets
+`Easing::STANDARD`, `Easing::EMPHASIZED` (large surfaces, page transitions), `Easing::SMOOTH`
+(sheets, drawers). `Spring`: `DEFAULT` (critically damped, used by overlays), `GENTLE`, `SNAPPY`,
+`SMOOTH` (no overshoot, ~0.5 s), `STIFF` (no overshoot, ~0.25 s, for thumbs and indicators),
+`BOUNCY`, `WOBBLY`, `Spring::new(k, d)`, and `Spring::with_duration(secs, bounce)` when you think
+in time: `bounce` `0.0` never overshoots, `0.3` is lively.
 `AnimatePreset`: `Fade`, `SlideUp`, `SlideDown`, `SlideLeft`, `SlideRight`, `Pop`, `Scale`.
 
 ## Examples
@@ -74,8 +86,15 @@ through the Builder API.
   **Spring** anything the user can interrupt (drawers, toggles, drag release).
 - Prefer `opacity` / `translate` / `scale` / `rotate`. Width and height animations relayout every frame.
 - Layout is sub-pixel (taffy rounding is off), so springing a width, height or `left` inset moves smoothly instead of stepping 1px; text still snaps to device pixels when drawn.
-- Tweens and springs redraw at full refresh rate only while moving. `loop_phase` / `AnimateLoop`
-  request ambient frames (~30 fps on native), so `.paused(true)` loops that are off-screen.
+- Tweens, springs and timed entrances (`Animate`, `AnimateGroup`, `Keyframes`, `TextReveal`,
+  anything built on `arena.stagger_progress`) redraw at the display's full refresh rate, but only
+  while moving. `loop_phase` / `AnimateLoop` request ambient frames (~60 fps on native), so
+  `.paused(true)` loops that are off-screen.
+- Springs are solved exactly, so a spring follows the same path at 30, 60 or 120 fps and cannot
+  blow up on a slow frame. Frame times are smoothed and the first frame after idle takes one
+  ordinary step, so motion does not jump when the app wakes up.
+- A custom timed animation that reads `arena.elapsed_secs` directly should set
+  `arena.wants_smooth_frame = true` each frame while it is moving to get full-rate redraws.
 - Don't keep animation clocks in app state. `arena.elapsed_secs` is the shared clock.
 - The ambient effects (`OrbitingCircles`, `PulseRings`, `BorderBeam`, `WordRotate`, `AnimatedIcon`) hold still when `arena.reduced_motion` is set; custom `loop_phase` loops should check it too.
 - `WordRotate` (and anything that sets `arena.wants_continuous_frame`) keeps frames flowing while on screen; keep it to hero areas.

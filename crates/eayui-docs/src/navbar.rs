@@ -49,6 +49,8 @@ pub(crate) struct NavChrome {
     pub(crate) glass_popover_open: bool,
     /// Active optical preset index in the Liquid Glass Studio (`0..4`).
     pub(crate) glass_preset: usize,
+    /// Page backdrop shown in glass mode (index into `GLASS_BACKDROPS`).
+    pub(crate) glass_backdrop: usize,
     /// Feedback flag after copying live `BoxDecoration::liquid_glass` Rust code.
     pub(crate) glass_code_copied: bool,
     /// Feedback flag after copying a shareable URL with theme & glass tuning.

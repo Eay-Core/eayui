@@ -2,7 +2,15 @@
 
 use super::*;
 
+/// This frame's rect, glyph and image instance buffers.
+pub(super) type FrameBuffers<'a> = (
+    Option<&'a wgpu::Buffer>,
+    Option<&'a wgpu::Buffer>,
+    Option<&'a wgpu::Buffer>,
+);
+
 impl GpuContext {
+    /// `cmds` starts at index `first` of the frame's command list.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn replay_slice(
         &self,
@@ -11,11 +19,9 @@ impl GpuContext {
         load_op: wgpu::LoadOp<wgpu::Color>,
         draw_list: &FrameDrawList,
         cmds: &[DrawCmd],
-        instance_buffer: Option<&wgpu::Buffer>,
-        glyph_buffer: Option<&wgpu::Buffer>,
-        image_buffer: Option<&wgpu::Buffer>,
-        fb_width: u32,
-        fb_height: u32,
+        first: usize,
+        (instance_buffer, glyph_buffer, image_buffer): FrameBuffers<'_>,
+        (fb_width, fb_height): (u32, u32),
     ) {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("eayui_main_pass"),
@@ -41,7 +47,7 @@ impl GpuContext {
         }
         let mut bound = Bound::None;
 
-        for cmd in cmds {
+        for (offset, cmd) in cmds.iter().enumerate() {
             match cmd {
                 DrawCmd::Rects(batch) => {
                     if let Some(buf) = instance_buffer {
@@ -108,7 +114,19 @@ impl GpuContext {
                         }
                     }
                 }
-                DrawCmd::BackdropBlur(_) => {}
+                DrawCmd::BackdropBlur(_) => {
+                    // The surface reads its group's snapshot, taken before this slice.
+                    if let Some(targets) = &self.effects.offscreen
+                        && self.effects.backdrop.draw(
+                            &mut pass,
+                            &self.globals_bind_group,
+                            targets,
+                            first + offset,
+                        )
+                    {
+                        bound = Bound::None;
+                    }
+                }
             }
         }
     }

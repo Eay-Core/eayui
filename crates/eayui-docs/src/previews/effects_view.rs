@@ -310,39 +310,85 @@ pub(crate) fn pattern_stage(
         .build(arena)
 }
 
-/// Busy, colourful backdrop that makes glass refraction visible.
+/// Backdrop for the glass demos: soft colour light for the glass to tint,
+/// and fine rings and type for its edge to bend.
 pub(crate) fn glass_backdrop(arena: &mut UiArena, theme: &EayTheme) -> NodeId {
     let c = &theme.colors;
-    let mut kids = Vec::new();
-    for i in 0..14 {
-        let col = [c.accent, c.info, c.success, c.warning, c.danger][i % 5];
+    let [blue, _, warm, violet, rose] = c.chart;
+    // Glows: (colour, strength, diameter, top, right, bottom, left).
+    let glows = [
+        (violet, 0.70, 420.0, Some(-190.0), None, None, Some(-110.0)),
+        (blue, 0.75, 480.0, None, Some(-150.0), Some(-260.0), None),
+        (rose, 0.45, 240.0, Some(-90.0), Some(40.0), None, None),
+        (warm, 0.30, 200.0, None, None, Some(-110.0), Some(60.0)),
+    ];
+    let mut kids = Vec::with_capacity(glows.len() + 2);
+    for (col, strength, d, top, right, bottom, left) in glows {
+        // Eased falloff that reaches zero at the rim, so no disc edge shows.
+        let fade = [1.0, 0.62, 0.26, 0.07, 0.0].map(|k| col.with_alpha(strength * k));
+        let glow = eayui_core::Gradient::radial_stops([0.5, 0.5], 0.5, &fade);
         kids.push(
             div()
                 .absolute()
-                .inset(Some(0.0), None, Some(0.0), Some(i as f32 * 42.0))
-                .w(18.0)
-                .bg(col.with_alpha(0.85))
-                .rotate(18.0)
+                .inset(top, right, bottom, left)
+                .w(d)
+                .h(d)
+                .rounded(d * 0.5)
+                .bg_gradient(glow)
                 .build(arena),
         );
     }
-    let word = text_semibold(arena, "eayui liquid glass", c.text, 44.0);
-    kids.push(
-        div()
-            .absolute()
-            .inset_all(0.0)
+    // Concentric hairline rings, nested so each centres the next.
+    let mut rings = None;
+    for (i, d) in [96.0_f32, 176.0, 256.0, 336.0, 416.0, 496.0]
+        .into_iter()
+        .enumerate()
+    {
+        let line = c.text.with_alpha(0.16 - 0.02 * i as f32);
+        let mut ring = div()
             .row()
             .items_center()
             .justify_center()
-            .child(word)
+            .w(d)
+            .h(d)
+            .shrink_0()
+            .rounded(d * 0.5)
+            .border(1.0, line);
+        if let Some(inner) = rings {
+            ring = ring.child(inner);
+        }
+        rings = Some(ring.build(arena));
+    }
+    let centred = || {
+        div()
+            .absolute()
+            .inset_all(0.0)
+            .items_center()
+            .justify_center()
+    };
+    kids.extend(rings.map(|r| centred().row().child(r).build(arena)));
+    let word = text_semibold(arena, "eayui", c.text, 54.0);
+    let caption = eayui_core::text_mono(
+        arena,
+        "L I Q U I D   G L A S S",
+        c.text.with_alpha(0.55),
+        10.0,
+    );
+    kids.push(
+        centred()
+            .col()
+            .gap(2.0)
+            .children([word, caption])
             .build(arena),
     );
     div()
         .absolute()
         .inset_all(0.0)
-        .bg_gradient(eayui_core::Gradient::linear_stops(
-            135.0,
-            &[c.accent.with_alpha(0.35), c.canvas, c.info.with_alpha(0.35)],
+        .clip()
+        .bg_gradient(eayui_core::Gradient::linear(
+            155.0,
+            c.canvas.lerp(violet, 0.10),
+            c.canvas.lerp(blue, 0.16),
         ))
         .children(kids)
         .build(arena)
@@ -353,7 +399,7 @@ pub(crate) fn glass_showcase(arena: &mut UiArena, theme: &EayTheme) -> NodeId {
     let c = &theme.colors;
     let backdrop = glass_backdrop(arena, theme);
     let title = text_semibold(arena, "Regular", c.text, 16.0);
-    let body = text(arena, "Bends the stripes at its edge.", c.text_muted, 12.0);
+    let body = text(arena, "Bends the rings at its edge.", c.text_muted, 12.0);
     let content = div().col().gap(4.0).children([title, body]).build(arena);
     let panel = GlassPanel::new(content).build(arena, theme);
     let panel = div()
@@ -375,7 +421,7 @@ pub(crate) fn glass_showcase(arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         .justify_center()
         .child(pill_lbl)
         .build(arena);
-    // A drifting lens shows the refraction moving over the stripes.
+    // A drifting lens shows the refraction moving over the backdrop.
     let phase = if arena.reduced_motion {
         0.0
     } else {

@@ -40,6 +40,9 @@ pub struct UiArena {
     pub elapsed_secs: f32,
     /// Set by components that request continuous ambient animation (e.g. `Skeleton` shimmer).
     pub wants_continuous_frame: bool,
+    /// Set while a timed transition (entrance, keyframes) is mid-flight, so the
+    /// runner redraws at the display's full refresh rate instead of the ambient rate.
+    pub wants_smooth_frame: bool,
     /// Current logical viewport width in pixels (populated each frame before `view`).
     pub viewport_width: f32,
     /// Current logical viewport height in pixels (populated each frame before `view`).
@@ -117,6 +120,15 @@ pub struct UiArena {
     pub reduced_motion: bool,
     /// The platform's reduce-motion preference (web: `prefers-reduced-motion`, read at startup).
     pub prefers_reduced_motion: bool,
+    /// Draw frosted and [`crate::LiquidGlass`] surfaces as opaque fills of
+    /// [`Self::solid_surface`], for people who find see-through surfaces hard to read.
+    ///
+    /// Starts as [`Self::prefers_reduced_transparency`]; apps may override it in `view`.
+    pub reduced_transparency: bool,
+    /// The platform's preference (web: `prefers-reduced-transparency`, read at startup).
+    pub prefers_reduced_transparency: bool,
+    /// Fill used by [`Self::reduced_transparency`]; runners copy `theme.colors.elevated` here.
+    pub solid_surface: crate::theme::Rgba,
     /// Global time multiplier for springs, tweens, layout animations, and staggers
     /// (`1.0` = normal, `0.25` = 4× slow motion for animation inspection).
     pub motion_time_scale: f32,
@@ -133,6 +145,9 @@ impl Default for UiArena {
             node_press_progress: HashMap::new(),
             reduced_motion: false,
             prefers_reduced_motion: false,
+            reduced_transparency: false,
+            prefers_reduced_transparency: false,
+            solid_surface: crate::theme::Rgba::rgba8(32, 32, 36, 255),
             motion_time_scale: 1.0,
             nodes: Vec::new(),
             paint_order: Vec::new(),
@@ -152,6 +167,7 @@ impl Default for UiArena {
             stagger_starts: HashMap::new(),
             elapsed_secs: 0.0,
             wants_continuous_frame: false,
+            wants_smooth_frame: false,
             viewport_width: 1280.0,
             viewport_height: 800.0,
             scroll_offsets: HashMap::new(),
@@ -205,6 +221,7 @@ impl UiArena {
         self.auto_field_scrolls.clear();
         self.auto_field_wraps.clear();
         self.wants_continuous_frame = false;
+        self.wants_smooth_frame = false;
         self.pointer.begin_frame();
     }
 

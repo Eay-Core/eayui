@@ -85,6 +85,10 @@ pub(crate) fn easing_slug(e: Easing) -> &'static str {
         Easing::EaseOutBack => "ease_out_back",
         Easing::EaseOutElastic => "ease_out_elastic",
         Easing::EaseOutBounce => "ease_out_bounce",
+        Easing::EaseOutQuart => "ease_out_quart",
+        Easing::EaseOutQuint => "ease_out_quint",
+        Easing::EaseOutExpo => "ease_out_expo",
+        Easing::EaseInOutQuart => "ease_in_out_quart",
         Easing::CubicBezier(..) => "cubic_bezier",
     }
 }

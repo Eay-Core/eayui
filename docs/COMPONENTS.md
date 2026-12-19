@@ -1,6 +1,6 @@
-# `eayui` — Component Catalog (163 Documented Components)
+# `eayui` — Component Catalog (169 Documented Components)
 
-This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, asserted at 163 entries), grouped by the same six categories as the `/components` sidebar. When a component page is added there, add its row here.
+This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, asserted at 169 entries), grouped by the same six categories as the `/components` sidebar. When a component page is added there, add its row here.
 
 All components in `eayui-components` follow the **Builder + `*Style` override** pattern: construct with `Component::new(...)`, configure variants, sizes, states, and style overrides, then emit into the arena with `.build(arena, theme) -> NodeId`. Almost all of them also implement `UiMount`, so they mount directly inside `ui!(arena, theme => ...)`.
 
@@ -18,8 +18,8 @@ Related references:
 | Navigation | 19 |
 | Overlays & Feedback | 20 |
 | Data & Display | 41 |
-| Effects & Motion | 14 |
-| **Total** | **163** |
+| Effects & Motion | 20 |
+| **Total** | **169** |
 
 ---
 
@@ -207,7 +207,7 @@ Related references:
 
 ---
 
-## Effects & Motion (14)
+## Effects & Motion (20)
 
 | Component | Description |
 | :--- | :--- |
@@ -216,12 +216,18 @@ Related references:
 | `AnimateGroup` | Staggered multi-child GPU entrance container that glides children in sequentially at 120 FPS. |
 | `BentoGrid` | Responsive bento-box tile grid: tiles span several columns, and the column count follows the viewport breakpoint down to one column on phones. |
 | `BorderBeam` | A bright comet of light orbits the container border on a GPU conic gradient. Freezes to a static border under reduced motion. |
+| `Confetti` | Wraps any element and throws a burst of paper from its centre whenever a counter changes. Takes no layout space and no pointer events; silent under reduced motion. |
 | `Countdown` | Launch or sale countdown in day / hour / minute / second tiles; each number rolls up when it changes. |
 | `DeviceMockup` | Sculpted 3D hardware frames for iPhone, Android, Tablet, and Laptop with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax. |
 | `GlassPanel` | Liquid glass container that bends, colour-splits and rim-lights the content behind it (optics ported from rust-glass). Any div can use it via `.liquid_glass(..)`, and any component via `.decoration(BoxDecoration::new().liquid_glass(..))`. Try the playground below. |
 | `GlowCard` | Spotlight card: a soft radial glow follows the pointer across the surface and the border warms up, fading out when the pointer leaves. |
 | `IconDock` | macOS-style launcher dock: icons magnify as the pointer approaches, push their neighbours aside and show their label; running apps get a dot. |
+| `LoadingDots` | Row of dots that take turns moving: the typing / thinking indicator for waits too short or too vague for a progress bar. |
+| `Magnetic` | Wrapper whose content leans a few pixels toward the pointer and springs back on leave. The hover area stays put, so the content never runs away. |
 | `OrbitingCircles` | A centre element with rings of icons or avatars orbiting around it; alternate rings spin in opposite directions. |
 | `PatternBackground` | Dot, grid or plus pattern that fades towards its edges and swells under the pointer. Put it behind a hero or section. |
 | `PulseRings` | Beacon with staggered rings that expand and fade from a coloured core, for live, recording or call-to-action states. |
+| `RollingNumber` | Odometer counter: only the digits that changed roll, up when the value rises and down when it falls. Fixed-width slots keep the number from jittering sideways. |
+| `Swap` | Two states of one control trade places with a spring: sun and moon, play and pause, menu and close, copy and copied. |
+| `TextReveal` | Headline that assembles itself: each word or letter fades and slides into place a beat after the one before it. Plays once per key, or when scrolled into view. |
 | `WordRotate` | Hero headline word that cycles through a list, sliding each new word up into place. |

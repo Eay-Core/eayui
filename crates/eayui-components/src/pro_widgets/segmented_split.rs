@@ -3,8 +3,23 @@
 use crate::icons::{Icon, IconKind};
 use crate::{Badge, BadgeTone};
 use eayui_core::{
-    ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold,
+    ActionId, DivBuilder, EayTheme, FocusNav, LiquidGlass, NodeId, Rgba, Spring, UiArena, div,
+    text_medium, text_no_wrap, text_semibold,
 };
+
+const SEGMENT_KEY: u64 = 0x5345_474D_0000_0000;
+
+/// Left edge and width of the sliding pill at fractional segment position `pos`,
+/// given each segment's `(x, width)`: between two segments it blends their boxes.
+#[must_use]
+pub fn segmented_thumb(segments: &[(f32, f32)], pos: f32) -> Option<(f32, f32)> {
+    let last = segments.len().checked_sub(1)?;
+    let pos = pos.clamp(0.0, last as f32);
+    let from = segments[pos.floor() as usize];
+    let to = segments[(pos.ceil() as usize).min(last)];
+    let t = pos.fract();
+    Some((from.0 + (to.0 - from.0) * t, from.1 + (to.1 - from.1) * t))
+}
 
 /// Size variant for [`SegmentedControl`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -66,6 +81,7 @@ pub struct SegmentedControl<'a> {
     size: SegmentedSize,
     full_width: bool,
     disabled: bool,
+    glass: bool,
 }
 
 impl<'a> SegmentedControl<'a> {
@@ -78,6 +94,7 @@ impl<'a> SegmentedControl<'a> {
             size: SegmentedSize::Md,
             full_width: false,
             disabled: false,
+            glass: false,
         }
     }
 
@@ -102,6 +119,17 @@ impl<'a> SegmentedControl<'a> {
         self
     }
 
+    /// Draws the strip as frosted [`LiquidGlass`] with a clear glass thumb
+    /// that swells while a segment is pressed. Meant for controls that float
+    /// over content (photos, maps, video); over a flat surface there is
+    /// nothing to refract. Falls back to the solid look under
+    /// [`UiArena::reduced_transparency`].
+    #[must_use]
+    pub const fn glass(mut self, glass: bool) -> Self {
+        self.glass = glass;
+        self
+    }
+
     /// Builds the GPU segmented control tree.
     /// Options whose action is [`eayui_core::AUTO_ACTION`] make it uncontrolled.
     #[must_use]
@@ -122,7 +150,59 @@ impl<'a> SegmentedControl<'a> {
             SegmentedSize::Lg => (16.0, 8.0, theme.type_scale.body, 14.0),
         };
 
-        let mut items = Vec::with_capacity(self.options.len());
+        // The active pill is one shared thumb that slides between segments. It is
+        // placed from last frame's segment boxes, so layout changes are followed
+        // exactly and only a change of selection animates.
+        let actions: Vec<ActionId> = self.options.iter().map(|o| o.action).collect();
+        let key = SEGMENT_KEY ^ crate::auto::key(arena, ("segmented-thumb", &labels, &actions));
+        let seg_key = |idx: usize| key ^ ((idx as u64 + 1) << 40);
+        let pos = arena.animate_spring_with(key, self.active as f32, Spring::STIFF);
+        let track = arena.tracked_bounds(key);
+        let segs: Option<Vec<_>> = (0..self.options.len())
+            .map(|i| arena.tracked_bounds(seg_key(i)))
+            .collect();
+        let thumb = track
+            .zip(segs)
+            .filter(|_| !self.disabled)
+            .and_then(|(track, segs)| {
+                let spans: Vec<(f32, f32)> =
+                    segs.iter().map(|b| (b.x - track.x, b.width)).collect();
+                let (x, w) = segmented_thumb(&spans, pos)?;
+                let row = segs.get(self.active)?;
+                Some((x, row.y - track.y, w, row.height))
+            });
+
+        // Glass: frosted strip, clear thumb that swells while a segment is held.
+        let dark = crate::glass_lens::theme_is_dark(theme);
+        let glass = self.glass && !arena.reduced_transparency;
+        let swell = if glass && !self.disabled {
+            let held = arena.active_action.is_some_and(|a| actions.contains(&a));
+            crate::glass_lens::lens_progress(arena, key ^ (1 << 39), held)
+        } else {
+            0.0
+        };
+        let pill = |node: DivBuilder| {
+            if glass {
+                let sheen = Rgba::rgba8(255, 255, 255, if dark { 36 } else { 150 });
+                node.liquid_glass(LiquidGlass::CLEAR.dark(dark).tinted(sheen))
+                    .scale(1.0 + 0.06 * swell)
+            } else {
+                node.bg(c.surface)
+                    .border(1.0, c.border_strong)
+                    .box_shadow(theme.shadow.md)
+            }
+        };
+
+        let mut items = Vec::with_capacity(self.options.len() + 1);
+        if let Some((x, y, w, h)) = thumb {
+            let node = div()
+                .absolute()
+                .inset(Some(y), None, None, Some(x))
+                .w(w)
+                .h(h)
+                .rounded(theme.radius.sm);
+            items.push(pill(node).build(arena));
+        }
         for (idx, opt) in self.options.into_iter().enumerate() {
             let is_active = idx == self.active;
             let fg = if self.disabled {
@@ -163,17 +243,16 @@ impl<'a> SegmentedControl<'a> {
                 .px(pad_x)
                 .py(pad_y)
                 .rounded(theme.radius.sm)
+                .track_bounds(seg_key(idx))
                 .children(parts);
 
             if self.full_width {
                 seg = seg.grow(1.0).basis_0().min_w(0.0);
             }
-            if is_active {
-                seg = seg
-                    .bg(c.surface)
-                    .border(1.0, c.border_strong)
-                    .box_shadow(theme.shadow.md);
-            } else if !self.disabled {
+            if is_active && thumb.is_none() {
+                // First frame (no measured boxes yet) or disabled: draw the pill in place.
+                seg = pill(seg);
+            } else if !is_active && !self.disabled {
                 seg = seg.hover_bg(c.hover);
             }
             if !self.disabled {
@@ -187,15 +266,85 @@ impl<'a> SegmentedControl<'a> {
             .items_center()
             .gap(3.0)
             .p(3.0)
-            .bg(c.elevated)
-            .border(1.0, c.border)
             .rounded(theme.radius.md)
             .focus_nav(FocusNav::Horizontal)
             .focus_nav_activate(true)
+            .track_bounds(key)
             .children(items);
+        track = if glass {
+            track.liquid_glass(LiquidGlass::REGULAR.dark(dark))
+        } else {
+            track.bg(c.elevated).border(1.0, c.border)
+        };
         if self.full_width {
             track = track.w_full();
         }
         track.build(arena)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn thumb_should_blend_between_neighbouring_segments() {
+        let segs = [(4.0, 60.0), (67.0, 100.0), (170.0, 40.0)];
+        assert_eq!(segmented_thumb(&segs, 0.0), Some((4.0, 60.0)));
+        assert_eq!(segmented_thumb(&segs, 2.0), Some((170.0, 40.0)));
+        assert_eq!(segmented_thumb(&segs, 0.5), Some((35.5, 80.0)));
+        // Spring overshoot past either end stays on the end segment.
+        assert_eq!(segmented_thumb(&segs, 2.4), Some((170.0, 40.0)));
+        assert_eq!(segmented_thumb(&segs, -0.3), Some((4.0, 60.0)));
+        assert_eq!(segmented_thumb(&[], 0.0), None);
+    }
+
+    #[test]
+    fn segmented_control_should_slide_one_thumb_once_segments_are_measured() {
+        use eayui_core::{layout::compute_layout, text::TextEngine};
+        let theme = EayTheme::dark();
+        let mut arena = UiArena::default();
+        let mut engine = TextEngine::new();
+        // Builds one frame and returns the control's children (thumb first, if any).
+        let mut frame = |arena: &mut UiArena, active: usize| {
+            arena.clear();
+            let opts = [
+                SegmentOption::new("Day", 11),
+                SegmentOption::new("Week", 12),
+                SegmentOption::new("Month", 13),
+            ];
+            let ctrl = SegmentedControl::new(opts, active).build(arena, &theme);
+            let root = div().col().items_start().p(20.0).child(ctrl).build(arena);
+            compute_layout(arena, root, 600.0, 200.0, &mut engine).expect("layout");
+            arena.nodes[ctrl].children.clone()
+        };
+        let bounds = |arena: &UiArena, node: NodeId| arena.nodes[node].computed_bounds;
+        // First frame has no measurements: three segments, pill drawn in place.
+        assert_eq!(frame(&mut arena, 0).len(), 3);
+        // From then on a fourth node, the thumb, covers the active segment exactly.
+        let kids = frame(&mut arena, 0);
+        assert_eq!(kids.len(), 4);
+        let (at_rest, first) = (bounds(&arena, kids[0]), bounds(&arena, kids[1]));
+        assert!((at_rest.x - first.x).abs() < 0.5 && (at_rest.y - first.y).abs() < 0.5);
+        assert!((at_rest.width - first.width).abs() < 0.5);
+        assert!((at_rest.height - first.height).abs() < 0.5);
+        // Selecting the last segment moves it there over several frames.
+        frame(&mut arena, 2);
+        arena.step_animations(1.0 / 60.0);
+        let kids = frame(&mut arena, 2);
+        let (moving, last) = (bounds(&arena, kids[0]).x, bounds(&arena, kids[3]).x);
+        assert!(
+            moving > at_rest.x && moving < last,
+            "mid-flight at {moving}"
+        );
+        for _ in 0..120 {
+            arena.step_animations(1.0 / 60.0);
+        }
+        let kids = frame(&mut arena, 2);
+        let settled = bounds(&arena, kids[0]).x;
+        assert!(
+            (settled - last).abs() < 0.5,
+            "settled at {settled} vs {last}"
+        );
     }
 }

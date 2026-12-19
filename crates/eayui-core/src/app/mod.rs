@@ -1,4 +1,7 @@
+mod frame_pacer;
 mod gpu;
+mod gpu_backdrop;
+mod gpu_backdrop_parts;
 mod gpu_effects;
 mod gpu_glass;
 mod runner;
@@ -151,6 +154,7 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             clipboard_text: String::new(),
             #[cfg(not(target_arch = "wasm32"))]
             last_frame: std::time::Instant::now(),
+            pacer: frame_pacer::FramePacer::new(),
             theme_from: None,
             theme_target: None,
             theme_visual: None,
@@ -190,6 +194,7 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             last_frame: std::time::Instant::now(),
             #[cfg(target_arch = "wasm32")]
             last_frame_ms: None,
+            pacer: frame_pacer::FramePacer::new(),
             theme_from: None,
             theme_target: None,
             theme_visual: None,

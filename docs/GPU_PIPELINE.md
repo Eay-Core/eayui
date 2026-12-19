@@ -13,7 +13,7 @@ All shaders live in `crates/eayui-core/src/`:
 | `shader.wgsl` | Instanced SDF rects: full `BoxDecoration` plus five vector shape modes |
 | `text_shader.wgsl` | Instanced glyph quads sampled from the `R8` atlas |
 | `image_shader.wgsl` | Textured quads for `DecorationImage` / `Image` with rounded clipping |
-| `blur_shader.wgsl` | Two-pass Gaussian backdrop blur over the already rendered scene |
+| `blur_shader.wgsl` | Backdrop blur: halving downscale, two-pass Gaussian at the reduced size, and the masked draw-back of a frosted surface |
 | `glass_shader.wgsl` | `LiquidGlass` refraction over the backdrop snapshot |
 
 **Uniform control flow rule:** never call `textureSample`, `dpdx`, `dpdy`, or `fwidth` inside a per-instance branch (`if (in.mode == ...)`). Sample unconditionally before branching, or use `textureSampleLevel(..., 0.0)`, so WebGPU validation (Naga/Tint) accepts the pipeline.
@@ -74,10 +74,28 @@ During `collect_instances`, arena nodes are traversed in z-index order while pro
 | :--- | :--- |
 | `Rects(ScissorRange)` | Draw a contiguous range of SDF rect instances |
 | `Image(u32)` | Draw one textured image from `FrameDrawList::images` |
-| `BackdropBlur(BackdropBlurCmd)` | Snapshot the scene rendered so far, blur it in two passes, and optionally draw `LiquidGlass` refraction over it |
+| `BackdropBlur(BackdropBlurCmd)` | Draw a frosted or `LiquidGlass` surface from a snapshot of the scene rendered so far |
 | `Glyphs(ScissorRange)` | Draw a contiguous range of glyph quads |
 
-Rects are flushed before glyphs within a layer, so high-`z_index` overlays (`Modal`, `Popover`, `Tooltip`, `CommandPalette`, `Drawer`, `Sheet`) occlude both background rectangles and background text. Offscreen targets are allocated only on frames where `has_backdrop_blur` is set.
+Rects are flushed before glyphs within a layer, so high-`z_index` overlays (`Modal`, `Popover`, `Tooltip`, `CommandPalette`, `Drawer`, `Sheet`) occlude both background rectangles and background text. Offscreen targets are allocated only on frames that have a visible backdrop surface.
+
+### Backdrop surfaces
+
+`renderer_backdrop.rs::plan_backdrops` groups the frame's `BackdropBlur` commands. A surface joins the previous group when it asks for the same blur radius, nothing painted since that group's snapshot lies under it, and the group's box stays compact; otherwise it starts a new group. Surfaces outside the viewport or their clip are dropped.
+
+`app/gpu_backdrop.rs` then takes one snapshot per group, between two slices of the main pass:
+
+| Blur (sigma in physical px) | Snapshot |
+| :--- | :--- |
+| below `0.25` (clear glass) | Copy of the scene box into the scratch target |
+| up to `4` | Two Gaussian passes at full size |
+| larger | Halving downscales to `1 / 2^n` (n up to 5), then two Gaussian passes at that size |
+
+The downscale level keeps sigma between 2 and 4 texels, which the 13-fetch kernel in `fs_gauss` covers to 2.5 sigma, so taps are always one texel apart. Downscaled targets are aligned to the screen grid, not to the surface, so a moving surface does not shimmer. A blur radius is `0.63` sigma per logical pixel, the softness of the kernel this replaced.
+
+The surfaces themselves are ordinary draws inside the main pass (`fs_frost` or `fs_glass`) that read the group's snapshot, so a group costs one interruption of the main pass however many members it has. Uniform buffers and bind groups come from a pool that is reused across frames.
+
+With `UiArena::reduced_transparency` no `BackdropBlur` command is emitted; the surface is an opaque rect, flushed like a backdrop so it still covers text painted before it.
 
 ---
 

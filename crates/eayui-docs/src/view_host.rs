@@ -17,6 +17,7 @@ use eayui_core::{Easing, Gradient, NodeId, UiArena, div, text};
 
 #[path = "view_host_backdrop.rs"]
 mod backdrop;
+pub(crate) use backdrop::{GLASS_BACKDROP_PREF_KEY, GLASS_BACKDROPS, glass_backdrop_lights};
 
 /// `AnimatedSwitcher` id for the article area's route-change transition.
 const ROUTE_MOTION_ID: u64 = 0x0052_4F55_5445;
@@ -181,7 +182,7 @@ impl DocsApp {
 
         let body_end = arena.nodes.len();
         if self.nav.glass && self.route != Route::Home {
-            crate::glass_popover::glassify_page_surfaces(
+            crate::glass_surfaces::glassify_page_surfaces(
                 arena,
                 body_start..body_end,
                 &self.theme,

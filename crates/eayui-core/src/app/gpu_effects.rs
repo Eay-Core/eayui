@@ -1,20 +1,8 @@
-use super::gpu_glass::GlassPass;
+use super::gpu_backdrop::{BackdropGpu, BackdropPass};
 use crate::element::{ImageId, ImageRegistry};
-use crate::renderer::{BackdropBlurCmd, ImageInstance};
-use bytemuck::{Pod, Zeroable, bytes_of};
+use crate::renderer::backdrop::BackdropPlan;
+use crate::renderer::{FrameDrawList, ImageInstance};
 use std::collections::HashMap;
-use wgpu::util::DeviceExt;
-
-#[repr(C)]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
-struct BlurUniform {
-    rect: [f32; 4],
-    radii: [f32; 4],
-    direction: [f32; 4],
-    clip_rect: [f32; 4],
-    clip_radii: [f32; 4],
-    transform: [f32; 4],
-}
 
 pub(super) struct CachedGpuImage {
     pub(super) generation: u64,
@@ -35,14 +23,13 @@ pub(super) struct OffscreenTargets {
 
 pub(super) struct GpuEffects {
     pub(super) image_pipeline: wgpu::RenderPipeline,
-    pub(super) blur_pipeline: wgpu::RenderPipeline,
     pub(super) blit_pipeline: wgpu::RenderPipeline,
     tex_bgl: wgpu::BindGroupLayout,
-    blur_bgl: wgpu::BindGroupLayout,
     linear_sampler: wgpu::Sampler,
     pub(super) images: HashMap<ImageId, CachedGpuImage>,
     pub(super) offscreen: Option<OffscreenTargets>,
-    glass: GlassPass,
+    /// Frosted and glass surfaces (snapshots and their draws).
+    pub(super) backdrop: BackdropPass,
 }
 
 impl GpuEffects {
@@ -80,20 +67,6 @@ impl GpuEffects {
                     count: None,
                 },
             ],
-        });
-
-        let blur_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("eayui_blur_bgl"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
-                count: None,
-            }],
         });
 
         let img_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -147,37 +120,6 @@ impl GpuEffects {
             label: Some("eayui_blur_shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("../blur_shader.wgsl").into()),
         });
-        let blur_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("eayui_blur_layout"),
-            bind_group_layouts: &[globals_bgl, &tex_bgl, &blur_bgl],
-            push_constant_ranges: &[],
-        });
-        let blur_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("eayui_blur_pipeline"),
-            layout: Some(&blur_layout),
-            vertex: wgpu::VertexState {
-                module: &blur_shader,
-                entry_point: Some("vs_blur"),
-                buffers: &[],
-                compilation_options: Default::default(),
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &blur_shader,
-                entry_point: Some("fs_blur"),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format,
-                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-                compilation_options: Default::default(),
-            }),
-            primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: None,
-            multisample: wgpu::MultisampleState::default(),
-            multiview: None,
-            cache: None,
-        });
-
         let blit_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("eayui_blit_layout"),
             bind_group_layouts: &[globals_bgl, &tex_bgl],
@@ -209,14 +151,12 @@ impl GpuEffects {
             cache: None,
         });
 
-        let glass = GlassPass::new(device, format, globals_bgl, &tex_bgl);
+        let backdrop = BackdropPass::new(device, format, globals_bgl, &tex_bgl);
         Self {
-            glass,
+            backdrop,
             image_pipeline,
-            blur_pipeline,
             blit_pipeline,
             tex_bgl,
-            blur_bgl,
             linear_sampler,
             images: HashMap::new(),
             offscreen: None,
@@ -373,136 +313,25 @@ impl GpuEffects {
         self.offscreen.as_ref().expect("offscreen created")
     }
 
-    /// Runs a backdrop command: the Gaussian blur (when it has a radius), then
-    /// the [`crate::LiquidGlass`] pass on top of the blurred backdrop.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn run_backdrop_blur(
-        &self,
+    /// Lays out this frame's backdrop snapshots (see [`BackdropPass::prepare`]).
+    pub(super) fn prepare_backdrops(
+        &mut self,
         device: &wgpu::Device,
-        encoder: &mut wgpu::CommandEncoder,
-        globals_bg: &wgpu::BindGroup,
-        cmd: &BackdropBlurCmd,
-        scale_factor: f32,
-        fb_width: u32,
-        fb_height: u32,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+        plan: &BackdropPlan,
+        list: &FrameDrawList,
+        scale: f32,
+        fb: (u32, u32),
     ) {
-        if cmd.blur_radius > 0.05 {
-            self.blur_passes(
-                device,
-                encoder,
-                globals_bg,
-                cmd,
-                scale_factor,
-                fb_width,
-                fb_height,
-            );
-        }
-        if let (Some(glass), Some(targets)) = (&cmd.glass, &self.offscreen) {
-            self.glass.run(
-                device,
-                encoder,
-                globals_bg,
-                targets,
-                cmd,
-                glass,
-                scale_factor,
-            );
-        }
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn blur_passes(
-        &self,
-        device: &wgpu::Device,
-        encoder: &mut wgpu::CommandEncoder,
-        globals_bg: &wgpu::BindGroup,
-        cmd: &BackdropBlurCmd,
-        scale_factor: f32,
-        fb_width: u32,
-        fb_height: u32,
-    ) {
-        let Some(targets) = &self.offscreen else {
-            return;
+        let gpu = BackdropGpu {
+            device,
+            queue,
+            format,
+            tex_bgl: &self.tex_bgl,
+            sampler: &self.linear_sampler,
         };
-        let make_bg = |dx: f32, dy: f32, mask_flag: f32| {
-            let u = BlurUniform {
-                rect: cmd.rect,
-                radii: cmd.radii,
-                direction: [dx, dy, cmd.blur_radius.clamp(1.0, 48.0), mask_flag],
-                clip_rect: cmd.rounded_clip_rect,
-                clip_radii: cmd.rounded_clip_radii,
-                transform: cmd.transform,
-            };
-            let buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("eayui_blur_uniform"),
-                contents: bytes_of(&u),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
-            device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("eayui_blur_u_bg"),
-                layout: &self.blur_bgl,
-                entries: &[wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: buf.as_entire_binding(),
-                }],
-            })
-        };
-
-        // Pass 1: Horizontal Gaussian blur (scene_tex -> temp_tex, expanded padding)
-        let h_bg = make_bg(1.0, 0.0, 0.0);
-        {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("eayui_blur_h_pass"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &targets.temp_view,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Load,
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-            });
-            pass.set_pipeline(&self.blur_pipeline);
-            pass.set_bind_group(0, globals_bg, &[]);
-            pass.set_bind_group(1, &targets.scene_bg, &[]);
-            pass.set_bind_group(2, &h_bg, &[]);
-            pass.draw(0..6, 0..1);
-        }
-
-        // Pass 2: Vertical Gaussian blur + exact SDF rounded mask (temp_tex -> scene_tex)
-        let [sx, sy, sw, sh] = match cmd.clip_rect {
-            Some(rect) => rect.to_physical_scissor(scale_factor, fb_width, fb_height),
-            None => [0, 0, fb_width, fb_height],
-        };
-        if sw == 0 || sh == 0 {
-            return;
-        }
-        let v_bg = make_bg(0.0, 1.0, 1.0);
-        {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("eayui_blur_v_pass"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &targets.scene_view,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Load,
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-            });
-            pass.set_pipeline(&self.blur_pipeline);
-            pass.set_bind_group(0, globals_bg, &[]);
-            pass.set_bind_group(1, &targets.temp_bg, &[]);
-            pass.set_bind_group(2, &v_bg, &[]);
-            pass.set_scissor_rect(sx, sy, sw, sh);
-            pass.draw(0..6, 0..1);
-        }
+        self.backdrop.prepare(&gpu, plan, list, scale, fb);
     }
 
     pub(super) fn blit_scene_to_surface(

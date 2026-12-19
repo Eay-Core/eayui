@@ -24,6 +24,10 @@ macro_rules! impl_ui_mount {
 
 impl_ui_mount!(plain: Animate, AnimateGroup, AnimateLoop, AnimatedSwitcher, AvatarGroup, Keyframes);
 
+impl_ui_mount!(plain: Magnetic, Swap);
+
+impl_ui_mount!(themed: Confetti, LoadingDots, RollingNumber, TextReveal);
+
 impl_ui_mount!(themed:
     Accordion<'_>, AlertBanner<'_>, AlertDialog<'_>, AppShell, AspectRatio, Attachment<'_>,
     AttachmentAction<'_>, AttachmentActions, AttachmentContent, AttachmentDescription<'_>,

@@ -1,11 +1,15 @@
 use std::borrow::Cow;
 
-use eayui_core::{BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
+use eayui_core::{
+    BoxDecoration, Easing, EayTheme, NodeId, Rgba, Spring, UiArena, div, text, text_semibold,
+};
 
 use crate::{
     BORDER_W, BadgeTone, Icon, IconKind, PROGRESS_HEIGHT, PROGRESS_MIN_FILL, TINT_BANNER,
     TINT_BANNER_BORDER,
 };
+
+const PROGRESS_KEY: u64 = 0x5052_4F47_0000_0000;
 
 /// Per-instance style overrides for [`AlertBanner`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -210,12 +214,20 @@ pub fn resolve_progress_bar_style(
     }
 }
 
+/// Offset of the indeterminate segment at loop `phase` (`0..1`): it enters from
+/// beyond the left edge and leaves past the right one, so the loop has no jump.
+#[must_use]
+pub fn indeterminate_offset(phase: f32, width: f32, segment: f32) -> f32 {
+    -segment + (width + segment) * Easing::EaseInOut.apply(phase)
+}
+
 /// A horizontal bar showing `ratio` (`0.0..=1.0`) of `width` filled.
 #[derive(Debug, Clone, Copy)]
 pub struct ProgressBar {
     width: f32,
     ratio: f32,
     indeterminate: bool,
+    anim_key: Option<u64>,
     style: ProgressBarStyle,
 }
 
@@ -227,8 +239,17 @@ impl ProgressBar {
             width,
             ratio,
             indeterminate: false,
+            anim_key: None,
             style: ProgressBarStyle::default(),
         }
+    }
+
+    /// Eases the fill to each new `ratio` instead of jumping; `key` must be
+    /// stable and unique to this bar. The first frame shows `ratio` as is.
+    #[must_use]
+    pub fn animated(mut self, key: u64) -> Self {
+        self.anim_key = Some(key);
+        self
     }
 
     /// When `true`, ignores `ratio` and slides a short fill segment via [`UiArena::loop_phase`].
@@ -258,21 +279,24 @@ impl ProgressBar {
             .clip();
 
         if self.indeterminate {
-            let phase = arena.loop_phase(1.2);
-            let seg_w = (self.width * 0.28).max(PROGRESS_MIN_FILL);
-            let travel = (self.width - seg_w).max(0.0);
-            let offset = phase * travel;
-            let spacer = div().w(offset).h(s.height).shrink_0().build(arena);
+            let phase = arena.loop_phase(1.4);
+            let seg_w = (self.width * 0.32).max(PROGRESS_MIN_FILL);
             let fill = div()
                 .h(s.height)
                 .w(seg_w)
                 .shrink_0()
+                .translate(indeterminate_offset(phase, self.width, seg_w), 0.0)
                 .bg(s.fill_bg)
                 .rounded(s.radius)
                 .build(arena);
-            track = track.child(spacer).child(fill);
+            track = track.child(fill);
         } else {
-            let clamped = self.ratio.clamp(0.0, 1.0);
+            let target = self.ratio.clamp(0.0, 1.0);
+            let clamped = self.anim_key.map_or(target, |key| {
+                arena
+                    .animate_spring_with(PROGRESS_KEY ^ key, target, Spring::SMOOTH)
+                    .clamp(0.0, 1.0)
+            });
             let fill_w = if clamped <= 0.0 {
                 0.0
             } else {

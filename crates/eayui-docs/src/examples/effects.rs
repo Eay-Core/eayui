@@ -251,7 +251,7 @@ impl DocsApp {
                     .clip()
                     .children([btn_backdrop, btn_row])
                     .build(arena);
-                vec![
+                let mut frames = vec![
                     self.example_frame(
                         arena,
                         "Presets",
@@ -270,7 +270,9 @@ impl DocsApp {
                     "`LiquidGlass::THICK` blurs more; `.tinted(color)` colours the glass while keeping it lit.",
                     ex,
                 ),
-                ]
+                ];
+                frames.extend(self.examples_glass_controls(arena));
+                frames
             }
             ComponentId::PatternBackground => {
                 let grid =

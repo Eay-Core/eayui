@@ -177,6 +177,12 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::PatternBackground => IconKind::GripHorizontal,
         ComponentId::WordRotate => IconKind::Shuffle,
         ComponentId::DeviceMockup => IconKind::Smartphone,
+        ComponentId::TextReveal => IconKind::ALargeSmall,
+        ComponentId::RollingNumber => IconKind::Hash,
+        ComponentId::LoadingDots => IconKind::MessageSquareMore,
+        ComponentId::Swap => IconKind::RotateCcw,
+        ComponentId::Magnetic => IconKind::Magnet,
+        ComponentId::Confetti => IconKind::PartyPopper,
 
         // ---- Data & Display (38) ----
         ComponentId::Attachment => IconKind::Paperclip,

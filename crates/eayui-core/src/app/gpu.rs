@@ -1,6 +1,7 @@
 use super::gpu_effects::GpuEffects;
 use crate::element::ImageRegistry;
 use crate::error::{EayError, Result};
+use crate::renderer::backdrop::plan_backdrops;
 use crate::renderer::{DrawCmd, FrameDrawList, GlobalsUniform, ImageInstance, RectInstance};
 use crate::text::{ATLAS_INITIAL_SIZE, GlyphAtlas, GlyphInstance};
 use bytemuck::bytes_of;
@@ -479,75 +480,92 @@ impl GpuContext {
                 })
         });
 
-        if !draw_list.has_backdrop_blur {
+        // Frosted and glass surfaces read the scene behind them, so a frame
+        // that has any is drawn into a texture and copied to the surface last.
+        let plan = draw_list
+            .has_backdrop_blur
+            .then(|| {
+                let k = self.scale_factor;
+                plan_backdrops(draw_list, k, fb_width as f32 / k, fb_height as f32 / k)
+            })
+            .filter(|plan| !plan.groups.is_empty());
+        let buffers = (
+            instance_buffer.as_ref(),
+            glyph_buffer.as_ref(),
+            image_buffer.as_ref(),
+        );
+        let clear = wgpu::LoadOp::Clear(clear_color);
+        let fb = (fb_width, fb_height);
+        let Some(plan) = plan else {
+            self.effects.backdrop.clear();
+            let cmds = &draw_list.commands;
             self.replay_slice(
                 &mut encoder,
                 &surface_view,
-                wgpu::LoadOp::Clear(clear_color),
+                clear,
                 draw_list,
-                &draw_list.commands,
-                instance_buffer.as_ref(),
-                glyph_buffer.as_ref(),
-                image_buffer.as_ref(),
-                fb_width,
-                fb_height,
+                cmds,
+                0,
+                buffers,
+                fb,
             );
-        } else {
-            self.effects
-                .ensure_offscreen(&self.device, self.config.format, fb_width, fb_height);
+            self.queue.submit(Some(encoder.finish()));
+            frame.present();
+            return;
+        };
+        let format = self.config.format;
+        self.effects
+            .ensure_offscreen(&self.device, format, fb_width, fb_height);
+        self.effects.prepare_backdrops(
+            &self.device,
+            &self.queue,
+            format,
+            &plan,
+            draw_list,
+            self.scale_factor,
+            fb,
+        );
+        if let Some(targets) = &self.effects.offscreen {
+            // Main pass, interrupted before each group to take its snapshot.
             let mut cursor = 0usize;
-            let mut cleared = false;
-            while cursor <= draw_list.commands.len() {
-                let next_blur = draw_list.commands[cursor..]
-                    .iter()
-                    .position(|c| matches!(c, DrawCmd::BackdropBlur(_)))
-                    .map(|p| cursor + p);
-                let end = next_blur.unwrap_or(draw_list.commands.len());
-                if end > cursor || !cleared {
-                    let load = if cleared {
-                        wgpu::LoadOp::Load
-                    } else {
-                        cleared = true;
-                        wgpu::LoadOp::Clear(clear_color)
-                    };
-                    if let Some(targets) = &self.effects.offscreen {
-                        self.replay_slice(
-                            &mut encoder,
-                            &targets.scene_view,
-                            load,
-                            draw_list,
-                            &draw_list.commands[cursor..end],
-                            instance_buffer.as_ref(),
-                            glyph_buffer.as_ref(),
-                            image_buffer.as_ref(),
-                            fb_width,
-                            fb_height,
-                        );
-                    }
-                }
-                if let Some(blur_idx) = next_blur {
-                    if let DrawCmd::BackdropBlur(ref cmd) = draw_list.commands[blur_idx] {
-                        self.effects.run_backdrop_blur(
-                            &self.device,
-                            &mut encoder,
-                            &self.globals_bind_group,
-                            cmd,
-                            self.scale_factor,
-                            fb_width,
-                            fb_height,
-                        );
-                    }
-                    cursor = blur_idx + 1;
-                } else {
-                    break;
-                }
+            let mut load = clear;
+            for (group, g) in plan.groups.iter().enumerate() {
+                let cmds = &draw_list.commands[cursor..g.start];
+                let view = &targets.scene_view;
+                self.replay_slice(
+                    &mut encoder,
+                    view,
+                    load,
+                    draw_list,
+                    cmds,
+                    cursor,
+                    buffers,
+                    fb,
+                );
+                load = wgpu::LoadOp::Load;
+                self.effects.backdrop.snapshot(
+                    &mut encoder,
+                    &self.globals_bind_group,
+                    targets,
+                    group,
+                );
+                cursor = g.start;
             }
-            self.effects.blit_scene_to_surface(
+            let cmds = &draw_list.commands[cursor..];
+            let view = &targets.scene_view;
+            self.replay_slice(
                 &mut encoder,
-                &self.globals_bind_group,
-                &surface_view,
+                view,
+                load,
+                draw_list,
+                cmds,
+                cursor,
+                buffers,
+                fb,
             );
         }
+        self.effects
+            .blit_scene_to_surface(&mut encoder, &self.globals_bind_group, &surface_view);
 
         self.queue.submit(Some(encoder.finish()));
         frame.present();

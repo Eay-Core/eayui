@@ -127,6 +127,30 @@ fn radio_group_should_resolve_focus_and_render_selected_dot() {
 }
 
 #[test]
+fn radio_dot_should_shrink_away_instead_of_vanishing_when_deselected() {
+    let t = EayTheme::dark();
+    let mut arena = UiArena::default();
+    // Children of the first item's ring, i.e. its dot when one is drawn.
+    let dot = |arena: &mut UiArena, selected: usize| {
+        arena.clear();
+        let items = [RadioItem::new("Alpha", 10), RadioItem::new("Beta", 11)];
+        let group = RadioGroup::new(items, Some(selected)).build(arena, &t);
+        let ring = arena.nodes[arena.nodes[group].children[0]].children[0];
+        arena.nodes[ring].children.first().copied()
+    };
+    assert!(dot(&mut arena, 0).is_some());
+    dot(&mut arena, 1);
+    arena.step_animations(1.0 / 60.0);
+    let leaving = dot(&mut arena, 1).expect("dot is still on its way out");
+    let scale = arena.nodes[leaving].style.scale;
+    assert!(scale > 0.05 && scale < 1.0, "mid-exit scale {scale}");
+    for _ in 0..120 {
+        arena.step_animations(1.0 / 60.0);
+    }
+    assert!(dot(&mut arena, 1).is_none());
+}
+
+#[test]
 fn separator_should_use_theme_border_and_respect_thickness_and_margin() {
     let t = EayTheme::dark();
     let s = resolve_separator_style(
