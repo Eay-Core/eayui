@@ -133,7 +133,10 @@ let total = self.count(APPLES) + self.count(ORANGES); // asks the store for each
 ```rust
 /// Anything that can be attached to a node as an event.
 pub trait Message: Clone + Eq + Hash + 'static {}
-impl<T: Clone + Eq + Hash + 'static> Message for T {}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Msg { Save, SelectRow(usize) }
+impl Message for Msg {}   // explicit marker, one line per message type
 
 pub trait EayApp {
     /// The one message type this app receives.
@@ -149,6 +152,7 @@ pub trait EayApp {
 
 While the numeric callbacks still exist (steps 1 to 5), the message versions of the three drag callbacks are named `on_drag_msg`, `on_drag_end_msg`, and `on_drop_msg`. Step 6 removes the numeric ones and renames these to the names above.
 
+- `Message` is an explicit marker rather than implemented for every `Clone + Eq + Hash` type. Builders take `impl Into<Action>`, where an `Action` is a message or a plain `ActionId`; a blanket implementation would make `u64` a message and the two could not be told apart. It can become a blanket implementation in step 6, when plain ids are gone.
 - `UiArena` holds a per-frame table `ActionId -> Box<dyn Any>`, cleared with the nodes. The arena and the component builders get **no type parameter**.
 - `arena.message(msg) -> ActionId` registers a message. The id is `[16-bit tag][48-bit hash of (TypeId, msg)]`.
 - The runner looks an incoming id up in the table and calls `update`. Ids in the auto-state tag ranges are applied by the arena first, exactly as today.
@@ -230,7 +234,7 @@ Cost of registering 10,000 messages in one frame, release build, Apple Silicon l
 
 Not verified:
 
-- Step 1 is built: the table lives in the arena and the runner delivers messages, covered by unit tests in `eayui-core` (`element/message.rs`, `app/deliver.rs`). Builders and `ui!` taking messages directly (step 2) is not built; until then ids are made with `arena.message(..)` before the tree is written.
+- Steps 1 and 2 are built: the table lives in the arena, the runner delivers messages, and `div()` builders and `ui!` take messages directly, covered by unit tests in `eayui-core` (`element/message.rs`, `app/deliver.rs`). Of the components only `Button` takes messages so far; for the others an id is made with `arena.message(..)` and passed in.
 - Behaviour was tested by calling the app callbacks; the window was launched but not clicked through.
 - Keyboard focus order, focus traps, and context menus with message ids.
 - A hash collision between two different messages is detected in debug builds (the typed table asserts); the resolution strategy is not designed. At 48 bits it is improbable, not impossible.
@@ -243,7 +247,7 @@ Each step lands separately and passes `cargo xtask check --full`. The numeric AP
 | Step | Scope |
 | :--- | :--- |
 | 1 | **Done.** `eayui-core`: `Message`, the arena table, `EayApp::Msg` / `update`, `DropEvent`, runner dispatch. `on_action` stays as the fallback for ids with no message. Every existing app declares `type Msg = ();`. |
-| 2 | `eayui-core` builders (`on_click`, `on_drag`, `drop_target`, `on_context_menu`) and `ui!` accept messages. |
+| 2 | **Done.** `eayui-core` builders (`on_click`, `on_drag`, `drop_target`, `on_context_menu`) take `impl Into<Action>`, so a message or a plain id; `ui!` needed no change. `Button` converted as the pattern for step 3. |
 | 3 | `eayui-components`, one category at a time: 146 `on_*` methods take messages; 34 `*_base` methods become functions. |
 | 4 | `examples/*` and `eayui-showcase`. |
 | 5 | `eayui-docs`: 254 files, 1,416 `ACT_*` constants. The largest step; done page group by page group. |

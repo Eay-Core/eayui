@@ -10,7 +10,7 @@ pub use style::{
 };
 
 use eayui_core::{
-    ActionId, BoxDecoration, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap,
+    Action, ActionId, BoxDecoration, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap,
 };
 use std::borrow::Cow;
 
@@ -85,7 +85,7 @@ pub struct Button<'a> {
     direction: ButtonDirection,
     style: ButtonStyle,
     decoration: Option<BoxDecoration>,
-    on_click: Option<ActionId>,
+    on_click: Option<Action>,
 }
 
 impl<'a> Button<'a> {
@@ -189,9 +189,10 @@ impl<'a> Button<'a> {
         self
     }
 
-    /// Attaches a click action ID (ignored when `disabled(true)` or `loading(true)`).
-    pub fn on_click(mut self, action_id: ActionId) -> Self {
-        self.on_click = Some(action_id);
+    /// Attaches what a click dispatches: a typed message or a plain action ID
+    /// (ignored when `disabled(true)` or `loading(true)`).
+    pub fn on_click(mut self, action: impl Into<Action>) -> Self {
+        self.on_click = Some(action.into());
         self
     }
 

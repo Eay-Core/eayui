@@ -200,3 +200,29 @@ fn legacy_button_wrapper_should_register_on_click() {
     let id = button(&mut arena, &theme, "Go", ButtonVariant::Secondary, 7);
     assert_eq!(arena.nodes[id].on_click, Some(7));
 }
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+enum Msg {
+    Save,
+}
+impl eayui_core::Message for Msg {}
+
+#[test]
+fn button_should_register_a_message_only_when_it_can_be_clicked() {
+    let theme = EayTheme::dark();
+    let mut arena = UiArena::default();
+    let id = Button::new("Save")
+        .on_click(Msg::Save)
+        .build(&mut arena, &theme);
+    let action = arena.nodes[id].on_click.expect("clickable");
+    assert_eq!(action, eayui_core::message_id(&Msg::Save));
+    assert_eq!(arena.message_for::<Msg>(action), Some(Msg::Save));
+
+    arena.clear();
+    let id = Button::new("Save")
+        .disabled(true)
+        .on_click(Msg::Save)
+        .build(&mut arena, &theme);
+    assert_eq!(arena.nodes[id].on_click, None);
+    assert_eq!(arena.message_for::<Msg>(action), None);
+}

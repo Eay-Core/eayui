@@ -20,11 +20,73 @@ const HASH_MASK: u64 = (1 << TAG_SHIFT) - 1;
 
 /// A value that can be attached to a node as its event.
 ///
-/// Implemented for every `Clone + Eq + Hash + 'static` type; derive those on
-/// an enum and it is a message.
+/// Derive `Clone, PartialEq, Eq, Hash` on an enum and mark it:
+///
+/// ```
+/// use eayui_core::Message;
+///
+/// #[derive(Clone, PartialEq, Eq, Hash)]
+/// enum Msg {
+///     Save,
+///     SelectRow(usize),
+/// }
+/// impl Message for Msg {}
+/// ```
+///
+/// The marker is explicit (rather than implemented for every such type) so a
+/// plain numeric [`ActionId`] is never mistaken for a message while both kinds
+/// of event exist.
 pub trait Message: Clone + Eq + Hash + 'static {}
 
-impl<T: Clone + Eq + Hash + 'static> Message for T {}
+/// The message type of an app that attaches no messages.
+impl Message for () {}
+
+/// What a node does when activated: a typed [`Message`] or a plain numeric
+/// [`ActionId`]. Builder methods such as [`crate::DivBuilder::on_click`] take
+/// `impl Into<Action>`, so either can be passed directly.
+pub struct Action {
+    id: ActionId,
+    message: Option<Box<dyn StoredMessage>>,
+}
+
+impl Action {
+    /// The id this action puts on its node.
+    #[must_use]
+    pub const fn id(&self) -> ActionId {
+        self.id
+    }
+}
+
+impl Clone for Action {
+    fn clone(&self) -> Self {
+        Self {
+            id: self.id,
+            message: self.message.as_ref().map(|m| m.boxed()),
+        }
+    }
+}
+
+impl std::fmt::Debug for Action {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let kind = self.message.as_ref().map_or("id", |m| m.type_name());
+        write!(f, "Action({kind}, {:#x})", self.id)
+    }
+}
+
+impl From<ActionId> for Action {
+    fn from(id: ActionId) -> Self {
+        Self { id, message: None }
+    }
+}
+
+impl<M: Message> From<M> for Action {
+    fn from(msg: M) -> Self {
+        Self {
+            id: message_id(&msg),
+            message: Some(Box::new(msg)),
+        }
+    }
+}
 
 /// The [`ActionId`] of `msg`: the same message gives the same id every frame.
 #[must_use]
@@ -45,11 +107,21 @@ pub const fn is_message_id(action: ActionId) -> bool {
 pub(crate) trait StoredMessage {
     fn as_any(&self) -> &dyn Any;
     fn same(&self, other: &dyn StoredMessage) -> bool;
+    fn boxed(&self) -> Box<dyn StoredMessage>;
+    fn type_name(&self) -> &'static str;
 }
 
 impl<M: Message> StoredMessage for M {
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    fn boxed(&self) -> Box<dyn StoredMessage> {
+        Box::new(self.clone())
+    }
+
+    fn type_name(&self) -> &'static str {
+        type_name::<M>()
     }
 
     fn same(&self, other: &dyn StoredMessage) -> bool {
@@ -66,29 +138,44 @@ pub(crate) struct ExpectedMessage {
 }
 
 impl UiArena {
-    /// Registers `msg` for this frame and returns the id to put on a node
-    /// (`on_click`, `on_drag`, `drop_target`, …).
+    /// Registers `msg` for this frame and returns the id to put on a node.
+    ///
+    /// Builders that take `impl Into<Action>` do this themselves; call it
+    /// directly when an id is needed before the node is built, for example to
+    /// ask [`Self::is_hovered`] about it.
     ///
     /// # Panics
-    /// In debug builds, when `M` is not the app's [`crate::EayApp::Msg`]
-    /// (a child message was not wrapped in the app's message), or when two
-    /// different messages hash to the same id.
+    /// As [`Self::action`].
     pub fn message<M: Message>(&mut self, msg: M) -> ActionId {
+        self.action(msg)
+    }
+
+    /// Resolves what a builder was given to the id for its node, registering
+    /// the message for this frame when there is one.
+    ///
+    /// # Panics
+    /// In debug builds, when the message is not the app's
+    /// [`crate::EayApp::Msg`] (a child message was not wrapped in the app's
+    /// message), or when two different messages hash to the same id.
+    pub fn action(&mut self, action: impl Into<Action>) -> ActionId {
+        let Action { id, message } = action.into();
+        let Some(message) = message else {
+            return id;
+        };
         if let Some(expected) = self.expected_message {
             debug_assert!(
-                expected.type_id == TypeId::of::<M>(),
+                expected.type_id == message.as_any().type_id(),
                 "message of type `{}` was put on a node, but the app receives `{}`; \
                  wrap it in the app's message type",
-                type_name::<M>(),
+                message.type_name(),
                 expected.name,
             );
         }
-        let id = message_id(&msg);
-        let previous = self.messages.insert(id, Box::new(msg));
+        let previous = self.messages.insert(id, message);
         debug_assert!(
             previous.is_none_or(|p| self.messages[&id].same(p.as_ref())),
             "two different `{}` messages share one id",
-            type_name::<M>(),
+            self.messages[&id].type_name(),
         );
         id
     }
@@ -121,11 +208,13 @@ mod tests {
         Save,
         Select(usize),
     }
+    impl Message for Msg {}
 
     #[derive(Clone, PartialEq, Eq, Hash, Debug)]
     enum Other {
         Save,
     }
+    impl Message for Other {}
 
     #[test]
     fn ids_are_stable_distinct_and_tagged() {
@@ -162,6 +251,58 @@ mod tests {
         let mut arena = UiArena::default();
         arena.expect_message_type::<Msg>();
         let _ = arena.message(Other::Save);
+    }
+
+    #[test]
+    fn an_action_is_a_message_or_a_plain_id() {
+        let mut arena = UiArena::default();
+        // A plain id passes through and registers nothing.
+        assert_eq!(arena.action(42), 42);
+        assert!(arena.messages.is_empty());
+        assert!(!is_message_id(Action::from(42).id()));
+
+        let id = arena.action(Msg::Select(3));
+        assert_eq!(id, message_id(&Msg::Select(3)));
+        assert_eq!(arena.message_for::<Msg>(id), Some(Msg::Select(3)));
+
+        // A cloned action registers the same message.
+        let action = Action::from(Msg::Save);
+        let copy = action.clone();
+        assert_eq!(arena.action(action), arena.action(copy));
+        assert_eq!(arena.messages.len(), 2);
+    }
+
+    #[test]
+    fn a_div_registers_its_messages_when_built() {
+        let mut arena = UiArena::default();
+        let builder = crate::div()
+            .on_click(Msg::Save)
+            .on_drag(Msg::Select(1))
+            .on_context_menu(Msg::Select(2))
+            .drop_target(Msg::Select(3));
+        // Nothing is registered until the node exists.
+        assert!(arena.messages.is_empty());
+
+        let node = builder.build(&mut arena);
+        let n = &arena.nodes[node];
+        assert_eq!(n.on_click, Some(message_id(&Msg::Save)));
+        assert_eq!(n.on_drag, Some(message_id(&Msg::Select(1))));
+        assert_eq!(n.on_context_menu, Some(message_id(&Msg::Select(2))));
+        assert_eq!(n.style.drop_target, Some(message_id(&Msg::Select(3))));
+        for (id, msg) in [
+            (n.on_click, Msg::Save),
+            (n.on_drag, Msg::Select(1)),
+            (n.on_context_menu, Msg::Select(2)),
+            (n.style.drop_target, Msg::Select(3)),
+        ] {
+            assert_eq!(id.and_then(|id| arena.message_for::<Msg>(id)), Some(msg));
+        }
+
+        // Plain ids still work and register nothing.
+        let plain = crate::div().on_click(7).drop_target(8).build(&mut arena);
+        assert_eq!(arena.nodes[plain].on_click, Some(7));
+        assert_eq!(arena.nodes[plain].style.drop_target, Some(8));
+        assert_eq!(arena.messages.len(), 4);
     }
 
     #[test]

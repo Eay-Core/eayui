@@ -65,6 +65,7 @@ mod tests {
         Grab(u8),
         Slot(u8),
     }
+    impl crate::Message for Msg {}
 
     #[derive(Debug, PartialEq)]
     enum Seen {
