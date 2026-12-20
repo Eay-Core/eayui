@@ -2,9 +2,7 @@
 //! composition for the `/blocks` explorer detail page.
 
 use crate::blocks::catalog::{BLOCKS, BlockEntry, find_block_by_index};
-use crate::blocks::state::{
-    ACT_BLOCKS_NEXT, ACT_BLOCKS_PREV, ACT_BLOCKS_SHOW_ALL, ACT_BLOCKS_TOGGLE_SIDEBAR,
-};
+use crate::blocks::state::{ACT_BLOCKS_NEXT, ACT_BLOCKS_PREV};
 use crate::code_syntax::CodeSyntax;
 use crate::{ACT_CODE_SYNTAX_BUILDER, ACT_CODE_SYNTAX_UI, ANCHOR_BLK_PREVIEW, DocsApp};
 use eayui_components::{Badge, BadgeTone, Icon, IconKind};
@@ -50,7 +48,9 @@ impl DocsApp {
                 .border(1.0, c.border)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_BLOCKS_TOGGLE_SIDEBAR)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::ExplorerBlockMsg::BlocksToggleSidebar,
+                ))
                 .child(
                     Icon::new(IconKind::PanelLeftOpen)
                         .size(14.0)
@@ -68,7 +68,9 @@ impl DocsApp {
             .rounded(t.radius.sm)
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(ACT_BLOCKS_SHOW_ALL)
+            .on_click(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksShowAll,
+            ))
             .child(text_no_wrap(arena, b_lbl))
             .build(arena);
         let sep1 = text(arena, "/", c.text_muted, 12.0);

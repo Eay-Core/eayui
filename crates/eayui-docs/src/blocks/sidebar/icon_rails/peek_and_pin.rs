@@ -1,9 +1,7 @@
 //! Block #28 (`sidebar-peek-pin`): 58px icon rail that previews full labels in a
 //! zero-reflow z-indexed `Peek` overlay or locks open inline with spring `Pin` push layout.
 
-use super::{
-    ACT_IR_PP_ITEM_BASE, ACT_IR_PP_MODE_BASE, ACT_IR_PP_TOGGLE_PEEK, ACT_IR_PP_TOGGLE_PIN,
-};
+use super::{ACT_IR_PP_MODE_BASE, ACT_IR_PP_TOGGLE_PIN};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::sidebar::variants::{icon_toggle_btn, mini_metric, pill_btn};
@@ -133,7 +131,9 @@ impl DocsApp {
                             .rounded(t.radius.md)
                             .hover_bg(c.hover)
                             .cursor(CursorStyle::Pointer)
-                            .on_click(ACT_IR_PP_TOGGLE_PEEK)
+                            .on_click(crate::Msg::from(
+                                crate::block_msg::MiscBlockMsg::IrPpTogglePeek,
+                            ))
                             .child(
                                 Icon::new(IconKind::Compass)
                                     .size(16.0)
@@ -185,7 +185,9 @@ impl DocsApp {
                     .rounded(t.radius.md)
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_IR_PP_ITEM_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::IrPpItemBase((i as u64) as usize),
+                    ))
                     .children(inner);
                 if expanded {
                     row = row.justify_start();
@@ -340,7 +342,9 @@ impl DocsApp {
                         .leading_icon(IconKind::PanelLeft)
                         .variant(ButtonVariant::Outline)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_IR_PP_TOGGLE_PEEK)
+                        .on_click(crate::Msg::from(
+                            crate::block_msg::MiscBlockMsg::IrPpTogglePeek,
+                        ))
                         .build(arena, t),
                         Button::new(if is_pinned { "Unpin Rail" } else { "Pin Open" })
                             .leading_icon(if is_pinned {
@@ -350,7 +354,9 @@ impl DocsApp {
                             })
                             .variant(ButtonVariant::Primary)
                             .size(ControlSize::Sm)
-                            .on_click(ACT_IR_PP_TOGGLE_PIN)
+                            .on_click(crate::Msg::from(
+                                crate::block_msg::MiscBlockMsg::IrPpTogglePin,
+                            ))
                             .build(arena, t),
                     ])
                     .build(arena),
@@ -383,7 +389,9 @@ impl DocsApp {
                 .z_index(10)
                 .bg(c.canvas.with_alpha(0.55 * peek_t))
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_IR_PP_TOGGLE_PEEK)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::MiscBlockMsg::IrPpTogglePeek,
+                ))
                 .build(arena);
             let slide_x = -232.0 * (1.0 - peek_t);
             let peek_panel = div()

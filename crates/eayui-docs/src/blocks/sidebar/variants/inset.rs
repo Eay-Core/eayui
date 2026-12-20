@@ -1,9 +1,7 @@
 //! Block #24 (`sidebar-inset`): Flush sidebar on tinted canvas frame paired with
 //! a rounded, bordered inset main workspace card (`Compact 8px`, `Default 12px`, `Spacious 18px`).
 
-use super::{
-    ACT_SV_IN_COLLAPSE, ACT_SV_IN_ITEM_BASE, ACT_SV_IN_PAD_BASE, icon_toggle_btn, pill_btn,
-};
+use super::{ACT_SV_IN_COLLAPSE, ACT_SV_IN_PAD_BASE, icon_toggle_btn, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -127,7 +125,9 @@ impl DocsApp {
                 .rounded(t.radius.md)
                 .hover_bg(c.surface.with_alpha(0.7))
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_SV_IN_ITEM_BASE + i as u64)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::MiscBlockMsg::SvInItemBase((i as u64) as usize),
+                ))
                 .children(kids);
             if is_act {
                 row = row.bg(c.surface).border(1.0, c.border);

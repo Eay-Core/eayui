@@ -106,14 +106,14 @@ impl DocsApp {
                                 leading_icon: if b.studio_playing { IconKind::Pause } else { IconKind::Play },
                                 variant: ButtonVariant::Primary,
                                 size: ControlSize::Sm,
-                                on_click: ACT_BLOCKS_STUDIO_PLAY,
+                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksStudioPlay),
                             ),
                             for (i, lbl) in ["Split 25%", "Split 50%", "Split 75%"].into_iter().enumerate() {
                                 Button(
                                     lbl,
                                     variant: ButtonVariant::Outline,
                                     size: ControlSize::Sm,
-                                    on_click: ACT_BLOCKS_STUDIO_SPLIT_BASE + i as u64,
+                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksStudioSplitBase((i as u64) as usize)),
                                 )
                             }
                         ],
@@ -128,7 +128,7 @@ impl DocsApp {
                                     lbl,
                                     variant: if b.studio_aspect % 3 == i { ButtonVariant::Primary } else { ButtonVariant::Ghost },
                                     size: ControlSize::Sm,
-                                    on_click: ACT_BLOCKS_STUDIO_ASPECT_BASE + i as u64,
+                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksStudioAspectBase((i as u64) as usize)),
                                 )
                             }
                             Status("GPU Render", StatusKind::Online),

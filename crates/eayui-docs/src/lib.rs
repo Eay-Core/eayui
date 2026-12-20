@@ -16,6 +16,7 @@ mod actions_ranges;
 mod ai;
 mod anchors;
 mod benchmarks;
+mod block_msg;
 mod blocks;
 mod browser_interop;
 mod calendar_handlers;
@@ -69,6 +70,7 @@ mod view_host;
 mod view_overlays;
 
 pub(crate) use anchors::*;
+pub use block_msg::BlockMsg;
 pub(crate) use browser_interop::copy_to_clipboard;
 pub use demo_msg::*;
 pub use msg::{Msg, Nav, PaletteItem};
@@ -413,6 +415,7 @@ impl EayApp for DocsApp {
             msg::Msg::Preview(p) => self.handle_drag(p.action_id(), ratio_x, ratio_y),
             msg::Msg::Demo(d) => self.handle_drag(d.action_id(), ratio_x, ratio_y),
             msg::Msg::Page(p) => self.handle_drag(p.action_id(), ratio_x, ratio_y),
+            msg::Msg::Block(b) => self.handle_drag(b.action_id(), ratio_x, ratio_y),
             _ => {}
         }
     }
@@ -426,6 +429,7 @@ impl EayApp for DocsApp {
             msg::Msg::Preview(p) => self.handle_drag_end(p.action_id()),
             msg::Msg::Demo(d) => self.handle_drag_end(d.action_id()),
             msg::Msg::Page(p) => self.handle_drag_end(p.action_id()),
+            msg::Msg::Block(b) => self.handle_drag_end(b.action_id()),
             _ => {}
         }
     }

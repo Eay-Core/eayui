@@ -3,15 +3,10 @@
 
 use crate::blocks::catalog::{BLOCKS, BlockEntry, block_order_pos, find_block_by_index};
 use crate::blocks::snippets::block_snippet;
-use crate::blocks::state::{
-    ACT_BLOCKS_FAQ_BASE, ACT_BLOCKS_INSTALL_COPY, ACT_BLOCKS_INSTALL_TAB_BASE,
-};
+use crate::blocks::state::ACT_BLOCKS_INSTALL_COPY;
 use crate::catalog::COMPONENTS;
 use crate::code_syntax::CodeSyntax;
-use crate::{
-    ACT_NAV_SKILLS, ACT_SELECT_COMPONENT_BASE, ANCHOR_BLK_FAQ, ANCHOR_BLK_INSTALL,
-    ANCHOR_BLK_OVERVIEW, ANCHOR_BLK_RELATED, DocsApp,
-};
+use crate::{ANCHOR_BLK_FAQ, ANCHOR_BLK_INSTALL, ANCHOR_BLK_OVERVIEW, ANCHOR_BLK_RELATED, DocsApp};
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind, Separator};
 use eayui_core::{
     CursorStyle, NodeId, UiArena, div, text, text_bold, text_medium, text_mono, text_no_wrap,
@@ -77,7 +72,11 @@ impl DocsApp {
                     )
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_BLOCKS_INSTALL_TAB_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::ExplorerBlockMsg::BlocksInstallTabBase(
+                            (i as u64) as usize,
+                        ),
+                    ))
                     .child(text_no_wrap(arena, txt))
                     .build(arena)
             })
@@ -126,7 +125,9 @@ impl DocsApp {
                         ButtonVariant::Secondary
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_BLOCKS_INSTALL_COPY)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::ExplorerBlockMsg::BlocksInstallCopy,
+                    ))
                     .build(arena, t);
                 div()
                     .row()
@@ -203,12 +204,14 @@ impl DocsApp {
                         })
                         .variant(ButtonVariant::Primary)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_BLOCKS_INSTALL_COPY)
+                        .on_click(crate::Msg::from(
+                            crate::block_msg::ExplorerBlockMsg::BlocksInstallCopy,
+                        ))
                         .build(arena, t),
                         Button::new("Open /skills")
                             .variant(ButtonVariant::Outline)
                             .size(ControlSize::Sm)
-                            .on_click(ACT_NAV_SKILLS)
+                            .on_click(crate::Msg::Nav(crate::Nav::Skills))
                             .build(arena, t),
                     ])
                     .build(arena);
@@ -299,7 +302,7 @@ impl DocsApp {
             if let Some((comp_idx, _)) = found {
                 chip = chip
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_SELECT_COMPONENT_BASE + comp_idx as u64);
+                    .on_click(crate::Msg::SelectComponent(comp_idx as u64 as usize));
             }
             chips.push(chip.build(arena));
         }
@@ -344,7 +347,9 @@ impl DocsApp {
                 .rounded(t.radius.sm)
                 .hover_bg(c.elevated.with_alpha(0.55))
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_BLOCKS_FAQ_BASE + i as u64)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::ExplorerBlockMsg::BlocksFaqBase((i as u64) as usize),
+                ))
                 .children([
                     div()
                         .grow(1.0)

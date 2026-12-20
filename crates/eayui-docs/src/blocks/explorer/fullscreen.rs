@@ -3,8 +3,7 @@
 
 use crate::blocks::catalog::{BLOCKS, find_block_by_index};
 use crate::blocks::state::{
-    ACT_BLOCKS_NEXT, ACT_BLOCKS_OPEN_PLAYGROUND, ACT_BLOCKS_PREV, ACT_BLOCKS_RESET_PREVIEW,
-    ACT_BLOCKS_TOGGLE_FULLSCREEN, SCROLL_BLK_FULLSCREEN,
+    ACT_BLOCKS_NEXT, ACT_BLOCKS_PREV, ACT_BLOCKS_TOGGLE_FULLSCREEN, SCROLL_BLK_FULLSCREEN,
 };
 use crate::{DocsApp, Route};
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, Kbd};
@@ -78,13 +77,17 @@ impl DocsApp {
                     .leading_icon(IconKind::RotateCcw)
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_BLOCKS_RESET_PREVIEW)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::ExplorerBlockMsg::BlocksResetPreview,
+                    ))
                     .build(arena, t),
                 Button::new("Open in Playground")
                     .leading_icon(IconKind::Sparkles)
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_BLOCKS_OPEN_PLAYGROUND)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::ExplorerBlockMsg::BlocksOpenPlayground,
+                    ))
                     .build(arena, t),
                 Kbd::new("Esc").build(arena, t),
                 nav_btn(arena, IconKind::Close, ACT_BLOCKS_TOGGLE_FULLSCREEN),
@@ -122,7 +125,9 @@ impl DocsApp {
             .inset_all(0.0)
             .z_index(80)
             .bg(c.canvas.with_alpha(0.76))
-            .on_click(ACT_BLOCKS_TOGGLE_FULLSCREEN)
+            .on_click(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksToggleFullscreen,
+            ))
             .build(arena);
 
         let dialog = div()

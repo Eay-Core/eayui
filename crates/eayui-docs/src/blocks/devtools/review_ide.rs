@@ -4,10 +4,9 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::state::{
-    ACT_BLOCKS_REV_APPROVE, ACT_BLOCKS_REV_COPY_JSON, ACT_BLOCKS_REV_COPY_PATCH,
-    ACT_BLOCKS_REV_DIFF_SPLIT, ACT_BLOCKS_REV_DIFF_UNIFIED, ACT_BLOCKS_REV_FILE_BASE,
-    ACT_BLOCKS_REV_JSON_COLLAPSE, ACT_BLOCKS_REV_JSON_EXPAND, ACT_BLOCKS_REV_JSON_TOGGLE_BASE,
-    ACT_BLOCKS_REV_REQUEST_CHANGES,
+    ACT_BLOCKS_REV_COPY_JSON, ACT_BLOCKS_REV_COPY_PATCH, ACT_BLOCKS_REV_DIFF_SPLIT,
+    ACT_BLOCKS_REV_DIFF_UNIFIED, ACT_BLOCKS_REV_JSON_COLLAPSE, ACT_BLOCKS_REV_JSON_EXPAND,
+    ACT_BLOCKS_REV_JSON_TOGGLE_BASE,
 };
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonSize, ButtonVariant, CodeDiff,
@@ -128,7 +127,9 @@ impl DocsApp {
                             ButtonVariant::Outline
                         })
                         .size(ButtonSize::Sm)
-                        .on_click(ACT_BLOCKS_REV_REQUEST_CHANGES)
+                        .on_click(crate::Msg::from(
+                            crate::block_msg::ExplorerBlockMsg::BlocksRevRequestChanges,
+                        ))
                         .build(arena, t),
                     Button::new(if b.rev_approval == 1 {
                         "Approved"
@@ -138,7 +139,9 @@ impl DocsApp {
                     .leading_icon(IconKind::Check)
                     .variant(ButtonVariant::Primary)
                     .size(ButtonSize::Sm)
-                    .on_click(ACT_BLOCKS_REV_APPROVE)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::ExplorerBlockMsg::BlocksRevApprove,
+                    ))
                     .build(arena, t),
                 ])
                 .build(arena);
@@ -181,7 +184,11 @@ impl DocsApp {
                         .bg(c.surface.lerp(c.elevated, act_t))
                         .border(1.0, c.border.lerp(c.accent.with_alpha(0.6), act_t))
                         .hover_bg(c.hover)
-                        .on_click(ACT_BLOCKS_REV_FILE_BASE + i as u64)
+                        .on_click(crate::Msg::from(
+                            crate::block_msg::ExplorerBlockMsg::BlocksRevFileBase(
+                                (i as u64) as usize,
+                            ),
+                        ))
                         .child(text_no_wrap(arena, lbl))
                         .build(arena)
                 })

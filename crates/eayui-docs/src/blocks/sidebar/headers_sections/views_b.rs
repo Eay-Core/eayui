@@ -1,6 +1,5 @@
 //! Interactive renderers for `Sidebar -> Headers and sections` (`indices 69..=70`).
 
-use super::*;
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -61,7 +60,9 @@ impl DocsApp {
                     })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_HS_SB_ITEM_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::HsSbItemBase((i as u64) as usize),
+                    ))
                     .children([
                         div()
                             .row()
@@ -152,12 +153,12 @@ impl DocsApp {
                         Button::new("Mark All Read")
                             .variant(ButtonVariant::Primary)
                             .size(ControlSize::Sm)
-                            .on_click(ACT_HS_SB_MARK_ALL)
+                            .on_click(crate::Msg::from(crate::block_msg::MiscBlockMsg::HsSbMarkAll))
                             .build(arena, t),
                         Button::new("Restore Sample Badges")
                             .variant(ButtonVariant::Outline)
                             .size(ControlSize::Sm)
-                            .on_click(ACT_HS_SB_RESTORE)
+                            .on_click(crate::Msg::from(crate::block_msg::MiscBlockMsg::HsSbRestore))
                             .build(arena, t),
                     ])
                     .build(arena),
@@ -237,7 +238,9 @@ impl DocsApp {
                     })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_HS_SC_ITEM_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::HsScItemBase((i as u64) as usize),
+                    ))
                     .children([
                         Icon::new(ic)
                             .size(13.0)
@@ -328,7 +331,9 @@ impl DocsApp {
                                 .rounded(4.0)
                                 .hover_bg(c.hover)
                                 .cursor(CursorStyle::Pointer)
-                                .on_click(ACT_HS_SC_DISMISS_CTA)
+                                .on_click(crate::Msg::from(
+                                    crate::block_msg::MiscBlockMsg::HsScDismissCta,
+                                ))
                                 .child(
                                     Icon::new(IconKind::Close)
                                         .size(11.0)
@@ -367,7 +372,9 @@ impl DocsApp {
                     })
                     .size(ControlSize::Sm)
                     .full_width(true)
-                    .on_click(ACT_HS_SC_UPGRADE)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::HsScUpgrade,
+                    ))
                     .build(arena, t),
                 ])
                 .build(arena)
@@ -380,7 +387,9 @@ impl DocsApp {
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
                     .full_width(true)
-                    .on_click(ACT_HS_SC_DISMISS_CTA)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::HsScDismissCta,
+                    ))
                     .build(arena, t),
             );
         }

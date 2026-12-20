@@ -1,6 +1,5 @@
 //! Interactive renderers for `Sidebar -> Headers and sections` (`indices 67..=68`).
 
-use super::*;
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -68,7 +67,7 @@ impl DocsApp {
             .border(1.0, c.border_strong)
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(ACT_HS_WS_TOGGLE)
+            .on_click(crate::Msg::from(crate::block_msg::MiscBlockMsg::HsWsToggle))
             .children([
                 div()
                     .row()
@@ -128,7 +127,9 @@ impl DocsApp {
                     })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_HS_WS_ITEM_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::HsWsItemBase((i as u64) as usize),
+                    ))
                     .children([
                         Icon::new(IconKind::Folder)
                             .size(13.0)
@@ -249,7 +250,9 @@ impl DocsApp {
                         })
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(ACT_HS_WS_ORG_BASE + i as u64)
+                        .on_click(crate::Msg::from(
+                            crate::block_msg::MiscBlockMsg::HsWsOrgBase((i as u64) as usize),
+                        ))
                         .children([
                             div()
                                 .row()
@@ -271,7 +274,7 @@ impl DocsApp {
                     .inset_all(0.0)
                     .z_index(10)
                     .bg(c.canvas.with_alpha(0.25 * drop_t))
-                    .on_click(ACT_HS_WS_TOGGLE)
+                    .on_click(crate::Msg::from(crate::block_msg::MiscBlockMsg::HsWsToggle))
                     .build(arena),
             );
             let drop_y = 52.0 + 8.0 * drop_t;
@@ -394,7 +397,9 @@ impl DocsApp {
                     .border(1.0, if active { c.border_strong } else { c.border })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_HS_SH_SCOPE_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::HsShScopeBase((i as u64) as usize),
+                    ))
                     .child(text_no_wrap(arena, txt))
                     .build(arena)
             })
@@ -431,7 +436,9 @@ impl DocsApp {
                     })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_HS_SH_ITEM_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::HsShItemBase((i as u64) as usize),
+                    ))
                     .children([
                         div()
                             .row()

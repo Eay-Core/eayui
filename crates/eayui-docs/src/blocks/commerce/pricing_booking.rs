@@ -154,7 +154,7 @@ impl DocsApp {
                                 variant: if is_sel || popular { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                 size: ControlSize::Sm,
                                 full_width: true,
-                                on_click: ACT_BLOCKS_PRICING_TIER_BASE + i as u64,
+                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksPricingTierBase((i as u64) as usize)),
                             ),
                         ],
                     )
@@ -203,7 +203,7 @@ impl DocsApp {
                                         if b.pricing_annual { "Annual Billing (Save 20%)" } else { "Monthly Billing" },
                                         b.pricing_annual,
                                         size: ControlSize::Sm,
-                                        on_click: ACT_BLOCKS_PRICING_BILLING,
+                                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksPricingBilling),
                                     ),
                                     Badge("-20%", tone: BadgeTone::Success),
                                 ],
@@ -338,7 +338,7 @@ impl DocsApp {
                                     leading_icon: IconKind::Clock,
                                     variant: if b.booking_slot == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                     size: ControlSize::Sm,
-                                    on_click: ACT_BLOCKS_BOOK_SLOT_BASE + i as u64,
+                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksBookSlotBase((i as u64) as usize)),
                                 )
                             }
                         ],
@@ -364,7 +364,7 @@ impl DocsApp {
                         leading_icon: if b.booking_confirmed { IconKind::Check } else { IconKind::Calendar },
                         variant: ButtonVariant::Primary,
                         full_width: true,
-                        on_click: ACT_BLOCKS_BOOK_CONFIRM,
+                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksBookConfirm),
                     ),
                     if let Some(bt) = book_toast { bt }
                 ],

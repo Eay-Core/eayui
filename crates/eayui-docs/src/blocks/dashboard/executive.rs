@@ -76,14 +76,14 @@ impl DocsApp {
                     variant: ButtonVariant::Primary,
                     size: ControlSize::Sm,
                     full_width: true,
-                    on_click: ACT_BLOCKS_DASH_QUICK_CREATE,
+                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksDashQuickCreate),
                 ),
                 footer: UserTile(
                     "nannndev",
                     subtitle: "github.com/Eay-Core/eayui",
                     status: AvatarStatus::Online,
                     compact: collapsed,
-                    on_click: ACT_BLOCKS_DASH_NAV_BASE,
+                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(0)),
                 ),
             )
         );
@@ -100,7 +100,7 @@ impl DocsApp {
                         "+ Quick Create",
                         variant: ButtonVariant::Secondary,
                         size: ControlSize::Sm,
-                        on_click: ACT_BLOCKS_DASH_QUICK_CREATE,
+                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksDashQuickCreate),
                     ),
                 ],
             )
@@ -266,7 +266,7 @@ impl DocsApp {
                                                     lbl,
                                                     variant: if b.dash_range == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                                     size: ControlSize::Sm,
-                                                    on_click: ACT_BLOCKS_DASH_RANGE_BASE + i as u64,
+                                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksDashRangeBase((i as u64) as usize)),
                                                 )
                                             }
                                         ],
@@ -304,7 +304,7 @@ impl DocsApp {
                                     bg: if active { c.elevated } else { c.canvas },
                                     border: (1.0, if active { c.border_strong } else { c.border }),
                                     hover_bg: c.hover,
-                                    on_click: ACT_BLOCKS_DASH_FILTER_BASE + i as u64,
+                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksDashFilterBase((i as u64) as usize)),
                                     child: Text(
                                         lbl,
                                         color: if active { c.text } else { c.text_muted },

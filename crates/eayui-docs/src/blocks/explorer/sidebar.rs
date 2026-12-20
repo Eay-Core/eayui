@@ -2,11 +2,7 @@
 //! "All blocks" overview trigger, and expandable category tree with item counts.
 
 use crate::blocks::catalog::{BLOCKS, BlockCategory, BlockEntry, block_matches_query};
-use crate::blocks::state::{
-    ACT_BLOCKS_CAT_TOGGLE_BASE, ACT_BLOCKS_CLEAR_SEARCH, ACT_BLOCKS_SELECT_BASE,
-    ACT_BLOCKS_SHOW_ALL, ACT_BLOCKS_SHOW_CAT_BASE, ACT_BLOCKS_TOGGLE_SIDEBAR,
-    ACT_BLOCKS_TOGGLE_SWITCHER,
-};
+use crate::blocks::state::ACT_BLOCKS_CLEAR_SEARCH;
 use crate::chrome_sidebar::{PANEL_INSET, floating_panel};
 use crate::detail_sections::render_explorer_switcher_menu;
 use crate::fields::FIELD_BLOCKS_SEARCH;
@@ -157,7 +153,9 @@ impl DocsApp {
             )
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(ACT_BLOCKS_TOGGLE_SWITCHER)
+            .on_click(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksToggleSwitcher,
+            ))
             .children([hdr_left, hdr_right])
             .build(arena);
 
@@ -172,7 +170,9 @@ impl DocsApp {
             .border(1.0, c.border)
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(ACT_BLOCKS_TOGGLE_SIDEBAR)
+            .on_click(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksToggleSidebar,
+            ))
             .child(
                 Icon::new(IconKind::PanelLeftClose)
                     .size(14.0)
@@ -240,7 +240,9 @@ impl DocsApp {
             .rounded(t.radius.sm)
             .hover_bg(c.elevated)
             .cursor(CursorStyle::Pointer)
-            .on_click(ACT_BLOCKS_SHOW_ALL)
+            .on_click(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksShowAll,
+            ))
             .child(text_no_wrap(arena, all_lbl));
         if all_active {
             all_row = all_row.bg(c.elevated);
@@ -300,7 +302,11 @@ impl DocsApp {
                 .rounded(t.radius.sm)
                 .hover_bg(c.elevated)
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_BLOCKS_CAT_TOGGLE_BASE + cat_idx as u64)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::ExplorerBlockMsg::BlocksCatToggleBase(
+                        (cat_idx as u64) as usize,
+                    ),
+                ))
                 .children([cat_left, text_no_wrap(arena, cnt)])
                 .build(arena);
             items.push(cat_hdr);
@@ -328,7 +334,11 @@ impl DocsApp {
                             .rounded(t.radius.sm)
                             .hover_bg(c.elevated)
                             .cursor(CursorStyle::Pointer)
-                            .on_click(ACT_BLOCKS_SHOW_CAT_BASE + cat_idx as u64)
+                            .on_click(crate::Msg::from(
+                                crate::block_msg::ExplorerBlockMsg::BlocksShowCatBase(
+                                    (cat_idx as u64) as usize,
+                                ),
+                            ))
                             .child(text_no_wrap(arena, cat_all_lbl));
                         if cat_all_active {
                             cat_all_row = cat_all_row.bg(c.elevated);
@@ -452,7 +462,9 @@ impl DocsApp {
                 .border(1.0, c.border)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_BLOCKS_CLEAR_SEARCH)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::ExplorerBlockMsg::BlocksClearSearch,
+                ))
                 .child(text_no_wrap(arena, reset_lbl))
                 .build(arena);
             items.push(
@@ -533,7 +545,9 @@ impl DocsApp {
             .rounded(t.radius.sm)
             .hover_bg(c.elevated)
             .cursor(CursorStyle::Pointer)
-            .on_click(ACT_BLOCKS_SELECT_BASE + b.index as u64)
+            .on_click(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksSelectBase((b.index as u64) as usize),
+            ))
             .child(text_no_wrap(arena, lbl));
         if active {
             row = row.bg(c.elevated).border(1.0, c.border);

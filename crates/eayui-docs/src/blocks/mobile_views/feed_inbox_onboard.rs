@@ -42,7 +42,11 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_BLOCKS_MEDIA_FILTER_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::ExplorerBlockMsg::BlocksMediaFilterBase(
+                            (i as u64) as usize,
+                        ),
+                    ))
                     .build(arena, t)
             }))
             .build(arena);
@@ -94,7 +98,9 @@ impl DocsApp {
                     ButtonVariant::Secondary
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_BLOCKS_MEDIA_LIKE_BASE + idx as u64)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::ExplorerBlockMsg::BlocksMediaLikeBase((idx as u64) as usize),
+                ))
                 .build(arena, t);
 
             let stacked = Stack::new(base)
@@ -215,12 +221,20 @@ impl DocsApp {
                             Button::new("Archive")
                                 .variant(ButtonVariant::Outline)
                                 .size(ButtonSize::Xs)
-                                .on_click(ACT_BLOCKS_INBOX_ARCHIVE_BASE + idx as u64)
+                                .on_click(crate::Msg::from(
+                                    crate::block_msg::ExplorerBlockMsg::BlocksInboxArchiveBase(
+                                        (idx as u64) as usize,
+                                    ),
+                                ))
                                 .build(arena, t),
                             Button::new("Delete")
                                 .variant(ButtonVariant::Ghost)
                                 .size(ButtonSize::Xs)
-                                .on_click(ACT_BLOCKS_INBOX_DELETE_BASE + idx as u64)
+                                .on_click(crate::Msg::from(
+                                    crate::block_msg::ExplorerBlockMsg::BlocksInboxDeleteBase(
+                                        (idx as u64) as usize,
+                                    ),
+                                ))
                                 .build(arena, t),
                         ])
                         .build(arena),
@@ -267,7 +281,9 @@ impl DocsApp {
                         Button::new("Restore Messages")
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Xs)
-                            .on_click(ACT_BLOCKS_INBOX_RESET)
+                            .on_click(crate::Msg::from(
+                                crate::block_msg::ExplorerBlockMsg::BlocksInboxReset,
+                            ))
                             .build(arena, t),
                     ])
                     .build(arena),

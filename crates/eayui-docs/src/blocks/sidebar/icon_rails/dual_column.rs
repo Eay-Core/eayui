@@ -1,7 +1,7 @@
 //! Block #27 (`sidebar-dual-column`): Two-column split sidebar pairing a 56px domain
 //! icon rail on the far left with a collapsible 216px contextual secondary navigation column.
 
-use super::{ACT_IR_DC_DOMAIN_BASE, ACT_IR_DC_ITEM_BASE, ACT_IR_DC_TOGGLE_SEC};
+use super::ACT_IR_DC_TOGGLE_SEC;
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::sidebar::variants::{icon_toggle_btn, mini_metric};
@@ -211,7 +211,9 @@ impl DocsApp {
                 .rounded(t.radius.md)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_IR_DC_DOMAIN_BASE + i as u64)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::MiscBlockMsg::IrDcDomainBase((i as u64) as usize),
+                ))
                 .child(
                     Icon::new(d.icon)
                         .size(16.0)
@@ -357,7 +359,9 @@ impl DocsApp {
                     .rounded(t.radius.md)
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_IR_DC_ITEM_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::IrDcItemBase((i as u64) as usize),
+                    ))
                     .children([
                         text_no_wrap(arena, name_n),
                         text_mono(arena, meta, c.text_muted, 10.0),

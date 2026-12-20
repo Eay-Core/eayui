@@ -1,9 +1,8 @@
 use crate::DocsApp;
 use crate::blocks::snippets::block_snippet;
 use crate::blocks::state::{
-    ACT_BLOCKS_CODE_BASE, ACT_BLOCKS_COPY_BASE, ACT_BLOCKS_MOTION_MODE_BASE,
-    ACT_BLOCKS_OPEN_PLAYGROUND, ACT_BLOCKS_RESET_PREVIEW, ACT_BLOCKS_TOGGLE_FULLSCREEN,
-    ACT_BLOCKS_VIEWPORT_BASE,
+    ACT_BLOCKS_CODE_BASE, ACT_BLOCKS_COPY_BASE, ACT_BLOCKS_RESET_PREVIEW,
+    ACT_BLOCKS_TOGGLE_FULLSCREEN, ACT_BLOCKS_VIEWPORT_BASE,
 };
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{CursorStyle, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold};
@@ -222,7 +221,11 @@ impl DocsApp {
                     })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_BLOCKS_MOTION_MODE_BASE + m as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::ExplorerBlockMsg::BlocksMotionModeBase(
+                            (m as u64) as usize,
+                        ),
+                    ))
                     .child(text_no_wrap(arena, lbl))
                     .build(arena)
             })
@@ -263,7 +266,9 @@ impl DocsApp {
                     .leading_icon(IconKind::Sparkles)
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_BLOCKS_OPEN_PLAYGROUND)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::ExplorerBlockMsg::BlocksOpenPlayground,
+                    ))
                     .build(arena, t),
             );
         }
@@ -285,7 +290,9 @@ impl DocsApp {
                 ButtonVariant::Outline
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_BLOCKS_COPY_BASE + idx as u64)
+            .on_click(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksCopyBase((idx as u64) as usize),
+            ))
             .build(arena, t);
         right_controls.push(copy_btn);
 

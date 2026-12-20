@@ -1,10 +1,7 @@
 //! Block #25 (`sidebar-offcanvas`): Zero-width full-hide sidebar switching between
 //! `Push` spring reflow and `Overlay` backdrop scrim modes.
 
-use super::{
-    ACT_SV_OC_ITEM_BASE, ACT_SV_OC_MODE_BASE, ACT_SV_OC_TOGGLE, icon_toggle_btn, mini_metric,
-    pill_btn,
-};
+use super::{ACT_SV_OC_MODE_BASE, ACT_SV_OC_TOGGLE, icon_toggle_btn, mini_metric, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -101,7 +98,9 @@ impl DocsApp {
                         .rounded(t.radius.md)
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(ACT_SV_OC_ITEM_BASE + i as u64)
+                        .on_click(crate::Msg::from(
+                            crate::block_msg::MiscBlockMsg::SvOcItemBase((i as u64) as usize),
+                        ))
                         .children([
                             Icon::new(ic)
                                 .size(13.5)
@@ -239,7 +238,7 @@ impl DocsApp {
                     .leading_icon(IconKind::PanelLeft)
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_SV_OC_TOGGLE)
+                    .on_click(crate::Msg::from(crate::block_msg::MiscBlockMsg::SvOcToggle))
                     .build(arena, t)])
                     .build(arena),
             ])
@@ -277,7 +276,7 @@ impl DocsApp {
                     .z_index(10)
                     .bg(c.canvas.with_alpha(0.68 * open_t))
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_SV_OC_TOGGLE)
+                    .on_click(crate::Msg::from(crate::block_msg::MiscBlockMsg::SvOcToggle))
                     .build(arena);
                 let slide_x = -smooth_w * (1.0 - open_t);
                 let drawer = div()

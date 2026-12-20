@@ -73,7 +73,7 @@ impl DocsApp {
                                 lbl,
                                 variant: if tab == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                 size: ControlSize::Sm,
-                                on_click: ACT_BLOCKS_SET_TAB_BASE + i as u64,
+                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSetTabBase((i as u64) as usize)),
                             )
                         }
                     ],
@@ -127,7 +127,7 @@ impl DocsApp {
                                 },
                                 b.settings_vsync,
                                 size: ControlSize::Sm,
-                                on_click: ACT_BLOCKS_SET_VSYNC,
+                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSetVsync),
                             ),
                             Separator::horizontal(),
                             accent_picker,
@@ -150,7 +150,7 @@ impl DocsApp {
                                 "Enable Vim navigation bindings (j/k/g)",
                                 b.settings_vim_mode,
                                 size: ControlSize::Sm,
-                                on_click: ACT_BLOCKS_SET_VIM,
+                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSetVim),
                             ),
                             for (desc, keys) in [
                                 ("Open Command Palette", &["Cmd", "K"][..]),
@@ -187,7 +187,7 @@ impl DocsApp {
                                     b.settings_alerts[i],
                                     description: desc,
                                     size: ControlSize::Sm,
-                                    on_click: ACT_BLOCKS_SET_ALERT_BASE + i as u64,
+                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSetAlertBase((i as u64) as usize)),
                                 )
                             }
                         }
@@ -218,7 +218,7 @@ impl DocsApp {
                                 "Save Preferences",
                                 variant: ButtonVariant::Primary,
                                 size: ControlSize::Sm,
-                                on_click: ACT_BLOCKS_SET_SAVE,
+                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSetSave),
                             ),
                             if b.settings_saved_count > 0 {
                                 Badge(format!("Saved (rev #{})", b.settings_saved_count), tone: BadgeTone::Success)

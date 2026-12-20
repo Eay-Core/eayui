@@ -1,7 +1,7 @@
 //! Block #29 (`sidebar-tooltip-menu`): Always-compact 58px icon rail anchoring floating
 //! `Tooltip` labels (with keyboard chords) or nested `Flyout Menu` popovers on `z_index(20)`.
 
-use super::{ACT_IR_TM_CHILD_BASE, ACT_IR_TM_DISMISS, ACT_IR_TM_ICON_BASE, ACT_IR_TM_STYLE_BASE};
+use super::ACT_IR_TM_STYLE_BASE;
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::sidebar::variants::{mini_metric, pill_btn};
@@ -127,7 +127,9 @@ impl DocsApp {
                 .rounded(t.radius.md)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_IR_TM_ICON_BASE + i as u64)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::MiscBlockMsg::IrTmIconBase((i as u64) as usize),
+                ))
                 .child(
                     Icon::new(item.icon)
                         .size(15.5)
@@ -301,7 +303,9 @@ impl DocsApp {
                                 .rounded(t.radius.sm)
                                 .hover_bg(c.hover)
                                 .cursor(CursorStyle::Pointer)
-                                .on_click(ACT_IR_TM_DISMISS)
+                                .on_click(crate::Msg::from(
+                                    crate::block_msg::MiscBlockMsg::IrTmDismiss,
+                                ))
                                 .child(
                                     Icon::new(IconKind::Close)
                                         .size(11.0)
@@ -328,7 +332,9 @@ impl DocsApp {
                         .rounded(t.radius.md)
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(ACT_IR_TM_CHILD_BASE + ci as u64)
+                        .on_click(crate::Msg::from(
+                            crate::block_msg::MiscBlockMsg::IrTmChildBase((ci as u64) as usize),
+                        ))
                         .children([
                             text_no_wrap(arena, lbl_node),
                             text(arena, c_sub, c.text_muted, 10.5),
@@ -368,7 +374,9 @@ impl DocsApp {
                     .border(1.0, c.border_strong)
                     .shadow_lg()
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_IR_TM_DISMISS)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::IrTmDismiss,
+                    ))
                     .children([
                         text_medium(arena, spec.label, c.text, 12.0),
                         div()
