@@ -508,7 +508,9 @@ pub(super) fn build_avatar_display_preview(
             )
             .row_gap(gap)
             .selected(selected)
-            .on_row_click_base(ACT_SG_VIRTUAL_ROW_BASE)
+            .on_row_click_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Sg(crate::SgMsg::VirtualRow(i)))
+            }))
             .build(arena, theme);
 
             let mut controls: Vec<NodeId> = ["Top", "Row 500,000", "Last row"]
@@ -522,7 +524,9 @@ pub(super) fn build_avatar_display_preview(
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_SG_VIRTUAL_JUMP_BASE + i as ActionId)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+                            crate::SgMsg::VirtualJump(i),
+                        )))
                         .build(arena, theme)
                 })
                 .collect();
@@ -531,7 +535,9 @@ pub(super) fn build_avatar_display_preview(
                     Button::new("Clear")
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_SG_VIRTUAL_CLEAR)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+                            crate::SgMsg::VirtualClear,
+                        )))
                         .build(arena, theme),
                 );
             }

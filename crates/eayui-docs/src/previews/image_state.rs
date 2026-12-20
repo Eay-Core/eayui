@@ -202,7 +202,9 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
         .caption(format!("{} · {}", photo.title, photo.meta))
         .caption_overlay(st.caption_overlay)
         .zoomable(true)
-        .on_click(ACT_IMG_LIGHTBOX_OPEN_BASE + (st.photo_idx % DEMO_PHOTOS.len()) as u64)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+            crate::ImgMsg::LightboxOpen(st.photo_idx % DEMO_PHOTOS.len()),
+        )))
         .on_retry(ACT_IMG_PHASE_BASE)
         .build(arena, t);
 
@@ -221,7 +223,7 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
                 ButtonVariant::Outline
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_IMG_FIT_BASE + i as u64)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Fit(i))))
             .build(arena, t)
     })
     .collect();
@@ -242,7 +244,9 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
                 ButtonVariant::Outline
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_IMG_SHAPE_BASE + i as u64)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Shape(
+                i,
+            ))))
             .build(arena, t)
     })
     .collect();
@@ -263,7 +267,9 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
                 ButtonVariant::Outline
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_IMG_PHASE_BASE + i as u64)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Phase(
+                i,
+            ))))
             .build(arena, t)
     })
     .collect();
@@ -275,7 +281,9 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
     })
     .variant(ButtonVariant::Secondary)
     .size(ControlSize::Sm)
-    .on_click(ACT_IMG_TOGGLE_CAPTION_MODE)
+    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+        crate::ImgMsg::ToggleCaptionMode,
+    )))
     .build(arena, t);
     let border_btn = Button::new(if st.bordered {
         "Border: On"
@@ -284,12 +292,16 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
     })
     .variant(ButtonVariant::Ghost)
     .size(ControlSize::Sm)
-    .on_click(ACT_IMG_TOGGLE_BORDER)
+    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+        crate::ImgMsg::ToggleBorder,
+    )))
     .build(arena, t);
     let lightbox_btn = Button::new("Open Lightbox")
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_IMG_LIGHTBOX_OPEN_BASE + (st.photo_idx % DEMO_PHOTOS.len()) as u64)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+            crate::ImgMsg::LightboxOpen(st.photo_idx % DEMO_PHOTOS.len()),
+        )))
         .build(arena, t);
 
     let thumbs: Vec<NodeId> = DEMO_PHOTOS
@@ -301,7 +313,9 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
                 .size(58.0, 38.0)
                 .fit(ImageFit::Cover)
                 .bordered(false)
-                .on_click(ACT_IMG_PHOTO_BASE + i as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Photo(
+                    i,
+                ))))
                 .build(arena, t);
             div()
                 .row()
@@ -375,7 +389,9 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_IMG_LOADING_PRESET_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                        crate::ImgMsg::LoadingPreset(i),
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -403,7 +419,9 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_IMG_ERROR_KIND_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                        crate::ImgMsg::ErrorKind(i),
+                    )))
                     .build(arena, t)
             })
             .collect();

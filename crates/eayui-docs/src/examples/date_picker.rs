@@ -1,14 +1,13 @@
 use crate::anchors::{
     ANCHOR_DATE_PICKER_BASIC, ANCHOR_DATE_PICKER_COMPOSITION, ANCHOR_DATE_PICKER_DOB,
     ANCHOR_DATE_PICKER_INPUT, ANCHOR_DATE_PICKER_NATURAL, ANCHOR_DATE_PICKER_RANGE,
-    ANCHOR_DATE_PICKER_RTL, ANCHOR_DATE_PICKER_TIME,
+    ANCHOR_DATE_PICKER_TIME,
 };
 use crate::previews::*;
 use crate::{DocsApp, FocusedField};
 use eayui_components::{
-    Button, ButtonVariant, Calendar, CalendarDirection, ControlSize, DatePicker, DatePreset, Icon,
-    IconKind, Label, TextInput, format_date, format_date_short, format_iso_date,
-    parse_natural_date,
+    Button, ButtonVariant, Calendar, ControlSize, DatePicker, DatePreset, Icon, IconKind, Label,
+    TextInput, format_date, format_date_short, format_iso_date, parse_natural_date,
 };
 use eayui_core::{NodeId, UiArena, div, text, text_medium, text_mono};
 
@@ -84,10 +83,19 @@ impl DocsApp {
             .today(Some(13))
             .placeholder("Pick a date")
             .open(p.dp_basic_open)
-            .on_toggle(ACT_DP_BASIC_TOGGLE)
-            .on_dismiss(ACT_DP_BASIC_TOGGLE)
-            .on_navigate(ACT_DP_BASIC_PREV, ACT_DP_BASIC_NEXT)
-            .on_select_day_base(ACT_DP_BASIC_DAY_BASE)
+            .on_toggle(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::BasicToggle,
+            )))
+            .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::BasicToggle,
+            )))
+            .on_navigate(
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::BasicPrev)),
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::BasicNext)),
+            )
+            .on_select_day_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::BasicDay(i)))
+            }))
             .build(arena, t);
         let basic_label = Label::new("Date").build(arena, t);
         let basic_body = div()
@@ -116,14 +124,32 @@ impl DocsApp {
             .open(p.dp_range_open)
             .presets([
                 DatePreset::new("3 Days", ACT_DP_RANGE_PRESET_BASE),
-                DatePreset::new("7 Days", ACT_DP_RANGE_PRESET_BASE + 1),
-                DatePreset::new("14 Days", ACT_DP_RANGE_PRESET_BASE + 2),
-                DatePreset::new("Full Month", ACT_DP_RANGE_PRESET_BASE + 3),
+                DatePreset::new(
+                    "7 Days",
+                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RangePreset(1))),
+                ),
+                DatePreset::new(
+                    "14 Days",
+                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RangePreset(2))),
+                ),
+                DatePreset::new(
+                    "Full Month",
+                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RangePreset(3))),
+                ),
             ])
-            .on_toggle(ACT_DP_RANGE_TOGGLE)
-            .on_dismiss(ACT_DP_RANGE_TOGGLE)
-            .on_navigate(ACT_DP_RANGE_PREV, ACT_DP_RANGE_NEXT)
-            .on_select_day_base(ACT_DP_RANGE_DAY_BASE)
+            .on_toggle(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::RangeToggle,
+            )))
+            .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::RangeToggle,
+            )))
+            .on_navigate(
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RangePrev)),
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RangeNext)),
+            )
+            .on_select_day_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RangeDay(i)))
+            }))
             .build(arena, t);
         let range_hint_txt = if p.dp_range_selecting_end {
             "Select an end day to complete the date range.".to_string()
@@ -164,11 +190,23 @@ impl DocsApp {
             .placeholder("Select birth date")
             .trigger_width(256.0)
             .open(p.dp_dob_open)
-            .caption_dropdowns(ACT_DP_DOB_PREV_YEAR, ACT_DP_DOB_NEXT_YEAR)
-            .on_toggle(ACT_DP_DOB_TOGGLE)
-            .on_dismiss(ACT_DP_DOB_TOGGLE)
-            .on_navigate(ACT_DP_DOB_PREV_MONTH, ACT_DP_DOB_NEXT_MONTH)
-            .on_select_day_base(ACT_DP_DOB_DAY_BASE)
+            .caption_dropdowns(
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::DobPrevYear)),
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::DobNextYear)),
+            )
+            .on_toggle(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::DobToggle,
+            )))
+            .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::DobToggle,
+            )))
+            .on_navigate(
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::DobPrevMonth)),
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::DobNextMonth)),
+            )
+            .on_select_day_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::DobDay(i)))
+            }))
             .build(arena, t);
         let dob_body = div()
             .col()
@@ -202,7 +240,9 @@ impl DocsApp {
             .placeholder("June 13, 2026 or 2026-06-13")
             .focused(input_focused)
             .field_id(crate::fields_bridge::fid(crate::FocusedField::DateInput))
-            .on_click(ACT_DP_INPUT_FOCUS)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::InputFocus,
+            )))
             .build(arena, t);
         let input_cal_btn = div()
             .row()
@@ -222,7 +262,9 @@ impl DocsApp {
                 },
             )
             .rounded(t.radius.md)
-            .on_click(ACT_DP_INPUT_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::InputToggle,
+            )))
             .child(
                 Icon::new(IconKind::Calendar)
                     .size(14.0)
@@ -245,8 +287,13 @@ impl DocsApp {
             let cal = Calendar::new(p.dp_input_year, p.dp_input_month)
                 .selected_day(p.dp_input_day)
                 .today(Some(13))
-                .on_navigate(ACT_DP_INPUT_PREV, ACT_DP_INPUT_NEXT)
-                .on_select_day_base(ACT_DP_INPUT_DAY_BASE)
+                .on_navigate(
+                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::InputPrev)),
+                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::InputNext)),
+                )
+                .on_select_day_base(eayui_core::indexed(|i| {
+                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::InputDay(i)))
+                }))
                 .build(arena, t);
             input_kids.push(div().col().shadow_md().child(cal).build(arena));
         }
@@ -282,10 +329,19 @@ impl DocsApp {
             .placeholder("Select date")
             .trigger_width(210.0)
             .open(p.dp_time_open)
-            .on_toggle(ACT_DP_TIME_TOGGLE)
-            .on_dismiss(ACT_DP_TIME_TOGGLE)
-            .on_navigate(ACT_DP_TIME_PREV, ACT_DP_TIME_NEXT)
-            .on_select_day_base(ACT_DP_TIME_DAY_BASE)
+            .on_toggle(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::TimeToggle,
+            )))
+            .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::TimeToggle,
+            )))
+            .on_navigate(
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::TimePrev)),
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::TimeNext)),
+            )
+            .on_select_day_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::TimeDay(i)))
+            }))
             .build(arena, t);
         let time_focused = self.focused_field == Some(FocusedField::DateTimeInput);
         let clock_ic = Icon::new(IconKind::Clock)
@@ -297,7 +353,9 @@ impl DocsApp {
             FocusedField::DateTimeInput,
             &p.dp_time_text,
             time_focused,
-            eayui_core::Action::from(ACT_DP_TIME_FOCUS),
+            eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::TimeFocus,
+            ))),
         );
         let time_focused = field.focused;
         let time_txt = text_mono(arena, &p.dp_time_text, c.text, t.type_scale.small);
@@ -321,12 +379,12 @@ impl DocsApp {
         let dec_btn = Button::new("-15m")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_DP_TIME_DEC)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::TimeDec)))
             .build(arena, t);
         let inc_btn = Button::new("+15m")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_DP_TIME_INC)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::TimeInc)))
             .build(arena, t);
         let time_col = div()
             .col()
@@ -389,7 +447,7 @@ impl DocsApp {
             .field_id(crate::fields_bridge::fid(
                 crate::FocusedField::DateNaturalInput,
             ))
-            .on_click(ACT_DP_NAT_FOCUS)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::NatFocus)))
             .build(arena, t);
         let nat_cal_btn = div()
             .row()
@@ -409,7 +467,9 @@ impl DocsApp {
                 },
             )
             .rounded(t.radius.md)
-            .on_click(ACT_DP_NAT_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Dp(
+                crate::DpMsg::NatToggle,
+            )))
             .child(
                 Icon::new(IconKind::Calendar)
                     .size(14.0)
@@ -439,7 +499,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_DP_NAT_CHIP_BASE + idx as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::NatChip(
+                        idx,
+                    ))))
                     .build(arena, t)
             })
             .collect();
@@ -464,8 +526,13 @@ impl DocsApp {
             let cal = Calendar::new(p.dp_nat_year, p.dp_nat_month)
                 .selected_day(p.dp_nat_day)
                 .today(Some(13))
-                .on_navigate(ACT_DP_NAT_PREV, ACT_DP_NAT_NEXT)
-                .on_select_day_base(ACT_DP_NAT_DAY_BASE)
+                .on_navigate(
+                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::NatPrev)),
+                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::NatNext)),
+                )
+                .on_select_day_base(eayui_core::indexed(|i| {
+                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::NatDay(i)))
+                }))
                 .build(arena, t);
             nat_kids.push(div().col().shadow_md().child(cal).build(arena));
         }
@@ -482,50 +549,7 @@ impl DocsApp {
             ))
             .build(arena);
 
-        // 8. RTL
-        let rtl_picker = DatePicker::new(p.dp_rtl_year, p.dp_rtl_month)
-            .selected_day(p.dp_rtl_day)
-            .today(Some(13))
-            .placeholder("Select date (RTL)")
-            .direction(CalendarDirection::Rtl)
-            .trigger_width(256.0)
-            .open(p.dp_rtl_open)
-            .on_toggle(ACT_DP_RTL_TOGGLE)
-            .on_dismiss(ACT_DP_RTL_TOGGLE)
-            .on_navigate(ACT_DP_RTL_PREV, ACT_DP_RTL_NEXT)
-            .on_select_day_base(ACT_DP_RTL_DAY_BASE)
-            .build(arena, t);
-        let rtl_body = div()
-            .col()
-            .items_end()
-            .gap(6.0)
-            .children([
-                text_medium(
-                    arena,
-                    "dir=\"rtl\"  |  Right-to-Left Date Picker",
-                    c.text,
-                    t.type_scale.small,
-                ),
-                rtl_picker,
-                text(
-                    arena,
-                    "Mirrors trigger icon order, month navigation arrows, and Sa..Su calendar columns.",
-                    c.text_muted,
-                    t.type_scale.caption,
-                ),
-            ])
-            .build(arena);
-        let sec_rtl = div()
-            .col()
-            .w_full()
-            .anchor(ANCHOR_DATE_PICKER_RTL)
-            .child(self.example_frame(
-                arena,
-                "RTL",
-                "Enable right-to-left calendar layout via .direction(CalendarDirection::Rtl).",
-                rtl_body,
-            ))
-            .build(arena);
+        let sec_rtl = self.date_picker_rtl_section(arena);
 
         vec![
             sec_comp, sec_basic, sec_range, sec_dob, sec_input, sec_time, sec_nat, sec_rtl,

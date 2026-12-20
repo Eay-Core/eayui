@@ -426,8 +426,8 @@ impl DocsApp {
         let vertical_pv = PageView::new(
             vert_pages,
             lv.page_vert_current,
-            ACT_LV_PAGE_VERT_PREV,
-            ACT_LV_PAGE_VERT_NEXT,
+            crate::Msg::Demo(crate::DemoMsg::Lv(crate::LvMsg::PageVertPrev)),
+            crate::Msg::Demo(crate::DemoMsg::Lv(crate::LvMsg::PageVertNext)),
         )
         .id(0x5A6E_2001)
         .axis(PageAxis::Vertical)
@@ -460,8 +460,8 @@ impl DocsApp {
         let peek_pv = PageView::new(
             peek_pages,
             lv.page_current,
-            ACT_LV_PAGE_PREV,
-            ACT_LV_PAGE_NEXT,
+            crate::Msg::Demo(crate::DemoMsg::Lv(crate::LvMsg::PagePrev)),
+            crate::Msg::Demo(crate::DemoMsg::Lv(crate::LvMsg::PageNext)),
         )
         .id(0x5A6E_2002)
         .size(400.0, 136.0)

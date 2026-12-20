@@ -55,15 +55,24 @@ fn build_hero_dropdown_panel(
                 .min_w(0.0)
                 .gap(4.0)
                 .children([
-                    NavigationMenuLink::new("Introduction", ACT_NAVM_LINK_BASE + 1)
-                        .description("Re-usable pure Rust components built on wgpu & taffy.")
-                        .build(arena, theme),
-                    NavigationMenuLink::new("Installation", ACT_NAVM_LINK_BASE + 2)
-                        .description("Add eayui-components to Cargo.toml and theme your app.")
-                        .build(arena, theme),
-                    NavigationMenuLink::new("Typography", ACT_NAVM_LINK_BASE + 3)
-                        .description("Type scales, rhythm, and streaming Typeset prose.")
-                        .build(arena, theme),
+                    NavigationMenuLink::new(
+                        "Introduction",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(1))),
+                    )
+                    .description("Re-usable pure Rust components built on wgpu & taffy.")
+                    .build(arena, theme),
+                    NavigationMenuLink::new(
+                        "Installation",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(2))),
+                    )
+                    .description("Add eayui-components to Cargo.toml and theme your app.")
+                    .build(arena, theme),
+                    NavigationMenuLink::new(
+                        "Typography",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(3))),
+                    )
+                    .description("Type scales, rhythm, and streaming Typeset prose.")
+                    .build(arena, theme),
                 ])
                 .build(arena);
             let body = NavigationMenuContent::new([div()
@@ -83,17 +92,24 @@ fn build_hero_dropdown_panel(
                 .min_w(0.0)
                 .gap(4.0)
                 .children([
-                    NavigationMenuLink::new("Alert Dialog", ACT_NAVM_LINK_BASE + 4)
-                        .description(
-                            "A modal dialog that interrupts the user with important content.",
-                        )
-                        .build(arena, theme),
-                    NavigationMenuLink::new("Hover Card", ACT_NAVM_LINK_BASE + 5)
-                        .description("Preview content available behind a trigger on hover.")
-                        .build(arena, theme),
-                    NavigationMenuLink::new("Progress", ACT_NAVM_LINK_BASE + 6)
-                        .description("Displays an indicator showing completion progress of a task.")
-                        .build(arena, theme),
+                    NavigationMenuLink::new(
+                        "Alert Dialog",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(4))),
+                    )
+                    .description("A modal dialog that interrupts the user with important content.")
+                    .build(arena, theme),
+                    NavigationMenuLink::new(
+                        "Hover Card",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(5))),
+                    )
+                    .description("Preview content available behind a trigger on hover.")
+                    .build(arena, theme),
+                    NavigationMenuLink::new(
+                        "Progress",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(6))),
+                    )
+                    .description("Displays an indicator showing completion progress of a task.")
+                    .build(arena, theme),
                 ])
                 .build(arena);
             let right = div()
@@ -102,15 +118,24 @@ fn build_hero_dropdown_panel(
                 .min_w(0.0)
                 .gap(4.0)
                 .children([
-                    NavigationMenuLink::new("Scroll-area", ACT_NAVM_LINK_BASE + 7)
-                        .description("Visually or semantically separates scrollable content.")
-                        .build(arena, theme),
-                    NavigationMenuLink::new("Tabs", ACT_NAVM_LINK_BASE + 8)
-                        .description("Layered sections of content displayed one panel at a time.")
-                        .build(arena, theme),
-                    NavigationMenuLink::new("Tooltip", ACT_NAVM_LINK_BASE + 9)
-                        .description("A popup displaying concise information on hover or focus.")
-                        .build(arena, theme),
+                    NavigationMenuLink::new(
+                        "Scroll-area",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(7))),
+                    )
+                    .description("Visually or semantically separates scrollable content.")
+                    .build(arena, theme),
+                    NavigationMenuLink::new(
+                        "Tabs",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(8))),
+                    )
+                    .description("Layered sections of content displayed one panel at a time.")
+                    .build(arena, theme),
+                    NavigationMenuLink::new(
+                        "Tooltip",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(9))),
+                    )
+                    .description("A popup displaying concise information on hover or focus.")
+                    .build(arena, theme),
                 ])
                 .build(arena);
             let body = NavigationMenuContent::new([div()
@@ -125,15 +150,24 @@ fn build_hero_dropdown_panel(
         3 => {
             // List
             let body = NavigationMenuContent::new([
-                NavigationMenuLink::new("Components", ACT_NAVM_LINK_BASE + 10)
-                    .description("Browse all 85 components in the library.")
-                    .build(arena, theme),
-                NavigationMenuLink::new("Documentation", ACT_NAVM_LINK_BASE + 11)
-                    .description("Learn how to compose GPU-native interfaces.")
-                    .build(arena, theme),
-                NavigationMenuLink::new("Blocks", ACT_NAVM_LINK_BASE + 10)
-                    .description("Production-ready multi-panel dashboards and flows.")
-                    .build(arena, theme),
+                NavigationMenuLink::new(
+                    "Components",
+                    crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(10))),
+                )
+                .description("Browse all 85 components in the library.")
+                .build(arena, theme),
+                NavigationMenuLink::new(
+                    "Documentation",
+                    crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(11))),
+                )
+                .description("Learn how to compose GPU-native interfaces.")
+                .build(arena, theme),
+                NavigationMenuLink::new(
+                    "Blocks",
+                    crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(10))),
+                )
+                .description("Production-ready multi-panel dashboards and flows.")
+                .build(arena, theme),
             ])
             .build(arena);
             (body, 300.0)
@@ -141,10 +175,21 @@ fn build_hero_dropdown_panel(
         4 => {
             // Simple
             let body = NavigationMenuContent::new([
-                NavigationMenuLink::new("Components", ACT_NAVM_LINK_BASE + 10).build(arena, theme),
-                NavigationMenuLink::new("Documentation", ACT_NAVM_LINK_BASE + 11)
-                    .build(arena, theme),
-                NavigationMenuLink::new("Themes", ACT_NAVM_LINK_BASE + 10).build(arena, theme),
+                NavigationMenuLink::new(
+                    "Components",
+                    crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(10))),
+                )
+                .build(arena, theme),
+                NavigationMenuLink::new(
+                    "Documentation",
+                    crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(11))),
+                )
+                .build(arena, theme),
+                NavigationMenuLink::new(
+                    "Themes",
+                    crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(10))),
+                )
+                .build(arena, theme),
             ])
             .build(arena);
             (body, 220.0)
@@ -152,15 +197,24 @@ fn build_hero_dropdown_panel(
         _ => {
             // With Icon (5)
             let body = NavigationMenuContent::new([
-                NavigationMenuLink::new("Backlog", ACT_NAVM_LINK_BASE + 10)
-                    .icon(IconKind::Info)
-                    .build(arena, theme),
-                NavigationMenuLink::new("To Do", ACT_NAVM_LINK_BASE + 11)
-                    .icon(IconKind::Clock)
-                    .build(arena, theme),
-                NavigationMenuLink::new("Done", ACT_NAVM_LINK_BASE + 10)
-                    .icon(IconKind::Check)
-                    .build(arena, theme),
+                NavigationMenuLink::new(
+                    "Backlog",
+                    crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(10))),
+                )
+                .icon(IconKind::Info)
+                .build(arena, theme),
+                NavigationMenuLink::new(
+                    "To Do",
+                    crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(11))),
+                )
+                .icon(IconKind::Clock)
+                .build(arena, theme),
+                NavigationMenuLink::new(
+                    "Done",
+                    crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Link(10))),
+                )
+                .icon(IconKind::Check)
+                .build(arena, theme),
             ])
             .build(arena);
             (body, 220.0)
@@ -177,11 +231,31 @@ pub(crate) fn build_nav_menu_hero_preview(
     let q = &state.qpn;
     let items = [
         NavMenuItem::new("Home", ACT_NAVM_HERO_BASE).dropdown(true),
-        NavMenuItem::new("Components", ACT_NAVM_HERO_BASE + 1).dropdown(true),
-        NavMenuItem::new("Docs", ACT_NAVM_HERO_BASE + 2).dropdown(false),
-        NavMenuItem::new("List", ACT_NAVM_HERO_BASE + 3).dropdown(true),
-        NavMenuItem::new("Simple", ACT_NAVM_HERO_BASE + 4).dropdown(true),
-        NavMenuItem::new("With Icon", ACT_NAVM_HERO_BASE + 5).dropdown(true),
+        NavMenuItem::new(
+            "Components",
+            crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Hero(1))),
+        )
+        .dropdown(true),
+        NavMenuItem::new(
+            "Docs",
+            crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Hero(2))),
+        )
+        .dropdown(false),
+        NavMenuItem::new(
+            "List",
+            crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Hero(3))),
+        )
+        .dropdown(true),
+        NavMenuItem::new(
+            "Simple",
+            crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Hero(4))),
+        )
+        .dropdown(true),
+        NavMenuItem::new(
+            "With Icon",
+            crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Hero(5))),
+        )
+        .dropdown(true),
     ];
 
     let mut menu = NavigationMenu::new(items, q.navm_hero_active).anim_id(ANIM_NAVM_HERO);
@@ -249,7 +323,7 @@ impl DocsApp {
                 t,
                 "Documentation",
                 true,
-                ACT_NAVM_STANDALONE_LINK,
+                crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::StandaloneLink)),
             ))
             .build(),
             NavigationMenuItem::new(navigation_menu_trigger_style(
@@ -257,7 +331,7 @@ impl DocsApp {
                 t,
                 "Components",
                 false,
-                ACT_NAVM_STANDALONE_LINK,
+                crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::StandaloneLink)),
             ))
             .build(),
             NavigationMenuItem::new(navigation_menu_trigger_style(
@@ -265,7 +339,7 @@ impl DocsApp {
                 t,
                 "Themes",
                 false,
-                ACT_NAVM_STANDALONE_LINK,
+                crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::StandaloneLink)),
             ))
             .build(),
         ])
@@ -298,8 +372,16 @@ impl DocsApp {
         // 3. RTL
         let rtl_items = [
             NavMenuItem::new("Home [RTL]", ACT_NAVM_RTL_BASE).dropdown(true),
-            NavMenuItem::new("Components", ACT_NAVM_RTL_BASE + 1).dropdown(true),
-            NavMenuItem::new("Docs", ACT_NAVM_RTL_BASE + 2).dropdown(false),
+            NavMenuItem::new(
+                "Components",
+                crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Rtl(1))),
+            )
+            .dropdown(true),
+            NavMenuItem::new(
+                "Docs",
+                crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Rtl(2))),
+            )
+            .dropdown(false),
         ];
         let mut rtl_menu = NavigationMenu::new(rtl_items, q.navm_rtl_active)
             .direction(NavigationMenuDirection::Rtl)
@@ -311,21 +393,30 @@ impl DocsApp {
                         .description("Mirrored RTL dropdown layout and chevron placement.")
                         .rtl(true)
                         .build(arena, t),
-                    NavigationMenuLink::new("Installation", ACT_NAVM_RTL_LINK_BASE + 1)
-                        .description("Quick setup for RTL-aware Rust interfaces.")
-                        .rtl(true)
-                        .build(arena, t),
+                    NavigationMenuLink::new(
+                        "Installation",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::RtlLink(1))),
+                    )
+                    .description("Quick setup for RTL-aware Rust interfaces.")
+                    .rtl(true)
+                    .build(arena, t),
                 ])
                 .build(arena),
                 _ => NavigationMenuContent::new([
-                    NavigationMenuLink::new("Popover", ACT_NAVM_RTL_LINK_BASE + 2)
-                        .description("Smooth spring-animated floating panel.")
-                        .rtl(true)
-                        .build(arena, t),
-                    NavigationMenuLink::new("Questionnaire", ACT_NAVM_RTL_LINK_BASE + 3)
-                        .description("Multi-step interactive flow with shortcuts.")
-                        .rtl(true)
-                        .build(arena, t),
+                    NavigationMenuLink::new(
+                        "Popover",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::RtlLink(2))),
+                    )
+                    .description("Smooth spring-animated floating panel.")
+                    .rtl(true)
+                    .build(arena, t),
+                    NavigationMenuLink::new(
+                        "Questionnaire",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::RtlLink(3))),
+                    )
+                    .description("Multi-step interactive flow with shortcuts.")
+                    .rtl(true)
+                    .build(arena, t),
                 ])
                 .build(arena),
             };

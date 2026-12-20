@@ -3,10 +3,7 @@
 
 use crate::DocsApp;
 use crate::catalog::ComponentId;
-use crate::previews::{
-    ACT_MP_AUDIO_COMPACT_PLAY, ACT_MP_AUDIO_SPEED, DEMO_PHOTOS, SAMPLE_CSV_SEMI,
-    ensure_demo_photos, sample_doc_pages,
-};
+use crate::previews::{DEMO_PHOTOS, SAMPLE_CSV_SEMI, ensure_demo_photos, sample_doc_pages};
 use eayui_components::{
     AudioPlayer, AudioPlayerStyle, AudioPlayerVariant, CropAspect, CsvViewer, DocumentViewer,
     FilePreview, ImageCompare, ImageCompareOrientation, ImageCropper, JsonViewer, QrCode,
@@ -32,8 +29,12 @@ impl DocsApp {
                     .current_secs(16.0)
                     .speed(mp.audio_speed)
                     .width(340.0)
-                    .on_toggle_play(ACT_MP_AUDIO_COMPACT_PLAY)
-                    .on_cycle_speed(ACT_MP_AUDIO_SPEED)
+                    .on_toggle_play(crate::Msg::Demo(crate::DemoMsg::Mp(
+                        crate::MpMsg::AudioCompactPlay,
+                    )))
+                    .on_cycle_speed(crate::Msg::Demo(crate::DemoMsg::Mp(
+                        crate::MpMsg::AudioSpeed,
+                    )))
                     .build(arena, t);
                 let custom_wave = AudioPlayer::new("Podcast Ep. 14 — Rust GPU UI", 1840.0)
                     .artist("Systems Engineering Weekly")

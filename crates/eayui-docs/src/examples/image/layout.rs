@@ -109,7 +109,9 @@ impl DocsApp {
                     .caption(p.title)
                     .caption_overlay(true)
                     .zoomable(true)
-                    .on_click(ACT_IMG_LIGHTBOX_OPEN_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                        crate::ImgMsg::LightboxOpen(i),
+                    )))
                     .build(arena, t)
             })
             .collect();

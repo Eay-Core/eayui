@@ -3,11 +3,7 @@
 
 use crate::DocsApp;
 use crate::anchors::*;
-use crate::previews::{
-    ACT_ATTACH_GROUP_NEXT, ACT_ATTACH_GROUP_PREV, ACT_ATTACH_GROUP_REMOVE_BASE,
-    ACT_ATTACH_GROUP_RESET, ACT_ATTACH_TRIGGER_CLOSE, ACT_ATTACH_TRIGGER_DOWNLOAD,
-    ACT_ATTACH_TRIGGER_OPEN, ACT_ATTACH_TRIGGER_REMOVE, build_gpu_thumbnail,
-};
+use crate::previews::build_gpu_thumbnail;
 use eayui_components::{
     Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription,
     AttachmentGroup, AttachmentMedia, AttachmentOrientation, AttachmentSize, AttachmentState,
@@ -80,9 +76,12 @@ AttachmentGroup
                     .build(arena, t),
             )
             .action(
-                AttachmentAction::icon(IconKind::Close, ACT_ATTACH_TRIGGER_REMOVE)
-                    .aria_label("Remove workspace-hero.png")
-                    .build(arena, t),
+                AttachmentAction::icon(
+                    IconKind::Close,
+                    crate::Msg::Demo(crate::DemoMsg::Attach(crate::AttachMsg::TriggerRemove)),
+                )
+                .aria_label("Remove workspace-hero.png")
+                .build(arena, t),
             )
             .build(arena, t);
 
@@ -111,9 +110,12 @@ AttachmentGroup
                     .build(arena, t),
             )
             .action(
-                AttachmentAction::icon(IconKind::Close, ACT_ATTACH_TRIGGER_REMOVE)
-                    .aria_label("Remove shader-pass.webp")
-                    .build(arena, t),
+                AttachmentAction::icon(
+                    IconKind::Close,
+                    crate::Msg::Demo(crate::DemoMsg::Attach(crate::AttachMsg::TriggerRemove)),
+                )
+                .aria_label("Remove shader-pass.webp")
+                .build(arena, t),
             )
             .build(arena, t);
 
@@ -143,9 +145,12 @@ AttachmentGroup
                     .build(arena, t),
             )
             .action(
-                AttachmentAction::icon(IconKind::Close, ACT_ATTACH_TRIGGER_REMOVE)
-                    .aria_label("Remove product-shot.jpg")
-                    .build(arena, t),
+                AttachmentAction::icon(
+                    IconKind::Close,
+                    crate::Msg::Demo(crate::DemoMsg::Attach(crate::AttachMsg::TriggerRemove)),
+                )
+                .aria_label("Remove product-shot.jpg")
+                .build(arena, t),
             )
             .build(arena, t);
 
@@ -213,7 +218,9 @@ AttachmentGroup
                     .state(*s)
                     .icon(*ic)
                     .width(290.0)
-                    .on_remove(ACT_ATTACH_TRIGGER_REMOVE)
+                    .on_remove(crate::Msg::Demo(crate::DemoMsg::Attach(
+                        crate::AttachMsg::TriggerRemove,
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -263,7 +270,9 @@ AttachmentGroup
                 .description(desc)
                 .size(sz)
                 .width(w)
-                .on_remove(ACT_ATTACH_TRIGGER_REMOVE)
+                .on_remove(crate::Msg::Demo(crate::DemoMsg::Attach(
+                    crate::AttachMsg::TriggerRemove,
+                )))
                 .build(arena, t);
             div().col().gap(4.0).children([lbl, card]).build(arena)
         })
@@ -300,7 +309,9 @@ AttachmentGroup
                         .icon(*ic)
                         .size(AttachmentSize::Sm)
                         .width(210.0)
-                        .on_remove(ACT_ATTACH_GROUP_REMOVE_BASE + i as u64)
+                        .on_remove(crate::Msg::Demo(crate::DemoMsg::Attach(
+                            crate::AttachMsg::GroupRemove(i),
+                        )))
                         .build(arena, t),
                 );
             }
@@ -309,7 +320,9 @@ AttachmentGroup
             Button::new("Restore all 6 attachments")
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(ACT_ATTACH_GROUP_RESET)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Attach(
+                    crate::AttachMsg::GroupReset,
+                )))
                 .build(arena, t)
         } else {
             let grp = AttachmentGroup::new(group_items)
@@ -317,7 +330,10 @@ AttachmentGroup
                 .step_px(218.0)
                 .max_width(480.0)
                 .fade_bg(c.canvas)
-                .on_scroll(ACT_ATTACH_GROUP_PREV, ACT_ATTACH_GROUP_NEXT)
+                .on_scroll(
+                    crate::Msg::Demo(crate::DemoMsg::Attach(crate::AttachMsg::GroupPrev)),
+                    crate::Msg::Demo(crate::DemoMsg::Attach(crate::AttachMsg::GroupNext)),
+                )
                 .build(arena, t);
             let removed_any = st.group_visible.iter().any(|&v| !v);
             let mut kids = vec![grp];
@@ -326,7 +342,9 @@ AttachmentGroup
                     Button::new("Reset group")
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_ATTACH_GROUP_RESET)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Attach(
+                            crate::AttachMsg::GroupReset,
+                        )))
                         .build(arena, t),
                 );
             }
@@ -357,12 +375,18 @@ AttachmentGroup
             ])
             .build(arena, t);
         let trig_actions = AttachmentActions::new([
-            AttachmentAction::icon(IconKind::Eye, ACT_ATTACH_TRIGGER_DOWNLOAD)
-                .aria_label("Quick inspect research-summary.pdf")
-                .build(arena, t),
-            AttachmentAction::icon(IconKind::Close, ACT_ATTACH_TRIGGER_REMOVE)
-                .aria_label("Remove research-summary.pdf")
-                .build(arena, t),
+            AttachmentAction::icon(
+                IconKind::Eye,
+                crate::Msg::Demo(crate::DemoMsg::Attach(crate::AttachMsg::TriggerDownload)),
+            )
+            .aria_label("Quick inspect research-summary.pdf")
+            .build(arena, t),
+            AttachmentAction::icon(
+                IconKind::Close,
+                crate::Msg::Demo(crate::DemoMsg::Attach(crate::AttachMsg::TriggerRemove)),
+            )
+            .aria_label("Remove research-summary.pdf")
+            .build(arena, t),
         ])
         .build(arena, t);
         let trig_card = Attachment::compose()
@@ -371,8 +395,10 @@ AttachmentGroup
             .content(trig_content)
             .actions(trig_actions)
             .trigger(
-                AttachmentTrigger::new(ACT_ATTACH_TRIGGER_OPEN)
-                    .aria_label("Preview research-summary.pdf"),
+                AttachmentTrigger::new(crate::Msg::Demo(crate::DemoMsg::Attach(
+                    crate::AttachMsg::TriggerOpen,
+                )))
+                .aria_label("Preview research-summary.pdf"),
             )
             .build(arena, t);
 
@@ -410,7 +436,7 @@ AttachmentGroup
                                     Badge::new("Preview").tone(BadgeTone::Accent).build(arena, t),
                                 ])
                                 .build(arena),
-                            AttachmentAction::icon(IconKind::Close, ACT_ATTACH_TRIGGER_CLOSE)
+                            AttachmentAction::icon(IconKind::Close, crate::Msg::Demo(crate::DemoMsg::Attach(crate::AttachMsg::TriggerClose)))
                                 .aria_label("Close preview")
                                 .build(arena, t),
                         ])

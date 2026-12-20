@@ -54,6 +54,8 @@ pub enum Msg {
     Palette(PaletteItem),
     /// Something on a component page: the preview matrix, a preview, an example.
     Preview(crate::PreviewMsg),
+    /// A remaining component-page demo that still maps back to a numeric id.
+    Demo(crate::DemoMsg),
 }
 
 impl Message for Msg {}
@@ -207,6 +209,7 @@ impl DocsApp {
             // Component pages still handle their actions by the numeric id
             // each message stands for; their handlers move later in step 5.
             Msg::Preview(preview) => self.handle_action(preview.action_id()),
+            Msg::Demo(demo) => self.handle_action(demo.action_id()),
         }
     }
 

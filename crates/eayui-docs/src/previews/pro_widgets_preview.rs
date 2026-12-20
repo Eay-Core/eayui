@@ -30,9 +30,20 @@ pub(super) fn build_pro_widgets_preview(
             let ctrl = SegmentedControl::new(
                 [
                     SegmentOption::new("Overview", ACT_PRO_SEG_BASE).icon(IconKind::Grid),
-                    SegmentOption::new("Metrics", ACT_PRO_SEG_BASE + 1).badge("120fps"),
-                    SegmentOption::new("Shaders", ACT_PRO_SEG_BASE + 2).icon(IconKind::Sparkles),
-                    SegmentOption::new("Export", ACT_PRO_SEG_BASE + 3),
+                    SegmentOption::new(
+                        "Metrics",
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::Seg(1))),
+                    )
+                    .badge("120fps"),
+                    SegmentOption::new(
+                        "Shaders",
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::Seg(2))),
+                    )
+                    .icon(IconKind::Sparkles),
+                    SegmentOption::new(
+                        "Export",
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::Seg(3))),
+                    ),
                 ],
                 p.seg_active,
             )
@@ -63,7 +74,9 @@ pub(super) fn build_pro_widgets_preview(
                             ButtonVariant::Outline
                         })
                         .size(ButtonSize::Xs)
-                        .on_click(ACT_PRO_SEG_SIZE_BASE + 1)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Pro(
+                            crate::ProMsg::SegSize(1),
+                        )))
                         .build(arena, t),
                     Button::new("Lg")
                         .variant(if p.seg_size == 2 {
@@ -72,7 +85,9 @@ pub(super) fn build_pro_widgets_preview(
                             ButtonVariant::Outline
                         })
                         .size(ButtonSize::Xs)
-                        .on_click(ACT_PRO_SEG_SIZE_BASE + 2)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Pro(
+                            crate::ProMsg::SegSize(2),
+                        )))
                         .build(arena, t),
                     Button::new(if p.seg_full_width {
                         "Full Width: On"
@@ -81,7 +96,9 @@ pub(super) fn build_pro_widgets_preview(
                     })
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_PRO_SEG_FULL_W)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Pro(
+                        crate::ProMsg::SegFullW,
+                    )))
                     .build(arena, t),
                 ])
                 .build(arena);
@@ -116,7 +133,9 @@ pub(super) fn build_pro_widgets_preview(
                             ButtonVariant::Ghost
                         })
                         .size(ButtonSize::Xs)
-                        .on_click(ACT_PRO_DOCK_FILE_BASE + i as u64)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Pro(
+                            crate::ProMsg::DockFile(i),
+                        )))
                         .build(arena, t)
                 })
                 .collect();
@@ -184,21 +203,21 @@ pub(super) fn build_pro_widgets_preview(
                     p.dock_left_open,
                     140.0,
                     left_body,
-                    ACT_PRO_DOCK_LEFT,
+                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DockLeft)),
                 ))
                 .right_pane(DockPane::new(
                     "Inspector",
                     p.dock_right_open,
                     156.0,
                     right_body,
-                    ACT_PRO_DOCK_RIGHT,
+                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DockRight)),
                 ))
                 .bottom_pane(DockPane::new(
                     "Console",
                     p.dock_bottom_open,
                     74.0,
                     bottom_body,
-                    ACT_PRO_DOCK_BOTTOM,
+                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DockBottom)),
                 ))
                 .height(310.0)
                 .status("Drag a splitter to resize · panes scroll")
@@ -210,7 +229,7 @@ pub(super) fn build_pro_widgets_preview(
             let editor = MarkdownEditor::new(
                 &p.md_source,
                 p.md_mode,
-                ACT_PRO_MD_FOCUS,
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::MdFocus)),
                 ACT_PRO_MD_MODE_BASE,
                 ACT_PRO_MD_INSERT_BASE,
             )
@@ -221,7 +240,10 @@ pub(super) fn build_pro_widgets_preview(
                 state.md_editor_focused
                     || crate::fields::field_focused(arena, crate::fields::FIELD_MD_EDITOR),
             )
-            .on_copy(ACT_PRO_MD_COPY, p.md_copied)
+            .on_copy(
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::MdCopy)),
+                p.md_copied,
+            )
             .height(340.0)
             .scroll_ids(SCROLL_PRO_MD_SRC, SCROLL_PRO_MD_PREV)
             .build(arena, t);
@@ -242,7 +264,9 @@ pub(super) fn build_pro_widgets_preview(
                         ButtonVariant::Outline
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_PRO_MD_VARIANT_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Pro(
+                        crate::ProMsg::MdVariant(i),
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -251,7 +275,9 @@ pub(super) fn build_pro_widgets_preview(
                 .leading_icon(IconKind::RotateCcw)
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Xs)
-                .on_click(ACT_PRO_MD_RESET)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Pro(
+                    crate::ProMsg::MdReset,
+                )))
                 .build(arena, t);
 
             let controls = div()
@@ -287,16 +313,24 @@ pub(super) fn build_pro_widgets_preview(
                 p.dr_year,
                 p.dr_month,
                 ACT_PRO_DR_DAY_BASE,
-                ACT_PRO_DR_PREV,
-                ACT_PRO_DR_NEXT,
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
             )
             .range(p.dr_start, p.dr_end)
             .presets([
                 DateRangePreset::new("7-Day Window", ACT_PRO_DR_PRESET_BASE),
-                DateRangePreset::new("Sprint (14d)", ACT_PRO_DR_PRESET_BASE + 1),
-                DateRangePreset::new("4-Week Cycle", ACT_PRO_DR_PRESET_BASE + 2),
+                DateRangePreset::new(
+                    "Sprint (14d)",
+                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPreset(1))),
+                ),
+                DateRangePreset::new(
+                    "4-Week Cycle",
+                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPreset(2))),
+                ),
             ])
-            .on_clear(ACT_PRO_DR_CLEAR)
+            .on_clear(crate::Msg::Demo(crate::DemoMsg::Pro(
+                crate::ProMsg::DrClear,
+            )))
             .build(arena, t);
 
             div().col().items_center().child(picker).build(arena)
@@ -308,8 +342,18 @@ pub(super) fn build_pro_widgets_preview(
                     .enumerate()
                     .filter(|(_, item)| item.col == col_idx)
                     .map(|(idx, item)| {
-                        let left = (col_idx > 0).then_some(ACT_PRO_KB_LEFT_BASE + idx as u64);
-                        let right = (col_idx < 2).then_some(ACT_PRO_KB_RIGHT_BASE + idx as u64);
+                        let left = (col_idx > 0).then_some(
+                            eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Pro(
+                                crate::ProMsg::KbLeft(idx),
+                            )))
+                            .id(),
+                        );
+                        let right = (col_idx < 2).then_some(
+                            eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Pro(
+                                crate::ProMsg::KbRight(idx),
+                            )))
+                            .id(),
+                        );
                         KanbanCard::new(item.title, item.tag, item.assignee)
                             .priority(item.priority)
                             .progress(item.progress)
@@ -319,7 +363,8 @@ pub(super) fn build_pro_widgets_preview(
             };
 
             let board = KanbanBoard::new([
-                KanbanColumn::new("Backlog", make_cards(0)).on_add(ACT_PRO_KB_ADD),
+                KanbanColumn::new("Backlog", make_cards(0))
+                    .on_add(crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::KbAdd))),
                 KanbanColumn::new("In Progress", make_cards(1)).wip_limit(2),
                 KanbanColumn::new("Done", make_cards(2)),
             ])
@@ -345,7 +390,9 @@ pub(super) fn build_pro_widgets_preview(
                     })
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_PRO_KB_COMPACT)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Pro(
+                        crate::ProMsg::KbCompact,
+                    )))
                     .build(arena, t),
                 ])
                 .build(arena);

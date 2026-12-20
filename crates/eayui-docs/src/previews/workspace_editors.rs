@@ -372,8 +372,12 @@ pub(super) fn build_workspace_editors_preview(
                 .iter()
                 .enumerate()
                 .map(|(i, &(name, lang))| {
-                    CodeEditorTab::new(name, lang, ACT_CE_TAB_BASE + i as ActionId)
-                        .modified(ce.buffers[i].dirty)
+                    CodeEditorTab::new(
+                        name,
+                        lang,
+                        crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::Tab(i))),
+                    )
+                    .modified(ce.buffers[i].dirty)
                 })
                 .collect();
             let field = crate::fields_bridge::fid(crate::FocusedField::CodeEditor);
@@ -386,12 +390,16 @@ pub(super) fn build_workspace_editors_preview(
                 .line_numbers(ce.line_numbers)
                 .height(270.0)
                 .scroll_id(SCROLL_CE_MAIN)
-                .on_focus(ACT_CE_FOCUS)
-                .on_line_click_base(ACT_CE_LINE_BASE)
-                .on_copy(ACT_CE_COPY)
+                .on_focus(crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::Focus)))
+                .on_line_click_base(eayui_core::indexed(|i| {
+                    crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::Line(i)))
+                }))
+                .on_copy(crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::Copy)))
                 .copied(ce.copied)
-                .on_toggle_lines(ACT_CE_TOGGLE_LINES)
-                .on_reset(ACT_CE_RESET)
+                .on_toggle_lines(crate::Msg::Demo(crate::DemoMsg::Ce(
+                    crate::CeMsg::ToggleLines,
+                )))
+                .on_reset(crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::Reset)))
                 .build(arena, theme);
             let hint = text(
                 arena,

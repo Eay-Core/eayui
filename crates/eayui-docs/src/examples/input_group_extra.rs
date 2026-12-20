@@ -37,7 +37,9 @@ impl DocsApp {
         } else {
             IconKind::Copy
         })
-        .on_click(ACT_IG_COPY_TOGGLE)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(
+            crate::IgMsg::CopyToggle,
+        )))
         .build(arena, t);
         let g_copy = InputGroup::new(
             InputGroupInput::new("https://github.com/Eay-Core/eayui").build(arena, t),
@@ -54,7 +56,9 @@ impl DocsApp {
             } else {
                 ButtonVariant::Ghost
             })
-            .on_click(ACT_IG_STAR_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(
+                crate::IgMsg::StarToggle,
+            )))
             .build(arena, t);
         let g_star = InputGroup::new(InputGroupInput::new("eayui/components").build(arena, t))
             .width(w)
@@ -155,7 +159,7 @@ impl DocsApp {
 
         let dd_trigger = InputGroupButton::new(s.ig_dropdown_choice)
             .trailing_icon(IconKind::ChevronDown)
-            .on_click(ACT_IG_DD_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(crate::IgMsg::DdToggle)))
             .build(arena, t);
         let g = InputGroup::new(
             InputGroupInput::new("")
@@ -181,7 +185,7 @@ impl DocsApp {
                             ButtonVariant::Ghost
                         })
                         .size(InputGroupButtonSize::Sm)
-                        .on_click(ACT_IG_DD_OPT_BASE + i as u64)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(crate::IgMsg::DdOpt(i))))
                         .build(arena, t)
                 })
                 .collect();
@@ -320,7 +324,7 @@ impl DocsApp {
         } else {
             IconKind::Copy
         })
-        .on_click(ACT_IG_CODE_COPY)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(crate::IgMsg::CodeCopy)))
         .build(arena, t);
 
         let ftr_pos = InputGroupText::new(if s.ig_code_ran {
@@ -339,7 +343,7 @@ impl DocsApp {
             .variant(ButtonVariant::Primary)
             .size(InputGroupButtonSize::Sm)
             .trailing_icon(IconKind::ArrowRight)
-            .on_click(ACT_IG_CODE_RUN)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(crate::IgMsg::CodeRun)))
             .build(arena, t);
 
         let editor = InputGroup::new(ta)
@@ -391,13 +395,17 @@ impl DocsApp {
             "Expand"
         })
         .variant(ButtonVariant::Outline)
-        .on_click(ACT_IG_CUSTOM_EXPAND)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(
+            crate::IgMsg::CustomExpand,
+        )))
         .build(arena, t);
 
         let submit = InputGroupButton::new("Submit")
             .variant(ButtonVariant::Primary)
             .size(InputGroupButtonSize::Sm)
-            .on_click(ACT_IG_SEND_PROMPT)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(
+                crate::IgMsg::SendPrompt,
+            )))
             .build(arena, t);
 
         let g = InputGroup::new(custom_ta)

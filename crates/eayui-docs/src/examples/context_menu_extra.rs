@@ -4,10 +4,8 @@
 use crate::DocsApp;
 use crate::anchors::*;
 use crate::previews::{
-    ACT_CTX_ALIGN_BASE, ACT_CTX_CHECK_BASE, ACT_CTX_DISMISS_BASE, ACT_CTX_ITEM_BASE,
-    ACT_CTX_RADIO_BASE, ACT_CTX_SIDE_BASE, ACT_CTX_SUB_SIDE_BASE, ACT_CTX_SUB_TOGGLE_BASE,
-    ACT_CTX_TOGGLE_BASE, CTX_SLOT_CHECKBOXES, CTX_SLOT_DESTRUCTIVE, CTX_SLOT_RADIO, CTX_SLOT_RTL,
-    CTX_SLOT_SIDES,
+    ACT_CTX_CHECK_BASE, ACT_CTX_ITEM_BASE, ACT_CTX_RADIO_BASE, ACT_CTX_TOGGLE_BASE,
+    CTX_SLOT_CHECKBOXES, CTX_SLOT_DESTRUCTIVE, CTX_SLOT_RADIO, CTX_SLOT_RTL, CTX_SLOT_SIDES,
 };
 use eayui_components::{
     Button, ButtonVariant, ContextMenu, ContextMenuAlign, ContextMenuDirection, ContextMenuEntry,
@@ -47,11 +45,15 @@ impl DocsApp {
                 ContextMenuEntry::separator(),
                 ContextMenuEntry::checkbox("Show Bookmarks Bar", d.checks[0], ACT_CTX_CHECK_BASE)
                     .shortcut("⌘⇧B"),
-                ContextMenuEntry::checkbox("Show Full URLs", d.checks[1], ACT_CTX_CHECK_BASE + 1),
+                ContextMenuEntry::checkbox(
+                    "Show Full URLs",
+                    d.checks[1],
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Check(1))),
+                ),
                 ContextMenuEntry::checkbox(
                     "Show Developer Tools",
                     d.checks[2],
-                    ACT_CTX_CHECK_BASE + 2,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Check(2))),
                 )
                 .shortcut("⌥⌘I"),
             ],
@@ -59,7 +61,9 @@ impl DocsApp {
         .open(d.open[CTX_SLOT_CHECKBOXES])
         .width(248.0)
         .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_CHECKBOXES as u64)
-        .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_CHECKBOXES as u64)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+            crate::CtxMsg::Dismiss(CTX_SLOT_CHECKBOXES),
+        )))
         .build(arena, t);
 
         let status = format!(
@@ -110,14 +114,24 @@ impl DocsApp {
                 ContextMenuEntry::label_inset("People"),
                 ContextMenuEntry::separator(),
                 ContextMenuEntry::radio(names[0], d.radio_idx == 0, ACT_CTX_RADIO_BASE),
-                ContextMenuEntry::radio(names[1], d.radio_idx == 1, ACT_CTX_RADIO_BASE + 1),
-                ContextMenuEntry::radio(names[2], d.radio_idx == 2, ACT_CTX_RADIO_BASE + 2),
+                ContextMenuEntry::radio(
+                    names[1],
+                    d.radio_idx == 1,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Radio(1))),
+                ),
+                ContextMenuEntry::radio(
+                    names[2],
+                    d.radio_idx == 2,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Radio(2))),
+                ),
             ],
         )
         .open(d.open[CTX_SLOT_RADIO])
         .width(224.0)
         .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_RADIO as u64)
-        .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_RADIO as u64)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+            crate::CtxMsg::Dismiss(CTX_SLOT_RADIO),
+        )))
         .build(arena, t);
 
         let current = format!("Selected: {}", names[d.radio_idx.min(2)]);
@@ -163,24 +177,33 @@ impl DocsApp {
         let menu = ContextMenu::rich(
             surface,
             [
-                ContextMenuEntry::item_with_icon("Edit", IconKind::File, ACT_CTX_ITEM_BASE + 18)
-                    .shortcut("⌘E"),
+                ContextMenuEntry::item_with_icon(
+                    "Edit",
+                    IconKind::File,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(18))),
+                )
+                .shortcut("⌘E"),
                 ContextMenuEntry::item_with_icon(
                     "Duplicate",
                     IconKind::Copy,
-                    ACT_CTX_ITEM_BASE + 19,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(19))),
                 )
                 .shortcut("⌘D"),
                 ContextMenuEntry::separator(),
-                ContextMenuEntry::destructive("Delete", ACT_CTX_ITEM_BASE + 21)
-                    .icon(IconKind::Close)
-                    .shortcut("⌘⌫"),
+                ContextMenuEntry::destructive(
+                    "Delete",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(21))),
+                )
+                .icon(IconKind::Close)
+                .shortcut("⌘⌫"),
             ],
         )
         .open(d.open[CTX_SLOT_DESTRUCTIVE])
         .width(224.0)
         .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_DESTRUCTIVE as u64)
-        .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_DESTRUCTIVE as u64)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+            crate::CtxMsg::Dismiss(CTX_SLOT_DESTRUCTIVE),
+        )))
         .build(arena, t);
 
         let note = text(
@@ -240,7 +263,9 @@ impl DocsApp {
                         ButtonVariant::Secondary
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_CTX_SIDE_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Side(
+                        i,
+                    ))))
                     .build(arena, t)
             })
             .collect();
@@ -261,7 +286,9 @@ impl DocsApp {
                         ButtonVariant::Secondary
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_CTX_ALIGN_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Align(
+                        i,
+                    ))))
                     .build(arena, t)
             })
             .collect();
@@ -283,7 +310,9 @@ impl DocsApp {
                         ButtonVariant::Secondary
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_CTX_SUB_SIDE_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Ctx(
+                        crate::CtxMsg::SubSide(i),
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -330,14 +359,26 @@ impl DocsApp {
             surface,
             [
                 ContextMenuEntry::item("Back", ACT_CTX_ITEM_BASE).shortcut("⌘["),
-                ContextMenuEntry::item("Reload", ACT_CTX_ITEM_BASE + 2).shortcut("⌘R"),
+                ContextMenuEntry::item(
+                    "Reload",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(2))),
+                )
+                .shortcut("⌘R"),
                 ContextMenuEntry::sub(
                     "More Tools",
                     d.sub_open[CTX_SLOT_SIDES],
-                    ACT_CTX_SUB_TOGGLE_BASE + CTX_SLOT_SIDES as u64,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::SubToggle(
+                        CTX_SLOT_SIDES,
+                    ))),
                     [
-                        ContextMenuEntry::item("Save Page...", ACT_CTX_ITEM_BASE + 3),
-                        ContextMenuEntry::item("Developer Tools", ACT_CTX_ITEM_BASE + 6),
+                        ContextMenuEntry::item(
+                            "Save Page...",
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(3))),
+                        ),
+                        ContextMenuEntry::item(
+                            "Developer Tools",
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(6))),
+                        ),
                     ],
                 )
                 .sub_side(d.sub_side)
@@ -349,7 +390,9 @@ impl DocsApp {
         .side(d.side)
         .align(d.align)
         .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_SIDES as u64)
-        .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_SIDES as u64)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+            crate::CtxMsg::Dismiss(CTX_SLOT_SIDES),
+        )))
         .build(arena, t);
 
         let body = div()
@@ -388,22 +431,42 @@ impl DocsApp {
             surface,
             [
                 ContextMenuEntry::label("الحساب"),
-                ContextMenuEntry::item("الملف الشخصي", ACT_CTX_ITEM_BASE + 23).shortcut("⌘P"),
-                ContextMenuEntry::item("الفواتير", ACT_CTX_ITEM_BASE + 23).shortcut("⌘B"),
-                ContextMenuEntry::item("الفريق", ACT_CTX_ITEM_BASE + 23),
+                ContextMenuEntry::item(
+                    "الملف الشخصي",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(23))),
+                )
+                .shortcut("⌘P"),
+                ContextMenuEntry::item(
+                    "الفواتير",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(23))),
+                )
+                .shortcut("⌘B"),
+                ContextMenuEntry::item(
+                    "الفريق",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(23))),
+                ),
                 ContextMenuEntry::separator(),
                 ContextMenuEntry::sub(
                     "أدوات إضافية",
                     d.sub_open[CTX_SLOT_RTL],
-                    ACT_CTX_SUB_TOGGLE_BASE + CTX_SLOT_RTL as u64,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::SubToggle(CTX_SLOT_RTL))),
                     [
-                        ContextMenuEntry::item("حفظ الصفحة...", ACT_CTX_ITEM_BASE + 23),
-                        ContextMenuEntry::item("أدوات المطور", ACT_CTX_ITEM_BASE + 23),
+                        ContextMenuEntry::item(
+                            "حفظ الصفحة...",
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(23))),
+                        ),
+                        ContextMenuEntry::item(
+                            "أدوات المطور",
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(23))),
+                        ),
                     ],
                 )
                 .sub_side(ContextMenuSide::InlineEnd),
                 ContextMenuEntry::separator(),
-                ContextMenuEntry::destructive("حذف", ACT_CTX_ITEM_BASE + 23),
+                ContextMenuEntry::destructive(
+                    "حذف",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(23))),
+                ),
             ],
         )
         .open(d.open[CTX_SLOT_RTL])
@@ -411,7 +474,9 @@ impl DocsApp {
         .side(ContextMenuSide::InlineEnd)
         .direction(ContextMenuDirection::Rtl)
         .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_RTL as u64)
-        .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_RTL as u64)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+            crate::CtxMsg::Dismiss(CTX_SLOT_RTL),
+        )))
         .build(arena, t);
 
         let card = self.example_frame(

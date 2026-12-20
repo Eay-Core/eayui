@@ -6,9 +6,9 @@ use crate::anchors::{
     ANCHOR_COMBO_POPUP, ANCHOR_COMBO_RTL,
 };
 use crate::previews::{
-    ACT_COMBO_AUTOHI_PRESET_BASE, COMBO_SLOT_AUTOHI, COMBO_SLOT_INPUT_GROUP, COMBO_SLOT_INVALID,
-    COMBO_SLOT_POPUP, COMBO_SLOT_RTL, combo_act_clear, combo_act_dismiss, combo_act_focus,
-    combo_act_opt_base, combo_act_toggle,
+    COMBO_SLOT_AUTOHI, COMBO_SLOT_INPUT_GROUP, COMBO_SLOT_INVALID, COMBO_SLOT_POPUP,
+    COMBO_SLOT_RTL, combo_act_clear, combo_act_dismiss, combo_act_focus, combo_act_opt_base,
+    combo_act_toggle,
 };
 use crate::{DocsApp, FocusedField};
 use eayui_components::{
@@ -103,7 +103,9 @@ impl DocsApp {
                 Button::new(*lbl)
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_COMBO_AUTOHI_PRESET_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Combo(
+                        crate::ComboMsg::AutohiPreset(i),
+                    )))
                     .build(arena, t)
             })
             .collect();

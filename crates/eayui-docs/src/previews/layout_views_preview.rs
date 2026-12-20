@@ -35,7 +35,9 @@ pub(super) fn build_layout_views_preview(
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_LV_LIST_MODE_BASE + i as u64)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Lv(
+                            crate::LvMsg::ListMode(i),
+                        )))
                         .build(arena, theme)
                 })
                 .collect();
@@ -46,7 +48,9 @@ pub(super) fn build_layout_views_preview(
             })
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(ACT_LV_LIST_REVERSE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Lv(
+                crate::LvMsg::ListReverse,
+            )))
             .build(arena, theme);
             let controls = div()
                 .row()
@@ -195,7 +199,9 @@ pub(super) fn build_layout_views_preview(
             })
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(ACT_LV_GRID_DELEGATE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Lv(
+                crate::LvMsg::GridDelegate,
+            )))
             .build(arena, theme);
             let col_btns: Vec<NodeId> = [2usize, 3, 4]
                 .into_iter()
@@ -208,7 +214,9 @@ pub(super) fn build_layout_views_preview(
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_LV_GRID_COLS_BASE + i as u64)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Lv(
+                            crate::LvMsg::GridCols(i),
+                        )))
                         .build(arena, theme)
                 })
                 .collect();
@@ -285,7 +293,9 @@ pub(super) fn build_layout_views_preview(
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_LV_WRAP_ALIGN_BASE + i as u64)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Lv(
+                            crate::LvMsg::WrapAlign(i),
+                        )))
                         .build(arena, theme)
                 })
                 .collect();
@@ -344,7 +354,9 @@ pub(super) fn build_layout_views_preview(
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_LV_STACK_POS_BASE + i as u64)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Lv(
+                            crate::LvMsg::StackPos(i),
+                        )))
                         .build(arena, theme)
                 })
                 .collect();
@@ -394,7 +406,9 @@ pub(super) fn build_layout_views_preview(
             })
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(ACT_LV_PAGE_AXIS_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Lv(
+                crate::LvMsg::PageAxisToggle,
+            )))
             .build(arena, theme);
             let peek_btn = Button::new(if lv.page_peek {
                 "Fraction: 0.84 (Peek)"
@@ -403,7 +417,9 @@ pub(super) fn build_layout_views_preview(
             })
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_LV_PAGE_PEEK_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Lv(
+                crate::LvMsg::PagePeekToggle,
+            )))
             .build(arena, theme);
 
             let specs = [
@@ -455,13 +471,18 @@ pub(super) fn build_layout_views_preview(
                 })
                 .collect();
 
-            let pv = PageView::new(pages, lv.page_current, ACT_LV_PAGE_PREV, ACT_LV_PAGE_NEXT)
-                .id(0x5A6E_1001)
-                .axis(lv.page_axis)
-                .size(stage_w.min(400.0), 172.0)
-                .viewport_fraction(if lv.page_peek { 0.84 } else { 1.0 })
-                .on_select_page(ACT_LV_PAGE_DOT_BASE)
-                .build(arena, theme);
+            let pv = PageView::new(
+                pages,
+                lv.page_current,
+                crate::Msg::Demo(crate::DemoMsg::Lv(crate::LvMsg::PagePrev)),
+                crate::Msg::Demo(crate::DemoMsg::Lv(crate::LvMsg::PageNext)),
+            )
+            .id(0x5A6E_1001)
+            .axis(lv.page_axis)
+            .size(stage_w.min(400.0), 172.0)
+            .viewport_fraction(if lv.page_peek { 0.84 } else { 1.0 })
+            .on_select_page(ACT_LV_PAGE_DOT_BASE)
+            .build(arena, theme);
 
             div()
                 .col()
@@ -489,7 +510,9 @@ pub(super) fn build_layout_views_preview(
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_LV_MASONRY_COLS_BASE + i as u64)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Lv(
+                            crate::LvMsg::MasonryCols(i),
+                        )))
                         .build(arena, theme)
                 })
                 .collect();

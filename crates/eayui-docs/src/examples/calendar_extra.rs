@@ -25,8 +25,13 @@ impl DocsApp {
         let dt_cal = Calendar::new(dty, dtm)
             .selected_day(dtd)
             .today(Some(13))
-            .on_navigate(ACT_CAL_TIME_PREV, ACT_CAL_TIME_NEXT)
-            .on_select_day_base(ACT_CAL_TIME_DAY_BASE)
+            .on_navigate(
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TimePrev)),
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TimeNext)),
+            )
+            .on_select_day_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TimeDay(i)))
+            }))
             .build(arena, t);
         let build_time_row =
             |arena: &mut UiArena, label: &str, mins: u32, dec_act, inc_act| -> NodeId {
@@ -79,15 +84,15 @@ impl DocsApp {
             arena,
             "Start Time",
             cd.time_start_min,
-            ACT_CAL_TIME_START_DEC,
-            ACT_CAL_TIME_START_INC,
+            crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TimeStartDec)),
+            crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TimeStartInc)),
         );
         let end_row = build_time_row(
             arena,
             "End Time",
             cd.time_end_min,
-            ACT_CAL_TIME_END_DEC,
-            ACT_CAL_TIME_END_INC,
+            crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TimeEndDec)),
+            crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TimeEndInc)),
         );
         let time_footer = div()
             .col()
@@ -137,8 +142,13 @@ impl DocsApp {
             .selected_day(bkd)
             .today(Some(13))
             .booked_days(CAL_BOOKED_DAYS)
-            .on_navigate(ACT_CAL_BOOKED_PREV, ACT_CAL_BOOKED_NEXT)
-            .on_select_day_base(ACT_CAL_BOOKED_DAY_BASE)
+            .on_navigate(
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::BookedPrev)),
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::BookedNext)),
+            )
+            .on_select_day_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::BookedDay(i)))
+            }))
             .build(arena, t);
         let booked_hint = bkd
             .map(|d| {
@@ -190,7 +200,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_CAL_SIZE_BASE + idx as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::Size(
+                        idx,
+                    ))))
                     .build(arena, t)
             })
             .collect();
@@ -210,8 +222,13 @@ impl DocsApp {
             .selected_day(csd)
             .today(Some(13))
             .cell_size(active_cell_sz)
-            .on_navigate(ACT_CAL_SIZE_PREV, ACT_CAL_SIZE_NEXT)
-            .on_select_day_base(ACT_CAL_SIZE_DAY_BASE);
+            .on_navigate(
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::SizePrev)),
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::SizeNext)),
+            )
+            .on_select_day_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::SizeDay(i)))
+            }));
         if active_cell_sz >= 40.0 {
             custom_cal_b = custom_cal_b.cell_subtitles(prices);
         }
@@ -249,8 +266,13 @@ impl DocsApp {
             .selected_day(wd)
             .today(Some(13))
             .show_week_numbers(true)
-            .on_navigate(ACT_CAL_WEEK_PREV, ACT_CAL_WEEK_NEXT)
-            .on_select_day_base(ACT_CAL_WEEK_DAY_BASE)
+            .on_navigate(
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::WeekPrev)),
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::WeekNext)),
+            )
+            .on_select_day_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::WeekDay(i)))
+            }))
             .build(arena, t);
         let sec_week = div()
             .col()
@@ -271,8 +293,13 @@ impl DocsApp {
             .today(Some(13))
             .direction(CalendarDirection::Rtl)
             .show_week_numbers(true)
-            .on_navigate(ACT_CAL_RTL_PREV, ACT_CAL_RTL_NEXT)
-            .on_select_day_base(ACT_CAL_RTL_DAY_BASE)
+            .on_navigate(
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::RtlPrev)),
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::RtlNext)),
+            )
+            .on_select_day_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::RtlDay(i)))
+            }))
             .build(arena, t);
         let rtl_body = div()
             .col()

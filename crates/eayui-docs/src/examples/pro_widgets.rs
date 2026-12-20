@@ -3,8 +3,7 @@
 
 use crate::DocsApp;
 use crate::previews::{
-    ACT_PRO_DR_CLEAR, ACT_PRO_DR_DAY_BASE, ACT_PRO_DR_NEXT, ACT_PRO_DR_PRESET_BASE,
-    ACT_PRO_DR_PREV, ACT_PRO_KB_ADD, ACT_PRO_MD_COMMENT_MODE_BASE, ACT_PRO_MD_COPY,
+    ACT_PRO_DR_DAY_BASE, ACT_PRO_DR_PRESET_BASE, ACT_PRO_MD_COMMENT_MODE_BASE,
     ACT_PRO_MD_INSERT_BASE, ACT_PRO_MD_MODE_BASE,
 };
 use eayui_components::{
@@ -187,7 +186,10 @@ Pure Rust GPU rendering powered by **wgpu**, *taffy Flexbox*, and `cosmic-text`.
             .child(
                 MarkdownEditor::preview_only(preview_doc)
                     .title("ARCHITECTURE.md")
-                    .on_copy(ACT_PRO_MD_COPY, p.md_copied)
+                    .on_copy(
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::MdCopy)),
+                        p.md_copied,
+                    )
                     .build(arena, t),
             )
             .build(arena);
@@ -360,24 +362,29 @@ let card = MarkdownEditor::preview_only(doc)
             2026,
             12,
             ACT_PRO_DR_DAY_BASE,
-            ACT_PRO_DR_PREV,
-            ACT_PRO_DR_NEXT,
+            crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
+            crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
         )
         .range(Some(3), Some(11))
-        .on_clear(ACT_PRO_DR_CLEAR)
+        .on_clear(crate::Msg::Demo(crate::DemoMsg::Pro(
+            crate::ProMsg::DrClear,
+        )))
         .build(arena, t);
 
         let with_presets = DateRangePicker::new(
             2026,
             12,
             ACT_PRO_DR_DAY_BASE,
-            ACT_PRO_DR_PREV,
-            ACT_PRO_DR_NEXT,
+            crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
+            crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
         )
         .range(Some(1), Some(14))
         .presets([
             DateRangePreset::new("7d", ACT_PRO_DR_PRESET_BASE),
-            DateRangePreset::new("14d", ACT_PRO_DR_PRESET_BASE + 1),
+            DateRangePreset::new(
+                "14d",
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPreset(1))),
+            ),
         ])
         .build(arena, t);
 
@@ -411,7 +418,7 @@ let card = MarkdownEditor::preview_only(doc)
                             .priority(KanbanPriority::Medium)
                             .progress(0.2)],
                     )
-                    .on_add(ACT_PRO_KB_ADD),
+                    .on_add(crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::KbAdd))),
                     KanbanColumn::new(
                         "Active (WIP Exceeded)",
                         [

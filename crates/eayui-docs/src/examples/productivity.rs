@@ -2,10 +2,6 @@
 
 use crate::DocsApp;
 use crate::catalog::ComponentId;
-use crate::previews::{
-    ACT_PACK_COPY, ACT_PACK_IMAGE, ACT_PACK_NOTICE, ACT_PACK_NUM_DEC, ACT_PACK_NUM_INC,
-    ACT_PACK_PERIOD, ACT_PACK_RANGE, ACT_PACK_RANGE_STEP, ACT_PACK_SPLIT, ACT_PACK_STATUS,
-};
 use eayui_components::{
     CircularProgress, ControlSize, CopyButton, DiffKind, DiffViewer, Image, ImagePhase, LogLevel,
     LogLine, LogViewer, Notice, NotificationCenter, NumberInput, PropertyInspector, RangeSlider,
@@ -51,7 +47,9 @@ impl DocsApp {
                 .size(size)
                 .width(300.0)
                 .label(label)
-                .on_slide(ACT_PACK_RANGE)
+                .on_slide(crate::Msg::Demo(crate::DemoMsg::Pack(
+                    crate::PackMsg::Range,
+                )))
                 .build(arena, t)
         };
         let sizes = div()
@@ -67,7 +65,9 @@ impl DocsApp {
             .step(10.0)
             .width(300.0)
             .label("Step 10")
-            .on_slide(ACT_PACK_RANGE_STEP)
+            .on_slide(crate::Msg::Demo(crate::DemoMsg::Pack(
+                crate::PackMsg::RangeStep,
+            )))
             .build(arena, t);
         let quiet = RangeSlider::new(10.0, 40.0, 0.0, 100.0)
             .width(300.0)
@@ -127,8 +127,12 @@ impl DocsApp {
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
         let currency = NumberInput::currency(p.amount)
-            .on_decrement(ACT_PACK_NUM_DEC)
-            .on_increment(ACT_PACK_NUM_INC)
+            .on_decrement(crate::Msg::Demo(crate::DemoMsg::Pack(
+                crate::PackMsg::NumDec,
+            )))
+            .on_increment(crate::Msg::Demo(crate::DemoMsg::Pack(
+                crate::PackMsg::NumInc,
+            )))
             .build(arena, t);
         let percent = NumberInput::new(18.5)
             .decimals(1)
@@ -143,7 +147,9 @@ impl DocsApp {
         let plain = NumberInput::new(1250.0).grouping(true).build(arena, t);
         let at_min = NumberInput::new(0.0)
             .range(0.0, 10.0)
-            .on_decrement(ACT_PACK_NUM_DEC)
+            .on_decrement(crate::Msg::Demo(crate::DemoMsg::Pack(
+                crate::PackMsg::NumDec,
+            )))
             .build(arena, t);
         let col = div()
             .col()
@@ -166,7 +172,9 @@ impl DocsApp {
     ) -> Vec<NodeId> {
         let h12 = TimePicker::new(p.hour, p.minute)
             .hour_12(true)
-            .on_toggle_period(ACT_PACK_PERIOD)
+            .on_toggle_period(crate::Msg::Demo(crate::DemoMsg::Pack(
+                crate::PackMsg::Period,
+            )))
             .build(arena, t);
         let h24 = TimePicker::new(p.hour, p.minute).build(arena, t);
         let midnight = TimePicker::new(0, 0).hour_12(true).build(arena, t);
@@ -209,7 +217,9 @@ impl DocsApp {
             .size(120.0, 80.0)
             .fit(ImageFit::Cover)
             .phase(phase)
-            .on_click(ACT_PACK_IMAGE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(
+                crate::PackMsg::Image,
+            )))
             .build(arena, t);
         let contain = Image::new(DEMO_IMAGE)
             .size(120.0, 80.0)
@@ -279,7 +289,15 @@ impl DocsApp {
         let labels = ["Synced", "Syncing", "Offline"];
         let live = StatusBar::new()
             .item("main", None)
-            .trailing(labels[p.status_idx as usize % 3], Some(ACT_PACK_STATUS))
+            .trailing(
+                labels[p.status_idx as usize % 3],
+                Some(
+                    eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Pack(
+                        crate::PackMsg::Status,
+                    )))
+                    .id(),
+                ),
+            )
             .build(arena, t);
         let busy = StatusBar::new()
             .item("release", None)
@@ -359,19 +377,45 @@ impl DocsApp {
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
         let labels = ["Staging", "Prod", "Rollback"];
-        let closed = SplitButton::new(labels[p.split_choice as usize % 3], ACT_PACK_SPLIT)
-            .on_toggle(ACT_PACK_SPLIT)
-            .open(p.split_open)
-            .item(SplitItem::new("Staging", ACT_PACK_SPLIT + 1))
-            .item(SplitItem::new("Prod", ACT_PACK_SPLIT + 2))
-            .item(SplitItem::new("Rollback", ACT_PACK_SPLIT + 3))
-            .build(arena, t);
-        let open = SplitButton::new("Deploy", ACT_PACK_SPLIT)
-            .open(true)
-            .item(SplitItem::new("Staging", ACT_PACK_SPLIT + 1))
-            .item(SplitItem::new("Prod", ACT_PACK_SPLIT + 2))
-            .item(SplitItem::new("Rollback", ACT_PACK_SPLIT + 3))
-            .build(arena, t);
+        let closed = SplitButton::new(
+            labels[p.split_choice as usize % 3],
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Split)),
+        )
+        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Pack(
+            crate::PackMsg::Split,
+        )))
+        .open(p.split_open)
+        .item(SplitItem::new(
+            "Staging",
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(1))),
+        ))
+        .item(SplitItem::new(
+            "Prod",
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(2))),
+        ))
+        .item(SplitItem::new(
+            "Rollback",
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(3))),
+        ))
+        .build(arena, t);
+        let open = SplitButton::new(
+            "Deploy",
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Split)),
+        )
+        .open(true)
+        .item(SplitItem::new(
+            "Staging",
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(1))),
+        ))
+        .item(SplitItem::new(
+            "Prod",
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(2))),
+        ))
+        .item(SplitItem::new(
+            "Rollback",
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(3))),
+        ))
+        .build(arena, t);
         let row = div()
             .row()
             .gap(t.space.xl)
@@ -416,13 +460,23 @@ impl DocsApp {
         t: &EayTheme,
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
-        let idle = CopyButton::new("Copy", ACT_PACK_COPY).build(arena, t);
-        let done = CopyButton::new("Copy", ACT_PACK_COPY)
-            .copied(true)
-            .build(arena, t);
-        let live = CopyButton::new("Copy token", ACT_PACK_COPY)
-            .copied(p.copied)
-            .build(arena, t);
+        let idle = CopyButton::new(
+            "Copy",
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Copy)),
+        )
+        .build(arena, t);
+        let done = CopyButton::new(
+            "Copy",
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Copy)),
+        )
+        .copied(true)
+        .build(arena, t);
+        let live = CopyButton::new(
+            "Copy token",
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Copy)),
+        )
+        .copied(p.copied)
+        .build(arena, t);
         let row = div()
             .row()
             .gap(t.space.md)
@@ -443,13 +497,33 @@ impl DocsApp {
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
         let mixed = NotificationCenter::new([
-            Notice::new("Build", "GPU bundle ready", !p.notice_read, ACT_PACK_NOTICE),
-            Notice::new("Sync", "Theme tokens saved", false, ACT_PACK_NOTICE),
+            Notice::new(
+                "Build",
+                "GPU bundle ready",
+                !p.notice_read,
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+            ),
+            Notice::new(
+                "Sync",
+                "Theme tokens saved",
+                false,
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+            ),
         ])
         .build(arena, t);
         let unread = NotificationCenter::new([
-            Notice::new("Alert", "Shader failed", true, ACT_PACK_NOTICE),
-            Notice::new("Review", "Two comments", true, ACT_PACK_NOTICE),
+            Notice::new(
+                "Alert",
+                "Shader failed",
+                true,
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+            ),
+            Notice::new(
+                "Review",
+                "Two comments",
+                true,
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+            ),
         ])
         .build(arena, t);
         let row = div()

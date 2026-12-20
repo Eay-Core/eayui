@@ -249,7 +249,9 @@ pub(super) fn build_attachment_preview(
                     ButtonVariant::Outline
                 })
                 .size(ControlSize::Sm)
-                .on_click(ACT_ATTACH_STATE_BASE + i as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Attach(
+                    crate::AttachMsg::State(i),
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -266,7 +268,9 @@ pub(super) fn build_attachment_preview(
                     ButtonVariant::Outline
                 })
                 .size(ControlSize::Sm)
-                .on_click(ACT_ATTACH_SIZE_BASE + i as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Attach(
+                    crate::AttachMsg::Size(i),
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -278,7 +282,9 @@ pub(super) fn build_attachment_preview(
     })
     .variant(ButtonVariant::Outline)
     .size(ControlSize::Sm)
-    .on_click(ACT_ATTACH_ORIENT_TOGGLE)
+    .on_click(crate::Msg::Demo(crate::DemoMsg::Attach(
+        crate::AttachMsg::OrientToggle,
+    )))
     .build(arena, t);
 
     let controls = div()
@@ -325,7 +331,9 @@ pub(super) fn build_attachment_preview(
         let restore = Button::new("Restore attachment")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_ATTACH_RESTORE_HERO)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Attach(
+                crate::AttachMsg::RestoreHero,
+            )))
             .build(arena, t);
         div()
             .row()
@@ -382,9 +390,12 @@ pub(super) fn build_attachment_preview(
         let content = AttachmentContent::new()
             .children([title, desc])
             .build(arena, t);
-        let rm = AttachmentAction::icon(IconKind::Close, ACT_ATTACH_REMOVE_HERO)
-            .aria_label("Remove sales-dashboard.pdf")
-            .build(arena, t);
+        let rm = AttachmentAction::icon(
+            IconKind::Close,
+            crate::Msg::Demo(crate::DemoMsg::Attach(crate::AttachMsg::RemoveHero)),
+        )
+        .aria_label("Remove sales-dashboard.pdf")
+        .build(arena, t);
         let actions = AttachmentActions::new([rm]).build(arena, t);
 
         let mut att = Attachment::compose()
@@ -395,8 +406,10 @@ pub(super) fn build_attachment_preview(
             .content(content)
             .actions(actions)
             .trigger(
-                AttachmentTrigger::new(ACT_ATTACH_TRIGGER_OPEN)
-                    .aria_label("Preview sales-dashboard.pdf"),
+                AttachmentTrigger::new(crate::Msg::Demo(crate::DemoMsg::Attach(
+                    crate::AttachMsg::TriggerOpen,
+                )))
+                .aria_label("Preview sales-dashboard.pdf"),
             );
         if !state.vertical {
             att = att.width(match cur_size {

@@ -50,12 +50,16 @@ fn preview_expansion_tile(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoS
                     Button::new("Expand All")
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Xs)
-                        .on_click(ACT_AC_EXP_EXPAND_ALL)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Ac(
+                            crate::AcMsg::ExpExpandAll,
+                        )))
                         .build(arena, t),
                     Button::new("Collapse All")
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Xs)
-                        .on_click(ACT_AC_EXP_COLLAPSE_ALL)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Ac(
+                            crate::AcMsg::ExpCollapseAll,
+                        )))
                         .build(arena, t),
                 ])
                 .build(arena),
@@ -106,7 +110,7 @@ fn preview_expansion_tile(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoS
                 idx as u64 + 1,
                 title,
                 ac.exp_open[idx],
-                ACT_AC_EXP_TOGGLE_BASE + idx as u64,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::ExpToggle(idx))),
                 body,
             )
             .subtitle(sub)
@@ -143,7 +147,9 @@ fn preview_bottom_nav(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState
                     ButtonVariant::Outline
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_AC_BNAV_STYLE_BASE + idx as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Ac(
+                    crate::AcMsg::BnavStyle(idx),
+                )))
                 .build(arena, t),
         );
     }
@@ -155,7 +161,9 @@ fn preview_bottom_nav(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState
         })
         .variant(ButtonVariant::Ghost)
         .size(ButtonSize::Xs)
-        .on_click(ACT_AC_BNAV_LABELS)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ac(
+            crate::AcMsg::BnavLabels,
+        )))
         .build(arena, t),
     );
     let toolbar = div()
@@ -214,9 +222,22 @@ fn preview_bottom_nav(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState
     let bar = BottomNavigationBar::new(
         [
             BottomNavItem::new("Feed", IconKind::Grid, ACT_AC_BNAV_SELECT_BASE),
-            BottomNavItem::new("Inbox", IconKind::File, ACT_AC_BNAV_SELECT_BASE + 1).badge("4"),
-            BottomNavItem::new("Files", IconKind::Folder, ACT_AC_BNAV_SELECT_BASE + 2),
-            BottomNavItem::new("Settings", IconKind::Settings, ACT_AC_BNAV_SELECT_BASE + 3),
+            BottomNavItem::new(
+                "Inbox",
+                IconKind::File,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::BnavSelect(1))),
+            )
+            .badge("4"),
+            BottomNavItem::new(
+                "Files",
+                IconKind::Folder,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::BnavSelect(2))),
+            ),
+            BottomNavItem::new(
+                "Settings",
+                IconKind::Settings,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::BnavSelect(3))),
+            ),
         ],
         ac.bnav_active,
     )
@@ -263,7 +284,9 @@ fn preview_fab(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) -> No
                     ButtonVariant::Outline
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_AC_FAB_SIZE_BASE + i as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabSize(
+                    i,
+                ))))
                 .build(arena, t)
         }))
         .build(arena);
@@ -285,28 +308,37 @@ fn preview_fab(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) -> No
                     ButtonVariant::Ghost
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_AC_FAB_TONE_BASE + i as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabTone(
+                    i,
+                ))))
                 .build(arena, t)
         }))
         .build(arena);
 
-    let fab = FloatingActionButton::new(IconKind::Plus, ACT_AC_FAB_CLICK)
-        .size(ac.fab_size)
-        .tone(ac.fab_tone)
-        .label("New Action")
-        .speed_dial(
-            ac.fab_dial_open,
-            [
-                FabDialItem::new("New Document", IconKind::File, ACT_AC_FAB_DIAL_BASE),
-                FabDialItem::new("New Folder", IconKind::Folder, ACT_AC_FAB_DIAL_BASE + 1),
-                FabDialItem::new(
-                    "Run Benchmark",
-                    IconKind::Sparkles,
-                    ACT_AC_FAB_DIAL_BASE + 2,
-                ),
-            ],
-        )
-        .build(arena, t);
+    let fab = FloatingActionButton::new(
+        IconKind::Plus,
+        crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+    )
+    .size(ac.fab_size)
+    .tone(ac.fab_tone)
+    .label("New Action")
+    .speed_dial(
+        ac.fab_dial_open,
+        [
+            FabDialItem::new("New Document", IconKind::File, ACT_AC_FAB_DIAL_BASE),
+            FabDialItem::new(
+                "New Folder",
+                IconKind::Folder,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabDial(1))),
+            ),
+            FabDialItem::new(
+                "Run Benchmark",
+                IconKind::Sparkles,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabDial(2))),
+            ),
+        ],
+    )
+    .build(arena, t);
 
     let stage = div()
         .row()
@@ -357,16 +389,30 @@ fn preview_nav_rail(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) 
     .leading_icon(IconKind::Menu)
     .variant(ButtonVariant::Outline)
     .size(ButtonSize::Xs)
-    .on_click(ACT_AC_RAIL_EXTENDED)
+    .on_click(crate::Msg::Demo(crate::DemoMsg::Ac(
+        crate::AcMsg::RailExtended,
+    )))
     .build(arena, t);
 
     let rail = NavigationRail::new(
         [
             NavRailDestination::new("Overview", IconKind::Grid, ACT_AC_RAIL_SELECT_BASE),
-            NavRailDestination::new("Projects", IconKind::Folder, ACT_AC_RAIL_SELECT_BASE + 1)
-                .badge("6"),
-            NavRailDestination::new("Releases", IconKind::Sparkles, ACT_AC_RAIL_SELECT_BASE + 2),
-            NavRailDestination::new("Settings", IconKind::Settings, ACT_AC_RAIL_SELECT_BASE + 3),
+            NavRailDestination::new(
+                "Projects",
+                IconKind::Folder,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::RailSelect(1))),
+            )
+            .badge("6"),
+            NavRailDestination::new(
+                "Releases",
+                IconKind::Sparkles,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::RailSelect(2))),
+            ),
+            NavRailDestination::new(
+                "Settings",
+                IconKind::Settings,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::RailSelect(3))),
+            ),
         ],
         ac.rail_selected,
     )
@@ -380,7 +426,9 @@ fn preview_nav_rail(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) 
             .justify_center()
             .rounded(t.radius.md)
             .bg(c.accent)
-            .on_click(ACT_AC_RAIL_EXTENDED)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ac(
+                crate::AcMsg::RailExtended,
+            )))
             .child(
                 eayui_components::Icon::new(IconKind::Menu)
                     .size(14.0)
@@ -452,15 +500,17 @@ fn preview_nav_rail(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) 
 }
 
 fn preview_tag_input(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) -> NodeId {
-    let sugs = TAG_INPUT_SUGGESTIONS
-        .iter()
-        .enumerate()
-        .map(|(i, &lbl)| (lbl, ACT_AC_TAG_SUG_BASE + i as u64));
+    let sugs = TAG_INPUT_SUGGESTIONS.iter().enumerate().map(|(i, &lbl)| {
+        (
+            lbl,
+            crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::TagSug(i))),
+        )
+    });
 
     let field = TagInput::new(
         &ac.tag_items,
         &ac.tag_draft,
-        ACT_AC_TAG_FOCUS,
+        crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::TagFocus)),
         ACT_AC_TAG_REMOVE_BASE,
     )
     .field_id(crate::fields_bridge::fid(crate::FocusedField::TagInput))
@@ -473,7 +523,7 @@ fn preview_tag_input(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState)
     let reset = Button::new("Reset Tags")
         .variant(ButtonVariant::Ghost)
         .size(ButtonSize::Xs)
-        .on_click(ACT_AC_TAG_RESET)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::TagReset)))
         .build(arena, t);
 
     div()

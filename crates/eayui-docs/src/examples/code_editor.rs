@@ -1,7 +1,7 @@
 //! Examples & Variants for `CodeEditor` (`/docs/components/code-editor`).
 
 use crate::DocsApp;
-use crate::previews::{ACT_CE_DIAG_COPY, ACT_CE_DIAG_LINE_BASE, SCROLL_CE_DIAG};
+use crate::previews::SCROLL_CE_DIAG;
 use eayui_components::{CodeDiagnostic, CodeEditor};
 use eayui_core::{NodeId, UiArena, div};
 
@@ -43,8 +43,10 @@ impl DocsApp {
                 CodeDiagnostic::warning(3, "`retries` is declared but never read"),
                 CodeDiagnostic::error(4, "Missing `Bearer ` prefix on Authorization header"),
             ])
-            .on_line_click_base(ACT_CE_DIAG_LINE_BASE)
-            .on_copy(ACT_CE_DIAG_COPY)
+            .on_line_click_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::DiagLine(i)))
+            }))
+            .on_copy(crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::DiagCopy)))
             .copied(ce.diag_copied)
             .build(arena, t);
         let diag_wrap = div()
