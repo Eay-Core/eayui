@@ -2,9 +2,6 @@
 
 use crate::DocsApp;
 use crate::blocks::catalog::{BLOCKS, BlockEntry, block_matches_query};
-use crate::blocks::state::{
-    ACT_BLOCKS_CLEAR_SEARCH, ACT_BLOCKS_SELECT_BASE, ACT_BLOCKS_SHOW_ALL, ACT_BLOCKS_TOGGLE_SIDEBAR,
-};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, Separator,
 };
@@ -39,7 +36,9 @@ impl DocsApp {
                     .border(1.0, c.border)
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_BLOCKS_TOGGLE_SIDEBAR)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::ExplorerBlockMsg::BlocksToggleSidebar,
+                    ))
                     .child(
                         Icon::new(IconKind::PanelLeftOpen)
                             .size(14.0)
@@ -64,7 +63,9 @@ impl DocsApp {
                 Button::new(format!("Show all {}", BLOCKS.len()))
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_BLOCKS_SHOW_ALL)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::ExplorerBlockMsg::BlocksShowAll,
+                    ))
                     .build(arena, t),
             );
         }
@@ -106,7 +107,9 @@ impl DocsApp {
                         Button::new("Clear filter")
                             .variant(ButtonVariant::Outline)
                             .size(ControlSize::Sm)
-                            .on_click(ACT_BLOCKS_CLEAR_SEARCH)
+                            .on_click(crate::Msg::from(
+                                crate::block_msg::ExplorerBlockMsg::BlocksClearSearch,
+                            ))
                             .build(arena, t),
                     ])
                     .build(arena),
@@ -192,7 +195,9 @@ impl DocsApp {
             .hover_bg(c.elevated)
             .hover_lift(2.0)
             .cursor(CursorStyle::Pointer)
-            .on_click(ACT_BLOCKS_SELECT_BASE + b.index as u64)
+            .on_click(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksSelectBase((b.index as u64) as usize),
+            ))
             .children([
                 thumb,
                 top,

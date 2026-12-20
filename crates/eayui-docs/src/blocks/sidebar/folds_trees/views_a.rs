@@ -1,6 +1,5 @@
 //! Interactive renderers for `Sidebar -> Folds and trees` (`indices 63..=64`).
 
-use super::*;
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -75,7 +74,9 @@ impl DocsApp {
                     })
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_FT_CG_TOGGLE_ALL)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::FtCgToggleAll,
+                    ))
                     .build(arena, t),
                 ])
                 .build(arena),
@@ -94,7 +95,9 @@ impl DocsApp {
                 .rounded(t.radius.sm)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_FT_CG_GROUP_BASE + g_idx as u64)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::MiscBlockMsg::FtCgGroupBase((g_idx as u64) as usize),
+                ))
                 .children([
                     div()
                         .row()
@@ -151,7 +154,11 @@ impl DocsApp {
                                 })
                                 .hover_bg(c.hover)
                                 .cursor(CursorStyle::Pointer)
-                                .on_click(ACT_FT_CG_ITEM_BASE + item_id as u64)
+                                .on_click(crate::Msg::from(
+                                    crate::block_msg::MiscBlockMsg::FtCgItemBase(
+                                        (item_id as u64) as usize,
+                                    ),
+                                ))
                                 .children([
                                     Icon::new(ic)
                                         .size(13.0)
@@ -329,7 +336,9 @@ impl DocsApp {
                 .rounded(t.radius.sm)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_FT_NT_DIR_BASE + bit as u64)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::MiscBlockMsg::FtNtDirBase((bit as u64) as usize),
+                ))
                 .children([
                     Icon::new(if open {
                         IconKind::ChevronDown
@@ -376,7 +385,9 @@ impl DocsApp {
                 })
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_FT_NT_FILE_BASE + idx as u64)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::MiscBlockMsg::FtNtFileBase((idx as u64) as usize),
+                ))
                 .children([
                     Icon::new(IconKind::FileText)
                         .size(12.0)

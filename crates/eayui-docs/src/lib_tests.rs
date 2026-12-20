@@ -429,3 +429,22 @@ fn page_messages_stand_for_their_old_ids() {
     by_id.on_action(crate::anchors::ACT_DETAIL_TAB_CODE);
     assert_eq!(by_msg.detail_tab, by_id.detail_tab);
 }
+
+#[test]
+fn block_messages_stand_for_their_old_ids() {
+    use crate::block_msg::{BlockMsg, ExplorerBlockMsg};
+    assert_eq!(
+        BlockMsg::Explorer(ExplorerBlockMsg::BlocksAuthShowPw).action_id(),
+        crate::blocks::state::ACT_BLOCKS_AUTH_SHOW_PW
+    );
+    assert_eq!(
+        BlockMsg::Explorer(ExplorerBlockMsg::BlocksAuthModeBase(2)).action_id(),
+        crate::blocks::state::ACT_BLOCKS_AUTH_MODE_BASE + 2
+    );
+
+    let mut by_msg = DocsApp::new(Route::Blocks);
+    by_msg.apply(crate::Msg::from(ExplorerBlockMsg::BlocksAuthShowPw));
+    let mut by_id = DocsApp::new(Route::Blocks);
+    by_id.on_action(crate::blocks::state::ACT_BLOCKS_AUTH_SHOW_PW);
+    assert_eq!(by_msg.blocks.auth_show_pw, by_id.blocks.auth_show_pw);
+}

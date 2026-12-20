@@ -1,10 +1,7 @@
 //! Block #23 (`sidebar-floating`): Detached floating rounded card sidebar with
 //! configurable elevation (`Subtle`, `Elevated`, `Glass`) and icon-rail collapse.
 
-use super::{
-    ACT_SV_FL_COLLAPSE, ACT_SV_FL_ELEV_BASE, ACT_SV_FL_ITEM_BASE, icon_toggle_btn, mini_metric,
-    pill_btn,
-};
+use super::{ACT_SV_FL_COLLAPSE, ACT_SV_FL_ELEV_BASE, icon_toggle_btn, mini_metric, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -159,7 +156,9 @@ impl DocsApp {
                 .rounded(t.radius.md)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(ACT_SV_FL_ITEM_BASE + i as u64)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::MiscBlockMsg::SvFlItemBase((i as u64) as usize),
+                ))
                 .children(kids);
             if show_labels {
                 row = row.justify_start();

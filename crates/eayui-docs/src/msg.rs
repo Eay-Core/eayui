@@ -60,6 +60,8 @@ pub enum Msg {
     /// `motion`, `ai`, `changelog`, `skills`, `starter`, `typeset`,
     /// `benchmarks`, popovers, and detail views).
     Page(crate::PageMsg),
+    /// A `/blocks` explorer or block template action.
+    Block(crate::BlockMsg),
 }
 
 impl Message for Msg {}
@@ -215,6 +217,7 @@ impl DocsApp {
             Msg::Preview(preview) => self.handle_action(preview.action_id()),
             Msg::Demo(demo) => self.handle_action(demo.action_id()),
             Msg::Page(page) => self.handle_action(page.action_id()),
+            Msg::Block(block) => self.handle_action(block.action_id()),
         }
     }
 

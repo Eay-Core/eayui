@@ -152,14 +152,14 @@ impl DocsApp {
                         subtitle: "Enterprise",
                         compact: collapsed,
                         bordered: true,
-                        on_click: ACT_BLOCKS_S07_COLLAPSE,
+                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksS07Collapse),
                     ),
                     footer: UserTile(
                         "nannndev",
                         subtitle: "github.com/Eay-Core/eayui",
                         status: AvatarStatus::Online,
                         compact: collapsed,
-                        on_click: ACT_BLOCKS_S07_ITEM_BASE + 2,
+                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(2_usize)),
                     ),
                 ),
                 Navbar(
@@ -213,7 +213,7 @@ impl DocsApp {
                                             if collapsed { "Expand Sidebar" } else { "Collapse to Icons" },
                                             variant: ButtonVariant::Outline,
                                             size: ControlSize::Sm,
-                                            on_click: ACT_BLOCKS_S07_COLLAPSE,
+                                            on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksS07Collapse),
                                         ),
                                         Button(
                                             if b.side07_playground_open {
@@ -223,7 +223,7 @@ impl DocsApp {
                                             },
                                             variant: ButtonVariant::Ghost,
                                             size: ControlSize::Sm,
-                                            on_click: ACT_BLOCKS_S07_TOGGLE_PLAYGROUND,
+                                            on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksS07TogglePlayground),
                                         ),
                                     ],
                                 ),

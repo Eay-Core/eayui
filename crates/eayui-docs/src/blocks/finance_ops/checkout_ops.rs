@@ -126,7 +126,7 @@ impl DocsApp {
                         leading_icon: IconKind::Check,
                         variant: ButtonVariant::Primary,
                         full_width: true,
-                        on_click: ACT_BLOCKS_CHK_SUBMIT,
+                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksChkSubmit),
                     ),
                     if let Some(tb) = toast_box { tb }
                 ],
@@ -326,7 +326,7 @@ impl DocsApp {
                                     lbl,
                                     variant: if view == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                     size: ControlSize::Sm,
-                                    on_click: ACT_BLOCKS_OPS_VIEW_BASE + i as u64,
+                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksOpsViewBase((i as u64) as usize)),
                                 )
                             }
                         ],
@@ -336,7 +336,7 @@ impl DocsApp {
                         leading_icon: IconKind::Zap,
                         variant: ButtonVariant::Outline,
                         size: ControlSize::Sm,
-                        on_click: ACT_BLOCKS_OPS_GANTT_ADVANCE,
+                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksOpsGanttAdvance),
                     ),
                 ],
             )

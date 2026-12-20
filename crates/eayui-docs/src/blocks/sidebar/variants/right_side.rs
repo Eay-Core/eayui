@@ -1,10 +1,7 @@
 //! Block #26 (`sidebar-right`): Right-anchored collapsible inspector & navigation sidebar
 //! supporting `Bordered` or `Floating` dock styles synced with the primary left canvas.
 
-use super::{
-    ACT_SV_RT_ITEM_BASE, ACT_SV_RT_STYLE_BASE, ACT_SV_RT_TOGGLE, icon_toggle_btn, mini_metric,
-    pill_btn,
-};
+use super::{ACT_SV_RT_STYLE_BASE, ACT_SV_RT_TOGGLE, icon_toggle_btn, mini_metric, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -223,7 +220,9 @@ impl DocsApp {
                     .rounded(t.radius.md)
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_SV_RT_ITEM_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::SvRtItemBase((i as u64) as usize),
+                    ))
                     .children([
                         div()
                             .row()

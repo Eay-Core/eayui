@@ -42,7 +42,9 @@ impl DocsApp {
             Button::new(if self.blocks.prio_rail_ext { "<" } else { ">" })
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::Xs)
-                .on_click(ACT_BLOCKS_PRIO_RAIL_EXT)
+                .on_click(crate::Msg::from(
+                    crate::block_msg::ExplorerBlockMsg::BlocksPrioRailExt,
+                ))
                 .build(arena, t),
         )
         .height(280.0)

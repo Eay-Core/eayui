@@ -1,6 +1,5 @@
 //! Interactive renderers for `Sidebar -> Folds and trees` (`indices 65..=66`).
 
-use super::*;
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -59,7 +58,9 @@ impl DocsApp {
                     Button::new(if ft.gm_compact { "Compact" } else { "Cozy" })
                         .variant(ButtonVariant::Outline)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_FT_GM_COMPACT)
+                        .on_click(crate::Msg::from(
+                            crate::block_msg::MiscBlockMsg::FtGmCompact,
+                        ))
                         .build(arena, t),
                 ])
                 .build(arena),
@@ -102,7 +103,9 @@ impl DocsApp {
                         })
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(ACT_FT_GM_ITEM_BASE + idx as u64)
+                        .on_click(crate::Msg::from(
+                            crate::block_msg::MiscBlockMsg::FtGmItemBase((idx as u64) as usize),
+                        ))
                         .children([
                             Icon::new(ic).size(13.0).color(c.accent).build(arena, t),
                             text_no_wrap(arena, lbl),
@@ -139,7 +142,9 @@ impl DocsApp {
                     .rounded(4.0)
                     .hover_bg(c.elevated)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_FT_GM_STAR_BASE + idx as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::FtGmStarBase((idx as u64) as usize),
+                    ))
                     .child(
                         Icon::new(IconKind::Star)
                             .size(12.0)
@@ -163,7 +168,9 @@ impl DocsApp {
                         })
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(ACT_FT_GM_ITEM_BASE + idx as u64)
+                        .on_click(crate::Msg::from(
+                            crate::block_msg::MiscBlockMsg::FtGmItemBase((idx as u64) as usize),
+                        ))
                         .children([
                             div()
                                 .row()
@@ -335,7 +342,9 @@ impl DocsApp {
                     .border(1.0, if active { c.border_strong } else { c.border })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_FT_ST_FILTER_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::FtStFilterBase((i as u64) as usize),
+                    ))
                     .child(text_no_wrap(arena, txt))
                     .build(arena)
             })
@@ -407,7 +416,9 @@ impl DocsApp {
                     })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_FT_ST_ITEM_BASE + idx as u64)
+                    .on_click(crate::Msg::from(
+                        crate::block_msg::MiscBlockMsg::FtStItemBase((idx as u64) as usize),
+                    ))
                     .children([
                         Icon::new(IconKind::Braces)
                             .size(12.0)

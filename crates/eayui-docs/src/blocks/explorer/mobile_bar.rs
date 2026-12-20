@@ -3,8 +3,8 @@
 use crate::DocsApp;
 use crate::blocks::catalog::BlockCategory;
 use crate::blocks::state::{
-    ACT_BLOCKS_CLEAR_SEARCH, ACT_BLOCKS_NEXT, ACT_BLOCKS_PREV, ACT_BLOCKS_SHOW_ALL,
-    ACT_BLOCKS_SHOW_CAT_BASE, ACT_BLOCKS_TOGGLE_SWITCHER,
+    ACT_BLOCKS_CLEAR_SEARCH, ACT_BLOCKS_NEXT, ACT_BLOCKS_PREV, ACT_BLOCKS_SHOW_CAT_BASE,
+    ACT_BLOCKS_TOGGLE_SWITCHER,
 };
 use crate::fields::FIELD_BLOCKS_SEARCH;
 use eayui_components::{Icon, IconKind};
@@ -58,7 +58,9 @@ impl DocsApp {
             .border(1.0, c.border)
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(ACT_BLOCKS_SHOW_ALL)
+            .on_click(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksShowAll,
+            ))
             .children([
                 Icon::new(IconKind::LayoutGrid)
                     .size(12.5)

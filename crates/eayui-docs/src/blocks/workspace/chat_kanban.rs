@@ -79,13 +79,13 @@ impl DocsApp {
                     variant: ButtonVariant::Primary,
                     size: ControlSize::Sm,
                     full_width: true,
-                    on_click: ACT_BLOCKS_CHAT_NEW,
+                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksChatNew),
                 ),
                 footer: UserTile(
                     "EAY Dev",
                     subtitle: "dev@eay.core",
                     status: AvatarStatus::Online,
-                    on_click: ACT_BLOCKS_CHAT_THREAD_BASE,
+                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksChatThreadBase(0)),
                 ),
             )
         );
@@ -152,7 +152,7 @@ impl DocsApp {
                                     leading_icon: IconKind::Sparkles,
                                     variant: ButtonVariant::Outline,
                                     size: ControlSize::Sm,
-                                    on_click: ACT_BLOCKS_CHAT_PROMPT_BASE + i as u64,
+                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksChatPromptBase((i as u64) as usize)),
                                 )
                             }
                         ],
@@ -195,7 +195,7 @@ impl DocsApp {
                                         nm,
                                         variant: if i == active_t { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                         size: ControlSize::Sm,
-                                        on_click: ACT_BLOCKS_CHAT_THREAD_BASE + i as u64,
+                                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksChatThreadBase((i as u64) as usize)),
                                     )
                                 }
                             ],
@@ -259,7 +259,7 @@ impl DocsApp {
                         leading_icon: IconKind::Plus,
                         variant: ButtonVariant::Primary,
                         size: ControlSize::Sm,
-                        on_click: ACT_BLOCKS_KANBAN_ADD,
+                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksKanbanAdd),
                     ),
                 ],
             )
@@ -352,7 +352,7 @@ impl DocsApp {
                                                                     leading_icon: IconKind::ArrowLeft,
                                                                     variant: ButtonVariant::Ghost,
                                                                     size: ControlSize::Sm,
-                                                                    on_click: ACT_BLOCKS_KANBAN_LEFT_BASE + task_i as u64,
+                                                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksKanbanLeftBase((task_i as u64) as usize)),
                                                                 )
                                                             }
                                                             if task.col < 2 {
@@ -361,7 +361,7 @@ impl DocsApp {
                                                                     trailing_icon: IconKind::ArrowRight,
                                                                     variant: ButtonVariant::Outline,
                                                                     size: ControlSize::Sm,
-                                                                    on_click: ACT_BLOCKS_KANBAN_RIGHT_BASE + task_i as u64,
+                                                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksKanbanRightBase((task_i as u64) as usize)),
                                                                 )
                                                             }
                                                         ],

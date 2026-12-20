@@ -138,7 +138,7 @@ impl DocsApp {
                                     lbl,
                                     variant: if mode == i { ButtonVariant::Primary } else { ButtonVariant::Ghost },
                                     size: ControlSize::Sm,
-                                    on_click: ACT_BLOCKS_AUTH_MODE_BASE + i as u64,
+                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksAuthModeBase((i as u64) as usize)),
                                 )
                             }
                         ],
@@ -148,7 +148,7 @@ impl DocsApp {
                         remember,
                         label: "Trust this device for 30 days",
                         size: ControlSize::Sm,
-                        on_click: ACT_BLOCKS_AUTH_REMEMBER,
+                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksAuthRemember),
                     ),
                     Button(submit_lbl, variant: ButtonVariant::Primary, full_width: true, on_click: ACT_BLOCKS_AUTH_SUBMIT),
                     Separator::horizontal(),
@@ -156,7 +156,7 @@ impl DocsApp {
                         "Continue with GitHub",
                         variant: ButtonVariant::Outline,
                         full_width: true,
-                        on_click: ACT_BLOCKS_AUTH_OAUTH,
+                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksAuthOauth),
                     ),
                     if let Some(tn) = auth_toast { tn }
                 ],

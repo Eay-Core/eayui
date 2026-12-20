@@ -74,7 +74,9 @@ impl DocsApp {
             .language(lang)
             .cursor(3, 12)
             .copied(b.ide_copied)
-            .on_copy(ACT_BLOCKS_IDE_COPY)
+            .on_copy(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksIdeCopy,
+            ))
             .build(arena, t);
         let editor = AnimatedSwitcher::new(0xB13_0001, tab as u64, editor_raw)
             .preset(AnimatePreset::Fade)
@@ -99,7 +101,9 @@ impl DocsApp {
         let json_inspector = JsonViewer::new(IDE_JSON_PAYLOAD)
             .title("api_response.json")
             .copied(b.ide_copied)
-            .on_copy(ACT_BLOCKS_IDE_COPY)
+            .on_copy(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksIdeCopy,
+            ))
             .build(arena, t);
 
         let left_col = ui!(arena, t =>
@@ -141,7 +145,7 @@ impl DocsApp {
                                     lbl,
                                     variant: if tab == i { ButtonVariant::Primary } else { ButtonVariant::Ghost },
                                     size: ControlSize::Sm,
-                                    on_click: ACT_BLOCKS_IDE_TAB_BASE + i as u64,
+                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksIdeTabBase((i as u64) as usize)),
                                 )
                             }
                         ],
@@ -156,7 +160,7 @@ impl DocsApp {
                                 leading_icon: IconKind::Play,
                                 variant: ButtonVariant::Primary,
                                 size: ControlSize::Sm,
-                                on_click: ACT_BLOCKS_IDE_RUN,
+                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksIdeRun),
                             ),
                         ],
                     ),
@@ -267,7 +271,9 @@ impl DocsApp {
         let trace = ChainOfThought::new("Executed pipeline in 3 steps")
             .id(0x424C_4B57_4601)
             .open(b.wf_trace_open)
-            .on_toggle(ACT_BLOCKS_WF_TRACE_TOGGLE)
+            .on_toggle(crate::Msg::from(
+                crate::block_msg::ExplorerBlockMsg::BlocksWfTraceToggle,
+            ))
             .step(ChainStep::new("Parsed pull request diff (4 files)").badge("github.com"))
             .step(ChainStep::new("Verified cargo clippy + 198 unit tests").badge("0 warnings"))
             .step(ChainStep::new("Built release eayui_docs.wasm bundle").badge("612 KB"))
@@ -306,7 +312,7 @@ impl DocsApp {
                                     lbl,
                                     variant: if sel == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                     size: ControlSize::Sm,
-                                    on_click: ACT_BLOCKS_WF_NODE_BASE + i as u64,
+                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksWfNodeBase((i as u64) as usize)),
                                 )
                             }
                         ],
