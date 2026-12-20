@@ -5,7 +5,7 @@ use crate::anchors::{
     ANCHOR_SW_CHOICE_CARD, ANCHOR_SW_DESCRIPTION, ANCHOR_SW_DISABLED, ANCHOR_SW_INVALID,
     ANCHOR_SW_RTL, ANCHOR_SW_SIZE,
 };
-use crate::previews::{ACT_SW_CARD_BASE, ACT_SW_RTL_BASE, ACT_SW_SIZE_BASE, PreviewState};
+use crate::previews::PreviewState;
 use eayui_components::{
     Badge, BadgeTone, ControlSize, FieldError, Separator, Switch, SwitchDirection,
 };
@@ -86,7 +86,9 @@ impl DocsApp {
         let card_1 = Switch::new("Share across devices", fd.sw_cards[0])
             .description("Focus is shared across devices, and turns off when you leave the app.")
             .card(true)
-            .on_click(ACT_SW_CARD_BASE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(
+                crate::demo_msg::SwMsg::Card(0),
+            )))
             .build(arena, t);
         let card_2 = Switch::new("Enable notifications", fd.sw_cards[1])
             .description(
@@ -176,7 +178,9 @@ impl DocsApp {
         // 5. Size (`switch-sizes`)
         let sz_sm = Switch::new("Small", fd.sw_sizes[0])
             .size(ControlSize::Sm)
-            .on_click(ACT_SW_SIZE_BASE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(
+                crate::demo_msg::SwMsg::Size(0),
+            )))
             .build(arena, t);
         let sz_md = Switch::new("Default", fd.sw_sizes[1])
             .size(ControlSize::Md)
@@ -217,7 +221,9 @@ impl DocsApp {
         // 6. RTL (`switch-rtl`)
         let rtl_basic = Switch::new("Airplane Mode (RTL)", fd.sw_rtl[0])
             .direction(SwitchDirection::Rtl)
-            .on_click(ACT_SW_RTL_BASE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(
+                crate::demo_msg::SwMsg::Rtl(0),
+            )))
             .build(arena, t);
         let rtl_desc = Switch::new("Share across devices (RTL)", fd.sw_rtl[1])
             .description("Knob starts on the right and slides right-to-left when toggled on.")

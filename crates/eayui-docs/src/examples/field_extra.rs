@@ -211,7 +211,9 @@ impl DocsApp {
         let ft = &self.preview.ft;
         let cb0 = Checkbox::from_bool(ft.demo_group_cbs[0])
             .label("Responses — notify when someone replies")
-            .on_click(ACT_FT_GROUP_CB_BASE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+                crate::demo_msg::FtMsg::GroupCb(0),
+            )))
             .build(arena, t);
         let cb1 = Checkbox::from_bool(ft.demo_group_cbs[1])
             .label("Push notifications — real-time desktop alerts")

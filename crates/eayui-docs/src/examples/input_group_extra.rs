@@ -4,7 +4,6 @@
 use crate::DocsApp;
 use crate::anchors::*;
 use crate::fields::{FIELD_IG_BASE, field_focused};
-use crate::previews::*;
 use eayui_components::{
     ButtonVariant, Icon, IconKind, InputGroup, InputGroupAddon, InputGroupAlign, InputGroupButton,
     InputGroupButtonSize, InputGroupDirection, InputGroupInput, InputGroupText, InputGroupTextarea,
@@ -71,7 +70,9 @@ impl DocsApp {
         // 3. Inline Search button
         let search_btn = InputGroupButton::new("Search")
             .variant(ButtonVariant::Secondary)
-            .on_click(ACT_IG_FOCUS_BASE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(
+                crate::demo_msg::IgMsg::Focus(0),
+            )))
             .build(arena, t);
         let g_search = InputGroup::new(
             InputGroupInput::new("")

@@ -3,7 +3,6 @@ use crate::anchors::{
     ANCHOR_CHART_A11Y, ANCHOR_CHART_CONFIG, ANCHOR_CHART_LEGEND, ANCHOR_CHART_RTL,
     ANCHOR_CHART_THEMING, ANCHOR_CHART_TOOLTIP,
 };
-use crate::previews::ACT_CHART_DOC_SERIES_BASE;
 use eayui_components::{
     Button, ButtonVariant, Chart, ChartConfig, ChartConfigEntry, ChartDirection, ChartKind,
     ChartLegend, ChartSeries, ChartTooltip, ChartTooltipEntry, ChartTooltipIndicator, CodeBlock,
@@ -340,7 +339,9 @@ impl DocsApp {
             [
                 ChartSeries::new("Desktop", pal[2], DESKTOP)
                     .hidden(cs.doc_series_hidden[0])
-                    .on_toggle(ACT_CHART_DOC_SERIES_BASE),
+                    .on_toggle(crate::Msg::Demo(crate::DemoMsg::Chart(
+                        crate::demo_msg::ChartMsg::DocSeries(0),
+                    ))),
                 ChartSeries::new("Mobile", pal[0], MOBILE)
                     .hidden(cs.doc_series_hidden[1])
                     .on_toggle(crate::Msg::Demo(crate::DemoMsg::Chart(

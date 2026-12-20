@@ -4,7 +4,6 @@
 use crate::DocsApp;
 use crate::anchors::*;
 use crate::previews::PreviewState;
-use crate::previews::ft_state::*;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Checkbox, ControlSize, ControlState, Field,
     FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldOrientation, FieldSeparator,
@@ -36,14 +35,18 @@ pub(crate) fn build_field_hero_preview(
         FieldDescription::new("All transactions are secure and encrypted").build(arena, theme);
 
     let name_lbl = FieldLabel::new("Name on Card")
-        .html_for(ACT_FT_FOCUS_BASE)
+        .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(
+            crate::demo_msg::FtMsg::Focus(0),
+        )))
         .required(true)
         .build(arena, theme);
     let name_in = TextInput::new(&ft.hero_card_name)
         .placeholder("Evil Rabbit")
         .focused(ft.focused_slot == Some(0))
         .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(0)))
-        .on_click(ACT_FT_FOCUS_BASE)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+            crate::demo_msg::FtMsg::Focus(0),
+        )))
         .build(arena, theme);
     let name_field = Field::new([name_lbl, name_in]).build(arena, theme);
 

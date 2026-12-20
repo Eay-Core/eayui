@@ -5,7 +5,7 @@ use crate::anchors::{
     ANCHOR_CB_BASIC, ANCHOR_CB_CHECKED, ANCHOR_CB_DESCRIPTION, ANCHOR_CB_DISABLED, ANCHOR_CB_GROUP,
     ANCHOR_CB_INVALID, ANCHOR_CB_RTL, ANCHOR_CB_TABLE,
 };
-use crate::previews::{ACT_CB_DESC, ACT_CB_RTL_BASE, PreviewState};
+use crate::previews::{ACT_CB_DESC, PreviewState};
 use eayui_components::{
     Badge, BadgeTone, Checkbox, CheckboxDirection, CheckboxState, ControlSize, Separator,
 };
@@ -287,7 +287,9 @@ impl DocsApp {
             .label("قبول الشروط والأحكام")
             .direction(CheckboxDirection::Rtl)
             .full_width(true)
-            .on_click(ACT_CB_RTL_BASE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(
+                crate::demo_msg::CbMsg::Rtl(0),
+            )))
             .build(arena, t);
         let rtl_2 = Checkbox::from_bool(fd.cb_rtl[1])
             .label("تفعيل الإشعارات الفورية")

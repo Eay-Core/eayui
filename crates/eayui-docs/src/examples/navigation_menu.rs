@@ -34,7 +34,7 @@ fn build_hero_dropdown_panel(
                 .bg(c.elevated)
                 .border(1.0, c.border)
                 .rounded(theme.radius.md)
-                .on_click(ACT_NAVM_LINK_BASE)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Navm(crate::demo_msg::NavmMsg::Link(0))))
                 .children([
                     Icon::new(IconKind::Sparkles)
                         .size(18.0)

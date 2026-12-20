@@ -375,7 +375,9 @@ impl DocsApp {
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::IconSm)
             .rounded_full(true)
-            .on_click(ACT_ITEM_INVITE_BASE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Item(
+                crate::demo_msg::ItemMsg::Invite(0),
+            )))
             .build(arena, t)])
         .build(arena);
         let item1 = Item::new()
