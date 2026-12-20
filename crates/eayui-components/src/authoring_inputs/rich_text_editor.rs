@@ -147,21 +147,30 @@ impl<'a> RichTextEditor<'a> {
         self
     }
 
-    /// Sets base [`ActionId`] for clicking block `i` (`base + i`).
-    pub fn on_block_click_base(mut self, base: ActionId) -> Self {
-        self.on_block_click_base = Some(base);
+    /// Sets the message for clicking block `i`: `make(i)` for index `i` (`base + i`).
+    pub fn on_block_click<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_block_click_base = Some(eayui_core::indexed(make));
         self
     }
 
-    /// Sets base [`ActionId`] for toggling checklist block `i` (`base + i`).
-    pub fn on_check_toggle_base(mut self, base: ActionId) -> Self {
-        self.on_check_toggle_base = Some(base);
+    /// Sets the message for toggling checklist block `i`: `make(i)` for index `i` (`base + i`).
+    pub fn on_check_toggle<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_check_toggle_base = Some(eayui_core::indexed(make));
         self
     }
 
     /// Sets base [`ActionId`] for the 7 block kind buttons (`0..7`).
-    pub fn on_format_base(mut self, base: ActionId) -> Self {
-        self.on_format_base = Some(base);
+    pub fn on_format<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_format_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -231,7 +240,7 @@ impl<'a> RichTextEditor<'a> {
                     10.5,
                 ));
             if let Some(base) = self.on_format_base {
-                b = b.on_click(base + idx as ActionId);
+                b = b.on_click(Action::from_id(base + idx as ActionId));
             }
             tool_btns.push(b.build(arena));
         }
@@ -245,7 +254,7 @@ impl<'a> RichTextEditor<'a> {
                     .bg(if active_bold { c.accent } else { c.canvas })
                     .hover_bg(c.hover)
                     .border(BORDER_W, if active_bold { c.accent } else { s.border })
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(text_bold(
                         arena,
                         "B",
@@ -270,7 +279,7 @@ impl<'a> RichTextEditor<'a> {
                     })
                     .hover_bg(c.hover)
                     .border(BORDER_W, if self.slash_open { c.accent } else { s.border })
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(text_mono(
                         arena,
                         "/ Insert",
@@ -293,7 +302,7 @@ impl<'a> RichTextEditor<'a> {
                     .bg(c.accent.with_alpha(0.14))
                     .hover_bg(c.accent.with_alpha(0.22))
                     .border(BORDER_W, c.accent.with_alpha(0.35))
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(text_medium(arena, "+ Block", c.accent, 10.5))
                     .build(arena),
             );
@@ -347,7 +356,7 @@ impl<'a> RichTextEditor<'a> {
                         10.5,
                     ));
                 if let Some(base) = self.on_format_base {
-                    item = item.on_click(base + idx as ActionId);
+                    item = item.on_click(Action::from_id(base + idx as ActionId));
                 }
                 slash_items.push(item.build(arena));
             }
@@ -449,7 +458,7 @@ impl<'a> RichTextEditor<'a> {
                             text_mono(arena, "", c.on_accent, 10.0)
                         });
                     if let Some(base) = self.on_check_toggle_base {
-                        chk = chk.on_click(base + idx as ActionId);
+                        chk = chk.on_click(Action::from_id(base + idx as ActionId));
                     }
                     div()
                         .row()
@@ -496,7 +505,7 @@ impl<'a> RichTextEditor<'a> {
                 .cursor(CursorStyle::Text)
                 .child(content_node);
             if let Some(base) = self.on_block_click_base {
-                row = row.on_click(base + idx as ActionId);
+                row = row.on_click(Action::from_id(base + idx as ActionId));
             }
             body_children.push(row.build(arena));
         }

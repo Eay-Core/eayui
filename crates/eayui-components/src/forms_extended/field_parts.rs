@@ -147,7 +147,7 @@ impl<'a> FieldLabel<'a> {
     pub fn html_for(mut self, action: impl Into<Action>) -> Self {
         let action = action.into().id();
         if let FieldLabelInner::Text(ref mut l) = self.inner {
-            *l = l.clone().html_for(action);
+            *l = l.clone().html_for(Action::from_id(action));
         }
         self
     }
@@ -226,7 +226,9 @@ impl<'a> FieldLabel<'a> {
                 if disabled {
                     card = card.opacity(0.55);
                 } else {
-                    card = card.hover_bg(c.hover.with_alpha(0.45)).on_click(on_click);
+                    card = card
+                        .hover_bg(c.hover.with_alpha(0.45))
+                        .on_click(Action::from_id(on_click));
                 }
                 card.build(arena)
             }
@@ -346,7 +348,8 @@ mod tests {
         let inner_field = Field::new([content])
             .orientation(FieldOrientation::Horizontal)
             .build(&mut arena, &t);
-        let card = FieldLabel::choice_card(inner_field, true, 501).build(&mut arena, &t);
+        let card =
+            FieldLabel::choice_card(inner_field, true, Action::from_id(501)).build(&mut arena, &t);
         assert_eq!(arena.nodes[card].on_click, Some(501));
 
         let sep = FieldSeparator::with_label("Or continue with").build(&mut arena, &t);

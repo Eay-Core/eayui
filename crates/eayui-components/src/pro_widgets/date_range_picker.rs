@@ -126,7 +126,7 @@ impl<'a> DateRangePicker<'a> {
                 Button::new("Clear")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(clear_act)
+                    .on_click(Action::from_id(clear_act))
                     .build(arena, theme),
             );
         }
@@ -152,7 +152,7 @@ impl<'a> DateRangePicker<'a> {
                 Button::new("‹")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(self.on_prev_month)
+                    .on_click(Action::from_id(self.on_prev_month))
                     .build(arena, theme),
                 text_semibold(
                     arena,
@@ -163,7 +163,7 @@ impl<'a> DateRangePicker<'a> {
                 Button::new("›")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(self.on_next_month)
+                    .on_click(Action::from_id(self.on_next_month))
                     .build(arena, theme),
             ])
             .build(arena);
@@ -228,7 +228,7 @@ impl<'a> DateRangePicker<'a> {
                         .bg(bg)
                         .hover_bg(if is_edge { c.accent } else { c.hover })
                         .rounded(if is_edge { theme.radius.sm } else { 2.0 })
-                        .on_click(self.on_day_base + (d - 1) as u64)
+                        .on_click(Action::from_id(self.on_day_base + (d - 1) as u64))
                         .child(text_medium(arena, format!("{d}"), fg, 12.0))
                         .build(arena);
                     cells.push(cell);
@@ -254,7 +254,7 @@ impl<'a> DateRangePicker<'a> {
                     Button::new(p.label)
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Xs)
-                        .on_click(p.action)
+                        .on_click(Action::from_id(p.action))
                         .build(arena, theme)
                 })
                 .collect();

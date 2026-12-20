@@ -216,7 +216,7 @@ impl DocsApp {
                 Button::new("Reset")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
-                    .on_click(auto_toggle_action(RESET))
+                    .on_click(eayui_core::Action::from_id(auto_toggle_action(RESET)))
                     .build(arena, t),
             ])
             .build(arena);
@@ -329,7 +329,9 @@ impl DocsApp {
                 Slider::new(mults[i], min, max)
                     .label(name)
                     .width(slider_w)
-                    .on_change(auto_drag_action(SLIDER + i as u64))
+                    .on_change(eayui_core::Action::from_id(auto_drag_action(
+                        SLIDER + i as u64,
+                    )))
                     .build(arena, t)
             })
             .collect();

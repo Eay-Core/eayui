@@ -255,7 +255,7 @@ impl<'a> Sheet<'a> {
             .p(6.0)
             .rounded(theme.radius.sm)
             .hover_bg(c.hover)
-            .on_click(self.on_dismiss)
+            .on_click(Action::from_id(self.on_dismiss))
             .child(close_icon)
             .build(arena);
 
@@ -322,7 +322,7 @@ impl<'a> Sheet<'a> {
         let panel_node = panel.children(panel_children).build(arena);
         if interactive {
             arena.set_focus_trap(panel_node);
-            arena.set_modal_dismiss(self.on_dismiss);
+            arena.set_modal_dismiss(Action::from_id(self.on_dismiss));
         }
 
         let mut scrim = div()
@@ -336,7 +336,7 @@ impl<'a> Sheet<'a> {
             scrim = scrim
                 .blocks_pointer()
                 .tab_stop(false)
-                .on_click(self.on_dismiss);
+                .on_click(Action::from_id(self.on_dismiss));
         }
 
         div()

@@ -223,7 +223,9 @@ fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                         } else {
                             ButtonVariant::Ghost
                         })
-                        .on_click(auto_set_action(sel_key, i as u16))
+                        .on_click(eayui_core::Action::from_id(auto_set_action(
+                            sel_key, i as u16,
+                        )))
                         .build(arena, t)
                 })
                 .collect();
@@ -319,7 +321,9 @@ fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                         })
                         .border(1.0, if is_cur { c.accent } else { c.border })
                         .cursor(CursorStyle::Pointer)
-                        .on_click(auto_set_action(sel_key, i as u16))
+                        .on_click(eayui_core::Action::from_id(auto_set_action(
+                            sel_key, i as u16,
+                        )))
                         .children([
                             div()
                                 .row()
@@ -376,7 +380,9 @@ fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                         .bg(if is_cur { c.elevated } else { c.surface })
                         .border(1.0, if is_cur { c.accent } else { c.border })
                         .cursor(CursorStyle::Pointer)
-                        .on_click(auto_set_action(sel_key, i as u16))
+                        .on_click(eayui_core::Action::from_id(auto_set_action(
+                            sel_key, i as u16,
+                        )))
                         .children([
                             div()
                                 .row()
@@ -455,7 +461,9 @@ fn spine_card(
         .border(1.0, if is_cur { c.accent } else { c.border })
         .hover_bg(c.elevated)
         .cursor(CursorStyle::Pointer)
-        .on_click(auto_set_action(sel_key, idx as u16))
+        .on_click(eayui_core::Action::from_id(auto_set_action(
+            sel_key, idx as u16,
+        )))
         .children(kids)
         .build(arena)
 }
@@ -485,7 +493,9 @@ fn render_lens_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(lens_key, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    lens_key, i as u16,
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -506,7 +516,10 @@ fn render_lens_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
                 .bg(if is_cur { c.elevated } else { c.surface })
                 .border(1.0, if is_cur { c.accent } else { c.border })
                 .cursor(CursorStyle::Pointer)
-                .on_click(auto_set_action(lens_key, (i % buckets.len()) as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    lens_key,
+                    (i % buckets.len()) as u16,
+                )))
                 .children([
                     div()
                         .w(76.0)

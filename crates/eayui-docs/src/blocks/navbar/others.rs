@@ -504,7 +504,7 @@ fn usage_meter(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool) -
     let back = Button::new("Back")
         .size(ControlSize::Sm)
         .variant(ButtonVariant::Ghost)
-        .on_click(auto_step_action(sk, -1))
+        .on_click(eayui_core::Action::from_id(auto_step_action(sk, -1)))
         .build(arena, t);
     let next = Button::new(if step + 1 == STEPS.len() {
         "Finish"
@@ -513,7 +513,7 @@ fn usage_meter(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool) -
     })
     .size(ControlSize::Sm)
     .variant(ButtonVariant::Primary)
-    .on_click(auto_step_action(sk, 1))
+    .on_click(eayui_core::Action::from_id(auto_step_action(sk, 1)))
     .build(arena, t);
     let nav = group(arena, 6.0, vec![back, next]);
 

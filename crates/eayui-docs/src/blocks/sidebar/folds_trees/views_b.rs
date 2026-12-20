@@ -214,7 +214,7 @@ impl DocsApp {
                 arena,
                 t,
                 SidebarSide::Left,
-                resize.action,
+                eayui_core::Action::from_id(resize.action),
                 resize.dragging,
             );
             sidebar_b = sidebar_b.child(h);
@@ -463,7 +463,7 @@ impl DocsApp {
                 arena,
                 t,
                 SidebarSide::Left,
-                resize.action,
+                eayui_core::Action::from_id(resize.action),
                 resize.dragging,
             );
             sidebar_b = sidebar_b.child(h);

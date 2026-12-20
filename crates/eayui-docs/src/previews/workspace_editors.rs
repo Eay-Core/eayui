@@ -391,9 +391,7 @@ pub(super) fn build_workspace_editors_preview(
                 .height(270.0)
                 .scroll_id(SCROLL_CE_MAIN)
                 .on_focus(crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::Focus)))
-                .on_line_click_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::Line(i)))
-                }))
+                .on_line_click(|i| crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::Line(i))))
                 .on_copy(crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::Copy)))
                 .copied(ce.copied)
                 .on_toggle_lines(crate::Msg::Demo(crate::DemoMsg::Ce(

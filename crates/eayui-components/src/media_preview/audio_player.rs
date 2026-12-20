@@ -1,6 +1,7 @@
 //! Interactive GPU [`AudioPlayer`] with waveform scrubber, transport controls,
 //! playback speed, volume/mute, and compact voice-note mode.
 
+use eayui_core::Action;
 use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono};
@@ -319,7 +320,7 @@ impl<'a> AudioPlayer<'a> {
             .gap(2.5)
             .children(bars);
         if let Some(act) = self.on_seek_drag {
-            waveform = waveform.on_drag(act);
+            waveform = waveform.on_drag(Action::from_id(act));
         }
         let waveform = waveform.build(arena);
 
@@ -339,7 +340,7 @@ impl<'a> AudioPlayer<'a> {
                 .border(BORDER_W, c.border)
                 .child(text_mono(arena, speed_lbl, c.text_secondary, 10.5));
             if let Some(act) = self.on_cycle_speed {
-                spd = spd.on_click(act).hover_bg(c.hover);
+                spd = spd.on_click(Action::from_id(act)).hover_bg(c.hover);
             }
             let mut root = div()
                 .row()
@@ -424,7 +425,7 @@ impl<'a> AudioPlayer<'a> {
             .border(BORDER_W, c.border)
             .child(text_mono(arena, speed_lbl, c.text, 10.5));
         if let Some(act) = self.on_cycle_speed {
-            spd_btn = spd_btn.on_click(act).hover_bg(c.hover);
+            spd_btn = spd_btn.on_click(Action::from_id(act)).hover_bg(c.hover);
         }
         let vol_ratio = if self.muted { 0.0 } else { self.volume };
         let mut mute_btn = div()
@@ -444,7 +445,7 @@ impl<'a> AudioPlayer<'a> {
                 10.0,
             ));
         if let Some(act) = self.on_toggle_mute {
-            mute_btn = mute_btn.on_click(act).hover_bg(c.hover);
+            mute_btn = mute_btn.on_click(Action::from_id(act)).hover_bg(c.hover);
         }
         let vol_fill = div()
             .w((vol_ratio * 64.0).max(if vol_ratio > 0.0 { 4.0 } else { 0.0 }))
@@ -463,7 +464,7 @@ impl<'a> AudioPlayer<'a> {
                 .build(arena),
         );
         if let Some(act) = self.on_volume_drag {
-            vol_track = vol_track.on_drag(act);
+            vol_track = vol_track.on_drag(Action::from_id(act));
         }
         let right_ctrls = div()
             .row()
@@ -572,7 +573,7 @@ pub(crate) fn build_play_button(
         .hover_bg(c.accent_hover)
         .child(glyph);
     if let Some(act) = on_click {
-        btn = btn.on_click(act);
+        btn = btn.on_click(Action::from_id(act));
     }
     btn.build(arena)
 }
@@ -588,13 +589,5 @@ fn format_speed(speed: f32) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn format_media_time_handles_minutes_and_hours() {
-        assert_eq!(format_media_time(0.0), "00:00");
-        assert_eq!(format_media_time(95.0), "01:35");
-        assert_eq!(format_media_time(3661.0), "1:01:01");
-    }
-}
+#[path = "audio_player_tests.rs"]
+mod tests;

@@ -403,7 +403,7 @@ impl<'a> NotificationCenter<'a> {
                     .items_center()
                     .px(theme.space.sm)
                     .py(theme.space.sm)
-                    .on_click(n.on_open)
+                    .on_click(Action::from_id(n.on_open))
                     .child(
                         div()
                             .w(8.0)

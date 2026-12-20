@@ -27,9 +27,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::PersianPrev)),
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::PersianNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::PersianDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::PersianDay(i))))
             .build(arena, t);
         let persian_lbl = pd
             .map(|d| format!("Selected Jalali date: {d} {} {py}", persian_month_name(pm)))
@@ -83,9 +81,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TzPrev)),
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TzNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TzDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TzDay(i))))
             .build(arena, t);
         let tz_summary = td
             .map(|d| format!("Selected: {} ({active_tz})", format_date(ty, tm, d)))
@@ -121,9 +117,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::BasicPrev)),
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::BasicNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::BasicDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::BasicDay(i))))
             .build(arena, t);
         let sec_basic = div()
             .col()
@@ -147,9 +141,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::RangePrev)),
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::RangeNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::RangeDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::RangeDay(i))))
             .build(arena, t);
         let range_cal_2 = Calendar::new(next_y, next_m)
             .on_navigate(
@@ -208,9 +200,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::CapPrevM)),
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::CapNextM)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::CapDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::CapDay(i))))
             .build(arena, t);
         let sec_caption = div()
             .col()
@@ -233,9 +223,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::PresetPrev)),
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::PresetNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::PresetDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::PresetDay(i))))
             .build(arena, t);
         let preset_labels = ["Today", "Tomorrow", "In 3 days", "In a week", "In 2 weeks"];
         let preset_btns: Vec<NodeId> = preset_labels

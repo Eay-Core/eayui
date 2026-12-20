@@ -1,28 +1,24 @@
 //! Hands pointer and keyboard activations to the app.
 //!
-//! A node either carries a typed message (see [`UiArena::message`]) or a plain
-//! numeric [`ActionId`]. Messages go to [`EayApp::update`] and the `*_msg`
-//! callbacks; plain ids go to [`EayApp::on_action`] and its siblings. A
-//! message id whose node was not built this frame is dropped.
+//! A node carries a typed message (see [`UiArena::message`]). Messages go to
+//! [`EayApp::update`] and the drag callbacks. An id that is not a message
+//! (arena-owned auto-state, or a node not built this frame) is ignored here:
+//! the arena handles its own ids before the app sees an event.
 
 use super::EayApp;
-use crate::element::{ActionId, DragSession, DropEvent, UiArena, is_message_id};
+use crate::element::{ActionId, DragSession, DropEvent, UiArena};
 
 /// Delivers a click, keyboard activation, or right-click.
 pub(super) fn action<A: EayApp>(app: &mut A, arena: &UiArena, action: ActionId) {
-    match arena.message_for::<A::Msg>(action) {
-        Some(msg) => app.update(msg),
-        None if is_message_id(action) => {}
-        None => app.on_action(action),
+    if let Some(msg) = arena.message_for::<A::Msg>(action) {
+        app.update(msg);
     }
 }
 
 /// Delivers one step of a drag with the pointer ratio inside the node.
 pub(super) fn drag<A: EayApp>(app: &mut A, arena: &UiArena, action: ActionId, rx: f32, ry: f32) {
-    match arena.message_for::<A::Msg>(action) {
-        Some(msg) => app.on_drag_msg(msg, rx, ry),
-        None if is_message_id(action) => {}
-        None => app.on_drag(action, rx, ry),
+    if let Some(msg) = arena.message_for::<A::Msg>(action) {
+        app.on_drag(msg, rx, ry);
     }
 }
 
@@ -33,24 +29,18 @@ pub(super) fn drag_end<A: EayApp>(
     action: ActionId,
     drop: Option<DragSession>,
 ) {
-    let msg = arena.message_for::<A::Msg>(action);
-    let stale = msg.is_none() && is_message_id(action);
+    let Some(msg) = arena.message_for::<A::Msg>(action) else {
+        return;
+    };
     if let Some(session) = drop {
-        match msg.clone() {
-            Some(source) => app.on_drop_msg(DropEvent {
-                source,
-                target: session.target.and_then(|id| arena.message_for(id)),
-                session,
-            }),
-            None if stale => {}
-            None => app.on_drop(session),
-        }
+        let target = session.target.and_then(|id| arena.message_for(id));
+        app.on_drop(DropEvent {
+            source: msg.clone(),
+            target,
+            session,
+        });
     }
-    match msg {
-        Some(msg) => app.on_drag_end_msg(msg),
-        None if stale => {}
-        None => app.on_drag_end(action),
-    }
+    app.on_drag_end(msg);
 }
 
 #[cfg(test)]
@@ -70,13 +60,9 @@ mod tests {
     #[derive(Debug, PartialEq)]
     enum Seen {
         Update(Msg),
-        Action(ActionId),
         Drag(Msg, f32),
-        DragPlain(ActionId),
         Drop(Msg, Option<Msg>),
-        DropPlain(ActionId),
         DragEnd(Msg),
-        DragEndPlain(ActionId),
     }
 
     struct App {
@@ -93,26 +79,14 @@ mod tests {
         fn update(&mut self, msg: Msg) {
             self.seen.push(Seen::Update(msg));
         }
-        fn on_action(&mut self, id: ActionId) {
-            self.seen.push(Seen::Action(id));
-        }
-        fn on_drag_msg(&mut self, msg: Msg, rx: f32, _ry: f32) {
+        fn on_drag(&mut self, msg: Msg, rx: f32, _ry: f32) {
             self.seen.push(Seen::Drag(msg, rx));
         }
-        fn on_drag(&mut self, id: ActionId, _rx: f32, _ry: f32) {
-            self.seen.push(Seen::DragPlain(id));
-        }
-        fn on_drop_msg(&mut self, drop: DropEvent<Msg>) {
+        fn on_drop(&mut self, drop: DropEvent<Msg>) {
             self.seen.push(Seen::Drop(drop.source, drop.target));
         }
-        fn on_drop(&mut self, drop: DragSession) {
-            self.seen.push(Seen::DropPlain(drop.source));
-        }
-        fn on_drag_end_msg(&mut self, msg: Msg) {
+        fn on_drag_end(&mut self, msg: Msg) {
             self.seen.push(Seen::DragEnd(msg));
-        }
-        fn on_drag_end(&mut self, id: ActionId) {
-            self.seen.push(Seen::DragEndPlain(id));
         }
         fn view(&self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
             crate::div().build(arena)
@@ -138,12 +112,20 @@ mod tests {
     }
 
     #[test]
-    fn a_message_goes_to_update_and_a_plain_id_to_on_action() {
+    fn a_message_goes_to_update() {
         let (mut app, mut arena) = (app(), UiArena::default());
         let save = arena.message(Msg::Save);
         action(&mut app, &arena, save);
+        assert_eq!(app.seen, [Seen::Update(Msg::Save)]);
+    }
+
+    #[test]
+    fn an_id_that_is_not_a_message_reaches_nobody() {
+        let (mut app, arena) = (app(), UiArena::default());
         action(&mut app, &arena, 42);
-        assert_eq!(app.seen, [Seen::Update(Msg::Save), Seen::Action(42)]);
+        drag(&mut app, &arena, 42, 0.5, 0.0);
+        drag_end(&mut app, &arena, 42, Some(session(42, None)));
+        assert!(app.seen.is_empty());
     }
 
     #[test]
@@ -162,11 +144,7 @@ mod tests {
         let (mut app, mut arena) = (app(), UiArena::default());
         let grab = arena.message(Msg::Grab(1));
         drag(&mut app, &arena, grab, 0.25, 0.0);
-        drag(&mut app, &arena, 9, 0.25, 0.0);
-        assert_eq!(
-            app.seen,
-            [Seen::Drag(Msg::Grab(1), 0.25), Seen::DragPlain(9)]
-        );
+        assert_eq!(app.seen, [Seen::Drag(Msg::Grab(1), 0.25)]);
     }
 
     #[test]
@@ -191,10 +169,7 @@ mod tests {
     }
 
     #[test]
-    fn a_plain_drag_keeps_the_numeric_callbacks() {
-        let (mut app, arena) = (app(), UiArena::default());
-        drag_end(&mut app, &arena, 5, Some(session(5, None)));
-        assert_eq!(app.seen, [Seen::DropPlain(5), Seen::DragEndPlain(5)]);
+    fn message_ids_are_not_plain_ids() {
         assert_ne!(message_id(&Msg::Save), 5);
     }
 }

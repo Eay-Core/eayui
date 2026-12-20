@@ -70,7 +70,7 @@ fn components_control_flow_and_raw_nodes_match_builders() {
                 "Billing",
                 subtitle: "Plan",
                 children: [
-                    TextInput("me@eay.dev", placeholder: "you@eay.dev", focused: true, on_click: 1),
+                    TextInput("me@eay.dev", placeholder: "you@eay.dev", focused: true, on_click: Msg::Field),
                     if show_warning {
                         AlertBanner("Trial", "3 days", tone: BadgeTone::Warning)
                     } else {
@@ -81,7 +81,7 @@ fn components_control_flow_and_raw_nodes_match_builders() {
                             *label,
                             variant: if idx == active { ButtonVariant::Primary } else { ButtonVariant::Secondary },
                             style: style,
-                            on_click: 10 + idx as u64,
+                            on_click: Msg::Plan(idx),
                         )
                     }
                     raw,
@@ -98,7 +98,7 @@ fn components_control_flow_and_raw_nodes_match_builders() {
             TextInput::new("me@eay.dev")
                 .placeholder("you@eay.dev")
                 .focused(true)
-                .on_click(1)
+                .on_click(Msg::Field)
                 .build(arena, theme),
         ];
         kids.push(if show_warning {
@@ -118,7 +118,7 @@ fn components_control_flow_and_raw_nodes_match_builders() {
                 Button::new(*label)
                     .variant(variant)
                     .style(style)
-                    .on_click(10 + idx as u64)
+                    .on_click(Msg::Plan(idx))
                     .build(arena, theme),
             );
         }
@@ -267,6 +267,8 @@ enum Msg {
     Save,
     Row(usize),
     Cell { row: usize },
+    Field,
+    Plan(usize),
 }
 impl eayui_core::Message for Msg {}
 

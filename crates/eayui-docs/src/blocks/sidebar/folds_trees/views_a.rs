@@ -191,7 +191,7 @@ impl DocsApp {
                 arena,
                 t,
                 SidebarSide::Left,
-                cg_rs.action,
+                eayui_core::Action::from_id(cg_rs.action),
                 cg_rs.dragging,
             ));
         }
@@ -474,7 +474,7 @@ impl DocsApp {
                 arena,
                 t,
                 SidebarSide::Left,
-                nt_rs.action,
+                eayui_core::Action::from_id(nt_rs.action),
                 nt_rs.dragging,
             ));
         }

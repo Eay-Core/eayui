@@ -1,6 +1,7 @@
 //! Viewport-windowed virtual list capable of rendering 1,000,000+ rows at 120 FPS.
 
 use crate::BORDER_W;
+use eayui_core::Action;
 use eayui_core::{ActionId, CursorStyle, EayTheme, NodeId, ScrollId, UiArena, div, text};
 use std::ops::Range;
 
@@ -149,8 +150,11 @@ where
     }
 
     /// Makes rows clickable (with hover feedback): row `i` dispatches `base + i`.
-    pub fn on_row_click_base(mut self, base: ActionId) -> Self {
-        self.on_row_click_base = Some(base);
+    pub fn on_row_click<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_row_click_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -226,7 +230,7 @@ where
                 cell = cell
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(base + idx as ActionId);
+                    .on_click(Action::from_id(base + idx as ActionId));
             }
             let cell = cell.build(arena);
             children.push(

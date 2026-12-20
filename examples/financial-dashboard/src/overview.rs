@@ -5,7 +5,7 @@ use eayui_components::{
     Card, Chart, ChartKind, ChartPoint, ChartSeries, CircularProgress, ControlSize, Gradient, Icon,
     IconKind, Outline, ProgressBar, Separator, ui,
 };
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, indexed};
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena};
 
 use crate::views::{fmt_usd, notice_banner, period_series};
 use crate::{ChartMode, FinancialApp, Msg, PERIODS, Section};
@@ -362,7 +362,7 @@ fn performance_chart(
         .show_tooltip(true)
         .animate(true)
         .id(0xF100 + app.period as u64)
-        .on_select_base(indexed(Msg::ChartSelect))
+        .on_select(Msg::ChartSelect)
         .selected(app.selected_chart_idx)
         .build(arena, t);
 

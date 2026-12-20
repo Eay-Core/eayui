@@ -1,5 +1,7 @@
 //! Live preview stages for `BentoGrid`, `GlowCard`, `BorderBeam` and `Countdown`.
 
+/// Placeholder action for legacy demo rows that have no handler.
+const NO_ACTION: eayui_core::Action = eayui_core::Action::from_id(0);
 use crate::catalog::ComponentId;
 use eayui_components::{
     AnimatedIcon, Badge, BadgeTone, BentoGrid, BentoItem, BorderBeam, Button, ButtonVariant,
@@ -159,12 +161,12 @@ pub(crate) fn build_effects_preview(
         ComponentId::IconDock => IconDock::new(
             0x0D0C,
             [
-                DockItem::new(IconKind::Home, "Home", 0).active(true),
-                DockItem::new(IconKind::Search, "Search", 0),
-                DockItem::new(IconKind::Code, "Editor", 0).active(true),
-                DockItem::new(IconKind::Terminal, "Terminal", 0),
-                DockItem::new(IconKind::Image, "Photos", 0),
-                DockItem::new(IconKind::Settings, "Settings", 0),
+                DockItem::new(IconKind::Home, "Home", NO_ACTION).active(true),
+                DockItem::new(IconKind::Search, "Search", NO_ACTION),
+                DockItem::new(IconKind::Code, "Editor", NO_ACTION).active(true),
+                DockItem::new(IconKind::Terminal, "Terminal", NO_ACTION),
+                DockItem::new(IconKind::Image, "Photos", NO_ACTION),
+                DockItem::new(IconKind::Settings, "Settings", NO_ACTION),
             ],
         )
         .build(arena, theme),
@@ -479,7 +481,9 @@ fn device_mockup_preview(arena: &mut UiArena, theme: &EayTheme) -> NodeId {
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(KIND_KEY, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    KIND_KEY, i as u16,
+                )))
                 .build(arena, theme)
         })
         .collect();
@@ -494,7 +498,9 @@ fn device_mockup_preview(arena: &mut UiArena, theme: &EayTheme) -> NodeId {
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(FINISH_KEY, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    FINISH_KEY, i as u16,
+                )))
                 .build(arena, theme)
         })
         .collect();

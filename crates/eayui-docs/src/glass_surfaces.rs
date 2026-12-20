@@ -253,14 +253,14 @@ mod tests {
         let button = div()
             .bg(c.elevated)
             .border(1.0, c.border)
-            .on_click(1)
+            .on_click(eayui_core::Action::from_id(1))
             .child(label)
             .build(&mut arena);
         let parts: Vec<NodeId> = (0..9).map(|_| div().build(&mut arena)).collect();
         let link_card = div()
             .bg(c.surface)
             .border(1.0, c.border)
-            .on_click(2)
+            .on_click(eayui_core::Action::from_id(2))
             .children(parts)
             .build(&mut arena);
         // A card with a sheen between two surface shades is still a card.
@@ -268,7 +268,7 @@ mod tests {
         let sheen_card = div()
             .bg_linear(155.0, c.elevated, c.surface)
             .border(1.0, c.border)
-            .on_click(3)
+            .on_click(eayui_core::Action::from_id(3))
             .children(parts)
             .build(&mut arena);
         assert_eq!(

@@ -333,10 +333,10 @@ impl<'a> RotaryKnob<'a> {
         } else {
             dial = dial.cursor(CursorStyle::Grab);
             if let Some(act) = self.on_drag {
-                dial = dial.on_drag(act);
+                dial = dial.on_drag(Action::from_id(act));
             }
             if let Some(act) = self.on_click {
-                dial = dial.on_click(act);
+                dial = dial.on_click(Action::from_id(act));
             }
         }
 
@@ -403,7 +403,7 @@ mod tests {
         let id = RotaryKnob::new(64.0)
             .label("Gain")
             .unit("%")
-            .on_drag(500)
+            .on_drag(Action::from_id(500))
             .build(&mut arena, &theme);
         assert_eq!(arena.nodes[id].children.len(), 2);
         let v = rotary_value_from_drag(1.0, 0.0, 0.0, 100.0, Some(5.0));

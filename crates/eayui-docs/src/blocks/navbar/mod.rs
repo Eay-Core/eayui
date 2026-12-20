@@ -24,8 +24,8 @@ use crate::blocks::catalog::BlockEntry;
 use crate::code_syntax::CodeSyntax;
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, UiArena, auto_set_action, auto_toggle_action, div,
-    text, text_medium, text_no_wrap, text_semibold,
+    CursorStyle, EayTheme, NodeId, UiArena, auto_set_action, auto_toggle_action, div, text,
+    text_medium, text_no_wrap, text_semibold,
 };
 
 /// Appends all 45 `Navbar` entries in canonical subgroup display order.
@@ -87,14 +87,14 @@ pub(super) fn flag(arena: &mut UiArena, index: usize, slot: u64, init: bool) -> 
 
 /// Click action setting integer `slot` to `v`.
 #[must_use]
-pub(super) const fn set(index: usize, slot: u64, v: usize) -> ActionId {
-    auto_set_action(key(index, slot), v as u16)
+pub(super) const fn set(index: usize, slot: u64, v: usize) -> eayui_core::Action {
+    eayui_core::Action::from_id(auto_set_action(key(index, slot), v as u16))
 }
 
 /// Click action flipping boolean `slot`.
 #[must_use]
-pub(super) const fn toggle(index: usize, slot: u64) -> ActionId {
-    auto_toggle_action(key(index, slot))
+pub(super) const fn toggle(index: usize, slot: u64) -> eayui_core::Action {
+    eayui_core::Action::from_id(auto_toggle_action(key(index, slot)))
 }
 
 /// Accent tile + wordmark.
@@ -173,7 +173,7 @@ pub(super) fn icon_btn(
     arena: &mut UiArena,
     t: &EayTheme,
     icon: IconKind,
-    action: Option<ActionId>,
+    action: Option<eayui_core::Action>,
 ) -> NodeId {
     let c = &t.colors;
     let glyph = Icon::new(icon)

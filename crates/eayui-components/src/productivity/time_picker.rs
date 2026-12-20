@@ -199,7 +199,7 @@ impl TimePicker {
                     theme.type_scale.small,
                 ));
             if let Some(act) = self.on_toggle_period {
-                period = period.on_click(act);
+                period = period.on_click(Action::from_id(act));
             }
             kids.push(period.build(arena));
         }
@@ -234,7 +234,7 @@ fn pair(
                     .build(arena, theme),
             );
         if let Some(a) = act {
-            n = n.on_click(a);
+            n = n.on_click(Action::from_id(a));
         }
         n.build(arena)
     };

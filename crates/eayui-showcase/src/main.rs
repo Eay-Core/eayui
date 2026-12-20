@@ -30,6 +30,10 @@ pub(crate) enum Msg {
     Theme(usize),
     /// Select the treemap tile at this index.
     Treemap(usize),
+    /// The ghost demo button; it only counts the event.
+    DemoGhost,
+    /// The protected demo button; it only counts the event.
+    DemoProtected,
 }
 
 impl Message for Msg {}
@@ -171,6 +175,7 @@ impl EayApp for ShowcaseApp {
             Msg::Tab(index) => self.active_tab = index,
             Msg::Theme(index) => self.theme_index = index,
             Msg::Treemap(index) => self.treemap_selected = Some(index),
+            Msg::DemoGhost | Msg::DemoProtected => {}
         }
         if self.palette_open && !opens_palette {
             self.palette_open = false;
@@ -215,8 +220,11 @@ impl EayApp for ShowcaseApp {
                     };
                 }
                 NamedKey::Enter => {
-                    if let Some(item) = filtered.get(self.palette_selected) {
-                        self.on_action(item.action_id);
+                    if let Some(msg) = filtered
+                        .get(self.palette_selected)
+                        .and_then(|item| command_msg(item.action_id))
+                    {
+                        self.update(msg);
                     }
                 }
                 _ => {}
@@ -309,12 +317,12 @@ impl EayApp for ShowcaseApp {
                     Button::new("Ghost")
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Sm)
-                        .on_click(98)
+                        .on_click(Msg::DemoGhost)
                         .build(arena, theme),
                     Button::new("Protected Path")
                         .variant(ButtonVariant::Danger)
                         .size(ControlSize::Md)
-                        .on_click(99)
+                        .on_click(Msg::DemoProtected)
                         .build(arena, theme),
                 ])
                 .build(arena);
@@ -525,4 +533,20 @@ fn brand_mark(arena: &mut UiArena, theme: &EayTheme, size: f32) -> NodeId {
 fn main() -> Result<(), EayError> {
     let app = ShowcaseApp::new()?;
     run_app(app)
+}
+
+/// The message of a palette command, found by the id the palette item carries.
+fn command_msg(id: eayui_core::ActionId) -> Option<Msg> {
+    [
+        Msg::CycleTheme,
+        Msg::Tab(3),
+        Msg::OpenDrawer,
+        Msg::IncProgress,
+        Msg::ResetProgress,
+        Msg::ToggleSafeMode,
+        Msg::ToggleAutoHash,
+        Msg::FocusInput,
+    ]
+    .into_iter()
+    .find(|msg| eayui_core::message_id(msg) == id)
 }

@@ -225,7 +225,7 @@ impl<'a> Steps<'a> {
                 .rounded(theme.radius.sm)
                 .children([circle, labels]);
             if let Some(act) = item.on_click {
-                step_node = step_node.hover_bg(c.hover).on_click(act);
+                step_node = step_node.hover_bg(c.hover).on_click(Action::from_id(act));
             }
             children.push(step_node.build(arena));
 

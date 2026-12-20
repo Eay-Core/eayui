@@ -145,14 +145,14 @@ impl<'a> SignaturePad<'a> {
     }
 
     /// Attaches base [`ActionId`] for ink colour swatches (`base + 0..4`).
-    pub fn on_color_base(mut self, base: ActionId) -> Self {
-        self.on_color_base = Some(base);
+    pub fn on_color<M: eayui_core::Message>(mut self, make: impl Fn(usize) -> M + 'static) -> Self {
+        self.on_color_base = Some(eayui_core::indexed(make));
         self
     }
 
     /// Attaches base [`ActionId`] for stroke width presets (`base + 0..3`).
-    pub fn on_width_base(mut self, base: ActionId) -> Self {
-        self.on_width_base = Some(base);
+    pub fn on_width<M: eayui_core::Message>(mut self, make: impl Fn(usize) -> M + 'static) -> Self {
+        self.on_width_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -200,7 +200,7 @@ impl<'a> SignaturePad<'a> {
                     if sel { c.accent } else { c.border },
                 );
             if let Some(base) = self.on_color_base {
-                dot = dot.on_click(base + idx as ActionId);
+                dot = dot.on_click(Action::from_id(base + idx as ActionId));
             }
             swatches.push(dot.build(arena));
         }
@@ -229,7 +229,7 @@ impl<'a> SignaturePad<'a> {
                     10.5,
                 ));
             if let Some(base) = self.on_width_base {
-                b = b.on_click(base + idx as ActionId);
+                b = b.on_click(Action::from_id(base + idx as ActionId));
             }
             width_btns.push(b.build(arena));
         }
@@ -244,7 +244,7 @@ impl<'a> SignaturePad<'a> {
                 .border(BORDER_W, c.border)
                 .child(text_medium(arena, label, c.text, 10.5));
             if let Some(a) = act {
-                b = b.on_click(a);
+                b = b.on_click(Action::from_id(a));
             }
             b.build(arena)
         };
@@ -386,7 +386,7 @@ impl<'a> SignaturePad<'a> {
             .cursor(CursorStyle::Crosshair)
             .children(layers);
         if let Some(drag) = self.on_draw_drag {
-            canvas = canvas.on_drag(drag);
+            canvas = canvas.on_drag(Action::from_id(drag));
         }
 
         let footer = div()

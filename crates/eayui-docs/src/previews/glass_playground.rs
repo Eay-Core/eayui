@@ -75,7 +75,7 @@ fn chip(arena: &mut UiArena, theme: &EayTheme, label: &str, on: bool, action: u6
             ButtonVariant::Secondary
         })
         .size(ButtonSize::Sm)
-        .on_click(action)
+        .on_click(eayui_core::Action::from_id(action))
         .build(arena, theme)
 }
 
@@ -167,7 +167,9 @@ pub(crate) fn glass_playground(arena: &mut UiArena, theme: &EayTheme) -> NodeId 
             Slider::new(*param(&mut g, i), min, max)
                 .label(name)
                 .width(220.0)
-                .on_change(auto_drag_action(SLIDER + i as u64))
+                .on_change(eayui_core::Action::from_id(auto_drag_action(
+                    SLIDER + i as u64,
+                )))
                 .build(arena, theme)
         })
         .collect();

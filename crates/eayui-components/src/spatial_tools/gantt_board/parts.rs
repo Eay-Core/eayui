@@ -49,7 +49,7 @@ impl<'a> GanttTask<'a> {
     }
 }
 
-/// Offset added to [`GanttBoard::on_drag_base`] for the right-edge resize handles.
+/// Offset added to `GanttBoard::on_drag` for the right-edge resize handles.
 pub const GANTT_RESIZE_OFFSET: ActionId = 512;
 
 impl GanttZoom {
@@ -106,7 +106,7 @@ impl GanttEdit {
     }
 }
 
-/// Decodes a drag from [`GanttBoard::on_drag_base`] into a day-snapped [`GanttEdit`].
+/// Decodes a drag from `GanttBoard::on_drag` into a day-snapped [`GanttEdit`].
 ///
 /// Use it with the live [`eayui_core::UiArena::drag`] or in
 /// [`eayui_core::EayApp::on_drop`]; returns `None` for other drag sources.
@@ -182,7 +182,7 @@ pub(super) fn resize_grip(arena: &mut UiArena, theme: &EayTheme, action: ActionI
         .w(8.0)
         .cursor(eayui_core::CursorStyle::ColResize)
         .hover_bg(theme.colors.on_accent.with_alpha(0.25))
-        .on_drag(action)
+        .on_drag(Action::from_id(action))
         .build(arena)
 }
 

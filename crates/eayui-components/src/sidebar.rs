@@ -446,7 +446,7 @@ impl<'a> Sidebar<'a> {
                     .bg(bg)
                     .hover_bg(c.hover)
                     .rounded(theme.radius.sm)
-                    .on_click(item.on_click)
+                    .on_click(Action::from_id(item.on_click))
                     .children(row_parts);
                 item_row = if show_labels {
                     item_row.justify_between()
@@ -486,7 +486,7 @@ impl<'a> Sidebar<'a> {
                                     .bg(sub_bg)
                                     .hover_bg(c.hover)
                                     .rounded(theme.radius.sm)
-                                    .on_click(sub.on_click)
+                                    .on_click(Action::from_id(sub.on_click))
                                     .child(sub_lbl)
                                     .build(arena)
                             })
@@ -538,7 +538,7 @@ impl<'a> Sidebar<'a> {
                 arena,
                 theme,
                 self.side,
-                rs.action,
+                Action::from_id(rs.action),
                 rs.dragging,
             ));
         }
@@ -574,12 +574,12 @@ mod tests {
 
         let expanded = Sidebar::new([SidebarGroup::new(
             "Platform",
-            [SidebarItem::new("Playground", true, 1)
+            [SidebarItem::new("Playground", true, Action::from_id(1))
                 .icon(IconKind::Grid)
                 .expanded(true)
                 .children([
-                    SidebarSubItem::new("History", false, 2),
-                    SidebarSubItem::new("Starred", true, 3),
+                    SidebarSubItem::new("History", false, Action::from_id(2)),
+                    SidebarSubItem::new("Starred", true, Action::from_id(3)),
                 ])],
         )])
         .build(&mut arena, &t);
@@ -587,7 +587,7 @@ mod tests {
 
         let collapsed = Sidebar::new([SidebarGroup::new(
             "Platform",
-            [SidebarItem::new("Playground", true, 1).icon(IconKind::Grid)],
+            [SidebarItem::new("Playground", true, Action::from_id(1)).icon(IconKind::Grid)],
         )])
         .collapsed(true)
         .build(&mut arena, &t);

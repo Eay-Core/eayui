@@ -100,14 +100,14 @@ impl DocsApp {
                         true,
                         130.0,
                         left,
-                        eayui_core::AUTO_ACTION,
+                        eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
                     ))
                     .bottom_pane(DockPane::new(
                         "Output",
                         true,
                         56.0,
                         bottom,
-                        eayui_core::AUTO_ACTION,
+                        eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
                     ))
                     .height(230.0)
                     .build(arena, t),
@@ -137,7 +137,7 @@ impl DocsApp {
                         true,
                         160.0,
                         right_props,
-                        eayui_core::AUTO_ACTION,
+                        eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
                     ))
                     .height(200.0)
                     .build(arena, t),
@@ -205,7 +205,7 @@ Write clean **Markdown** with `eayui-components` formatting shortcuts.
             .child(
                 MarkdownEditor::editor_only(
                     editor_only_doc,
-                    eayui_core::AUTO_ACTION,
+                    eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
                     eayui_core::indexed(|i| {
                         crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
                     }),
@@ -234,7 +234,7 @@ Ships **141 GPU widgets** & `1,064` SDF icons.
                 MarkdownEditor::new(
                     split_doc,
                     MarkdownEditorMode::Split,
-                    eayui_core::AUTO_ACTION,
+                    eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
                     eayui_core::indexed(|i| {
                         crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdMode(i)))
                     }),
@@ -258,7 +258,7 @@ Ships **141 GPU widgets** & `1,064` SDF icons.
             .child(
                 MarkdownEditor::editor_only(
                     minimal_doc,
-                    eayui_core::AUTO_ACTION,
+                    eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
                     eayui_core::indexed(|i| {
                         crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
                     }),
@@ -281,7 +281,7 @@ Ships **141 GPU widgets** & `1,064` SDF icons.
                 MarkdownEditor::new(
                     comment_doc,
                     p.md_comment_mode,
-                    eayui_core::AUTO_ACTION,
+                    eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
                     eayui_core::indexed(|i| {
                         crate::Msg::Demo(crate::DemoMsg::Pro(
                             crate::demo_msg::ProMsg::MdCommentMode(i),

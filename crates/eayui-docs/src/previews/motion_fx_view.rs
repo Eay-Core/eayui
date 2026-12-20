@@ -26,7 +26,7 @@ pub(crate) fn step_button(
     Button::new(label.to_owned())
         .size(ControlSize::Sm)
         .variant(ButtonVariant::Outline)
-        .on_click(auto_step_action(key, delta))
+        .on_click(eayui_core::Action::from_id(auto_step_action(key, delta)))
         .build(arena, theme)
 }
 
@@ -79,7 +79,7 @@ pub(crate) fn swap_toggle(
         .hover_bg(c.hover)
         .cursor(CursorStyle::Pointer)
         .press_scale(0.94)
-        .on_click(auto_toggle_action(key))
+        .on_click(eayui_core::Action::from_id(auto_toggle_action(key)))
         .child(swap)
         .build(arena)
 }
@@ -116,7 +116,7 @@ pub(crate) fn build_motion_fx_preview(
                 .size(ControlSize::Sm)
                 .variant(ButtonVariant::Outline)
                 .leading_icon(IconKind::RefreshCw)
-                .on_click(auto_step_action(REPLAY_KEY, 1))
+                .on_click(eayui_core::Action::from_id(auto_step_action(REPLAY_KEY, 1)))
                 .build(arena, theme);
             div()
                 .col()
@@ -216,7 +216,7 @@ pub(crate) fn build_motion_fx_preview(
             let bursts = arena.auto_int(BURST_KEY, 0, 0, 30_000) as u64;
             let button = Button::new("Mark as done")
                 .leading_icon(IconKind::PartyPopper)
-                .on_click(auto_step_action(BURST_KEY, 1))
+                .on_click(eayui_core::Action::from_id(auto_step_action(BURST_KEY, 1)))
                 .build(arena, theme);
             let party = Confetti::new(0x0C0F, bursts, button).build(arena, theme);
             // Room for the burst to arc before it fades.

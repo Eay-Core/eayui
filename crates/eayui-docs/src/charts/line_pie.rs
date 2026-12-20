@@ -397,11 +397,11 @@ impl DocsApp {
             .kind(ChartKind::Donut)
             .active_index(Some(active_m))
             .center_metric(format!("{:.0}", month_vals[active_m].1), "Visitors")
-            .on_select_base(eayui_core::indexed(|i| {
+            .on_select(|i| {
                 crate::Msg::Page(crate::PageMsg::Charts(
                     crate::page_msg::ChartsPageMsg::ChartsPieMonthBase(i),
                 ))
-            }))
+            })
             .framed(false)
             .size(card_w, 175.0)
             .id(3041)

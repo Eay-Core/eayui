@@ -1,5 +1,6 @@
 //! Smooth GPU spring-animated rendering for [`Combobox`] triggers and chips.
 
+use eayui_core::Action;
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, FOCUS_RING_W, Icon, IconKind, SELECT_Z_INDEX};
@@ -90,7 +91,7 @@ pub(super) fn render_combobox(cb: Combobox<'_>, arena: &mut UiArena, theme: &Eay
                 .absolute()
                 .inset_all(0.0)
                 .z_index(SELECT_Z_INDEX)
-                .on_click(dismiss)
+                .on_click(Action::from_id(dismiss))
                 .build(arena),
         );
     }
@@ -182,7 +183,7 @@ fn build_popup_trigger(
     if !cb.disabled {
         trigger = trigger.hover_bg(c.hover);
         if let Some(act) = cb.on_toggle.or(cb.on_input_click) {
-            trigger = trigger.on_click(act);
+            trigger = trigger.on_click(Action::from_id(act));
         }
     }
     trigger.build(arena)
@@ -286,7 +287,7 @@ fn build_inline_trigger(
             .shrink_0()
             .child(x_icon);
         if let Some(act) = cb.on_clear {
-            btn = btn.on_click(act);
+            btn = btn.on_click(Action::from_id(act));
         }
         Some(btn.build(arena))
     } else {
@@ -317,7 +318,7 @@ fn build_inline_trigger(
     if !cb.disabled {
         chevron_btn = chevron_btn.hover_bg(c.hover);
         if let Some(act) = cb.on_toggle {
-            chevron_btn = chevron_btn.on_click(act);
+            chevron_btn = chevron_btn.on_click(Action::from_id(act));
         }
     }
     let chevron_node = chevron_btn.build(arena);
@@ -372,7 +373,7 @@ fn build_inline_trigger(
     if !cb.disabled {
         trigger = trigger.hover_bg(c.hover.with_alpha(0.35));
         if let Some(act) = cb.on_input_click.or(cb.on_toggle) {
-            trigger = trigger.on_click(act);
+            trigger = trigger.on_click(Action::from_id(act));
         }
     }
     trigger.build(arena)
@@ -483,7 +484,7 @@ fn build_chips_area(
                 .hover_bg(c.hover)
                 .child(x_ic);
             if let Some(base) = cb.on_remove_chip_base {
-                x_btn = x_btn.on_click(base + idx as u64);
+                x_btn = x_btn.on_click(Action::from_id(base + idx as u64));
             }
             if rtl {
                 chip_kids.insert(0, x_btn.build(arena));

@@ -29,6 +29,7 @@ pub use types::{
     normalize_chart_heights, resolve_chart_style,
 };
 
+use eayui_core::Action;
 use std::borrow::Cow;
 
 use eayui_core::{
@@ -367,8 +368,11 @@ impl<'a> Chart<'a> {
 
     /// Enables click-to-select on each category/slice (`base + index`).
     #[must_use]
-    pub fn on_select_base(mut self, base: ActionId) -> Self {
-        self.on_select_base = Some(base);
+    pub fn on_select<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -519,7 +523,7 @@ impl<'a> Chart<'a> {
                             .border(BORDER_W, c.border);
                     }
                     if let Some(act) = ser.on_toggle {
-                        pill = pill.on_click(act);
+                        pill = pill.on_click(Action::from_id(act));
                     }
                     pill.build(arena)
                 })

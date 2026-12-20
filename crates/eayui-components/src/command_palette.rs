@@ -207,7 +207,7 @@ impl<'a> CommandPalette<'a> {
             .hover_bg(c.hover)
             .border(BORDER_W, c.border)
             .rounded(4.0)
-            .on_click(self.on_dismiss)
+            .on_click(Action::from_id(self.on_dismiss))
             .child(esc_txt)
             .build(arena);
 
@@ -220,9 +220,9 @@ impl<'a> CommandPalette<'a> {
             .py(13.0)
             .children([search_icon, query_inner, esc_cap]);
         if let Some(key) = bound {
-            search_bar = search_bar.on_click(eayui_core::auto_field_action(key));
+            search_bar = search_bar.on_click(Action::from_id(eayui_core::auto_field_action(key)));
         } else if let Some(focus_action) = self.on_focus_input {
-            search_bar = search_bar.on_click(focus_action);
+            search_bar = search_bar.on_click(Action::from_id(focus_action));
         }
         let search_header = search_bar.build(arena);
         let top_divider = div().w_full().h(BORDER_W).bg(c.border).build(arena);
@@ -299,7 +299,7 @@ impl<'a> CommandPalette<'a> {
                     .bg(row_bg)
                     .hover_bg(c.hover.with_alpha(0.7))
                     .rounded(theme.radius.md)
-                    .on_click(item.action_id)
+                    .on_click(Action::from_id(item.action_id))
                     .children([accent_bar, left_col.build(arena)]);
 
                 if let Some(sc) = item.shortcut {
@@ -422,7 +422,7 @@ impl<'a> CommandPalette<'a> {
             ])
             .build(arena);
         arena.set_focus_trap(modal);
-        arena.set_modal_dismiss(self.on_dismiss);
+        arena.set_modal_dismiss(Action::from_id(self.on_dismiss));
         arena.set_text_capture(true);
 
         // Centered container aligned horizontally and vertically inside the viewport.
@@ -448,7 +448,7 @@ impl<'a> CommandPalette<'a> {
             .bg(c.canvas.with_alpha(BACKDROP_ALPHA))
             .z_index(PALETTE_Z_INDEX)
             .blocks_pointer()
-            .on_click(self.on_dismiss)
+            .on_click(Action::from_id(self.on_dismiss))
             .build(arena);
 
         div()
@@ -469,9 +469,10 @@ mod tests {
     #[test]
     fn filter_commands_should_match_label_and_detail_case_insensitively() {
         let items = [
-            CommandItem::new("Switch Theme", 1).detail("Cycle Dark, Light, Cobalt"),
-            CommandItem::new("Open Drawer", 2).detail("Inspect Arena state"),
-            CommandItem::new("Reset Progress", 3),
+            CommandItem::new("Switch Theme", Action::from_id(1))
+                .detail("Cycle Dark, Light, Cobalt"),
+            CommandItem::new("Open Drawer", Action::from_id(2)).detail("Inspect Arena state"),
+            CommandItem::new("Reset Progress", Action::from_id(3)),
         ];
 
         let by_label = filter_commands(&items, "drawer");
@@ -490,9 +491,10 @@ mod tests {
     fn command_palette_should_set_overlay_z_index_and_scrim_dismiss() {
         let mut arena = UiArena::default();
         let theme = EayTheme::default();
-        let items = [CommandItem::new("Run Scan", 10)];
+        let items = [CommandItem::new("Run Scan", Action::from_id(10))];
 
-        let root = CommandPalette::new("", &items, 0, 99).build(&mut arena, &theme);
+        let root =
+            CommandPalette::new("", &items, 0, Action::from_id(99)).build(&mut arena, &theme);
         assert!(arena.nodes[root].style.position_absolute);
         assert_eq!(arena.nodes[root].style.z_index, PALETTE_Z_INDEX);
 

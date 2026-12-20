@@ -23,7 +23,7 @@ fn tool_btn(
         .bg(c.elevated)
         .border(BORDER_W, c.border)
         .hover_bg(c.hover)
-        .on_click(action)
+        .on_click(Action::from_id(action))
         .children([
             Icon::new(icon).size(11.0).color(tint).build(arena, theme),
             text_mono(arena, label, tint, 10.0),
@@ -322,7 +322,7 @@ pub(super) fn render_row(
         })
         .children(parts);
     if let Some(a) = click_action {
-        line = line.on_click(a).hover_bg(c.hover);
+        line = line.on_click(Action::from_id(a)).hover_bg(c.hover);
     }
     line.build(arena)
 }

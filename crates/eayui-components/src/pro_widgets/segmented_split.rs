@@ -256,7 +256,7 @@ impl<'a> SegmentedControl<'a> {
                 seg = seg.hover_bg(c.hover);
             }
             if !self.disabled {
-                seg = seg.on_click(opt.action);
+                seg = seg.on_click(Action::from_id(opt.action));
             }
             items.push(seg.build(arena));
         }
@@ -309,9 +309,9 @@ mod tests {
         let mut frame = |arena: &mut UiArena, active: usize| {
             arena.clear();
             let opts = [
-                SegmentOption::new("Day", 11),
-                SegmentOption::new("Week", 12),
-                SegmentOption::new("Month", 13),
+                SegmentOption::new("Day", Action::from_id(11)),
+                SegmentOption::new("Week", Action::from_id(12)),
+                SegmentOption::new("Month", Action::from_id(13)),
             ];
             let ctrl = SegmentedControl::new(opts, active).build(arena, &theme);
             let root = div().col().items_start().p(20.0).child(ctrl).build(arena);

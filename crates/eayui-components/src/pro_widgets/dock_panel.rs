@@ -5,6 +5,7 @@ pub use super::dock_panel_parts::DockPane;
 use super::dock_panel_parts::{pane_header, splitter_action};
 use crate::icons::{Icon, IconKind};
 use crate::{Button, ButtonSize, ButtonVariant};
+use eayui_core::Action;
 use eayui_core::{CursorStyle, EayTheme, NodeId, UiArena, div, text, text_semibold};
 
 /// Dockable region identifier for [`DockPanel`].
@@ -173,7 +174,7 @@ impl<'a> DockPanel<'a> {
                             ButtonVariant::Ghost
                         })
                         .size(ButtonSize::Xs)
-                        .on_click(p.on_toggle)
+                        .on_click(Action::from_id(p.on_toggle))
                         .build(arena, theme),
                 );
             }
@@ -313,7 +314,7 @@ impl<'a> DockPanel<'a> {
             .absolute()
             .inset_all(0.0)
             .bg(theme.colors.canvas.with_alpha(0.52))
-            .on_click(p.on_toggle)
+            .on_click(Action::from_id(p.on_toggle))
             .build(arena);
         let w = arena.fit_width(p.size.max(220.0), 24.0);
         let pane = self.pane(arena, theme, base, region, p, Some(w));
@@ -402,7 +403,7 @@ impl<'a> DockPanel<'a> {
                 } else {
                     CursorStyle::ColResize
                 })
-                .on_drag(act);
+                .on_drag(Action::from_id(act));
         }
         grip.build(arena)
     }
@@ -455,7 +456,13 @@ mod tests {
             let body = div().build(arena);
             let left = div().build(arena);
             DockPanel::new("IDE", "main.rs", body)
-                .left_pane(DockPane::new("Explorer", true, 180.0, left, AUTO_ACTION))
+                .left_pane(DockPane::new(
+                    "Explorer",
+                    true,
+                    180.0,
+                    left,
+                    Action::from_id(AUTO_ACTION),
+                ))
                 .id(7)
         };
         let size = |arena: &mut UiArena| {
@@ -483,7 +490,7 @@ mod tests {
         let mut arena = UiArena::default();
         let (a, b) = (div().build(&mut arena), div().build(&mut arena));
         let tabs = [("Terminal", a), ("Problems", b)];
-        let auto = DockPane::new("Panel", true, 120.0, a, AUTO_ACTION).tabs(&tabs);
+        let auto = DockPane::new("Panel", true, 120.0, a, Action::from_id(AUTO_ACTION)).tabs(&tabs);
         let (strip, body) = auto.resolve_tabs(&mut arena, (7, DockRegion::Bottom));
         assert_eq!((strip.len(), body), (2, a));
         assert!(strip[0].2 && !strip[1].2);
@@ -500,7 +507,13 @@ mod tests {
         let body = div().build(&mut arena);
         let left = div().build(&mut arena);
         let frame = DockPanel::new("IDE", "main.rs", body)
-            .left_pane(DockPane::new("Explorer", true, 240.0, left, 5))
+            .left_pane(DockPane::new(
+                "Explorer",
+                true,
+                240.0,
+                left,
+                Action::from_id(5),
+            ))
             .build(&mut arena, &theme);
         let workspace = arena.nodes[frame].children[1];
         // centre column + scrim + floating pane, no splitter.

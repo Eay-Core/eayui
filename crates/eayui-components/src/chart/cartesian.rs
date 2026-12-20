@@ -1,3 +1,4 @@
+use eayui_core::Action;
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_mono};
 
 use super::Chart;
@@ -258,7 +259,7 @@ impl<'a> Chart<'a> {
                     .inset(Some(0.0), None, None, Some(visual_i as f32 * slot_w))
                     .w(slot_w)
                     .h(plot_h)
-                    .on_click(base + i as u64)
+                    .on_click(Action::from_id(base + i as u64))
                     .build(arena);
                 layers.push(hit);
             }

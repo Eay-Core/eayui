@@ -117,14 +117,13 @@ pub const fn combo_msg_opt(slot: u8, idx: usize) -> crate::Msg {
 }
 
 /// Indexed action base for removing chips of combobox `slot`.
-#[must_use]
-pub fn combo_msg_chip_base(slot: u8) -> ActionId {
+pub fn combo_msg_chip_base(slot: u8) -> impl Fn(usize) -> crate::Msg + 'static {
     let base = (slot as usize) * COMBO_SLOT_STRIDE as usize + 16;
-    eayui_core::indexed(move |i| {
+    move |i| {
         crate::Msg::Demo(crate::DemoMsg::Combo(crate::demo_msg::ComboMsg::ComboBase(
             base + i,
         )))
-    })
+    }
 }
 
 /// Slot indices for the 11 live Combobox instances in `eayui-docs`.

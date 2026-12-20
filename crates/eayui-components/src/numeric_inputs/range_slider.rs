@@ -210,7 +210,7 @@ impl<'a> RangeSlider<'a> {
             .h(rail_h)
             .children([track, fill, lo_thumb, hi_thumb]);
         if let Some(act) = slide {
-            rail = rail.on_drag(act);
+            rail = rail.on_drag(Action::from_id(act));
         }
         let rail = rail.build(arena);
 
@@ -320,7 +320,7 @@ mod tests {
         let t = EayTheme::dark();
         let id = RangeSlider::new(20.0, 80.0, 0.0, 100.0)
             .label("Price")
-            .on_slide(7)
+            .on_slide(Action::from_id(7))
             .build(&mut arena, &t);
         let rail = arena.nodes[id].children[1];
         assert_eq!(arena.nodes[rail].on_drag, Some(7));
@@ -340,7 +340,7 @@ mod tests {
         let root = RangeSlider::new(20.0, 80.0, 0.0, 100.0)
             .width(200.0)
             .label("Price")
-            .on_slide(7)
+            .on_slide(Action::from_id(7))
             .build(&mut arena, &t);
         eayui_core::layout::compute_layout(&mut arena, root, 400.0, 200.0, &mut text)
             .expect("layout");

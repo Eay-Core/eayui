@@ -43,9 +43,7 @@ impl DocsApp {
                 CodeDiagnostic::warning(3, "`retries` is declared but never read"),
                 CodeDiagnostic::error(4, "Missing `Bearer ` prefix on Authorization header"),
             ])
-            .on_line_click_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::DiagLine(i)))
-            }))
+            .on_line_click(|i| crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::DiagLine(i))))
             .on_copy(crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::DiagCopy)))
             .copied(ce.diag_copied)
             .build(arena, t);

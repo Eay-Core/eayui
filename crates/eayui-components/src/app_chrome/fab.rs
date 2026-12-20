@@ -86,7 +86,7 @@ impl FloatingActionButton {
     #[must_use]
     pub fn extended(icon: IconKind, label: impl Into<String>, on_click: impl Into<Action>) -> Self {
         let on_click = on_click.into().id();
-        Self::new(icon, on_click)
+        Self::new(icon, Action::from_id(on_click))
             .size(FabSize::Extended)
             .label(label)
     }
@@ -130,7 +130,7 @@ impl FloatingActionButton {
             FabTone::Danger => (c.danger, c.on_accent, c.danger),
         };
 
-        let hover = arena.hover_factor(self.on_click);
+        let hover = arena.hover_factor(Action::from_id(self.on_click));
         let lift_y = -2.0 * hover;
         let icon_sz = match self.size {
             FabSize::Small => 14.0,
@@ -156,7 +156,7 @@ impl FloatingActionButton {
             .border(BORDER_W, border_col)
             .box_shadow(theme.shadow.md)
             .translate(0.0, lift_y)
-            .on_click(self.on_click)
+            .on_click(Action::from_id(self.on_click))
             .press_scale(0.92);
 
         fab = match self.size {
@@ -213,7 +213,7 @@ impl FloatingActionButton {
                     .bg(c.elevated)
                     .border(BORDER_W, c.border_strong)
                     .hover_bg(c.hover)
-                    .on_click(item.action)
+                    .on_click(Action::from_id(item.action))
                     .child(
                         Icon::new(item.icon)
                             .size(14.0)
@@ -228,7 +228,7 @@ impl FloatingActionButton {
                         .gap(8.0)
                         .opacity(open_t)
                         .translate(0.0, slide_y)
-                        .on_click(item.action)
+                        .on_click(Action::from_id(item.action))
                         .children([chip, mini])
                         .build(arena),
                 );

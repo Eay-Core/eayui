@@ -79,11 +79,11 @@ impl<'a> DragTarget<'a> {
 
     /// Builds the drop area into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let state = Self::state(arena, self.action, &self.accepts);
+        let state = Self::state(arena, Action::from_id(self.action), &self.accepts);
         let s = resolve_drag_drop_style(theme, self.style);
         let child = (self.builder)(arena, theme, state);
         let mut zone = div()
-            .drop_target(self.action)
+            .drop_target(Action::from_id(self.action))
             .rounded(s.radius)
             .child(child);
         if self.grow {

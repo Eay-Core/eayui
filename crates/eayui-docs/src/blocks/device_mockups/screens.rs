@@ -60,7 +60,9 @@ pub(super) fn build_studio_screen(
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(k_tab, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    k_tab, i as u16,
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -132,7 +134,7 @@ pub(super) fn build_studio_screen(
                 ])
                 .build(arena),
             Switch::new("", boost)
-                .on_click(auto_toggle_action(k_boost))
+                .on_click(eayui_core::Action::from_id(auto_toggle_action(k_boost)))
                 .build(arena, t),
         ])
         .build(arena);
@@ -323,7 +325,7 @@ pub(super) fn build_mobile_compare_screen(
         } else {
             ButtonVariant::Secondary
         })
-        .on_click(auto_toggle_action(k_play))
+        .on_click(eayui_core::Action::from_id(auto_toggle_action(k_play)))
         .build(arena, t);
 
     div()

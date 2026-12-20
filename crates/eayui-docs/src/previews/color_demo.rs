@@ -59,13 +59,22 @@ impl DocsApp {
     /// Routes `ColorField` demo drags.
     pub(crate) fn handle_color_field_drag(&mut self, id: ActionId, rx: f32, ry: f32) -> bool {
         let Some(i) = field_of(id) else { return false };
-        self.preview.color.fields[i].handle_drag(field_base(i), id, rx, ry)
+        self.preview.color.fields[i].handle_drag(
+            field_base(i),
+            eayui_core::Action::from_id(id),
+            rx,
+            ry,
+        )
     }
 
     /// Routes `ColorField` demo clicks (popover toggle, format cycle, swatches).
     pub(crate) fn handle_color_field_click(&mut self, id: ActionId) -> bool {
         let Some(i) = field_of(id) else { return false };
-        self.preview.color.fields[i].handle_click(field_base(i), id, &COLOR_DEMO_SWATCHES)
+        self.preview.color.fields[i].handle_click(
+            field_base(i),
+            eayui_core::Action::from_id(id),
+            &COLOR_DEMO_SWATCHES,
+        )
     }
 
     /// Builds demo field `i` with `variant`.
@@ -76,11 +85,11 @@ impl DocsApp {
         variant: ColorFieldVariant,
     ) -> NodeId {
         let st = self.preview.color.fields[i];
-        let base = eayui_core::indexed(move |off| {
+        let base = move |off: usize| {
             crate::Msg::Demo(crate::DemoMsg::Color(crate::demo_msg::ColorMsg::Field(
                 i * COLOR_FIELD_ACTIONS as usize + off,
             )))
-        });
+        };
         let mut field = ColorField::new(st.color, base)
             .variant(variant)
             .format(st.format)

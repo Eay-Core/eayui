@@ -186,7 +186,7 @@ impl<'a> Accordion<'a> {
                 .py(s.padding)
                 .hover_bg(s.header_hover_bg)
                 .rounded(s.radius)
-                .on_click(item.on_toggle)
+                .on_click(Action::from_id(item.on_toggle))
                 .children([title_node, chev])
                 .build(arena);
 

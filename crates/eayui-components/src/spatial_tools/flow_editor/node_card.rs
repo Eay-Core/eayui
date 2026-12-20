@@ -1,6 +1,7 @@
 //! Node card variants and direct node dragging for `FlowEditor`.
 
 use super::*;
+use eayui_core::Action;
 use eayui_core::{BoxShadow, Gradient};
 
 /// Visual style of a [`FlowNode`] card.
@@ -31,7 +32,7 @@ impl FlowNodeVariant {
     }
 }
 
-/// Node move decoded from a drag on [`FlowEditor::on_node_drag_base`] (see [`flow_node_move`]).
+/// Node move decoded from a drag on `FlowEditor::on_node_drag` (see [`flow_node_move`]).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FlowNodeMove {
     /// Dragged node index.
@@ -311,7 +312,7 @@ pub(super) fn node_layers(
         card = card.ring_offset(1.0, 2.5, c.accent.with_alpha(0.35));
     }
     card = if let Some(drag) = p.drag {
-        card.on_drag(drag).cursor(if p.lifted {
+        card.on_drag(Action::from_id(drag)).cursor(if p.lifted {
             CursorStyle::Grabbing
         } else {
             CursorStyle::Grab
@@ -324,7 +325,7 @@ pub(super) fn node_layers(
         };
         let card = card.cursor(cur);
         match p.click {
-            Some(a) => card.on_click(a),
+            Some(a) => card.on_click(Action::from_id(a)),
             None => card,
         }
     };

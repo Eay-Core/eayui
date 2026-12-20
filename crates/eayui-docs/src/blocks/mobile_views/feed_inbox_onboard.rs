@@ -496,11 +496,11 @@ impl DocsApp {
             )),
         )
         .size(page_w, 196.0)
-        .on_select_page(eayui_core::indexed(|i| {
+        .on_select_page(|i| {
             crate::Msg::Block(crate::BlockMsg::Explorer(
                 crate::block_msg::ExplorerBlockMsg::BlocksOnboardDotBase(i),
             ))
-        }))
+        })
         .id(0x4F4E_424F_0001)
         .build(arena, t);
 

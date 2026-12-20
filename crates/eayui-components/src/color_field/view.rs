@@ -90,12 +90,15 @@ pub struct ColorField<'a> {
 }
 
 impl<'a> ColorField<'a> {
-    /// Creates a field showing `color`; actions are emitted from `base` (see module docs).
+    /// Creates a field showing `color`; its actions are `make(i)` for each control `i` (see module docs).
     #[must_use]
-    pub fn new(color: HsvColor, base: ActionId) -> Self {
+    pub fn new<M: eayui_core::Message>(
+        color: HsvColor,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
         Self {
             color,
-            base,
+            base: eayui_core::indexed(make),
             variant: ColorFieldVariant::Panel,
             format: ColorFormat::Hex,
             alpha: true,
@@ -415,7 +418,7 @@ impl<'a> ColorField<'a> {
             .border(BORDER_W, c.border)
             .rounded(theme.radius.md)
             .cursor(CursorStyle::Pointer)
-            .on_click(self.base + COLOR_FIELD_FORMAT)
+            .on_click(Action::from_id(self.base + COLOR_FIELD_FORMAT))
             .children([left, cycle])
             .build(arena)
     }
@@ -443,7 +446,9 @@ impl<'a> ColorField<'a> {
                     )
                     .rounded(theme.radius.sm)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(self.base + COLOR_FIELD_SWATCH + i as ActionId)
+                    .on_click(Action::from_id(
+                        self.base + COLOR_FIELD_SWATCH + i as ActionId,
+                    ))
                     .build(arena)
             })
             .collect();
@@ -499,7 +504,7 @@ impl<'a> ColorField<'a> {
             .border(BORDER_W, if self.open { c.focus_ring } else { c.border })
             .rounded(theme.radius.md)
             .cursor(CursorStyle::Pointer)
-            .on_click(self.base + COLOR_FIELD_TOGGLE)
+            .on_click(Action::from_id(self.base + COLOR_FIELD_TOGGLE))
             .children(trigger_kids)
             .build(arena);
         let mut kids = vec![trigger];

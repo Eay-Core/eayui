@@ -25,9 +25,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RtlPrev)),
                 crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RtlNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RtlDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RtlDay(i))))
             .build(arena, t);
         let rtl_body = div()
             .col()

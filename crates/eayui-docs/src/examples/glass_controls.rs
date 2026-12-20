@@ -37,9 +37,9 @@ impl DocsApp {
 
         let segmented = SegmentedControl::new(
             [
-                SegmentOption::new("Day", AUTO_ACTION),
-                SegmentOption::new("Week", AUTO_ACTION),
-                SegmentOption::new("Month", AUTO_ACTION),
+                SegmentOption::new("Day", eayui_core::Action::from_id(AUTO_ACTION)),
+                SegmentOption::new("Week", eayui_core::Action::from_id(AUTO_ACTION)),
+                SegmentOption::new("Month", eayui_core::Action::from_id(AUTO_ACTION)),
             ],
             1,
         )
@@ -101,7 +101,9 @@ impl DocsApp {
         let reduced = arena.auto_bool(REDUCE_TRANSPARENCY_KEY, arena.prefers_reduced_transparency);
         let toggle = Switch::new("Reduce transparency", reduced)
             .description("Applies to this whole site, chrome included.")
-            .on_click(auto_toggle_action(REDUCE_TRANSPARENCY_KEY))
+            .on_click(eayui_core::Action::from_id(auto_toggle_action(
+                REDUCE_TRANSPARENCY_KEY,
+            )))
             .build(arena, t);
         let toggle = div().w(360.0).child(toggle).build(arena);
 

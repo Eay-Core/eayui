@@ -238,7 +238,7 @@ impl<'a> Modal<'a> {
                 .h(28.0)
                 .rounded(theme.radius.sm)
                 .hover_bg(c.hover)
-                .on_click(self.on_dismiss)
+                .on_click(Action::from_id(self.on_dismiss))
                 .child(
                     Icon::new(IconKind::Close)
                         .size(13.0)
@@ -317,7 +317,7 @@ impl<'a> Modal<'a> {
         if interactive {
             // Trap Tab inside the panel (not the dismiss scrim); Esc → on_dismiss.
             arena.set_focus_trap(dialog);
-            arena.set_modal_dismiss(self.on_dismiss);
+            arena.set_modal_dismiss(Action::from_id(self.on_dismiss));
         }
 
         let centered = div()
@@ -345,7 +345,7 @@ impl<'a> Modal<'a> {
             scrim = scrim
                 .blocks_pointer()
                 .tab_stop(false)
-                .on_click(self.on_dismiss);
+                .on_click(Action::from_id(self.on_dismiss));
         }
 
         div()

@@ -145,7 +145,7 @@ impl<'a> FormField<'a> {
             .invalid(is_invalid)
             .direction(self.direction);
         if let Some(act) = self.label_action {
-            lbl_b = lbl_b.html_for(act);
+            lbl_b = lbl_b.html_for(Action::from_id(act));
         }
         let lbl = lbl_b.build(arena, theme);
         let mut children = vec![lbl, self.control];
@@ -375,7 +375,7 @@ impl<'a> InputOtp<'a> {
         if !self.state.disabled
             && let Some(act) = self.on_click
         {
-            root = root.on_click(act);
+            root = root.on_click(Action::from_id(act));
         }
         root.build(arena)
     }

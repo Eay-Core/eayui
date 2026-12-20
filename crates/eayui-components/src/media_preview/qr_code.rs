@@ -505,7 +505,7 @@ impl<'a> QrCode<'a> {
                     .bg(c.elevated)
                     .border(BORDER_W, c.border)
                     .hover_bg(c.hover)
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(text_mono(
                         arena,
                         format!("V{} · Copy", matrix.version),

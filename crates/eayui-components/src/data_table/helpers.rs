@@ -1,3 +1,4 @@
+use eayui_core::Action;
 use eayui_core::{
     ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
     text_no_wrap, text_semibold,
@@ -236,7 +237,7 @@ pub(super) fn build_checkbox_cell(
         cell = cell
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(act);
+            .on_click(Action::from_id(act));
     }
     cell.build(arena)
 }
@@ -349,7 +350,7 @@ pub(super) fn build_action_row_cell(
             .rounded(theme.radius.sm)
             .child(dots);
         if let Some(act) = on_action {
-            trigger = trigger.hover_bg(c.hover).on_click(act);
+            trigger = trigger.hover_bg(c.hover).on_click(Action::from_id(act));
         }
         trigger.build(arena)
     };
@@ -445,7 +446,9 @@ pub(super) fn build_header_cell(
     if col_draggable && !is_dragging {
         cell = cell.cursor(CursorStyle::Grab);
     } else if !col_draggable && let Some(sort_act) = col.on_sort {
-        cell = cell.cursor(CursorStyle::Pointer).on_click(sort_act);
+        cell = cell
+            .cursor(CursorStyle::Pointer)
+            .on_click(Action::from_id(sort_act));
     }
 
     let mut cell_kids = vec![content_node];
@@ -475,7 +478,7 @@ pub(super) fn build_header_cell(
                 .justify_center()
                 .cursor(CursorStyle::ColResize)
                 .hover_bg(c.accent.with_alpha(0.12))
-                .on_drag(act)
+                .on_drag(Action::from_id(act))
                 .z_index(3)
                 .child(line)
                 .build(arena),

@@ -288,22 +288,19 @@ impl DocsApp {
     ) -> Vec<NodeId> {
         let labels = ["Synced", "Syncing", "Offline"];
         let live = StatusBar::new()
-            .item("main", None)
+            .item("main", None::<eayui_core::Action>)
             .trailing(
                 labels[p.status_idx as usize % 3],
-                Some(
-                    eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Pack(
-                        crate::PackMsg::Status,
-                    )))
-                    .id(),
-                ),
+                Some(eayui_core::Action::from(crate::Msg::Demo(
+                    crate::DemoMsg::Pack(crate::PackMsg::Status),
+                ))),
             )
             .build(arena, t);
         let busy = StatusBar::new()
-            .item("release", None)
-            .item("wasm", None)
-            .trailing("Building", None)
-            .trailing("120 FPS", None)
+            .item("release", None::<eayui_core::Action>)
+            .item("wasm", None::<eayui_core::Action>)
+            .trailing("Building", None::<eayui_core::Action>)
+            .trailing("120 FPS", None::<eayui_core::Action>)
             .build(arena, t);
         let col = div()
             .col()

@@ -215,14 +215,17 @@ impl<'a> CurrencyInput<'a> {
     }
 
     /// Base [`ActionId`] for currency selector pills (`base + 0..6`).
-    pub fn on_currency_base(mut self, base: ActionId) -> Self {
-        self.on_currency_base = Some(base);
+    pub fn on_currency<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_currency_base = Some(eayui_core::indexed(make));
         self
     }
 
     /// Base [`ActionId`] for quick chips (`0 = +100`, `1 = +1K`, `2 = x2`, `3 = Clear`).
-    pub fn on_quick_base(mut self, base: ActionId) -> Self {
-        self.on_quick_base = Some(base);
+    pub fn on_quick<M: eayui_core::Message>(mut self, make: impl Fn(usize) -> M + 'static) -> Self {
+        self.on_quick_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -304,7 +307,7 @@ impl<'a> CurrencyInput<'a> {
                     10.5,
                 ));
             if let Some(base) = self.on_currency_base {
-                p = p.on_click(base + idx as ActionId);
+                p = p.on_click(Action::from_id(base + idx as ActionId));
             }
             curr_pills.push(p.build(arena));
         }
@@ -349,7 +352,7 @@ impl<'a> CurrencyInput<'a> {
             .cursor(CursorStyle::Text)
             .child(txt);
         if let Some(act) = self.on_focus {
-            field = field.on_click(act);
+            field = field.on_click(Action::from_id(act));
         }
 
         let input_shell = div()
@@ -400,7 +403,7 @@ impl<'a> CurrencyInput<'a> {
                         .bg(c.canvas)
                         .hover_bg(c.hover)
                         .border(BORDER_W, s.border)
-                        .on_click(base + idx as ActionId)
+                        .on_click(Action::from_id(base + idx as ActionId))
                         .child(text_mono(arena, *lbl, c.text_muted, 10.5))
                         .build(arena),
                 );

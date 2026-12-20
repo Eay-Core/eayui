@@ -248,21 +248,21 @@ impl DocsApp {
                 .on_toggle_combinator(crate::Msg::Block(crate::BlockMsg::Explorer(
                     crate::block_msg::ExplorerBlockMsg::BlocksAnToggleComb,
                 )))
-                .on_toggle_rule_base(eayui_core::indexed(|i| {
+                .on_toggle_rule(|i| {
                     crate::Msg::Block(crate::BlockMsg::Explorer(
                         crate::block_msg::ExplorerBlockMsg::BlocksAnToggleBase(i),
                     ))
-                }))
-                .on_cycle_op_base(eayui_core::indexed(|i| {
+                })
+                .on_cycle_op(|i| {
                     crate::Msg::Block(crate::BlockMsg::Explorer(
                         crate::block_msg::ExplorerBlockMsg::BlocksAnCycleOpBase(i),
                     ))
-                }))
-                .on_remove_rule_base(eayui_core::indexed(|i| {
+                })
+                .on_remove_rule(|i| {
                     crate::Msg::Block(crate::BlockMsg::Explorer(
                         crate::block_msg::ExplorerBlockMsg::BlocksAnRemoveBase(i),
                     ))
-                }))
+                })
                 .on_add_rule(crate::Msg::Block(crate::BlockMsg::Explorer(
                     crate::block_msg::ExplorerBlockMsg::BlocksAnAdd,
                 )))

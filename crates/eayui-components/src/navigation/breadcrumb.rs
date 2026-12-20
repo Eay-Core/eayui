@@ -145,7 +145,7 @@ impl<'a> Breadcrumb<'a> {
                     .py(3.0)
                     .hover_bg(s.hover_bg)
                     .rounded(theme.radius.sm)
-                    .on_click(action)
+                    .on_click(Action::from_id(action))
                     .child(lbl)
                     .build(arena)
             } else {

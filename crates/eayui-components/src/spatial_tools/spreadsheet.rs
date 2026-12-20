@@ -98,8 +98,11 @@ impl<'a> Spreadsheet<'a> {
     }
 
     /// Sets base [`ActionId`] for clicking cell `(r, c)` (`base + r * cols + c`).
-    pub fn on_cell_click_base(mut self, base: ActionId) -> Self {
-        self.on_cell_click_base = Some(base);
+    pub fn on_cell_click<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_cell_click_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -110,8 +113,11 @@ impl<'a> Spreadsheet<'a> {
     }
 
     /// Sets base [`ActionId`] for quick formula presets (`0 = =SUM`, `1 = =AVG`, `2 = Reset`).
-    pub fn on_preset_base(mut self, base: ActionId) -> Self {
-        self.on_preset_base = Some(base);
+    pub fn on_preset<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_preset_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -176,7 +182,7 @@ impl<'a> Spreadsheet<'a> {
                 11.5,
             ));
         if let Some(act) = self.on_formula_click {
-            fx_input = fx_input.on_click(act);
+            fx_input = fx_input.on_click(Action::from_id(act));
         }
 
         let mut quick_chips = Vec::new();
@@ -190,7 +196,7 @@ impl<'a> Spreadsheet<'a> {
                         .bg(c.canvas)
                         .hover_bg(c.hover)
                         .border(BORDER_W, s.border)
-                        .on_click(base + idx as ActionId)
+                        .on_click(Action::from_id(base + idx as ActionId))
                         .child(text_mono(arena, *lbl, c.text_muted, 10.0))
                         .build(arena),
                 );
@@ -357,7 +363,7 @@ impl<'a> Spreadsheet<'a> {
                         text_node
                     });
                 if let Some(base) = self.on_cell_click_base {
-                    cell = cell.on_click(base + (ri * col_count + ci) as ActionId);
+                    cell = cell.on_click(Action::from_id(base + (ri * col_count + ci) as ActionId));
                 }
                 cells.push(cell.build(arena));
             }

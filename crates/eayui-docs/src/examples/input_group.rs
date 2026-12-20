@@ -86,7 +86,9 @@ pub(crate) fn build_input_group_hero_preview(
     let plus_btn = InputGroupButton::icon_only(IconKind::Plus)
         .variant(ButtonVariant::Outline)
         .rounded_full(true)
-        .on_click(arena.auto_field_wrap_action(prompt_key, "@", ""))
+        .on_click(eayui_core::Action::from_id(
+            arena.auto_field_wrap_action(prompt_key, "@", ""),
+        ))
         .build(arena, theme);
     let mode_btn = InputGroupButton::new(mode_lbl)
         .trailing_icon(IconKind::ChevronDown)

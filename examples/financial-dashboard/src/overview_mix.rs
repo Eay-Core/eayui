@@ -210,7 +210,7 @@ fn controls_theme_card(app: &FinancialApp, arena: &mut UiArena, t: &EayTheme) ->
         .build(arena, t);
     let rating = Rating::new(app.rating, 5)
         .label("Workspace UX")
-        .on_select_base(indexed(Msg::Rating))
+        .on_select(Msg::Rating)
         .build(arena, t);
     let stepper = Stepper::new(app.workers, 1, 16)
         .label("Worker Threads")

@@ -1,9 +1,9 @@
 //! Dual-syntax (`ui! Macro` vs `Builder`) code formatter and switcher UI for `eayui-docs`.
 
+use crate::DocsApp;
 use crate::catalog::{ComponentId, find_by_id};
-use crate::{ACT_CODE_SYNTAX_BUILDER, ACT_CODE_SYNTAX_UI, DocsApp};
 use eayui_components::{Button, ButtonVariant, ControlSize, IconKind, Separator};
-use eayui_core::{ActionId, NodeId, UiArena, div, text_medium, text_mono, text_no_wrap};
+use eayui_core::{NodeId, UiArena, div, text_medium, text_mono, text_no_wrap};
 
 /// Active Rust syntax style displayed and copied across Components, Playground, and Blocks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -385,7 +385,7 @@ impl DocsApp {
     pub(crate) fn render_syntax_switcher(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let make_seg = |arena: &mut UiArena, label: &str, active: bool, act: ActionId| {
+        let make_seg = |arena: &mut UiArena, label: &str, active: bool, act: eayui_core::Action| {
             let lbl = text_medium(
                 arena,
                 label,
@@ -425,13 +425,17 @@ impl DocsApp {
                     arena,
                     "ui! Macro",
                     self.code_syntax == CodeSyntax::UiMacro,
-                    ACT_CODE_SYNTAX_UI,
+                    eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Syntax(
+                        crate::demo_msg::SyntaxMsg::Ui,
+                    ))),
                 ),
                 make_seg(
                     arena,
                     "Builder",
                     self.code_syntax == CodeSyntax::Builder,
-                    ACT_CODE_SYNTAX_BUILDER,
+                    eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Syntax(
+                        crate::demo_msg::SyntaxMsg::Builder,
+                    ))),
                 ),
             ])
             .build(arena)
@@ -448,7 +452,7 @@ impl DocsApp {
         copy_action: impl Into<eayui_core::Action>,
         is_copied: bool,
     ) -> NodeId {
-        let copy_action = copy_action.into().id();
+        let copy_action = copy_action.into();
         let t = &self.theme;
         let c = &t.colors;
 

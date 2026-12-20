@@ -374,7 +374,7 @@ impl<'a> Select<'a> {
         if !self.state.disabled
             && let Some(act) = self.on_toggle
         {
-            trigger = trigger.on_click(act);
+            trigger = trigger.on_click(Action::from_id(act));
         }
         let trigger_node = trigger.build(arena);
 
@@ -433,7 +433,7 @@ impl<'a> Select<'a> {
                     .inset_all(0.0)
                     .z_index(SELECT_Z_INDEX)
                     .tab_stop(false)
-                    .on_click(dismiss_act)
+                    .on_click(Action::from_id(dismiss_act))
                     .build(arena);
                 root_children.push(scrim);
             }
@@ -552,7 +552,9 @@ impl<'a> Select<'a> {
                     .children(row_children);
 
                 if !opt.disabled && is_open {
-                    row = row.hover_bg(theme.colors.hover).on_click(opt.on_select);
+                    row = row
+                        .hover_bg(theme.colors.hover)
+                        .on_click(Action::from_id(opt.on_select));
                 }
                 menu_rows.push(row.build(arena));
             }

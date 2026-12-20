@@ -174,7 +174,7 @@ impl<'a> Tooltip<'a> {
     /// Emits the trigger and optional zero-layout-shift GPU spring tooltip into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let hover_act = self.hover_action;
-        let hovered = hover_act.is_some_and(|act| arena.is_hovered(act));
+        let hovered = hover_act.is_some_and(|act| arena.is_hovered(Action::from_id(act)));
         let is_open = !self.disabled && (self.visible || hovered);
 
         // Static non-hover hidden tooltip returns trigger directly (zero overhead & test compat).
@@ -208,7 +208,7 @@ impl<'a> Tooltip<'a> {
         let wrap_trigger = |arena: &mut UiArena, extra: Option<NodeId>| {
             let mut root = div().row().items_center().justify_center();
             if let Some(act) = hover_act {
-                root = root.on_click(act);
+                root = root.on_click(Action::from_id(act));
             }
             if let Some(overlay) = extra {
                 // Keep overlay first so children[0] has TOOLTIP_Z_INDEX and paints on top via z_index.

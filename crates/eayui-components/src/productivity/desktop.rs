@@ -57,15 +57,25 @@ impl<'a> StatusBar<'a> {
 
     /// Adds a left-side label. `action` makes it clickable.
     #[must_use]
-    pub fn item(mut self, label: impl Into<Cow<'a, str>>, action: Option<ActionId>) -> Self {
-        self.leading.push((label.into(), action));
+    pub fn item(
+        mut self,
+        label: impl Into<Cow<'a, str>>,
+        action: Option<impl Into<Action>>,
+    ) -> Self {
+        self.leading
+            .push((label.into(), action.map(|a| a.into().id())));
         self
     }
 
     /// Adds a right-side label.
     #[must_use]
-    pub fn trailing(mut self, label: impl Into<Cow<'a, str>>, action: Option<ActionId>) -> Self {
-        self.trailing.push((label.into(), action));
+    pub fn trailing(
+        mut self,
+        label: impl Into<Cow<'a, str>>,
+        action: Option<impl Into<Action>>,
+    ) -> Self {
+        self.trailing
+            .push((label.into(), action.map(|a| a.into().id())));
         self
     }
 
@@ -117,7 +127,7 @@ fn item_row(
                 theme.type_scale.caption,
             ));
             if let Some(a) = act {
-                n = n.on_click(a);
+                n = n.on_click(Action::from_id(a));
             }
             n.build(arena)
         })
@@ -236,14 +246,14 @@ impl<'a> SplitButton<'a> {
         let main = Button::new(self.label)
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(self.on_primary)
+            .on_click(Action::from_id(self.on_primary))
             .build(arena, theme);
         let mut chevron = Button::new("")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
             .leading_icon(IconKind::ChevronDown);
         if let Some(act) = self.on_toggle {
-            chevron = chevron.on_click(act);
+            chevron = chevron.on_click(Action::from_id(act));
         }
         let bar = div()
             .row()
@@ -264,7 +274,7 @@ impl<'a> SplitButton<'a> {
                     .px(theme.space.sm)
                     .py(theme.space.xs)
                     .hover_bg(theme.colors.hover)
-                    .on_click(item.on_click)
+                    .on_click(Action::from_id(item.on_click))
                     .child(text(
                         arena,
                         item.label,
@@ -470,7 +480,7 @@ impl<'a> CopyButton<'a> {
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)
             .leading_icon(icon)
-            .on_click(self.on_click)
+            .on_click(Action::from_id(self.on_click))
             .build(arena, theme)
     }
 }

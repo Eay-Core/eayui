@@ -245,11 +245,11 @@ impl DocsApp {
             let tree_raw = JsonTree::new(&manifest)
                 .title("ast_checks.json")
                 .expanded_mask(b.rev_json_mask)
-                .on_toggle_base(eayui_core::indexed(|i| {
+                .on_toggle(|i| {
                     crate::Msg::Block(crate::BlockMsg::Explorer(
                         crate::block_msg::ExplorerBlockMsg::BlocksRevJsonToggleBase(i),
                     ))
-                }))
+                })
                 .on_expand_collapse(
                     crate::Msg::Block(crate::BlockMsg::Explorer(
                         crate::block_msg::ExplorerBlockMsg::BlocksRevJsonExpand,

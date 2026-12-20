@@ -70,8 +70,8 @@ mod tests {
         let mut arena = UiArena::default();
         let t = EayTheme::dark();
         let at_min = Stepper::new(0, 0, 5)
-            .on_decrement(1)
-            .on_increment(2)
+            .on_decrement(eayui_core::Action::from_id(1))
+            .on_increment(eayui_core::Action::from_id(2))
             .build(&mut arena, &t);
         let dec_btn = arena.nodes[at_min].children[0];
         let inc_btn = arena.nodes[at_min].children[2];

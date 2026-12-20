@@ -53,9 +53,9 @@ pub trait Message: Clone + Eq + Hash + 'static {}
 /// The message type of an app that attaches no messages.
 impl Message for () {}
 
-/// What a node does when activated: a typed [`Message`] or a plain numeric
-/// [`ActionId`]. Builder methods such as [`crate::DivBuilder::on_click`] take
-/// `impl Into<Action>`, so either can be passed directly.
+/// What a node does when activated: a typed [`Message`]. Builder methods such
+/// as [`crate::DivBuilder::on_click`] take `impl Into<Action>`, so a message can
+/// be passed directly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Action(ActionId);
 
@@ -65,10 +65,14 @@ impl Action {
     pub const fn id(self) -> ActionId {
         self.0
     }
-}
 
-impl From<ActionId> for Action {
-    fn from(id: ActionId) -> Self {
+    /// Wraps an id this crate has already assigned: an arena-owned id from
+    /// [`crate::auto_toggle_action`] and its siblings, a base from [`indexed`]
+    /// plus an offset, or a sentinel such as [`crate::AUTO_ACTION`]. The arena
+    /// or the family handles these before the app sees an event, so they never
+    /// reach [`crate::EayApp::update`]. App code passes a message instead.
+    #[must_use]
+    pub const fn from_id(id: ActionId) -> Self {
         Self(id)
     }
 }
@@ -106,7 +110,7 @@ pub fn message_id<M: Message>(msg: &M) -> ActionId {
 /// impl Message for Msg {}
 ///
 /// let base = indexed(Msg::Tab);
-/// // e.g. `.on_select_base(base)`; selecting the third tab delivers `Msg::Tab(2)`.
+/// // e.g. `.on_select(Msg::Tab)`; selecting the third tab delivers `Msg::Tab(2)`.
 /// # let _ = base;
 /// ```
 ///
@@ -300,7 +304,7 @@ mod tests {
         let mut arena = UiArena::default();
         arena.clear();
         // A plain id passes through and stages nothing.
-        assert_eq!(Action::from(42).id(), 42);
+        assert_eq!(Action::from_id(42).id(), 42);
         assert_eq!(arena.message_for::<Msg>(42), None);
 
         let action = Action::from(Msg::Select(3));
@@ -386,7 +390,10 @@ mod tests {
         }
 
         // Plain ids still work.
-        let plain = crate::div().on_click(7).drop_target(8).build(&mut arena);
+        let plain = crate::div()
+            .on_click(Action::from_id(7))
+            .drop_target(Action::from_id(8))
+            .build(&mut arena);
         assert_eq!(arena.nodes[plain].on_click, Some(7));
         assert_eq!(arena.nodes[plain].style.drop_target, Some(8));
     }

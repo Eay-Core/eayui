@@ -94,20 +94,28 @@ fn pie_clicks_should_resolve_the_slice_under_the_pointer_by_angle() {
             .size(300.0, 200.0)
             .id(5)
             .show_tooltip(tooltip)
-            .on_select_base(900)
+            .on_select(TestPick)
             .build(&mut a, &t);
         a.nodes
             .iter()
             .filter_map(|n| n.on_click)
             .collect::<Vec<_>>()
     };
-    // Four equal slices clockwise from 12 o'clock around (150, 100).
+    // Four equal slices clockwise from 12 o'clock around (150, 100); slice `i`
+    // dispatches the indexed family id `base + i`.
+    let base = eayui_core::indexed(TestPick);
     for tooltip in [true, false] {
-        assert_eq!(clicked((190.0, 120.0), tooltip), [901]);
-        assert_eq!(clicked((110.0, 80.0), tooltip), [903]);
+        assert_eq!(clicked((190.0, 120.0), tooltip), [base + 1]);
+        assert_eq!(clicked((110.0, 80.0), tooltip), [base + 3]);
         assert!(
             clicked((290.0, 100.0), tooltip).is_empty(),
             "outside the pie"
         );
     }
 }
+
+#[cfg(test)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+struct TestPick(usize);
+#[cfg(test)]
+impl eayui_core::Message for TestPick {}

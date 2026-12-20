@@ -254,8 +254,11 @@ impl<'a> PhoneInput<'a> {
     }
 
     /// Base [`ActionId`] for selecting country `i` (`base + i`).
-    pub fn on_select_country_base(mut self, base: ActionId) -> Self {
-        self.on_select_country_base = Some(base);
+    pub fn on_select_country<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_country_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -346,7 +349,7 @@ impl<'a> PhoneInput<'a> {
                 9.5,
             ));
         if let Some(act) = self.on_toggle_dropdown {
-            country_btn = country_btn.on_click(act);
+            country_btn = country_btn.on_click(Action::from_id(act));
         }
 
         let shown = if formatted.is_empty() {
@@ -388,7 +391,7 @@ impl<'a> PhoneInput<'a> {
             .cursor(CursorStyle::Text)
             .child(txt);
         if let Some(act) = self.on_focus {
-            num_field = num_field.on_click(act);
+            num_field = num_field.on_click(Action::from_id(act));
         }
 
         let mut shell_kids = vec![country_btn.build(arena), num_field.build(arena)];
@@ -401,7 +404,7 @@ impl<'a> PhoneInput<'a> {
                     .py(4.0)
                     .rounded(theme.radius.sm)
                     .hover_bg(c.hover)
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(text_mono(arena, "x", c.text_muted, 11.0))
                     .build(arena),
             );
@@ -490,7 +493,7 @@ impl<'a> PhoneInput<'a> {
                     )
                     .child(text_mono(arena, item.dial, c.text_muted, 11.5));
                 if let Some(base) = self.on_select_country_base {
-                    row = row.on_click(base + idx as ActionId);
+                    row = row.on_click(Action::from_id(base + idx as ActionId));
                 }
                 items.push(row.build(arena));
             }

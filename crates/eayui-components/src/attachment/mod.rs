@@ -326,7 +326,7 @@ impl<'a> Attachment<'a> {
     #[must_use]
     pub fn on_trigger(mut self, action: impl Into<Action>) -> Self {
         let action = action.into().id();
-        self.trigger = Some(AttachmentTrigger::new(action));
+        self.trigger = Some(AttachmentTrigger::new(Action::from_id(action)));
         self
     }
 
@@ -431,7 +431,9 @@ impl<'a> Attachment<'a> {
             .rounded(s.radius)
             .clip();
         if let Some(trig) = self.trigger {
-            root = root.hover_bg(s.hover_bg).on_click(trig.action());
+            root = root
+                .hover_bg(s.hover_bg)
+                .on_click(Action::from_id(trig.action()));
         }
 
         if self.state.is_loading() {
@@ -541,7 +543,7 @@ impl<'a> Attachment<'a> {
         }
         let mut nodes = self.extra_actions.clone();
         if let Some(rm) = self.on_remove {
-            let btn = AttachmentAction::icon(IconKind::Close, rm)
+            let btn = AttachmentAction::icon(IconKind::Close, Action::from_id(rm))
                 .aria_label("Remove attachment")
                 .build(arena, theme);
             nodes.push(btn);

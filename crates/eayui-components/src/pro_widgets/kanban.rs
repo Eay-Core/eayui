@@ -106,9 +106,13 @@ impl<'a> KanbanCard<'a> {
 
     /// Attaches move-left and move-right column transition actions.
     #[must_use]
-    pub const fn move_actions(mut self, left: Option<ActionId>, right: Option<ActionId>) -> Self {
-        self.on_move_left = left;
-        self.on_move_right = right;
+    pub fn move_actions(
+        mut self,
+        left: Option<impl Into<eayui_core::Action>>,
+        right: Option<impl Into<eayui_core::Action>>,
+    ) -> Self {
+        self.on_move_left = left.map(|a| a.into().id());
+        self.on_move_right = right.map(|a| a.into().id());
         self
     }
 }
@@ -224,7 +228,7 @@ impl<'a> KanbanBoard<'a> {
                     Button::new("+")
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Xs)
-                        .on_click(add_act)
+                        .on_click(Action::from_id(add_act))
                         .build(arena, theme),
                 );
             }
@@ -288,7 +292,7 @@ impl<'a> KanbanBoard<'a> {
                             Button::new("‹")
                                 .variant(ButtonVariant::Ghost)
                                 .size(ButtonSize::Xs)
-                                .on_click(left_act)
+                                .on_click(Action::from_id(left_act))
                                 .build(arena, theme),
                         );
                     }
@@ -297,7 +301,7 @@ impl<'a> KanbanBoard<'a> {
                             Button::new("›")
                                 .variant(ButtonVariant::Ghost)
                                 .size(ButtonSize::Xs)
-                                .on_click(right_act)
+                                .on_click(Action::from_id(right_act))
                                 .build(arena, theme),
                         );
                     }

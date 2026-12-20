@@ -256,7 +256,7 @@ impl<'a> ChartLegend<'a> {
                     .hover_bg(c.hover)
                     .children([swatch, lbl]);
                 if let Some(act) = item.on_toggle {
-                    pill = pill.on_click(act);
+                    pill = pill.on_click(Action::from_id(act));
                 }
                 pill.build(arena)
             })

@@ -1,6 +1,7 @@
 //! Continuation of `flow_editor.rs` (split to stay under 600 lines).
 
 use super::*;
+use eayui_core::Action;
 
 impl<'a> FlowEditor<'a> {
     /// Creates a new [`FlowEditor`] for `nodes` and `edges`.
@@ -53,9 +54,12 @@ impl<'a> FlowEditor<'a> {
         self
     }
 
-    /// Sets base [`ActionId`] for clicking node `i` (`base + i`).
-    pub fn on_node_click_base(mut self, base: ActionId) -> Self {
-        self.on_node_click_base = Some(base);
+    /// Sets the message for clicking node `i`: `make(i)` for index `i` (`base + i`).
+    pub fn on_node_click<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_node_click_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -91,8 +95,11 @@ impl<'a> FlowEditor<'a> {
     /// Makes nodes draggable (`base + i`); decode drops with [`flow_node_move`].
     ///
     /// Takes over the press, so a click selects via the app's `on_drop` handler.
-    pub fn on_node_drag_base(mut self, base: ActionId) -> Self {
-        self.on_node_drag_base = Some(base);
+    pub fn on_node_drag<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_node_drag_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -186,7 +193,7 @@ impl<'a> FlowEditor<'a> {
                         11.0,
                     ));
                 if let Some(a) = act {
-                    b = b.on_click(a);
+                    b = b.on_click(Action::from_id(a));
                 }
                 b.build(arena)
             };
@@ -376,7 +383,9 @@ impl<'a> FlowEditor<'a> {
             .bg(s.canvas_bg)
             .children(layers);
         if let Some(drag) = self.on_canvas_drag {
-            canvas = canvas.on_drag(drag).cursor(CursorStyle::Grab);
+            canvas = canvas
+                .on_drag(Action::from_id(drag))
+                .cursor(CursorStyle::Grab);
         }
 
         let inspector_txt = if let Some(idx) = self.selected

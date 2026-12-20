@@ -286,8 +286,11 @@ impl<'a> CodeEditor<'a> {
 
     /// Base action ID for clicking individual lines (`base + line_idx`).
     #[must_use]
-    pub const fn on_line_click_base(mut self, base: ActionId) -> Self {
-        self.on_line_click_base = Some(base);
+    pub fn on_line_click<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_line_click_base = Some(eayui_core::indexed(make));
         self
     }
 

@@ -146,7 +146,7 @@ pub(super) fn weather_widget(arena: &mut UiArena, theme: &EayTheme, s: f32) -> N
         .justify_between()
         .cursor(CursorStyle::Pointer)
         .hover_bg(WHITE.with_alpha(0.06))
-        .on_click(next)
+        .on_click(eayui_core::Action::from_id(next))
         .children([head, deg, meta])
         .build(arena)
 }
@@ -256,7 +256,7 @@ pub(super) fn transport(arena: &mut UiArena, theme: &EayTheme, w: f32) -> NodeId
             .justify_center()
             .cursor(CursorStyle::Pointer)
             .hover_bg(WHITE.with_alpha(0.12))
-            .on_click(action)
+            .on_click(eayui_core::Action::from_id(action))
             .child(g)
             .build(arena)
     };
@@ -368,7 +368,7 @@ pub(super) fn calendar_widget(arena: &mut UiArena, s: f32) -> NodeId {
     card(s, s)
         .p(14.0)
         .cursor(CursorStyle::Pointer)
-        .on_click(open)
+        .on_click(eayui_core::Action::from_id(open))
         .children([head, grid])
         .build(arena)
 }
@@ -417,7 +417,7 @@ pub(super) fn reminders_widget(arena: &mut UiArena, theme: &EayTheme, s: f32) ->
                 .gap(8.0)
                 .py(2.0)
                 .cursor(CursorStyle::Pointer)
-                .on_click(auto_toggle_action(key))
+                .on_click(eayui_core::Action::from_id(auto_toggle_action(key)))
                 .children([mark, t])
                 .build(arena),
         );

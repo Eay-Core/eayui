@@ -255,7 +255,7 @@ impl<'a> ToggleGroup<'a> {
                     })
                     .hover_bg(c.hover)
                     .rounded(theme.radius.sm)
-                    .on_click(item.on_click)
+                    .on_click(Action::from_id(item.on_click))
                     .children(parts)
                     .build(arena)
             })
@@ -402,8 +402,8 @@ mod tests {
         assert!(!arena.nodes[k].children.is_empty());
 
         let tg = ToggleGroup::new([
-            ToggleGroupItem::new("Day", true, 1),
-            ToggleGroupItem::new("Week", false, 2),
+            ToggleGroupItem::new("Day", true, Action::from_id(1)),
+            ToggleGroupItem::new("Week", false, Action::from_id(2)),
         ])
         .build(&mut arena, &t);
         assert_eq!(arena.nodes[tg].children.len(), 2);

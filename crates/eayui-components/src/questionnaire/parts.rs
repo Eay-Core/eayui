@@ -399,7 +399,7 @@ impl<'a> QuestionnaireChoice<'a> {
             if !self.selected {
                 card = card.hover_bg(c.hover);
             }
-            card = card.on_click(self.on_click);
+            card = card.on_click(Action::from_id(self.on_click));
         }
         card.build(arena)
     }

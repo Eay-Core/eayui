@@ -146,7 +146,7 @@ impl RefreshIndicator {
                     Button::new("Refresh")
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Xs)
-                        .on_click(ref_act)
+                        .on_click(Action::from_id(ref_act))
                         .build(arena, theme),
                 );
             }
@@ -160,7 +160,7 @@ impl RefreshIndicator {
                 .px(theme.space.md)
                 .bg(c.surface)
                 .border(BORDER_W, c.border)
-                .on_drag(pull_act)
+                .on_drag(Action::from_id(pull_act))
                 .children(strip_items)
                 .build(arena);
             layers.push(pull_strip);

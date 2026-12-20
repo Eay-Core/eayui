@@ -93,9 +93,7 @@ pub(super) fn build_visuals_shadcn_preview(
             .id(0xCA05_0001)
             .size(bar_w.min(340.0), 188.0)
             .loop_slides(state.carousel_loop)
-            .on_select_dot(eayui_core::indexed(|i| {
-                crate::Msg::Preview(crate::PreviewMsg::CarouselDot(i))
-            }))
+            .on_select_dot(|i| crate::Msg::Preview(crate::PreviewMsg::CarouselDot(i)))
             .on_scrub(crate::Msg::Preview(crate::PreviewMsg::CarouselScrub))
             .show_counter(true)
             .build(arena, theme);
@@ -254,7 +252,7 @@ pub(super) fn build_visuals_shadcn_preview(
                 })
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(auto_toggle_action(K_STACKED))
+                .on_click(eayui_core::Action::from_id(auto_toggle_action(K_STACKED)))
                 .build(arena, theme);
                 let stack = Sonner::new(items)
                     .width(stage_w.min(380.0))

@@ -1,5 +1,6 @@
 use super::*;
 use crate::IconKind;
+use eayui_core::Action;
 use eayui_core::{EayTheme, UiArena, text};
 
 #[test]
@@ -20,12 +21,14 @@ fn interactive_tabs_should_clamp_active_index_and_render_active_panel() {
     ] {
         let node = InteractiveTabs::new(
             [
-                InteractiveTabItem::new("Overview", 1)
+                InteractiveTabItem::new("Overview", Action::from_id(1))
                     .icon(IconKind::Grid)
                     .badge("2")
                     .panel(p0),
-                InteractiveTabItem::new("Shaders", 2).on_close(3).panel(p1),
-                InteractiveTabItem::new("Disabled", 4).disabled(true),
+                InteractiveTabItem::new("Shaders", Action::from_id(2))
+                    .on_close(Action::from_id(3))
+                    .panel(p1),
+                InteractiveTabItem::new("Disabled", Action::from_id(4)).disabled(true),
             ],
             1,
         )
@@ -43,7 +46,7 @@ fn modal_dialog_should_respect_size_tone_and_scrim_dismissal() {
     let hint = text(&mut arena, "Esc", t.colors.text_muted, 11.0);
     let ok = text(&mut arena, "Confirm", t.colors.on_accent, 13.0);
 
-    let dismissible = ModalDialog::new("Confirm", 99)
+    let dismissible = ModalDialog::new("Confirm", Action::from_id(99))
         .size(DialogSize::Lg)
         .tone(DialogTone::Destructive)
         .icon(IconKind::AlertTriangle)
@@ -58,7 +61,7 @@ fn modal_dialog_should_respect_size_tone_and_scrim_dismissal() {
         Some(99)
     );
 
-    let blocking = ModalDialog::new("Locked", 100)
+    let blocking = ModalDialog::new("Locked", Action::from_id(100))
         .dismiss_on_scrim(false)
         .build(&mut arena, &t);
     assert_eq!(

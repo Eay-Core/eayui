@@ -100,9 +100,9 @@ pub fn build_media_preview(
             .on_toggle_captions(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::VideoCc)))
             .on_toggle_pip(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::VideoPip)))
             .on_toggle_fullscreen(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::VideoFs)))
-            .on_select_chapter_base(eayui_core::indexed(|i| {
+            .on_select_chapter(|i| {
                 crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::VideoChapter(i)))
-            }))
+            })
             .build(arena, theme),
         ComponentId::ImageCompare => {
             let cmp = ImageCompare::new(DEMO_PHOTOS[0].id, DEMO_PHOTOS[2].id)
@@ -285,12 +285,8 @@ pub fn build_media_preview(
                 .search_query(mp.csv_filter.as_str())
                 .sort(mp.csv_sort)
                 .selected_row(mp.csv_selected_row)
-                .on_sort_col_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CsvSort(i)))
-                }))
-                .on_select_row_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CsvRow(i)))
-                }))
+                .on_sort_col(|i| crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CsvSort(i))))
+                .on_select_row(|i| crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CsvRow(i))))
                 .on_cycle_delimiter(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CsvDelim)))
                 .on_copy(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CsvCopy)))
                 .build(arena, theme);
@@ -382,7 +378,7 @@ pub fn build_media_preview(
                 .bg(c.surface)
                 .border(1.0, if field.focused { c.accent } else { c.border })
                 .hover_bg(c.elevated)
-                .on_click(field.click)
+                .on_click(eayui_core::Action::from_id(field.click))
                 .children(search_children)
                 .build(arena);
 
@@ -415,9 +411,7 @@ pub fn build_media_preview(
                 .search_query(mp.json_filter.as_str())
                 .copied(mp.json_copied)
                 .copied_path(mp.json_path_copied)
-                .on_toggle_row_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::JsonRow(i)))
-                }))
+                .on_toggle_row(|i| crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::JsonRow(i))))
                 .on_expand_all(crate::Msg::Demo(crate::DemoMsg::Mp(
                     crate::MpMsg::JsonExpand,
                 )))
@@ -455,9 +449,7 @@ pub fn build_media_preview(
                 .show_thumbnails(mp.doc_thumbs)
                 .on_prev_page(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::DocPrev)))
                 .on_next_page(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::DocNext)))
-                .on_select_page_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::DocPage(i)))
-                }))
+                .on_select_page(|i| crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::DocPage(i))))
                 .on_zoom_out(crate::Msg::Demo(crate::DemoMsg::Mp(
                     crate::MpMsg::DocZoomOut,
                 )))
@@ -493,9 +485,7 @@ pub fn build_media_preview(
                     crate::MpMsg::TermClear,
                 )))
                 .on_copy(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::TermCopy)))
-                .on_quick_cmd_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::TermQuick(i)))
-                }))
+                .on_quick_cmd(|i| crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::TermQuick(i))))
                 .build(arena, theme)
         }
         ComponentId::QrCode => super::media_preview_crop_qr::qr_preview(arena, theme, mp),

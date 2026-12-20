@@ -370,7 +370,7 @@ impl DocsApp {
             5,
             crate::previews::ACT_PREVIEW_SECONDARY,
             crate::previews::ACT_PREVIEW_SECONDARY,
-            crate::previews::ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY.id(),
         )
         .build(arena, t);
         let end = Pagination::new(
@@ -378,7 +378,7 @@ impl DocsApp {
             5,
             crate::previews::ACT_PREVIEW_SECONDARY,
             crate::previews::ACT_PREVIEW_SECONDARY,
-            crate::previews::ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY.id(),
         )
         .build(arena, t);
         let bounds = div()

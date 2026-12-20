@@ -408,7 +408,7 @@ impl<'a> ModalDialog<'a> {
                     .p(6.0)
                     .rounded(theme.radius.sm)
                     .hover_bg(c.hover)
-                    .on_click(self.on_dismiss)
+                    .on_click(Action::from_id(self.on_dismiss))
                     .child(
                         Icon::new(IconKind::Close)
                             .size(13.0)
@@ -506,7 +506,7 @@ impl<'a> ModalDialog<'a> {
         let dialog_card = card_b.build(arena);
         if interactive {
             arena.set_focus_trap(dialog_card);
-            arena.set_modal_dismiss(self.on_dismiss);
+            arena.set_modal_dismiss(Action::from_id(self.on_dismiss));
         }
 
         let centered = div()
@@ -533,7 +533,7 @@ impl<'a> ModalDialog<'a> {
         if interactive {
             scrim = scrim.blocks_pointer();
             if self.dismiss_on_scrim {
-                scrim = scrim.on_click(self.on_dismiss);
+                scrim = scrim.on_click(Action::from_id(self.on_dismiss));
             }
         }
 

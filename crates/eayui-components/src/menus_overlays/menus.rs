@@ -87,7 +87,9 @@ pub(super) fn build_menu_panel(
             .rounded(theme.radius.sm)
             .children(row_children);
         if !item.disabled {
-            row = row.hover_bg(c.hover).on_click(item.on_click);
+            row = row
+                .hover_bg(c.hover)
+                .on_click(Action::from_id(item.on_click));
         }
         rows.push(row.build(arena));
     }
@@ -193,7 +195,7 @@ impl<'a> DropdownMenu<'a> {
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm);
         if let Some(a) = self.on_toggle {
-            btn = btn.on_click(a);
+            btn = btn.on_click(Action::from_id(a));
         }
         let trigger = btn.build(arena, theme);
         let mut children = vec![trigger];
@@ -210,10 +212,10 @@ impl<'a> DropdownMenu<'a> {
                         .inset_all(0.0)
                         .z_index(SELECT_Z_INDEX)
                         .tab_stop(false)
-                        .on_click(dismiss)
+                        .on_click(Action::from_id(dismiss))
                         .build(arena),
                 );
-                arena.set_modal_dismiss(dismiss);
+                arena.set_modal_dismiss(Action::from_id(dismiss));
             }
             let panel = build_menu_panel(arena, theme, self.items, self.width, SELECT_Z_INDEX + 1);
             if self.open {

@@ -314,7 +314,7 @@ impl<'a> NumberInput<'a> {
             .rounded(theme.radius.sm)
             .children(field_kids);
         if let Some(act) = self.on_click {
-            field = field.on_click(act);
+            field = field.on_click(Action::from_id(act));
         }
 
         let dec = step_btn(
@@ -357,7 +357,7 @@ fn step_btn(
         .rounded(theme.radius.sm)
         .child(Icon::new(icon).size(12.0).color(c.text).build(arena, theme));
     if let Some(act) = action {
-        btn = btn.on_click(act);
+        btn = btn.on_click(Action::from_id(act));
     }
     btn.build(arena)
 }
@@ -376,7 +376,7 @@ mod tests {
         assert_eq!(s.fg, t.colors.text);
         let mut arena = UiArena::default();
         let id = NumberInput::currency(0.0)
-            .on_decrement(1)
+            .on_decrement(Action::from_id(1))
             .build(&mut arena, &t);
         assert!(arena.nodes[id].children.len() >= 2);
     }

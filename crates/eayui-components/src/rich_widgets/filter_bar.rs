@@ -195,22 +195,31 @@ impl<'a> FilterBar<'a> {
 
     /// Dispatches `base + idx` when chip `idx` is clicked to toggle active state.
     #[must_use]
-    pub fn on_toggle_base(mut self, base: ActionId) -> Self {
-        self.on_toggle_base = Some(base);
+    pub fn on_toggle<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_toggle_base = Some(eayui_core::indexed(make));
         self
     }
 
     /// Dispatches `base + idx` when the dismiss `×` button on chip `idx` is clicked.
     #[must_use]
-    pub fn on_remove_base(mut self, base: ActionId) -> Self {
-        self.on_remove_base = Some(base);
+    pub fn on_remove<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_remove_base = Some(eayui_core::indexed(make));
         self
     }
 
     /// Dispatches `base + idx` when preset `idx` is clicked.
     #[must_use]
-    pub fn on_preset_base(mut self, base: ActionId) -> Self {
-        self.on_preset_base = Some(base);
+    pub fn on_preset<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_preset_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -284,7 +293,7 @@ impl<'a> FilterBar<'a> {
                     ),
                 ]);
             if let Some(act) = self.on_add {
-                add = add.on_click(act);
+                add = add.on_click(Action::from_id(act));
             }
             left_items.push(add.build(arena));
         }
@@ -327,7 +336,7 @@ impl<'a> FilterBar<'a> {
                     theme.type_scale.caption,
                 ));
             if let Some(act) = self.on_clear_all {
-                clear = clear.on_click(act);
+                clear = clear.on_click(Action::from_id(act));
             }
             right_items.push(clear.build(arena));
         }
@@ -398,7 +407,7 @@ impl<'a> FilterBar<'a> {
                         theme.type_scale.caption,
                     ));
                 if let Some(base) = self.on_preset_base {
-                    pill = pill.on_click(base + idx as ActionId);
+                    pill = pill.on_click(Action::from_id(base + idx as ActionId));
                 }
                 preset_nodes.push(pill.build(arena));
             }
@@ -457,7 +466,7 @@ impl<'a> FilterBar<'a> {
                 ),
             ]);
         if let Some(base) = self.on_toggle_base {
-            body = body.on_click(base + idx as ActionId);
+            body = body.on_click(Action::from_id(base + idx as ActionId));
         }
 
         let mut kids = vec![body.build(arena)];
@@ -471,7 +480,7 @@ impl<'a> FilterBar<'a> {
                     .rounded(theme.radius.sm)
                     .hover_bg(s.bg)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(base + idx as ActionId)
+                    .on_click(Action::from_id(base + idx as ActionId))
                     .child(text_medium(
                         arena,
                         "×",
@@ -531,10 +540,16 @@ mod tests {
         let root = FilterBar::new(&chips)
             .presets(&presets)
             .result_count(42)
-            .on_toggle_base(10)
-            .on_remove_base(20)
-            .on_preset_base(30)
+            .on_toggle(TestPick)
+            .on_remove(TestPick)
+            .on_preset(TestPick)
             .build(&mut arena, &theme);
         assert_eq!(arena.nodes[root].children.len(), 2);
     }
 }
+
+#[cfg(test)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+struct TestPick(usize);
+#[cfg(test)]
+impl eayui_core::Message for TestPick {}

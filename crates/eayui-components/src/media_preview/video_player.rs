@@ -285,8 +285,11 @@ impl<'a> VideoPlayer<'a> {
 
     /// Base action ID for clicking chapter pills (`base + idx`).
     #[must_use]
-    pub const fn on_select_chapter_base(mut self, base: ActionId) -> Self {
-        self.on_select_chapter_base = Some(base);
+    pub fn on_select_chapter<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_chapter_base = Some(eayui_core::indexed(make));
         self
     }
 

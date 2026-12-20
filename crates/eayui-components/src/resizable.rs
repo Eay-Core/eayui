@@ -207,7 +207,7 @@ impl Resizable {
                 .rounded(self.radius.unwrap_or(theme.radius.lg));
         }
         if let Some(drag_act) = self.on_drag {
-            root = root.on_drag(drag_act);
+            root = root.on_drag(Action::from_id(drag_act));
         }
         root.build(arena)
     }
@@ -283,7 +283,7 @@ impl Resizable {
         if self.on_drag.is_none()
             && let Some(step_act) = self.on_step_split
         {
-            handle = handle.on_click(step_act);
+            handle = handle.on_click(Action::from_id(step_act));
         }
 
         handle.build(arena)

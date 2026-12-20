@@ -389,7 +389,7 @@ impl<'a> Timeline<'a> {
                     body_b = body_b
                         .hover_bg(c.elevated.with_alpha(0.6))
                         .cursor(CursorStyle::Pointer)
-                        .on_click(act);
+                        .on_click(Action::from_id(act));
                 }
 
                 div()
@@ -507,7 +507,7 @@ impl<'a> Timeline<'a> {
                     cell = cell
                         .hover_bg(c.elevated.with_alpha(0.6))
                         .cursor(CursorStyle::Pointer)
-                        .on_click(act);
+                        .on_click(Action::from_id(act));
                 }
                 cell.build(arena)
             })

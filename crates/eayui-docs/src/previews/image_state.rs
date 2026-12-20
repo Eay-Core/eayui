@@ -205,7 +205,9 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
         .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
             crate::ImgMsg::LightboxOpen(st.photo_idx % DEMO_PHOTOS.len()),
         )))
-        .on_retry(ACT_IMG_PHASE_BASE)
+        .on_retry(crate::Msg::Demo(crate::DemoMsg::Img(
+            crate::demo_msg::ImgMsg::Phase(0),
+        )))
         .build(arena, t);
 
     let fit_btns: Vec<NodeId> = [

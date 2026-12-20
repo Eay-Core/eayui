@@ -373,11 +373,11 @@ impl DocsApp {
             .framed(false)
             .show_y_axis(false)
             .active_index(Some(self.preview.charts.active_bar_idx % 5))
-            .on_select_base(eayui_core::indexed(|i| {
+            .on_select(|i| {
                 crate::Msg::Page(crate::PageMsg::Charts(
                     crate::page_msg::ChartsPageMsg::ChartsActiveBarBase(i),
                 ))
-            }))
+            })
             .size(card_w, 155.0)
             .id(3018)
             .build(arena, t);
@@ -480,7 +480,7 @@ impl DocsApp {
                     .border(1.0, if is_on { c.border_strong } else { c.border })
                     .rounded(t.radius.md)
                     .hover_bg(c.hover)
-                    .on_click(base_action + i as u64)
+                    .on_click(eayui_core::Action::from_id(base_action + i as u64))
                     .children([
                         text(arena, lbl, c.text_muted, 11.0),
                         text_bold(arena, val, c.text, 18.0),

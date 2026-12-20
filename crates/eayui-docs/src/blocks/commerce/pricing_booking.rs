@@ -285,7 +285,7 @@ impl DocsApp {
                 booked_days: [5, 6, 12, 19, 25],
                 time_zone: "UTC+7 (Asia/Jakarta)",
                 on_navigate: (crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksBookPrevMonth)), crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksBookNextMonth))),
-                on_select_day_base: eayui_core::indexed(|i| crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksBookDayBase(i)))),
+                on_select_day: |i| crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksBookDayBase(i))),
             )
         );
         let cal = AnimatedSwitcher::new(

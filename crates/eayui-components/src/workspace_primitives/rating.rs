@@ -1,3 +1,4 @@
+use eayui_core::Action;
 use std::borrow::Cow;
 
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
@@ -97,8 +98,11 @@ impl<'a> Rating<'a> {
 
     /// Dispatches `base + index` (`0..max`) when star `index + 1` is clicked.
     #[must_use]
-    pub fn on_select_base(mut self, base: ActionId) -> Self {
-        self.on_select_base = Some(base);
+    pub fn on_select<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -109,7 +113,7 @@ impl<'a> Rating<'a> {
         self
     }
 
-    /// Emits the star rating row into `arena`. Without [`Self::on_select_base`] an
+    /// Emits the star rating row into `arena`. Without `on_select` an
     /// editable rating is uncontrolled: clicking a star sets it.
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let mut auto_key = None;
@@ -149,9 +153,9 @@ impl<'a> Rating<'a> {
                 if !self.read_only {
                     cell = cell.hover_bg(c.hover);
                     if let Some(base) = self.on_select_base {
-                        cell = cell.on_click(base + idx as u64);
+                        cell = cell.on_click(Action::from_id(base + idx as u64));
                     } else if let Some(k) = auto_key {
-                        cell = cell.on_click(crate::auto::set(k, idx + 1));
+                        cell = cell.on_click(Action::from_id(crate::auto::set(k, idx + 1)));
                     }
                 }
                 cell.build(arena)

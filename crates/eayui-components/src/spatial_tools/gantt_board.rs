@@ -160,15 +160,18 @@ impl<'a> GanttBoard<'a> {
         self
     }
 
-    /// Sets base [`ActionId`] for selecting task `i` (`base + i`).
-    pub fn on_select_base(mut self, base: ActionId) -> Self {
-        self.on_select_base = Some(base);
+    /// Sets the message for selecting task `i`: `make(i)` for index `i` (`base + i`).
+    pub fn on_select<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_base = Some(eayui_core::indexed(make));
         self
     }
 
-    /// Sets base [`ActionId`] for zoom buttons (`base + 0..3`).
-    pub fn on_zoom_base(mut self, base: ActionId) -> Self {
-        self.on_zoom_base = Some(base);
+    /// Sets the message for zoom buttons: `make(i)` for index `i` (`base + 0..3`).
+    pub fn on_zoom<M: eayui_core::Message>(mut self, make: impl Fn(usize) -> M + 'static) -> Self {
+        self.on_zoom_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -180,8 +183,8 @@ impl<'a> GanttBoard<'a> {
 
     /// Makes bars draggable: drag a bar (`base + i`) to move it, or its right edge
     /// (`base + GANTT_RESIZE_OFFSET + i`) to resize. Decode drops with [`gantt_edit`].
-    pub fn on_drag_base(mut self, base: ActionId) -> Self {
-        self.on_drag_base = Some(base);
+    pub fn on_drag<M: eayui_core::Message>(mut self, make: impl Fn(usize) -> M + 'static) -> Self {
+        self.on_drag_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -227,7 +230,7 @@ impl<'a> GanttBoard<'a> {
                     10.5,
                 ));
             if let Some(base) = self.on_zoom_base {
-                b = b.on_click(base + idx as ActionId);
+                b = b.on_click(Action::from_id(base + idx as ActionId));
             }
             zoom_btns.push(b.build(arena));
         }
@@ -240,7 +243,7 @@ impl<'a> GanttBoard<'a> {
                     .bg(c.accent.with_alpha(0.14))
                     .hover_bg(c.accent.with_alpha(0.22))
                     .border(BORDER_W, c.accent.with_alpha(0.35))
-                    .on_click(adv)
+                    .on_click(Action::from_id(adv))
                     .child(text_medium(arena, "+10% Progress", c.accent, 10.5))
                     .build(arena),
             );
@@ -346,7 +349,7 @@ impl<'a> GanttBoard<'a> {
                     10.0,
                 ));
             if let Some(base) = self.on_select_base {
-                row = row.on_click(base + idx as ActionId);
+                row = row.on_click(Action::from_id(base + idx as ActionId));
             }
             left_rows.push(row.build(arena));
         }
@@ -418,7 +421,7 @@ impl<'a> GanttBoard<'a> {
                 })
                 .border(BORDER_W, s.border.with_alpha(0.25));
             if let Some(base) = self.on_select_base {
-                row_bg = row_bg.on_click(base + idx as ActionId);
+                row_bg = row_bg.on_click(Action::from_id(base + idx as ActionId));
             }
             grid_layers.push(row_bg.build(arena));
 
@@ -444,9 +447,11 @@ impl<'a> GanttBoard<'a> {
                     .bg(tone_col)
                     .child(text_mono(arena, format!("• {}", task.id), c.on_accent, 9.5));
                 if let Some(base) = self.on_drag_base {
-                    m = m.on_drag(base + idx as ActionId).cursor(CursorStyle::Grab);
+                    m = m
+                        .on_drag(Action::from_id(base + idx as ActionId))
+                        .cursor(CursorStyle::Grab);
                 } else if let Some(base) = self.on_select_base {
-                    m = m.on_click(base + idx as ActionId);
+                    m = m.on_click(Action::from_id(base + idx as ActionId));
                 }
                 if dragging {
                     m = m.box_shadow(theme.shadow.md).z_index(4);
@@ -486,11 +491,11 @@ impl<'a> GanttBoard<'a> {
                     let grip =
                         resize_grip(arena, theme, base + GANTT_RESIZE_OFFSET + idx as ActionId);
                     bar = bar
-                        .on_drag(base + idx as ActionId)
+                        .on_drag(Action::from_id(base + idx as ActionId))
                         .cursor(CursorStyle::Grab)
                         .child(grip);
                 } else if let Some(base) = self.on_select_base {
-                    bar = bar.on_click(base + idx as ActionId);
+                    bar = bar.on_click(Action::from_id(base + idx as ActionId));
                 }
                 if dragging {
                     bar = bar.box_shadow(theme.shadow.md).z_index(4);

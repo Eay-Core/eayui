@@ -5,8 +5,8 @@
 //! calls [`eayui_core::EayApp::on_drop`] on release, so apps only react to drops:
 //!
 //! ```ignore
-//! fn on_drop(&mut self, drop: DragSession) {
-//!     if let (true, Some(target)) = (drop.is_dragging(), drop.target) {
+//! fn on_drop(&mut self, drop: DropEvent<Msg>) {
+//!     if let Some(target) = drop.target {
 //!         self.board.move_card(drop.source, target);
 //!     }
 //! }

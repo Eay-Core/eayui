@@ -34,12 +34,16 @@ impl DocsApp {
                 Button::new(label)
                     .variant(v)
                     .size(ControlSize::Md)
-                    .on_click(eayui_core::AUTO_ACTION)
+                    .on_click(eayui_core::Action::from_id(eayui_core::AUTO_ACTION))
                     .build(arena, t),
             );
         }
         buttons.push(
-            FloatingActionButton::new(IconKind::Plus, eayui_core::AUTO_ACTION).build(arena, t),
+            FloatingActionButton::new(
+                IconKind::Plus,
+                eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
+            )
+            .build(arena, t),
         );
         let mut cards = Vec::new();
         for (title, body, lift, press) in [
@@ -61,7 +65,7 @@ impl DocsApp {
                     .bg(c.elevated)
                     .border(1.0, c.border)
                     .box_shadow(t.shadow.sm)
-                    .on_click(eayui_core::AUTO_ACTION)
+                    .on_click(eayui_core::Action::from_id(eayui_core::AUTO_ACTION))
                     .hover_bg(c.hover)
                     .hover_lift(lift)
                     .press_scale(press)

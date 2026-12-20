@@ -453,9 +453,7 @@ pub(super) fn build_avatar_display_preview(
                 .pattern(state.treemap_pattern)
                 .animation_key(0x7E3E_0000_u64.wrapping_add(state.treemap_epoch.wrapping_mul(97)))
                 .selected(state.treemap_selected)
-                .on_pattern_base(eayui_core::indexed(|i| {
-                    crate::Msg::Preview(crate::PreviewMsg::TreemapPattern(i))
-                }))
+                .on_pattern(|i| crate::Msg::Preview(crate::PreviewMsg::TreemapPattern(i)))
                 .on_replay(crate::Msg::Preview(crate::PreviewMsg::TreemapReplay))
                 .show_legend(true)
                 .show_inspector(true)
@@ -508,9 +506,7 @@ pub(super) fn build_avatar_display_preview(
             )
             .row_gap(gap)
             .selected(selected)
-            .on_row_click_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Sg(crate::SgMsg::VirtualRow(i)))
-            }))
+            .on_row_click(|i| crate::Msg::Demo(crate::DemoMsg::Sg(crate::SgMsg::VirtualRow(i))))
             .build(arena, theme);
 
             let mut controls: Vec<NodeId> = ["Top", "Row 500,000", "Last row"]

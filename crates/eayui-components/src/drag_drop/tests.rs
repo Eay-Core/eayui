@@ -1,4 +1,5 @@
 use super::*;
+use eayui_core::Action;
 use eayui_core::{DragSession, Rect};
 
 fn drop_at(y: f32) -> DragSession {
@@ -42,9 +43,21 @@ fn move_item_should_reorder_both_directions() {
 #[test]
 fn drag_target_state_should_follow_session() {
     let mut arena = UiArena::default();
-    assert_eq!(DragTarget::state(&arena, 2, |_| true), DropState::Idle);
+    assert_eq!(
+        DragTarget::state(&arena, Action::from_id(2), |_| true),
+        DropState::Idle
+    );
     arena.drag = Some(drop_at(30.0));
-    assert_eq!(DragTarget::state(&arena, 2, |_| true), DropState::Hover);
-    assert_eq!(DragTarget::state(&arena, 2, |_| false), DropState::Reject);
-    assert_eq!(DragTarget::state(&arena, 3, |_| true), DropState::Armed);
+    assert_eq!(
+        DragTarget::state(&arena, Action::from_id(2), |_| true),
+        DropState::Hover
+    );
+    assert_eq!(
+        DragTarget::state(&arena, Action::from_id(2), |_| false),
+        DropState::Reject
+    );
+    assert_eq!(
+        DragTarget::state(&arena, Action::from_id(3), |_| true),
+        DropState::Armed
+    );
 }

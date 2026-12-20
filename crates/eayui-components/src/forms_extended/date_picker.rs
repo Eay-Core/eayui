@@ -185,8 +185,11 @@ impl<'a> DatePicker<'a> {
 
     /// Attaches base action ID for clicking day cells.
     #[must_use]
-    pub fn on_select_day_base(mut self, base: ActionId) -> Self {
-        self.on_select_day_base = Some(base);
+    pub fn on_select_day<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_day_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -270,7 +273,7 @@ impl<'a> DatePicker<'a> {
             .rounded(theme.radius.md)
             .children(trigger_children);
         if let Some(act) = self.on_toggle {
-            trigger_b = trigger_b.on_click(act);
+            trigger_b = trigger_b.on_click(Action::from_id(act));
         }
         let trigger = trigger_b.build(arena);
 
@@ -282,7 +285,7 @@ impl<'a> DatePicker<'a> {
                         .absolute()
                         .inset_all(0.0)
                         .z_index(SELECT_Z_INDEX)
-                        .on_click(dismiss)
+                        .on_click(Action::from_id(dismiss))
                         .build(arena),
                 );
             }
@@ -292,13 +295,13 @@ impl<'a> DatePicker<'a> {
                 .today(self.today)
                 .direction(self.direction);
             if let (Some(p), Some(n)) = (self.on_prev_month, self.on_next_month) {
-                cal = cal.on_navigate(p, n);
+                cal = cal.on_navigate(Action::from_id(p), Action::from_id(n));
             }
             if let (Some(py), Some(ny)) = (self.on_prev_year, self.on_next_year) {
-                cal = cal.caption_dropdowns(py, ny);
+                cal = cal.caption_dropdowns(Action::from_id(py), Action::from_id(ny));
             }
             if let Some(base) = self.on_select_day_base {
-                cal = cal.on_select_day_base(base);
+                cal = cal.on_select_day_indexed(base);
             }
             let cal_node = cal.build(arena, theme);
 
@@ -322,7 +325,7 @@ impl<'a> DatePicker<'a> {
                         .rounded(theme.radius.sm)
                         .bg(if p.active { c.accent } else { c.elevated })
                         .hover_bg(if p.active { c.accent } else { c.hover })
-                        .on_click(p.action_id)
+                        .on_click(Action::from_id(p.action_id))
                         .child(text_medium(
                             arena,
                             p.label,

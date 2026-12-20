@@ -141,7 +141,7 @@ pub(super) fn pane_header(
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
                     .border_sides(eayui_core::BorderSides::only(0.0, 0.0, 2.0, 0.0, underline))
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(t)
                     .build(arena)
             })
@@ -171,7 +171,7 @@ pub(super) fn pane_header(
                 .rounded(theme.radius.sm)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(act)
+                .on_click(Action::from_id(act))
                 .child(x)
                 .build(arena),
         );

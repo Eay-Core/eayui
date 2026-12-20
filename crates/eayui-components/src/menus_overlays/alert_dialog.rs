@@ -162,7 +162,7 @@ impl<'a> AlertDialog<'a> {
         let cancel_btn = Button::new(self.cancel_label)
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(self.on_cancel)
+            .on_click(Action::from_id(self.on_cancel))
             .build(arena, theme);
         let confirm_btn = Button::new(self.confirm_label)
             .variant(if self.destructive {
@@ -171,7 +171,7 @@ impl<'a> AlertDialog<'a> {
                 ButtonVariant::Primary
             })
             .size(ControlSize::Sm)
-            .on_click(self.on_confirm)
+            .on_click(Action::from_id(self.on_confirm))
             .build(arena, theme);
 
         let footer = div()
@@ -217,7 +217,7 @@ impl<'a> AlertDialog<'a> {
         let dialog = dialog_b.build(arena);
         if interactive {
             arena.set_focus_trap(dialog);
-            arena.set_modal_dismiss(self.on_cancel);
+            arena.set_modal_dismiss(Action::from_id(self.on_cancel));
         }
 
         let centered = div()

@@ -187,14 +187,14 @@ impl<'a> ContextMenuEntry<'a> {
         on_click: impl Into<Action>,
     ) -> Self {
         let on_click = on_click.into().id();
-        Self::item(label, on_click).icon(icon)
+        Self::item(label, Action::from_id(on_click)).icon(icon)
     }
 
     /// Creates a destructive (`variant="destructive"`) clickable item.
     #[must_use]
     pub fn destructive(label: impl Into<Cow<'a, str>>, on_click: impl Into<Action>) -> Self {
         let on_click = on_click.into().id();
-        Self::item(label, on_click).destructive_style(true)
+        Self::item(label, Action::from_id(on_click)).destructive_style(true)
     }
 
     /// Creates a horizontal group divider (`ContextMenuSeparator`).

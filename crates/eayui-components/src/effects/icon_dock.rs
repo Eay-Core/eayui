@@ -205,7 +205,7 @@ impl<'a> IconDock<'a> {
                 .rounded(size * 0.23)
                 .box_shadow(theme.shadow.sm)
                 .cursor(CursorStyle::Pointer)
-                .on_click(it.action)
+                .on_click(Action::from_id(it.action))
                 .children(kids);
             tile = match it.color {
                 Some(col) => {
@@ -302,9 +302,12 @@ mod tests {
                 let k = (0x444F_434B_0000_0000_u64 ^ 7) ^ (1 << 40);
                 arena.animated_values.insert(k, (1.0, 1.0));
             }
-            let root = IconDock::new(7, [DockItem::new(IconKind::Folder, "a", 1)])
-                .sizes(40.0, 64.0)
-                .build(&mut arena, &EayTheme::dark());
+            let root = IconDock::new(
+                7,
+                [DockItem::new(IconKind::Folder, "a", Action::from_id(1))],
+            )
+            .sizes(40.0, 64.0)
+            .build(&mut arena, &EayTheme::dark());
             eayui_core::layout::compute_layout(&mut arena, root, 400.0, 300.0, &mut text)
                 .expect("layout");
             let bar = arena.nodes[root].children[0];
@@ -330,8 +333,8 @@ mod tests {
     #[test]
     fn dividers_should_shift_the_rest_centres_after_them() {
         let items = [
-            DockItem::new(IconKind::Folder, "a", 1),
-            DockItem::new(IconKind::Folder, "b", 2).divider(),
+            DockItem::new(IconKind::Folder, "a", Action::from_id(1)),
+            DockItem::new(IconKind::Folder, "b", Action::from_id(2)).divider(),
         ];
         let c = rest_centers(&items, 40.0, 6.0, 8.0);
         assert_eq!(c[0], 28.0);

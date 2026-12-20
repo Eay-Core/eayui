@@ -30,7 +30,7 @@ pub(super) fn timeline_preview(arena: &mut UiArena, theme: &EayTheme, stage_w: f
     let orient_btn = Button::new(if horiz { "Horizontal" } else { "Vertical" })
         .variant(ButtonVariant::Secondary)
         .size(ButtonSize::Sm)
-        .on_click(auto_toggle_action(K_HORIZ))
+        .on_click(eayui_core::Action::from_id(auto_toggle_action(K_HORIZ)))
         .build(arena, theme);
     let mut ctrl_kids = vec![orient_btn];
     for (i, &(lbl, _)) in rails.iter().enumerate() {
@@ -42,7 +42,9 @@ pub(super) fn timeline_preview(arena: &mut UiArena, theme: &EayTheme, stage_w: f
                     ButtonVariant::Ghost
                 })
                 .size(ButtonSize::Sm)
-                .on_click(auto_set_action(K_RAIL, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    K_RAIL, i as u16,
+                )))
                 .build(arena, theme),
         );
     }
@@ -55,7 +57,9 @@ pub(super) fn timeline_preview(arena: &mut UiArena, theme: &EayTheme, stage_w: f
                     ButtonVariant::Ghost
                 })
                 .size(ButtonSize::Sm)
-                .on_click(auto_set_action(K_MARKER, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    K_MARKER, i as u16,
+                )))
                 .build(arena, theme),
         );
     }
@@ -72,18 +76,18 @@ pub(super) fn timeline_preview(arena: &mut UiArena, theme: &EayTheme, stage_w: f
             .status(TimelineStatus::Completed)
             .icon(IconKind::Check)
             .badge("Released")
-            .on_click(auto_set_action(K_ACTIVE, 0)),
+            .on_click(eayui_core::Action::from_id(auto_set_action(K_ACTIVE, 0))),
         TimelineItem::new("Spring Motion & Theme Studio", "12m ago")
             .description("Modal, Sheet, AlertDialog, Select, Toast, Sonner, and live presets.")
             .status(TimelineStatus::Active)
             .icon(IconKind::Sparkles)
             .badge("Active")
-            .on_click(auto_set_action(K_ACTIVE, 1)),
+            .on_click(eayui_core::Action::from_id(auto_set_action(K_ACTIVE, 1))),
         TimelineItem::new("Strict Clippy & Contrast Audit", "48m ago")
             .description("Verified WCAG AA contrast across Dark and Light studio themes.")
             .status(TimelineStatus::Neutral)
             .icon(IconKind::ShieldCheck)
-            .on_click(auto_set_action(K_ACTIVE, 2)),
+            .on_click(eayui_core::Action::from_id(auto_set_action(K_ACTIVE, 2))),
     ])
     .orientation(if horiz {
         TimelineOrientation::Horizontal

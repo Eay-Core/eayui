@@ -130,10 +130,13 @@ impl Carousel {
         self
     }
 
-    /// Enables clickable dot indicators dispatching `base + snap_index`.
+    /// Enables clickable dot indicators dispatching `make(snap_index)`.
     #[must_use]
-    pub const fn on_select_dot(mut self, base_action: ActionId) -> Self {
-        self.on_select_base = Some(base_action);
+    pub fn on_select_dot<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -323,7 +326,7 @@ impl Carousel {
             .rounded(theme.radius.lg)
             .child(track);
         if let Some(drag_act) = self.on_scrub {
-            viewport = viewport.on_drag(drag_act);
+            viewport = viewport.on_drag(Action::from_id(drag_act));
         }
         let stage = viewport.build(arena);
 
@@ -332,12 +335,14 @@ impl Carousel {
             snap_count > 1 && (self.options.loop_slides || effective_active + 1 < snap_count);
 
         let main_stage = if is_vertical {
-            let prev_btn = CarouselNavButton::new(IconKind::ChevronUp, self.on_prev)
-                .disabled(!can_prev)
-                .build(arena, theme);
-            let next_btn = CarouselNavButton::new(IconKind::ChevronDown, self.on_next)
-                .disabled(!can_next)
-                .build(arena, theme);
+            let prev_btn =
+                CarouselNavButton::new(IconKind::ChevronUp, Action::from_id(self.on_prev))
+                    .disabled(!can_prev)
+                    .build(arena, theme);
+            let next_btn =
+                CarouselNavButton::new(IconKind::ChevronDown, Action::from_id(self.on_next))
+                    .disabled(!can_next)
+                    .build(arena, theme);
             div()
                 .col()
                 .items_center()
@@ -346,12 +351,14 @@ impl Carousel {
                 .build(arena)
         } else if is_rtl {
             // RTL: Next button sits on the left pointing left; Previous button sits on the right pointing right.
-            let next_btn = CarouselNavButton::new(IconKind::ArrowLeft, self.on_next)
-                .disabled(!can_next)
-                .build(arena, theme);
-            let prev_btn = CarouselNavButton::new(IconKind::ArrowRight, self.on_prev)
-                .disabled(!can_prev)
-                .build(arena, theme);
+            let next_btn =
+                CarouselNavButton::new(IconKind::ArrowLeft, Action::from_id(self.on_next))
+                    .disabled(!can_next)
+                    .build(arena, theme);
+            let prev_btn =
+                CarouselNavButton::new(IconKind::ArrowRight, Action::from_id(self.on_prev))
+                    .disabled(!can_prev)
+                    .build(arena, theme);
             div()
                 .row()
                 .items_center()
@@ -359,12 +366,14 @@ impl Carousel {
                 .children([next_btn, stage, prev_btn])
                 .build(arena)
         } else {
-            let prev_btn = CarouselNavButton::new(IconKind::ArrowLeft, self.on_prev)
-                .disabled(!can_prev)
-                .build(arena, theme);
-            let next_btn = CarouselNavButton::new(IconKind::ArrowRight, self.on_next)
-                .disabled(!can_next)
-                .build(arena, theme);
+            let prev_btn =
+                CarouselNavButton::new(IconKind::ArrowLeft, Action::from_id(self.on_prev))
+                    .disabled(!can_prev)
+                    .build(arena, theme);
+            let next_btn =
+                CarouselNavButton::new(IconKind::ArrowRight, Action::from_id(self.on_next))
+                    .disabled(!can_next)
+                    .build(arena, theme);
             div()
                 .row()
                 .items_center()
@@ -416,7 +425,7 @@ impl Carousel {
                 if let Some(base) = self.on_select_base {
                     dot = dot
                         .hover_bg(c.text_secondary)
-                        .on_click(base + logical_dot as u64);
+                        .on_click(Action::from_id(base + logical_dot as u64));
                 }
                 dots.push(dot.build(arena));
             }

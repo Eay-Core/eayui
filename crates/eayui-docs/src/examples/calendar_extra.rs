@@ -29,9 +29,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TimePrev)),
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TimeNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TimeDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::TimeDay(i))))
             .build(arena, t);
         let build_time_row =
             |arena: &mut UiArena, label: &str, mins: u32, dec_act, inc_act| -> NodeId {
@@ -146,9 +144,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::BookedPrev)),
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::BookedNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::BookedDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::BookedDay(i))))
             .build(arena, t);
         let booked_hint = bkd
             .map(|d| {
@@ -226,9 +222,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::SizePrev)),
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::SizeNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::SizeDay(i)))
-            }));
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::SizeDay(i))));
         if active_cell_sz >= 40.0 {
             custom_cal_b = custom_cal_b.cell_subtitles(prices);
         }
@@ -270,9 +264,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::WeekPrev)),
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::WeekNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::WeekDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::WeekDay(i))))
             .build(arena, t);
         let sec_week = div()
             .col()
@@ -297,9 +289,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::RtlPrev)),
                 crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::RtlNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::RtlDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Cal(crate::CalMsg::RtlDay(i))))
             .build(arena, t);
         let rtl_body = div()
             .col()

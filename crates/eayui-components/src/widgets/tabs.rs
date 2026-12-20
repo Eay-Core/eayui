@@ -347,7 +347,9 @@ impl<'a> InteractiveTabs<'a> {
                     .rounded(theme.radius.sm)
                     .child(close_ic);
                 if !item.disabled {
-                    close_btn = close_btn.hover_bg(c.hover).on_click(close_act);
+                    close_btn = close_btn
+                        .hover_bg(c.hover)
+                        .on_click(Action::from_id(close_act));
                 }
                 row_parts.push(close_btn.build(arena));
             }
@@ -379,7 +381,9 @@ impl<'a> InteractiveTabs<'a> {
                         col = col.grow(1.0);
                     }
                     if !item.disabled {
-                        col = col.hover_bg(c.hover).on_click(item.on_select);
+                        col = col
+                            .hover_bg(c.hover)
+                            .on_click(Action::from_id(item.on_select));
                     }
                     col.build(arena)
                 }
@@ -394,7 +398,9 @@ impl<'a> InteractiveTabs<'a> {
                             .border(BORDER_W, s.border.with_alpha(spring));
                     }
                     if !item.disabled {
-                        tab_row = tab_row.hover_bg(c.hover).on_click(item.on_select);
+                        tab_row = tab_row
+                            .hover_bg(c.hover)
+                            .on_click(Action::from_id(item.on_select));
                     }
                     tab_row.build(arena)
                 }
@@ -411,7 +417,9 @@ impl<'a> InteractiveTabs<'a> {
                         tab_row = tab_row.bg(c.elevated.with_alpha(0.45));
                     }
                     if !item.disabled {
-                        tab_row = tab_row.hover_bg(c.hover).on_click(item.on_select);
+                        tab_row = tab_row
+                            .hover_bg(c.hover)
+                            .on_click(Action::from_id(item.on_select));
                     }
                     tab_row.build(arena)
                 }

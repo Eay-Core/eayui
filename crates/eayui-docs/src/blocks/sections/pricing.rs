@@ -9,8 +9,8 @@ use crate::blocks::navbar::{flag, group, key, pick, set, stage, toggle};
 use crate::code_syntax::CodeSyntax;
 use eayui_components::{Icon, IconKind};
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, auto_drag_action, auto_step_action,
-    div, text, text_medium, text_mono, text_no_wrap, text_semibold,
+    CursorStyle, EayTheme, NodeId, Rgba, UiArena, auto_drag_action, auto_step_action, div, text,
+    text_medium, text_mono, text_no_wrap, text_semibold,
 };
 
 #[path = "pricing_plans.rs"]
@@ -230,7 +230,7 @@ struct Card<'a> {
     highlight: bool,
     badge: Option<&'a str>,
     cta: &'a str,
-    action: Option<ActionId>,
+    action: Option<eayui_core::Action>,
 }
 
 /// Tier card; `highlight` adds an accent ring and filled CTA.

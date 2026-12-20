@@ -325,7 +325,7 @@ fn sticky_blur(arena: &mut UiArena, t: &EayTheme, index: usize, links: &[&str]) 
         .grow(1.0)
         .h(16.0)
         .cursor(CursorStyle::Pointer)
-        .on_drag(auto_drag_action(rk))
+        .on_drag(eayui_core::Action::from_id(auto_drag_action(rk)))
         .children([fill, rest])
         .build(arena);
     let state = text(

@@ -85,7 +85,9 @@ pub(super) fn render_device_studio_3d(
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(K_KIND, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    K_KIND, i as u16,
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -101,7 +103,9 @@ pub(super) fn render_device_studio_3d(
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(K_FIN, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    K_FIN, i as u16,
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -117,7 +121,9 @@ pub(super) fn render_device_studio_3d(
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(K_TILT, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    K_TILT, i as u16,
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -130,7 +136,7 @@ pub(super) fn render_device_studio_3d(
             ButtonVariant::Outline
         })
         .leading_icon(IconKind::RotateCw)
-        .on_click(auto_toggle_action(K_LAND))
+        .on_click(eayui_core::Action::from_id(auto_toggle_action(K_LAND)))
         .build(arena, t);
 
     let sheen_btn = Button::new(if sheen {
@@ -145,7 +151,7 @@ pub(super) fn render_device_studio_3d(
         ButtonVariant::Outline
     })
     .leading_icon(IconKind::Sparkles)
-    .on_click(auto_toggle_action(K_SHEEN))
+    .on_click(eayui_core::Action::from_id(auto_toggle_action(K_SHEEN)))
     .build(arena, t);
 
     let mut row2 = vec![seg(arena, tilt_btns)];
@@ -269,7 +275,9 @@ pub(super) fn render_device_showcase_trio(
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(K_SCENE, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    K_SCENE, i as u16,
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -285,7 +293,9 @@ pub(super) fn render_device_showcase_trio(
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(K_FIN, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    K_FIN, i as u16,
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -421,7 +431,9 @@ pub(super) fn render_device_mobile_compare(
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(K_ANGLE, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    K_ANGLE, i as u16,
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -437,7 +449,9 @@ pub(super) fn render_device_mobile_compare(
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(K_VIEW, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    K_VIEW, i as u16,
+                )))
                 .build(arena, t)
         })
         .collect();

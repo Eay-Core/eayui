@@ -151,7 +151,7 @@ impl DocsApp {
         )))
         .on_input_click(combo_msg_focus(COMBO_SLOT_MULTI))
         .on_clear(combo_msg_clear(COMBO_SLOT_MULTI))
-        .on_remove_chip_base(combo_msg_chip_base(COMBO_SLOT_MULTI))
+        .on_remove_chip(combo_msg_chip_base(COMBO_SLOT_MULTI))
         .on_dismiss(combo_msg_dismiss(COMBO_SLOT_MULTI))
         .build(arena, t);
         let multi_badge = Badge::new(format!("{} selected", fd.combo_multi_selected.len()))

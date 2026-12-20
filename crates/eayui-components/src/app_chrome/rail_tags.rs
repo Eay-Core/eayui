@@ -180,7 +180,7 @@ impl NavigationRail {
                         c.surface
                     })
                     .hover_bg(c.hover)
-                    .on_click(dest.action)
+                    .on_click(Action::from_id(dest.action))
                     .children(row_kids)
                     .build(arena)
             } else {
@@ -212,7 +212,7 @@ impl NavigationRail {
                     .py(4.0)
                     .rounded(theme.radius.md)
                     .hover_bg(c.hover)
-                    .on_click(dest.action)
+                    .on_click(Action::from_id(dest.action))
                     .children([pill, lbl])
                     .build(arena)
             };
@@ -411,7 +411,7 @@ impl<'a> TagInput<'a> {
                 .h(16.0)
                 .rounded(theme.radius.full)
                 .hover_bg(c.hover)
-                .on_click(self.on_remove_base + idx as ActionId)
+                .on_click(Action::from_id(self.on_remove_base + idx as ActionId))
                 .child(close)
                 .build(arena);
             pills.push(
@@ -475,7 +475,7 @@ impl<'a> TagInput<'a> {
                 if self.focused { c.focus_ring } else { c.border },
             )
             .rounded(theme.radius.md)
-            .on_click(on_focus)
+            .on_click(Action::from_id(on_focus))
             .children(pills)
             .build(arena);
 
@@ -526,7 +526,7 @@ impl<'a> TagInput<'a> {
                             .bg(c.canvas)
                             .border(BORDER_W, c.border)
                             .hover_bg(c.hover)
-                            .on_click(act)
+                            .on_click(Action::from_id(act))
                             .children([plus_ic, sug_lbl])
                             .build(arena),
                     );

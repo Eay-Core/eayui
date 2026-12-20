@@ -44,9 +44,7 @@ pub(super) fn build_workspace_controls_preview(
             .label("GPU Engine Craft")
             .size(state.size)
             .read_only(state.control_state.disabled)
-            .on_select_base(eayui_core::indexed(|i| {
-                crate::Msg::Preview(crate::PreviewMsg::Rating(i))
-            }))
+            .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)))
             .build(arena, theme),
         ComponentId::ColorPicker => {
             let swatches = [
@@ -186,7 +184,9 @@ pub(super) fn build_workspace_controls_preview(
                     .panel(panel),
                 );
             }
-            items.push(InteractiveTabItem::new("Legacy", 0).disabled(true));
+            items.push(
+                InteractiveTabItem::new("Legacy", eayui_core::Action::from_id(0)).disabled(true),
+            );
 
             let restore_btn = div()
                 .row()

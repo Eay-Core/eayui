@@ -128,7 +128,7 @@ pub fn build_sidebar_resize_handle(
         .justify_center()
         .hover_bg(c.accent.with_alpha(0.16))
         .cursor(CursorStyle::ColResize)
-        .on_drag(action)
+        .on_drag(Action::from_id(action))
         .child(bar);
 
     if dragging {
@@ -162,7 +162,7 @@ pub fn build_sidebar_resize_divider(
         .justify_center()
         .hover_bg(c.accent.with_alpha(0.14))
         .cursor(CursorStyle::ColResize)
-        .on_drag(action)
+        .on_drag(Action::from_id(action))
         .child(line);
 
     if dragging {

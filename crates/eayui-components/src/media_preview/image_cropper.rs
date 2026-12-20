@@ -255,8 +255,11 @@ impl ImageCropper {
 
     /// Base action ID for clicking aspect preset buttons (`base + 0..5`).
     #[must_use]
-    pub const fn on_aspect_base(mut self, base: ActionId) -> Self {
-        self.on_aspect_base = Some(base);
+    pub fn on_aspect<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_aspect_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -405,7 +408,7 @@ impl ImageCropper {
             .clip()
             .children([bg_img, mask_top, mask_bot, mask_left, mask_right, crop_box]);
         if let Some(act) = self.on_drag {
-            stage = stage.on_drag(act);
+            stage = stage.on_drag(Action::from_id(act));
         }
 
         // Toolbar controls
@@ -427,9 +430,11 @@ impl ImageCropper {
                     10.0,
                 ));
             if let Some(a) = act {
-                b = b
-                    .on_click(a)
-                    .hover_bg(if active { c.accent_hover } else { c.hover });
+                b = b.on_click(Action::from_id(a)).hover_bg(if active {
+                    c.accent_hover
+                } else {
+                    c.hover
+                });
             }
             b.build(arena)
         };

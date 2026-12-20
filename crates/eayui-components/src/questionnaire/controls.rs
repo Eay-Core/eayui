@@ -97,7 +97,7 @@ impl<'a> QuestionnaireInput<'a> {
                 border,
             )
             .rounded(theme.radius.lg)
-            .on_click(self.on_click)
+            .on_click(Action::from_id(self.on_click))
             .children(parts)
             .build(arena)
     }
@@ -222,7 +222,7 @@ impl<'a> QuestionnairePrevious<'a> {
             .size(ControlSize::Sm)
             .leading_icon(IconKind::ArrowLeft)
             .disabled(self.disabled)
-            .on_click(self.on_click)
+            .on_click(Action::from_id(self.on_click))
             .build(arena, theme)
     }
 }
@@ -266,7 +266,7 @@ impl<'a> QuestionnaireSkip<'a> {
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)
             .disabled(self.disabled)
-            .on_click(self.on_click)
+            .on_click(Action::from_id(self.on_click))
             .build(arena, theme)
     }
 }
@@ -311,7 +311,7 @@ impl<'a> QuestionnaireNext<'a> {
             .size(ControlSize::Sm)
             .trailing_icon(IconKind::ArrowRight)
             .disabled(self.disabled)
-            .on_click(self.on_click)
+            .on_click(Action::from_id(self.on_click))
             .build(arena, theme)
     }
 }
@@ -356,7 +356,7 @@ impl<'a> QuestionnaireSubmit<'a> {
             .size(ControlSize::Sm)
             .trailing_icon(IconKind::Check)
             .disabled(self.disabled)
-            .on_click(self.on_click)
+            .on_click(Action::from_id(self.on_click))
             .build(arena, theme)
     }
 }

@@ -102,7 +102,7 @@ impl<'a> Chips<'a> {
                             .p(2.0)
                             .rounded(theme.radius.full)
                             .hover_bg(c.hover)
-                            .on_click(rm)
+                            .on_click(Action::from_id(rm))
                             .child(x)
                             .build(arena),
                     );
@@ -120,7 +120,7 @@ impl<'a> Chips<'a> {
                     .rounded(theme.radius.full)
                     .children(parts);
                 if let Some(act) = item.on_click {
-                    pill = pill.on_click(act);
+                    pill = pill.on_click(Action::from_id(act));
                 }
                 pill.build(arena)
             })
@@ -384,7 +384,7 @@ impl<'a> MultiSelect<'a> {
             .hover_bg(c.hover)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.md)
-            .on_click(self.on_toggle_open)
+            .on_click(Action::from_id(self.on_toggle_open))
             .children([trigger_left, chev])
             .build(arena);
 
@@ -414,7 +414,7 @@ impl<'a> MultiSelect<'a> {
                     .py(6.0)
                     .hover_bg(c.hover)
                     .rounded(theme.radius.sm)
-                    .on_click(o.on_toggle)
+                    .on_click(Action::from_id(o.on_toggle))
                     .children([mark, lbl])
                     .build(arena)
             })
@@ -493,7 +493,7 @@ impl<'a> Dropzone<'a> {
         let btn = Button::new("Browse Files")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(self.on_browse)
+            .on_click(Action::from_id(self.on_browse))
             .build(arena, theme);
 
         div()
@@ -507,7 +507,7 @@ impl<'a> Dropzone<'a> {
             .hover_bg(c.elevated)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.lg)
-            .on_click(self.on_browse)
+            .on_click(Action::from_id(self.on_browse))
             .children([
                 emblem,
                 text_semibold(arena, self.title, c.text, theme.type_scale.small),
@@ -533,8 +533,10 @@ mod tests {
         assert_eq!(arena.nodes[bg].children.len(), 3);
 
         let chips = Chips::new([
-            ChipItem::new("Rust", true).on_click(1).on_remove(2),
-            ChipItem::new("WGPU", false).on_click(3),
+            ChipItem::new("Rust", true)
+                .on_click(Action::from_id(1))
+                .on_remove(Action::from_id(2)),
+            ChipItem::new("WGPU", false).on_click(Action::from_id(3)),
         ])
         .build(&mut arena, &t);
         assert_eq!(arena.nodes[chips].children.len(), 2);
@@ -548,16 +550,16 @@ mod tests {
 
         let ms = MultiSelect::new(
             [
-                MultiSelectOption::new("Metal", true, 4),
-                MultiSelectOption::new("Vulkan", false, 5),
+                MultiSelectOption::new("Metal", true, Action::from_id(4)),
+                MultiSelectOption::new("Vulkan", false, Action::from_id(5)),
             ],
             true,
-            6,
+            Action::from_id(6),
         )
         .build(&mut arena, &t);
         assert_eq!(arena.nodes[ms].children.len(), 2);
 
-        let dz = Dropzone::new("Drop assets here", 7).build(&mut arena, &t);
+        let dz = Dropzone::new("Drop assets here", Action::from_id(7)).build(&mut arena, &t);
         assert_eq!(arena.nodes[dz].children.len(), 4);
     }
 }

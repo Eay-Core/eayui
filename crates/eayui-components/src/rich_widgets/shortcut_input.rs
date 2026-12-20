@@ -268,7 +268,7 @@ impl<'a> ShortcutInput<'a> {
         if !self.disabled {
             trigger = trigger.cursor(CursorStyle::Pointer);
             if let Some(act) = self.on_toggle_record {
-                trigger = trigger.on_click(act);
+                trigger = trigger.on_click(Action::from_id(act));
             }
         }
 
@@ -290,7 +290,7 @@ impl<'a> ShortcutInput<'a> {
                     .rounded(theme.radius.sm)
                     .hover_bg(s.keycap_bg)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(icon)
                     .build(arena),
             );
@@ -309,7 +309,7 @@ impl<'a> ShortcutInput<'a> {
                     .rounded(theme.radius.sm)
                     .hover_bg(s.keycap_bg)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(text_medium(
                         arena,
                         "×",
@@ -411,9 +411,9 @@ mod tests {
         let bound = ShortcutInput::new(&["⌘", "K"])
             .label("Command Palette")
             .hint("Global shortcut")
-            .on_toggle_record(10)
-            .on_clear(11)
-            .on_reset(12)
+            .on_toggle_record(Action::from_id(10))
+            .on_clear(Action::from_id(11))
+            .on_reset(Action::from_id(12))
             .build(&mut arena, &theme);
         let rec = ShortcutInput::new(&[])
             .recording(true)

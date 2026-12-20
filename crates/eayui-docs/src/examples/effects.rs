@@ -94,9 +94,14 @@ impl DocsApp {
                 let ex = IconDock::new(
                     0x0D0D,
                     [
-                        DockItem::new(IconKind::Mail, "Mail", 0),
-                        DockItem::new(IconKind::Calendar, "Calendar", 0).active(true),
-                        DockItem::new(IconKind::Music, "Music", 0),
+                        DockItem::new(IconKind::Mail, "Mail", eayui_core::Action::from_id(0)),
+                        DockItem::new(
+                            IconKind::Calendar,
+                            "Calendar",
+                            eayui_core::Action::from_id(0),
+                        )
+                        .active(true),
+                        DockItem::new(IconKind::Music, "Music", eayui_core::Action::from_id(0)),
                     ],
                 )
                 .sizes(32.0, 52.0)

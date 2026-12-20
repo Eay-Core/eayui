@@ -1,3 +1,4 @@
+use eayui_core::Action;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_bold, text_medium, text_mono};
@@ -247,7 +248,7 @@ impl<'a> Chart<'a> {
                         ),
                     ]);
                 if let Some(base) = self.on_select_base {
-                    item = item.on_click(base + i as u64);
+                    item = item.on_click(Action::from_id(base + i as u64));
                 }
                 item.build(arena)
             })

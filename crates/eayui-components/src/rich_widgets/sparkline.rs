@@ -1,5 +1,6 @@
 //! Ultra-compact inline GPU [`Sparkline`] trend visualization (`Line`, `Area`, and `Bars`).
 
+use eayui_core::Action;
 use std::borrow::Cow;
 
 use eayui_core::{
@@ -229,8 +230,11 @@ impl<'a> Sparkline<'a> {
 
     /// Dispatches `base + idx` when a point/bar column is clicked.
     #[must_use]
-    pub fn on_select_base(mut self, base: ActionId) -> Self {
-        self.on_select_base = Some(base);
+    pub fn on_select<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -388,7 +392,7 @@ impl<'a> Sparkline<'a> {
                         .bg(col);
                     if let Some(base) = self.on_select_base {
                         bar = bar
-                            .on_click(base + i as ActionId)
+                            .on_click(Action::from_id(base + i as ActionId))
                             .cursor(CursorStyle::Pointer);
                     }
                     layers.push(bar.build(arena));
@@ -470,7 +474,7 @@ impl<'a> Sparkline<'a> {
                                 .w(hit_w)
                                 .h(self.height)
                                 .cursor(CursorStyle::Pointer)
-                                .on_click(base + i as ActionId)
+                                .on_click(Action::from_id(base + i as ActionId))
                                 .build(arena),
                         );
                     }

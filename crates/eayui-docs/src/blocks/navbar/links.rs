@@ -301,7 +301,7 @@ fn scroll_spy(arena: &mut UiArena, t: &EayTheme, index: usize) -> Vec<NodeId> {
         .h(10.0)
         .items_start()
         .cursor(CursorStyle::Pointer)
-        .on_drag(auto_drag_action(rk))
+        .on_drag(eayui_core::Action::from_id(auto_drag_action(rk)))
         .children([fill_wrap, rest])
         .build(arena);
 

@@ -173,8 +173,8 @@ impl<'a> MentionInput<'a> {
     }
 
     /// Base [`ActionId`] for selecting candidate `i` (`base + i`).
-    pub fn on_pick_base(mut self, base: ActionId) -> Self {
-        self.on_pick_base = Some(base);
+    pub fn on_pick<M: eayui_core::Message>(mut self, make: impl Fn(usize) -> M + 'static) -> Self {
+        self.on_pick_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -288,7 +288,7 @@ impl<'a> MentionInput<'a> {
             .cursor(CursorStyle::Text)
             .child(body_txt);
         if let Some(act) = self.on_focus {
-            body = body.on_click(act);
+            body = body.on_click(Action::from_id(act));
         }
 
         let mut toolbar_btns = Vec::new();
@@ -300,7 +300,7 @@ impl<'a> MentionInput<'a> {
                     .rounded(theme.radius.sm)
                     .bg(c.accent.with_alpha(0.14))
                     .hover_bg(c.accent.with_alpha(0.22))
-                    .on_click(a)
+                    .on_click(Action::from_id(a))
                     .child(text_mono(arena, "@ Mention", c.accent, 10.5))
                     .build(arena),
             );
@@ -313,7 +313,7 @@ impl<'a> MentionInput<'a> {
                     .rounded(theme.radius.sm)
                     .bg(c.success.with_alpha(0.14))
                     .hover_bg(c.success.with_alpha(0.22))
-                    .on_click(a)
+                    .on_click(Action::from_id(a))
                     .child(text_mono(arena, "# Channel", c.success, 10.5))
                     .build(arena),
             );
@@ -327,7 +327,7 @@ impl<'a> MentionInput<'a> {
                     .bg(c.canvas)
                     .hover_bg(c.hover)
                     .border(BORDER_W, s.border)
-                    .on_click(a)
+                    .on_click(Action::from_id(a))
                     .child(text_medium(arena, "Clear", c.text_muted, 10.5))
                     .build(arena),
             );
@@ -456,7 +456,7 @@ impl<'a> MentionInput<'a> {
                     )
                     .child(text(arena, cand.role.as_ref(), c.text_muted, 10.5));
                 if let Some(base) = self.on_pick_base {
-                    row = row.on_click(base + idx as ActionId);
+                    row = row.on_click(Action::from_id(base + idx as ActionId));
                 }
                 popup_rows.push(row.build(arena));
             }

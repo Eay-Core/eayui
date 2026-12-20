@@ -302,13 +302,11 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
         .show_legend(o.legend && has_legend(g, v))
         .animate(o.animate);
     if o.interactive && g != G::LiveLine {
-        chart = chart
-            .selected(o.selected)
-            .on_select_base(eayui_core::indexed(|i| {
-                crate::Msg::Page(crate::PageMsg::Charts(
-                    crate::page_msg::ChartsPageMsg::ChartsGallerySelectBase(i),
-                ))
-            }));
+        chart = chart.selected(o.selected).on_select(|i| {
+            crate::Msg::Page(crate::PageMsg::Charts(
+                crate::page_msg::ChartsPageMsg::ChartsGallerySelectBase(i),
+            ))
+        });
     }
     match o.id {
         Some(id) => chart.id(id),

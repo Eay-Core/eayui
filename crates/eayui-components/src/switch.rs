@@ -345,7 +345,7 @@ impl<'a> Switch<'a> {
             if !self.state.disabled
                 && let Some(action) = self.on_click
             {
-                wrap = wrap.on_click(action);
+                wrap = wrap.on_click(Action::from_id(action));
             }
             return wrap.build(arena);
         }
@@ -430,7 +430,7 @@ impl<'a> Switch<'a> {
         if !self.state.disabled
             && let Some(action) = self.on_click
         {
-            root = root.on_click(action);
+            root = root.on_click(Action::from_id(action));
         }
 
         root.build(arena)
@@ -460,7 +460,7 @@ mod tests {
         let mut arena = UiArena::default();
         let id = Switch::new("Demo", true)
             .disabled(true)
-            .on_click(99)
+            .on_click(Action::from_id(99))
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[id].on_click, None);
 
@@ -488,7 +488,7 @@ mod tests {
             .description("Subtitle")
             .card(true)
             .direction(SwitchDirection::Rtl)
-            .on_click(100)
+            .on_click(Action::from_id(100))
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[card_id].on_click, Some(100));
     }

@@ -85,7 +85,7 @@ impl<'a> Draggable<'a> {
     /// Builds the drag source into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let key = drag_layout_key(self.action);
-        let Some(drag) = arena.dragging(self.action) else {
+        let Some(drag) = arena.dragging(Action::from_id(self.action)) else {
             // Just released: glide from where the feedback was into the (new or old) slot.
             // `Keep` means copy semantics: the source never left, so it has nothing to settle.
             let settle = self.placeholder != DragPlaceholder::Keep;
@@ -99,7 +99,7 @@ impl<'a> Draggable<'a> {
             }
             let child = (self.child)(arena, theme);
             return div()
-                .on_drag(self.action)
+                .on_drag(Action::from_id(self.action))
                 .cursor(CursorStyle::Grab)
                 .layout_key(key)
                 .child(child)
@@ -144,7 +144,7 @@ impl<'a> Draggable<'a> {
         }
         .build(arena);
         div()
-            .on_drag(self.action)
+            .on_drag(Action::from_id(self.action))
             .cursor(CursorStyle::Grabbing)
             .layout_key(key)
             .child(slot)

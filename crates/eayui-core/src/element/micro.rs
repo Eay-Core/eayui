@@ -57,11 +57,15 @@ impl UiArena {
 mod tests {
     use super::*;
     use crate::div;
+    use crate::element::Action;
 
     #[test]
     fn press_scale_should_ease_in_while_pressed_and_respect_reduced_motion() {
         let mut arena = UiArena::default();
-        let n = div().press_scale(0.9).on_click(1).build(&mut arena);
+        let n = div()
+            .press_scale(0.9)
+            .on_click(Action::from_id(1))
+            .build(&mut arena);
         assert_eq!(arena.micro_scale(n), 1.0);
         arena.active_node = Some(n);
         for _ in 0..30 {

@@ -375,7 +375,7 @@ impl<'a> MarkdownEditor<'a> {
                         .hover_bg(c.hover)
                         .press_scale(0.96)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(act)
+                        .on_click(Action::from_id(act))
                         .children(btn_kids)
                         .build(arena);
                     left_items.push(btn);
@@ -393,7 +393,7 @@ impl<'a> MarkdownEditor<'a> {
                         })
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Xs)
-                        .on_click(copy_act)
+                        .on_click(Action::from_id(copy_act))
                         .build(arena, theme),
                 );
             }
@@ -427,7 +427,7 @@ impl<'a> MarkdownEditor<'a> {
                             })
                             .hover_bg(if active { c.accent } else { c.hover })
                             .cursor(CursorStyle::Pointer)
-                            .on_click(self.on_mode_base + i as u64)
+                            .on_click(Action::from_id(self.on_mode_base + i as u64))
                             .children([
                                 Icon::new(icon_kind)
                                     .size(12.0)

@@ -12,8 +12,8 @@ use crate::blocks::navbar::{
 use crate::code_syntax::CodeSyntax;
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
-    text_no_wrap, text_semibold,
+    CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
+    text_semibold,
 };
 
 #[path = "banner_more.rs"]

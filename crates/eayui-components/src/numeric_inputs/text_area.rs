@@ -380,7 +380,7 @@ impl<'a> TextArea<'a> {
         if !self.state.disabled
             && let Some(action) = self.on_click
         {
-            box_builder = box_builder.on_click(action);
+            box_builder = box_builder.on_click(Action::from_id(action));
         }
 
         let field = box_builder.build(arena);

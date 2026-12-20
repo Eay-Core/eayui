@@ -54,13 +54,13 @@ mod tests {
     #[test]
     fn combobox_filter_should_match_label_description_and_group() {
         let opts = [
-            ComboboxOption::new("Next.js", 1)
+            ComboboxOption::new("Next.js", eayui_core::Action::from_id(1))
                 .group("React")
                 .description("Full-stack React framework"),
-            ComboboxOption::new("Nuxt", 2)
+            ComboboxOption::new("Nuxt", eayui_core::Action::from_id(2))
                 .group("Vue")
                 .description("Intuitive Vue framework"),
-            ComboboxOption::new("Astro", 3)
+            ComboboxOption::new("Astro", eayui_core::Action::from_id(3))
                 .group("Islands")
                 .description("Content-driven web framework"),
         ];
@@ -84,41 +84,50 @@ mod tests {
 
         let multi = Combobox::new(
             [
-                ComboboxOption::new("Next.js", 10).group("React"),
-                ComboboxOption::new("Astro", 11).group("Islands"),
+                ComboboxOption::new("Next.js", eayui_core::Action::from_id(10)).group("React"),
+                ComboboxOption::new("Astro", eayui_core::Action::from_id(11)).group("Islands"),
             ],
             None,
             "",
         )
         .selected_indices([0])
         .show_clear(true)
-        .on_clear(12)
-        .on_remove_chip_base(20)
+        .on_clear(eayui_core::Action::from_id(12))
+        .on_remove_chip(TestPick)
         .open(true)
         .auto_highlight(true)
-        .on_toggle(13)
+        .on_toggle(eayui_core::Action::from_id(13))
         .build(&mut arena, &t);
         assert!(arena.nodes[multi].children.len() >= 2);
 
-        let dis = Combobox::new([ComboboxOption::new("Remix", 30)], Some(0), "")
-            .disabled(true)
-            .open(true)
-            .on_toggle(31)
-            .build(&mut arena, &t);
+        let dis = Combobox::new(
+            [ComboboxOption::new(
+                "Remix",
+                eayui_core::Action::from_id(30),
+            )],
+            Some(0),
+            "",
+        )
+        .disabled(true)
+        .open(true)
+        .on_toggle(eayui_core::Action::from_id(31))
+        .build(&mut arena, &t);
         // Disabled suppresses opening so only the trigger is mounted.
         assert_eq!(arena.nodes[dis].children.len(), 1);
 
         let rtl_popup = Combobox::new(
-            [ComboboxOption::new("Tokyo", 40)
-                .description("UTC+9")
-                .badge("JST")],
+            [
+                ComboboxOption::new("Tokyo", eayui_core::Action::from_id(40))
+                    .description("UTC+9")
+                    .badge("JST"),
+            ],
             Some(0),
             "",
         )
         .popup(true)
         .open(true)
         .direction(ComboboxDirection::Rtl)
-        .on_toggle(41)
+        .on_toggle(eayui_core::Action::from_id(41))
         .build(&mut arena, &t);
         assert!(arena.nodes[rtl_popup].children.len() >= 2);
     }
@@ -136,13 +145,13 @@ mod tests {
         let mut arena = eayui_core::UiArena::default();
 
         let active = Label::new("Email address")
-            .html_for(77)
+            .html_for(eayui_core::Action::from_id(77))
             .required(true)
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[active].on_click, Some(77));
 
         let disabled = Label::new("Read-only")
-            .html_for(78)
+            .html_for(eayui_core::Action::from_id(78))
             .disabled(true)
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[disabled].on_click, None);
@@ -163,3 +172,9 @@ mod tests {
         assert_eq!(arena.nodes[fld].children.len(), 3);
     }
 }
+
+#[cfg(test)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+struct TestPick(usize);
+#[cfg(test)]
+impl eayui_core::Message for TestPick {}

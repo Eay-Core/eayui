@@ -375,9 +375,9 @@ impl<'a> Slider<'a> {
 
         if !self.state.disabled {
             if let Some(action) = self.on_change {
-                slider_rail = slider_rail.on_drag(action);
+                slider_rail = slider_rail.on_drag(Action::from_id(action));
             } else if let Some(action) = self.on_click {
-                slider_rail = slider_rail.on_click(action);
+                slider_rail = slider_rail.on_click(Action::from_id(action));
             }
         }
 
