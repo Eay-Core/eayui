@@ -95,6 +95,7 @@ mod tests {
             transform: [0.0; 4],
             clip_rect: [0.0; 4],
             clip_radii: [0.0; 4],
+            color_glyph: 0.0,
         };
         let mut glyphs = [g; 4];
         let (red, blue) = (Rgba::rgba8(255, 0, 0, 255), Rgba::rgba8(0, 0, 255, 255));

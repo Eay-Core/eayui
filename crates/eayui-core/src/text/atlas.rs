@@ -2,8 +2,11 @@ use bytemuck::{Pod, Zeroable};
 use cosmic_text::CacheKey;
 use std::collections::HashMap;
 
-/// Initial width and height of the GPU glyph atlas texture in pixels.
+/// Initial width and height of the GPU glyph atlas textures in pixels.
 pub const ATLAS_INITIAL_SIZE: u32 = 2048;
+/// Initial edge length of the RGBA colour glyph atlas. Colour emoji are small, so it is a
+/// quarter of the monochrome atlas's size; a full atlas is cleared and repacked.
+pub const COLOUR_ATLAS_INITIAL_SIZE: u32 = 1024;
 /// Padding in pixels between adjacent glyphs in the atlas to prevent bilinear bleeding.
 const GLYPH_PADDING: u32 = 1;
 
@@ -23,6 +26,9 @@ pub struct GlyphInstance {
     pub clip_rect: [f32; 4],
     /// Logical rounded clip radii `[tl, tr, br, bl]`.
     pub clip_radii: [f32; 4],
+    /// `1.0` when the UV rect addresses the RGBA colour atlas (colour emoji, drawn with
+    /// their own pixels); `0.0` for a monochrome glyph tinted by `color`.
+    pub color_glyph: f32,
 }
 
 /// Cached placement and metrics of a rasterized glyph in the atlas.
@@ -42,14 +48,17 @@ pub struct GlyphEntry {
     pub top: i32,
 }
 
-/// CPU-side shelf-packed R8 alpha atlas for rasterized glyphs.
+/// CPU-side shelf-packed glyph atlas. Monochrome atlases store one R8 coverage byte per
+/// texel; colour atlases store straight-alpha RGBA8 per texel.
 pub struct GlyphAtlas {
     /// Square texture edge length in pixels.
     pub size: u32,
-    /// Row-major R8 alpha coverage bytes (`size * size`).
+    /// Row-major texel bytes (`size * size * channels`).
     pub data: Vec<u8>,
     /// True when `data` has been modified since the last GPU upload.
     pub dirty: bool,
+    /// Bytes per texel: `1` for coverage (R8), `4` for colour (RGBA8).
+    pub channels: u32,
     cursor_x: u32,
     cursor_y: u32,
     row_height: u32,
@@ -63,13 +72,23 @@ impl Default for GlyphAtlas {
 }
 
 impl GlyphAtlas {
-    /// Creates an empty square [`GlyphAtlas`] of at least 64×64 pixels.
+    /// Creates an empty square monochrome (R8) [`GlyphAtlas`] of at least 64×64 pixels.
     pub fn new(size: u32) -> Self {
+        Self::with_channels(size, 1)
+    }
+
+    /// Creates an empty square colour (RGBA8) [`GlyphAtlas`] of at least 64×64 pixels.
+    pub fn new_colour(size: u32) -> Self {
+        Self::with_channels(size, 4)
+    }
+
+    fn with_channels(size: u32, channels: u32) -> Self {
         let size = size.max(64);
         Self {
             size,
-            data: vec![0; (size * size) as usize],
+            data: vec![0; (size * size * channels) as usize],
             dirty: true,
+            channels,
             cursor_x: GLYPH_PADDING,
             cursor_y: GLYPH_PADDING,
             row_height: 0,
@@ -97,7 +116,10 @@ impl GlyphAtlas {
         self.dirty = true;
     }
 
-    /// Allocates space for a glyph bitmap and copies its alpha coverage into the atlas.
+    /// Allocates space for a glyph bitmap and copies its pixels into the atlas.
+    ///
+    /// `pixels` holds `width * height * channels` bytes: one coverage byte per pixel for a
+    /// monochrome atlas, or straight-alpha RGBA for a colour atlas.
     /// Returns `None` if the glyph has zero dimensions or the atlas is full.
     pub fn insert(
         &mut self,
@@ -106,13 +128,14 @@ impl GlyphAtlas {
         height: u32,
         left: i32,
         top: i32,
-        alpha_pixels: &[u8],
+        pixels: &[u8],
     ) -> Option<GlyphEntry> {
         if let Some(existing) = self.entries.get(&key) {
             return *existing;
         }
 
-        if width == 0 || height == 0 || alpha_pixels.len() < (width * height) as usize {
+        let channels = self.channels as usize;
+        if width == 0 || height == 0 || pixels.len() < (width * height) as usize * channels {
             self.entries.insert(key, None);
             return None;
         }
@@ -137,13 +160,15 @@ impl GlyphAtlas {
 
         let atlas_x = self.cursor_x;
         let atlas_y = self.cursor_y;
+        let row_bytes = width as usize * channels;
+        let stride = self.size as usize * channels;
 
-        for row in 0..height {
-            let src_start = (row * width) as usize;
-            let src_end = src_start + width as usize;
-            let dst_start = ((atlas_y + row) * self.size + atlas_x) as usize;
-            let dst_end = dst_start + width as usize;
-            self.data[dst_start..dst_end].copy_from_slice(&alpha_pixels[src_start..src_end]);
+        for row in 0..height as usize {
+            let src_start = row * row_bytes;
+            let src_end = src_start + row_bytes;
+            let dst_start = (atlas_y as usize + row) * stride + atlas_x as usize * channels;
+            let dst_end = dst_start + row_bytes;
+            self.data[dst_start..dst_end].copy_from_slice(&pixels[src_start..src_end]);
         }
 
         self.cursor_x += width + GLYPH_PADDING;
@@ -171,5 +196,50 @@ impl GlyphAtlas {
             (entry.atlas_x + entry.width) as f32 * inv,
             (entry.atlas_y + entry.height) as f32 * inv,
         ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cosmic_text::SubpixelBin;
+
+    fn key(id: u16) -> CacheKey {
+        CacheKey {
+            font_id: cosmic_text::fontdb::ID::dummy(),
+            glyph_id: id,
+            font_size_bits: 16.0f32.to_bits(),
+            x_bin: SubpixelBin::Zero,
+            y_bin: SubpixelBin::Zero,
+            flags: cosmic_text::CacheKeyFlags::empty(),
+        }
+    }
+
+    #[test]
+    fn colour_atlas_should_store_four_bytes_per_texel_in_place() {
+        let mut atlas = GlyphAtlas::new_colour(64);
+        assert_eq!(atlas.data.len(), 64 * 64 * 4);
+
+        // A 2×2 glyph: red, green / blue, white (straight alpha).
+        let pixels = [
+            255, 0, 0, 255, 0, 255, 0, 128, //
+            0, 0, 255, 64, 255, 255, 255, 0,
+        ];
+        let entry = atlas
+            .insert(key(7), 2, 2, 0, 2, &pixels)
+            .expect("glyph should fit");
+
+        let stride = 64 * 4;
+        let row0 = (entry.atlas_y as usize) * stride + entry.atlas_x as usize * 4;
+        let row1 = row0 + stride;
+        assert_eq!(&atlas.data[row0..row0 + 8], &pixels[..8]);
+        assert_eq!(&atlas.data[row1..row1 + 8], &pixels[8..]);
+    }
+
+    #[test]
+    fn colour_atlas_should_reject_monochrome_sized_pixels() {
+        let mut atlas = GlyphAtlas::new_colour(64);
+        // Four coverage bytes are not enough for a 2×2 RGBA glyph.
+        assert!(atlas.insert(key(8), 2, 2, 0, 0, &[255; 4]).is_none());
     }
 }

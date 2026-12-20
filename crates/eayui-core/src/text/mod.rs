@@ -1,18 +1,19 @@
 mod atlas;
 mod caret;
+mod emoji;
 mod fonts;
+mod glyph_raster;
 #[cfg(test)]
 mod tests;
 
-pub use atlas::{ATLAS_INITIAL_SIZE, GlyphAtlas, GlyphEntry, GlyphInstance};
+pub use atlas::{
+    ATLAS_INITIAL_SIZE, COLOUR_ATLAS_INITIAL_SIZE, GlyphAtlas, GlyphEntry, GlyphInstance,
+};
 pub use caret::{CaretStop, caret_index_at};
 pub use fonts::FontRegistry;
 
 use crate::element::{FontFamily, FontWeight};
-use cosmic_text::{
-    Attrs, Buffer, CacheKey, Family, FontSystem, Metrics, Shaping, SwashCache, SwashContent,
-    Weight, Wrap,
-};
+use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, SwashCache, Weight, Wrap};
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -70,6 +71,8 @@ struct CachedGlyph {
     uv_rect: [f32; 4],
     /// Byte offset in the source text of the cluster this glyph draws.
     byte: u32,
+    /// Whether `uv_rect` addresses the colour atlas.
+    color_glyph: bool,
 }
 
 fn hash_text(s: &str) -> u64 {
@@ -84,8 +87,10 @@ pub struct TextEngine {
     pub font_system: FontSystem,
     /// CPU glyph rasterizer cache.
     pub swash_cache: SwashCache,
-    /// Shelf-packed R8 alpha atlas.
+    /// Shelf-packed R8 alpha atlas for monochrome glyphs.
     pub atlas: GlyphAtlas,
+    /// Shelf-packed RGBA atlas for colour glyphs (emoji).
+    pub colour_atlas: GlyphAtlas,
     /// Set to `true` if a glyph could not fit in the atlas during this frame and needs compaction.
     pub atlas_overflowed: bool,
     scratch_alpha: Vec<u8>,
@@ -106,7 +111,8 @@ impl Default for TextEngine {
 }
 
 /// Fonts compiled into every build: Inter (UI), JetBrains Mono (code, symbols,
-/// box drawing) and Noto Sans Arabic (RTL). The only fonts on WASM.
+/// box drawing) and Noto Sans Arabic (RTL). WASM also gets Noto Color Emoji, since
+/// browsers provide no system fonts.
 pub(crate) fn bundled_font_db() -> cosmic_text::fontdb::Database {
     let mut db = cosmic_text::fontdb::Database::new();
     db.load_font_data(include_bytes!("../../assets/Inter-Regular.ttf").to_vec());
@@ -116,6 +122,9 @@ pub(crate) fn bundled_font_db() -> cosmic_text::fontdb::Database {
     db.load_font_data(include_bytes!("../../assets/JetBrainsMono-Regular.ttf").to_vec());
     // Fallback for Arabic (RTL demos); symbols & box drawing come from JetBrains Mono.
     db.load_font_data(include_bytes!("../../assets/NotoSansArabic-Regular.ttf").to_vec());
+    // WASM has no system emoji font; emoji runs are routed here by `emoji.rs`.
+    #[cfg(target_arch = "wasm32")]
+    db.load_font_data(include_bytes!("../../assets/NotoColorEmoji.ttf").to_vec());
     db
 }
 
@@ -136,6 +145,7 @@ impl TextEngine {
             font_system,
             swash_cache: SwashCache::new(),
             atlas: GlyphAtlas::default(),
+            colour_atlas: GlyphAtlas::new_colour(COLOUR_ATLAS_INITIAL_SIZE),
             atlas_overflowed: false,
             scratch_alpha: Vec::new(),
             measure_cache: HashMap::new(),
@@ -183,6 +193,7 @@ impl TextEngine {
     pub fn prepare_frame(&mut self) {
         if self.atlas_overflowed {
             self.atlas.clear();
+            self.colour_atlas.clear();
             self.shape_cache.clear();
             self.atlas_overflowed = false;
         }
@@ -255,11 +266,11 @@ impl TextEngine {
             },
         );
         buffer.set_size(&mut self.font_system, max_width.map(|w| w.max(1.0)), None);
-        buffer.set_text(
+        emoji::set_shaped_text(
             &mut self.font_system,
+            &mut buffer,
             content,
             text_attrs(weight, family),
-            Shaping::Advanced,
         );
         buffer.shape_until_scroll(&mut self.font_system, false);
 
@@ -311,11 +322,11 @@ impl TextEngine {
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         buffer.set_wrap(&mut self.font_system, Wrap::Word);
         buffer.set_size(&mut self.font_system, Some(1.0), None);
-        buffer.set_text(
+        emoji::set_shaped_text(
             &mut self.font_system,
+            &mut buffer,
             content,
             text_attrs(weight, family),
-            Shaping::Advanced,
         );
         buffer.shape_until_scroll(&mut self.font_system, false);
 
@@ -452,6 +463,7 @@ impl TextEngine {
                     transform: [0.0, 0.0, 1.0, 0.0],
                     clip_rect: [0.0; 4],
                     clip_radii: [0.0; 4],
+                    color_glyph: f32::from(g.color_glyph),
                 });
             }
             return;
@@ -475,11 +487,11 @@ impl TextEngine {
             max_width.map(|w| (w * scale).max(1.0)),
             None,
         );
-        buffer.set_text(
+        emoji::set_shaped_text(
             &mut self.font_system,
+            &mut buffer,
             content,
             text_attrs(weight, family),
-            Shaping::Advanced,
         );
         buffer.shape_until_scroll(&mut self.font_system, false);
 
@@ -491,24 +503,17 @@ impl TextEngine {
                 let physical_glyph = glyph.physical((0.0, line_y), 1.0);
                 let key = physical_glyph.cache_key;
 
-                let entry = match self.atlas.lookup(key) {
-                    Some(cached) => cached,
-                    None => {
-                        let inserted = self.rasterize_and_insert(key);
-                        if inserted.is_none() && self.atlas.lookup(key).is_none() {
-                            run_overflowed = true;
-                            self.atlas_overflowed = true;
-                        }
-                        inserted
-                    }
-                };
-
-                if let Some(entry) = entry {
+                if let Some((entry, color_glyph)) = self.glyph_placement(key) {
                     let rel_x = (physical_glyph.x + entry.left) as f32;
                     let rel_y = (physical_glyph.y - entry.top) as f32;
                     let width = entry.width as f32;
                     let height = entry.height as f32;
-                    let uv_rect = self.atlas.uv_rect(entry);
+                    let atlas = if color_glyph {
+                        &self.colour_atlas
+                    } else {
+                        &self.atlas
+                    };
+                    let uv_rect = atlas.uv_rect(entry);
                     cached_glyphs.push(CachedGlyph {
                         rel_x,
                         rel_y,
@@ -516,6 +521,7 @@ impl TextEngine {
                         height,
                         uv_rect,
                         byte: glyph.start as u32,
+                        color_glyph,
                     });
                     self.last_glyph_bytes.push(glyph.start as u32);
                     out.push(GlyphInstance {
@@ -525,7 +531,13 @@ impl TextEngine {
                         transform: [0.0, 0.0, 1.0, 0.0],
                         clip_rect: [0.0; 4],
                         clip_radii: [0.0; 4],
+                        color_glyph: f32::from(color_glyph),
                     });
+                } else if self.atlas.lookup(key).is_none()
+                    && self.colour_atlas.lookup(key).is_none()
+                {
+                    // Not packed and not cached as empty: the atlas is full.
+                    run_overflowed = true;
                 }
             }
         }
@@ -535,60 +547,6 @@ impl TextEngine {
                 self.shape_cache.clear();
             }
             self.shape_cache.insert(cache_key, cached_glyphs);
-        }
-    }
-
-    fn rasterize_and_insert(&mut self, key: CacheKey) -> Option<GlyphEntry> {
-        let image = self
-            .swash_cache
-            .get_image_uncached(&mut self.font_system, key)?;
-
-        let width = image.placement.width;
-        let height = image.placement.height;
-        if width == 0 || height == 0 {
-            return self.atlas.insert(key, 0, 0, 0, 0, &[]);
-        }
-
-        match image.content {
-            SwashContent::Mask => self.atlas.insert(
-                key,
-                width,
-                height,
-                image.placement.left,
-                image.placement.top,
-                &image.data,
-            ),
-            SwashContent::SubpixelMask => {
-                self.scratch_alpha.clear();
-                self.scratch_alpha.reserve((width * height) as usize);
-                for rgb in image.data.as_chunks::<3>().0 {
-                    let avg = ((rgb[0] as u16 + rgb[1] as u16 + rgb[2] as u16) / 3) as u8;
-                    self.scratch_alpha.push(avg);
-                }
-                self.atlas.insert(
-                    key,
-                    width,
-                    height,
-                    image.placement.left,
-                    image.placement.top,
-                    &self.scratch_alpha,
-                )
-            }
-            SwashContent::Color => {
-                self.scratch_alpha.clear();
-                self.scratch_alpha.reserve((width * height) as usize);
-                for rgba in image.data.as_chunks::<4>().0 {
-                    self.scratch_alpha.push(rgba[3]);
-                }
-                self.atlas.insert(
-                    key,
-                    width,
-                    height,
-                    image.placement.left,
-                    image.placement.top,
-                    &self.scratch_alpha,
-                )
-            }
         }
     }
 }

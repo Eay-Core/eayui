@@ -1,5 +1,5 @@
 use super::*;
-use cosmic_text::{FontSystem, SubpixelBin};
+use cosmic_text::{CacheKey, FontSystem, SubpixelBin};
 
 fn dummy_key(id: u16) -> CacheKey {
     CacheKey {
@@ -129,5 +129,74 @@ fn native_engine_system_fonts_never_add_missing_cjk_glyphs() {
     assert!(
         with_system <= without_system,
         "system fonts left {with_system} missing glyphs, bundled-only left {without_system}"
+    );
+}
+
+#[test]
+fn plain_text_should_never_use_the_colour_atlas() {
+    let mut engine = TextEngine::new();
+    let mut out = Vec::new();
+    engine.shape_line_into("Hello, world", 0.0, 0.0, 16.0, 1.0, [1.0; 4], &mut out);
+    assert!(!out.is_empty());
+    assert!(out.iter().all(|g| g.color_glyph == 0.0));
+    assert_eq!(engine.colour_atlas.entry_count(), 0);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn native_colour_emoji_should_be_stored_as_rgba() {
+    let mut engine = TextEngine::new();
+    let mut out = Vec::new();
+    engine.shape_line_into("😀", 0.0, 0.0, 32.0, 1.0, [1.0; 4], &mut out);
+    let Some(glyph) = out.iter().find(|g| g.color_glyph > 0.5) else {
+        // Hosts without a colour emoji face (for example headless Linux) draw nothing here.
+        eprintln!("skipped: no colour emoji font installed");
+        return;
+    };
+
+    // The glyph's UV rect addresses the colour atlas, whose texels are four bytes each.
+    let size = engine.colour_atlas.size as f32;
+    let stride = engine.colour_atlas.size as usize * 4;
+    let [u0, v0, u1, v1] = glyph.uv_rect;
+    let mut opaque_coloured = false;
+    for y in (v0 * size) as usize..(v1 * size) as usize {
+        for x in (u0 * size) as usize..(u1 * size) as usize {
+            let i = y * stride + x * 4;
+            let px = &engine.colour_atlas.data[i..i + 4];
+            opaque_coloured |= px[3] > 0 && (px[0] > 0 || px[1] > 0 || px[2] > 0);
+        }
+    }
+    assert!(opaque_coloured, "emoji pixels should keep their colour");
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn bundled_noto_colour_emoji_should_render_as_colour_bitmaps() {
+    use crate::element::{FontFamily, FontWeight};
+    const EMOJI: &str = "Noto Color Emoji";
+    let mut engine = TextEngine::new();
+    engine
+        .register_font(
+            EMOJI,
+            include_bytes!("../../assets/NotoColorEmoji.ttf").to_vec(),
+        )
+        .expect("bundled emoji font should load");
+    let mut out = Vec::new();
+    engine.shape_text_styled_into(
+        "😀🚀",
+        0.0,
+        0.0,
+        None,
+        32.0,
+        FontWeight::Regular,
+        FontFamily::Named(EMOJI),
+        1.0,
+        [1.0; 4],
+        &mut out,
+    );
+    let colour = out.iter().filter(|g| g.color_glyph > 0.5).count();
+    assert!(
+        colour >= 2,
+        "both emoji should be colour glyphs, got {colour}"
     );
 }
