@@ -1,6 +1,5 @@
 //! Interactive WCAG 2.1 Contrast Ratio Checker & Automated Token Pair Audit on `/themes`.
 
-use super::state::{ACT_TH_WCAG_BG_BASE, ACT_TH_WCAG_FG_BASE};
 use crate::DocsApp;
 use eayui_components::{Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Separator};
 use eayui_core::theme::contrast::contrast_ratio;
@@ -167,7 +166,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_TH_WCAG_FG_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThWcagFgBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -182,7 +183,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_TH_WCAG_BG_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThWcagBgBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();

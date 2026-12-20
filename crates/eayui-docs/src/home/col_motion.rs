@@ -1,8 +1,7 @@
 //! Home Bento Row 4: Motion Lab, Notification stack (animated dismiss), and
 //! Pricing (tweened price + presence badge + keyed switcher).
 
-use super::state::{ACT_HOME_BILLING_BASE, ACT_HOME_NOTIF_DISMISS_BASE, ACT_HOME_NOTIF_RESTORE};
-use crate::{ACT_NAV_MOTION, DocsApp};
+use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Easing,
     Icon, IconKind, Presence, Spring,
@@ -41,7 +40,7 @@ impl DocsApp {
             .leading_icon(IconKind::ArrowRight)
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Xs)
-            .on_click(ACT_NAV_MOTION)
+            .on_click(crate::Msg::Nav(crate::Nav::Motion))
             .build(arena, t);
         let hdr = self.home_card_header(arena, "Motion Lab", open);
 
@@ -117,7 +116,9 @@ impl DocsApp {
         let restore = Button::new("Restore")
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Xs)
-            .on_click(ACT_HOME_NOTIF_RESTORE)
+            .on_click(crate::Msg::from(
+                crate::page_msg::HomePageMsg::HomeNotifRestore,
+            ))
             .build(arena, t);
         let count = text_mono(arena, format!("{unread} new"), c.text_muted, 11.0);
         let right = div()
@@ -189,7 +190,11 @@ impl DocsApp {
                     .justify_center()
                     .rounded(t.radius.sm)
                     .hover_bg(c.hover)
-                    .on_click(ACT_HOME_NOTIF_DISMISS_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::HomePageMsg::HomeNotifDismissBase(
+                            (i as ActionId) as usize,
+                        ),
+                    ))
                     .child(close_icon)
                     .build(a);
                 div()
@@ -249,7 +254,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_HOME_BILLING_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::HomePageMsg::HomeBillingBase((i as ActionId) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();

@@ -11,8 +11,8 @@ use super::variant_render::variant_chart;
 use super::variants::{Flag, Opts, flags_for, has_legend, is_viz, variant_code, variants};
 use crate::DocsApp;
 use crate::previews::{
-    ACT_CHARTS_GALLERY_CLOSE, ACT_CHARTS_GALLERY_FLAG_BASE, ACT_CHARTS_GALLERY_OPEN_BASE,
-    ACT_CHARTS_GALLERY_REPLAY, ACT_CHARTS_GALLERY_TOC_BASE, ACT_CHARTS_GALLERY_VARIANT_BASE,
+    ACT_CHARTS_GALLERY_FLAG_BASE, ACT_CHARTS_GALLERY_OPEN_BASE, ACT_CHARTS_GALLERY_TOC_BASE,
+    ACT_CHARTS_GALLERY_VARIANT_BASE,
 };
 use eayui_components::{
     AnimatedSwitcher, Button, ButtonVariant, CodeBlock, ControlSize, IconKind, Table,
@@ -114,7 +114,9 @@ impl DocsApp {
         let back = Button::new("Back to gallery")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_CHARTS_GALLERY_CLOSE)
+            .on_click(crate::Msg::from(
+                crate::page_msg::ChartsPageMsg::ChartsGalleryClose,
+            ))
             .build(arena, t);
         let actions = div()
             .row()
@@ -296,7 +298,9 @@ impl DocsApp {
                 Button::new("Replay")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_CHARTS_GALLERY_REPLAY)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::ChartsPageMsg::ChartsGalleryReplay,
+                    ))
                     .build(arena, t),
             );
         }

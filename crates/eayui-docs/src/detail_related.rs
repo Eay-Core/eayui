@@ -70,7 +70,7 @@ impl DocsApp {
                     .hover_bg(c.elevated)
                     .hover_lift(2.0)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_SELECT_COMPONENT_BASE + idx as u64)
+                    .on_click(crate::Msg::SelectComponent(idx as u64 as usize))
                     .children([top, text(arena, rel.summary, c.text_muted, 12.0)])
                     .build(arena)
             })

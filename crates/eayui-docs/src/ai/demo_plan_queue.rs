@@ -3,11 +3,7 @@
 use std::f32::consts::TAU;
 
 use super::ACT_AI_REPLAY;
-use super::state::{
-    ACT_AI_PLAN_ADVANCE, ACT_AI_PLAN_DESC, ACT_AI_PLAN_TOGGLE, ACT_AI_QUEUE_ADVANCE,
-    ACT_AI_QUEUE_DESC_BASE, ACT_AI_QUEUE_DONE_TOGGLE, ACT_AI_QUEUE_ITEM_BASE,
-    ACT_AI_QUEUE_TODO_TOGGLE,
-};
+use super::state::{ACT_AI_QUEUE_ADVANCE, ACT_AI_QUEUE_DONE_TOGGLE, ACT_AI_QUEUE_TODO_TOGGLE};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Spinner,
@@ -167,7 +163,9 @@ pub(super) fn render_queue(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> 
             .shrink_0()
             .rounded(t.radius.sm)
             .hover_bg(c.hover)
-            .on_click(ACT_AI_QUEUE_ITEM_BASE + idx as ActionId)
+            .on_click(crate::Msg::from(
+                crate::page_msg::AiPageMsg::AiQueueItemBase((idx as ActionId) as usize),
+            ))
             .child(glyph)
             .build(arena);
 
@@ -202,7 +200,9 @@ pub(super) fn render_queue(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> 
                     .h(22.0)
                     .rounded(t.radius.sm)
                     .hover_bg(c.hover)
-                    .on_click(ACT_AI_QUEUE_DESC_BASE + idx as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::AiPageMsg::AiQueueDescBase((idx as ActionId) as usize),
+                    ))
                     .child(
                         Icon::new(chev)
                             .size(11.0)

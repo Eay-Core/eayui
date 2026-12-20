@@ -44,7 +44,7 @@ pub(crate) fn render_model_selector(app: &DocsApp, arena: &mut UiArena, t: &EayT
         .size(InputGroupButtonSize::IconSm)
         .variant(ButtonVariant::Primary)
         .rounded_full(true)
-        .on_click(ACT_AI_MENU_DISMISS)
+        .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiMenuDismiss))
         .build(arena, t);
 
     let toolbar = div()

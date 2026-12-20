@@ -7,9 +7,9 @@ use eayui_core::{
 };
 
 use super::{
-    ACT_ICONS_CAT_ALL, ACT_ICONS_CAT_BASE, ACT_ICONS_RESET, ACT_ICONS_SIZE_BASE,
-    ACT_ICONS_STROKE_BASE, ACT_ICONS_STYLE_DUOTONE, ACT_ICONS_STYLE_FILL, ACT_ICONS_STYLE_OUTLINE,
-    ICON_SIZES, IconsPageState, SCROLL_ICONS_SIDEBAR, STROKE_PRESETS,
+    ACT_ICONS_CAT_ALL, ACT_ICONS_CAT_BASE, ACT_ICONS_SIZE_BASE, ACT_ICONS_STROKE_BASE,
+    ACT_ICONS_STYLE_DUOTONE, ACT_ICONS_STYLE_FILL, ACT_ICONS_STYLE_OUTLINE, ICON_SIZES,
+    IconsPageState, SCROLL_ICONS_SIDEBAR, STROKE_PRESETS,
 };
 
 impl DocsApp {
@@ -66,7 +66,7 @@ impl DocsApp {
             .rounded(t.radius.sm)
             .hover_bg(c.elevated)
             .cursor(CursorStyle::Pointer)
-            .on_click(ACT_ICONS_RESET)
+            .on_click(crate::Msg::from(crate::page_msg::IconsPageMsg::IconsReset))
             .children([
                 Icon::new(IconKind::RotateCcw)
                     .size(11.0)

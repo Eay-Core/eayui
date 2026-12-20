@@ -201,7 +201,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_BENCH_TIER_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::BenchPageMsg::BenchTierBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -217,7 +219,9 @@ impl DocsApp {
                         Button::new(lbl)
                             .variant(ButtonVariant::Secondary)
                             .size(ButtonSize::Xs)
-                            .on_click(ACT_BENCH_JUMP_BASE + i as u64)
+                            .on_click(crate::Msg::from(
+                                crate::page_msg::BenchPageMsg::BenchJumpBase((i as u64) as usize),
+                            ))
                             .build(arena, t),
                     );
                 }
@@ -228,7 +232,7 @@ impl DocsApp {
                         .leading_icon(IconKind::Sparkles)
                         .variant(ButtonVariant::Primary)
                         .size(ButtonSize::Xs)
-                        .on_click(ACT_BENCH_PULSE)
+                        .on_click(crate::Msg::from(crate::page_msg::BenchPageMsg::BenchPulse))
                         .build(arena, t),
                 );
                 toolbar_right.push(
@@ -243,7 +247,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_BENCH_CONTINUOUS)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::BenchPageMsg::BenchContinuous,
+                    ))
                     .build(arena, t),
                 );
             }

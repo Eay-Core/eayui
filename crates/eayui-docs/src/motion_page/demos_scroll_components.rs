@@ -1,6 +1,5 @@
 //! Scroll-reveal and motion-component demos for the `/motion` page.
 
-use super::{ACT_MOTION_BUMP, ACT_MOTION_KEYFRAMES, ACT_MOTION_REPLAY};
 use crate::DocsApp;
 use eayui_components::{
     AnimateGroup, AnimatePreset, AnimatedNumber, Button, ButtonVariant, ControlSize,
@@ -39,7 +38,9 @@ impl DocsApp {
         let replay = Button::new("Replay")
             .size(ControlSize::Sm)
             .variant(ButtonVariant::Outline)
-            .on_click(ACT_MOTION_REPLAY)
+            .on_click(crate::Msg::from(
+                crate::page_msg::MotionPageMsg::MotionReplay,
+            ))
             .build(arena, t);
         let mut cards = Vec::new();
         for (i, (title, body)) in REVEAL.iter().enumerate() {
@@ -78,7 +79,7 @@ impl DocsApp {
         let bump = self.motion.bump;
         let next = Button::new("New values")
             .size(ControlSize::Sm)
-            .on_click(ACT_MOTION_BUMP)
+            .on_click(crate::Msg::from(crate::page_msg::MotionPageMsg::MotionBump))
             .build(arena, t);
 
         let mut stats = Vec::new();
@@ -174,7 +175,9 @@ impl DocsApp {
         let c = &t.colors;
         let play = Button::new("Play")
             .size(ControlSize::Sm)
-            .on_click(ACT_MOTION_KEYFRAMES)
+            .on_click(crate::Msg::from(
+                crate::page_msg::MotionPageMsg::MotionKeyframes,
+            ))
             .build(arena, t);
         let mut tiles = Vec::new();
         for (i, preset) in KeyframePreset::ALL.into_iter().enumerate() {

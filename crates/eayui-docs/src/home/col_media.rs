@@ -1,7 +1,7 @@
 //! Home Bento Row 3 Left: Ambient Audio Deck (spinning conic disc, live equalizer,
 //! switcher-animated track title, tweened progress) + Quick Navigation links.
 
-use super::state::{ACT_HOME_PLAYER_TOGGLE, ACT_HOME_PLAYER_TRACK_BASE, AMBIENT_TRACKS};
+use super::state::AMBIENT_TRACKS;
 use crate::{ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_THEMES, DocsApp};
 use eayui_components::{
     AnimateLoop, AnimatePreset, AnimatedSwitcher, BorderRadius, BorderSides, BoxDecoration,
@@ -86,7 +86,9 @@ impl DocsApp {
                 ButtonVariant::Primary
             })
             .size(ButtonSize::Xs)
-            .on_click(ACT_HOME_PLAYER_TOGGLE)
+            .on_click(crate::Msg::from(
+                crate::page_msg::HomePageMsg::HomePlayerToggle,
+            ))
             .build(arena, t);
 
         let meta = div()
@@ -191,7 +193,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_HOME_PLAYER_TRACK_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::HomePageMsg::HomePlayerTrackBase((i as ActionId) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();

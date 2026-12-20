@@ -45,11 +45,11 @@ impl DocsApp {
             .focused(hex_focused)
             .invalid(adv.hex_error)
             .field_id(crate::fields_bridge::fid(FocusedField::ThemeAccentHex))
-            .on_click(ACT_TH_HEX_FOCUS)
+            .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThHexFocus))
             .build(arena, t);
         let apply_hex = Button::new("Apply accent")
             .size(ControlSize::Sm)
-            .on_click(ACT_TH_HEX_APPLY)
+            .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThHexApply))
             .build(arena, t);
         let swatch = div()
             .w(22.0)
@@ -111,7 +111,7 @@ impl DocsApp {
             .focused(import_focused)
             .invalid(adv.import_error.is_some())
             .field_id(crate::fields_bridge::fid(FocusedField::ThemeImport))
-            .on_click(ACT_TH_IMPORT_FOCUS)
+            .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThImportFocus))
             .build(arena, t);
         let import_btns = div()
             .row()
@@ -122,17 +122,21 @@ impl DocsApp {
                 Button::new("Apply theme.toml")
                     .leading_icon(IconKind::Check)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TH_IMPORT_APPLY)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThImportApply,
+                    ))
                     .build(arena, t),
                 Button::new("Load current theme")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TH_IMPORT_FILL)
+                    .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThImportFill))
                     .build(arena, t),
                 Button::new("Clear import")
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TH_IMPORT_CLEAR)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThImportClear,
+                    ))
                     .build(arena, t),
                 Badge::new(if adv.imported.is_some() {
                     "Imported theme active"
@@ -207,7 +211,9 @@ impl DocsApp {
                         if on { c.accent } else { c.border },
                     )
                     .rounded(t.radius.md)
-                    .on_click(ACT_TH_OPT_BASE + (row * 16 + i) as u64)
+                    .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThOptBase(
+                        row * 16 + i,
+                    )))
                     .children(parts)
                     .build(arena)
             })
@@ -329,7 +335,9 @@ impl DocsApp {
             .leading_icon(IconKind::ArrowRight)
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_TH_MOTION_REPLAY)
+            .on_click(crate::Msg::from(
+                crate::page_msg::MiscPageMsg::ThMotionReplay,
+            ))
             .build(arena, t);
         let motion = div()
             .row()

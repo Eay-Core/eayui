@@ -2,7 +2,7 @@
 //! Rust code exporter, and the overlay glass pass (page surfaces: `glass_surfaces`).
 
 use crate::blocks::{GLASS_PRESETS, KNOBS, RESET, SLIDER, Tune};
-use crate::navbar::{ACT_TOGGLE_GLASS, GLASS_PREF_KEY};
+use crate::navbar::GLASS_PREF_KEY;
 use crate::view_host::{GLASS_BACKDROP_PREF_KEY, GLASS_BACKDROPS};
 use crate::{DocsApp, copy_to_clipboard};
 use eayui_components::{
@@ -184,7 +184,9 @@ impl DocsApp {
             .justify_center()
             .rounded(t.radius.sm)
             .hover_bg(c.hover)
-            .on_click(ACT_CLOSE_GLASS_POPOVER)
+            .on_click(crate::Msg::from(
+                crate::page_msg::MiscPageMsg::CloseGlassPopover,
+            ))
             .child(
                 Icon::new(IconKind::Close)
                     .size(13.0)
@@ -209,7 +211,7 @@ impl DocsApp {
             .children([
                 Switch::new("App-Wide Liquid Glass", self.nav.glass)
                     .size(eayui_components::ControlSize::Sm)
-                    .on_click(ACT_TOGGLE_GLASS)
+                    .on_click(crate::Msg::ToggleGlass)
                     .build(arena, t),
                 Button::new("Reset")
                     .variant(ButtonVariant::Ghost)
@@ -244,7 +246,9 @@ impl DocsApp {
                     })
                     .border(1.0, if active { c.accent } else { c.border })
                     .hover_bg(if active { c.accent } else { c.hover })
-                    .on_click(ACT_GLASS_PRESET_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::GlassPageMsg::GlassPresetBase((i as u64) as usize),
+                    ))
                     .child(text_no_wrap(arena, lbl))
                     .build(arena)
             })
@@ -294,7 +298,9 @@ impl DocsApp {
                         },
                     )
                     .hover_bg(c.hover.with_alpha(0.5))
-                    .on_click(ACT_GLASS_BACKDROP_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::GlassPageMsg::GlassBackdropBase((i as u64) as usize),
+                    ))
                     .children([swatch, text_no_wrap(arena, lbl)])
                     .build(arena)
             })
@@ -372,7 +378,9 @@ impl DocsApp {
                         })
                         .variant(ButtonVariant::Primary)
                         .size(ButtonSize::Sm)
-                        .on_click(ACT_GLASS_COPY_CODE)
+                        .on_click(crate::Msg::from(
+                            crate::page_msg::GlassPageMsg::GlassCopyCode,
+                        ))
                         .build(arena, t),
                     )
                     .build(arena),
@@ -392,7 +400,9 @@ impl DocsApp {
                         })
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Sm)
-                        .on_click(ACT_GLASS_COPY_SHARE)
+                        .on_click(crate::Msg::from(
+                            crate::page_msg::GlassPageMsg::GlassCopyShare,
+                        ))
                         .build(arena, t),
                     )
                     .build(arena),
@@ -431,7 +441,9 @@ impl DocsApp {
         let scrim = div()
             .absolute()
             .inset_all(0.0)
-            .on_click(ACT_CLOSE_GLASS_POPOVER)
+            .on_click(crate::Msg::from(
+                crate::page_msg::MiscPageMsg::CloseGlassPopover,
+            ))
             .build(arena);
 
         let positioned = div()

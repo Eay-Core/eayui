@@ -8,11 +8,10 @@ use eayui_core::{
 
 use super::paint_state::{DuotoneSlot, IconGradientKind, IconPaintMode, hsv_hex_label};
 use super::{
-    ACT_ICONS_CF_BASE, ACT_ICONS_DRAG_ANGLE, ACT_ICONS_DRAG_OPACITY, ACT_ICONS_DRAG_RADIUS,
-    ACT_ICONS_DUO_SLOT_PRIMARY, ACT_ICONS_DUO_SLOT_SECONDARY, ACT_ICONS_DUO_SWAP,
-    ACT_ICONS_GRAD_COUNT_BASE, ACT_ICONS_GRAD_DIR_BASE, ACT_ICONS_GRAD_KIND_BASE,
-    ACT_ICONS_GRAD_REVERSE, ACT_ICONS_GRAD_STOP_BASE, ACT_ICONS_PAINT_DUOTONE,
-    ACT_ICONS_PAINT_GRADIENT, ACT_ICONS_PAINT_SOLID, GRADIENT_DIRECTIONS,
+    ACT_ICONS_CF_BASE, ACT_ICONS_DUO_SLOT_PRIMARY, ACT_ICONS_DUO_SLOT_SECONDARY,
+    ACT_ICONS_DUO_SWAP, ACT_ICONS_GRAD_DIR_BASE, ACT_ICONS_GRAD_KIND_BASE, ACT_ICONS_GRAD_REVERSE,
+    ACT_ICONS_GRAD_STOP_BASE, ACT_ICONS_PAINT_DUOTONE, ACT_ICONS_PAINT_GRADIENT,
+    ACT_ICONS_PAINT_SOLID, GRADIENT_DIRECTIONS,
 };
 
 impl DocsApp {
@@ -311,7 +310,9 @@ impl DocsApp {
                     .border(1.0, if active { c.accent } else { c.border })
                     .hover_bg(if active { c.accent } else { c.elevated })
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_ICONS_GRAD_COUNT_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::IconsPageMsg::IconsGradCountBase((i as u64) as usize),
+                    ))
                     .child(lbl)
                     .build(arena)
             })
@@ -378,7 +379,9 @@ impl DocsApp {
             .build(arena);
         let slider = Slider::new(p.duo_opacity, 0.08, 0.80)
             .width(218.0)
-            .on_change(ACT_ICONS_DRAG_OPACITY)
+            .on_change(crate::Msg::from(
+                crate::page_msg::IconsPageMsg::IconsDragOpacity,
+            ))
             .build(arena, t);
         div()
             .col()
@@ -408,7 +411,9 @@ impl DocsApp {
                     .build(arena);
                 let slider = Slider::new(p.grad_radius, 0.35, 1.20)
                     .width(218.0)
-                    .on_change(ACT_ICONS_DRAG_RADIUS)
+                    .on_change(crate::Msg::from(
+                        crate::page_msg::IconsPageMsg::IconsDragRadius,
+                    ))
                     .build(arena, t);
                 div()
                     .col()
@@ -458,7 +463,9 @@ impl DocsApp {
                         .border(1.0, if active { c.accent } else { c.border })
                         .hover_bg(if active { c.accent } else { c.elevated })
                         .cursor(CursorStyle::Pointer)
-                        .on_click(ACT_ICONS_GRAD_DIR_BASE + i as u64)
+                        .on_click(crate::Msg::from(
+                            crate::page_msg::IconsPageMsg::IconsGradDirBase((i as u64) as usize),
+                        ))
                         .children([Icon::new(icon_k).size(11.0).color(fg).build(arena, t), lbl])
                         .build(arena)
                 };
@@ -474,7 +481,9 @@ impl DocsApp {
                     .collect();
                 let slider = Slider::new(p.grad_angle_deg, 0.0, 360.0)
                     .width(218.0)
-                    .on_change(ACT_ICONS_DRAG_ANGLE)
+                    .on_change(crate::Msg::from(
+                        crate::page_msg::IconsPageMsg::IconsDragAngle,
+                    ))
                     .build(arena, t);
                 div()
                     .col()
@@ -506,7 +515,9 @@ impl DocsApp {
                     .build(arena);
                 let slider = Slider::new(p.grad_angle_deg, 0.0, 360.0)
                     .width(218.0)
-                    .on_change(ACT_ICONS_DRAG_ANGLE)
+                    .on_change(crate::Msg::from(
+                        crate::page_msg::IconsPageMsg::IconsDragAngle,
+                    ))
                     .build(arena, t);
                 let quads: Vec<NodeId> = [0usize, 2, 4, 6]
                     .into_iter()

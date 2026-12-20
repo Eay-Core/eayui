@@ -77,7 +77,7 @@ impl DocsApp {
         let open = Button::new("AI components")
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Xs)
-            .on_click(ACT_NAV_AI)
+            .on_click(crate::Msg::Nav(crate::Nav::Ai))
             .build(arena, t);
         let hdr = self.home_card_header(arena, "AI assistant", open);
         let marker = ChatMarker::new("Today").build(arena, t);

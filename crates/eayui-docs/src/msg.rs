@@ -56,6 +56,10 @@ pub enum Msg {
     Preview(crate::PreviewMsg),
     /// A remaining component-page demo that still maps back to a numeric id.
     Demo(crate::DemoMsg),
+    /// A standalone docs page action (`home`, `themes`, `icons`, `charts`,
+    /// `motion`, `ai`, `changelog`, `skills`, `starter`, `typeset`,
+    /// `benchmarks`, popovers, and detail views).
+    Page(crate::PageMsg),
 }
 
 impl Message for Msg {}
@@ -210,6 +214,7 @@ impl DocsApp {
             // each message stands for; their handlers move later in step 5.
             Msg::Preview(preview) => self.handle_action(preview.action_id()),
             Msg::Demo(demo) => self.handle_action(demo.action_id()),
+            Msg::Page(page) => self.handle_action(page.action_id()),
         }
     }
 

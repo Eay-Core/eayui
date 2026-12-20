@@ -1,9 +1,7 @@
 //! Live Rendered Markdown & Raw Source file previewer for `/skills`.
 
+use super::SCROLL_SKILLS_PREVIEW;
 use super::data::SkillFile;
-use super::{
-    ACT_SKILLS_COPY_FILE, ACT_SKILLS_VIEW_RAW, ACT_SKILLS_VIEW_RENDERED, SCROLL_SKILLS_PREVIEW,
-};
 use eayui_components::{
     Badge, BadgeTone, BadgeVariant, Button, ButtonSize, ButtonVariant, Icon, IconKind, Separator,
     Typeset, TypesetConfig,
@@ -61,7 +59,9 @@ pub(super) fn render_file_preview(
                     ButtonVariant::Ghost
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SKILLS_VIEW_RENDERED)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::SkillsPageMsg::SkillsViewRendered,
+                ))
                 .build(arena, t),
             Button::new("Raw")
                 .leading_icon(IconKind::Code)
@@ -71,7 +71,9 @@ pub(super) fn render_file_preview(
                     ButtonVariant::Ghost
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SKILLS_VIEW_RAW)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::SkillsPageMsg::SkillsViewRaw,
+                ))
                 .build(arena, t),
         ])
         .build(arena);
@@ -88,7 +90,9 @@ pub(super) fn render_file_preview(
             ButtonVariant::Secondary
         })
         .size(ButtonSize::Xs)
-        .on_click(ACT_SKILLS_COPY_FILE)
+        .on_click(crate::Msg::from(
+            crate::page_msg::SkillsPageMsg::SkillsCopyFile,
+        ))
         .build(arena, t);
 
     let right = div()

@@ -1,9 +1,5 @@
 //! Interactive demos and Rust code snippets for `Subagent` and `Suggestion`.
 
-use super::state::{
-    ACT_AI_SUBAGENT_CALL_BASE, ACT_AI_SUBAGENT_REPLAY, ACT_AI_SUBAGENT_TOGGLE,
-    ACT_AI_SUGGEST_CAT_BASE, ACT_AI_SUGGEST_CLEAR, ACT_AI_SUGGEST_PICK_BASE,
-};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Spinner,
@@ -128,7 +124,9 @@ pub(super) fn render_subagent(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
         .px(12.0)
         .py(10.0)
         .hover_bg(c.hover)
-        .on_click(ACT_AI_SUBAGENT_TOGGLE)
+        .on_click(crate::Msg::from(
+            crate::page_msg::AiPageMsg::AiSubagentToggle,
+        ))
         .children([
             div()
                 .row()
@@ -190,7 +188,9 @@ pub(super) fn render_subagent(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
                 .rounded(t.radius.sm)
                 .bg(if active { c.elevated } else { c.surface })
                 .hover_bg(c.hover)
-                .on_click(ACT_AI_SUBAGENT_CALL_BASE + i as ActionId)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::AiPageMsg::AiSubagentCallBase((i as ActionId) as usize),
+                ))
                 .children([
                     icon_n,
                     text_mono(arena, call.tool, c.text, 11.5),
@@ -307,7 +307,9 @@ pub(super) fn render_subagent(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
                     })
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_AI_SUBAGENT_REPLAY)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::AiPageMsg::AiSubagentReplay,
+                    ))
                     .build(arena, t),
                     text_mono(
                         arena,
@@ -407,7 +409,9 @@ pub(super) fn render_suggestion(app: &DocsApp, arena: &mut UiArena, t: &EayTheme
                 .bg(if active { c.accent } else { c.surface })
                 .border(1.0, if active { c.accent } else { c.border })
                 .hover_bg(if active { c.accent } else { c.hover })
-                .on_click(ACT_AI_SUGGEST_CAT_BASE + i as ActionId)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::AiPageMsg::AiSuggestCatBase((i as ActionId) as usize),
+                ))
                 .child(text_no_wrap(arena, lbl))
                 .build(arena)
         })
@@ -439,7 +443,9 @@ pub(super) fn render_suggestion(app: &DocsApp, arena: &mut UiArena, t: &EayTheme
                 })
                 .border(1.0, if active { c.accent } else { c.border })
                 .hover_bg(c.hover)
-                .on_click(ACT_AI_SUGGEST_PICK_BASE + i as ActionId)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::AiPageMsg::AiSuggestPickBase((i as ActionId) as usize),
+                ))
                 .children([
                     Icon::new(IconKind::Sparkles)
                         .size(11.0)
@@ -526,7 +532,7 @@ pub(super) fn render_suggestion(app: &DocsApp, arena: &mut UiArena, t: &EayTheme
                             .py(2.0)
                             .rounded(t.radius.sm)
                             .hover_bg(c.hover)
-                            .on_click(ACT_AI_SUGGEST_CLEAR)
+                            .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiSuggestClear))
                             .child(text_mono(arena, "Clear", c.text_muted, 10.0))
                             .build(arena),
                     ])

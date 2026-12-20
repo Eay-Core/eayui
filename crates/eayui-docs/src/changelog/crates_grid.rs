@@ -1,7 +1,6 @@
 //! Published workspace crates registry grid (`crates.io` & `docs.rs` cards).
 
 use super::parser::{PUBLISHED_CRATES, WORKSPACE_VERSION};
-use super::{ACT_CL_CRATE_COPY_BASE, ACT_CL_CRATE_CRATES_IO_BASE, ACT_CL_CRATE_DOCS_RS_BASE};
 use crate::{ANCHOR_CL_CRATES, DocsApp};
 use eayui_components::{
     Badge, BadgeTone, BadgeVariant, Button, ButtonSize, ButtonVariant, Icon, IconKind,
@@ -106,19 +105,31 @@ impl DocsApp {
                             ButtonVariant::Secondary
                         })
                         .size(ButtonSize::Xs)
-                        .on_click(ACT_CL_CRATE_COPY_BASE + idx as ActionId)
+                        .on_click(crate::Msg::from(
+                            crate::page_msg::MiscPageMsg::ClCrateCopyBase(
+                                (idx as ActionId) as usize,
+                            ),
+                        ))
                         .build(arena, t),
                     Button::new("crates.io")
                         .leading_icon(IconKind::ArrowUpRight)
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Xs)
-                        .on_click(ACT_CL_CRATE_CRATES_IO_BASE + idx as ActionId)
+                        .on_click(crate::Msg::from(
+                            crate::page_msg::MiscPageMsg::ClCrateCratesIoBase(
+                                (idx as ActionId) as usize,
+                            ),
+                        ))
                         .build(arena, t),
                     Button::new("docs.rs")
                         .leading_icon(IconKind::BookOpen)
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Xs)
-                        .on_click(ACT_CL_CRATE_DOCS_RS_BASE + idx as ActionId)
+                        .on_click(crate::Msg::from(
+                            crate::page_msg::MiscPageMsg::ClCrateDocsRsBase(
+                                (idx as ActionId) as usize,
+                            ),
+                        ))
                         .build(arena, t),
                 ])
                 .build(arena);

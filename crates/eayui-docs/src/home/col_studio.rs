@@ -1,6 +1,5 @@
 //! Home Bento Row 2 Right: Interactive Daily Focus Checklist with live TextInput.
 
-use super::state::{ACT_HOME_GOAL_CREATE, ACT_HOME_GOAL_NAME_FOCUS, ACT_HOME_TASK_TOGGLE_BASE};
 use crate::{DocsApp, FocusedField};
 use eayui_components::{
     Button, ButtonSize, ButtonVariant, Checkbox, CheckboxState, Easing, ProgressBar, TextInput,
@@ -46,7 +45,9 @@ impl DocsApp {
             };
             let cb = Checkbox::new(st)
                 .label(label.as_str())
-                .on_click(ACT_HOME_TASK_TOGGLE_BASE + i as ActionId)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::HomePageMsg::HomeTaskToggleBase((i as ActionId) as usize),
+                ))
                 .build(arena, t);
             let cat_txt = text_mono(
                 arena,
@@ -79,14 +80,18 @@ impl DocsApp {
                     .placeholder("Add task and press Enter...")
                     .focused(focused)
                     .field_id(crate::fields_bridge::fid(crate::FocusedField::HomeGoalName))
-                    .on_click(ACT_HOME_GOAL_NAME_FOCUS)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::HomePageMsg::HomeGoalNameFocus,
+                    ))
                     .build(arena, t),
             )
             .build(arena);
         let add_btn = Button::new("Add")
             .variant(ButtonVariant::Secondary)
             .size(ButtonSize::Xs)
-            .on_click(ACT_HOME_GOAL_CREATE)
+            .on_click(crate::Msg::from(
+                crate::page_msg::HomePageMsg::HomeGoalCreate,
+            ))
             .build(arena, t);
         let add_row = div()
             .row()

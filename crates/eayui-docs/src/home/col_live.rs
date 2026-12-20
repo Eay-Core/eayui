@@ -1,10 +1,7 @@
 //! Home Bento Row 2 Center (Rich Object Orders + Studio Crew) and
 //! Row 3 Right (WASM Shader Builds Bar Chart + Live eayui Guide).
 
-use super::state::{
-    ACT_HOME_CHAT_PROMPT_BASE, ACT_HOME_CHAT_RESET, ACT_HOME_CHAT_SEND, ACT_HOME_ORDER_VIEW_BASE,
-    ACT_HOME_TEAM_PING_BASE, QUICK_CHAT_PROMPTS,
-};
+use super::state::QUICK_CHAT_PROMPTS;
 use crate::DocsApp;
 use eayui_components::{
     Animate, AnimateLoop, AnimatePreset, Avatar, AvatarGroup, Button, ButtonSize, ButtonVariant,
@@ -83,7 +80,9 @@ impl DocsApp {
                 .py(7.0)
                 .rounded(t.radius.sm)
                 .hover_bg(c.hover)
-                .on_click(ACT_HOME_ORDER_VIEW_BASE + i as ActionId)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::HomePageMsg::HomeOrderViewBase((i as ActionId) as usize),
+                ))
                 .children([
                     div()
                         .row()
@@ -175,7 +174,9 @@ impl DocsApp {
                 ButtonVariant::Ghost
             })
             .size(ButtonSize::Xs)
-            .on_click(ACT_HOME_TEAM_PING_BASE)
+            .on_click(crate::Msg::from(
+                crate::page_msg::HomePageMsg::HomeTeamPingBase(0),
+            ))
             .build(arena, t);
         let sep = Separator::horizontal().build(arena, t);
         let crew_row = div()
@@ -221,7 +222,9 @@ impl DocsApp {
                 Button::new("Clear")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_HOME_CHAT_RESET)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::HomePageMsg::HomeChatReset,
+                    ))
                     .build(arena, t),
             ])
             .build(arena);
@@ -233,7 +236,9 @@ impl DocsApp {
                 Button::new(*lbl)
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_HOME_CHAT_PROMPT_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::HomePageMsg::HomeChatPromptBase((i as ActionId) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -291,7 +296,7 @@ impl DocsApp {
         let send_btn = Button::new("Send")
             .variant(ButtonVariant::Primary)
             .size(ButtonSize::Xs)
-            .on_click(ACT_HOME_CHAT_SEND)
+            .on_click(crate::Msg::from(crate::page_msg::HomePageMsg::HomeChatSend))
             .build(arena, t);
         let input_row = div()
             .row()

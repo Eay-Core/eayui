@@ -404,3 +404,28 @@ fn demo_messages_stand_for_their_old_ids() {
     by_id.on_action(ACT_DP_BASIC_TOGGLE);
     assert_eq!(by_msg.preview.dp_basic_open, by_id.preview.dp_basic_open);
 }
+
+#[test]
+fn page_messages_stand_for_their_old_ids() {
+    use crate::page_msg::{BenchPageMsg, ChartsPageMsg, GlassPageMsg, PageMsg};
+    assert_eq!(
+        PageMsg::Charts(ChartsPageMsg::ChartsGalleryClose).action_id(),
+        crate::previews::ACT_CHARTS_GALLERY_CLOSE
+    );
+    assert_eq!(
+        PageMsg::Bench(BenchPageMsg::BenchModeBase(2)).action_id(),
+        crate::benchmarks::ACT_BENCH_MODE_BASE + 2
+    );
+    assert_eq!(
+        PageMsg::Glass(GlassPageMsg::GlassPresetBase(1)).action_id(),
+        crate::glass_popover::ACT_GLASS_PRESET_BASE + 1
+    );
+
+    let mut by_msg = DocsApp::new(Route::ComponentDetail(crate::catalog::ComponentId::Button));
+    by_msg.apply(crate::Msg::from(
+        crate::page_msg::DetailPageMsg::DetailTabCode,
+    ));
+    let mut by_id = DocsApp::new(Route::ComponentDetail(crate::catalog::ComponentId::Button));
+    by_id.on_action(crate::anchors::ACT_DETAIL_TAB_CODE);
+    assert_eq!(by_msg.detail_tab, by_id.detail_tab);
+}

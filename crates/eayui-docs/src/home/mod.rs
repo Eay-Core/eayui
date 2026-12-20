@@ -16,10 +16,7 @@ pub(crate) mod state;
 pub(crate) use state::{ACT_HOME_GOAL_CREATE, HomeState};
 
 use crate::blocks::Tune;
-use crate::{
-    ACT_NAV_CHANGELOG, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, ACT_NAV_THEMES, ACT_OPEN_CRATES_IO,
-    ACT_OPEN_GITHUB, DocsApp, SCROLL_HOME,
-};
+use crate::{DocsApp, SCROLL_HOME};
 use eayui_components::{
     Animate, AnimatePreset, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,
     ButtonSize, ButtonVariant, Gradient, IconKind, LiquidGlass, MasonryGrid, MasonryItem,
@@ -319,17 +316,17 @@ impl DocsApp {
                 Button::new("Docs")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_NAV_DOCS)
+                    .on_click(crate::Msg::Nav(crate::Nav::Docs))
                     .build(arena, t),
                 Button::new("Components")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_NAV_COMPONENTS)
+                    .on_click(crate::Msg::Nav(crate::Nav::Components))
                     .build(arena, t),
                 Button::new("Themes")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_NAV_THEMES)
+                    .on_click(crate::Msg::Nav(crate::Nav::Themes))
                     .build(arena, t),
                 Button::new("Skills")
                     .leading_icon(IconKind::Sparkles)
@@ -341,19 +338,19 @@ impl DocsApp {
                     .leading_icon(IconKind::History)
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_NAV_CHANGELOG)
+                    .on_click(crate::Msg::Nav(crate::Nav::Changelog))
                     .build(arena, t),
                 Button::new("crates.io")
                     .leading_icon(IconKind::Package)
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_OPEN_CRATES_IO)
+                    .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::OpenCratesIo))
                     .build(arena, t),
                 Button::new("GitHub")
                     .leading_icon(IconKind::GitHub)
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_OPEN_GITHUB)
+                    .on_click(crate::Msg::OpenGithub)
                     .build(arena, t),
             ])
             .build(arena);

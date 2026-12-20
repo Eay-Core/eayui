@@ -1,7 +1,6 @@
 //! Theming documentation sections: Radius Scale visualizer, interactive 7 Base Colors
 //! gallery, Adding New Tokens guide, and collapsible Default Theme Scaffold.
 
-use super::state::*;
 use crate::DocsApp;
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind, Separator};
 use eayui_core::{
@@ -163,7 +162,9 @@ impl DocsApp {
                         if is_active { c.accent } else { c.border },
                     )
                     .rounded(t.radius.lg)
-                    .on_click(ACT_TH_BASE_COLOR_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThBaseColorBase((i as u64) as usize),
+                    ))
                     .children([
                         top_row,
                         text(arena, bc.undertone(), c.text_muted, 11.0),
@@ -256,7 +257,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TH_SCAFFOLD_TAB_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThScaffoldTabBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -273,7 +276,9 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_TH_SCAFFOLD_TOGGLE)
+        .on_click(crate::Msg::from(
+            crate::page_msg::MiscPageMsg::ThScaffoldToggle,
+        ))
         .build(arena, t);
 
         let copy_btn = Button::new(if ts.copied_scaffold {
@@ -292,7 +297,9 @@ impl DocsApp {
             ButtonVariant::Secondary
         })
         .size(ControlSize::Sm)
-        .on_click(ACT_TH_COPY_SCAFFOLD)
+        .on_click(crate::Msg::from(
+            crate::page_msg::MiscPageMsg::ThCopyScaffold,
+        ))
         .build(arena, t);
 
         let bar = div()

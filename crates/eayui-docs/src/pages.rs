@@ -2,11 +2,7 @@
 
 use crate::catalog::COMPONENTS;
 use crate::changelog::parser::WORKSPACE_VERSION;
-use crate::{
-    ACT_COPY_AGENT_SKILL, ACT_COPY_CARGO_ADD, ACT_NAV_CHANGELOG, ACT_NAV_COMPONENTS,
-    ACT_NAV_SKILLS, ACT_OPEN_CRATES_IO, ACT_OPEN_DOCS_RS, ACT_OPEN_GITHUB, ANCHOR_DOCS_AGENT_SKILL,
-    ANCHOR_DOCS_ENGINE, ANCHOR_DOCS_OVERVIEW, DocsApp,
-};
+use crate::{ANCHOR_DOCS_AGENT_SKILL, ANCHOR_DOCS_ENGINE, ANCHOR_DOCS_OVERVIEW, DocsApp};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, DropdownMenu, IconKind, Kbd,
     MenuItem, RadioGroup, RadioItem, SegmentOption, SegmentedControl, Separator, Switch, TextInput,
@@ -44,12 +40,12 @@ impl DocsApp {
         );
         let cta = Button::new(format!("Browse {} Components", COMPONENTS.len()))
             .variant(ButtonVariant::Primary)
-            .on_click(ACT_NAV_COMPONENTS)
+            .on_click(crate::Msg::Nav(crate::Nav::Components))
             .build(arena, t);
         let gh_cta = Button::new("GitHub Repository")
             .leading_icon(IconKind::GitHub)
             .variant(ButtonVariant::Outline)
-            .on_click(ACT_OPEN_GITHUB)
+            .on_click(crate::Msg::OpenGithub)
             .build(arena, t);
         let cta_row = div()
             .row()
@@ -103,7 +99,9 @@ impl DocsApp {
                 ButtonVariant::Secondary
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_COPY_AGENT_SKILL)
+            .on_click(crate::Msg::from(
+                crate::page_msg::MiscPageMsg::CopyAgentSkill,
+            ))
             .build(arena, t);
 
         let cli_bar = div()
@@ -189,7 +187,7 @@ impl DocsApp {
             .leading_icon(IconKind::Sparkles)
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(ACT_NAV_SKILLS)
+            .on_click(crate::Msg::Nav(crate::Nav::Skills))
             .build(arena, t);
 
         let skill_card = div()
@@ -264,7 +262,7 @@ impl DocsApp {
                 ButtonVariant::Secondary
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_COPY_CARGO_ADD)
+            .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::CopyCargoAdd))
             .build(arena, t);
 
         let install_bar = div()
@@ -295,19 +293,19 @@ impl DocsApp {
                     .leading_icon(IconKind::History)
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_NAV_CHANGELOG)
+                    .on_click(crate::Msg::Nav(crate::Nav::Changelog))
                     .build(arena, t),
                 Button::new("crates.io")
                     .leading_icon(IconKind::Package)
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_OPEN_CRATES_IO)
+                    .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::OpenCratesIo))
                     .build(arena, t),
                 Button::new("docs.rs")
                     .leading_icon(IconKind::BookOpen)
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_OPEN_DOCS_RS)
+                    .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::OpenDocsRs))
                     .build(arena, t),
             ])
             .build(arena);

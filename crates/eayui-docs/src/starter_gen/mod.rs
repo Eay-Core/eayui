@@ -252,7 +252,9 @@ impl DocsApp {
                     ButtonVariant::Secondary
                 })
                 .size(ControlSize::Sm)
-                .on_click(ACT_SG_COPY_SCAFFOLD)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::MiscPageMsg::SgCopyScaffold,
+                ))
                 .build(arena, t),
             ])
             .build(arena);
@@ -275,7 +277,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_SG_TEMPLATE_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::SgTemplateBase((i as ActionId) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -291,7 +295,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_SG_THEME_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::SgThemeBase(
+                        (i as ActionId) as usize,
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -304,7 +310,7 @@ impl DocsApp {
                 })
                 .variant(ButtonVariant::Secondary)
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SG_MODE_TOGGLE)
+                .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::SgModeToggle))
                 .build(arena, t),
         );
 
@@ -319,7 +325,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_SG_DENSITY_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::SgDensityBase((i as ActionId) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -331,7 +339,7 @@ impl DocsApp {
                     ButtonVariant::Ghost
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SG_SYNTAX_UI)
+                .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::SgSyntaxUi))
                 .build(arena, t),
         );
         density_syntax_btns.push(
@@ -342,7 +350,9 @@ impl DocsApp {
                     ButtonVariant::Ghost
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SG_SYNTAX_BUILDER)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::MiscPageMsg::SgSyntaxBuilder,
+                ))
                 .build(arena, t),
         );
 
@@ -395,7 +405,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_SG_FILE_TAB_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::SgFileTabBase((i as ActionId) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -417,7 +429,7 @@ impl DocsApp {
             ButtonVariant::Outline
         })
         .size(ButtonSize::Xs)
-        .on_click(ACT_SG_COPY_FILE)
+        .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::SgCopyFile))
         .build(arena, t);
 
         let file_bar = div()

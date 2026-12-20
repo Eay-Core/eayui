@@ -3,8 +3,8 @@
 mod builder;
 
 use crate::{
-    ACT_NAV_HOME, ACT_TYPESET_TAB_BUILDER, ACT_TYPESET_TAB_DOCS, ANCHOR_TYPESET_INTRO,
-    ANCHOR_TYPESET_OPT_OUT, ANCHOR_TYPESET_PRINCIPLES, ANCHOR_TYPESET_STREAMING, DocsApp,
+    ACT_NAV_HOME, ANCHOR_TYPESET_INTRO, ANCHOR_TYPESET_OPT_OUT, ANCHOR_TYPESET_PRINCIPLES,
+    ANCHOR_TYPESET_STREAMING, DocsApp,
 };
 use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Card, ControlSize,
@@ -183,7 +183,9 @@ impl DocsApp {
                 ButtonVariant::Secondary
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_TYPESET_TAB_DOCS)
+            .on_click(crate::Msg::from(
+                crate::page_msg::TypesetPageMsg::TypesetTabDocs,
+            ))
             .build(arena, t);
         let builder_tab = Button::new("Typeset Builder")
             .variant(if self.typeset_builder_mode {
@@ -192,7 +194,9 @@ impl DocsApp {
                 ButtonVariant::Secondary
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_TYPESET_TAB_BUILDER)
+            .on_click(crate::Msg::from(
+                crate::page_msg::TypesetPageMsg::TypesetTabBuilder,
+            ))
             .build(arena, t);
         let mode_bar = div()
             .row()
@@ -234,7 +238,9 @@ impl DocsApp {
         let build_cta = Button::new("Build your typeset")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(ACT_TYPESET_TAB_BUILDER)
+            .on_click(crate::Msg::from(
+                crate::page_msg::TypesetPageMsg::TypesetTabBuilder,
+            ))
             .build(arena, t);
         let cta_row = div().row().w_full().py(4.0).child(build_cta).build(arena);
 
@@ -245,7 +251,9 @@ impl DocsApp {
         let opt_out_btn = Button::new("Try Builder")
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(ACT_TYPESET_TAB_BUILDER)
+            .on_click(crate::Msg::from(
+                crate::page_msg::TypesetPageMsg::TypesetTabBuilder,
+            ))
             .build(arena, t);
         let opt_out_footer = div()
             .row()

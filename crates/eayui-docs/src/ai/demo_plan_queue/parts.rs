@@ -49,7 +49,7 @@ pub(crate) fn render_plan(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
         .px(14.0)
         .py(11.0)
         .hover_bg(c.hover)
-        .on_click(ACT_AI_PLAN_TOGGLE)
+        .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiPlanToggle))
         .children([
             lead_glyph,
             text_semibold(
@@ -201,7 +201,7 @@ pub(crate) fn render_plan(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                     })
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_AI_PLAN_ADVANCE)
+                    .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiPlanAdvance))
                     .build(arena, t),
                     Button::new(if st.plan_show_desc {
                         "Hide Description"
@@ -210,7 +210,7 @@ pub(crate) fn render_plan(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                     })
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_AI_PLAN_DESC)
+                    .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiPlanDesc))
                     .build(arena, t),
                 ])
                 .build(arena),

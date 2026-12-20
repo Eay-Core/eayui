@@ -7,7 +7,7 @@ use super::render_dist::render_dist_viz;
 use super::render_flow::render_flow_viz;
 use super::samples::{DESKTOP, MOBILE, MONTHS, Rng, month_points};
 use super::variants::{Opts, has_legend, is_chart_widget};
-use crate::previews::{ACT_CHARTS_GALLERY_SELECT_BASE, ACT_CHARTS_GALLERY_SERIES_BASE};
+use crate::previews::ACT_CHARTS_GALLERY_SELECT_BASE;
 use eayui_components::{
     CalendarHeatmap, CandlestickChart, Chart, ChartCurve, ChartDirection, ChartDotStyle,
     ChartFillPattern, ChartKind, ChartPieLabelMode, ChartPoint, ChartRadarGrid, ChartRadialMode,
@@ -60,10 +60,14 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
             [
                 ChartSeries::new("Desktop", pal[0], a)
                     .hidden(o.hidden & 1 != 0)
-                    .on_toggle(ACT_CHARTS_GALLERY_SERIES_BASE),
+                    .on_toggle(crate::Msg::from(
+                        crate::page_msg::ChartsPageMsg::ChartsGallerySeriesBase(0),
+                    )),
                 ChartSeries::new("Mobile", pal[1], b)
                     .hidden(o.hidden & 2 != 0)
-                    .on_toggle(ACT_CHARTS_GALLERY_SERIES_BASE + 1),
+                    .on_toggle(crate::Msg::from(
+                        crate::page_msg::ChartsPageMsg::ChartsGallerySeriesBase(1_usize),
+                    )),
             ],
         )
     };
@@ -73,10 +77,14 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
             [
                 ChartSeries::new("Desktop", pal[0], DESKTOP)
                     .hidden(o.hidden & 1 != 0)
-                    .on_toggle(ACT_CHARTS_GALLERY_SERIES_BASE),
+                    .on_toggle(crate::Msg::from(
+                        crate::page_msg::ChartsPageMsg::ChartsGallerySeriesBase(0),
+                    )),
                 ChartSeries::new("Mobile", pal[1], MOBILE)
                     .hidden(o.hidden & 2 != 0)
-                    .on_toggle(ACT_CHARTS_GALLERY_SERIES_BASE + 1),
+                    .on_toggle(crate::Msg::from(
+                        crate::page_msg::ChartsPageMsg::ChartsGallerySeriesBase(1_usize),
+                    )),
                 ChartSeries::new("Tablet", pal[2], TABLET),
             ],
         )

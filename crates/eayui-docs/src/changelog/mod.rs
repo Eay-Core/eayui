@@ -5,10 +5,7 @@ mod history;
 pub(crate) mod parser;
 
 use crate::live_stats::{current_live_stats, format_compact_count};
-use crate::{
-    ACT_COPY_CARGO_ADD, ACT_LIVE_STATS_REFRESH, ACT_NAV_HOME, ACT_OPEN_CRATES_IO, ACT_OPEN_DOCS_RS,
-    ACT_OPEN_GITHUB, ANCHOR_CL_LATEST, DocsApp, copy_to_clipboard,
-};
+use crate::{ACT_COPY_CARGO_ADD, ACT_NAV_HOME, ANCHOR_CL_LATEST, DocsApp, copy_to_clipboard};
 use eayui_components::{
     Badge, BadgeTone, BadgeVariant, BorderRadius, BorderSides, BoxDecoration, BoxShadow,
     Breadcrumb, BreadcrumbItem, Button, ButtonSize, ButtonVariant, ControlSize, Gradient, Icon,
@@ -374,25 +371,27 @@ impl DocsApp {
                     .leading_icon(IconKind::GitHub)
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_CL_OPEN_RELEASES)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ClOpenReleases,
+                    ))
                     .build(arena, t),
                 Button::new("crates.io")
                     .leading_icon(IconKind::Package)
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_OPEN_CRATES_IO)
+                    .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::OpenCratesIo))
                     .build(arena, t),
                 Button::new("docs.rs")
                     .leading_icon(IconKind::BookOpen)
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_OPEN_DOCS_RS)
+                    .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::OpenDocsRs))
                     .build(arena, t),
                 Button::new("Repository")
                     .leading_icon(IconKind::ExternalLink)
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_OPEN_GITHUB)
+                    .on_click(crate::Msg::OpenGithub)
                     .build(arena, t),
                 Button::new(if live.loading {
                     "Syncing..."
@@ -402,7 +401,9 @@ impl DocsApp {
                 .leading_icon(IconKind::RefreshCw)
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Sm)
-                .on_click(ACT_LIVE_STATS_REFRESH)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::MiscPageMsg::LiveStatsRefresh,
+                ))
                 .build(arena, t),
             ])
             .build(arena);

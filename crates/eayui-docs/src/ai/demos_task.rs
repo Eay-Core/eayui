@@ -1,6 +1,5 @@
 //! Interactive demo and Rust code snippet for `Task`.
 
-use super::state::{ACT_AI_TASK_ADVANCE, ACT_AI_TASK_STEP_BASE, ACT_AI_TASK_TOGGLE};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Spinner,
@@ -90,7 +89,7 @@ pub(super) fn render_task(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
         .px(12.0)
         .py(10.0)
         .hover_bg(c.hover)
-        .on_click(ACT_AI_TASK_TOGGLE)
+        .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiTaskToggle))
         .children([
             div()
                 .row()
@@ -195,7 +194,9 @@ pub(super) fn render_task(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                 .rounded(t.radius.sm)
                 .bg(if is_active { c.elevated } else { c.surface })
                 .hover_bg(c.hover)
-                .on_click(ACT_AI_TASK_STEP_BASE + i as ActionId)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::AiPageMsg::AiTaskStepBase((i as ActionId) as usize),
+                ))
                 .children([
                     glyph,
                     text(
@@ -275,7 +276,7 @@ pub(super) fn render_task(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                     })
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_AI_TASK_ADVANCE)
+                    .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiTaskAdvance))
                     .build(arena, t),
                     text_mono(
                         arena,

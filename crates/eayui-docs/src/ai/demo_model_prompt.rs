@@ -1,10 +1,8 @@
 //! Interactive demos and Rust code snippets for `Model Selector` and `Prompt Input`.
 
 use super::state::{
-    ACT_AI_EFFORT_MENU, ACT_AI_EFFORT_PICK_BASE, ACT_AI_MENU_DISMISS, ACT_AI_MODEL_MENU,
-    ACT_AI_MODEL_PICK_BASE, ACT_AI_PROMPT_ATTACH, ACT_AI_PROMPT_EFFORT_MENU,
-    ACT_AI_PROMPT_MODEL_MENU, ACT_AI_PROMPT_REMOVE_BASE, ACT_AI_PROMPT_SEND, ATTACHMENTS, EFFORTS,
-    MODELS,
+    ACT_AI_EFFORT_MENU, ACT_AI_MODEL_MENU, ACT_AI_PROMPT_EFFORT_MENU, ACT_AI_PROMPT_MODEL_MENU,
+    ATTACHMENTS, EFFORTS, MODELS,
 };
 use crate::DocsApp;
 use eayui_components::{
@@ -118,7 +116,9 @@ fn floating_model_menu(
                     .rounded(t.radius.sm)
                     .bg(if is_sel { c.hover } else { c.elevated })
                     .hover_bg(c.hover)
-                    .on_click(ACT_AI_MODEL_PICK_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::AiPageMsg::AiModelPickBase((i as ActionId) as usize),
+                    ))
                     .children([check, txt, div().grow(1.0).build(arena), meta])
                     .build(arena),
             );
@@ -227,7 +227,9 @@ fn floating_effort_menu(
                     .rounded(t.radius.sm)
                     .bg(if is_sel { c.hover } else { c.elevated })
                     .hover_bg(c.hover)
-                    .on_click(ACT_AI_EFFORT_PICK_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::AiPageMsg::AiEffortPickBase((i as ActionId) as usize),
+                    ))
                     .children([check, meta])
                     .build(arena)
             })
@@ -321,7 +323,9 @@ pub(super) fn render_prompt_input(app: &DocsApp, arena: &mut UiArena, t: &EayThe
             chips.push(
                 Attachment::new(name)
                     .meta(size)
-                    .on_remove(ACT_AI_PROMPT_REMOVE_BASE + i as ActionId)
+                    .on_remove(crate::Msg::from(
+                        crate::page_msg::AiPageMsg::AiPromptRemoveBase((i as ActionId) as usize),
+                    ))
                     .build(arena, t),
             );
         }
@@ -346,7 +350,7 @@ pub(super) fn render_prompt_input(app: &DocsApp, arena: &mut UiArena, t: &EayThe
         .variant(ButtonVariant::Outline)
         .rounded_full(true)
         .disabled(st.prompt_attachments == 0b111)
-        .on_click(ACT_AI_PROMPT_ATTACH)
+        .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiPromptAttach))
         .build(arena, t);
 
     let model_btn = floating_model_menu(
@@ -372,7 +376,7 @@ pub(super) fn render_prompt_input(app: &DocsApp, arena: &mut UiArena, t: &EayThe
         .variant(ButtonVariant::Primary)
         .rounded_full(true)
         .disabled(!can_send)
-        .on_click(ACT_AI_PROMPT_SEND)
+        .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiPromptSend))
         .build(arena, t);
 
     let left_bar = div()

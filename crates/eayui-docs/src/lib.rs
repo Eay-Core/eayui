@@ -50,6 +50,7 @@ mod motion_page;
 mod msg;
 mod navbar;
 mod navbar_parts;
+mod page_msg;
 mod pages;
 mod pages_components;
 pub(crate) mod playground;
@@ -71,6 +72,7 @@ pub(crate) use anchors::*;
 pub(crate) use browser_interop::copy_to_clipboard;
 pub use demo_msg::*;
 pub use msg::{Msg, Nav, PaletteItem};
+pub use page_msg::PageMsg;
 pub use preview_msg::PreviewMsg;
 pub use themes::ThemePreset;
 
@@ -410,6 +412,7 @@ impl EayApp for DocsApp {
         match msg {
             msg::Msg::Preview(p) => self.handle_drag(p.action_id(), ratio_x, ratio_y),
             msg::Msg::Demo(d) => self.handle_drag(d.action_id(), ratio_x, ratio_y),
+            msg::Msg::Page(p) => self.handle_drag(p.action_id(), ratio_x, ratio_y),
             _ => {}
         }
     }
@@ -422,6 +425,7 @@ impl EayApp for DocsApp {
         match msg {
             msg::Msg::Preview(p) => self.handle_drag_end(p.action_id()),
             msg::Msg::Demo(d) => self.handle_drag_end(d.action_id()),
+            msg::Msg::Page(p) => self.handle_drag_end(p.action_id()),
             _ => {}
         }
     }
