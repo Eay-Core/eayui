@@ -1,6 +1,5 @@
 use crate::DocsApp;
 use crate::anchors::{ACT_NAV_CHARTS, ANCHOR_CHART_COMPONENT, ANCHOR_CHART_FIRST};
-use crate::previews::ACT_CHART_DOC_SERIES_BASE;
 use eayui_components::{
     AlertBanner, BadgeTone, Button, ButtonVariant, Chart, ChartCurve, ChartDotStyle, ChartKind,
     ChartPoint, ChartRadialMode, ChartSeries, ChartTooltip, ChartTooltipEntry, CodeBlock,
@@ -145,7 +144,9 @@ impl DocsApp {
             [
                 ChartSeries::new("Desktop", pal[2], DESKTOP)
                     .hidden(cs.doc_series_hidden[0])
-                    .on_toggle(ACT_CHART_DOC_SERIES_BASE),
+                    .on_toggle(crate::Msg::Demo(crate::DemoMsg::Chart(
+                        crate::demo_msg::ChartMsg::DocSeries(0),
+                    ))),
                 ChartSeries::new("Mobile", pal[0], MOBILE)
                     .hidden(cs.doc_series_hidden[1])
                     .on_toggle(crate::Msg::Demo(crate::DemoMsg::Chart(

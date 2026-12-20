@@ -65,7 +65,9 @@ pub(super) fn build_pro_widgets_preview(
                             ButtonVariant::Outline
                         })
                         .size(ButtonSize::Xs)
-                        .on_click(ACT_PRO_SEG_SIZE_BASE)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Pro(
+                            crate::demo_msg::ProMsg::SegSize(0),
+                        )))
                         .build(arena, t),
                     Button::new("Md")
                         .variant(if p.seg_size == 1 {

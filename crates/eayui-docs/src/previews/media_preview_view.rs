@@ -138,7 +138,9 @@ pub fn build_media_preview(
                     Button::new("25%")
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_MP_COMPARE_PRESET_BASE)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Mp(
+                            crate::demo_msg::MpMsg::ComparePreset(0),
+                        )))
                         .build(arena, theme),
                     Button::new("50%")
                         .variant(ButtonVariant::Ghost)

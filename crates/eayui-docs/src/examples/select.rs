@@ -89,7 +89,9 @@ impl DocsApp {
         .size(ControlSize::Sm)
         .width(230.0)
         .open(open_slot == Some(0))
-        .on_toggle(ACT_SELECT_EX_TOGGLE_BASE)
+        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::demo_msg::SelectMsg::ExToggle(0),
+        )))
         .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
             crate::SelectMsg::ExDismiss,
         )))
