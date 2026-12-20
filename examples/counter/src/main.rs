@@ -8,7 +8,9 @@ use eayui_components::{
     Badge, BadgeTone, BorderRadius, BoxDecoration, BoxShadow, Button, ButtonVariant, Card,
     ControlSize, Gradient, ui,
 };
-use eayui_core::{EayApp, EayTheme, Message, NodeId, Result, Rgba, UiArena, run_app};
+use eayui_core::{
+    EayApp, EayTheme, Message, NodeId, Result, Rgba, UiArena, WindowConfig, WindowIcon, run_app,
+};
 
 /// Everything that can happen in this app.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -42,6 +44,16 @@ impl EayApp for CounterApp {
 
     fn title(&self) -> &str {
         "eayui — Counter"
+    }
+
+    fn window(&self) -> WindowConfig {
+        let mut cfg = WindowConfig::new()
+            .size(640.0, 520.0)
+            .min_size(420.0, 380.0);
+        if let Some(icon) = counter_icon() {
+            cfg = cfg.icon(icon);
+        }
+        cfg
     }
 
     fn theme(&self) -> &EayTheme {
@@ -160,4 +172,18 @@ impl EayApp for CounterApp {
 
 fn main() -> Result<()> {
     run_app(CounterApp::new())
+}
+
+/// Builds a simple 16×16 indigo-to-violet RGBA8 window icon.
+fn counter_icon() -> Option<WindowIcon> {
+    let (w, h) = (16u32, 16u32);
+    let mut rgba = Vec::with_capacity((w * h * 4) as usize);
+    for y in 0..h {
+        for x in 0..w {
+            let r = (99 + (x * 4) as u8).min(255);
+            let g = (102 - (y * 2) as u8).max(40);
+            rgba.extend_from_slice(&[r, g, 241, 255]);
+        }
+    }
+    WindowIcon::from_rgba(rgba, w, h)
 }

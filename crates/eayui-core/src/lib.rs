@@ -23,7 +23,10 @@ pub mod theme;
 
 #[cfg(target_arch = "wasm32")]
 pub use app::spawn_local;
-pub use app::{AppHandle, EayApp, UiContext, run_app, spawn};
+pub use app::{
+    AppHandle, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, EayApp, UiContext, WindowConfig,
+    WindowIcon, run_app, spawn,
+};
 pub use element::{
     AUTO_ACTION, Action, ActionId, Align, BorderRadius, BorderSides, BorderStyle, BoxDecoration,
     BoxShadow, BoxStyle, Breakpoint, CursorStyle, DRAG_SLOP, DecorateNode, DecoratedBox,

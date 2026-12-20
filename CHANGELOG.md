@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Window configuration (`WindowConfig`, `WindowIcon`, `EayApp::window`).** Apps can configure initial size, minimum/maximum size, outer position, `resizable`, `decorations`, `transparent`, and an RGBA8 `WindowIcon`. Defaults match the previous `1120 × 740` window; desktop-only options are ignored on WASM. `examples/counter` sets a minimum size and icon.
 - **Event-loop wake and background tasks (`AppHandle`, `EayApp::on_start`, `spawn`).** Apps receive a cloneable, `Send + Sync` `AppHandle` once at startup to call `request_redraw()` or `dispatch(msg)` from any thread and wake the idle event loop on native and WASM. `spawn` runs work on an OS thread on native and as a local future on WASM (`spawn_local` is also exported on WASM). Added runnable `examples/async-loader`.
 
 ### Changed

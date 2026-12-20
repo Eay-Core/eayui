@@ -97,9 +97,7 @@ impl<A: EayApp> EayWindowRunner<A> {
 impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_none() {
-            let attrs = Window::default_attributes()
-                .with_title(self.app.title())
-                .with_inner_size(winit::dpi::LogicalSize::new(1120.0, 740.0));
+            let attrs = self.app.window().to_winit_attributes(self.app.title());
             match event_loop.create_window(attrs) {
                 Ok(win) => {
                     let window = Arc::new(win);
