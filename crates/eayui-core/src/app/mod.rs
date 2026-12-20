@@ -1,4 +1,5 @@
 mod deliver;
+mod file_drop;
 mod frame_pacer;
 mod gpu;
 mod gpu_backdrop;
@@ -14,6 +15,7 @@ mod runner_wasm;
 mod tests;
 mod window_config;
 
+pub use file_drop::DroppedFile;
 #[cfg(target_arch = "wasm32")]
 pub use handle::spawn_local;
 pub use handle::{AppHandle, spawn};
@@ -42,6 +44,10 @@ pub(super) use runner::{logical_viewport_size, physical_to_logical};
 enum UserEvent {
     Redraw,
     Message(Box<dyn std::any::Any + Send>),
+    #[cfg(target_arch = "wasm32")]
+    FileHover(bool),
+    #[cfg(target_arch = "wasm32")]
+    FileDropped(DroppedFile, f32, f32),
     #[cfg(target_arch = "wasm32")]
     GpuReady(Result<(Arc<Window>, GpuContext)>),
     #[cfg(target_arch = "wasm32")]
@@ -146,6 +152,12 @@ pub trait EayApp {
     /// Dispatched with the OS / browser colour scheme (`true` = dark) when the
     /// window opens and whenever the user switches it. Use it to follow the system theme.
     fn on_system_theme(&mut self, _dark: bool) {}
+
+    /// Dispatched once per file dropped onto the window, from the OS file manager (native)
+    /// or the browser (web). `pos` is the pointer position in logical pixels relative to the
+    /// window. On native, winit does not report the position during a drop, so this is the
+    /// last known cursor position.
+    fn on_file_drop(&mut self, _file: DroppedFile, _pos: (f32, f32)) {}
 
     /// Duration in seconds for automatic theme transitions (`0.0` = instant).
     fn theme_transition_secs(&self) -> f32 {

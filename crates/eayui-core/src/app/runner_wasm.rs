@@ -101,6 +101,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                             }
                             on_resize.forget();
                         }
+                        let file_proxy = proxy.clone();
+                        super::file_drop::install_web_listeners(file_proxy);
                         wasm_bindgen_futures::spawn_local(async move {
                             let res = GpuContext::new_async(window.clone())
                                 .await
@@ -125,6 +127,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 }
             }
             UserEvent::Message(boxed) => self.deliver_dispatched_message(boxed),
+            UserEvent::FileHover(hovering) => self.apply_file_hover(hovering),
+            UserEvent::FileDropped(file, x, y) => self.apply_file_drop(file, x, y),
             UserEvent::GpuReady(Ok((window, mut gpu))) => {
                 if let Some(web_win) = web_sys::window() {
                     let (vw, vh) = read_web_viewport(&web_win);

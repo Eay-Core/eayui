@@ -39,6 +39,7 @@ mod drag_handlers;
 pub(crate) mod examples;
 mod fields;
 mod fields_bridge;
+mod file_drop;
 mod forms_demo_handlers;
 mod ft_handlers;
 mod glass_popover;
@@ -449,6 +450,10 @@ impl EayApp for DocsApp {
 
     fn on_cut(&mut self) -> Option<String> {
         self.handle_cut()
+    }
+
+    fn on_file_drop(&mut self, file: eayui_core::DroppedFile, _pos: (f32, f32)) {
+        self.record_dropped_file(&file);
     }
 
     fn on_paste(&mut self, text: &str) {

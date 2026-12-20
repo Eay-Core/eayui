@@ -82,11 +82,11 @@ pub mod prelude {
     pub use eayui_core::{
         Action, ActionId, Align, AppHandle, BorderRadius, BorderSides, BorderStyle, BoxDecoration,
         BoxShadow, ColorRole, DecorateNode, DecoratedBox, DecorationImage, DivBuilder, DropEvent,
-        Easing, EayApp, EayError, EayTheme, EdgeInsets, FlexDir, FocusGroupStep, FocusNav,
-        FontFamily, FontWeight, Gradient, GradientStop, ImageData, ImageFit, ImageId, Justify,
-        Message, NodeId, Outline, RadiusScale, Rect, Result, Rgba, ScrollId, Spring, UiArena,
-        UiContext, UiMount, WindowConfig, WindowIcon, div, indexed, message_id, run_app, spawn,
-        text, text_bold, text_medium, text_mono, text_semibold,
+        DroppedFile, Easing, EayApp, EayError, EayTheme, EdgeInsets, FlexDir, FocusGroupStep,
+        FocusNav, FontFamily, FontWeight, Gradient, GradientStop, ImageData, ImageFit, ImageId,
+        Justify, Message, NodeId, Outline, RadiusScale, Rect, Result, Rgba, ScrollId, Spring,
+        UiArena, UiContext, UiMount, WindowConfig, WindowIcon, div, indexed, message_id, run_app,
+        spawn, text, text_bold, text_medium, text_mono, text_semibold,
     };
     #[cfg(not(feature = "components"))]
     pub use eayui_icons::{Icon, IconCategory, IconKind, IconStyle};
