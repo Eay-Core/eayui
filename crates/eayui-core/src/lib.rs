@@ -25,7 +25,7 @@ pub mod theme;
 pub use app::spawn_local;
 pub use app::{
     AppHandle, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DroppedFile, EayApp, UiContext,
-    WindowConfig, WindowIcon, run_app, spawn,
+    WindowConfig, WindowIcon, WindowKey, run_app, spawn,
 };
 pub use element::{
     AUTO_ACTION, Action, ActionId, Align, BorderRadius, BorderSides, BorderStyle, BoxDecoration,

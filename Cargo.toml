@@ -15,6 +15,7 @@ members = [
     "examples/financial-dashboard",
     "examples/chat",
     "examples/async-loader",
+    "examples/multi-window",
     "xtask",
 ]
 default-members = [

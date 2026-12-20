@@ -58,7 +58,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 ### F3. Window configuration, multi-window, file drop
 
 - **Today:** one window, created at a hardcoded `1120 × 740` (`runner.rs`). Only `EayApp::title()` is configurable. `WindowId` is ignored in `window_event`. `DroppedFile` / `HoveredFile` are not handled, so `Dropzone` cannot receive OS files.
-- **Status:** window configuration (`#99`) and OS file drop (`#100`) are done: `EayApp::window`, `EayApp::on_file_drop`, `UiArena::files_hovering`, and browser drop listeners. Multi-window (`#101`, `#102`) is still open.
+- **Status:** done (`#99`, `#100`, `#101`, `#102`) — `EayApp::window`, `EayApp::on_file_drop`, `UiArena::files_hovering`, browser drop listeners, per-window `WindowState`, `WindowKey`, `AppHandle::open_window`/`close_window`, `EayApp::view_for_window`, and `examples/multi-window`.
 - **Build:**
   - Multi-window: key the per-window state now held in `EayWindowRunner` (`gpu`, `arena`, `draw_list`, pointer and drag state) by `WindowId`; add `AppHandle::open_window(WindowConfig) -> WindowKey` and pass the key into `view`. Native only; WASM stays single-canvas.
 - **Done when:** an example opens a settings window from the main window, each with its own size constraints, and a file dragged from the OS file manager lands in a `Dropzone`.

@@ -2,6 +2,8 @@ use super::EayApp;
 use super::UserEvent;
 #[cfg(not(target_arch = "wasm32"))]
 use super::gpu::GpuContext;
+#[cfg(not(target_arch = "wasm32"))]
+use super::window_state::WindowKey;
 use super::window_state::WindowState;
 use crate::element::ActionId;
 use crate::error::EayError;
@@ -102,7 +104,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 let id = window.id();
                 let scale = gpu.scale_factor;
                 let arena = super::arena_for::<A>();
-                let state = WindowState::new(window, Some(gpu), scale, arena);
+                let state = WindowState::new(WindowKey::MAIN, window, Some(gpu), scale, arena);
                 self.windows.insert(id, state);
             }
             Err(err) => {
@@ -121,7 +123,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         }
     }
 
-    fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: UserEvent) {
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
             UserEvent::Redraw => {
                 for win in self.windows.values() {
@@ -134,6 +136,12 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                         win.request_redraw();
                     }
                 }
+            }
+            UserEvent::OpenWindow { key, config } => {
+                self.open_secondary_window(event_loop, key, config);
+            }
+            UserEvent::CloseWindow(key) => {
+                self.close_window_by_key(event_loop, key);
             }
         }
     }
@@ -171,6 +179,10 @@ impl<A: EayApp> EayWindowRunner<A> {
         id: WindowId,
         event: WindowEvent,
     ) {
+        if matches!(event, WindowEvent::CloseRequested) {
+            self.handle_close_requested(event_loop, id);
+            return;
+        }
         self.with_window(id, |s, win| {
             s.handle_window_event_inner(win, event_loop, event);
             // Clicks, keys and paste can all change built-in field focus / text.
@@ -527,7 +539,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     win.arena.motion = theme.motion;
                     win.arena.solid_surface = theme.colors.elevated;
                     self.app.on_frame(&mut win.arena, &theme);
-                    let root = self.app.view(&mut win.arena, &theme);
+                    let root = self.app.view_for_window(win.key, &mut win.arena, &theme);
                     win.arena.adopt_staged_messages();
                     if let Err(err) = compute_layout(
                         &mut win.arena,
