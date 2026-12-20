@@ -5,28 +5,49 @@
 //! cargo run -p eayui-dashboard
 //! ```
 
+mod table;
+
 use eayui_components::{
     AppShell, Badge, BadgeTone, Button, ButtonVariant, CalendarHeatmap, Card, Chart, ChartKind,
-    ChartPoint, ColumnAlign, ControlSize, DataTable, IconKind, Image, Navbar, Sidebar,
-    SidebarGroup, SidebarItem, SortDirection, StatTile, TableColumn, TableRow, TextInput, ui,
+    ChartPoint, ControlSize, IconKind, Image, Navbar, Sidebar, SidebarGroup, SidebarItem, StatTile,
+    ui,
 };
 use eayui_core::{
     EayApp, EayTheme, ImageId, Message, NodeId, Result, ScrollId, UiArena, decode_rgba8, run_app,
 };
+use table::{ServiceRow, ServiceTable, TableMsg};
 use winit::keyboard::{ModifiersState, NamedKey};
 
 const SCROLL_BODY: ScrollId = 81;
+
+const PRIMARY_SERVICES: [ServiceRow; 6] = [
+    ["eay-edge-gw", "ap-southeast-1", "4.1 ms", "Healthy"],
+    ["eay-shader-cdn", "us-east-1", "6.8 ms", "Healthy"],
+    ["eay-auth-core", "eu-central-1", "11.2 ms", "Healthy"],
+    ["eay-metrics-db", "us-west-2", "18.5 ms", "Degraded"],
+    ["eay-wasm-host", "ap-northeast-1", "3.4 ms", "Healthy"],
+    ["eay-worker-01", "eu-west-1", "9.0 ms", "Healthy"],
+];
+
+const CANARY_SERVICES: [ServiceRow; 6] = [
+    ["eay-edge-gw-next", "ap-southeast-1", "3.8 ms", "Healthy"],
+    ["eay-shader-v2", "us-east-1", "5.9 ms", "Healthy"],
+    ["eay-auth-passkey", "eu-central-1", "10.4 ms", "Healthy"],
+    ["eay-metrics-ingest", "us-west-2", "14.2 ms", "Healthy"],
+    ["eay-wasm-wgpu", "ap-northeast-1", "3.1 ms", "Healthy"],
+    ["eay-worker-canary", "eu-west-1", "16.7 ms", "Degraded"],
+];
+
 /// Everything that can happen in this app.
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Msg {
     Nav(Tab),
     ToggleTheme,
     Chart(ChartKind),
-    FocusFilter,
-    /// Sort the table by the column at this index.
-    Sort(usize),
-    PagePrev,
-    PageNext,
+    /// Events from the primary cluster's reusable [`ServiceTable`].
+    PrimaryTable(TableMsg),
+    /// Events from the canary cluster's reusable [`ServiceTable`].
+    CanaryTable(TableMsg),
 }
 
 impl Message for Msg {}
@@ -43,11 +64,8 @@ struct DashboardApp {
     dark: bool,
     theme: EayTheme,
     chart_kind: ChartKind,
-    filter: String,
-    filter_focused: bool,
-    sort_col: usize,
-    sort_dir: SortDirection,
-    page: usize,
+    primary_table: ServiceTable,
+    canary_table: ServiceTable,
 }
 
 impl DashboardApp {
@@ -57,11 +75,8 @@ impl DashboardApp {
             dark: true,
             theme: EayTheme::dark(),
             chart_kind: ChartKind::Bar,
-            filter: String::new(),
-            filter_focused: false,
-            sort_col: 0,
-            sort_dir: SortDirection::Asc,
-            page: 1,
+            primary_table: ServiceTable::new(),
+            canary_table: ServiceTable::new(),
         }
     }
 
@@ -120,53 +135,28 @@ impl DashboardApp {
 
     fn deployments(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let t = theme;
-        let columns = [
-            TableColumn::new("Service").sortable(Msg::Sort(0)),
-            TableColumn::new("Region").sortable(Msg::Sort(1)),
-            TableColumn::new("Latency")
-                .align(ColumnAlign::Right)
-                .sortable(Msg::Sort(2)),
-            TableColumn::new("Status").sortable(Msg::Sort(3)),
-        ];
-        let rows = [
-            TableRow::new(["eay-edge-gw", "ap-southeast-1", "4.1 ms", "Healthy"]),
-            TableRow::new(["eay-shader-cdn", "us-east-1", "6.8 ms", "Healthy"]),
-            TableRow::new(["eay-auth-core", "eu-central-1", "11.2 ms", "Healthy"]),
-            TableRow::new(["eay-metrics-db", "us-west-2", "18.5 ms", "Degraded"]),
-            TableRow::new(["eay-wasm-host", "ap-northeast-1", "3.4 ms", "Healthy"]),
-            TableRow::new(["eay-worker-01", "eu-west-1", "9.0 ms", "Healthy"]),
-        ];
-
-        let toolbar = ui!(arena, t =>
-            Row(
-                w_full,
-                justify_between,
-                items_center,
-                gap: t.space.md,
-                children: [
-                    TextInput(
-                        self.filter.as_str(),
-                        placeholder: "Filter services or regions...",
-                        focused: self.filter_focused,
-                        on_click: Msg::FocusFilter,
-                    ),
-                    Badge(format!("Page {}", self.page), tone: BadgeTone::Neutral),
-                ],
-            )
+        let primary = self.primary_table.view(
+            arena,
+            t,
+            "Primary Cluster",
+            "Independent sort, filter, and paging state via Msg::PrimaryTable",
+            &PRIMARY_SERVICES,
+            Msg::PrimaryTable,
+        );
+        let canary = self.canary_table.view(
+            arena,
+            t,
+            "Canary Cluster",
+            "Second instance of the same ServiceTable via Msg::CanaryTable — no manual id ranges",
+            &CANARY_SERVICES,
+            Msg::CanaryTable,
         );
 
-        let table = DataTable::new(columns, rows)
-            .toolbar(toolbar)
-            .filter_query(self.filter.as_str())
-            .sort(self.sort_col, self.sort_dir)
-            .pagination(self.page, 4, Msg::PagePrev, Msg::PageNext)
-            .build(arena, t);
-
         ui!(arena, t =>
-            Card(
-                "Deployments",
-                subtitle: "Click column headers to sort · click filter input and type to search",
-                children: [table],
+            Column(
+                w_full,
+                gap: t.space.lg,
+                children: [primary, canary],
             )
         )
     }
@@ -215,36 +205,39 @@ impl EayApp for DashboardApp {
                 };
             }
             Msg::Chart(kind) => self.chart_kind = kind,
-            Msg::FocusFilter => self.filter_focused = true,
-            Msg::Sort(col) => {
-                if self.sort_col == col {
-                    self.sort_dir = match self.sort_dir {
-                        SortDirection::Asc => SortDirection::Desc,
-                        SortDirection::Desc => SortDirection::Asc,
-                    };
-                } else {
-                    self.sort_col = col;
-                    self.sort_dir = SortDirection::Asc;
+            Msg::PrimaryTable(tm) => {
+                if matches!(tm, TableMsg::FocusFilter) {
+                    self.canary_table.blur();
                 }
+                self.primary_table.update(tm, PRIMARY_SERVICES.len());
             }
-            Msg::PagePrev => self.page = self.page.saturating_sub(1).max(1),
-            Msg::PageNext => self.page = (self.page + 1).min(2),
+            Msg::CanaryTable(tm) => {
+                if matches!(tm, TableMsg::FocusFilter) {
+                    self.primary_table.blur();
+                }
+                self.canary_table.update(tm, CANARY_SERVICES.len());
+            }
         }
     }
 
     fn on_text_input(&mut self, text: &str) {
-        if self.filter_focused {
-            self.filter.push_str(text);
-            self.page = 1;
+        if self.primary_table.is_focused() {
+            self.primary_table.push_filter(text);
+        } else if self.canary_table.is_focused() {
+            self.canary_table.push_filter(text);
         }
     }
 
     fn on_key_named(&mut self, key: NamedKey, _modifiers: ModifiersState) {
         if key == NamedKey::Escape {
-            self.filter_focused = false;
-        } else if key == NamedKey::Backspace && self.filter_focused {
-            self.filter.pop();
-            self.page = 1;
+            self.primary_table.blur();
+            self.canary_table.blur();
+        } else if key == NamedKey::Backspace {
+            if self.primary_table.is_focused() {
+                self.primary_table.pop_filter();
+            } else if self.canary_table.is_focused() {
+                self.canary_table.pop_filter();
+            }
         }
     }
 
@@ -281,7 +274,7 @@ impl EayApp for DashboardApp {
                     Column(
                         children: [
                             Text("EAY Telemetry", weight: SemiBold),
-                            Text("v0.14 GPU Engine", size: t.type_scale.caption, color: t.colors.text_muted),
+                            Text("v0.21 GPU Engine", size: t.type_scale.caption, color: t.colors.text_muted),
                         ],
                     ),
                 ],

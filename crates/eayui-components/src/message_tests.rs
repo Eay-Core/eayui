@@ -79,3 +79,71 @@ fn a_base_action_takes_an_indexed_family() {
     clicks.dedup();
     assert_eq!(clicks, (0..5).map(Msg::Rate).collect::<Vec<_>>());
 }
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+enum ChildMsg {
+    Reset,
+    Rate(usize),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+enum PanelMsg {
+    Left(ChildMsg),
+    Right(ChildMsg),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+enum RootMsg {
+    Panel(PanelMsg),
+}
+impl Message for RootMsg {}
+
+/// Reusable child widget parameterized by a message-mapping closure.
+fn rating_panel<M: Message>(
+    arena: &mut UiArena,
+    theme: &EayTheme,
+    map: impl Fn(ChildMsg) -> M + Copy + 'static,
+) -> eayui_core::NodeId {
+    let reset = Button::new("Reset")
+        .on_click(map(ChildMsg::Reset))
+        .build(arena, theme);
+    let stars = Rating::new(3, 5)
+        .on_select(move |i| map(ChildMsg::Rate(i)))
+        .build(arena, theme);
+    eayui_core::div()
+        .col()
+        .children([reset, stars])
+        .build(arena)
+}
+
+#[test]
+fn nested_mapped_messages_do_not_collide() {
+    let theme = EayTheme::dark();
+    let mut arena = UiArena::default();
+    arena.clear();
+
+    let left = rating_panel(&mut arena, &theme, |m| RootMsg::Panel(PanelMsg::Left(m)));
+    let right = rating_panel(&mut arena, &theme, |m| RootMsg::Panel(PanelMsg::Right(m)));
+    let _ = eayui_core::div()
+        .row()
+        .children([left, right])
+        .build(&mut arena);
+
+    let clicks: Vec<RootMsg> = arena
+        .nodes
+        .iter()
+        .filter_map(|n| n.on_click)
+        .filter_map(|id| arena.message_for::<RootMsg>(id))
+        .collect();
+
+    assert!(clicks.contains(&RootMsg::Panel(PanelMsg::Left(ChildMsg::Reset))));
+    assert!(clicks.contains(&RootMsg::Panel(PanelMsg::Right(ChildMsg::Reset))));
+    for i in 0..5 {
+        assert!(clicks.contains(&RootMsg::Panel(PanelMsg::Left(ChildMsg::Rate(i)))));
+        assert!(clicks.contains(&RootMsg::Panel(PanelMsg::Right(ChildMsg::Rate(i)))));
+    }
+    assert_ne!(
+        message_id(&RootMsg::Panel(PanelMsg::Left(ChildMsg::Reset))),
+        message_id(&RootMsg::Panel(PanelMsg::Right(ChildMsg::Reset)))
+    );
+}
