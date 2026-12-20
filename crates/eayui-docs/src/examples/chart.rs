@@ -62,7 +62,7 @@ impl DocsApp {
 
         let checklist_items = [
             "- Use chart_blue_palette(), chart_light_palette(), or chart_dark_palette() tokens instead of hardcoding colours.",
-            "- Keep persistent active bar/slice selection in your app state via .active_index(Some(idx)) and .on_select_base(ACT_BASE).",
+            "- Keep persistent active bar/slice selection in your app state via .active_index(Some(idx)) and .on_select(|i| Msg::Base(i)).",
             "- Provide explicit .size(width, height) dimensions so the GPU plot measures cleanly on first frame.",
             "- Pass .framed(false) when embedding a Chart inside your own Card layout.",
         ];

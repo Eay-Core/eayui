@@ -382,7 +382,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Interactive GPU star rating control with Sm/Md/Lg sizing, numeric readout, and read-only mode.",
         supports_control_matrix: true,
         import_path: "use eayui_components::{ControlSize, Rating};",
-        code_example: "Rating::new(rating, 5)\n    .label(\"Engine Rating\")\n    .size(ControlSize::Md)\n    .on_select_base(ACT_RATING_BASE)\n    .build(arena, theme)",
+        code_example: "Rating::new(rating, 5)\n    .label(\"Engine Rating\")\n    .size(ControlSize::Md)\n    .on_select(|i| Msg::Rating(i))\n    .build(arena, theme)",
         props: &[
             (
                 "value / max",

@@ -512,7 +512,7 @@ pub(super) fn variant_code(g: G, o: &Opts) -> String {
             calls.push(format!("selected(Some({i}))"));
         }
     } else if is_chart_widget(g) && g != G::LiveLine {
-        calls.push("on_select_base(ACT_SELECT)".into());
+        calls.push("on_select(|i| Msg::Select(i))".into());
         if let Some(i) = o.selected {
             calls.push(format!("selected(Some({i}))"));
         }

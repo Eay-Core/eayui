@@ -401,7 +401,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Viewport-windowed list rendering 1,000,000+ rows at 120 FPS with constant arena nodes.",
         supports_control_matrix: false,
         import_path: "use eayui_components::VirtualList;",
-        code_example: "VirtualList::new(1_000_000, 28.0, 220.0, scroll_id, |a, t, idx| {\n    row_builder(a, t, idx)\n})\n.selected(state.selected)\n.on_row_click_base(ACT_ROW_BASE) // row i -> ACT_ROW_BASE + i\n.empty_text(\"No events yet\")\n.build(arena, theme)\n\n// Keep a row in view (e.g. after arrow-key selection):\nvirtual_reveal(arena, scroll_id, row, 28.0, 4.0, viewport_h);",
+        code_example: "VirtualList::new(1_000_000, 28.0, 220.0, scroll_id, |a, t, idx| {\n    row_builder(a, t, idx)\n})\n.selected(state.selected)\n.on_row_click(|i| Msg::Row(i)) // row i -> ACT_ROW_BASE + i\n.empty_text(\"No events yet\")\n.build(arena, theme)\n\n// Keep a row in view (e.g. after arrow-key selection):\nvirtual_reveal(arena, scroll_id, row, 28.0, 4.0, viewport_h);",
         props: &[
             (
                 "total_items",
