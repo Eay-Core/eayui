@@ -11,7 +11,8 @@ use eayui_components::{
     Separator, ui,
 };
 use eayui_core::{
-    EayApp, EayTheme, Message, NodeId, RadiusScale, Result, Rgba, ScrollId, UiArena, run_app,
+    EayApp, EayTheme, FontFamily, FontRegistry, Message, NodeId, RadiusScale, Result, Rgba,
+    ScrollId, UiArena, run_app,
 };
 
 const SCROLL_MAIN: ScrollId = 71;
@@ -22,6 +23,8 @@ enum Msg {
     Preset(usize),
     /// Set the base corner radius, in whole pixels.
     Radius(u32),
+    /// Switch the UI face between the default Inter and the registered brand font.
+    BrandFont(bool),
     ToggleTilt,
 }
 
@@ -31,9 +34,14 @@ const SLATE_TOML: &str = include_str!("../../monochrome-slate.toml");
 
 const PRESET_NAMES: [&str; 5] = ["Dark", "Light", "Slate (TOML)", "Ocean", "Emerald"];
 
+/// Brand font shipped with this example (SIL OFL, see `assets/OFL-Lobster.txt`).
+const BRAND_FONT: &[u8] = include_bytes!("../assets/Lobster-Regular.ttf");
+const BRAND_FAMILY: &str = "Lobster";
+
 struct StylingApp {
     preset: usize,
     base_radius: f32,
+    brand_font: bool,
     tilted: bool,
     theme: EayTheme,
 }
@@ -43,6 +51,7 @@ impl StylingApp {
         let mut app = Self {
             preset: 0,
             base_radius: 8.0,
+            brand_font: false,
             tilted: false,
             theme: EayTheme::dark(),
         };
@@ -51,7 +60,7 @@ impl StylingApp {
     }
 
     fn rebuild_theme(&mut self) {
-        let base = match self.preset {
+        let mut base = match self.preset {
             1 => EayTheme::light(),
             2 => EayTheme::from_toml_str(SLATE_TOML).unwrap_or_else(|_| EayTheme::dark()),
             3 => EayTheme::dark()
@@ -66,6 +75,9 @@ impl StylingApp {
                 .unwrap_or_else(|_| EayTheme::dark()),
             _ => EayTheme::dark(),
         };
+        if self.brand_font {
+            base.font.ui_family = FontFamily::Named(BRAND_FAMILY);
+        }
         self.theme = base
             .to_builder()
             .radius(RadiusScale::from_base(self.base_radius))
@@ -85,6 +97,10 @@ impl EayApp for StylingApp {
         &self.theme
     }
 
+    fn register_fonts(&self, fonts: &mut FontRegistry<'_>) -> Result<()> {
+        fonts.register(BRAND_FAMILY, BRAND_FONT)
+    }
+
     fn update(&mut self, msg: Msg) {
         match msg {
             Msg::Preset(index) => {
@@ -93,6 +109,10 @@ impl EayApp for StylingApp {
             }
             Msg::Radius(px) => {
                 self.base_radius = px as f32;
+                self.rebuild_theme();
+            }
+            Msg::BrandFont(on) => {
+                self.brand_font = on;
                 self.rebuild_theme();
             }
             Msg::ToggleTilt => self.tilted = !self.tilted,
@@ -227,6 +247,16 @@ impl EayApp for StylingApp {
                                             Button("Sharp (4px)", variant: if self.base_radius < 6.0 { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Radius(4)),
                                             Button("Balanced (8px)", variant: if (self.base_radius - 8.0).abs() < 0.5 { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Radius(8)),
                                             Button("Pill (14px)", variant: if self.base_radius > 10.0 { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Radius(14)),
+                                        ],
+                                    ),
+                                    Row(
+                                        wrap,
+                                        gap: t.space.sm,
+                                        items_center,
+                                        children: [
+                                            Text("UI font:", color: c.text_secondary, size: t.type_scale.small),
+                                            Button("Inter (default)", variant: if self.brand_font { ButtonVariant::Ghost } else { ButtonVariant::Primary }, size: ControlSize::Sm, on_click: Msg::BrandFont(false)),
+                                            Button("Lobster (brand)", variant: if self.brand_font { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::BrandFont(true)),
                                         ],
                                     ),
                                 ],

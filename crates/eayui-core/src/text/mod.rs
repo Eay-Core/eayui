@@ -1,10 +1,12 @@
 mod atlas;
 mod caret;
+mod fonts;
 #[cfg(test)]
 mod tests;
 
 pub use atlas::{ATLAS_INITIAL_SIZE, GlyphAtlas, GlyphEntry, GlyphInstance};
 pub use caret::{CaretStop, caret_index_at};
+pub use fonts::FontRegistry;
 
 use crate::element::{FontFamily, FontWeight};
 use cosmic_text::{
@@ -28,6 +30,7 @@ fn text_attrs(weight: FontWeight, family: FontFamily) -> Attrs<'static> {
     let fam = match family {
         FontFamily::Sans => Family::Name("Inter"),
         FontFamily::Mono => Family::Name("JetBrains Mono"),
+        FontFamily::Named(name) => Family::Name(name),
     };
     Attrs::new().family(fam).weight(to_cosmic_weight(weight))
 }
@@ -92,6 +95,8 @@ pub struct TextEngine {
     ui_family: FontFamily,
     /// Source byte offset of each glyph appended by the last `shape_text_styled_into`.
     last_glyph_bytes: Vec<u32>,
+    /// Family names registered through [`FontRegistry::register`].
+    custom_families: Vec<&'static str>,
 }
 
 impl Default for TextEngine {
@@ -134,6 +139,7 @@ impl TextEngine {
             line_height: crate::theme::FONT_DEFAULT.line_height,
             ui_family: crate::theme::FONT_DEFAULT.ui_family,
             last_glyph_bytes: Vec::new(),
+            custom_families: Vec::new(),
         }
     }
 
@@ -155,12 +161,17 @@ impl TextEngine {
         }
     }
 
-    /// Maps the generic sans tier onto the theme's UI face; explicit mono stays mono.
+    /// Maps the generic sans tier onto the theme's UI face. Unregistered `Named`
+    /// families fall back to the bundled sans (Inter) so unknown names render predictably.
     fn resolve_family(&self, family: FontFamily) -> FontFamily {
-        if family == FontFamily::Sans {
+        let family = if family == FontFamily::Sans {
             self.ui_family
         } else {
             family
+        };
+        match family {
+            FontFamily::Named(name) if !self.custom_families.contains(&name) => FontFamily::Sans,
+            other => other,
         }
     }
 

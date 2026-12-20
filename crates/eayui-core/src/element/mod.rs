@@ -378,6 +378,10 @@ pub enum FontFamily {
     Sans,
     /// Fixed-width code monospace (`JetBrains Mono`).
     Mono,
+    /// An app font family registered with
+    /// [`FontRegistry::register`](crate::FontRegistry::register), matched by its family name.
+    /// Weights the family does not provide fall back to the nearest available weight.
+    Named(&'static str),
 }
 
 /// Font weight tier for shaped text nodes.

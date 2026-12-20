@@ -27,7 +27,7 @@ use crate::element::{DropEvent, Message, NodeId, UiArena};
 #[cfg(doc)]
 use crate::error::EayError;
 use crate::error::Result;
-use crate::text::TextEngine;
+use crate::text::{FontRegistry, TextEngine};
 use crate::theme::EayTheme;
 #[cfg(target_arch = "wasm32")]
 use gpu::GpuContext;
@@ -99,6 +99,15 @@ pub trait EayApp {
     /// Called once when the event loop starts, with a cloneable, thread-safe
     /// [`AppHandle`] for waking the UI or dispatching messages from background work.
     fn on_start(&mut self, _handle: AppHandle) {}
+
+    /// Called once before the first frame to register app font files.
+    ///
+    /// Use [`FontRegistry::register`] with bytes from `include_bytes!` (or a file
+    /// read on native), then select the family with [`crate::FontFamily::Named`] or
+    /// [`crate::FontTokens::ui_family`]. Returning an error stops the app from starting.
+    fn register_fonts(&self, _fonts: &mut FontRegistry<'_>) -> Result<()> {
+        Ok(())
+    }
 
     /// Dispatched when a node carrying a message (see [`UiArena::message`]) is
     /// activated by click, keyboard, or right-click.
@@ -211,9 +220,11 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
         event_loop.set_control_flow(ControlFlow::Wait);
         let handle = AppHandle::new(event_loop.create_proxy());
         app.on_start(handle);
+        let mut text_engine = TextEngine::new();
+        app.register_fonts(&mut FontRegistry::new(&mut text_engine))?;
         let mut runner = EayWindowRunner {
             app,
-            text_engine: TextEngine::new(),
+            text_engine,
             windows: HashMap::new(),
             modifiers: ModifiersState::default(),
             clipboard_text: String::new(),
@@ -232,10 +243,12 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
         event_loop.set_control_flow(ControlFlow::Wait);
         let proxy = event_loop.create_proxy();
         app.on_start(AppHandle::new(proxy.clone()));
+        let mut text_engine = TextEngine::new();
+        app.register_fonts(&mut FontRegistry::new(&mut text_engine))?;
         let runner = EayWindowRunner {
             app,
             proxy: Some(proxy),
-            text_engine: TextEngine::new(),
+            text_engine,
             windows: HashMap::new(),
             modifiers: ModifiersState::default(),
             clipboard_text: String::new(),
