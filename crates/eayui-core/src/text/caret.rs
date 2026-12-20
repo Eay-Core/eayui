@@ -3,7 +3,7 @@
 
 use super::{TextEngine, text_attrs};
 use crate::element::{FontFamily, FontWeight};
-use cosmic_text::{Buffer, Metrics, Shaping, Wrap};
+use cosmic_text::{Buffer, Metrics, Wrap};
 
 /// Position of one character boundary, relative to the text node origin.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -38,11 +38,11 @@ impl TextEngine {
         };
         buffer.set_wrap(&mut self.font_system, wrap);
         buffer.set_size(&mut self.font_system, max_width.map(|w| w.max(1.0)), None);
-        buffer.set_text(
+        super::emoji::set_shaped_text(
             &mut self.font_system,
+            &mut buffer,
             content,
             text_attrs(weight, family),
-            Shaping::Advanced,
         );
         buffer.shape_until_scroll(&mut self.font_system, false);
 

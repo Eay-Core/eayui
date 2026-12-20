@@ -105,7 +105,7 @@ impl GpuContext {
                             if bound != Bound::Glyphs {
                                 pass.set_pipeline(&self.text_pipeline);
                                 pass.set_bind_group(0, &self.globals_bind_group, &[]);
-                                pass.set_bind_group(1, &self.atlas_bind_group, &[]);
+                                pass.set_bind_group(1, self.glyphs.bind_group(), &[]);
                                 pass.set_vertex_buffer(0, gbuf.slice(..));
                                 bound = Bound::Glyphs;
                             }

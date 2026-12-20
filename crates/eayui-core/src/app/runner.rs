@@ -565,6 +565,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                         theme.colors.canvas.to_wgpu_color(),
                         &win.draw_list,
                         &mut self.text_engine.atlas,
+                        &mut self.text_engine.colour_atlas,
                         &win.arena.images,
                     );
                     // `animating` predates `view`, so also ask about targets set this frame.

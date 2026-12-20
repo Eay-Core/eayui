@@ -66,11 +66,11 @@ These block real applications. Without them an app cannot accept Japanese text, 
 ### F4. Custom fonts, system fallback, colour emoji
 
 - **Today:** `text/mod.rs` builds its font database from six bundled files (Inter ×4, JetBrains Mono, Noto Sans Arabic). There is no public API to add a font and system fonts are not loaded, so CJK text and emoji render as missing glyphs. The glyph atlas is single-channel `R8`, which cannot hold colour glyphs.
-- **Status:** custom fonts (`#103`) and native system-font fallback for CJK (`#104`) are done. System fonts load by default on native (about 15 ms startup on macOS); WASM needs CJK fonts registered with `FontRegistry`. Colour emoji (`#105`) is still open.
+- **Status:** custom fonts (`#103`), native system-font fallback for CJK (`#104`), and colour emoji (`#105`) are done. System fonts load by default on native (about 15 ms startup on macOS); WASM needs CJK fonts registered with `FontRegistry`. Colour emoji use a colour (RGBA) glyph atlas on both targets. WASM bundles Noto Color Emoji (11 MB, CBDT bitmaps) and routes emoji runs to it; native uses the system emoji face.
 - **Build:**
   - `TextEngine::load_font_data(bytes)` and a way to reach it before the first frame (`EayApp::fonts()` or through `AppHandle`).
   - Native: optional system-font fallback behind a feature flag, since scanning system fonts costs startup time. WASM: fonts must be supplied as bytes.
-  - A second RGBA atlas (or an RGBA page) plus a shader branch for colour glyphs. This touches `text/atlas.rs`, `text_shader.wgsl`, and `renderer_emit_text.rs`; keep sampling unconditional per the WGSL uniform-control-flow rule.
+  - Done (`#105`): a second RGBA atlas, a per-glyph `color_glyph` flag, and a text shader that samples both atlases unconditionally (WGSL uniform-control-flow rule).
   - Let `FontTokens::ui_family` name a loaded custom family.
 - **Done when:** a brand font can be registered and used as the UI family, and `"日本語 👋"` renders correctly on native (system fallback) and on WASM (supplied font).
 

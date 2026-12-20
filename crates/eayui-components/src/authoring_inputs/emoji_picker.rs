@@ -46,8 +46,8 @@ pub enum EmojiTone {
 /// A single GPU-safe crisp symbol/reaction entry in [`EMOJI_CATALOG`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EmojiItem {
-    /// Unicode glyph (used for text insertion; rendering falls back to GPU icons/shapes
-    /// for symbols the bundled fonts lack).
+    /// Unicode glyph (used for text insertion). Colour emoji render as text; symbols the
+    /// bundled fonts lack render as GPU icons/shapes.
     pub glyph: &'static str,
     /// Shortcode identifier (e.g. `":star:"`).
     pub shortcode: &'static str,
@@ -59,7 +59,7 @@ pub struct EmojiItem {
     pub rgb: (u8, u8, u8),
 }
 
-/// Curated catalog of 30 GPU-safe crisp reaction and symbol glyphs.
+/// Curated catalog of GPU-safe reaction and symbol glyphs, followed by colour emoji.
 pub const EMOJI_CATALOG: &[EmojiItem] = &[
     EmojiItem {
         glyph: "★",
@@ -270,6 +270,77 @@ pub const EMOJI_CATALOG: &[EmojiItem] = &[
         label: "Prism",
         category: EmojiCategory::Shapes,
         rgb: (139, 92, 246),
+    },
+    // Colour emoji: drawn from the colour glyph atlas, so `rgb` is only the tile accent.
+    EmojiItem {
+        glyph: "😀",
+        shortcode: ":smile:",
+        label: "Smile",
+        category: EmojiCategory::Reactions,
+        rgb: (245, 158, 11),
+    },
+    EmojiItem {
+        glyph: "👍",
+        shortcode: ":thumbs_up:",
+        label: "Thumbs up",
+        category: EmojiCategory::Reactions,
+        rgb: (16, 185, 129),
+    },
+    EmojiItem {
+        glyph: "🎉",
+        shortcode: ":party:",
+        label: "Party",
+        category: EmojiCategory::Reactions,
+        rgb: (236, 72, 153),
+    },
+    EmojiItem {
+        glyph: "🔥",
+        shortcode: ":fire:",
+        label: "Fire",
+        category: EmojiCategory::Reactions,
+        rgb: (239, 68, 68),
+    },
+    EmojiItem {
+        glyph: "🚀",
+        shortcode: ":rocket:",
+        label: "Rocket",
+        category: EmojiCategory::Reactions,
+        rgb: (59, 130, 246),
+    },
+    EmojiItem {
+        glyph: "👀",
+        shortcode: ":eyes:",
+        label: "Eyes",
+        category: EmojiCategory::Reactions,
+        rgb: (139, 92, 246),
+    },
+    EmojiItem {
+        glyph: "✅",
+        shortcode: ":done:",
+        label: "Done",
+        category: EmojiCategory::Status,
+        rgb: (16, 185, 129),
+    },
+    EmojiItem {
+        glyph: "🟢",
+        shortcode: ":green:",
+        label: "Green",
+        category: EmojiCategory::Status,
+        rgb: (16, 185, 129),
+    },
+    EmojiItem {
+        glyph: "🌙",
+        shortcode: ":moon:",
+        label: "Moon",
+        category: EmojiCategory::Symbols,
+        rgb: (99, 102, 241),
+    },
+    EmojiItem {
+        glyph: "💡",
+        shortcode: ":idea:",
+        label: "Idea",
+        category: EmojiCategory::Symbols,
+        rgb: (245, 158, 11),
     },
 ];
 
