@@ -1,6 +1,6 @@
 use super::gpu::GpuContext;
 use super::runner::EayWindowRunner;
-use super::window_state::WindowState;
+use super::window_state::{WindowKey, WindowState};
 use super::{EayApp, UserEvent};
 use crate::error::EayError;
 use std::sync::Arc;
@@ -62,7 +62,13 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         if let Some(t) = window.theme() {
             self.app.on_system_theme(t == winit::window::Theme::Dark);
         }
-        let mut state = WindowState::new(window.clone(), None, 1.0, super::arena_for::<A>());
+        let mut state = WindowState::new(
+            WindowKey::MAIN,
+            window.clone(),
+            None,
+            1.0,
+            super::arena_for::<A>(),
+        );
         state.arena.prefers_reduced_motion = web_win
             .as_ref()
             .and_then(|w| w.match_media("(prefers-reduced-motion: reduce)").ok())

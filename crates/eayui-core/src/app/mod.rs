@@ -21,6 +21,7 @@ pub use file_drop::DroppedFile;
 pub use handle::spawn_local;
 pub use handle::{AppHandle, spawn};
 pub use window_config::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, WindowConfig, WindowIcon};
+pub use window_state::WindowKey;
 
 use crate::element::{DropEvent, Message, NodeId, UiArena};
 #[cfg(doc)]
@@ -45,6 +46,13 @@ pub(super) use runner::{logical_viewport_size, physical_to_logical};
 enum UserEvent {
     Redraw,
     Message(Box<dyn std::any::Any + Send>),
+    #[cfg(not(target_arch = "wasm32"))]
+    OpenWindow {
+        key: WindowKey,
+        config: WindowConfig,
+    },
+    #[cfg(not(target_arch = "wasm32"))]
+    CloseWindow(WindowKey),
     #[cfg(target_arch = "wasm32")]
     FileHover(bool),
     #[cfg(target_arch = "wasm32")]
@@ -171,6 +179,18 @@ pub trait EayApp {
 
     /// Builds the declarative UI tree for the current frame and returns the root [`NodeId`].
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId;
+
+    /// Builds the UI tree for a specific window.
+    ///
+    /// Single-window apps only need to implement [`Self::view`]; multi-window apps
+    /// override this method and branch on `window` ([`WindowKey::MAIN`] vs. keys
+    /// returned by [`AppHandle::open_window`]).
+    fn view_for_window(&self, _window: WindowKey, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.view(arena, theme)
+    }
+
+    /// Called when a secondary window is closed by the user or via [`AppHandle::close_window`].
+    fn on_window_closed(&mut self, _window: WindowKey) {}
 }
 
 /// A fresh arena that knows which message type `A` receives.

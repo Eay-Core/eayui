@@ -167,9 +167,12 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
     }
 
-    /// Hands an activation to the app (see [`super::deliver`]).
+    /// Hands an activation to the app (see [`super::deliver`]) and wakes other windows.
     pub(super) fn deliver_action(&mut self, win: &mut WindowState, action: crate::ActionId) {
         super::deliver::action(&mut self.app, &win.arena, action);
+        for other in self.windows.values() {
+            other.request_redraw();
+        }
     }
 
     /// Named-key routing: auto text fields first, then paging / focus / activation,

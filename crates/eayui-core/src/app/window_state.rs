@@ -1,14 +1,49 @@
+use super::EayApp;
 use super::frame_pacer::FramePacer;
 use super::gpu::GpuContext;
+use super::runner::EayWindowRunner;
+#[cfg(not(target_arch = "wasm32"))]
+use super::window_config::WindowConfig;
 use crate::element::{ActionId, CursorStyle, Rect, ScrollId, UiArena};
 use crate::renderer::FrameDrawList;
 use crate::theme::EayTheme;
 use std::sync::Arc;
-use winit::window::Window;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::atomic::{AtomicU64, Ordering};
+use winit::event_loop::ActiveEventLoop;
+use winit::window::{Window, WindowId};
+
+/// Opaque identifier for an application window.
+///
+/// [`WindowKey::MAIN`] identifies the primary window opened at startup.
+/// Additional native windows opened via [`super::AppHandle::open_window`] each
+/// receive a unique key, passed to [`super::EayApp::view_for_window`] and
+/// [`super::EayApp::on_window_closed`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct WindowKey(u64);
+
+impl WindowKey {
+    /// Key of the primary window created when the application starts.
+    pub const MAIN: Self = Self(0);
+
+    /// Returns `true` if this key refers to the primary window.
+    #[must_use]
+    pub const fn is_main(self) -> bool {
+        self.0 == Self::MAIN.0
+    }
+
+    /// Allocates a fresh unique key for a secondary window.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn next() -> Self {
+        static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+        Self(NEXT_ID.fetch_add(1, Ordering::Relaxed))
+    }
+}
 
 /// Everything the runner keeps for one OS window: its surface, UI tree, input,
 /// and animation state. The runner stores these in a map keyed by `WindowId`.
 pub(super) struct WindowState {
+    pub(super) key: WindowKey,
     pub(super) window: Arc<Window>,
     /// `None` on web until the asynchronous GPU setup finishes.
     pub(super) gpu: Option<GpuContext>,
@@ -37,12 +72,14 @@ pub(super) struct WindowState {
 impl WindowState {
     /// Creates the state for a freshly created window with its default input and animation state.
     pub(super) fn new(
+        key: WindowKey,
         window: Arc<Window>,
         gpu: Option<GpuContext>,
         scale_factor: f32,
         arena: UiArena,
     ) -> Self {
         Self {
+            key,
             window,
             gpu,
             arena,
@@ -69,5 +106,91 @@ impl WindowState {
     /// Asks the OS to redraw this window.
     pub(super) fn request_redraw(&self) {
         self.window.request_redraw();
+    }
+}
+
+impl<A: EayApp> EayWindowRunner<A> {
+    /// Handles an OS close button click: exits on the main window, or drops a
+    /// secondary window's GPU state and notifies [`EayApp::on_window_closed`].
+    pub(super) fn handle_close_requested(&mut self, event_loop: &ActiveEventLoop, id: WindowId) {
+        if let Some(state) = self.windows.remove(&id) {
+            if state.key.is_main() {
+                self.windows.insert(id, state);
+                event_loop.exit();
+            } else {
+                let key = state.key;
+                drop(state);
+                self.app.on_window_closed(key);
+            }
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl<A: EayApp> EayWindowRunner<A> {
+    /// Opens a secondary native window with its own `GpuContext` and `UiArena`.
+    pub(super) fn open_secondary_window(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        key: WindowKey,
+        config: WindowConfig,
+    ) {
+        let attrs = config.to_winit_attributes(self.app.title());
+        let window = match event_loop.create_window(attrs) {
+            Ok(win) => Arc::new(win),
+            Err(err) => {
+                eprintln!("eayui: failed to open secondary window: {err}");
+                self.app.on_window_closed(key);
+                return;
+            }
+        };
+        match GpuContext::new(window.clone()) {
+            Ok(gpu) => {
+                let id = window.id();
+                let scale = gpu.scale_factor;
+                let arena = super::arena_for::<A>();
+                let state = WindowState::new(key, window, Some(gpu), scale, arena);
+                state.request_redraw();
+                self.windows.insert(id, state);
+            }
+            Err(err) => {
+                eprintln!("eayui: failed to create GPU context for secondary window: {err}");
+                self.app.on_window_closed(key);
+            }
+        }
+    }
+
+    /// Closes a window by its [`WindowKey`]. Closing the main window exits the app;
+    /// closing a secondary window drops its `WindowState` (releasing GPU resources).
+    pub(super) fn close_window_by_key(&mut self, event_loop: &ActiveEventLoop, key: WindowKey) {
+        if key.is_main() {
+            event_loop.exit();
+            return;
+        }
+        let target_id = self
+            .windows
+            .iter()
+            .find_map(|(&id, state)| (state.key == key).then_some(id));
+        if let Some(id) = target_id {
+            // Removing drops `WindowState` and its `GpuContext`, releasing GPU resources.
+            self.windows.remove(&id);
+            self.app.on_window_closed(key);
+        }
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn window_key_main_and_unique_secondary_keys() {
+        assert!(WindowKey::MAIN.is_main());
+        let a = WindowKey::next();
+        let b = WindowKey::next();
+        assert!(!a.is_main());
+        assert!(!b.is_main());
+        assert_ne!(a, b);
+        assert_ne!(a, WindowKey::MAIN);
     }
 }

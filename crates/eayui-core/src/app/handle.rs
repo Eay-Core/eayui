@@ -1,5 +1,8 @@
 use super::UserEvent;
+use super::window_config::WindowConfig;
+use super::window_state::WindowKey;
 use crate::element::Message;
+use crate::error::{EayError, Result};
 use winit::event_loop::EventLoopProxy;
 
 /// Cloneable, thread-safe handle to the running `eayui` event loop.
@@ -38,6 +41,48 @@ impl AppHandle {
     /// a `debug_assert!` in debug builds and is ignored in release builds.
     pub fn dispatch<M: Message + Send>(&self, msg: M) {
         let _ = self.proxy.send_event(UserEvent::Message(Box::new(msg)));
+    }
+
+    /// Requests a new native OS window with `config` and returns its [`WindowKey`].
+    ///
+    /// The window is created on the UI thread on the next event-loop turn, and
+    /// [`super::EayApp::view_for_window`] will be called with the returned key.
+    ///
+    /// # Errors
+    /// Returns [`EayError::Unsupported`] on WebAssembly (browser builds remain
+    /// single-canvas) or [`EayError::EventLoopClosed`] if the event loop has exited.
+    pub fn open_window(&self, config: WindowConfig) -> Result<WindowKey> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let key = WindowKey::next();
+            self.proxy
+                .send_event(UserEvent::OpenWindow { key, config })
+                .map_err(|_| EayError::EventLoopClosed)?;
+            Ok(key)
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = config;
+            Err(EayError::Unsupported(
+                "additional windows are not supported on web",
+            ))
+        }
+    }
+
+    /// Closes the window identified by `key`.
+    ///
+    /// Closing [`WindowKey::MAIN`] exits the application; closing a secondary
+    /// window drops its GPU resources and invokes [`super::EayApp::on_window_closed`].
+    /// Unknown keys are ignored. No-op on WebAssembly.
+    pub fn close_window(&self, key: WindowKey) {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = self.proxy.send_event(UserEvent::CloseWindow(key));
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = key;
+        }
     }
 }
 

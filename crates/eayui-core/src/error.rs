@@ -56,6 +56,14 @@ pub enum EayError {
     /// TOML theme file failed parsing or referenced an unknown key/preset.
     #[error("invalid theme file: {0}")]
     InvalidThemeFile(String),
+
+    /// Requested platform feature is not supported on the current target.
+    #[error("unsupported on this platform: {0}")]
+    Unsupported(&'static str),
+
+    /// Event loop has already exited and can no longer accept commands.
+    #[error("event loop has closed")]
+    EventLoopClosed,
 }
 
 /// Convenience `Result` alias using [`EayError`].
