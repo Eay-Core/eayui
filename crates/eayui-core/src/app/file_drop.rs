@@ -2,6 +2,7 @@ use super::EayApp;
 #[cfg(target_arch = "wasm32")]
 use super::UserEvent;
 use super::runner::EayWindowRunner;
+use super::window_state::WindowState;
 use std::path::{Path, PathBuf};
 #[cfg(not(target_arch = "wasm32"))]
 use winit::event::WindowEvent;
@@ -77,35 +78,37 @@ impl DroppedFile {
 impl<A: EayApp> EayWindowRunner<A> {
     /// Routes native OS file-drop events from `window_event`.
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn handle_file_event(&mut self, event: WindowEvent) {
+    pub(super) fn handle_file_event(&mut self, win: &mut WindowState, event: WindowEvent) {
         match event {
-            WindowEvent::HoveredFile(_) => self.apply_file_hover(true),
-            WindowEvent::HoveredFileCancelled => self.apply_file_hover(false),
+            WindowEvent::HoveredFile(_) => self.apply_file_hover(win, true),
+            WindowEvent::HoveredFileCancelled => self.apply_file_hover(win, false),
             WindowEvent::DroppedFile(path) => {
-                let (x, y) = self.cursor_pos;
-                self.apply_file_drop(DroppedFile::from_path(path), x, y);
+                let (x, y) = win.cursor_pos;
+                self.apply_file_drop(win, DroppedFile::from_path(path), x, y);
             }
             _ => {}
         }
     }
 
     /// Sets the arena's hover flag while files are dragged over the window.
-    pub(super) fn apply_file_hover(&mut self, hovering: bool) {
-        if self.arena.files_hovering != hovering {
-            self.arena.files_hovering = hovering;
-            if let Some(win) = &self.window {
-                win.request_redraw();
-            }
+    pub(super) fn apply_file_hover(&mut self, win: &mut WindowState, hovering: bool) {
+        if win.arena.files_hovering != hovering {
+            win.arena.files_hovering = hovering;
+            win.request_redraw();
         }
     }
 
     /// Clears the hover flag and hands one dropped file to the app.
-    pub(super) fn apply_file_drop(&mut self, file: DroppedFile, x: f32, y: f32) {
-        self.arena.files_hovering = false;
+    pub(super) fn apply_file_drop(
+        &mut self,
+        win: &mut WindowState,
+        file: DroppedFile,
+        x: f32,
+        y: f32,
+    ) {
+        win.arena.files_hovering = false;
         self.app.on_file_drop(file, (x, y));
-        if let Some(win) = &self.window {
-            win.request_redraw();
-        }
+        win.request_redraw();
     }
 }
 

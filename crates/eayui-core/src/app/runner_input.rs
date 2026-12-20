@@ -1,5 +1,6 @@
 use super::EayApp;
 use super::runner::EayWindowRunner;
+use super::window_state::WindowState;
 use crate::element::CursorStyle;
 use winit::event::MouseScrollDelta;
 use winit::keyboard::NamedKey;
@@ -119,22 +120,20 @@ pub(super) fn extract_wasm_paste_text(ev: &wasm_bindgen::JsValue) -> String {
 
 impl<A: EayApp> EayWindowRunner<A> {
     /// Updates the OS/browser mouse cursor icon if the hovered node's [`CursorStyle`] changed.
-    pub(super) fn sync_cursor(&mut self) {
-        let is_dragging = self.drag_target.is_some() || self.scrollbar_drag.is_some();
-        let next = self
+    pub(super) fn sync_cursor(&mut self, win: &mut WindowState) {
+        let is_dragging = win.drag_target.is_some() || win.scrollbar_drag.is_some();
+        let next = win
             .arena
-            .hit_test_cursor(self.cursor_pos.0, self.cursor_pos.1, is_dragging);
-        if next != self.last_cursor {
-            self.last_cursor = next;
-            if let Some(win) = &self.window {
-                win.set_cursor(cursor_style_to_winit(next));
-            }
+            .hit_test_cursor(win.cursor_pos.0, win.cursor_pos.1, is_dragging);
+        if next != win.last_cursor {
+            win.last_cursor = next;
+            win.window.set_cursor(cursor_style_to_winit(next));
         }
     }
 
     /// Handles 2D mouse wheel / trackpad scroll including `Shift + Wheel` horizontal fallback.
-    pub(super) fn handle_wheel(&mut self, delta: MouseScrollDelta) -> bool {
-        let scale = self.scale_factor.max(0.1);
+    pub(super) fn handle_wheel(&mut self, win: &mut WindowState, delta: MouseScrollDelta) -> bool {
+        let scale = win.scale_factor.max(0.1);
         let (mut dx, mut dy) = match delta {
             MouseScrollDelta::LineDelta(x, y) => (x * 42.0, y * 42.0),
             MouseScrollDelta::PixelDelta(pos) => (pos.x as f32 / scale, pos.y as f32 / scale),
@@ -145,83 +144,83 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
         let mut changed = false;
         if dx.abs() > 0.01 {
-            changed |= self
+            changed |= win
                 .arena
-                .scroll_by_x(self.cursor_pos.0, self.cursor_pos.1, dx);
+                .scroll_by_x(win.cursor_pos.0, win.cursor_pos.1, dx);
         }
         if dy.abs() > 0.01 {
-            changed |= self
+            changed |= win
                 .arena
-                .scroll_page(self.cursor_pos.0, self.cursor_pos.1, dy);
+                .scroll_page(win.cursor_pos.0, win.cursor_pos.1, dy);
         }
         changed
     }
 
     /// Handles `Cmd/Ctrl` keyboard shortcuts (`A`, `C`, `X`, `V`, `K`).
     /// Applies uncontrolled widget actions in the arena; forwards the rest to the app.
-    pub(super) fn dispatch_action(&mut self, action: crate::ActionId) {
-        if self.arena.auto_field_wrap_apply(action) {
-            self.flush_auto_field_events();
-            self.reveal_auto_field_caret();
-        } else if !self.arena.auto_state_action(action) {
-            self.deliver_action(action);
+    pub(super) fn dispatch_action(&mut self, win: &mut WindowState, action: crate::ActionId) {
+        if win.arena.auto_field_wrap_apply(action) {
+            self.flush_auto_field_events(win);
+            self.reveal_auto_field_caret(win);
+        } else if !win.arena.auto_state_action(action) {
+            self.deliver_action(win, action);
         }
     }
 
     /// Hands an activation to the app (see [`super::deliver`]).
-    pub(super) fn deliver_action(&mut self, action: crate::ActionId) {
-        super::deliver::action(&mut self.app, &self.arena, action);
+    pub(super) fn deliver_action(&mut self, win: &mut WindowState, action: crate::ActionId) {
+        super::deliver::action(&mut self.app, &win.arena, action);
     }
 
     /// Named-key routing: auto text fields first, then paging / focus / activation,
     /// then the app's `on_key_named`.
-    pub(super) fn handle_named_key(&mut self, named: NamedKey) {
+    pub(super) fn handle_named_key(&mut self, win: &mut WindowState, named: NamedKey) {
         let m = self.modifiers;
         let word = m.alt_key() || m.control_key();
         let vertical = match named {
             NamedKey::ArrowUp | NamedKey::ArrowDown => {
-                self.auto_field_vertical_key(named == NamedKey::ArrowDown)
+                self.auto_field_vertical_key(win, named == NamedKey::ArrowDown)
             }
             NamedKey::Home | NamedKey::End if !m.super_key() && !m.control_key() => {
-                self.auto_field_home_end_key(named == NamedKey::End)
+                self.auto_field_home_end_key(win, named == NamedKey::End)
             }
             _ => false,
         };
         let mut consumed = vertical
-            || self
+            || win
                 .arena
                 .auto_field_key_named(named, m.shift_key(), word, m.super_key());
         match named {
             _ if consumed => {}
             NamedKey::PageDown => {
-                let step = (self.arena.viewport_height * 0.7).max(240.0);
-                let _ = self
+                let step = (win.arena.viewport_height * 0.7).max(240.0);
+                let _ = win
                     .arena
-                    .scroll_page(self.cursor_pos.0, self.cursor_pos.1, -step);
+                    .scroll_page(win.cursor_pos.0, win.cursor_pos.1, -step);
             }
             NamedKey::PageUp => {
-                let step = (self.arena.viewport_height * 0.7).max(240.0);
-                let _ = self
+                let step = (win.arena.viewport_height * 0.7).max(240.0);
+                let _ = win
                     .arena
-                    .scroll_page(self.cursor_pos.0, self.cursor_pos.1, step);
+                    .scroll_page(win.cursor_pos.0, win.cursor_pos.1, step);
             }
             NamedKey::Tab => {
                 // Focus list is from the previous frame; rebuild uses leftover
                 // nodes only after view — so cycle using last frame's order via
                 // persisted ActionId after a redraw rebuilds nodes.
                 if self.modifiers.shift_key() {
-                    self.arena.focus_prev();
+                    win.arena.focus_prev();
                 } else {
-                    self.arena.focus_next();
+                    win.arena.focus_next();
                 }
                 consumed = true;
             }
             NamedKey::Enter => {
-                if !self.arena.text_capture
-                    && self.arena.is_keyboard_focus_visible()
-                    && let Some(action) = self.arena.focused_action()
+                if !win.arena.text_capture
+                    && win.arena.is_keyboard_focus_visible()
+                    && let Some(action) = win.arena.focused_action()
                 {
-                    self.dispatch_action(action);
+                    self.dispatch_action(win, action);
                     consumed = true;
                 }
             }
@@ -229,19 +228,19 @@ impl<A: EayApp> EayWindowRunner<A> {
             NamedKey::Space => {
                 // winit reports Space as a named key, not text: a focused
                 // field still needs it as a typed character.
-                if self.arena.text_capture {
+                if win.arena.text_capture {
                     self.app.on_text_input(" ");
                     consumed = true;
-                } else if self.arena.is_keyboard_focus_visible()
-                    && let Some(action) = self.arena.focused_action()
+                } else if win.arena.is_keyboard_focus_visible()
+                    && let Some(action) = win.arena.focused_action()
                 {
-                    self.dispatch_action(action);
+                    self.dispatch_action(win, action);
                     consumed = true;
                 }
             }
             NamedKey::Escape => {
-                if let Some(action) = self.arena.modal_dismiss_action {
-                    self.dispatch_action(action);
+                if let Some(action) = win.arena.modal_dismiss_action {
+                    self.dispatch_action(win, action);
                     consumed = true;
                 }
             }
@@ -250,13 +249,13 @@ impl<A: EayApp> EayWindowRunner<A> {
             | NamedKey::ArrowLeft
             | NamedKey::ArrowRight
             | NamedKey::Home
-            | NamedKey::End => match self.arena.focus_group_key(named) {
+            | NamedKey::End => match win.arena.focus_group_key(named) {
                 crate::element::FocusGroupStep::Unhandled => {}
                 crate::element::FocusGroupStep::Moved(_) => {
                     consumed = true;
                 }
                 crate::element::FocusGroupStep::MovedAndActivate(action) => {
-                    self.dispatch_action(action);
+                    self.dispatch_action(win, action);
                     consumed = true;
                 }
             },
@@ -269,11 +268,15 @@ impl<A: EayApp> EayWindowRunner<A> {
 
     /// Laid-out caret stops of auto field `key`'s bound text node (same shaping and
     /// wrap width as the renderer), plus the node's origin.
-    fn auto_field_stops(&mut self, key: u64) -> Option<(Vec<crate::text::CaretStop>, f32, f32)> {
-        let node = self
+    fn auto_field_stops(
+        &mut self,
+        win: &mut WindowState,
+        key: u64,
+    ) -> Option<(Vec<crate::text::CaretStop>, f32, f32)> {
+        let node = win
             .arena
             .auto_field_text_node(key)
-            .and_then(|n| self.arena.nodes.get(n))?;
+            .and_then(|n| win.arena.nodes.get(n))?;
         let crate::element::NodeKind::Text {
             content,
             font_size,
@@ -295,54 +298,60 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// Char index in auto field `key` under logical point `(x, y)`, using the same
     /// shaping as the renderer. The text end (`usize::MAX`, clamped by the field) when
     /// no text node is bound (placeholder, or formatted text shown only while unfocused).
-    pub(super) fn auto_field_index_at(&mut self, key: u64, x: f32, y: f32) -> usize {
-        self.auto_field_stops(key)
+    pub(super) fn auto_field_index_at(
+        &mut self,
+        win: &mut WindowState,
+        key: u64,
+        x: f32,
+        y: f32,
+    ) -> usize {
+        self.auto_field_stops(win, key)
             .map_or(usize::MAX, |(stops, bx, by)| {
                 crate::text::caret_index_at(&stops, x - bx, y - by)
             })
     }
 
     /// Forwards built-in text field edits / submits to the app.
-    pub(super) fn flush_auto_field_events(&mut self) {
-        if let Some((blurred, focused, action)) = self.arena.take_auto_field_focus_change() {
+    pub(super) fn flush_auto_field_events(&mut self, win: &mut WindowState) {
+        if let Some((blurred, focused, action)) = win.arena.take_auto_field_focus_change() {
             if let Some(field) = blurred {
                 self.app.on_field_focus(field, false);
             }
             if let Some(field) = focused {
                 // App focus action first: some toggle focus based on the previous state.
                 if let Some(action) = action {
-                    self.deliver_action(action);
+                    self.deliver_action(win, action);
                 }
                 self.app.on_field_focus(field, true);
             }
         }
-        for (field, text) in self.arena.take_auto_field_changes() {
+        for (field, text) in win.arena.take_auto_field_changes() {
             self.app.on_field_change(field, &text);
         }
-        if let Some((field, action)) = self.arena.take_auto_field_submit() {
+        if let Some((field, action)) = win.arena.take_auto_field_submit() {
             self.app.on_field_submit(field);
             if let Some(action) = action {
-                self.dispatch_action(action);
+                self.dispatch_action(win, action);
             }
         }
     }
 
     /// Scrolls the focused auto field's viewport (vertical and / or horizontal) so
     /// its caret stays visible while typing or moving with the keyboard.
-    pub(super) fn reveal_auto_field_caret(&mut self) {
-        let Some(key) = self.arena.focused_auto_field() else {
+    pub(super) fn reveal_auto_field_caret(&mut self, win: &mut WindowState) {
+        let Some(key) = win.arena.focused_auto_field() else {
             return;
         };
         let (Some(caret), Some(box_id)) = (
-            self.arena.auto_field_caret(key),
-            self.arena.auto_field_scroll(key),
+            win.arena.auto_field_caret(key),
+            win.arena.auto_field_scroll(key),
         ) else {
             return;
         };
-        let Some((stops, text_x, text_y)) = self.auto_field_stops(key) else {
+        let Some((stops, text_x, text_y)) = self.auto_field_stops(win, key) else {
             return;
         };
-        let (Some(stop), Some(view)) = (stops.get(caret), self.arena.nodes.get(box_id)) else {
+        let (Some(stop), Some(view)) = (stops.get(caret), win.arena.nodes.get(box_id)) else {
             return;
         };
         let (b, pad) = (view.computed_bounds, view.style.padding);
@@ -379,47 +388,47 @@ impl<A: EayApp> EayWindowRunner<A> {
         if let Some((sid, off, d)) = y
             && d != 0.0
         {
-            self.arena.set_scroll_offset(sid, off);
+            win.arena.set_scroll_offset(sid, off);
         }
         if let Some((sid, off, d)) = x
             && d != 0.0
         {
-            self.arena.set_scroll_offset_x(sid, off);
+            win.arena.set_scroll_offset_x(sid, off);
         }
     }
 
     /// Up / Down in the focused auto field by visual (wrapped) line.
-    fn auto_field_vertical_key(&mut self, down: bool) -> bool {
-        let Some(key) = self.arena.focused_auto_field() else {
+    fn auto_field_vertical_key(&mut self, win: &mut WindowState, down: bool) -> bool {
+        let Some(key) = win.arena.focused_auto_field() else {
             return false;
         };
-        let Some((stops, _, _)) = self.auto_field_stops(key) else {
+        let Some((stops, _, _)) = self.auto_field_stops(win, key) else {
             return false;
         };
         let m = self.modifiers;
-        self.arena
+        win.arena
             .auto_field_vertical(&stops, down, m.shift_key(), m.super_key())
     }
 
-    fn auto_field_home_end_key(&mut self, end: bool) -> bool {
-        let Some(key) = self.arena.focused_auto_field() else {
+    fn auto_field_home_end_key(&mut self, win: &mut WindowState, end: bool) -> bool {
+        let Some(key) = win.arena.focused_auto_field() else {
             return false;
         };
-        let Some((stops, _, _)) = self.auto_field_stops(key) else {
+        let Some((stops, _, _)) = self.auto_field_stops(win, key) else {
             return false;
         };
         let shift = self.modifiers.shift_key();
-        self.arena.auto_field_home_end(&stops, end, shift)
+        win.arena.auto_field_home_end(&stops, end, shift)
     }
 
-    pub(super) fn handle_shortcut(&mut self, ch: &str) {
+    pub(super) fn handle_shortcut(&mut self, win: &mut WindowState, ch: &str) {
         // Select all / copy / cut inside a focused uncontrolled text field.
         let lower = ch.to_ascii_lowercase();
-        if lower == "a" && self.arena.auto_field_select_all() {
+        if lower == "a" && win.arena.auto_field_select_all() {
             return;
         }
         if (lower == "c" || lower == "x")
-            && let Some(text) = self.arena.auto_field_copy(lower == "x")
+            && let Some(text) = win.arena.auto_field_copy(lower == "x")
         {
             if !text.is_empty() {
                 self.clipboard_text = text.clone();
@@ -429,7 +438,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
         if lower == "z" || lower == "y" {
             let redo = lower == "y" || self.modifiers.shift_key();
-            if !self.arena.auto_field_undo(redo) {
+            if !win.arena.auto_field_undo(redo) {
                 self.app.on_undo(redo);
             }
             return;
@@ -449,17 +458,17 @@ impl<A: EayApp> EayWindowRunner<A> {
                 write_system_clipboard(&cut);
             }
         } else if ch.eq_ignore_ascii_case("v") {
-            self.paste_system_clipboard();
+            self.paste_system_clipboard(win);
         }
     }
 
     /// Pastes the OS/browser clipboard into the focused field, falling back to
     /// the in-app clipboard when the system one is unavailable.
-    fn paste_system_clipboard(&mut self) {
+    fn paste_system_clipboard(&mut self, win: &mut WindowState) {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let text = read_system_clipboard().filter(|t| !t.is_empty());
-            self.paste_text(text.unwrap_or_else(|| self.clipboard_text.clone()));
+            self.paste_text(win, text.unwrap_or_else(|| self.clipboard_text.clone()));
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -467,7 +476,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             // fires for Cmd/Ctrl+V; read the clipboard explicitly instead.
             let Some(proxy) = self.proxy.clone() else {
                 let cached = self.clipboard_text.clone();
-                self.paste_text(cached);
+                self.paste_text(win, cached);
                 return;
             };
             let cb = wasm_bindgen::closure::Closure::once_into_js(move |text: String| {
@@ -478,13 +487,13 @@ impl<A: EayApp> EayWindowRunner<A> {
     }
 
     /// Inserts `text` into the focused uncontrolled field, or hands it to [`EayApp::on_paste`].
-    pub(super) fn paste_text(&mut self, text: String) {
+    pub(super) fn paste_text(&mut self, win: &mut WindowState, text: String) {
         if text.is_empty() {
             return;
         }
-        if self.arena.auto_field_insert(&text) {
-            self.flush_auto_field_events();
-            self.reveal_auto_field_caret();
+        if win.arena.auto_field_insert(&text) {
+            self.flush_auto_field_events(win);
+            self.reveal_auto_field_caret(win);
         } else {
             self.app.on_paste(&text);
         }
