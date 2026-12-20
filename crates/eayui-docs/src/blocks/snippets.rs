@@ -558,7 +558,7 @@ let qb = QueryBuilder::new(QueryCombinator::All, &rules)
     .title("Live Revenue Segment Filter")
     .match_count(matched.len())
     .on_toggle_combinator(ACT_TOGGLE_COMB)
-    .on_cycle_op_base(ACT_CYCLE_OP)
+    .on_cycle_op(|i| Msg::CycleOp(i))
     .build(arena, theme);
 
 let console = ui!(arena, theme =>
@@ -576,7 +576,7 @@ let diff = CodeDiff::new(before_src, after_src)
 let tree = JsonTree::new(&manifest)
     .title("ast_checks.json")
     .expanded_mask(mask)
-    .on_toggle_base(ACT_JSON_TOGGLE)
+    .on_toggle(|i| Msg::JsonToggle(i))
     .build(arena, theme);
 
 let workbench = ui!(arena, theme =>

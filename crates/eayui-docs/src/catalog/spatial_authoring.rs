@@ -16,7 +16,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .size(700.0, 360.0)
     .edge_curve(FlowEdgeCurve::Soft)
     .edge_anim(FlowEdgeAnim::Flow)
-    .on_node_drag_base(ACT_NODE_DRAG)
+    .on_node_drag(|i| Msg::NodeDrag(i))
     .on_zoom(ACT_ZOOM_OUT, ACT_ZOOM_IN)
     .build(arena, theme)"#,
         props: &[
@@ -55,8 +55,8 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .today_day(7.5)
     .zoom(zoom)
     .selected(selected)
-    .on_select_base(ACT_TASK_BASE)
-    .on_zoom_base(ACT_ZOOM_BASE)
+    .on_select(|i| Msg::Task(i))
+    .on_zoom(|i| Msg::Zoom(i))
     .build(arena, theme)"#,
         props: &[
             (
@@ -92,9 +92,9 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         code_example: r#"Spreadsheet::new(&rows)
     .active_cell(row, col)
     .editing(is_editing)
-    .on_cell_click_base(ACT_CELL_BASE)
+    .on_cell_click(|i| Msg::Cell(i))
     .on_formula_click(ACT_FX_CLICK)
-    .on_preset_base(ACT_PRESET_BASE)
+    .on_preset(|i| Msg::Preset(i))
     .build(arena, theme)"#,
         props: &[
             (
@@ -165,8 +165,8 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .active_block(active_idx)
     .focused(is_focused)
     .slash_open(slash_open)
-    .on_block_click_base(ACT_BLK_BASE)
-    .on_format_base(ACT_FMT_BASE)
+    .on_block_click(|i| Msg::Blk(i))
+    .on_format(|i| Msg::Fmt(i))
     .build(arena, theme)"#,
         props: &[
             (
@@ -243,7 +243,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .dropdown_open(menu_open)
     .on_focus(ACT_FOCUS)
     .on_toggle_dropdown(ACT_MENU)
-    .on_select_country_base(ACT_COUNTRY_BASE)
+    .on_select_country(|i| Msg::Country(i))
     .build(arena, theme)"#,
         props: &[
             (
@@ -280,8 +280,8 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .label("Invoice Total")
     .focused(is_focused)
     .on_focus(ACT_FOCUS)
-    .on_currency_base(ACT_CURR_BASE)
-    .on_quick_base(ACT_QUICK_BASE)
+    .on_currency(|i| Msg::Curr(i))
+    .on_quick(|i| Msg::Quick(i))
     .build(arena, theme)"#,
         props: &[
             (
@@ -317,7 +317,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         code_example: r#"MentionInput::new(&draft, &candidates)
     .focused(is_focused)
     .on_focus(ACT_FOCUS)
-    .on_pick_base(ACT_PICK_BASE)
+    .on_pick(|i| Msg::Pick(i))
     .on_triggers(ACT_AT, ACT_HASH, ACT_CLEAR)
     .build(arena, theme)"#,
         props: &[
@@ -356,8 +356,8 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .tone(tone)
     .selected(selected)
     .recent(&recent)
-    .on_category_base(ACT_CAT_BASE)
-    .on_pick_base(ACT_PICK_BASE)
+    .on_category(|i| Msg::Cat(i))
+    .on_pick(|i| Msg::Pick(i))
     .build(arena, theme)"#,
         props: &[
             (

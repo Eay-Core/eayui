@@ -12,7 +12,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         import_path: "use eayui_components::{TransferItem, TransferList};",
         code_example: r#"TransferList::new(&items)
     .titles("Available Scopes", "Assigned Scopes")
-    .on_toggle_base(ACT_TOGGLE_BASE)
+    .on_toggle(|i| Msg::Toggle(i))
     .on_move(ACT_RIGHT, ACT_LEFT, ACT_ALL_RIGHT, ACT_ALL_LEFT)
     .on_toggle_all(ACT_SRC_ALL, ACT_DST_ALL)
     .build(arena, theme)"#,
@@ -50,9 +50,9 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         code_example: r#"FilterBar::new(&chips)
     .presets(&presets)
     .result_count(matches)
-    .on_toggle_base(ACT_TOGGLE_BASE)
-    .on_remove_base(ACT_REMOVE_BASE)
-    .on_preset_base(ACT_PRESET_BASE)
+    .on_toggle(|i| Msg::Toggle(i))
+    .on_remove(|i| Msg::Remove(i))
+    .on_preset(|i| Msg::Preset(i))
     .on_add(ACT_ADD)
     .on_clear_all(ACT_CLEAR)
     .build(arena, theme)"#,
@@ -91,9 +91,9 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .title("Revenue Segment Filter")
     .match_count(matches)
     .on_toggle_combinator(ACT_TOGGLE_COMB)
-    .on_toggle_rule_base(ACT_TOGGLE_RULE)
-    .on_cycle_op_base(ACT_CYCLE_OP)
-    .on_remove_rule_base(ACT_REMOVE_RULE)
+    .on_toggle_rule(|i| Msg::ToggleRule(i))
+    .on_cycle_op(|i| Msg::CycleOp(i))
+    .on_remove_rule(|i| Msg::RemoveRule(i))
     .on_add_rule(ACT_ADD_RULE)
     .on_clear_all(ACT_CLEAR)
     .on_copy_sql(ACT_COPY_SQL)
@@ -250,7 +250,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
     .current(step_idx)
     .completed(is_done)
     .on_nav(ACT_PREV, ACT_NEXT, ACT_SKIP)
-    .on_step_base(ACT_STEP_BASE)
+    .on_step(|i| Msg::Step(i))
     .on_restart(ACT_RESTART)
     .build(arena, theme)"#,
         props: &[
@@ -320,7 +320,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         code_example: r#"JsonTree::new(&root_node)
     .title("pr_checks.json")
     .expanded_mask(mask)
-    .on_toggle_base(ACT_TOGGLE_BASE)
+    .on_toggle(|i| Msg::Toggle(i))
     .on_expand_collapse(ACT_EXPAND_ALL, ACT_COLLAPSE_ALL)
     .on_copy_json(ACT_COPY_JSON, copied)
     .build(arena, theme)"#,

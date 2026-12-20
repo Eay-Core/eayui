@@ -10,7 +10,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "A calendar component supporting single dates, ranges, Month/Year dropdowns, Persian/Jalali mode, booked dates, custom cell sizes, week numbers, timezones, and RTL.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{Calendar, CalendarDirection, CalendarSystem};",
-        code_example: "Calendar::new(2026, 6)\n    .selected_day(Some(13))\n    .today(Some(13))\n    .show_week_numbers(true)\n    .on_navigate(ACT_PREV, ACT_NEXT)\n    .on_select_day_base(ACT_DAY_BASE)\n    .build(arena, theme)",
+        code_example: "Calendar::new(2026, 6)\n    .selected_day(Some(13))\n    .today(Some(13))\n    .show_week_numbers(true)\n    .on_navigate(ACT_PREV, ACT_NEXT)\n    .on_select_day(|i| Msg::Day(i))\n    .build(arena, theme)",
         props: &[
             (
                 "year / month",
@@ -129,7 +129,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "A date picker component composed of Popover and Calendar with ranges, presets, dropdown captions, natural-language parsing, and RTL support.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{CalendarDirection, DatePicker, DatePreset};",
-        code_example: "DatePicker::new(2026, 6)\n    .selected_day(selected_day)\n    .placeholder(\"Pick a date\")\n    .open(is_open)\n    .presets([DatePreset::new(\"Today\", ACT_TODAY)])\n    .on_toggle(ACT_TOGGLE)\n    .on_navigate(ACT_PREV, ACT_NEXT)\n    .on_select_day_base(ACT_DAY_BASE)\n    .build(arena, theme)",
+        code_example: "DatePicker::new(2026, 6)\n    .selected_day(selected_day)\n    .placeholder(\"Pick a date\")\n    .open(is_open)\n    .presets([DatePreset::new(\"Today\", ACT_TODAY)])\n    .on_toggle(ACT_TOGGLE)\n    .on_navigate(ACT_PREV, ACT_NEXT)\n    .on_select_day(|i| Msg::Day(i))\n    .build(arena, theme)",
         props: &[
             ("year / month", "i32 / u32", "Calendar month context"),
             (

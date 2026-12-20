@@ -160,7 +160,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Pure-Rust RFC-4180 CSV/TSV spreadsheet viewer with auto-delimiter detection, column type badges, sorting, search, and row inspector.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{CsvViewer, CsvSort, parse_csv};",
-        code_example: "CsvViewer::new(csv_source)\n    .filename(\"benchmarks.csv\")\n    .sort(state.sort)\n    .selected_row(state.selected)\n    .on_sort_col_base(ACT_SORT_BASE)\n    .on_select_row_base(ACT_ROW_BASE)\n    .build(arena, &theme);",
+        code_example: "CsvViewer::new(csv_source)\n    .filename(\"benchmarks.csv\")\n    .sort(state.sort)\n    .selected_row(state.selected)\n    .on_sort_col(|i| Msg::Sort(i))\n    .on_select_row(|i| Msg::Row(i))\n    .build(arena, &theme);",
         props: &[
             (
                 "new(raw_csv)",
@@ -197,7 +197,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Pure-Rust recursive JSON inspector with collapsible tree nodes, syntax-coloured scalar types, search filter, and JSONPath readout.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{JsonViewer, parse_json};",
-        code_example: "JsonViewer::new(payload_json)\n    .title(\"deploy_response.json\")\n    .collapsed_paths(state.collapsed.iter().cloned())\n    .selected_path(state.selected.as_deref())\n    .on_toggle_row_base(ACT_ROW_BASE)\n    .on_expand_all(ACT_EXPAND)\n    .on_collapse_all(ACT_COLLAPSE)\n    .build(arena, &theme);",
+        code_example: "JsonViewer::new(payload_json)\n    .title(\"deploy_response.json\")\n    .collapsed_paths(state.collapsed.iter().cloned())\n    .selected_path(state.selected.as_deref())\n    .on_toggle_row(|i| Msg::Row(i))\n    .on_expand_all(ACT_EXPAND)\n    .on_collapse_all(ACT_COLLAPSE)\n    .build(arena, &theme);",
         props: &[
             ("new(raw_json)", "&str", "Raw RFC-8259 JSON string"),
             (
@@ -329,7 +329,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Interactive GPU image cropper with rule-of-thirds overlay, darkened mask, draggable crop window, aspect presets, zoom, and rotation.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{ImageCropper, CropAspect, compute_crop_rect};",
-        code_example: "ImageCropper::new(photo_id)\n    .aspect(state.aspect)\n    .zoom(state.zoom)\n    .rotation_deg(state.rot)\n    .center(state.cx, state.cy)\n    .on_drag(ACT_PAN)\n    .on_aspect_base(ACT_ASPECT_BASE)\n    .on_apply(ACT_APPLY)\n    .build(arena, &theme);",
+        code_example: "ImageCropper::new(photo_id)\n    .aspect(state.aspect)\n    .zoom(state.zoom)\n    .rotation_deg(state.rot)\n    .center(state.cx, state.cy)\n    .on_drag(ACT_PAN)\n    .on_aspect(|i| Msg::Aspect(i))\n    .on_apply(ACT_APPLY)\n    .build(arena, &theme);",
         props: &[
             (
                 "aspect(a)",

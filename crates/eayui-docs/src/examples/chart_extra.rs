@@ -397,7 +397,7 @@ impl DocsApp {
         let c = &t.colors;
 
         let a11y_code = CodeBlock::new(
-            "Chart::new(points)\n    .kind(ChartKind::Line)\n    .selected(Some(active_idx))\n    .on_select_base(ACT_SELECT_POINT) // Keyboard & pointer inspection\n    .show_values(true)                // High-contrast numeric readout\n    .build(arena, theme)",
+            "Chart::new(points)\n    .kind(ChartKind::Line)\n    .selected(Some(active_idx))\n    .on_select(|i| Msg::SelectPoint(i)) // Keyboard & pointer inspection\n    .show_values(true)                // High-contrast numeric readout\n    .build(arena, theme)",
         )
         .language("rust")
         .build(arena, t);
