@@ -12,10 +12,12 @@ mod runner_input;
 mod runner_wasm;
 #[cfg(test)]
 mod tests;
+mod window_config;
 
 #[cfg(target_arch = "wasm32")]
 pub use handle::spawn_local;
 pub use handle::{AppHandle, spawn};
+pub use window_config::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, WindowConfig, WindowIcon};
 
 use crate::element::{CursorStyle, DropEvent, Message, NodeId, UiArena};
 #[cfg(doc)]
@@ -62,6 +64,14 @@ pub trait EayApp {
     /// Window title displayed in the OS title bar.
     fn title(&self) -> &str {
         "eayui application"
+    }
+
+    /// Initial window configuration (size, constraints, decorations, transparency, icon).
+    ///
+    /// Defaults to a `1120 × 740` resizable window with OS decorations and the
+    /// title returned by [`Self::title`]. Desktop-only fields are ignored on WASM.
+    fn window(&self) -> WindowConfig {
+        WindowConfig::default()
     }
 
     /// Active design theme used to style the frame.
