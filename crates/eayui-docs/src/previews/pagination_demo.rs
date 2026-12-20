@@ -189,7 +189,7 @@ pub(crate) fn external_table(arena: &mut UiArena, theme: &EayTheme, d: &Paginati
         total,
         pg_msg(EXT_PREV),
         pg_msg(EXT_NEXT),
-        eayui_core::indexed(pg_indexed(EXT_PAGE_BASE)),
+        pg_indexed(EXT_PAGE_BASE),
     )
     .variant(PaginationVariant::Ellipsis)
     .build(arena, theme);
@@ -249,7 +249,7 @@ pub(crate) fn variant_frames(
                 total,
                 pg_msg(var_step(v)),
                 pg_msg(var_step(v) + 1),
-                eayui_core::indexed(pg_indexed(var_page(v))),
+                pg_indexed(var_page(v)),
             )
             .variant(variant)
             .build(arena, theme);

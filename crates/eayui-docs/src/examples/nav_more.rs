@@ -346,7 +346,7 @@ impl DocsApp {
             10,
             crate::Msg::Preview(crate::PreviewMsg::PagePrev),
             crate::Msg::Preview(crate::PreviewMsg::PageNext),
-            eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::Page(i))),
+            |i| crate::Msg::Preview(crate::PreviewMsg::Page(i)),
         )
         .build(arena, t);
         let caption = text(
@@ -368,17 +368,17 @@ impl DocsApp {
         let start = Pagination::new(
             1,
             5,
-            crate::previews::ACT_PREVIEW_SECONDARY,
-            crate::previews::ACT_PREVIEW_SECONDARY,
-            crate::previews::ACT_PREVIEW_SECONDARY.id(),
+            crate::Msg::Preview(crate::PreviewMsg::PagePrev),
+            crate::Msg::Preview(crate::PreviewMsg::PageNext),
+            |i| crate::Msg::Preview(crate::PreviewMsg::Page(i)),
         )
         .build(arena, t);
         let end = Pagination::new(
             5,
             5,
-            crate::previews::ACT_PREVIEW_SECONDARY,
-            crate::previews::ACT_PREVIEW_SECONDARY,
-            crate::previews::ACT_PREVIEW_SECONDARY.id(),
+            crate::Msg::Preview(crate::PreviewMsg::PagePrev),
+            crate::Msg::Preview(crate::PreviewMsg::PageNext),
+            |i| crate::Msg::Preview(crate::PreviewMsg::Page(i)),
         )
         .build(arena, t);
         let bounds = div()
