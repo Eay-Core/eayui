@@ -42,6 +42,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 ### F1. IME and composition input
 
+- **Status:** native IME (`#94`) is done: `UiArena::auto_field_set_preedit`/`auto_field_commit_preedit`, underlined composition drawn at the caret, `set_ime_allowed` while a field has focus, and `set_ime_cursor_area` at the caret. Verified with unit tests only; real IME behaviour on macOS and Windows still needs a manual check. Web (`#96`) is still open.
 - **Today:** `crates/eayui-core/src/app/runner.rs` handles `KeyboardInput` only. There is no `WindowEvent::Ime` arm and `set_ime_allowed` is never called, so CJK input methods and dead-key sequences produce nothing. The WASM runner (`runner_wasm.rs`) has no composition handling either.
 - **Build:**
   - Call `window.set_ime_allowed(true)` while a text field holds focus and `false` otherwise.
