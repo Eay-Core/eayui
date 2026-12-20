@@ -191,7 +191,7 @@ impl<'a> InputGroupButton<'a> {
             btn = btn.trailing_icon(ic);
         }
         if let Some(act) = self.on_click {
-            btn = btn.on_click(act);
+            btn = btn.on_click(Action::from_id(act));
         }
         btn.build(arena, theme)
     }
@@ -325,7 +325,7 @@ impl<'a> InputGroupInput<'a> {
         if let Some(act) = self.on_click
             && !self.disabled
         {
-            row = row.on_click(act);
+            row = row.on_click(Action::from_id(act));
         }
         row.children(kids).build(arena)
     }
@@ -468,7 +468,7 @@ impl<'a> InputGroupTextarea<'a> {
         if let Some(act) = self.on_click
             && !self.disabled
         {
-            box_el = box_el.on_click(act);
+            box_el = box_el.on_click(Action::from_id(act));
         }
         let body = text(arena, display, fg, theme.type_scale.body);
         arena.nodes[body].style.min_width = Some(0.0);

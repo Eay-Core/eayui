@@ -1,3 +1,4 @@
+use eayui_core::Action;
 use std::cmp::Ordering;
 
 use super::*;
@@ -48,22 +49,24 @@ fn sort_and_paginate_should_order_and_clamp_pages() {
 #[test]
 fn data_table_with_selection_and_pagination_should_render_footer() {
     let cols = [
-        TableColumn::new("ID").sortable(1),
+        TableColumn::new("ID").sortable(Action::from_id(1)),
         TableColumn::new("Amount")
             .align(ColumnAlign::Right)
-            .sortable(2),
+            .sortable(Action::from_id(2)),
     ];
     let rows = [
-        TableRow::new(["A", "$100"]).selected(true).on_click(10),
-        TableRow::new(["B", "$200"]).on_click(11),
-        TableRow::new(["C", "$50"]).on_click(12),
+        TableRow::new(["A", "$100"])
+            .selected(true)
+            .on_click(Action::from_id(10)),
+        TableRow::new(["B", "$200"]).on_click(Action::from_id(11)),
+        TableRow::new(["C", "$50"]).on_click(Action::from_id(12)),
     ];
     let mut arena = UiArena::default();
     let t = EayTheme::dark();
     let root = DataTable::new(cols, rows)
         .sort(1, SortDirection::Asc)
-        .selectable(false, 9)
-        .pagination(1, 2, 20, 21)
+        .selectable(false, Action::from_id(9))
+        .pagination(1, 2, Action::from_id(20), Action::from_id(21))
         .build(&mut arena, &t);
     // Outer wrapper has [table_box, footer]
     assert_eq!(arena.nodes[root].children.len(), 2);

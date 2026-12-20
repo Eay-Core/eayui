@@ -289,7 +289,7 @@ impl<'a> FilePreview<'a> {
                 .bg(c.elevated)
                 .border(BORDER_W, c.border)
                 .hover_bg(c.hover)
-                .on_click(act)
+                .on_click(Action::from_id(act))
                 .child(text_mono(arena, lbl, c.text, 10.5))
                 .build(arena)
         };

@@ -82,14 +82,11 @@ impl DocsApp {
                 p.grad_count
             ),
         };
-        let picker = ColorField::new(
-            p.active_hsv(),
-            eayui_core::indexed(|i| {
-                crate::Msg::Page(crate::PageMsg::Icons(
-                    crate::page_msg::IconsPageMsg::IconsCfBase(i),
-                ))
-            }),
-        )
+        let picker = ColorField::new(p.active_hsv(), |i| {
+            crate::Msg::Page(crate::PageMsg::Icons(
+                crate::page_msg::IconsPageMsg::IconsCfBase(i),
+            ))
+        })
         .variant(ColorFieldVariant::Compact)
         .format(p.format)
         .alpha(false)

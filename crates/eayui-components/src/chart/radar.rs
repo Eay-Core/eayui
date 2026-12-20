@@ -1,3 +1,4 @@
+use eayui_core::Action;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_mono};
@@ -235,7 +236,7 @@ impl<'a> Chart<'a> {
                     ))
             };
             if let Some(base) = self.on_select_base {
-                lbl_box = lbl_box.on_click(base + i as u64);
+                lbl_box = lbl_box.on_click(Action::from_id(base + i as u64));
             }
             layers.push(lbl_box.build(arena));
         }

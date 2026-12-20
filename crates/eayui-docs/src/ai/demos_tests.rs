@@ -1,6 +1,5 @@
 //! Interactive demo and Rust code snippet for `Test Results`.
 
-use super::state::{ACT_AI_TEST_FAIL_DETAIL, ACT_AI_TEST_RERUN};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Spinner,
@@ -255,7 +254,9 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                         text_mono(arena, tc.ms, c.text_muted, 10.0),
                     ]);
                 if !tc.passed {
-                    r = r.on_click(ACT_AI_TEST_FAIL_DETAIL);
+                    r = r.on_click(crate::Msg::Page(crate::PageMsg::Ai(
+                        crate::page_msg::AiPageMsg::AiTestFailDetail,
+                    )));
                 }
                 rows.push(r.build(arena));
                 if let Some(err) = tc.err
@@ -340,7 +341,9 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                     })
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_AI_TEST_RERUN)
+                    .on_click(crate::Msg::Page(crate::PageMsg::Ai(
+                        crate::page_msg::AiPageMsg::AiTestRerun,
+                    )))
                     .build(arena, t),
                     text_mono(
                         arena,

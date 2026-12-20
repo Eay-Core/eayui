@@ -76,7 +76,7 @@ fn control_row(
         .build(arena);
     let sw = Switch::new("", on)
         .size(ControlSize::Sm)
-        .on_click(auto_toggle_action(key))
+        .on_click(eayui_core::Action::from_id(auto_toggle_action(key)))
         .build(arena, theme);
     div()
         .row()
@@ -112,7 +112,7 @@ fn slider_row(
     let s = Slider::new(v, 0.0, 1.0)
         .width(w - 24.0)
         .show_value(false)
-        .on_change(auto_drag_action(key))
+        .on_change(eayui_core::Action::from_id(auto_drag_action(key)))
         .build(arena, theme);
     div()
         .col()

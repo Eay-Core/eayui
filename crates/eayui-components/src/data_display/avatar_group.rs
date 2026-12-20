@@ -129,7 +129,7 @@ impl<'a> AvatarGroupCount<'a> {
             .rounded(theme.radius.full)
             .child(content);
         if let Some(act) = self.on_click {
-            pill = pill.hover_bg(c.hover).on_click(act);
+            pill = pill.hover_bg(c.hover).on_click(Action::from_id(act));
         }
         pill.build(arena)
     }
@@ -348,7 +348,7 @@ impl<'a> AvatarDetailPopup<'a> {
             .p(6.0)
             .rounded(theme.radius.sm)
             .hover_bg(c.hover)
-            .on_click(self.on_dismiss)
+            .on_click(Action::from_id(self.on_dismiss))
             .child(
                 Icon::new(IconKind::Close)
                     .size(13.0)
@@ -489,7 +489,7 @@ impl<'a> AvatarDetailPopup<'a> {
         let card = card_b.build(arena);
         if self.open {
             arena.set_focus_trap(card);
-            arena.set_modal_dismiss(self.on_dismiss);
+            arena.set_modal_dismiss(Action::from_id(self.on_dismiss));
         }
 
         let centered = div()
@@ -516,7 +516,7 @@ impl<'a> AvatarDetailPopup<'a> {
         if self.open {
             scrim = scrim.blocks_pointer();
             if self.dismiss_on_scrim {
-                scrim = scrim.on_click(self.on_dismiss);
+                scrim = scrim.on_click(Action::from_id(self.on_dismiss));
             }
         }
 

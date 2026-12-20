@@ -1,3 +1,4 @@
+use eayui_core::Action;
 use eayui_core::{ActionId, GpuShape, NodeId, Rgba, UiArena, div};
 
 use super::types::ChartCurve;
@@ -69,7 +70,7 @@ pub fn gpu_arc(
             rounded_caps,
         });
     if let Some(act) = on_click {
-        node = node.on_click(act);
+        node = node.on_click(Action::from_id(act));
     }
     node.build(arena)
 }

@@ -1,12 +1,13 @@
 use super::*;
+use eayui_core::Action;
 use eayui_core::{EayTheme, UiArena, text};
 
 #[test]
 fn select_should_resolve_placeholder_and_open_menu_with_z_index() {
     let t = EayTheme::dark();
     let opts = [
-        SelectOption::new("Metal", 1),
-        SelectOption::new("Vulkan", 2),
+        SelectOption::new("Metal", Action::from_id(1)),
+        SelectOption::new("Vulkan", Action::from_id(2)),
     ];
     assert_eq!(
         resolve_select_label(&opts, None, "Choose"),
@@ -20,8 +21,8 @@ fn select_should_resolve_placeholder_and_open_menu_with_z_index() {
     let mut arena = UiArena::default();
     let root = Select::new(opts, Some(0))
         .open(true)
-        .on_toggle(10)
-        .on_dismiss(11)
+        .on_toggle(Action::from_id(10))
+        .on_dismiss(Action::from_id(11))
         .build(&mut arena, &t);
     // Children: [trigger, scrim, menu]
     assert_eq!(arena.nodes[root].children.len(), 3);
@@ -37,8 +38,8 @@ fn breadcrumb_should_interleave_separators_and_attach_link_actions() {
     let mut arena = UiArena::default();
     let t = EayTheme::dark();
     let id = Breadcrumb::new([
-        BreadcrumbItem::link("Docs", 1),
-        BreadcrumbItem::link("Components", 2),
+        BreadcrumbItem::link("Docs", Action::from_id(1)),
+        BreadcrumbItem::link("Components", Action::from_id(2)),
         BreadcrumbItem::current("Button"),
     ])
     .separator(">")
@@ -66,8 +67,8 @@ fn accordion_should_only_mount_body_when_expanded() {
         t.type_scale.small,
     );
     let acc = Accordion::new([
-        AccordionItem::new("Open", true, 50).body(b1),
-        AccordionItem::new("Closed", false, 51).body(b2),
+        AccordionItem::new("Open", true, Action::from_id(50)).body(b1),
+        AccordionItem::new("Closed", false, Action::from_id(51)).body(b2),
     ])
     .build(&mut arena, &t);
 

@@ -35,12 +35,14 @@ impl DocsApp {
 
         // Lay the dock out for the simulated Desktop/Tablet/Mobile frame width.
         let preview = arena.with_viewport_width(preview_w, |arena| {
-            let leaf = |name, icon| TreeNode::leaf(name, AUTO_ACTION).icon(icon);
+            let leaf = |name, icon| {
+                TreeNode::leaf(name, eayui_core::Action::from_id(AUTO_ACTION)).icon(icon)
+            };
             let tree = TreeView::new([
                 TreeNode::branch(
                     "src",
                     true,
-                    AUTO_ACTION,
+                    eayui_core::Action::from_id(AUTO_ACTION),
                     [
                         leaf("main.rs", IconKind::Code).selected(true),
                         leaf("app.rs", IconKind::Code),
@@ -50,7 +52,7 @@ impl DocsApp {
                 TreeNode::branch(
                     "assets",
                     false,
-                    AUTO_ACTION,
+                    eayui_core::Action::from_id(AUTO_ACTION),
                     [leaf("logo.svg", IconKind::Image)],
                 ),
                 leaf("Cargo.toml", IconKind::File),
@@ -61,7 +63,7 @@ impl DocsApp {
                 TreeNode::branch(
                     "impl EayApp",
                     true,
-                    AUTO_ACTION,
+                    eayui_core::Action::from_id(AUTO_ACTION),
                     [leaf("fn render", IconKind::Code)],
                 ),
             ])
@@ -105,10 +107,29 @@ impl DocsApp {
             ];
 
             DockPanel::new("eayui workspace", "main.rs", editor)
-                .left_pane(DockPane::new("Explorer", true, 210.0, tree, AUTO_ACTION))
-                .right_pane(DockPane::new("Outline", true, 200.0, outline, AUTO_ACTION))
+                .left_pane(DockPane::new(
+                    "Explorer",
+                    true,
+                    210.0,
+                    tree,
+                    eayui_core::Action::from_id(AUTO_ACTION),
+                ))
+                .right_pane(DockPane::new(
+                    "Outline",
+                    true,
+                    200.0,
+                    outline,
+                    eayui_core::Action::from_id(AUTO_ACTION),
+                ))
                 .bottom_pane(
-                    DockPane::new("Terminal", true, 130.0, term, AUTO_ACTION).tabs(&bottom_tabs),
+                    DockPane::new(
+                        "Terminal",
+                        true,
+                        130.0,
+                        term,
+                        eayui_core::Action::from_id(AUTO_ACTION),
+                    )
+                    .tabs(&bottom_tabs),
                 )
                 .height(480.0)
                 .status("main · rust-analyzer ready")

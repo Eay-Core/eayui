@@ -329,7 +329,14 @@ mod tests {
         let t = EayTheme::dark();
         let mut arena = UiArena::default();
         let ui = |a: &mut UiArena| {
-            Pagination::new(1, 3, AUTO_ACTION, AUTO_ACTION, AUTO_ACTION).build(a, &t);
+            Pagination::new(
+                1,
+                3,
+                eayui_core::Action::from_id(AUTO_ACTION),
+                eayui_core::Action::from_id(AUTO_ACTION),
+                AUTO_ACTION,
+            )
+            .build(a, &t);
         };
         // Page buttons + prev/next all carry arena actions, never AUTO_ACTION itself.
         let actions = frame(&mut arena, ui);

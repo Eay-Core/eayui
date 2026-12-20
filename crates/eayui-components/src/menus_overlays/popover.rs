@@ -402,14 +402,14 @@ impl Popover {
                 arena.set_focus_trap(panel);
             }
             if let Some(dismiss) = self.on_dismiss {
-                arena.set_modal_dismiss(dismiss);
+                arena.set_modal_dismiss(Action::from_id(dismiss));
                 children.push(
                     div()
                         .absolute()
                         .inset_all(0.0)
                         .z_index(POPOVER_Z_INDEX)
                         .tab_stop(false)
-                        .on_click(dismiss)
+                        .on_click(Action::from_id(dismiss))
                         .build(arena),
                 );
             }

@@ -47,7 +47,7 @@
                                   v
 +-------------------------------------------------------------------+
 |                     1. APPLICATION STATE (EayApp)                 |
-|       on_action / on_drop / on_field_change / on_key_named ...    |
+|       update / on_drop / on_field_change / on_key_named ...    |
 +---------------------------------+---------------------------------+
                                   | Requests Redraw
                                   v
@@ -73,7 +73,7 @@
 
 ## 4. Key Runtime Subsystems
 
-- **Application contract (`EayApp`):** `theme()`, `view()`, and `on_action()` are required. Optional callbacks cover drag and drop (`on_drag`, `on_drag_end`, `on_drop`), text and keys (`on_text_input`, `on_key_named`), clipboard and undo (`on_copy`, `on_cut`, `on_paste`, `on_undo`, `on_select_all`), built-in text fields (`on_field_change`, `on_field_submit`, `on_field_focus`), and theming (`on_system_theme`, `theme_transition_secs`, `on_frame`).
+- **Application contract (`EayApp`):** `theme()`, `view()`, and the `Msg` associated type are required; `update(msg)` handles messages. Optional callbacks cover drag and drop (`on_drag`, `on_drag_end`, `on_drop`), text and keys (`on_text_input`, `on_key_named`), clipboard and undo (`on_copy`, `on_cut`, `on_paste`, `on_undo`, `on_select_all`), built-in text fields (`on_field_change`, `on_field_submit`, `on_field_focus`), and theming (`on_system_theme`, `theme_transition_secs`, `on_frame`).
 - **Typography & Shaping Cache (`TextEngine`):** Bundles Inter (4 weights), JetBrains Mono, and Noto Sans Arabic through `cosmic-text`, caches shaped layouts across frames, and packs rasterized alpha masks into a dynamic `R8` GPU atlas.
 - **Motion & Scroll Physics:** Frame-`dt` springs, tweens with easing, damped scroll containers keyed by `ScrollId`, hierarchical GPU `opacity` / `translate` inheritance, FLIP layout animation through `.layout_key(id)`, and a frame pacer that smooths timer jitter. Animations request frames only while active.
 - **Focus & Keyboard:** Tab / Shift+Tab order, focus traps for modals, roving focus groups, and focus-visible tracking (`element/arena_focus.rs`).

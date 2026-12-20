@@ -242,7 +242,7 @@ impl IconPaintState {
             format: self.format,
             open: true,
         };
-        if !st.handle_drag(base, action, rx, ry) {
+        if !st.handle_drag(base, eayui_core::Action::from_id(action), rx, ry) {
             return false;
         }
         self.set_active_hsv(st.color);
@@ -259,7 +259,7 @@ impl IconPaintState {
             format: self.format,
             open: true,
         };
-        if !st.handle_click(base, action, &[]) {
+        if !st.handle_click(base, eayui_core::Action::from_id(action), &[]) {
             return false;
         }
         self.format = st.format;

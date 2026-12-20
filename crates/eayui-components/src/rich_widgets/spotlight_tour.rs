@@ -191,8 +191,8 @@ impl<'a> SpotlightTour<'a> {
 
     /// Dispatches `base + idx` when a progress dot is clicked.
     #[must_use]
-    pub fn on_step_base(mut self, base: ActionId) -> Self {
-        self.on_step_base = Some(base);
+    pub fn on_step<M: eayui_core::Message>(mut self, make: impl Fn(usize) -> M + 'static) -> Self {
+        self.on_step_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -371,7 +371,7 @@ impl<'a> SpotlightTour<'a> {
                 });
             if let Some(base) = self.on_step_base {
                 dot = dot
-                    .on_click(base + i as ActionId)
+                    .on_click(Action::from_id(base + i as ActionId))
                     .cursor(CursorStyle::Pointer);
             }
             dots.push(dot.build(arena));
@@ -397,7 +397,7 @@ impl<'a> SpotlightTour<'a> {
                 theme.type_scale.caption,
             ));
         if let Some(act) = self.on_skip {
-            skip_btn = skip_btn.on_click(act);
+            skip_btn = skip_btn.on_click(Action::from_id(act));
         }
 
         let mut nav_right = Vec::new();
@@ -414,7 +414,7 @@ impl<'a> SpotlightTour<'a> {
                 .cursor(CursorStyle::Pointer)
                 .child(text_medium(arena, "Back", s.text, theme.type_scale.caption));
             if let Some(act) = self.on_prev {
-                back = back.on_click(act);
+                back = back.on_click(Action::from_id(act));
             }
             nav_right.push(back.build(arena));
         }
@@ -436,7 +436,7 @@ impl<'a> SpotlightTour<'a> {
                 theme.type_scale.caption,
             ));
         if let Some(act) = self.on_next {
-            next = next.on_click(act);
+            next = next.on_click(Action::from_id(act));
         }
         nav_right.push(next.build(arena));
 
@@ -506,7 +506,7 @@ impl<'a> SpotlightTour<'a> {
                 text_medium(arena, "Restart tour", s.text, theme.type_scale.caption),
             ]);
         if let Some(act) = self.on_restart {
-            restart = restart.on_click(act);
+            restart = restart.on_click(Action::from_id(act));
         }
 
         div()
@@ -577,14 +577,20 @@ mod tests {
         ];
         let active = SpotlightTour::new(&steps)
             .current(0)
-            .on_nav(1, 2, 3)
-            .on_step_base(10)
+            .on_nav(Action::from_id(1), Action::from_id(2), Action::from_id(3))
+            .on_step(TestPick)
             .build(&mut arena, &theme);
         let done = SpotlightTour::new(&steps)
             .completed(true)
-            .on_restart(4)
+            .on_restart(Action::from_id(4))
             .build(&mut arena, &theme);
         assert_eq!(arena.nodes[active].children.len(), 2);
         assert_eq!(arena.nodes[done].children.len(), 2);
     }
 }
+
+#[cfg(test)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+struct TestPick(usize);
+#[cfg(test)]
+impl eayui_core::Message for TestPick {}

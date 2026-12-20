@@ -89,7 +89,9 @@ pub(super) fn render_rail_block(
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(sel_key, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(
+                    sel_key, i as u16,
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -226,7 +228,9 @@ fn render_rail_row(
             )
             .hover_bg(c.elevated)
             .cursor(CursorStyle::Pointer)
-            .on_click(auto_set_action(sel_key, idx as u16))
+            .on_click(eayui_core::Action::from_id(auto_set_action(
+                sel_key, idx as u16,
+            )))
             .children([row_left, text_mono(arena, ev.time, c.text_muted, 11.0)])
             .build(arena);
     }
@@ -336,7 +340,9 @@ fn render_rail_row(
         })
         .hover_bg(c.elevated.with_alpha(0.45))
         .cursor(CursorStyle::Pointer)
-        .on_click(auto_set_action(sel_key, idx as u16))
+        .on_click(eayui_core::Action::from_id(auto_set_action(
+            sel_key, idx as u16,
+        )))
         .children(content_kids)
         .build(arena);
 

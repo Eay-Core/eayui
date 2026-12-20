@@ -169,7 +169,7 @@ fn render_horizontal_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> No
                 })
                 .hover_bg(c.elevated.with_alpha(0.6))
                 .cursor(CursorStyle::Pointer)
-                .on_click(auto_set_action(key, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(key, i as u16)))
                 .children([
                     dot,
                     text_semibold(
@@ -222,12 +222,12 @@ fn render_horizontal_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> No
                     Button::new("Prev")
                         .size(ControlSize::Sm)
                         .variant(ButtonVariant::Outline)
-                        .on_click(auto_step_action(key, -1))
+                        .on_click(eayui_core::Action::from_id(auto_step_action(key, -1)))
                         .build(arena, t),
                     Button::new("Next")
                         .size(ControlSize::Sm)
                         .variant(ButtonVariant::Primary)
-                        .on_click(auto_step_action(key, 1))
+                        .on_click(eayui_core::Action::from_id(auto_step_action(key, 1)))
                         .build(arena, t),
                 ])
                 .build(arena),
@@ -312,7 +312,7 @@ fn render_lanes_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
                     .children([
                         Checkbox::new(eayui_components::CheckboxState::from_bool(checked))
                             .label(*lbl)
-                            .on_click(auto_toggle_action(ck))
+                            .on_click(eayui_core::Action::from_id(auto_toggle_action(ck)))
                             .build(arena, t),
                         Badge::new(*team)
                             .tone(if checked {
@@ -392,7 +392,7 @@ fn render_lanes_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(key, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(key, i as u16)))
                 .build(arena, t)
         })
         .collect();

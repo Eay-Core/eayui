@@ -202,14 +202,14 @@ impl ReorderableListView {
                     .size(ButtonSize::IconXs)
                     .leading_icon(IconKind::ChevronUp)
                     .disabled(idx == 0)
-                    .on_click(up_act)
+                    .on_click(Action::from_id(up_act))
                     .build(arena, theme);
                 let down_btn = Button::new("")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::IconXs)
                     .leading_icon(IconKind::ChevronDown)
                     .disabled(idx + 1 >= total)
-                    .on_click(down_act)
+                    .on_click(Action::from_id(down_act))
                     .build(arena, theme);
                 row_children.push(
                     div()
@@ -248,7 +248,7 @@ impl ReorderableListView {
             .gap(self.gap)
             .p(self.padding.unwrap_or(theme.space.sm));
         if let Some(drag_act) = self.on_drag {
-            list_inner = list_inner.on_drag(drag_act);
+            list_inner = list_inner.on_drag(Action::from_id(drag_act));
         }
         let inner_node = list_inner.children(row_nodes).build(arena);
 

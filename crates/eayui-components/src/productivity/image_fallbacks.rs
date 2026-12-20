@@ -2,6 +2,7 @@
 //! renderers for [`crate::Image`]: Skeleton shimmer, Spinner, CircularProgress ring, LQIP
 //! placeholder, and structured [`ImageError`] cards with Retry CTA.
 
+use eayui_core::Action;
 use eayui_core::{
     ActionId, BorderRadius, BoxDecoration, DecorationImage, EayTheme, Gradient, ImageFit, ImageId,
     NodeId, Rgba, UiArena, decode_rgba8, div, text, text_medium, text_mono, text_no_wrap,
@@ -408,7 +409,7 @@ pub(super) fn build_error_view(
                 Button::new("Retry")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(retry_act)
+                    .on_click(Action::from_id(retry_act))
                     .build(arena, theme),
             );
         }

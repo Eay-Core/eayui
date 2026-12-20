@@ -328,7 +328,9 @@ impl<'a> RadioGroup<'a> {
             };
 
             if !item_disabled {
-                row = row.hover_bg(theme.colors.hover).on_click(item.on_select);
+                row = row
+                    .hover_bg(theme.colors.hover)
+                    .on_click(Action::from_id(item.on_select));
             }
 
             item_nodes.push(row.build(arena));

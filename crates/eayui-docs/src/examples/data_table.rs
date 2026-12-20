@@ -337,7 +337,7 @@ impl DocsApp {
                     .row_action(crate::Msg::Preview(crate::PreviewMsg::TableRowAction(2))),
             ],
         )
-        .selectable_indeterminate(false, true, 0)
+        .selectable_indeterminate(false, true, eayui_core::Action::from_id(0))
         .direction(TableDirection::Rtl)
         .compact(true)
         .build(arena, t);

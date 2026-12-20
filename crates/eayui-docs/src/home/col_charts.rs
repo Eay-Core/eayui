@@ -55,11 +55,11 @@ impl DocsApp {
         .show_y_axis(false)
         .size(chart_w, 108.0)
         .selected(Some(h.bar_selected))
-        .on_select_base(eayui_core::indexed(|i| {
+        .on_select(|i| {
             crate::Msg::Page(crate::PageMsg::Home(
                 crate::page_msg::HomePageMsg::HomeBarSelectBase(i),
             ))
-        }))
+        })
         .id(903)
         .build(arena, t);
 

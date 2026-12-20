@@ -10,7 +10,7 @@ fn store_badge(
     icon: IconKind,
     (small, big): (&str, &str),
     on: bool,
-    action: ActionId,
+    action: eayui_core::Action,
 ) -> NodeId {
     let c = &t.colors;
     let white = Rgba::rgba8(255, 255, 255, 255);

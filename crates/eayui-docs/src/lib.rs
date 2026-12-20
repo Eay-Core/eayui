@@ -402,28 +402,25 @@ impl EayApp for DocsApp {
         self.apply(msg);
     }
 
-    fn on_drag_msg(&mut self, msg: msg::Msg, ratio_x: f32, ratio_y: f32) {
-        match msg {
-            msg::Msg::Preview(p) => self.handle_drag(p.action_id(), ratio_x, ratio_y),
-            msg::Msg::Demo(d) => self.handle_drag(d.action_id(), ratio_x, ratio_y),
-            msg::Msg::Page(p) => self.handle_drag(p.action_id(), ratio_x, ratio_y),
-            msg::Msg::Block(b) => self.handle_drag(b.action_id(), ratio_x, ratio_y),
-            _ => {}
+    fn on_drag(&mut self, msg: msg::Msg, ratio_x: f32, ratio_y: f32) {
+        if let Some(id) = numeric_drag_id(&msg) {
+            self.handle_drag(id, ratio_x, ratio_y);
         }
     }
 
-    fn on_drag_end_msg(&mut self, msg: msg::Msg) {
-        match msg {
-            msg::Msg::Preview(p) => self.handle_drag_end(p.action_id()),
-            msg::Msg::Demo(d) => self.handle_drag_end(d.action_id()),
-            msg::Msg::Page(p) => self.handle_drag_end(p.action_id()),
-            msg::Msg::Block(b) => self.handle_drag_end(b.action_id()),
-            _ => {}
+    fn on_drag_end(&mut self, msg: msg::Msg) {
+        if let Some(id) = numeric_drag_id(&msg) {
+            self.handle_drag_end(id);
         }
     }
 
-    fn on_drop(&mut self, drop: eayui_core::DragSession) {
-        self.handle_drop(drop);
+    fn on_drop(&mut self, drop: eayui_core::DropEvent<msg::Msg>) {
+        // Route both ends through their numeric demo ids, falling back to the
+        // arena ids for sources that are not demo messages.
+        let mut session = drop.session;
+        session.source = numeric_drag_id(&drop.source).unwrap_or(session.source);
+        session.target = drop.target.as_ref().and_then(numeric_drag_id);
+        self.handle_drop(session);
     }
 
     fn on_text_input(&mut self, text_str: &str) {
@@ -540,3 +537,14 @@ pub fn wasm_start() {
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+/// Numeric routing id of a demo message, used by drag callbacks.
+fn numeric_drag_id(msg: &msg::Msg) -> Option<eayui_core::ActionId> {
+    match msg {
+        msg::Msg::Preview(p) => Some(p.action_id()),
+        msg::Msg::Demo(d) => Some(d.action_id()),
+        msg::Msg::Page(p) => Some(p.action_id()),
+        msg::Msg::Block(b) => Some(b.action_id()),
+        _ => None,
+    }
+}

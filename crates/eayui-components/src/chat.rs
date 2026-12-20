@@ -400,7 +400,7 @@ impl<'a> InputPrompt<'a> {
             .clip();
         if let Some(k) = auto_key {
             prompt_row = prompt_row
-                .on_click(eayui_core::auto_field_action(k))
+                .on_click(Action::from_id(eayui_core::auto_field_action(k)))
                 .cursor(eayui_core::CursorStyle::Text);
             if is_empty {
                 if arena.focused_auto_field() == Some(k) {
@@ -420,7 +420,7 @@ impl<'a> InputPrompt<'a> {
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
                     .leading_icon(IconKind::Plus)
-                    .on_click(attach_act)
+                    .on_click(Action::from_id(attach_act))
                     .build(arena, theme),
             );
         }
@@ -436,7 +436,7 @@ impl<'a> InputPrompt<'a> {
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
             .trailing_icon(IconKind::ChevronRight)
-            .on_click(self.on_send)
+            .on_click(Action::from_id(self.on_send))
             .build(arena, theme);
 
         let footer = div()
@@ -482,7 +482,7 @@ mod tests {
 
         let att = Attachment::new("layout.rs")
             .meta("12 KB")
-            .on_remove(1)
+            .on_remove(Action::from_id(1))
             .build(&mut arena, &t);
         let mk = ChatMarker::new("Today").build(&mut arena, &t);
         let msg = ChatMessage::new("Antigravity", "All 152 tests passed!", ChatRole::Assistant)
@@ -490,9 +490,9 @@ mod tests {
             .attachments([att])
             .id(1)
             .build(&mut arena, &t);
-        let prompt = InputPrompt::new("", 2)
+        let prompt = InputPrompt::new("", Action::from_id(2))
             .model_badge("eayui-gpu")
-            .on_attach(3)
+            .on_attach(Action::from_id(3))
             .build(&mut arena, &t);
         assert!(!arena.nodes[mk].children.is_empty());
         assert!(!arena.nodes[msg].children.is_empty());

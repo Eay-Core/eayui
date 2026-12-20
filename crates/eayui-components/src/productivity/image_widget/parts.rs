@@ -148,7 +148,7 @@ impl Image {
         if phase != ImagePhase::Loading
             && let Some(act) = self.on_click
         {
-            frame = frame.on_click(act);
+            frame = frame.on_click(Action::from_id(act));
         }
 
         let frame_id = frame.build(arena);

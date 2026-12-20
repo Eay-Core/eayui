@@ -1,6 +1,6 @@
 # `eayui` — Product Roadmap
 
-Current release: **`v0.20.0`**. Phases 1–4 are shipped. Phases 5–9 are planned; each item is specified in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
+Current release: **`v0.21.0`**. Phases 1–4 are shipped. Phases 5–9 are planned; each item is specified in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
 
 ## Where the Framework Stands
 

@@ -198,7 +198,7 @@ impl<'a> Sonner<'a> {
                         Button::new(lbl)
                             .variant(ButtonVariant::Secondary)
                             .size(ControlSize::Sm)
-                            .on_click(act)
+                            .on_click(Action::from_id(act))
                             .build(arena, theme),
                     );
                 }
@@ -214,7 +214,7 @@ impl<'a> Sonner<'a> {
                             .rounded(theme.radius.sm)
                             .hover_bg(c.hover)
                             .cursor(eayui_core::CursorStyle::Pointer)
-                            .on_click(dismiss_act)
+                            .on_click(Action::from_id(dismiss_act))
                             .child(x)
                             .build(arena),
                     );

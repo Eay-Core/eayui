@@ -71,11 +71,15 @@ impl<'a> DataTable<'a> {
         self
     }
 
-    /// Adds interactive rows-per-page chips (`base_action + idx`) to the pagination footer.
+    /// Adds interactive rows-per-page chips (`make(idx)` for each size) to the pagination footer.
     #[must_use]
-    pub fn page_sizes(mut self, sizes: &'static [usize], base_action: ActionId) -> Self {
+    pub fn page_sizes<M: eayui_core::Message>(
+        mut self,
+        sizes: &'static [usize],
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
         if let Some(ref mut pg) = self.pagination {
-            pg.page_sizes = Some((sizes, base_action));
+            pg.page_sizes = Some((sizes, eayui_core::indexed(make)));
         }
         self
     }

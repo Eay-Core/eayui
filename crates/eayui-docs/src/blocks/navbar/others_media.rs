@@ -154,7 +154,7 @@ pub(super) fn player(
         .grow(1.0)
         .h(14.0)
         .cursor(CursorStyle::Pointer)
-        .on_drag(auto_drag_action(rk))
+        .on_drag(eayui_core::Action::from_id(auto_drag_action(rk)))
         .children([fill, knob, rest])
         .build(arena);
     let el = text_mono(
@@ -270,10 +270,20 @@ pub(super) fn app_toolbar(
         .children(fmt)
         .build(arena);
 
-    let minus = icon_btn(arena, t, IconKind::Minus, Some(auto_step_action(zk, -10)));
+    let minus = icon_btn(
+        arena,
+        t,
+        IconKind::Minus,
+        Some(eayui_core::Action::from_id(auto_step_action(zk, -10))),
+    );
     let pct = text_mono(arena, format!("{zoom}%"), c.text_secondary, 11.0);
     let pct = div().row().w(38.0).justify_center().child(pct).build(arena);
-    let plus = icon_btn(arena, t, IconKind::Plus, Some(auto_step_action(zk, 10)));
+    let plus = icon_btn(
+        arena,
+        t,
+        IconKind::Plus,
+        Some(eayui_core::Action::from_id(auto_step_action(zk, 10))),
+    );
     let zoom_ctl = group(arena, 0.0, vec![minus, pct, plus]);
     let share = btn(arena, t, "Share", ButtonVariant::Primary);
     let mut right = vec![fmt];
@@ -382,7 +392,7 @@ pub(super) fn storefront(
             let add = Button::new("Add to cart")
                 .size(ControlSize::Sm)
                 .variant(ButtonVariant::Outline)
-                .on_click(auto_step_action(ck, 1))
+                .on_click(eayui_core::Action::from_id(auto_step_action(ck, 1)))
                 .build(arena, t);
             div()
                 .col()

@@ -161,8 +161,11 @@ impl<'a> JsonTree<'a> {
 
     /// Sets the base [`ActionId`] emitted as `base + container_index` when toggling a container.
     #[must_use]
-    pub fn on_toggle_base(mut self, base: ActionId) -> Self {
-        self.toggle_base = Some(base);
+    pub fn on_toggle<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.toggle_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -410,7 +413,7 @@ impl<'a> JsonTree<'a> {
         if let Some(base) = self.toggle_base
             && idx < 64
         {
-            row = row.on_click(base + idx as u64);
+            row = row.on_click(Action::from_id(base + idx as u64));
         }
         row.build(arena)
     }
@@ -443,7 +446,7 @@ fn mini_btn(
         .hover_bg(c.hover)
         .border(1.0, c.border)
         .rounded(theme.radius.sm)
-        .on_click(act)
+        .on_click(Action::from_id(act))
         .child(text_no_wrap(arena, lbl))
         .build(arena)
 }

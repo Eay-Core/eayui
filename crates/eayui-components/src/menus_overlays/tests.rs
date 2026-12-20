@@ -1,12 +1,19 @@
 use super::*;
 use crate::{Button, MODAL_Z_INDEX};
+use eayui_core::Action;
 use eayui_core::{EayTheme, UiArena, text};
 
 #[test]
 fn alert_dialog_should_mount_scrim_and_centered_dialog() {
     let mut arena = UiArena::default();
     let t = EayTheme::dark();
-    let id = AlertDialog::new("Delete?", "Cannot be undone.", 1, 2).build(&mut arena, &t);
+    let id = AlertDialog::new(
+        "Delete?",
+        "Cannot be undone.",
+        Action::from_id(1),
+        Action::from_id(2),
+    )
+    .build(&mut arena, &t);
     assert_eq!(arena.nodes[id].style.z_index, MODAL_Z_INDEX);
     assert_eq!(arena.nodes[id].children.len(), 2);
 }
@@ -42,32 +49,35 @@ fn context_menu_should_support_rich_entries_submenus_sides_and_rtl() {
         ContextMenuSide::Left
     );
 
-    let closed = ContextMenu::rich(surface, [ContextMenuEntry::item("Back", 1)])
-        .open(false)
-        .build(&mut arena, &t);
+    let closed = ContextMenu::rich(
+        surface,
+        [ContextMenuEntry::item("Back", Action::from_id(1))],
+    )
+    .open(false)
+    .build(&mut arena, &t);
     assert_eq!(closed, surface);
 
     let rich = ContextMenu::rich(
         surface,
         [
             ContextMenuEntry::label("Edit"),
-            ContextMenuEntry::item("Back", 1).shortcut("⌘["),
+            ContextMenuEntry::item("Back", Action::from_id(1)).shortcut("⌘["),
             ContextMenuEntry::separator(),
-            ContextMenuEntry::checkbox("Show Bookmarks", true, 2),
-            ContextMenuEntry::radio("Pedro Duarte", true, 3),
+            ContextMenuEntry::checkbox("Show Bookmarks", true, Action::from_id(2)),
+            ContextMenuEntry::radio("Pedro Duarte", true, Action::from_id(3)),
             ContextMenuEntry::sub(
                 "More Tools",
                 true,
-                4,
-                [ContextMenuEntry::item("Save Page...", 5)],
+                Action::from_id(4),
+                [ContextMenuEntry::item("Save Page...", Action::from_id(5))],
             ),
-            ContextMenuEntry::destructive("Delete", 6),
+            ContextMenuEntry::destructive("Delete", Action::from_id(6)),
         ],
     )
     .open(true)
     .side(ContextMenuSide::InlineEnd)
     .direction(ContextMenuDirection::Rtl)
-    .on_dismiss(9)
+    .on_dismiss(Action::from_id(9))
     .build(&mut arena, &t);
     assert!(arena.nodes[rich].children.len() >= 2);
 }

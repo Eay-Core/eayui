@@ -12,7 +12,7 @@ mod runner_wasm;
 #[cfg(test)]
 mod tests;
 
-use crate::element::{ActionId, CursorStyle, DropEvent, Message, NodeId, UiArena};
+use crate::element::{CursorStyle, DropEvent, Message, NodeId, UiArena};
 #[cfg(doc)]
 use crate::error::EayError;
 use crate::error::Result;
@@ -65,33 +65,22 @@ pub trait EayApp {
     /// activated by click, keyboard, or right-click.
     fn update(&mut self, _msg: Self::Msg) {}
 
-    /// Dispatched when a clickable node with a plain numeric [`ActionId`] is
-    /// activated. Nodes carrying a message go to [`Self::update`] instead.
-    fn on_action(&mut self, _action_id: ActionId) {}
-
-    /// [`Self::on_drag`] for a dragged node that carries a message.
-    fn on_drag_msg(&mut self, _msg: Self::Msg, _ratio_x: f32, _ratio_y: f32) {}
-
-    /// [`Self::on_drag_end`] for a dragged node that carries a message.
-    fn on_drag_end_msg(&mut self, _msg: Self::Msg) {}
-
-    /// [`Self::on_drop`] for a dragged node that carries a message; the drop
-    /// target's message is resolved too.
-    fn on_drop_msg(&mut self, _drop: DropEvent<Self::Msg>) {}
-
-    /// Dispatched on pointer press and drag over a node with [`crate::DivBuilder::on_drag`].
+    /// Dispatched on pointer press and drag over a node carrying a message
+    /// (see [`crate::DivBuilder::on_drag`]).
     ///
     /// `ratio_x` and `ratio_y` are normalized `[0.0, 1.0]` positions within the target node's bounds.
-    fn on_drag(&mut self, _action_id: ActionId, _ratio_x: f32, _ratio_y: f32) {}
+    fn on_drag(&mut self, _msg: Self::Msg, _ratio_x: f32, _ratio_y: f32) {}
 
-    /// Dispatched when the pointer button is released after dragging a node with [`crate::DivBuilder::on_drag`].
-    fn on_drag_end(&mut self, _action_id: ActionId) {}
+    /// Dispatched when the pointer button is released after dragging a node
+    /// carrying a message, just after [`Self::on_drop`] when there was a drop.
+    fn on_drag_end(&mut self, _msg: Self::Msg) {}
 
-    /// Dispatched on release after a drag, just before [`Self::on_drag_end`].
+    /// Dispatched on release after a drag from a node carrying a message.
     ///
-    /// `drop.target` is the [`crate::DivBuilder::drop_target`] under the pointer,
-    /// and [`crate::DragSession::is_dragging`] tells a real drag from a click.
-    fn on_drop(&mut self, _drop: crate::DragSession) {}
+    /// `drop.source` is the dragged node's message and `drop.target` the
+    /// message of the [`crate::DivBuilder::drop_target`] under the pointer, if
+    /// it has one. [`crate::DragSession::is_dragging`] tells a real drag from a click.
+    fn on_drop(&mut self, _drop: DropEvent<Self::Msg>) {}
 
     /// Dispatched when text characters are typed into the focused window.
     fn on_text_input(&mut self, _text: &str) {}

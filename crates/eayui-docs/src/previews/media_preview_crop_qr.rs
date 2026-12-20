@@ -86,9 +86,7 @@ pub(super) fn cropper_preview(
         .center(mp.crop_cx, mp.crop_cy)
         .show_grid(mp.crop_grid)
         .on_drag(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CropDrag)))
-        .on_aspect_base(eayui_core::indexed(|i| {
-            crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CropAspect(i)))
-        }))
+        .on_aspect(|i| crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CropAspect(i))))
         .on_zoom_out(crate::Msg::Demo(crate::DemoMsg::Mp(
             crate::MpMsg::CropZoomOut,
         )))

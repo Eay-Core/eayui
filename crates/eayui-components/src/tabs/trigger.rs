@@ -253,7 +253,7 @@ impl<'a> TabsTrigger<'a> {
         } else {
             trigger = trigger
                 .hover_bg(c.hover.with_alpha(0.55))
-                .on_click(self.on_click);
+                .on_click(Action::from_id(self.on_click));
         }
 
         trigger.build(arena)

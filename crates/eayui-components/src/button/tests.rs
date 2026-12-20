@@ -163,7 +163,7 @@ fn disabled_button_should_not_register_on_click() {
     let theme = EayTheme::default();
     let id = Button::new("Disabled")
         .disabled(true)
-        .on_click(42)
+        .on_click(Action::from_id(42))
         .build(&mut arena, &theme);
     assert_eq!(arena.nodes[id].on_click, None);
 }
@@ -188,7 +188,7 @@ fn button_link_should_apply_button_variants_and_click() {
         "Login",
         ButtonVariant::Outline,
         ButtonSize::Default,
-        99,
+        Action::from_id(99),
     );
     assert_eq!(arena.nodes[id].on_click, Some(99));
 }
@@ -197,7 +197,13 @@ fn button_link_should_apply_button_variants_and_click() {
 fn legacy_button_wrapper_should_register_on_click() {
     let mut arena = UiArena::default();
     let theme = EayTheme::default();
-    let id = button(&mut arena, &theme, "Go", ButtonVariant::Secondary, 7);
+    let id = button(
+        &mut arena,
+        &theme,
+        "Go",
+        ButtonVariant::Secondary,
+        Action::from_id(7),
+    );
     assert_eq!(arena.nodes[id].on_click, Some(7));
 }
 

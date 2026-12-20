@@ -389,13 +389,19 @@ impl DocsApp {
         let menu_node = DropdownMenu::new(
             "Actions Menu (↑↓ / Esc)",
             [
-                MenuItem::new("Duplicate item", AUTO_ACTION).shortcut("⌘D"),
-                MenuItem::new("Move to folder", AUTO_ACTION).shortcut("⌘M"),
-                MenuItem::new("Archive", AUTO_ACTION).shortcut("⌘E"),
-                MenuItem::new("Delete permanently", AUTO_ACTION).destructive(true),
+                MenuItem::new("Duplicate item", eayui_core::Action::from_id(AUTO_ACTION))
+                    .shortcut("⌘D"),
+                MenuItem::new("Move to folder", eayui_core::Action::from_id(AUTO_ACTION))
+                    .shortcut("⌘M"),
+                MenuItem::new("Archive", eayui_core::Action::from_id(AUTO_ACTION)).shortcut("⌘E"),
+                MenuItem::new(
+                    "Delete permanently",
+                    eayui_core::Action::from_id(AUTO_ACTION),
+                )
+                .destructive(true),
             ],
         )
-        .on_toggle(AUTO_ACTION)
+        .on_toggle(eayui_core::Action::from_id(AUTO_ACTION))
         .build(arena, t);
 
         let form_strip = div()
@@ -415,9 +421,12 @@ impl DocsApp {
         );
         let seg = SegmentedControl::new(
             [
-                SegmentOption::new("Overview", AUTO_ACTION).icon(IconKind::LayoutDashboard),
-                SegmentOption::new("Focus Ring", AUTO_ACTION).icon(IconKind::Eye),
-                SegmentOption::new("Shortcuts", AUTO_ACTION).icon(IconKind::Command),
+                SegmentOption::new("Overview", eayui_core::Action::from_id(AUTO_ACTION))
+                    .icon(IconKind::LayoutDashboard),
+                SegmentOption::new("Focus Ring", eayui_core::Action::from_id(AUTO_ACTION))
+                    .icon(IconKind::Eye),
+                SegmentOption::new("Shortcuts", eayui_core::Action::from_id(AUTO_ACTION))
+                    .icon(IconKind::Command),
             ],
             0,
         )
@@ -436,9 +445,15 @@ impl DocsApp {
         );
         let radios = RadioGroup::new(
             [
-                RadioItem::new("Automatic activation", AUTO_ACTION),
-                RadioItem::new("Manual Enter / Space", AUTO_ACTION),
-                RadioItem::new("Pointer only", AUTO_ACTION),
+                RadioItem::new(
+                    "Automatic activation",
+                    eayui_core::Action::from_id(AUTO_ACTION),
+                ),
+                RadioItem::new(
+                    "Manual Enter / Space",
+                    eayui_core::Action::from_id(AUTO_ACTION),
+                ),
+                RadioItem::new("Pointer only", eayui_core::Action::from_id(AUTO_ACTION)),
             ],
             Some(0),
         )
@@ -461,13 +476,16 @@ impl DocsApp {
             TreeNode::branch(
                 "eayui-core",
                 true,
-                AUTO_ACTION,
+                eayui_core::Action::from_id(AUTO_ACTION),
                 [
-                    TreeNode::leaf("arena_focus.rs", AUTO_ACTION).badge("DFS"),
-                    TreeNode::leaf("runner_input.rs", AUTO_ACTION).badge("keys"),
+                    TreeNode::leaf("arena_focus.rs", eayui_core::Action::from_id(AUTO_ACTION))
+                        .badge("DFS"),
+                    TreeNode::leaf("runner_input.rs", eayui_core::Action::from_id(AUTO_ACTION))
+                        .badge("keys"),
                 ],
             ),
-            TreeNode::leaf("eayui-components", AUTO_ACTION).badge("FocusNav"),
+            TreeNode::leaf("eayui-components", eayui_core::Action::from_id(AUTO_ACTION))
+                .badge("FocusNav"),
         ])
         .build(arena, t);
         let tree_col = div()

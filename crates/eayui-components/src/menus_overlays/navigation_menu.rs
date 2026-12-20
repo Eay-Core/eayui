@@ -185,7 +185,7 @@ impl<'a> NavigationMenuTrigger<'a> {
             .py(7.0)
             .hover_bg(c.elevated)
             .rounded(theme.radius.md)
-            .on_click(self.on_click)
+            .on_click(Action::from_id(self.on_click))
             .children(parts);
         if self.active {
             pill = pill.bg(c.elevated);
@@ -204,7 +204,7 @@ pub fn navigation_menu_trigger_style<'a>(
     on_click: impl Into<Action>,
 ) -> NodeId {
     let on_click = on_click.into().id();
-    NavigationMenuTrigger::new(label, active, on_click)
+    NavigationMenuTrigger::new(label, active, Action::from_id(on_click))
         .chevron(false)
         .build(arena, theme)
 }
@@ -303,7 +303,7 @@ impl<'a> NavigationMenuLink<'a> {
             .py(8.0)
             .hover_bg(c.hover)
             .rounded(theme.radius.md)
-            .on_click(self.on_click)
+            .on_click(Action::from_id(self.on_click))
             .children(lines);
         if self.rtl {
             tile = tile.items_end();
@@ -508,9 +508,10 @@ impl<'a> NavigationMenu<'a> {
         let mut nodes = Vec::with_capacity(self.items.len());
         for (idx, item) in self.items.into_iter().enumerate() {
             let is_active = self.active == Some(idx);
-            let mut trig = NavigationMenuTrigger::new(item.label, is_active, item.on_click)
-                .chevron(item.has_content)
-                .rtl(rtl);
+            let mut trig =
+                NavigationMenuTrigger::new(item.label, is_active, Action::from_id(item.on_click))
+                    .chevron(item.has_content)
+                    .rtl(rtl);
             if let Some(ic) = item.icon {
                 trig = trig.icon(ic);
             }

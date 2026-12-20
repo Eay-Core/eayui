@@ -219,7 +219,17 @@ impl Calendar {
 
     /// Attaches a base action ID for clicking day `d` (`base + (d - 1)`).
     #[must_use]
-    pub fn on_select_day_base(mut self, base: ActionId) -> Self {
+    pub fn on_select_day<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_day_base = Some(eayui_core::indexed(make));
+        self
+    }
+
+    /// Sets the day-cell base id made by [`eayui_core::indexed`]; used by [`crate::DatePicker`].
+    #[must_use]
+    pub(crate) fn on_select_day_indexed(mut self, base: ActionId) -> Self {
         self.on_select_day_base = Some(base);
         self
     }
@@ -254,7 +264,7 @@ impl Calendar {
             .hover_bg(c.hover)
             .child(glyph);
         if let Some(act) = action {
-            btn = btn.on_click(act);
+            btn = btn.on_click(Action::from_id(act));
         }
         btn.build(arena)
     }
@@ -288,7 +298,7 @@ impl Calendar {
                         .build(arena, theme),
                 ]);
             if let Some(next_m) = self.on_next_month {
-                month_pill = month_pill.on_click(next_m);
+                month_pill = month_pill.on_click(Action::from_id(next_m));
             }
             let year_prev = div()
                 .row()
@@ -298,7 +308,7 @@ impl Calendar {
                 .justify_center()
                 .hover_bg(c.hover)
                 .rounded(theme.radius.sm)
-                .on_click(py)
+                .on_click(Action::from_id(py))
                 .child(
                     Icon::new(IconKind::ChevronLeft)
                         .size(10.0)
@@ -314,7 +324,7 @@ impl Calendar {
                 .justify_center()
                 .hover_bg(c.hover)
                 .rounded(theme.radius.sm)
-                .on_click(ny)
+                .on_click(Action::from_id(ny))
                 .child(
                     Icon::new(IconKind::ChevronRight)
                         .size(10.0)
@@ -430,7 +440,7 @@ impl Calendar {
             cell = cell.border(BORDER_W, c.border_strong);
         }
         if !is_booked && let Some(base) = self.on_select_day_base {
-            cell = cell.on_click(base + u64::from(day - 1));
+            cell = cell.on_click(Action::from_id(base + u64::from(day - 1)));
         }
         cell.build(arena)
     }

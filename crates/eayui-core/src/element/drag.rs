@@ -28,7 +28,7 @@ pub struct DragSession {
 }
 
 /// A finished drag whose source carried a typed message, handed to
-/// [`crate::EayApp::on_drop_msg`].
+/// [`crate::EayApp::on_drop`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct DropEvent<M> {
     /// Message of the dragged node ([`crate::DivBuilder::on_drag`]).

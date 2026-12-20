@@ -169,7 +169,7 @@ impl DocsApp {
                     .size(ControlSize::Sm)
                     .variant(ButtonVariant::Outline)
                     .leading_icon(IconKind::Heart)
-                    .on_click(auto_step_action(PUFF_KEY, 1))
+                    .on_click(eayui_core::Action::from_id(auto_step_action(PUFF_KEY, 1)))
                     .build(arena, t);
                 let puff = Confetti::new(0x0C10, bursts, like)
                     .count(14)

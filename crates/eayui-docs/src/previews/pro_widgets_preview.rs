@@ -357,18 +357,12 @@ pub(super) fn build_pro_widgets_preview(
                     .enumerate()
                     .filter(|(_, item)| item.col == col_idx)
                     .map(|(idx, item)| {
-                        let left = (col_idx > 0).then_some(
-                            eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Pro(
-                                crate::ProMsg::KbLeft(idx),
-                            )))
-                            .id(),
-                        );
-                        let right = (col_idx < 2).then_some(
-                            eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Pro(
-                                crate::ProMsg::KbRight(idx),
-                            )))
-                            .id(),
-                        );
+                        let left = (col_idx > 0).then_some(eayui_core::Action::from(
+                            crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::KbLeft(idx))),
+                        ));
+                        let right = (col_idx < 2).then_some(eayui_core::Action::from(
+                            crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::KbRight(idx))),
+                        ));
                         KanbanCard::new(item.title, item.tag, item.assignee)
                             .priority(item.priority)
                             .progress(item.progress)

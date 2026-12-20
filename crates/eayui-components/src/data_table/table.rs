@@ -1,8 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{
-    Action, ActionId, CursorStyle, EayTheme, FocusNav, NodeId, ScrollId, UiArena, div, text,
-};
+use eayui_core::{Action, CursorStyle, EayTheme, FocusNav, NodeId, ScrollId, UiArena, div, text};
 
 use super::helpers::{
     build_action_header_cell, build_action_row_cell, build_body_cell, build_checkbox_cell,
@@ -247,7 +245,7 @@ impl<'a> DataTable<'a> {
                 .basis_0()
                 .min_w(0.0)
                 .items_center()
-                .on_drag(cd.action_id)
+                .on_drag(Action::from_id(cd.action_id))
                 .children(data_header_cells)
                 .build(arena);
             header_cells.push(drag_header_strip);
@@ -380,7 +378,9 @@ impl<'a> DataTable<'a> {
                     .children(row_cells);
 
                 if let Some(action) = row.on_click {
-                    row_builder = row_builder.cursor(CursorStyle::Pointer).on_click(action);
+                    row_builder = row_builder
+                        .cursor(CursorStyle::Pointer)
+                        .on_click(Action::from_id(action));
                 }
                 body_rows.push(row_builder.build(arena));
             }
@@ -404,7 +404,7 @@ impl<'a> DataTable<'a> {
                 .inset(Some(0.0), right_in, Some(0.0), left_in)
                 .w(REORDER_COL_W)
                 .z_index(4)
-                .on_drag(rd.action_id)
+                .on_drag(Action::from_id(rd.action_id))
                 .build(arena);
             div()
                 .col()

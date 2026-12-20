@@ -117,10 +117,13 @@ impl PageView {
         self
     }
 
-    /// Sets base [`ActionId`] for clicking page indicator dots (`base + page_idx`).
+    /// Sets the message for clicking page indicator dots: `make(page_idx)`.
     #[must_use]
-    pub fn on_select_page(mut self, base_action: ActionId) -> Self {
-        self.on_select_page = Some(base_action);
+    pub fn on_select_page<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_page = Some(eayui_core::indexed(make));
         self
     }
 
@@ -220,14 +223,14 @@ impl PageView {
                 .size(ButtonSize::IconSm)
                 .leading_icon(prev_icon)
                 .disabled(active == 0)
-                .on_click(self.on_prev)
+                .on_click(Action::from_id(self.on_prev))
                 .build(arena, theme);
             let next_btn = Button::new("")
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::IconSm)
                 .leading_icon(next_icon)
                 .disabled(total == 0 || active + 1 >= total)
-                .on_click(self.on_next)
+                .on_click(Action::from_id(self.on_next))
                 .build(arena, theme);
             footer_parts.push(prev_btn);
             footer_parts.push(next_btn);
@@ -245,7 +248,7 @@ impl PageView {
                         .rounded(999.0)
                         .bg(if is_cur { c.accent } else { c.border });
                     if let Some(base) = self.on_select_page {
-                        dot = dot.on_click(base + idx as ActionId);
+                        dot = dot.on_click(Action::from_id(base + idx as ActionId));
                     }
                     dot_nodes.push(dot.build(arena));
                 }

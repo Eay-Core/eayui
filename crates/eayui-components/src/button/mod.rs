@@ -44,7 +44,7 @@ pub fn button_link(
         .px(s.pad_x.unwrap_or(16.0))
         .py(s.pad_y.unwrap_or(7.0))
         .rounded(s.radius.unwrap_or(theme.radius.md))
-        .on_click(on_click)
+        .on_click(Action::from_id(on_click))
         .child(txt);
     if let Some(bg) = s.bg {
         b = b.bg(bg);
@@ -321,7 +321,7 @@ impl<'a> Button<'a> {
         if !effective_state.disabled
             && let Some(action) = self.on_click
         {
-            builder = builder.on_click(action).press_scale(0.97);
+            builder = builder.on_click(Action::from_id(action)).press_scale(0.97);
         }
 
         if let Some(bg) = resolved.bg {
@@ -355,6 +355,6 @@ pub fn button(
     let on_click = on_click.into().id();
     Button::new(label)
         .variant(variant)
-        .on_click(on_click)
+        .on_click(Action::from_id(on_click))
         .build(arena, theme)
 }

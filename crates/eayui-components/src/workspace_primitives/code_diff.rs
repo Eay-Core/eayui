@@ -326,7 +326,7 @@ impl<'a> CodeDiff<'a> {
                     .hover_bg(c.hover)
                     .border(1.0, c.border)
                     .rounded(theme.radius.sm)
-                    .on_click(copy_act)
+                    .on_click(Action::from_id(copy_act))
                     .children([ic, text_no_wrap(arena, lbl)])
                     .build(arena),
             );
@@ -459,7 +459,7 @@ fn mode_tab(
             c.canvas.with_alpha(0.0)
         })
         .hover_bg(c.hover)
-        .on_click(act)
+        .on_click(Action::from_id(act))
         .child(text_no_wrap(arena, lbl))
         .build(arena)
 }

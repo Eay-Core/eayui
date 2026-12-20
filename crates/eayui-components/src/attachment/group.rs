@@ -145,7 +145,9 @@ impl<'a> AttachmentAction<'a> {
                 btn = btn.border(BORDER_W, c.border);
             }
             if !self.disabled {
-                btn = btn.hover_bg(c.hover).on_click(self.on_click);
+                btn = btn
+                    .hover_bg(c.hover)
+                    .on_click(Action::from_id(self.on_click));
             }
             return btn.build(arena);
         }
@@ -154,7 +156,7 @@ impl<'a> AttachmentAction<'a> {
             .variant(self.variant)
             .size(self.size)
             .disabled(self.disabled)
-            .on_click(self.on_click);
+            .on_click(Action::from_id(self.on_click));
         if let Some(ic) = self.icon {
             btn = btn.leading_icon(ic);
         }
@@ -411,7 +413,7 @@ fn nav_button(
         .rounded(theme.radius.full)
         .child(ic);
     if !disabled {
-        btn = btn.hover_bg(c.hover).on_click(action);
+        btn = btn.hover_bg(c.hover).on_click(Action::from_id(action));
     }
     btn.build(arena)
 }
@@ -459,7 +461,7 @@ mod tests {
 
         let short = Attachment::new("sales-dashboard.pdf")
             .meta("PDF · 2.4 MB")
-            .on_remove(10)
+            .on_remove(Action::from_id(10))
             .build(&mut arena, &t);
 
         let media = AttachmentMedia::icon(IconKind::File).build(&mut arena, &t);
@@ -472,19 +474,22 @@ mod tests {
         let content = AttachmentContent::new()
             .children([title, desc])
             .build(&mut arena, &t);
-        let act = AttachmentAction::icon(IconKind::Close, 11).build(&mut arena, &t);
+        let act =
+            AttachmentAction::icon(IconKind::Close, Action::from_id(11)).build(&mut arena, &t);
         let actions = AttachmentActions::new([act]).build(&mut arena, &t);
         let full = Attachment::compose()
             .state(AttachmentState::Uploading)
             .media(media)
             .content(content)
             .actions(actions)
-            .trigger(AttachmentTrigger::new(12).aria_label("Preview release-notes.md"))
+            .trigger(
+                AttachmentTrigger::new(Action::from_id(12)).aria_label("Preview release-notes.md"),
+            )
             .build(&mut arena, &t);
 
         let group = AttachmentGroup::new([short, full])
             .scroll_index(0)
-            .on_scroll(20, 21)
+            .on_scroll(Action::from_id(20), Action::from_id(21))
             .build(&mut arena, &t);
 
         assert!(!arena.nodes[short].children.is_empty());

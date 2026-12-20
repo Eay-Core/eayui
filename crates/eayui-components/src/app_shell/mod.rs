@@ -146,7 +146,7 @@ impl Navbar {
                 .justify_center()
                 .rounded(theme.radius.sm)
                 .hover_bg(c.hover)
-                .on_click(toggle_act)
+                .on_click(Action::from_id(toggle_act))
                 .child(icon)
                 .build(arena);
             let divider = div().w(1.0).h(16.0).bg(c.border).build(arena);
@@ -367,7 +367,7 @@ impl AppShell {
                 .absolute()
                 .inset_all(0.0)
                 .bg(c.canvas.with_alpha(0.52))
-                .on_click(on_dismiss)
+                .on_click(Action::from_id(on_dismiss))
                 .build(arena);
             let panel = div()
                 .col()
@@ -416,10 +416,10 @@ mod tests {
         let user = UserTile::new("nannndev")
             .subtitle("github.com/Eay-Core/eayui")
             .status(AvatarStatus::Online)
-            .on_click(1)
+            .on_click(Action::from_id(1))
             .build(&mut arena, &t);
         let nav = Navbar::new()
-            .on_toggle_sidebar(2)
+            .on_toggle_sidebar(Action::from_id(2))
             .left([text(&mut arena, "Dashboard", t.colors.text, 14.0)])
             .right([user])
             .build(&mut arena, &t);
@@ -443,7 +443,7 @@ mod tests {
         assert_eq!(arena.nodes[closed].children.len(), 1);
         let (side, nav, body) = parts(&mut arena);
         let open = AppShell::new(side, nav, body)
-            .compact_drawer(true, 9)
+            .compact_drawer(true, Action::from_id(9))
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[open].children.len(), 3);
     }

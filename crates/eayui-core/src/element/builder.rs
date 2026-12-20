@@ -361,7 +361,7 @@ impl DivBuilder {
 
     /// Attaches what is dispatched when this container is clicked: a typed
     /// [`super::Message`] (to [`crate::EayApp::update`]) or a plain
-    /// [`super::ActionId`] (to [`crate::EayApp::on_action`]).
+    /// [`super::ActionId`] (to [`crate::EayApp::update`]).
     pub fn on_click(mut self, action: impl Into<Action>) -> Self {
         self.on_click = Some(action.into().id());
         self

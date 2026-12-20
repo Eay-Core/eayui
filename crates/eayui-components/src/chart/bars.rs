@@ -1,3 +1,4 @@
+use eayui_core::Action;
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_mono};
 
 use super::Chart;
@@ -128,7 +129,7 @@ impl<'a> Chart<'a> {
                     .gap(if dense { 4.0 } else { theme.space.xs })
                     .children(col_items);
                 if let Some(base) = self.on_select_base {
-                    col = col.on_click(base + idx as u64);
+                    col = col.on_click(Action::from_id(base + idx as u64));
                 }
                 col.build(arena)
             })
@@ -249,7 +250,7 @@ impl<'a> Chart<'a> {
                     col = col.bg(c.accent.with_alpha(0.06)).rounded(theme.radius.sm);
                 }
                 if let Some(base) = self.on_select_base {
-                    col = col.on_click(base + cat_idx as u64);
+                    col = col.on_click(Action::from_id(base + cat_idx as u64));
                 }
                 col.build(arena)
             })

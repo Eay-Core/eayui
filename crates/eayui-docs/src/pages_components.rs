@@ -358,7 +358,7 @@ impl DocsApp {
                 if search_focused { 1.5 } else { 1.0 },
                 if search_focused { c.accent } else { c.border },
             )
-            .on_click(field.click)
+            .on_click(eayui_core::Action::from_id(field.click))
             .cursor(CursorStyle::Text)
             .child(
                 div()

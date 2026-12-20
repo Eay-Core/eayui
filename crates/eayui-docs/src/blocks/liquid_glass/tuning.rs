@@ -224,7 +224,7 @@ pub(super) fn tuning_bar(arena: &mut UiArena, theme: &EayTheme, tune: Tune) -> N
         ButtonVariant::Outline
     })
     .size(ControlSize::Sm)
-    .on_click(auto_toggle_action(OPEN))
+    .on_click(eayui_core::Action::from_id(auto_toggle_action(OPEN)))
     .build(arena, theme);
     let hint = text(
         arena,
@@ -250,7 +250,9 @@ pub(super) fn tuning_bar(arena: &mut UiArena, theme: &EayTheme, tune: Tune) -> N
             Slider::new(tune.k[i], min, max)
                 .label(name)
                 .width(200.0)
-                .on_change(auto_drag_action(SLIDER + i as u64))
+                .on_change(eayui_core::Action::from_id(auto_drag_action(
+                    SLIDER + i as u64,
+                )))
                 .build(arena, theme)
         })
         .collect();
@@ -261,12 +263,12 @@ pub(super) fn tuning_bar(arena: &mut UiArena, theme: &EayTheme, tune: Tune) -> N
     })
     .variant(ButtonVariant::Secondary)
     .size(ControlSize::Sm)
-    .on_click(auto_toggle_action(LIGHT))
+    .on_click(eayui_core::Action::from_id(auto_toggle_action(LIGHT)))
     .build(arena, theme);
     let reset = Button::new("Reset")
         .variant(ButtonVariant::Ghost)
         .size(ControlSize::Sm)
-        .on_click(auto_toggle_action(RESET))
+        .on_click(eayui_core::Action::from_id(auto_toggle_action(RESET)))
         .build(arena, theme);
     let title = text_semibold(arena, "Glass settings", c.text, 13.0);
     let actions = div().row().gap(8.0).children([light, reset]).build(arena);
@@ -315,7 +317,7 @@ pub(crate) fn tuning_card_body(
     let reset = Button::new("Reset")
         .variant(ButtonVariant::Ghost)
         .size(ControlSize::Sm)
-        .on_click(auto_toggle_action(RESET))
+        .on_click(eayui_core::Action::from_id(auto_toggle_action(RESET)))
         .build(arena, theme);
     let top = div()
         .row()
@@ -335,7 +337,9 @@ pub(crate) fn tuning_card_body(
         Slider::new(tune.k[i], min, max)
             .label(name)
             .width(width)
-            .on_change(auto_drag_action(SLIDER + i as u64))
+            .on_change(eayui_core::Action::from_id(auto_drag_action(
+                SLIDER + i as u64,
+            )))
             .build(arena, theme)
     }));
     out

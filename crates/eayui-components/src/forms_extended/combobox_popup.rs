@@ -1,5 +1,6 @@
 //! Dropdown popup list, option rows, and breathing focus caret for [`Combobox`].
 
+use eayui_core::Action;
 use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
@@ -155,7 +156,7 @@ fn build_popup_search_bar(
         bar = bar.justify_end();
     }
     if let Some(act) = cb.on_input_click {
-        bar = bar.on_click(act);
+        bar = bar.on_click(Action::from_id(act));
     }
     bar.build(arena)
 }
@@ -292,7 +293,9 @@ fn build_option_row(
     }
 
     if !opt.disabled {
-        row = row.hover_bg(c.hover).on_click(opt.on_select);
+        row = row
+            .hover_bg(c.hover)
+            .on_click(Action::from_id(opt.on_select));
     }
 
     row.build(arena)

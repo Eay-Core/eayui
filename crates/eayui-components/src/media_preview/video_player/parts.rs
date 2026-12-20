@@ -143,7 +143,7 @@ impl<'a> VideoPlayer<'a> {
                 .pb(8.0)
                 .children(center_kids);
             if let Some(act) = self.on_toggle_play {
-                area = area.on_click(act);
+                area = area.on_click(Action::from_id(act));
             }
             area.build(arena)
         };
@@ -208,7 +208,7 @@ impl<'a> VideoPlayer<'a> {
         );
         let mut scrubber = div().w(track_w).h(14.0).children(track_layers);
         if let Some(act) = self.on_seek_drag {
-            scrubber = scrubber.on_drag(act);
+            scrubber = scrubber.on_drag(Action::from_id(act));
         }
         let scrubber = scrubber.build(arena);
 
@@ -245,7 +245,7 @@ impl<'a> VideoPlayer<'a> {
                     10.0,
                 ));
             if let Some(act) = action {
-                p = p.on_click(act);
+                p = p.on_click(Action::from_id(act));
             }
             p.build(arena)
         };
@@ -367,7 +367,9 @@ impl<'a> VideoPlayer<'a> {
                         ),
                     ]);
                 if let Some(base) = self.on_select_chapter_base {
-                    item = item.on_click(base + i as u64).hover_bg(c.hover);
+                    item = item
+                        .on_click(Action::from_id(base + i as u64))
+                        .hover_bg(c.hover);
                 }
                 item.build(arena)
             })

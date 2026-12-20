@@ -192,7 +192,7 @@ impl<'a> Avatar<'a> {
 
         let interactive = !self.disabled && self.popup_enabled && self.on_click.is_some();
         let hover_t = if let Some(act) = self.on_click.filter(|_| interactive) {
-            arena.hover_factor(act)
+            arena.hover_factor(Action::from_id(act))
         } else {
             0.0
         };
@@ -325,7 +325,7 @@ impl<'a> Avatar<'a> {
         }
 
         if let Some(act) = self.on_click.filter(|_| interactive) {
-            wrapper = wrapper.on_click(act);
+            wrapper = wrapper.on_click(Action::from_id(act));
         }
 
         // Badge layer (custom AvatarBadge takes precedence over AvatarStatus dot).

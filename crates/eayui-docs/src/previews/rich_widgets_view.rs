@@ -43,9 +43,9 @@ pub(crate) fn build_rich_widgets_preview(
                 .titles("Available Scopes", "Assigned Scopes")
                 .width(560.0)
                 .pane_height(210.0)
-                .on_toggle_base(eayui_core::indexed(|i| {
+                .on_toggle(|i| {
                     crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::TransferToggle(i)))
-                }))
+                })
                 .on_move(
                     crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::TransferRight)),
                     crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::TransferLeft)),
@@ -109,15 +109,9 @@ pub(crate) fn build_rich_widgets_preview(
                 .presets(&presets)
                 .result_count(matches)
                 .width(580.0)
-                .on_toggle_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::FilterToggle(i)))
-                }))
-                .on_remove_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::FilterRemove(i)))
-                }))
-                .on_preset_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::FilterPreset(i)))
-                }))
+                .on_toggle(|i| crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::FilterToggle(i))))
+                .on_remove(|i| crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::FilterRemove(i))))
+                .on_preset(|i| crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::FilterPreset(i))))
                 .on_add(crate::Msg::Demo(crate::DemoMsg::Rw(
                     crate::RwMsg::FilterAdd,
                 )))
@@ -163,15 +157,9 @@ pub(crate) fn build_rich_widgets_preview(
                 .on_toggle_combinator(crate::Msg::Demo(crate::DemoMsg::Rw(
                     crate::RwMsg::QbToggleComb,
                 )))
-                .on_toggle_rule_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::QbToggle(i)))
-                }))
-                .on_cycle_op_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::QbCycleOp(i)))
-                }))
-                .on_remove_rule_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::QbRemove(i)))
-                }))
+                .on_toggle_rule(|i| crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::QbToggle(i))))
+                .on_cycle_op(|i| crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::QbCycleOp(i))))
+                .on_remove_rule(|i| crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::QbRemove(i))))
                 .on_add_rule(crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::QbAdd)))
                 .on_clear_all(crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::QbClear)))
                 .on_copy_sql(crate::Msg::Demo(crate::DemoMsg::Rw(
@@ -289,9 +277,7 @@ pub(crate) fn build_rich_widgets_preview(
                 .show_baseline(rw.spark_baseline)
                 .show_minmax(rw.spark_minmax)
                 .selected(rw.spark_selected)
-                .on_select_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::SparkPoint(i)))
-                }))
+                .on_select(|i| crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::SparkPoint(i))))
                 .build(arena, theme);
 
             let variants = [
@@ -510,9 +496,7 @@ pub(crate) fn build_rich_widgets_preview(
                     crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::TourNext)),
                     crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::TourSkip)),
                 )
-                .on_step_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::TourStep(i)))
-                }))
+                .on_step(|i| crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::TourStep(i))))
                 .on_restart(crate::Msg::Demo(crate::DemoMsg::Rw(
                     crate::RwMsg::TourRestart,
                 )))

@@ -284,7 +284,7 @@ impl DocsApp {
                             .legend_bottom(true)
                             .size((content_w - 28.0).clamp(240.0, 860.0), 130.0)
                             .selected(self.preview.chart_selected)
-                            .on_select_base(eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i))))
+                            .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i)))
                             .id(5011 + b.dash_range as u64),
                         ],
                     ),

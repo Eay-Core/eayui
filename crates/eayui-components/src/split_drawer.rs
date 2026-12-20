@@ -128,7 +128,7 @@ impl<'a> SplitDrawer<'a> {
         let close_btn = Button::new("Close")
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)
-            .on_click(self.on_close)
+            .on_click(Action::from_id(self.on_close))
             .build(arena, theme);
 
         let header = div()
@@ -169,7 +169,7 @@ impl<'a> SplitDrawer<'a> {
         let panel = panel_builder.children([header, body]).build(arena);
         if interactive {
             arena.set_focus_trap(panel);
-            arena.set_modal_dismiss(self.on_close);
+            arena.set_modal_dismiss(Action::from_id(self.on_close));
         }
 
         // Full-viewport scrim that dismisses the drawer when clicked outside the panel.
@@ -181,7 +181,9 @@ impl<'a> SplitDrawer<'a> {
             .bg(c.canvas.with_alpha(BACKDROP_ALPHA * t))
             .z_index(DRAWER_Z_INDEX);
         if interactive {
-            scrim = scrim.blocks_pointer().on_click(self.on_close);
+            scrim = scrim
+                .blocks_pointer()
+                .on_click(Action::from_id(self.on_close));
         }
 
         div()
@@ -204,7 +206,7 @@ pub fn split_drawer(
     content: impl IntoIterator<Item = NodeId>,
 ) -> NodeId {
     let on_close = on_close.into().id();
-    SplitDrawer::new(title, on_close)
+    SplitDrawer::new(title, Action::from_id(on_close))
         .children(content)
         .build(arena, theme)
 }
@@ -219,7 +221,7 @@ mod tests {
         let theme = EayTheme::default();
         let body_text = text(&mut arena, "Inspector details", theme.colors.text, 13.0);
 
-        let drawer = SplitDrawer::new("Details", 77)
+        let drawer = SplitDrawer::new("Details", Action::from_id(77))
             .subtitle("Read-only preview")
             .child(body_text)
             .build(&mut arena, &theme);

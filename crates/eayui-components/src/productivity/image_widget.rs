@@ -521,7 +521,7 @@ mod tests {
         let mut arena = UiArena::default();
         let id = Image::new(ImageId(1))
             .phase(ImagePhase::Loading)
-            .on_click(9)
+            .on_click(Action::from_id(9))
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[id].on_click, None);
     }

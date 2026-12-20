@@ -189,8 +189,11 @@ impl<'a> TreemapCanvas<'a> {
     }
 
     /// Attach base [`ActionId`] for pattern switcher chips in the header (`base + 0..5`).
-    pub const fn on_pattern_base(mut self, base: ActionId) -> Self {
-        self.on_pattern_base = Some(base);
+    pub fn on_pattern<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_pattern_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -333,7 +336,9 @@ impl<'a> TreemapCanvas<'a> {
             ));
         }
         if let Some(action) = item.action_id {
-            tile = tile.on_click(action).cursor(CursorStyle::Pointer);
+            tile = tile
+                .on_click(Action::from_id(action))
+                .cursor(CursorStyle::Pointer);
         }
 
         // Background GPU pattern layer (diagonal hatch / cross-hatch / dot matrix)
@@ -559,10 +564,10 @@ mod tests {
         let items = [
             TreemapItem::new("src", 70.0)
                 .tone(TreemapTone::Accent)
-                .on_click(501),
+                .on_click(Action::from_id(501)),
             TreemapItem::new("assets", 30.0)
                 .tone(TreemapTone::Warning)
-                .on_click(502),
+                .on_click(Action::from_id(502)),
         ];
 
         let root = TreemapCanvas::new(&items, 320.0, 160.0)

@@ -51,9 +51,7 @@ pub(super) fn build_extended_preview(
                 crate::Msg::Preview(crate::PreviewMsg::CalPrev),
                 crate::Msg::Preview(crate::PreviewMsg::CalNext),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Preview(crate::PreviewMsg::CalDay(i))
-            }))
+            .on_select_day(|i| crate::Msg::Preview(crate::PreviewMsg::CalDay(i)))
             .build(arena, theme),
         ComponentId::DatePicker => {
             let picker = DatePicker::new(state.calendar_year, state.calendar_month)
@@ -86,9 +84,7 @@ pub(super) fn build_extended_preview(
                     crate::Msg::Preview(crate::PreviewMsg::CalPrev),
                     crate::Msg::Preview(crate::PreviewMsg::CalNext),
                 )
-                .on_select_day_base(eayui_core::indexed(|i| {
-                    crate::Msg::Preview(crate::PreviewMsg::CalDay(i))
-                }))
+                .on_select_day(|i| crate::Msg::Preview(crate::PreviewMsg::CalDay(i)))
                 .build(arena, theme);
             let clear_btn = Button::new("Clear")
                 .variant(ButtonVariant::Ghost)

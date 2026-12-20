@@ -51,7 +51,7 @@ pub(super) fn seat_slider(arena: &mut UiArena, t: &EayTheme, index: usize) -> No
         .h(24.0)
         .items_center()
         .cursor(CursorStyle::Pointer)
-        .on_drag(auto_drag_action(rk))
+        .on_drag(eayui_core::Action::from_id(auto_drag_action(rk)))
         .children([fill, thumb, rest])
         .build(arena);
     let marks: Vec<NodeId> = ["1", "25", "50", "100"]
@@ -161,7 +161,7 @@ pub(super) fn usage_calculator(
                 b = b
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(auto_step_action(k, delta));
+                    .on_click(eayui_core::Action::from_id(auto_step_action(k, delta)));
             }
             b.build(arena)
         };

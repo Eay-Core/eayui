@@ -161,9 +161,7 @@ impl DocsApp {
         .show_legend(step >= 4)
         .legend_bottom(true)
         .selected(if step >= 3 { Some(sel_idx) } else { None })
-        .on_select_base(eayui_core::indexed(|i| {
-            crate::Msg::Demo(crate::DemoMsg::Chart(crate::ChartMsg::DocBarSel(i)))
-        }))
+        .on_select(|i| crate::Msg::Demo(crate::DemoMsg::Chart(crate::ChartMsg::DocBarSel(i))))
         .framed(false)
         .size(440.0, 155.0)
         .id(3201)

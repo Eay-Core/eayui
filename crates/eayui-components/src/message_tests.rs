@@ -1,7 +1,8 @@
 //! Components accept typed messages wherever they used to take an action id.
 
 use crate::{Button, Modal, Rating, Slider};
-use eayui_core::{EayTheme, Message, UiArena, indexed, message_id};
+use eayui_core::Action;
+use eayui_core::{EayTheme, Message, UiArena, message_id};
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 enum Msg {
@@ -34,7 +35,9 @@ fn a_setter_takes_a_message_or_a_plain_id() {
     let typed = Button::new("Save")
         .on_click(Msg::Save)
         .build(&mut arena, &theme);
-    let plain = Button::new("Save").on_click(42).build(&mut arena, &theme);
+    let plain = Button::new("Save")
+        .on_click(Action::from_id(42))
+        .build(&mut arena, &theme);
     assert_eq!(arena.nodes[typed].on_click, Some(message_id(&Msg::Save)));
     assert_eq!(arena.nodes[plain].on_click, Some(42));
     assert_eq!(carried(&arena).0, [Msg::Save]);
@@ -70,7 +73,7 @@ fn a_base_action_takes_an_indexed_family() {
     let mut arena = UiArena::default();
     arena.clear();
     let _ = Rating::new(2, 5)
-        .on_select_base(indexed(Msg::Rate))
+        .on_select(Msg::Rate)
         .build(&mut arena, &theme);
     let (mut clicks, _) = carried(&arena);
     clicks.dedup();

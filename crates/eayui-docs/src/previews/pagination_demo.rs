@@ -146,13 +146,13 @@ const fn pg_msg(id: ActionId) -> crate::Msg {
     )))
 }
 
-fn pg_indexed(base: ActionId) -> ActionId {
+fn pg_indexed(base: ActionId) -> impl Fn(usize) -> crate::Msg + 'static {
     let off = (base - BASE) as usize;
-    eayui_core::indexed(move |i| {
+    move |i| {
         crate::Msg::Demo(crate::DemoMsg::Pg(crate::demo_msg::PgMsg::PaginationDemo(
             off + i,
         )))
-    })
+    }
 }
 
 /// Built-in `.pagination()` footer with rows-per-page chips.
@@ -189,7 +189,7 @@ pub(crate) fn external_table(arena: &mut UiArena, theme: &EayTheme, d: &Paginati
         total,
         pg_msg(EXT_PREV),
         pg_msg(EXT_NEXT),
-        pg_indexed(EXT_PAGE_BASE),
+        eayui_core::indexed(pg_indexed(EXT_PAGE_BASE)),
     )
     .variant(PaginationVariant::Ellipsis)
     .build(arena, theme);
@@ -249,7 +249,7 @@ pub(crate) fn variant_frames(
                 total,
                 pg_msg(var_step(v)),
                 pg_msg(var_step(v) + 1),
-                pg_indexed(var_page(v)),
+                eayui_core::indexed(pg_indexed(var_page(v))),
             )
             .variant(variant)
             .build(arena, theme);

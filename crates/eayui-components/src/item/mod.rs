@@ -437,7 +437,7 @@ impl Item {
         if !self.disabled && (self.as_link || self.on_click.is_some()) {
             shell = shell.hover_bg(resolved.hover_bg);
             if let Some(act) = self.on_click {
-                shell = shell.on_click(act);
+                shell = shell.on_click(Action::from_id(act));
             }
         }
         if let Some(w) = self.width {
@@ -480,7 +480,9 @@ mod tests {
     fn item_group_should_support_separators_and_link_items() {
         let mut arena = UiArena::default();
         let t = EayTheme::dark();
-        let i1 = Item::new().as_link(10).build(&mut arena, &t);
+        let i1 = Item::new()
+            .as_link(Action::from_id(10))
+            .build(&mut arena, &t);
         let sep = ItemSeparator::new().build(&mut arena, &t);
         let i2 = Item::new()
             .variant(ItemVariant::Muted)

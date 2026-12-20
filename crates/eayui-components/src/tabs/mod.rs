@@ -336,12 +336,13 @@ impl<'a> Tabs<'a> {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let mut triggers = Vec::with_capacity(self.items.len());
         for (idx, (label, action_id)) in self.items.into_iter().enumerate() {
-            let mut tr = TabsTrigger::new(label, idx == self.active_index, action_id)
-                .variant(self.variant)
-                .orientation(self.orientation)
-                .direction(self.direction)
-                .size(self.size)
-                .style(self.style);
+            let mut tr =
+                TabsTrigger::new(label, idx == self.active_index, Action::from_id(action_id))
+                    .variant(self.variant)
+                    .orientation(self.orientation)
+                    .direction(self.direction)
+                    .size(self.size)
+                    .style(self.style);
             if let Some(base) = self.anim_id {
                 tr = tr.anim_id(base.wrapping_mul(37) ^ (idx as u64 + 1));
             }
@@ -376,13 +377,13 @@ mod tests {
         let t = EayTheme::dark();
         let mut arena = UiArena::default();
 
-        let tr0 = TabsTrigger::new("Overview", true, 10)
+        let tr0 = TabsTrigger::new("Overview", true, Action::from_id(10))
             .icon(IconKind::Grid)
             .variant(TabsVariant::Line)
             .orientation(TabsOrientation::Vertical)
             .anim_id(901)
             .build(&mut arena, &t);
-        let tr1 = TabsTrigger::new("Billing", false, 11)
+        let tr1 = TabsTrigger::new("Billing", false, Action::from_id(11))
             .disabled(true)
             .variant(TabsVariant::Line)
             .orientation(TabsOrientation::Vertical)

@@ -320,7 +320,7 @@ fn header_bar(
                 .hover_bg(c.hover)
                 .border(BORDER_W, c.border)
                 .rounded(theme.radius.sm)
-                .on_click(copy_act)
+                .on_click(Action::from_id(copy_act))
                 .children([copy_ic, copy_txt])
                 .build(arena),
         );
@@ -439,7 +439,7 @@ mod tests {
             .language("rust")
             .filename("main.rs")
             .highlighted_lines([2])
-            .on_copy(9)
+            .on_copy(Action::from_id(9))
             .build(&mut arena, &theme);
         assert_eq!(arena.nodes[id].children.len(), 3);
     }

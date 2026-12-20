@@ -207,7 +207,7 @@ impl<'a> Drawer<'a> {
                             ButtonVariant::Ghost
                         })
                         .size(ControlSize::Sm)
-                        .on_click(base_act + idx as ActionId)
+                        .on_click(Action::from_id(base_act + idx as ActionId))
                         .build(arena, theme),
                 );
             }
@@ -230,7 +230,7 @@ impl<'a> Drawer<'a> {
             .p(6.0)
             .rounded(theme.radius.sm)
             .hover_bg(c.hover)
-            .on_click(self.on_dismiss)
+            .on_click(Action::from_id(self.on_dismiss))
             .child(
                 Icon::new(IconKind::Close)
                     .size(13.0)
@@ -443,7 +443,7 @@ impl<'a> Drawer<'a> {
         }
         if open {
             arena.set_focus_trap(anchored_panel);
-            arena.set_modal_dismiss(on_dismiss);
+            arena.set_modal_dismiss(Action::from_id(on_dismiss));
         }
 
         let mut scrim = div()
@@ -456,7 +456,7 @@ impl<'a> Drawer<'a> {
         if open {
             scrim = scrim.blocks_pointer();
             if !lock_dismiss {
-                scrim = scrim.tab_stop(false).on_click(on_dismiss);
+                scrim = scrim.tab_stop(false).on_click(Action::from_id(on_dismiss));
             }
         }
 

@@ -70,7 +70,7 @@ const JSON_ROW_H: f32 = 24.0;
 ///
 /// Works out of the box in uncontrolled mode (no action IDs required — clicking
 /// containers folds/unfolds them and clicking leaves inspects their JSONPath via
-/// `UiArena` auto-state), or in controlled mode when [`Self::on_toggle_row_base`]
+/// `UiArena` auto-state), or in controlled mode when `on_toggle_row`
 /// is supplied.
 #[derive(Debug, Clone)]
 pub struct JsonViewer<'a> {
@@ -173,8 +173,11 @@ impl<'a> JsonViewer<'a> {
 
     /// Base action ID fired when clicking a visible row (`base + row_idx`).
     #[must_use]
-    pub const fn on_toggle_row_base(mut self, base: ActionId) -> Self {
-        self.on_toggle_row_base = Some(base);
+    pub fn on_toggle_row<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_toggle_row_base = Some(eayui_core::indexed(make));
         self
     }
 

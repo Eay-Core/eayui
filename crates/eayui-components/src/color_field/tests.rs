@@ -35,22 +35,26 @@ fn state_should_apply_drags_and_clicks() {
     let base = 9000;
     let swatches = [Rgba::hex(0x10B981)];
     let mut st = ColorFieldState::new(Rgba::hex(0x3B82F6));
-    assert!(st.handle_drag(base, base + COLOR_FIELD_SV, 1.0, 0.0));
+    assert!(st.handle_drag(base, Action::from_id(base + COLOR_FIELD_SV), 1.0, 0.0));
     assert!(close(st.color.s, 1.0) && close(st.color.v, 1.0));
-    assert!(st.handle_drag(base, base + COLOR_FIELD_HUE, 1.0, 0.0));
+    assert!(st.handle_drag(base, Action::from_id(base + COLOR_FIELD_HUE), 1.0, 0.0));
     assert!(st.color.h < 360.0);
-    assert!(st.handle_drag(base, base + COLOR_FIELD_ALPHA, 0.25, 0.0));
+    assert!(st.handle_drag(base, Action::from_id(base + COLOR_FIELD_ALPHA), 0.25, 0.0));
     assert!(close(st.color.a, 0.25));
-    assert!(st.handle_drag(base, base + COLOR_FIELD_RED, 0.0, 0.0));
+    assert!(st.handle_drag(base, Action::from_id(base + COLOR_FIELD_RED), 0.0, 0.0));
     assert!(close(st.color.to_rgba().r, 0.0));
-    assert!(st.handle_click(base, base + COLOR_FIELD_TOGGLE, &swatches));
+    assert!(st.handle_click(base, Action::from_id(base + COLOR_FIELD_TOGGLE), &swatches));
     assert!(st.open);
-    assert!(st.handle_click(base, base + COLOR_FIELD_FORMAT, &swatches));
+    assert!(st.handle_click(base, Action::from_id(base + COLOR_FIELD_FORMAT), &swatches));
     assert_eq!(st.format, ColorFormat::Rgb);
-    assert!(st.handle_click(base, base + COLOR_FIELD_SWATCH, &swatches));
+    assert!(st.handle_click(base, Action::from_id(base + COLOR_FIELD_SWATCH), &swatches));
     assert_eq!(st.color.format(ColorFormat::Hex), "#10B981");
-    assert!(!st.handle_click(base, base + COLOR_FIELD_SWATCH + 5, &swatches));
-    assert!(!st.handle_drag(base, base - 1, 0.5, 0.5));
+    assert!(!st.handle_click(
+        base,
+        Action::from_id(base + COLOR_FIELD_SWATCH + 5),
+        &swatches
+    ));
+    assert!(!st.handle_drag(base, Action::from_id(base - 1), 0.5, 0.5));
 }
 
 #[test]
@@ -71,7 +75,7 @@ fn every_variant_should_build_with_drag_targets() {
         ColorFieldVariant::Popover,
     ] {
         let mut arena = UiArena::default();
-        let _ = ColorField::new(HsvColor::from_rgba(Rgba::hex(0x3B82F6)), 500)
+        let _ = ColorField::new(HsvColor::from_rgba(Rgba::hex(0x3B82F6)), TestPick)
             .variant(variant)
             .open(true)
             .swatches([Rgba::hex(0x10B981)])
@@ -80,3 +84,9 @@ fn every_variant_should_build_with_drag_targets() {
         assert!(drags >= 2, "{variant:?} has {drags} drag targets");
     }
 }
+
+#[cfg(test)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+struct TestPick(usize);
+#[cfg(test)]
+impl eayui_core::Message for TestPick {}

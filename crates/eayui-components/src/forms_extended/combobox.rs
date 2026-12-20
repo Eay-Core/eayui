@@ -243,8 +243,11 @@ impl<'a> Combobox<'a> {
 
     /// Sets the base action ID dispatched when removing a chip (`base + option_index`).
     #[must_use]
-    pub const fn on_remove_chip_base(mut self, base: ActionId) -> Self {
-        self.on_remove_chip_base = Some(base);
+    pub fn on_remove_chip<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_remove_chip_base = Some(eayui_core::indexed(make));
         self
     }
 

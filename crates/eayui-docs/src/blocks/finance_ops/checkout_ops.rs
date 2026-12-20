@@ -35,16 +35,16 @@ impl DocsApp {
 
         let curr_input = CurrencyInput::new(b.chk_amount.as_str(), b.chk_ccy_idx)
             .label("Invoice Settlement Amount")
-            .on_currency_base(eayui_core::indexed(|i| {
+            .on_currency(|i| {
                 crate::Msg::Block(crate::BlockMsg::Explorer(
                     crate::block_msg::ExplorerBlockMsg::BlocksChkCcyBase(i),
                 ))
-            }))
-            .on_quick_base(eayui_core::indexed(|i| {
+            })
+            .on_quick(|i| {
                 crate::Msg::Block(crate::BlockMsg::Explorer(
                     crate::block_msg::ExplorerBlockMsg::BlocksChkQuickBase(i),
                 ))
-            }))
+            })
             .build(arena, t);
 
         let phone_input = PhoneInput::new("81299004411", b.auth_phone_country)
@@ -269,11 +269,11 @@ impl DocsApp {
         ];
         let sheet = Spreadsheet::new(&rows)
             .active_cell(b.ops_cell_row, b.ops_cell_col)
-            .on_cell_click_base(eayui_core::indexed(|i| {
+            .on_cell_click(|i| {
                 crate::Msg::Block(crate::BlockMsg::Explorer(
                     crate::block_msg::ExplorerBlockMsg::BlocksOpsCellBase(i),
                 ))
-            }))
+            })
             .build(arena, t);
 
         let csv = CsvViewer::new(OPS_CSV)
@@ -318,11 +318,11 @@ impl DocsApp {
             .total_days(20)
             .today_day(9.5)
             .selected(Some(b.ops_gantt_sel.min(4)))
-            .on_select_base(eayui_core::indexed(|i| {
+            .on_select(|i| {
                 crate::Msg::Block(crate::BlockMsg::Explorer(
                     crate::block_msg::ExplorerBlockMsg::BlocksOpsGanttSelBase(i),
                 ))
-            }))
+            })
             .on_advance_progress(crate::Msg::Block(crate::BlockMsg::Explorer(
                 crate::block_msg::ExplorerBlockMsg::BlocksOpsGanttAdvance,
             )))

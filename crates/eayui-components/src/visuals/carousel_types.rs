@@ -253,7 +253,9 @@ impl CarouselNavButton {
             .opacity(if self.disabled { 0.45 } else { 1.0 })
             .child(icon_node);
         if !self.disabled {
-            btn = btn.hover_bg(c.elevated).on_click(self.action);
+            btn = btn
+                .hover_bg(c.elevated)
+                .on_click(Action::from_id(self.action));
         }
         btn.build(arena)
     }

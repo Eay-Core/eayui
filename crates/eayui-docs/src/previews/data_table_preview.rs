@@ -303,10 +303,9 @@ pub(super) fn build_data_table_preview(
                 crate::Msg::Preview(crate::PreviewMsg::TablePagePrev),
                 crate::Msg::Preview(crate::PreviewMsg::TablePageNext),
             )
-            .page_sizes(
-                &PAGE_SIZES,
-                eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::TablePageSize(i))),
-            ),
+            .page_sizes(&PAGE_SIZES, |i| {
+                crate::Msg::Preview(crate::PreviewMsg::TablePageSize(i))
+            }),
     };
 
     if let Some(row_id) = state.table_active_action_row {

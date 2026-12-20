@@ -440,23 +440,17 @@ impl DocsApp {
                 Rating::new(val, 5)
                     .label("Compact (Sm)")
                     .size(ControlSize::Sm)
-                    .on_select_base(eayui_core::indexed(|i| {
-                        crate::Msg::Preview(crate::PreviewMsg::Rating(i))
-                    }))
+                    .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)))
                     .build(arena, t),
                 Rating::new(val, 5)
                     .label("Standard (Md)")
                     .size(ControlSize::Md)
-                    .on_select_base(eayui_core::indexed(|i| {
-                        crate::Msg::Preview(crate::PreviewMsg::Rating(i))
-                    }))
+                    .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)))
                     .build(arena, t),
                 Rating::new(val, 5)
                     .label("Large (Lg)")
                     .size(ControlSize::Lg)
-                    .on_select_base(eayui_core::indexed(|i| {
-                        crate::Msg::Preview(crate::PreviewMsg::Rating(i))
-                    }))
+                    .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)))
                     .build(arena, t),
             ])
             .build(arena);

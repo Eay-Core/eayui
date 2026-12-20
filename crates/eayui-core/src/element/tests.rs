@@ -1,4 +1,5 @@
 use super::*;
+use crate::element::Action;
 
 #[test]
 fn rect_contains_should_accept_points_inside_bounds() {
@@ -43,10 +44,10 @@ fn arena_should_allocate_sequential_ids_and_clear() {
 #[test]
 fn arena_is_hovered_should_match_hovered_action() {
     let mut arena = UiArena::default();
-    assert!(!arena.is_hovered(42));
+    assert!(!arena.is_hovered(Action::from_id(42)));
     arena.hovered_action = Some(42);
-    assert!(arena.is_hovered(42));
-    assert!(!arena.is_hovered(7));
+    assert!(arena.is_hovered(Action::from_id(42)));
+    assert!(!arena.is_hovered(Action::from_id(7)));
 }
 
 #[test]

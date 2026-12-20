@@ -561,7 +561,7 @@ impl<'a> Checkbox<'a> {
         if !self.state.disabled
             && let Some(action) = self.on_click
         {
-            root = root.on_click(action);
+            root = root.on_click(Action::from_id(action));
         }
 
         root.build(arena)

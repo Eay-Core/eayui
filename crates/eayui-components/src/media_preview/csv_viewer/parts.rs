@@ -1,6 +1,7 @@
 //! Continuation of `csv_viewer.rs` (split to stay under 600 lines).
 
 use super::*;
+use eayui_core::Action;
 
 impl<'a> CsvViewer<'a> {
     /// Creates a new [`CsvViewer`] from raw CSV/TSV text.
@@ -83,15 +84,21 @@ impl<'a> CsvViewer<'a> {
 
     /// Base action ID for clicking column headers to sort (`base + col_idx`).
     #[must_use]
-    pub const fn on_sort_col_base(mut self, base: ActionId) -> Self {
-        self.on_sort_col_base = Some(base);
+    pub fn on_sort_col<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_sort_col_base = Some(eayui_core::indexed(make));
         self
     }
 
     /// Base action ID for clicking rows (`base + visible_idx`).
     #[must_use]
-    pub const fn on_select_row_base(mut self, base: ActionId) -> Self {
-        self.on_select_row_base = Some(base);
+    pub fn on_select_row<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_row_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -179,7 +186,7 @@ impl<'a> CsvViewer<'a> {
             .border(BORDER_W, c.border)
             .child(text_mono(arena, delim_label, c.text_secondary, 10.0));
         if let Some(act) = self.on_cycle_delimiter {
-            delim_pill = delim_pill.on_click(act).hover_bg(c.hover);
+            delim_pill = delim_pill.on_click(Action::from_id(act)).hover_bg(c.hover);
         }
         let mut hdr_right = vec![
             text_mono(
@@ -204,7 +211,7 @@ impl<'a> CsvViewer<'a> {
                     .bg(c.elevated)
                     .border(BORDER_W, c.border)
                     .hover_bg(c.hover)
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(text_mono(arena, "Copy", c.text, 10.0))
                     .build(arena),
             );
@@ -280,7 +287,9 @@ impl<'a> CsvViewer<'a> {
                     text_mono(arena, ty.badge(), c.text_muted, 9.0),
                 ]);
             if let Some(base) = self.on_sort_col_base {
-                cell = cell.on_click(base + ci as u64).hover_bg(c.hover);
+                cell = cell
+                    .on_click(Action::from_id(base + ci as u64))
+                    .hover_bg(c.hover);
             }
             hdr_cells.push(cell.build(arena));
         }
@@ -381,7 +390,9 @@ impl<'a> CsvViewer<'a> {
                     .border_bottom(BORDER_W, s.border.with_alpha(0.5))
                     .children(cells);
                 if let Some(base) = self.on_select_row_base {
-                    r_div = r_div.on_click(base + vis_idx as u64).hover_bg(c.hover);
+                    r_div = r_div
+                        .on_click(Action::from_id(base + vis_idx as u64))
+                        .hover_bg(c.hover);
                 }
                 body_rows.push(r_div.build(arena));
             }

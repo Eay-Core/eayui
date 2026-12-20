@@ -1,6 +1,7 @@
 //! Drawing pieces shared by the [`super::ColorField`] variants: SV area,
 //! hue / alpha / channel tracks, checkerboard, and the thumb.
 
+use eayui_core::Action;
 use eayui_core::{ActionId, EayTheme, Gradient, NodeId, Rgba, UiArena, div};
 
 use super::HsvColor;
@@ -56,7 +57,7 @@ pub(super) fn sv_area(
         .shrink_0()
         .rounded(theme.radius.md)
         .bg_linear(90.0, WHITE, color.hue_rgba())
-        .on_drag(action)
+        .on_drag(Action::from_id(action))
         .children([shade, knob])
         .build(arena)
 }
@@ -86,7 +87,7 @@ fn track_shell(
         .w(w)
         .h(THUMB)
         .shrink_0()
-        .on_drag(action)
+        .on_drag(Action::from_id(action))
         .children([rail, knob])
         .build(arena)
 }

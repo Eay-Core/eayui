@@ -249,7 +249,7 @@ impl<'a> Label<'a> {
                 .py(1.0)
                 .rounded(theme.radius.sm)
                 .hover_bg(theme.colors.hover.with_alpha(0.35))
-                .on_click(action);
+                .on_click(Action::from_id(action));
         }
         row.build(arena)
     }

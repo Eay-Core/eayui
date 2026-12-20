@@ -49,25 +49,25 @@ pub(super) fn button_matrix(arena: &mut UiArena, theme: &EayTheme, state: &Previ
             arena,
             "Secondary",
             ButtonVariant::Secondary,
-            eayui_core::Action::from(crate::previews::ACT_PREVIEW_SECONDARY),
+            crate::previews::ACT_PREVIEW_SECONDARY,
         );
         let b_gh = make_btn(
             arena,
             "Ghost",
             ButtonVariant::Ghost,
-            eayui_core::Action::from(crate::previews::ACT_PREVIEW_SECONDARY),
+            crate::previews::ACT_PREVIEW_SECONDARY,
         );
         let b_dn = make_btn(
             arena,
             "Destructive",
             ButtonVariant::Danger,
-            eayui_core::Action::from(crate::previews::ACT_PREVIEW_SECONDARY),
+            crate::previews::ACT_PREVIEW_SECONDARY,
         );
         let b_ln = make_btn(
             arena,
             "Link",
             ButtonVariant::Link,
-            eayui_core::Action::from(crate::previews::ACT_PREVIEW_SECONDARY),
+            crate::previews::ACT_PREVIEW_SECONDARY,
         );
         let top_row = div()
             .row()

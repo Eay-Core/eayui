@@ -5,7 +5,8 @@ use eayui_core::{ActionId, Rgba, ScrollId};
 pub const ACT_PREVIEW_PRIMARY: ActionId = 400;
 /// "No app handler" for example widgets: components given it keep their own
 /// state in the arena (uncontrolled), buttons simply do nothing.
-pub const ACT_PREVIEW_SECONDARY: ActionId = eayui_core::AUTO_ACTION;
+pub const ACT_PREVIEW_SECONDARY: eayui_core::Action =
+    eayui_core::Action::from_id(eayui_core::AUTO_ACTION);
 /// Switch preview toggle action.
 pub const ACT_PREVIEW_SWITCH: ActionId = 402;
 /// Base action ID for Tabs preview (`ACT_PREVIEW_TABS_BASE + index`).

@@ -161,9 +161,7 @@ impl DocsApp {
         .size(360.0, 152.0)
         .loop_slides(false)
         .show_counter(true)
-        .on_select_dot(eayui_core::indexed(|i| {
-            crate::Msg::Preview(crate::PreviewMsg::CarouselApiDot(i))
-        }))
+        .on_select_dot(|i| crate::Msg::Preview(crate::PreviewMsg::CarouselApiDot(i)))
         .build(arena, t);
 
         let api_status = div()

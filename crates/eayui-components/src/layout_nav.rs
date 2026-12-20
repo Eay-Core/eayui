@@ -137,7 +137,7 @@ impl<'a> Collapsible<'a> {
         let toggle_btn = Button::new(if self.open { "Hide" } else { "Show" })
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)
-            .on_click(self.on_toggle)
+            .on_click(Action::from_id(self.on_toggle))
             .build(arena, theme);
         let hdr = div()
             .row()
@@ -300,7 +300,7 @@ impl Pagination {
                 ButtonVariant::Ghost
             })
             .size(ControlSize::Sm)
-            .on_click(self.page_action(page))
+            .on_click(Action::from_id(self.page_action(page)))
             .build(arena, theme)
     }
 
@@ -316,7 +316,7 @@ impl Pagination {
             .variant(variant)
             .size(ControlSize::Sm)
             .disabled(disabled)
-            .on_click(action)
+            .on_click(Action::from_id(action))
             .build(arena, theme)
     }
 
@@ -423,7 +423,7 @@ impl Pagination {
                             .bg(if on { c.accent } else { c.border_strong })
                             .hover_bg(if on { c.accent } else { c.text_muted })
                             .cursor(eayui_core::CursorStyle::Pointer)
-                            .on_click(self.page_action(page))
+                            .on_click(Action::from_id(self.page_action(page)))
                             .build(arena),
                     );
                 }

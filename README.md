@@ -22,7 +22,7 @@ eayui = "0.20"
 use eayui::prelude::*;
 ```
 
-> **Status:** `v0.20.0`, pre-1.0. The renderer, layout, and component catalog are in place. IME input, async tasks, multi-window, custom fonts, and screen-reader accessibility are not yet implemented; see the [Roadmap](docs/ROADMAP.md) before building a production app.
+> **Status:** `v0.21.0`, pre-1.0. The renderer, layout, and component catalog are in place. IME input, async tasks, multi-window, custom fonts, and screen-reader accessibility are not yet implemented; see the [Roadmap](docs/ROADMAP.md) before building a production app.
 
 ---
 

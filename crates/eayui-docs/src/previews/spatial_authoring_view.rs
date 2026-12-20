@@ -69,9 +69,9 @@ pub(super) fn build_spatial_authoring_preview(
                 .size(700.0, 360.0)
                 .edge_curve(FlowEdgeCurve::Soft)
                 .edge_anim(FlowEdgeAnim::Flow)
-                .on_node_drag_base(eayui_core::indexed(|i| {
+                .on_node_drag(|i| {
                     crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::FlowNodeDrag(i)))
-                }))
+                })
                 .snap_to_grid(true)
                 .on_zoom(
                     crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::FlowZoomOut)),
@@ -120,44 +120,30 @@ pub(super) fn build_spatial_authoring_preview(
                 .today_day(6.5)
                 .selected(sa.gantt_selected)
                 .zoom(sa.gantt_zoom)
-                .on_select_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttSelect(i)))
-                }))
-                .on_zoom_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttZoom(i)))
-                }))
+                .on_select(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttSelect(i))))
+                .on_zoom(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttZoom(i))))
                 .on_advance_progress(crate::Msg::Demo(crate::DemoMsg::Sa(
                     crate::SaMsg::GanttAdvance,
                 )))
-                .on_drag_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttDrag(i)))
-                }))
+                .on_drag(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttDrag(i))))
                 .build(arena, theme)
         }
         ComponentId::Spreadsheet => Spreadsheet::new(&sa.sheet_rows)
             .active_cell(sa.sheet_row, sa.sheet_col)
             .editing(active_slot == Some(SLOT_SPREADSHEET))
-            .on_cell_click_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SheetCell(i)))
-            }))
+            .on_cell_click(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SheetCell(i))))
             .on_formula_click(crate::Msg::Demo(crate::DemoMsg::Sa(
                 crate::SaMsg::SheetFxFocus,
             )))
-            .on_preset_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SheetPreset(i)))
-            }))
+            .on_preset(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SheetPreset(i))))
             .build(arena, theme),
         ComponentId::SignaturePad => SignaturePad::new(&sa.sig_strokes)
             .size(560.0, 210.0)
             .active_color(sa.sig_color)
             .active_width(sa.sig_width)
             .on_draw_drag(crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigDrag)))
-            .on_color_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigColor(i)))
-            }))
-            .on_width_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigWidth(i)))
-            }))
+            .on_color(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigColor(i))))
+            .on_width(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigWidth(i))))
             .on_actions(
                 crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigUndo)),
                 crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigClear)),
@@ -168,15 +154,9 @@ pub(super) fn build_spatial_authoring_preview(
             .active_block(sa.rich_active)
             .focused(active_slot == Some(SLOT_RICH_TEXT))
             .slash_open(sa.rich_slash_open)
-            .on_block_click_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichBlk(i)))
-            }))
-            .on_check_toggle_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichChk(i)))
-            }))
-            .on_format_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichFmt(i)))
-            }))
+            .on_block_click(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichBlk(i))))
+            .on_check_toggle(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichChk(i))))
+            .on_format(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichFmt(i))))
             .on_bold_toggle(crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichBold)))
             .on_add_block(crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichAdd)))
             .on_slash_toggle(crate::Msg::Demo(crate::DemoMsg::Sa(
@@ -215,9 +195,9 @@ pub(super) fn build_spatial_authoring_preview(
                     .on_toggle_dropdown(crate::Msg::Demo(crate::DemoMsg::Sa(
                         crate::SaMsg::PhoneDropdown,
                     )))
-                    .on_select_country_base(eayui_core::indexed(|i| {
+                    .on_select_country(|i| {
                         crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PhoneCountry(i)))
-                    }))
+                    })
                     .on_clear(crate::Msg::Demo(crate::DemoMsg::Sa(
                         crate::SaMsg::PhoneClear,
                     )))
@@ -236,12 +216,10 @@ pub(super) fn build_spatial_authoring_preview(
                     .on_focus(crate::Msg::Demo(crate::DemoMsg::Sa(
                         crate::SaMsg::CurrFocus,
                     )))
-                    .on_currency_base(eayui_core::indexed(|i| {
+                    .on_currency(|i| {
                         crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::CurrCode(i)))
-                    }))
-                    .on_quick_base(eayui_core::indexed(|i| {
-                        crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::CurrQuick(i)))
-                    }))
+                    })
+                    .on_quick(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::CurrQuick(i))))
                     .build(arena, theme),
             )
             .build(arena),
@@ -266,9 +244,9 @@ pub(super) fn build_spatial_authoring_preview(
                         .on_focus(crate::Msg::Demo(crate::DemoMsg::Sa(
                             crate::SaMsg::MentionFocus,
                         )))
-                        .on_pick_base(eayui_core::indexed(|i| {
+                        .on_pick(|i| {
                             crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::MentionPick(i)))
-                        }))
+                        })
                         .on_triggers(
                             crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::MentionAt)),
                             crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::MentionHash)),
@@ -287,15 +265,9 @@ pub(super) fn build_spatial_authoring_preview(
             .on_search_click(crate::Msg::Demo(crate::DemoMsg::Sa(
                 crate::SaMsg::EmojiSearch,
             )))
-            .on_category_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiCat(i)))
-            }))
-            .on_tone_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiTone(i)))
-            }))
-            .on_pick_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiPick(i)))
-            }))
+            .on_category(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiCat(i))))
+            .on_tone(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiTone(i))))
+            .on_pick(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiPick(i))))
             .build(arena, theme),
         _ => return None,
     };

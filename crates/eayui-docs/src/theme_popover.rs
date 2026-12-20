@@ -53,7 +53,9 @@ impl DocsApp {
             .border(if open { 1.0 } else { 0.0 }, c.accent.with_alpha(0.45))
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(auto_toggle_action(THEME_POPOVER_KEY))
+            .on_click(eayui_core::Action::from_id(auto_toggle_action(
+                THEME_POPOVER_KEY,
+            )))
             .children([icon, badge_pos])
             .build(arena)
     }
@@ -102,7 +104,9 @@ impl DocsApp {
             .rounded(t.radius.sm)
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(auto_toggle_action(THEME_POPOVER_KEY))
+            .on_click(eayui_core::Action::from_id(auto_toggle_action(
+                THEME_POPOVER_KEY,
+            )))
             .child(
                 Icon::new(IconKind::Close)
                     .size(13.0)
@@ -555,7 +559,9 @@ impl DocsApp {
 
         let mut scrim = div().absolute().inset_all(0.0);
         if open {
-            scrim = scrim.on_click(auto_toggle_action(THEME_POPOVER_KEY));
+            scrim = scrim.on_click(eayui_core::Action::from_id(auto_toggle_action(
+                THEME_POPOVER_KEY,
+            )));
         }
         let scrim = scrim.build(arena);
 

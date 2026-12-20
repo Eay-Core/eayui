@@ -93,24 +93,33 @@ impl<'a> QueryBuilder<'a> {
         self
     }
 
-    /// Base action ID for toggling rule `i` enabled/disabled (`base + i`).
+    /// Message for toggling rule `i` enabled/disabled: `make(i)` for index `i`.
     #[must_use]
-    pub fn on_toggle_rule_base(mut self, base: ActionId) -> Self {
-        self.on_toggle_rule_base = Some(base);
+    pub fn on_toggle_rule<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_toggle_rule_base = Some(eayui_core::indexed(make));
         self
     }
 
-    /// Base action ID for cycling rule `i`'s comparison operator (`base + i`).
+    /// Message for cycling rule `i`'s comparison operator: `make(i)` for index `i`.
     #[must_use]
-    pub fn on_cycle_op_base(mut self, base: ActionId) -> Self {
-        self.on_cycle_op_base = Some(base);
+    pub fn on_cycle_op<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_cycle_op_base = Some(eayui_core::indexed(make));
         self
     }
 
-    /// Base action ID for removing rule `i` (`base + i`).
+    /// Message for removing rule `i`: `make(i)` for index `i`.
     #[must_use]
-    pub fn on_remove_rule_base(mut self, base: ActionId) -> Self {
-        self.on_remove_rule_base = Some(base);
+    pub fn on_remove_rule<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_remove_rule_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -160,7 +169,7 @@ impl<'a> QueryBuilder<'a> {
             .cursor(CursorStyle::Pointer)
             .child(comb_lbl);
         if let Some(act) = self.on_toggle_combinator {
-            comb_pill = comb_pill.on_click(act);
+            comb_pill = comb_pill.on_click(Action::from_id(act));
         }
         let comb_node = comb_pill.build(arena);
 
@@ -204,7 +213,7 @@ impl<'a> QueryBuilder<'a> {
                     .border(1.0, c.border)
                     .rounded(theme.radius.sm)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .children([plus, text_no_wrap(arena, add_raw)])
                     .build(arena),
             );
@@ -222,7 +231,7 @@ impl<'a> QueryBuilder<'a> {
                     .rounded(theme.radius.sm)
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(text_no_wrap(arena, clr_raw))
                     .build(arena),
             );
@@ -338,7 +347,7 @@ impl<'a> QueryBuilder<'a> {
                         .border(1.0, c.border)
                         .rounded(theme.radius.sm)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(act)
+                        .on_click(Action::from_id(act))
                         .child(text_no_wrap(arena, copy_lbl_raw))
                         .build(arena),
                 );
@@ -420,7 +429,7 @@ impl<'a> QueryBuilder<'a> {
             .cursor(CursorStyle::Pointer)
             .child(dot_inner);
         if let Some(base) = self.on_toggle_rule_base {
-            dot_btn = dot_btn.on_click(base + idx as ActionId);
+            dot_btn = dot_btn.on_click(Action::from_id(base + idx as ActionId));
         }
         let dot_node = dot_btn.build(arena);
 
@@ -452,7 +461,7 @@ impl<'a> QueryBuilder<'a> {
             .cursor(CursorStyle::Pointer)
             .child(text_no_wrap(arena, op_raw));
         if let Some(base) = self.on_cycle_op_base {
-            op_chip = op_chip.on_click(base + idx as ActionId);
+            op_chip = op_chip.on_click(Action::from_id(base + idx as ActionId));
         }
         let op_node = op_chip.build(arena);
 
@@ -491,7 +500,7 @@ impl<'a> QueryBuilder<'a> {
                     .rounded(theme.radius.sm)
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(base + idx as ActionId)
+                    .on_click(Action::from_id(base + idx as ActionId))
                     .child(x_icon)
                     .build(arena),
             );

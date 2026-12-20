@@ -3,6 +3,7 @@
 use super::markdown_editor::{MarkdownEditor, MarkdownEditorMode};
 use crate::typeset::{Typeset, TypesetConfig};
 use crate::{Badge, BadgeTone};
+use eayui_core::Action;
 use eayui_core::{CursorStyle, EayTheme, NodeId, UiArena, div, text, text_mono, text_no_wrap};
 
 impl<'a> MarkdownEditor<'a> {
@@ -69,7 +70,7 @@ impl<'a> MarkdownEditor<'a> {
                 .min_w(0.0)
                 .bg(c.canvas)
                 .cursor(CursorStyle::Text)
-                .on_click(self.on_focus);
+                .on_click(Action::from_id(self.on_focus));
             if let Some((src_scroll, _)) = self.scroll_ids {
                 pane = pane.h_full().min_h(0.0).clip().scroll_y(src_scroll);
             } else {
@@ -191,7 +192,7 @@ impl<'a> MarkdownEditor<'a> {
             .min_w(0.0)
             .bg(c.canvas)
             .cursor(CursorStyle::Text)
-            .on_click(self.on_focus);
+            .on_click(Action::from_id(self.on_focus));
         if let Some((src_scroll, _)) = self.scroll_ids {
             pane = pane.h_full().min_h(0.0).clip().scroll_y(src_scroll);
         } else {

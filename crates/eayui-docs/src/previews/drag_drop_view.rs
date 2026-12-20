@@ -1,6 +1,7 @@
 //! Views for the DragDrop docs page.
 
 use super::drag_drop_demo::*;
+use crate::demo_msg::{DndMsg, dnd_msg, dnd_numeric};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, DragAxis, DragFeedback, DragPlaceholder, DragTarget,
     Draggable, DropPosition, DropState, DropZoneVariant, ProgressBar, Switch, drop_indicator,
@@ -39,13 +40,13 @@ pub(crate) fn board(arena: &mut UiArena, theme: &EayTheme, d: &DragDropDemo) -> 
     let c = &theme.colors;
     let dragged = arena
         .active_drag()
-        .and_then(|s| s.source.checked_sub(ACT_DND_CARD))
+        .and_then(|s| dnd_numeric(s.source).checked_sub(ACT_DND_CARD))
         .and_then(|i| usize::try_from(i).ok())
         .filter(|i| *i < CARDS.len());
     let mut cols = Vec::new();
     for (ci, name) in COLUMNS.iter().enumerate() {
         let ids = d.board[ci].clone();
-        let zone = DragTarget::new(ACT_DND_COL + ci as u64, move |arena, theme, state| {
+        let zone = DragTarget::new(dnd_msg(DndMsg::Col(ci)), move |arena, theme, state| {
             let c = &theme.colors;
             let mut items = vec![
                 div()
@@ -63,7 +64,7 @@ pub(crate) fn board(arena: &mut UiArena, theme: &EayTheme, d: &DragDropDemo) -> 
             ];
             for &id in &ids {
                 items.push(
-                    Draggable::new(ACT_DND_CARD + id as u64, move |a, t| board_card(a, t, id))
+                    Draggable::new(dnd_msg(DndMsg::Card(id)), move |a, t| board_card(a, t, id))
                         .feedback_variant(DragFeedback::Tilt)
                         .placeholder(DragPlaceholder::Outline)
                         .build(arena, theme),
@@ -99,7 +100,8 @@ pub(crate) fn board(arena: &mut UiArena, theme: &EayTheme, d: &DragDropDemo) -> 
                 .build(arena)
         })
         .accepts(move |src| {
-            src.checked_sub(ACT_DND_CARD)
+            dnd_numeric(src)
+                .checked_sub(ACT_DND_CARD)
                 .and_then(|i| usize::try_from(i).ok())
                 .is_some_and(|i| i < CARDS.len() && (ci != 2 || !card_blocked(i)))
         })
@@ -128,17 +130,20 @@ pub(crate) fn sortable(arena: &mut UiArena, theme: &EayTheme, d: &DragDropDemo) 
     let c = &theme.colors;
     let live = arena
         .active_drag()
-        .filter(|s| (ACT_DND_ROW..ACT_DND_ROW_SLOT).contains(&s.source));
+        .filter(|s| (ACT_DND_ROW..ACT_DND_ROW_SLOT).contains(&dnd_numeric(s.source)));
     let mut rows = Vec::new();
     for (pos, &id) in d.list.iter().enumerate() {
         let slot = ACT_DND_ROW_SLOT + id as u64;
         let mark = live
-            .filter(|s| s.target == Some(slot) && s.source != ACT_DND_ROW + id as u64)
+            .filter(|s| {
+                s.target.map(dnd_numeric) == Some(slot)
+                    && dnd_numeric(s.source) != ACT_DND_ROW + id as u64
+            })
             .and_then(|s| drop_position(&s, DragAxis::Vertical));
         if mark == Some(DropPosition::Before) {
             rows.push(drop_indicator(arena, theme, DragAxis::Vertical));
         }
-        let item = Draggable::new(ACT_DND_ROW + id as u64, move |a, t| {
+        let item = Draggable::new(dnd_msg(DndMsg::Row(id)), move |a, t| {
             let c = &t.colors;
             div()
                 .row()
@@ -160,7 +165,7 @@ pub(crate) fn sortable(arena: &mut UiArena, theme: &EayTheme, d: &DragDropDemo) 
         .placeholder(DragPlaceholder::Ghost)
         .build(arena, theme);
         rows.push(
-            DragTarget::new(slot, move |_, _, _| item)
+            DragTarget::new(dnd_msg(DndMsg::RowSlot(id)), move |_, _, _| item)
                 .variant(DropZoneVariant::Bare)
                 .build(arena, theme),
         );
@@ -199,7 +204,7 @@ pub(crate) fn palette_canvas(arena: &mut UiArena, theme: &EayTheme, d: &DragDrop
     let mut chips = Vec::new();
     for (kind, name) in PALETTE.iter().enumerate() {
         chips.push(
-            Draggable::new(ACT_DND_PAL + kind as u64, move |a, t| {
+            Draggable::new(dnd_msg(DndMsg::Pal(kind)), move |a, t| {
                 let c = &t.colors;
                 div()
                     .px(10.0)
@@ -216,11 +221,11 @@ pub(crate) fn palette_canvas(arena: &mut UiArena, theme: &EayTheme, d: &DragDrop
         );
     }
     let placed = d.placed.clone();
-    let canvas = DragTarget::new(ACT_DND_CANVAS, move |arena, theme, state| {
+    let canvas = DragTarget::new(dnd_msg(DndMsg::Canvas), move |arena, theme, state| {
         let c = &theme.colors;
         let mut layers = Vec::new();
         for &(id, kind, x, y) in &placed {
-            let w = Draggable::new(ACT_DND_PLACED + id as u64, move |a, t| widget(a, t, kind))
+            let w = Draggable::new(dnd_msg(DndMsg::Placed(id)), move |a, t| widget(a, t, kind))
                 .feedback_variant(DragFeedback::Lift)
                 .placeholder(DragPlaceholder::Ghost)
                 .build(arena, theme);
@@ -253,9 +258,9 @@ pub(crate) fn palette_canvas(arena: &mut UiArena, theme: &EayTheme, d: &DragDrop
             .children(layers)
             .build(arena)
     })
-    .accepts(|src| (ACT_DND_PAL..ACT_DND_PLACED + 16).contains(&src))
+    .accepts(|src| (ACT_DND_PAL..ACT_DND_PLACED + 16).contains(&dnd_numeric(src)))
     .build(arena, theme);
-    let trash = DragTarget::new(ACT_DND_TRASH, |arena, theme, state| {
+    let trash = DragTarget::new(dnd_msg(DndMsg::Trash), |arena, theme, state| {
         let c = &theme.colors;
         let col = if state == DropState::Hover {
             c.danger
@@ -275,7 +280,7 @@ pub(crate) fn palette_canvas(arena: &mut UiArena, theme: &EayTheme, d: &DragDrop
             ))
             .build(arena)
     })
-    .accepts(|src| (ACT_DND_PLACED..ACT_DND_PLACED + 16).contains(&src))
+    .accepts(|src| (ACT_DND_PLACED..ACT_DND_PLACED + 16).contains(&dnd_numeric(src)))
     .style(eayui_components::DragDropStyle {
         accent: Some(theme.colors.danger),
         radius: None,
@@ -311,7 +316,7 @@ pub(crate) fn variants(arena: &mut UiArena, theme: &EayTheme, d: &DragDropDemo) 
     let mut chips = Vec::new();
     for (i, (fb, ph, label)) in looks.into_iter().enumerate() {
         chips.push(
-            Draggable::new(ACT_DND_FB + i as u64, move |a, t| {
+            Draggable::new(dnd_msg(DndMsg::Fb(i)), move |a, t| {
                 Button::new(label)
                     .variant(ButtonVariant::Secondary)
                     .build(a, t)
@@ -331,7 +336,7 @@ pub(crate) fn variants(arena: &mut UiArena, theme: &EayTheme, d: &DragDropDemo) 
     for (i, (variant, name)) in zones.into_iter().enumerate() {
         let hits = d.zone_hits[i];
         targets.push(
-            DragTarget::new(ACT_DND_ZONE + i as u64, move |arena, theme, state| {
+            DragTarget::new(dnd_msg(DndMsg::Zone(i)), move |arena, theme, state| {
                 let c = &theme.colors;
                 let label = match state {
                     DropState::Hover => "Release!".to_string(),
@@ -358,7 +363,7 @@ pub(crate) fn variants(arena: &mut UiArena, theme: &EayTheme, d: &DragDropDemo) 
                     .build(arena)
             })
             .variant(variant)
-            .accepts(|src| (ACT_DND_FB..ACT_DND_FB + 4).contains(&src))
+            .accepts(|src| (ACT_DND_FB..ACT_DND_FB + 4).contains(&dnd_numeric(src)))
             .build(arena, theme),
         );
     }

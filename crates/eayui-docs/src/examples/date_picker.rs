@@ -93,9 +93,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::BasicPrev)),
                 crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::BasicNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::BasicDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::BasicDay(i))))
             .build(arena, t);
         let basic_label = Label::new("Date").build(arena, t);
         let basic_body = div()
@@ -150,9 +148,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RangePrev)),
                 crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RangeNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RangeDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RangeDay(i))))
             .build(arena, t);
         let range_hint_txt = if p.dp_range_selecting_end {
             "Select an end day to complete the date range.".to_string()
@@ -207,9 +203,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::DobPrevMonth)),
                 crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::DobNextMonth)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::DobDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::DobDay(i))))
             .build(arena, t);
         let dob_body = div()
             .col()
@@ -294,9 +288,7 @@ impl DocsApp {
                     crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::InputPrev)),
                     crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::InputNext)),
                 )
-                .on_select_day_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::InputDay(i)))
-                }))
+                .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::InputDay(i))))
                 .build(arena, t);
             input_kids.push(div().col().shadow_md().child(cal).build(arena));
         }
@@ -342,9 +334,7 @@ impl DocsApp {
                 crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::TimePrev)),
                 crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::TimeNext)),
             )
-            .on_select_day_base(eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::TimeDay(i)))
-            }))
+            .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::TimeDay(i))))
             .build(arena, t);
         let time_focused = self.focused_field == Some(FocusedField::DateTimeInput);
         let clock_ic = Icon::new(IconKind::Clock)
@@ -376,7 +366,7 @@ impl DocsApp {
             .hover_bg(c.hover)
             .border(1.0, if time_focused { c.accent } else { c.border })
             .rounded(t.radius.md)
-            .on_click(field.click)
+            .on_click(eayui_core::Action::from_id(field.click))
             .children([clock_ic, time_txt])
             .build(arena);
         let dec_btn = Button::new("-15m")
@@ -533,9 +523,7 @@ impl DocsApp {
                     crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::NatPrev)),
                     crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::NatNext)),
                 )
-                .on_select_day_base(eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::NatDay(i)))
-                }))
+                .on_select_day(|i| crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::NatDay(i))))
                 .build(arena, t);
             nat_kids.push(div().col().shadow_md().child(cal).build(arena));
         }

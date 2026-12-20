@@ -165,7 +165,7 @@ impl DocsApp {
                 arena,
                 t,
                 SidebarSide::Left,
-                ws_rs.action,
+                eayui_core::Action::from_id(ws_rs.action),
                 ws_rs.dragging,
             ));
         }

@@ -383,7 +383,7 @@ impl<'a> PasswordInput<'a> {
             .cursor(CursorStyle::Text)
             .child(txt);
         if let Some(act) = self.on_focus {
-            field = field.on_click(act);
+            field = field.on_click(Action::from_id(act));
         }
 
         let mut actions = Vec::new();
@@ -396,7 +396,7 @@ impl<'a> PasswordInput<'a> {
                     .bg(c.canvas)
                     .hover_bg(c.hover)
                     .border(BORDER_W, s.border)
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(text_medium(
                         arena,
                         if self.revealed { "Hide" } else { "Show" },
@@ -415,7 +415,7 @@ impl<'a> PasswordInput<'a> {
                     .bg(c.accent.with_alpha(0.14))
                     .hover_bg(c.accent.with_alpha(0.22))
                     .border(BORDER_W, c.accent.with_alpha(0.35))
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .child(text_medium(arena, "Generate", c.accent, 10.5))
                     .build(arena),
             );

@@ -179,7 +179,9 @@ fn app_window(arena: &mut UiArena, theme: &EayTheme, w: f32) -> Option<NodeId> {
     let dot = |arena: &mut UiArena, hex: u32, act: Option<u64>| {
         let d = div().w(12.0).h(12.0).rounded(6.0).bg(Rgba::hex(hex));
         match act {
-            Some(a) => d.cursor(CursorStyle::Pointer).on_click(a),
+            Some(a) => d
+                .cursor(CursorStyle::Pointer)
+                .on_click(eayui_core::Action::from_id(a)),
             None => d,
         }
         .build(arena)
@@ -240,7 +242,7 @@ fn notification(arena: &mut UiArena, theme: &EayTheme) -> Option<NodeId> {
         .grow(1.0)
         .gap(2.0)
         .cursor(CursorStyle::Pointer)
-        .on_click(open)
+        .on_click(eayui_core::Action::from_id(open))
         .children([who, msg])
         .build(arena);
     let dismiss = div()
@@ -252,7 +254,9 @@ fn notification(arena: &mut UiArena, theme: &EayTheme) -> Option<NodeId> {
         .justify_center()
         .bg(WHITE.with_alpha(0.12))
         .cursor(CursorStyle::Pointer)
-        .on_click(auto_toggle_action(NOTIF_HIDDEN))
+        .on_click(eayui_core::Action::from_id(auto_toggle_action(
+            NOTIF_HIDDEN,
+        )))
         .child(
             eayui_components::Icon::new(IconKind::Minus)
                 .size(12.0)
@@ -289,9 +293,13 @@ fn dock(arena: &mut UiArena, theme: &EayTheme, compact: bool) -> NodeId {
         if compact && matches!(i, 0 | 4 | 5) {
             continue;
         }
-        let mut it = DockItem::new(kind, name, open_action(arena, i as u16))
-            .color(Rgba::hex(hex))
-            .active(open == i + 1 || (i == APP_MUSIC as usize && arena.auto_bool(PLAYING, false)));
+        let mut it = DockItem::new(
+            kind,
+            name,
+            eayui_core::Action::from_id(open_action(arena, i as u16)),
+        )
+        .color(Rgba::hex(hex))
+        .active(open == i + 1 || (i == APP_MUSIC as usize && arena.auto_bool(PLAYING, false)));
         if i == APP_MESSAGES as usize {
             it = it.badge(unread);
         }

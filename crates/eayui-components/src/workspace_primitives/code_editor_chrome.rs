@@ -1,5 +1,6 @@
 //! Header tab bar, diagnostic banner, and IDE status bar builders for [`super::CodeEditor`].
 
+use eayui_core::Action;
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono, text_no_wrap,
 };
@@ -78,7 +79,7 @@ pub(super) fn build_editor_header(
                     .shrink_0()
                     .bg(if is_act { s.bg } else { s.chrome_bg })
                     .hover_bg(if is_act { s.bg } else { c.hover })
-                    .on_click(tab.on_select)
+                    .on_click(Action::from_id(tab.on_select))
                     .children([top_bar, content])
                     .build(arena)
             })
@@ -317,7 +318,7 @@ fn toolbar_chip(
         .hover_bg(c.hover)
         .border(BORDER_W, c.border)
         .rounded(theme.radius.sm)
-        .on_click(action)
+        .on_click(Action::from_id(action))
         .children(kids)
         .build(arena)
 }

@@ -1,5 +1,6 @@
 //! Smooth GPU spring-animated rendering for [`ContextMenu`] panels, indicators, and submenus.
 
+use eayui_core::Action;
 use eayui_core::{ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text, text_medium};
 
 use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
@@ -80,14 +81,14 @@ pub(super) fn render_context_menu(
     if cm.open {
         arena.set_focus_trap(panel);
         if let Some(dismiss) = cm.on_dismiss {
-            arena.set_modal_dismiss(dismiss);
+            arena.set_modal_dismiss(Action::from_id(dismiss));
             children.push(
                 div()
                     .absolute()
                     .inset_all(0.0)
                     .z_index(SELECT_Z_INDEX)
                     .tab_stop(false)
-                    .on_click(dismiss)
+                    .on_click(Action::from_id(dismiss))
                     .build(arena),
             );
         }
@@ -334,7 +335,7 @@ fn build_item_row(
         } else {
             c.hover
         };
-        row = row.hover_bg(hover).on_click(it.on_click);
+        row = row.hover_bg(hover).on_click(Action::from_id(it.on_click));
     }
     row.build(arena)
 }
@@ -426,7 +427,7 @@ fn build_toggle_row(
         .rounded(theme.radius.sm)
         .children(kids);
     if !disabled {
-        row = row.hover_bg(c.hover).on_click(on_click);
+        row = row.hover_bg(c.hover).on_click(Action::from_id(on_click));
     }
     row.build(arena)
 }
@@ -506,7 +507,9 @@ fn build_sub_row(
         trigger = trigger.bg(c.hover.with_alpha(0.8));
     }
     if !disabled {
-        trigger = trigger.hover_bg(c.hover).on_click(on_toggle);
+        trigger = trigger
+            .hover_bg(c.hover)
+            .on_click(Action::from_id(on_toggle));
     }
     let trigger_node = trigger.build(arena);
 

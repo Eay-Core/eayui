@@ -23,7 +23,6 @@
 //!
 //!     fn title(&self) -> &str { "Hello eayui" }
 //!     fn theme(&self) -> &EayTheme { &self.theme }
-//!     fn on_action(&mut self, _: ActionId) {}
 //!
 //!     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
 //!         ui!(arena, theme =>

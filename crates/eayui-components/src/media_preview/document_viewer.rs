@@ -184,8 +184,11 @@ impl<'a> DocumentViewer<'a> {
 
     /// Base action ID for clicking thumbnails (`base + page_idx`).
     #[must_use]
-    pub const fn on_select_page_base(mut self, base: ActionId) -> Self {
-        self.on_select_page_base = Some(base);
+    pub fn on_select_page<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_page_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -253,9 +256,11 @@ impl<'a> DocumentViewer<'a> {
                     10.5,
                 ));
             if let Some(a) = act {
-                b = b
-                    .on_click(a)
-                    .hover_bg(if active { c.accent_hover } else { c.hover });
+                b = b.on_click(Action::from_id(a)).hover_bg(if active {
+                    c.accent_hover
+                } else {
+                    c.hover
+                });
             }
             b.build(arena)
         };
@@ -480,7 +485,9 @@ impl<'a> DocumentViewer<'a> {
                             ),
                         ]);
                     if let Some(base) = self.on_select_page_base {
-                        card = card.on_click(base + i as u64).hover_bg(c.hover);
+                        card = card
+                            .on_click(Action::from_id(base + i as u64))
+                            .hover_bg(c.hover);
                     }
                     card.build(arena)
                 })

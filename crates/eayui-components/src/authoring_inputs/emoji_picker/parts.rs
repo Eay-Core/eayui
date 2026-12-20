@@ -1,6 +1,7 @@
 //! Continuation of `emoji_picker.rs` (split to stay under 600 lines).
 
 use super::*;
+use eayui_core::Action;
 
 impl<'a> EmojiPicker<'a> {
     /// Creates a new [`EmojiPicker`].
@@ -57,20 +58,23 @@ impl<'a> EmojiPicker<'a> {
     }
 
     /// Base [`ActionId`] for category tabs (`0..6`).
-    pub fn on_category_base(mut self, base: ActionId) -> Self {
-        self.on_category_base = Some(base);
+    pub fn on_category<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_category_base = Some(eayui_core::indexed(make));
         self
     }
 
     /// Base [`ActionId`] for tone swatches (`0..5`).
-    pub fn on_tone_base(mut self, base: ActionId) -> Self {
-        self.on_tone_base = Some(base);
+    pub fn on_tone<M: eayui_core::Message>(mut self, make: impl Fn(usize) -> M + 'static) -> Self {
+        self.on_tone_base = Some(eayui_core::indexed(make));
         self
     }
 
     /// Base [`ActionId`] for picking catalog item `i` (`base + i`).
-    pub fn on_pick_base(mut self, base: ActionId) -> Self {
-        self.on_pick_base = Some(base);
+    pub fn on_pick<M: eayui_core::Message>(mut self, make: impl Fn(usize) -> M + 'static) -> Self {
+        self.on_pick_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -135,7 +139,7 @@ impl<'a> EmojiPicker<'a> {
                 11.5,
             ));
         if let Some(act) = self.on_search_click {
-            search = search.on_click(act);
+            search = search.on_click(Action::from_id(act));
         }
 
         let tones = [
@@ -158,7 +162,7 @@ impl<'a> EmojiPicker<'a> {
                     if sel { c.text } else { s.border },
                 );
             if let Some(base) = self.on_tone_base {
-                dot = dot.on_click(base + idx as ActionId);
+                dot = dot.on_click(Action::from_id(base + idx as ActionId));
             }
             tone_dots.push(dot.build(arena));
         }
@@ -211,7 +215,7 @@ impl<'a> EmojiPicker<'a> {
                     10.5,
                 ));
             if let Some(base) = self.on_category_base {
-                b = b.on_click(base + idx as ActionId);
+                b = b.on_click(Action::from_id(base + idx as ActionId));
             }
             cat_tabs.push(b.build(arena));
         }
@@ -232,7 +236,7 @@ impl<'a> EmojiPicker<'a> {
                     .hover_bg(col.with_alpha(0.24))
                     .child(emoji_mark(arena, theme, item, col, 13.5));
                 if let Some(base) = self.on_pick_base {
-                    t = t.on_click(base + ridx as ActionId);
+                    t = t.on_click(Action::from_id(base + ridx as ActionId));
                 }
                 recent_tiles.push(t.build(arena));
             }
@@ -262,7 +266,7 @@ impl<'a> EmojiPicker<'a> {
                 .child(emoji_mark(arena, theme, item, col, 16.0))
                 .child(text_mono(arena, item.shortcode, c.text_muted, 8.0));
             if let Some(base) = self.on_pick_base {
-                tile = tile.on_click(base + *idx as ActionId);
+                tile = tile.on_click(Action::from_id(base + *idx as ActionId));
             }
             tiles.push(tile.build(arena));
         }

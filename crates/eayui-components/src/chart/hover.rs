@@ -1,3 +1,4 @@
+use eayui_core::Action;
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div};
 
 use super::Chart;
@@ -51,7 +52,7 @@ impl<'a> Chart<'a> {
         let wrap = |arena: &mut UiArena, hit: Option<usize>, layers: Vec<NodeId>| {
             let w = div().col().track_bounds(hover_key).children(layers);
             match (slice_base, hit) {
-                (Some(base), Some(i)) => w.on_click(base + i as ActionId),
+                (Some(base), Some(i)) => w.on_click(Action::from_id(base + i as ActionId)),
                 _ => w,
             }
             .build(arena)

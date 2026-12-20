@@ -371,7 +371,7 @@ impl<'a> TextInput<'a> {
         if !locked {
             field_builder = field_builder.cursor(eayui_core::CursorStyle::Text);
             if let Some(action) = self.on_click {
-                field_builder = field_builder.on_click(action);
+                field_builder = field_builder.on_click(Action::from_id(action));
             }
         } else if self.state.disabled {
             field_builder = field_builder.cursor(eayui_core::CursorStyle::NotAllowed);
@@ -483,7 +483,7 @@ mod tests {
         let t = EayTheme::default();
         let id = TextInput::new("locked")
             .disabled(true)
-            .on_click(42)
+            .on_click(Action::from_id(42))
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[id].on_click, None);
     }
@@ -494,7 +494,7 @@ mod tests {
         let t = EayTheme::default();
         let id = TextInput::new("hello")
             .focused(true)
-            .on_click(1)
+            .on_click(Action::from_id(1))
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[id].children.len(), 2);
         let caret = arena.nodes[id].children[1];
@@ -522,7 +522,7 @@ mod tests {
         let t = EayTheme::default();
         let id = TextInput::new("locked")
             .read_only(true)
-            .on_click(99)
+            .on_click(Action::from_id(99))
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[id].on_click, None);
     }

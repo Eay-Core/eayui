@@ -192,7 +192,7 @@ fn rotating(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -> No
         .motion(t.motion)
         .build(arena);
 
-    let arrow = |arena: &mut UiArena, ic: IconKind, a: ActionId| {
+    let arrow = |arena: &mut UiArena, ic: IconKind, a: eayui_core::Action| {
         let g = Icon::new(ic)
             .size(14.0)
             .color(c.text_secondary)

@@ -69,7 +69,7 @@ impl<'a> Menubar<'a> {
                     ButtonVariant::Ghost
                 })
                 .size(ControlSize::Sm)
-                .on_click(menu.on_toggle)
+                .on_click(Action::from_id(menu.on_toggle))
                 .build(arena, theme);
             triggers.push(btn);
             if is_active {
@@ -93,7 +93,7 @@ impl<'a> Menubar<'a> {
         if let Some(items) = active_items {
             let panel = build_menu_panel(arena, theme, items, 200.0, SELECT_Z_INDEX + 1);
             if let Some(toggle) = active_toggle {
-                arena.set_modal_dismiss(toggle);
+                arena.set_modal_dismiss(Action::from_id(toggle));
             }
             return div()
                 .col()

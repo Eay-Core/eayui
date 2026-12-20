@@ -60,9 +60,7 @@ pub(super) fn build_chart_preview(
         .title("Area Chart - Desktop vs Mobile")
         .subtitle("Anti-aliased Catmull-Rom GPU spline with vertical gradient")
         .selected(state.chart_selected)
-        .on_select_base(eayui_core::indexed(|i| {
-            crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i))
-        }))
+        .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i)))
         .id(102)
         .build(arena, theme),
         2 => Chart::multi_series(
@@ -81,9 +79,7 @@ pub(super) fn build_chart_preview(
         .title("Line Chart - Multiple Series")
         .subtitle("Click any month column to inspect values")
         .selected(state.chart_selected)
-        .on_select_base(eayui_core::indexed(|i| {
-            crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i))
-        }))
+        .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i)))
         .id(103)
         .build(arena, theme),
         3 => Chart::new([
@@ -99,9 +95,7 @@ pub(super) fn build_chart_preview(
         .show_legend(true)
         .size(stage_w, 165.0)
         .title("Donut Chart - Browser Visitors")
-        .on_select_base(eayui_core::indexed(|i| {
-            crate::Msg::Preview(crate::PreviewMsg::ChartPie(i))
-        }))
+        .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::ChartPie(i)))
         .id(104)
         .build(arena, theme),
         4 => Chart::multi_series(
@@ -153,9 +147,7 @@ pub(super) fn build_chart_preview(
         .size(stage_w, 155.0)
         .title("Horizontal Bar - Custom Labels")
         .selected(state.chart_horiz_selected)
-        .on_select_base(eayui_core::indexed(|i| {
-            crate::Msg::Preview(crate::PreviewMsg::ChartHoriz(i))
-        }))
+        .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::ChartHoriz(i)))
         .id(108)
         .build(arena, theme),
         _ => Chart::multi_series(
@@ -176,9 +168,7 @@ pub(super) fn build_chart_preview(
         .title("Bar Chart - Desktop vs Mobile")
         .subtitle("Click bars or legend items to inspect and toggle series")
         .selected(state.chart_selected)
-        .on_select_base(eayui_core::indexed(|i| {
-            crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i))
-        }))
+        .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i)))
         .id(101)
         .build(arena, theme),
     };

@@ -54,7 +54,9 @@ fn render_nested_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                     } else {
                         ButtonVariant::Ghost
                     })
-                    .on_click(auto_set_action(base_key, i as u16))
+                    .on_click(eayui_core::Action::from_id(auto_set_action(
+                        base_key, i as u16,
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -157,7 +159,7 @@ fn render_nested_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                     .children([
                         Checkbox::new(eayui_components::CheckboxState::from_bool(checked))
                             .label(*lbl)
-                            .on_click(auto_toggle_action(k))
+                            .on_click(eayui_core::Action::from_id(auto_toggle_action(k)))
                             .build(arena, t),
                         Badge::new(if checked { "Done" } else { "Pending" })
                             .tone(if checked {
@@ -237,7 +239,7 @@ fn render_nested_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                 )
                 .hover_bg(c.elevated)
                 .cursor(CursorStyle::Pointer)
-                .on_click(auto_toggle_action(k))
+                .on_click(eayui_core::Action::from_id(auto_toggle_action(k)))
                 .children([
                     div()
                         .row()
@@ -370,7 +372,7 @@ fn render_media_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
                 .border(1.0, if is_cur { c.accent } else { c.border })
                 .hover_bg(c.elevated)
                 .cursor(CursorStyle::Pointer)
-                .on_click(auto_set_action(key, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(key, i as u16)))
                 .children([media_thumb, right])
                 .build(arena)
         })
@@ -393,7 +395,7 @@ fn render_media_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
                     Button::new(if playing { "Pause" } else { "Play" })
                         .size(ControlSize::Sm)
                         .variant(ButtonVariant::Primary)
-                        .on_click(auto_toggle_action(key + 8))
+                        .on_click(eayui_core::Action::from_id(auto_toggle_action(key + 8)))
                         .build(arena, t),
                 ])
                 .build(arena),

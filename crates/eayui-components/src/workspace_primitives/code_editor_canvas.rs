@@ -5,6 +5,7 @@ use super::super::code_highlight::{highlight_single_line, render_code_line_nodes
 use super::super::code_surface::{CodeSurface, code_surface_body};
 use super::{CodeEditor, ResolvedCodeEditorStyle};
 use crate::BORDER_W;
+use eayui_core::Action;
 use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_mono, text_no_wrap};
 
 impl CodeEditor<'_> {
@@ -47,7 +48,7 @@ impl CodeEditor<'_> {
             .bg(s.bg)
             .clip()
             .cursor(eayui_core::CursorStyle::Text)
-            .on_click(eayui_core::auto_field_action(key))
+            .on_click(Action::from_id(eayui_core::auto_field_action(key)))
             .child(body);
         if let Some(sid) = self.scroll_id {
             canvas = canvas.scroll_y(sid);
@@ -188,9 +189,9 @@ impl CodeEditor<'_> {
                 });
             }
             if let Some(base) = self.on_line_click_base {
-                row = row.on_click(base + idx as ActionId);
+                row = row.on_click(Action::from_id(base + idx as ActionId));
             } else if let Some(focus_act) = self.on_focus {
-                row = row.on_click(focus_act);
+                row = row.on_click(Action::from_id(focus_act));
             }
             row_nodes.push(row.build(arena));
         }
@@ -207,7 +208,7 @@ impl CodeEditor<'_> {
             canvas = canvas.scroll_y(sid);
         }
         if let Some(focus_act) = self.on_focus {
-            canvas = canvas.on_click(focus_act);
+            canvas = canvas.on_click(Action::from_id(focus_act));
         }
         canvas.build(arena)
     }

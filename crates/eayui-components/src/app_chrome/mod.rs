@@ -184,7 +184,7 @@ impl ExpansionTile {
             .px(theme.space.md)
             .py(10.0)
             .hover_bg(c.hover)
-            .on_click(self.on_toggle)
+            .on_click(Action::from_id(self.on_toggle))
             .children([left, right])
             .build(arena);
 
@@ -412,7 +412,7 @@ impl BottomNavigationBar {
                     theme.radius.sm
                 })
                 .hover_bg(c.hover)
-                .on_click(item.action)
+                .on_click(Action::from_id(item.action))
                 .children(col_kids)
                 .build(arena);
             tab_nodes.push(tab);

@@ -665,27 +665,27 @@ impl EayApp for FinancialApp {
                     "Net Worth: ${}",
                     format_number(self.total_net_worth(), 0, true)
                 ),
-                Some(arena.message(Msg::Nav(Section::Portfolio))),
+                Some(Msg::Nav(Section::Portfolio)),
             )
             .item(
                 format!(
                     "Operating Cash: ${}",
                     format_number(self.balance_usd, 0, true)
                 ),
-                Some(arena.message(Msg::Nav(Section::Overview))),
+                Some(Msg::Nav(Section::Overview)),
             )
             .item(
                 format!("{pending} Pending"),
-                Some(arena.message(Msg::Nav(Section::Ledger))),
+                Some(Msg::Nav(Section::Ledger)),
             )
-            .trailing(format!("Range: {}", PERIODS[self.period]), None)
+            .trailing(format!("Range: {}", PERIODS[self.period]), None::<Msg>)
             .trailing(
                 if self.dark {
                     "Theme: Dark"
                 } else {
                     "Theme: Light"
                 },
-                Some(arena.message(Msg::ToggleTheme)),
+                Some(Msg::ToggleTheme),
             )
             .build(arena, t);
 

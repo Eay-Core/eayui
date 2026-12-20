@@ -264,7 +264,7 @@ impl<'a> Toast<'a> {
                 Button::new(lbl)
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(act)
+                    .on_click(Action::from_id(act))
                     .build(arena, theme),
             );
         }
@@ -286,7 +286,7 @@ impl<'a> Toast<'a> {
                         .build(arena, theme),
                 );
             if interactive {
-                dismiss_btn = dismiss_btn.on_click(dismiss_act);
+                dismiss_btn = dismiss_btn.on_click(Action::from_id(dismiss_act));
             }
             row_children.push(dismiss_btn.build(arena));
         }

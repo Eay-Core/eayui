@@ -246,7 +246,7 @@ fn emit_tree_node(
         .py(5.0)
         .rounded(theme.radius.sm)
         .hover_bg(c.hover)
-        .on_click(node.on_click)
+        .on_click(Action::from_id(node.on_click))
         .children(parts);
 
     if node.selected {

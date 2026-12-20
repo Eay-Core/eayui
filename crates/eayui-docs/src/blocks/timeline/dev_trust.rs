@@ -58,7 +58,7 @@ fn render_dev_logs_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Node
                 } else {
                     ButtonVariant::Ghost
                 })
-                .on_click(auto_set_action(key, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(key, i as u16)))
                 .build(arena, t)
         })
         .collect();
@@ -398,7 +398,7 @@ fn render_trust_ops_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Nod
                 .bg(if cur { c.elevated } else { c.surface })
                 .border(1.0, if cur { c.accent } else { c.border })
                 .cursor(CursorStyle::Pointer)
-                .on_click(auto_set_action(key, i as u16))
+                .on_click(eayui_core::Action::from_id(auto_set_action(key, i as u16)))
                 .children([
                     div()
                         .row()
@@ -481,12 +481,12 @@ fn render_trust_ops_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Nod
                         Button::new("Prev")
                             .size(ControlSize::Sm)
                             .variant(ButtonVariant::Outline)
-                            .on_click(auto_step_action(key, -1))
+                            .on_click(eayui_core::Action::from_id(auto_step_action(key, -1)))
                             .build(arena, t),
                         Button::new("Advance")
                             .size(ControlSize::Sm)
                             .variant(ButtonVariant::Primary)
-                            .on_click(auto_step_action(key, 1))
+                            .on_click(eayui_core::Action::from_id(auto_step_action(key, 1)))
                             .build(arena, t),
                     ])
                     .build(arena),

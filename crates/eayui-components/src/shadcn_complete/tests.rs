@@ -1,5 +1,6 @@
 use super::*;
 use crate::ToastTone;
+use eayui_core::Action;
 use eayui_core::{EayTheme, UiArena};
 
 #[test]
@@ -9,11 +10,11 @@ fn toggle_drawer_sonner_and_table_should_build_cleanly() {
 
     let tg = Toggle::new("Bold", true)
         .variant(ToggleVariant::Outline)
-        .on_click(1)
+        .on_click(Action::from_id(1))
         .build(&mut arena, &t);
     assert_eq!(arena.nodes[tg].on_click, Some(1));
 
-    let dr = Drawer::new("Move Goal", 2)
+    let dr = Drawer::new("Move Goal", Action::from_id(2))
         .description("Set your daily activity target.")
         .build(&mut arena, &t);
     assert!(!arena.nodes[dr].children.is_empty());
@@ -21,8 +22,8 @@ fn toggle_drawer_sonner_and_table_should_build_cleanly() {
     let sn = Sonner::new([SonnerItem::new("Event created")
         .description("Sunday, December 06 at 5:00 PM")
         .tone(ToastTone::Success)
-        .action("Undo", 3)
-        .on_dismiss(4)])
+        .action("Undo", Action::from_id(3))
+        .on_dismiss(Action::from_id(4))])
     .build(&mut arena, &t);
     assert_eq!(arena.nodes[sn].children.len(), 1);
 

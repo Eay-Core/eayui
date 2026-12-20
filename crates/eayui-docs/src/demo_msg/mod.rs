@@ -13,6 +13,7 @@ mod charts;
 mod color;
 mod combo;
 mod ctx;
+mod dnd;
 mod dp;
 mod ft;
 mod ig;
@@ -33,6 +34,7 @@ mod sa;
 mod select;
 mod sg;
 mod sw;
+mod syntax;
 
 pub use ac::AcMsg;
 pub use ar::ArMsg;
@@ -45,6 +47,8 @@ pub use charts::ChartsMsg;
 pub use color::ColorMsg;
 pub use combo::ComboMsg;
 pub use ctx::CtxMsg;
+pub use dnd::DndMsg;
+pub(crate) use dnd::{dnd_msg, dnd_numeric};
 pub use dp::DpMsg;
 pub use ft::FtMsg;
 pub use ig::IgMsg;
@@ -65,6 +69,7 @@ pub use sa::SaMsg;
 pub use select::SelectMsg;
 pub use sg::SgMsg;
 pub use sw::SwMsg;
+pub use syntax::SyntaxMsg;
 
 use eayui_core::{ActionId, Message};
 
@@ -101,6 +106,10 @@ pub enum DemoMsg {
     Ig(IgMsg),
     /// `Img` demo actions.
     Img(ImgMsg),
+    /// Drag-and-drop demo actions.
+    Dnd(DndMsg),
+    /// Code-syntax switcher actions.
+    Syntax(SyntaxMsg),
     /// `Item` demo actions.
     Item(ItemMsg),
     /// `Label` demo actions.
@@ -157,6 +166,8 @@ impl DemoMsg {
             Self::Ft(msg) => msg.action_id(),
             Self::Ig(msg) => msg.action_id(),
             Self::Img(msg) => msg.action_id(),
+            Self::Dnd(msg) => msg.action_id(),
+            Self::Syntax(msg) => msg.action_id(),
             Self::Item(msg) => msg.action_id(),
             Self::Label(msg) => msg.action_id(),
             Self::Lv(msg) => msg.action_id(),

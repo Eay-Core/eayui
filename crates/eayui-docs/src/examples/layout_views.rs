@@ -466,9 +466,9 @@ impl DocsApp {
         .id(0x5A6E_2002)
         .size(400.0, 136.0)
         .viewport_fraction(0.82)
-        .on_select_page(eayui_core::indexed(|i| {
+        .on_select_page(|i| {
             crate::Msg::Demo(crate::DemoMsg::Lv(crate::demo_msg::LvMsg::PageDot(i)))
-        }))
+        })
         .build(arena, t);
 
         vec![

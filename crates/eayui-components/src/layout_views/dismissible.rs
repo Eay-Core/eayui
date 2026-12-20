@@ -218,7 +218,7 @@ impl Dismissible {
             .translate(tx, 0.0)
             .z_index(2);
         if let Some(drag_act) = self.on_drag {
-            fg = fg.on_drag(drag_act);
+            fg = fg.on_drag(Action::from_id(drag_act));
         }
         let fg_node = fg.child(self.child).build(arena);
 

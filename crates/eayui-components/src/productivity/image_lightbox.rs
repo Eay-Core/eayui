@@ -182,7 +182,7 @@ impl<'a> ImageLightbox<'a> {
                 Button::new("-")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(z_out)
+                    .on_click(Action::from_id(z_out))
                     .build(arena, theme),
             );
         }
@@ -191,7 +191,7 @@ impl<'a> ImageLightbox<'a> {
                 Button::new(format!("{pct}%"))
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(z_rst)
+                    .on_click(Action::from_id(z_rst))
                     .build(arena, theme),
             );
         }
@@ -200,7 +200,7 @@ impl<'a> ImageLightbox<'a> {
                 Button::new("+")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(z_in)
+                    .on_click(Action::from_id(z_in))
                     .build(arena, theme),
             );
         }
@@ -214,7 +214,7 @@ impl<'a> ImageLightbox<'a> {
                 Button::new(fit_lbl)
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(fit_act)
+                    .on_click(Action::from_id(fit_act))
                     .build(arena, theme),
             );
         }
@@ -232,7 +232,7 @@ impl<'a> ImageLightbox<'a> {
                 .bg(Rgba::rgba8(255, 255, 255, 22))
                 .border(BORDER_W, Rgba::rgba8(255, 255, 255, 38))
                 .rounded(theme.radius.sm)
-                .on_click(self.on_close)
+                .on_click(Action::from_id(self.on_close))
                 .child(close_ic)
                 .build(arena),
         );
@@ -296,7 +296,7 @@ impl<'a> ImageLightbox<'a> {
                     .bg(Rgba::rgba8(18, 18, 24, 215))
                     .border(BORDER_W, Rgba::rgba8(255, 255, 255, 42))
                     .rounded(theme.radius.full)
-                    .on_click(prev_act)
+                    .on_click(Action::from_id(prev_act))
                     .child(ic)
                     .build(arena),
             );
@@ -328,7 +328,7 @@ impl<'a> ImageLightbox<'a> {
                     .bg(Rgba::rgba8(18, 18, 24, 215))
                     .border(BORDER_W, Rgba::rgba8(255, 255, 255, 42))
                     .rounded(theme.radius.full)
-                    .on_click(next_act)
+                    .on_click(Action::from_id(next_act))
                     .child(ic)
                     .build(arena),
             );
@@ -384,7 +384,7 @@ impl<'a> ImageLightbox<'a> {
             .children(shell_kids)
             .build(arena);
         arena.set_focus_trap(dialog);
-        arena.set_modal_dismiss(self.on_close);
+        arena.set_modal_dismiss(Action::from_id(self.on_close));
 
         let scrim = div()
             .absolute()
@@ -393,7 +393,7 @@ impl<'a> ImageLightbox<'a> {
             .h_full()
             .bg(Rgba::rgba8(4, 5, 9, 218))
             .blocks_pointer()
-            .on_click(self.on_close)
+            .on_click(Action::from_id(self.on_close))
             .build(arena);
 
         Some(
@@ -430,19 +430,19 @@ mod tests {
         let t = EayTheme::dark();
         let mut arena = UiArena::default();
         assert!(
-            ImageLightbox::new(false, ImageId(1), 1)
+            ImageLightbox::new(false, ImageId(1), Action::from_id(1))
                 .build(&mut arena, &t)
                 .is_none()
         );
-        let open = ImageLightbox::new(true, ImageId(1), 1)
+        let open = ImageLightbox::new(true, ImageId(1), Action::from_id(1))
             .title("alpine-dusk.png")
             .caption("Alpine ridge at dusk")
             .meta("3840 × 2160 · PNG")
             .index_label("1 / 4")
             .zoom(1.25)
-            .on_navigate(2, 3)
-            .on_zoom_controls(4, 5, 6)
-            .on_toggle_fit(7)
+            .on_navigate(Action::from_id(2), Action::from_id(3))
+            .on_zoom_controls(Action::from_id(4), Action::from_id(5), Action::from_id(6))
+            .on_toggle_fit(Action::from_id(7))
             .build(&mut arena, &t);
         assert!(open.is_some());
     }

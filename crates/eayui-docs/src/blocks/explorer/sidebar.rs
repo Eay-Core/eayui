@@ -89,7 +89,7 @@ pub(crate) fn render_sidebar_search_pill(
             .with_alpha(if theme.is_dark() { 0.82 } else { 0.96 }))
         .border(1.0, border_c)
         .cursor(CursorStyle::Text)
-        .on_click(click_act)
+        .on_click(eayui_core::Action::from_id(click_act))
         .children(kids)
         .build(arena)
 }
@@ -403,7 +403,9 @@ impl DocsApp {
                                 .rounded(t.radius.sm)
                                 .hover_bg(c.elevated)
                                 .cursor(CursorStyle::Pointer)
-                                .on_click(eayui_core::auto_toggle_action(sub_key))
+                                .on_click(eayui_core::Action::from_id(
+                                    eayui_core::auto_toggle_action(sub_key),
+                                ))
                                 .children([
                                     div()
                                         .row()
@@ -499,7 +501,7 @@ impl DocsApp {
                 arena,
                 t,
                 SidebarSide::Left,
-                resize.action,
+                eayui_core::Action::from_id(resize.action),
                 resize.dragging,
             ));
         }

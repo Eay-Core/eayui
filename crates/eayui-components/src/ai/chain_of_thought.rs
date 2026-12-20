@@ -327,7 +327,7 @@ fn summary_row(
                 .build(arena, theme),
         ]);
     if let Some(action) = on_toggle {
-        row = row.on_click(action);
+        row = row.on_click(Action::from_id(action));
     }
     row.build(arena)
 }
@@ -373,7 +373,7 @@ fn step_row(
         .hover_bg(theme.colors.hover)
         .children(title_kids);
     if has_detail && let Some(action) = step.on_toggle {
-        title = title.on_click(action);
+        title = title.on_click(Action::from_id(action));
     }
     let title = title.build(arena);
 
@@ -477,7 +477,7 @@ mod tests {
         let mut arena = UiArena::default();
         let theme = EayTheme::dark();
         let open = ChainOfThought::new("Researched in 3 steps")
-            .on_toggle(4)
+            .on_toggle(Action::from_id(4))
             .step(ChainStep::new("Read the build log"))
             .step(ChainStep::new("Searched the code").badge("github.com"))
             .build(&mut arena, &theme);
@@ -485,7 +485,7 @@ mod tests {
         let mut arena = UiArena::default();
         let closed = ChainOfThought::new("Researched in 3 steps")
             .open(false)
-            .on_toggle(5)
+            .on_toggle(Action::from_id(5))
             .step(ChainStep::new("Read the build log"))
             .build(&mut arena, &theme);
         assert_eq!(arena.nodes[closed].children.len(), 1);

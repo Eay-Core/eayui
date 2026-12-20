@@ -209,8 +209,11 @@ impl<'a> TransferList<'a> {
 
     /// Sets the base [`ActionId`] dispatched when row `i` is toggled (`base + i`).
     #[must_use]
-    pub fn on_toggle_base(mut self, base: ActionId) -> Self {
-        self.on_toggle_base = Some(base);
+    pub fn on_toggle<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_toggle_base = Some(eayui_core::indexed(make));
         self
     }
 
@@ -360,7 +363,9 @@ impl<'a> TransferList<'a> {
         if let Some(act) = toggle_all_action
             && total_count > 0
         {
-            hdr_left = hdr_left.on_click(act).cursor(CursorStyle::Pointer);
+            hdr_left = hdr_left
+                .on_click(Action::from_id(act))
+                .cursor(CursorStyle::Pointer);
         }
 
         let count_pill = div()
@@ -457,7 +462,7 @@ impl<'a> TransferList<'a> {
             } else {
                 row = row.hover_bg(s.hover_bg).cursor(CursorStyle::Pointer);
                 if let Some(base) = self.on_toggle_base {
-                    row = row.on_click(base + idx as ActionId);
+                    row = row.on_click(Action::from_id(base + idx as ActionId));
                 }
             }
             rows.push(row.build(arena));
@@ -559,7 +564,7 @@ fn shuttle_btn(
     if enabled {
         b = b.hover_bg(s.selected_bg).cursor(CursorStyle::Pointer);
         if let Some(act) = action {
-            b = b.on_click(act);
+            b = b.on_click(Action::from_id(act));
         }
     } else {
         b = b.opacity(0.42);
@@ -568,32 +573,5 @@ fn shuttle_btn(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn resolve_transfer_list_style_uses_theme_tokens() {
-        let theme = EayTheme::dark();
-        let s = resolve_transfer_list_style(&theme, TransferListStyle::default());
-        assert_eq!(s.pane_bg, theme.colors.surface);
-        assert_eq!(s.accent, theme.colors.accent);
-        assert_eq!(s.radius, theme.radius.md);
-    }
-
-    #[test]
-    fn transfer_list_builds_two_panes_and_controls() {
-        let theme = EayTheme::dark();
-        let mut arena = UiArena::default();
-        let items = [
-            TransferItem::new("Read metrics").selected(true),
-            TransferItem::new("Deploy builds")
-                .in_target(true)
-                .meta("admin"),
-        ];
-        let root = TransferList::new(&items)
-            .on_toggle_base(100)
-            .on_move(200, 201, 202, 203)
-            .build(&mut arena, &theme);
-        assert_eq!(arena.nodes[root].children.len(), 3);
-    }
-}
+#[path = "transfer_list_tests.rs"]
+mod tests;

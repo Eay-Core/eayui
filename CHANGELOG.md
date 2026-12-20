@@ -7,12 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-20
+
 ### Added
 - **Typed messages (`eayui-core`, `eayui-components`).** A node can carry a value of the app's own type instead of a hand-picked number: write `.on_click(Msg::Save)`, or `on_click: Msg::Save` in `ui!`, and receive it in `EayApp::update`. Every builder method and constructor that took an `ActionId` (`div()`, and all components) now takes `impl Into<Action>`, so a message or a plain id. Drags and drops arrive through `on_drag_msg`, `on_drag_end_msg`, and `on_drop_msg` (`DropEvent` carries the source and target messages). A component that emits `base + index` takes `indexed(Msg::Tab)` and delivers `Msg::Tab(index)`. `UiArena::is_hovered`, `hover_factor`, `dragging`, and `set_modal_dismiss` take a message too. A message type is marked with `impl Message for Msg {}`; one of the wrong type is reported in debug builds when the frame is built. `Action`, `DropEvent`, `Message`, `indexed`, and `message_id` are in the prelude. `ui!` reads `Type::Variant(..)` as a value, so messages with data work inline (`on_click: Msg::Row(7)`). All examples and `eayui-showcase` are written this way. In the docs portal, the navbar, sidebars, table of contents, and command palette use messages; the rest of the portal still uses ids. Design and migration plan: `docs/RFC_STATE_MODEL.md`.
 
 ### Changed
-- **Breaking: `EayApp` has a required `Msg` associated type.** Add `type Msg = ();` to an app that attaches no messages. `on_action` now has a default empty body; plain numeric ids still reach it.
-- **Breaking: builder setters that took an `ActionId` are no longer `const fn`** (they convert their argument), for example `VideoPlayer::on_toggle_play` and `CodeEditor::on_copy`.
+- **Breaking: `EayApp` takes a typed `Msg`.** Declare `type Msg: Message` and handle clicks, drags and drops in `update(&mut self, msg: Msg)`. Apps that attach no messages use `type Msg = ();`.
+- **Breaking: builder setters take `impl Into<Action>`** (a message or a plain id) and are no longer `const fn`, for example `VideoPlayer::on_toggle_play` and `CodeEditor::on_copy`.
+- **Breaking: drag callbacks renamed.** `on_drag_msg` is now `on_drag`, `on_drag_end_msg` is now `on_drag_end`, and `on_drop(DragSession)` is now `on_drop(DropEvent<Msg>)`, which carries typed `source` and `target` messages plus the `session`.
+
+### Removed
+- **Breaking: `EayApp::on_action` and the numeric `ActionId` overloads.** A plain numeric id no longer reaches any handler. `Action::from_id` remains for arena-owned and indexed-family ids only.
+- **Breaking: the `*_base` setter methods.** Pass a closure instead, for example `.on_select(|i| Msg::Tab(i))` in place of `.on_select_base(indexed(..))`. `indexed(make)` stays for hand-built families.
+- **`examples/state-model`**, the prototype behind the state-model RFC. The typed counter pattern lives in `examples/counter`.
 
 ## [0.20.0] - 2026-12-19
 
@@ -409,7 +417,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/Eay-Core/eayui/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/Eay-Core/eayui/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Eay-Core/eayui/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Eay-Core/eayui/compare/v0.17.0...v0.18.0

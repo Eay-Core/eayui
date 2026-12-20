@@ -77,10 +77,13 @@ mod tests {
         let theme = EayTheme::dark();
         let mut arena = UiArena::default();
         let btn = div()
-            .on_click(7)
+            .on_click(eayui_core::Action::from_id(7))
             .hover_bg(theme.colors.hover)
             .build(&mut arena);
-        let root = div().on_drag(8).child(btn).build(&mut arena);
+        let root = div()
+            .on_drag(eayui_core::Action::from_id(8))
+            .child(btn)
+            .build(&mut arena);
         let state = FieldState {
             disabled: true,
             invalid: true,

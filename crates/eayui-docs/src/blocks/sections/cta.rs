@@ -9,8 +9,8 @@ use crate::blocks::navbar::{flag, group, key, pick, set, stage, toggle};
 use crate::code_syntax::CodeSyntax;
 use eayui_components::{Icon, IconKind};
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
-    text_no_wrap, text_semibold,
+    CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
+    text_semibold,
 };
 
 #[path = "cta_more.rs"]
@@ -110,7 +110,7 @@ fn pill(
     t: &EayTheme,
     label: &str,
     (fg, bg, border): (Rgba, Rgba, Option<Rgba>),
-    action: Option<ActionId>,
+    action: Option<eayui_core::Action>,
 ) -> NodeId {
     let l = text_medium(arena, label, fg, 13.0);
     let l = text_no_wrap(arena, l);
@@ -134,13 +134,24 @@ fn pill(
 }
 
 /// Primary accent pill.
-fn primary(arena: &mut UiArena, t: &EayTheme, label: &str, action: Option<ActionId>) -> NodeId {
+fn primary(
+    arena: &mut UiArena,
+    t: &EayTheme,
+    label: &str,
+    action: Option<eayui_core::Action>,
+) -> NodeId {
     let c = &t.colors;
     pill(arena, t, label, (c.on_accent, c.accent, None), action)
 }
 
 /// Selectable chip: accent-tinted when `on`.
-fn chip(arena: &mut UiArena, t: &EayTheme, label: &str, on: bool, action: ActionId) -> NodeId {
+fn chip(
+    arena: &mut UiArena,
+    t: &EayTheme,
+    label: &str,
+    on: bool,
+    action: eayui_core::Action,
+) -> NodeId {
     let c = &t.colors;
     let colors = if on {
         (c.accent, c.accent_subtle, Some(c.accent))

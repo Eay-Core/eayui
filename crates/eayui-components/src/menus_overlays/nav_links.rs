@@ -230,7 +230,7 @@ impl<'a> NavLinks<'a> {
                     .py(py)
                     .track_bounds(item_k(&self, i))
                     .cursor(CursorStyle::Pointer)
-                    .on_click(actions[i])
+                    .on_click(Action::from_id(actions[i]))
                     .children(parts)
                     .build(arena),
             );

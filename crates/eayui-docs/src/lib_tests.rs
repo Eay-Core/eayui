@@ -466,7 +466,7 @@ fn all_rendered_actions_are_typed_messages() {
             let drag = if check_drag { n.on_drag } else { None };
             for id in n.on_click.into_iter().chain(drag) {
                 if id != 0
-                    && id != crate::previews::ACT_PREVIEW_SECONDARY
+                    && id != crate::previews::ACT_PREVIEW_SECONDARY.id()
                     && id < (1u64 << 48)
                     && !eayui_core::is_message_id(id)
                 {

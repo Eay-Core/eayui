@@ -12,9 +12,7 @@ pub(super) fn json_tree_preview(
     let tree = JsonTree::new(&root)
         .title("eayui-manifest.json")
         .expanded_mask(rw.json_mask)
-        .on_toggle_base(eayui_core::indexed(|i| {
-            crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::JsonToggle(i)))
-        }))
+        .on_toggle(|i| crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::JsonToggle(i))))
         .on_expand_collapse(
             crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::JsonExpand)),
             crate::Msg::Demo(crate::DemoMsg::Rw(crate::RwMsg::JsonCollapse)),

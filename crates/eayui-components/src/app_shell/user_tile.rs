@@ -218,7 +218,9 @@ impl<'a> UserTile<'a> {
             row = row.border(BORDER_W, border_c).box_shadow(theme.shadow.sm);
         }
         if let Some(act) = self.on_click {
-            row = row.on_click(act).cursor(CursorStyle::Pointer);
+            row = row
+                .on_click(Action::from_id(act))
+                .cursor(CursorStyle::Pointer);
         }
 
         if self.compact {

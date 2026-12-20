@@ -138,18 +138,15 @@ pub fn build_productivity_preview(
                 .build(arena)
         }
         ComponentId::StatusBar => StatusBar::new()
-            .item("main", None)
-            .item("eayui", None)
+            .item("main", None::<eayui_core::Action>)
+            .item("eayui", None::<eayui_core::Action>)
             .trailing(
                 STATUS[p.status_idx as usize % 3],
-                Some(
-                    eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Pack(
-                        crate::PackMsg::Status,
-                    )))
-                    .id(),
-                ),
+                Some(eayui_core::Action::from(crate::Msg::Demo(
+                    crate::DemoMsg::Pack(crate::PackMsg::Status),
+                ))),
             )
-            .trailing("60 FPS", None)
+            .trailing("60 FPS", None::<eayui_core::Action>)
             .build(arena, theme),
         ComponentId::LogViewer => {
             let mut view = LogViewer::new(sample_logs()).height(140.0);

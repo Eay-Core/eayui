@@ -2,6 +2,7 @@
 
 use super::{TreemapCanvas, TreemapPattern, format_weight, tone_base_color};
 use crate::BORDER_W;
+use eayui_core::Action;
 use eayui_core::{
     ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
     text_semibold,
@@ -36,7 +37,7 @@ impl<'a> TreemapCanvas<'a> {
                         .bg(if active { c.accent } else { c.canvas })
                         .hover_bg(if active { c.accent } else { c.hover })
                         .border(BORDER_W, if active { c.accent } else { c.border })
-                        .on_click(base + idx as ActionId)
+                        .on_click(Action::from_id(base + idx as ActionId))
                         .cursor(CursorStyle::Pointer)
                         .child(text_medium(
                             arena,
@@ -57,7 +58,7 @@ impl<'a> TreemapCanvas<'a> {
                     .bg(c.accent.with_alpha(0.14))
                     .hover_bg(c.accent.with_alpha(0.24))
                     .border(BORDER_W, c.accent.with_alpha(0.45))
-                    .on_click(replay_act)
+                    .on_click(Action::from_id(replay_act))
                     .cursor(CursorStyle::Pointer)
                     .child(text_mono(arena, "Replay", c.accent, 10.0))
                     .build(arena),
@@ -152,7 +153,9 @@ impl<'a> TreemapCanvas<'a> {
                 ))
                 .child(text_mono(arena, format!("{pct:.0}%"), col, 10.0));
             if let Some(action) = item.action_id {
-                chip = chip.on_click(action).cursor(CursorStyle::Pointer);
+                chip = chip
+                    .on_click(Action::from_id(action))
+                    .cursor(CursorStyle::Pointer);
             }
             chips.push(chip.build(arena));
         }

@@ -1,5 +1,6 @@
 use super::*;
 use crate::{Button, DRAWER_Z_INDEX, PALETTE_Z_INDEX, SELECT_Z_INDEX};
+use eayui_core::Action;
 use eayui_core::{EayTheme, UiArena, text};
 
 #[test]
@@ -20,7 +21,7 @@ fn modal_should_set_scrim_dismiss_and_z_index() {
         t.colors.text_muted,
         t.type_scale.body,
     );
-    let modal = Modal::new("Delete Workspace", 88)
+    let modal = Modal::new("Delete Workspace", Action::from_id(88))
         .description("This cannot be undone.")
         .child(body)
         .build(&mut arena, &t);

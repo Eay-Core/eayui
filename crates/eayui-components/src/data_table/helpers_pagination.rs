@@ -1,6 +1,7 @@
 //! DataTable pagination footer.
 
 use super::*;
+use eayui_core::Action;
 
 /// Builds the pagination footer bar with selection summary and optional page-size chips.
 #[allow(clippy::too_many_arguments)]
@@ -43,7 +44,7 @@ pub(crate) fn build_pagination_footer(
                         ButtonVariant::Ghost
                     })
                     .size(ControlSize::Sm)
-                    .on_click(base_act + idx as ActionId)
+                    .on_click(Action::from_id(base_act + idx as ActionId))
                     .build(arena, theme),
             );
         }
@@ -59,7 +60,7 @@ pub(crate) fn build_pagination_footer(
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
             .disabled(clamped_page <= 1)
-            .on_click(pg.on_prev)
+            .on_click(Action::from_id(pg.on_prev))
             .build(arena, theme),
     );
     right_items.push(
@@ -67,7 +68,7 @@ pub(crate) fn build_pagination_footer(
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
             .disabled(clamped_page >= total_pages)
-            .on_click(pg.on_next)
+            .on_click(Action::from_id(pg.on_next))
             .build(arena, theme),
     );
     let right_controls = div()

@@ -162,7 +162,7 @@ impl<'a> Toggle<'a> {
         if !self.disabled {
             node = node.hover_bg(c.hover);
             if let Some(act) = self.on_click {
-                node = node.on_click(act);
+                node = node.on_click(Action::from_id(act));
             }
         }
         node.build(arena)

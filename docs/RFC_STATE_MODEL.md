@@ -225,7 +225,7 @@ The alternative is a `UiArena<M>` type parameter, which makes this a compile err
 
 ## 6. What the prototype showed
 
-Verified by tests in `examples/state-model`:
+Verified by tests in `examples/state-model` (removed in step 6; see git history):
 
 - Messages written inline in `ui!`, including one carrying data inside a `for` loop.
 - A `Slider` drag reaching the right counter with its ratio.
@@ -256,7 +256,7 @@ Each step lands separately and passes `cargo xtask check --full`. The numeric AP
 | 2 | **Done.** `eayui-core` builders (`on_click`, `on_drag`, `drop_target`, `on_context_menu`) take `impl Into<Action>`, so a message or a plain id; `ui!` needed no change. `Button` converted as the pattern for step 3. |
 | 3 | **Done.** `eayui-components`: 298 `ActionId` parameters across 120 files take `impl Into<Action>`; the `*_base` methods accept `indexed(..)` unchanged. `is_hovered`, `hover_factor`, `dragging`, and `set_modal_dismiss` on the arena take a message too. |
 | 4 | **Done.** `examples/*` (counter, styling, chat, minimal, dashboard, financial-dashboard) and `eayui-showcase`: each app has its own `Msg`, `update` replaces `on_action`, and every `ACT_*` constant is gone. |
-| 5 | In progress, one area per PR. **5a done:** the portal has its `Msg` (`crates/eayui-docs/src/msg.rs`); navbar, sidebars, table of contents, code copy, and the command palette put messages on their nodes. Their old numeric ids still work and run the same code. The other areas (1,212 `ACT_*` constants) still use ids. |
-| 6 | Remove `on_action`, the numeric overloads, and the `*_base` methods; rename the `*_msg` drag callbacks. Update the docs, the agent skill, the portal snippets, and the starter-project template (which targets the published version). Release as `0.21.0` with a breaking-change note. |
+| 5 | Done in steps 5 and 6. The portal's remaining `ACT_*` constants are internal routing keys: every node carries a typed message, and `Msg::action_id()` maps it back for the portal's own handlers. **5a done:** the portal has its `Msg` (`crates/eayui-docs/src/msg.rs`); navbar, sidebars, table of contents, code copy, and the command palette put messages on their nodes. Their old numeric ids still work and run the same code. The other areas (1,212 `ACT_*` constants) still use ids. |
+| 6 | **Done.** Removed `on_action`, the numeric overloads, and the `*_base` methods; renamed the drag callbacks to `on_drag`, `on_drag_end`, and `on_drop(DropEvent<Msg>)`; deleted `examples/state-model`; updated the docs, the agent skill, the portal snippets, and the starter template. Released as `0.21.0` with a breaking-change note. Known gap: `Pagination::new` still takes a family base `ActionId` (`on_page_base + (n - 1)`). |
 
 `examples/state-model` is deleted in step 6; until then it is the reference for the intended app-side code.

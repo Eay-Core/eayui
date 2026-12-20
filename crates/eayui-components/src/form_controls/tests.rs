@@ -2,6 +2,7 @@ use super::checkbox::CHECKBOX_SIZE_SM;
 use super::radio_group::RADIO_SIZE_LG;
 use super::*;
 use crate::{ControlSize, ControlState, FOCUS_RING_W};
+use eayui_core::Action;
 use eayui_core::{EayTheme, UiArena};
 
 #[test]
@@ -47,7 +48,7 @@ fn checkbox_focused_should_apply_focus_ring_and_disabled_should_drop_click() {
     let id = Checkbox::from_bool(true)
         .label("Accept terms")
         .disabled(true)
-        .on_click(77)
+        .on_click(Action::from_id(77))
         .build(&mut arena, &t);
     assert_eq!(arena.nodes[id].on_click, None);
 }
@@ -85,7 +86,7 @@ fn checkbox_invalid_rtl_description_and_select_all_helper_should_work() {
         .description("You can enable or disable notifications at any time.")
         .card(true)
         .direction(CheckboxDirection::Rtl)
-        .on_click(88)
+        .on_click(Action::from_id(88))
         .build(&mut arena, &t);
     assert_eq!(arena.nodes[id].on_click, Some(88));
     assert_eq!(arena.nodes[id].children.len(), 2);
@@ -109,7 +110,10 @@ fn radio_group_should_resolve_focus_and_render_selected_dot() {
 
     let mut arena = UiArena::default();
     let group = RadioGroup::new(
-        [RadioItem::new("Alpha", 10), RadioItem::new("Beta", 11)],
+        [
+            RadioItem::new("Alpha", Action::from_id(10)),
+            RadioItem::new("Beta", Action::from_id(11)),
+        ],
         Some(1),
     )
     .orientation(RadioOrientation::Horizontal)
@@ -133,7 +137,10 @@ fn radio_dot_should_shrink_away_instead_of_vanishing_when_deselected() {
     // Children of the first item's ring, i.e. its dot when one is drawn.
     let dot = |arena: &mut UiArena, selected: usize| {
         arena.clear();
-        let items = [RadioItem::new("Alpha", 10), RadioItem::new("Beta", 11)];
+        let items = [
+            RadioItem::new("Alpha", Action::from_id(10)),
+            RadioItem::new("Beta", Action::from_id(11)),
+        ];
         let group = RadioGroup::new(items, Some(selected)).build(arena, &t);
         let ring = arena.nodes[arena.nodes[group].children[0]].children[0];
         arena.nodes[ring].children.first().copied()
