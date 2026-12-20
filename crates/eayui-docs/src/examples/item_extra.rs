@@ -3,7 +3,6 @@
 
 use crate::DocsApp;
 use crate::anchors::*;
-use crate::previews::*;
 use eayui_components::{
     Avatar, Badge, BadgeTone, Button, ButtonSize, ButtonVariant, ControlSize, Icon, IconKind, Item,
     ItemActions, ItemContent, ItemDescription, ItemDirection, ItemFooter, ItemGroup, ItemHeader,
@@ -99,7 +98,9 @@ impl DocsApp {
                     .media(media)
                     .content(ct)
                     .actions(act)
-                    .as_link(ACT_ITEM_TRACK_BASE + idx as u64)
+                    .as_link(crate::Msg::Demo(crate::DemoMsg::Item(
+                        crate::ItemMsg::Track(idx),
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -155,7 +156,9 @@ impl DocsApp {
                 })
                 .size(ButtonSize::IconSm)
                 .rounded_full(true)
-                .on_click(ACT_ITEM_INVITE_BASE + idx as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Item(
+                    crate::ItemMsg::Invite(idx),
+                )))
                 .build(arena, t)])
             .build(arena);
             children.push(
@@ -321,7 +324,9 @@ impl DocsApp {
                     .width(w)
                     .content(ct)
                     .actions(act)
-                    .as_link(ACT_ITEM_LINK_BASE + i as u64)
+                    .as_link(crate::Msg::Demo(crate::DemoMsg::Item(
+                        crate::ItemMsg::Link(i),
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -365,7 +370,9 @@ impl DocsApp {
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
             .trailing_icon(IconKind::ChevronDown)
-            .on_click(ACT_ITEM_DD_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Item(
+                crate::ItemMsg::DdToggle,
+            )))
             .build(arena, t);
 
         let mut parts = vec![trigger];
@@ -390,7 +397,9 @@ impl DocsApp {
                         })
                         .media(ItemMedia::avatar(av).build(arena, t))
                         .content(ct)
-                        .as_link(ACT_ITEM_DD_OPT_BASE + idx as u64);
+                        .as_link(crate::Msg::Demo(crate::DemoMsg::Item(
+                            crate::ItemMsg::DdOpt(idx),
+                        )));
                     if selected {
                         let chk = ItemActions::new([Icon::new(IconKind::Check)
                             .size(13.0)
@@ -453,7 +462,9 @@ impl DocsApp {
         let act = ItemActions::new([Button::new("إجراء")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_ITEM_BASIC_ACTION)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Item(
+                crate::ItemMsg::BasicAction,
+            )))
             .build(arena, t)])
         .build(arena);
         let rtl_card = Item::new()
@@ -491,7 +502,9 @@ impl DocsApp {
                     .build(arena, t)])
                 .build(arena),
             )
-            .as_link(ACT_ITEM_VERIFIED_CLICK)
+            .as_link(crate::Msg::Demo(crate::DemoMsg::Item(
+                crate::ItemMsg::VerifiedClick,
+            )))
             .build(arena, t);
 
         let body = div()

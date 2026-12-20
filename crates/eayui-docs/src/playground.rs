@@ -221,7 +221,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_PG_VIEWPORT_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(
+                        crate::PgMsg::Viewport(i),
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -367,7 +369,7 @@ impl DocsApp {
                     ButtonVariant::Outline
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_PG_SIZE_BASE + i as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Size(i))))
                 .build(arena, t)
         })
         .collect();
@@ -395,7 +397,7 @@ impl DocsApp {
                     ButtonVariant::Ghost
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_PG_STATE_BASE + i as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::State(i))))
                 .build(arena, t)
         })
         .collect();
@@ -411,7 +413,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_PG_RADIUS_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Radius(
+                        i,
+                    ))))
                     .build(arena, t)
             })
             .collect();
@@ -427,7 +431,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_PG_ACCENT_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Accent(
+                        i,
+                    ))))
                     .build(arena, t)
             })
             .collect();
@@ -443,7 +449,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_PG_SURFACE_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Surface(
+                        i,
+                    ))))
                     .build(arena, t)
             })
             .collect();
@@ -479,7 +487,7 @@ impl DocsApp {
                         Button::new("Reset")
                             .variant(ButtonVariant::Ghost)
                             .size(ButtonSize::Xs)
-                            .on_click(ACT_PG_RESET)
+                            .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Reset)))
                             .build(arena, t),
                         Button::new(if pg.copied { "Copied!" } else { "Copy Snippet" })
                             .leading_icon(if pg.copied {
@@ -493,7 +501,7 @@ impl DocsApp {
                                 ButtonVariant::Outline
                             })
                             .size(ButtonSize::Xs)
-                            .on_click(ACT_PG_COPY)
+                            .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Copy)))
                             .build(arena, t),
                     ])
                     .build(arena),
@@ -562,7 +570,7 @@ impl DocsApp {
             "playground_live.rs",
             &snippet,
             true,
-            ACT_PG_COPY,
+            crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Copy)),
             pg.copied,
         );
 

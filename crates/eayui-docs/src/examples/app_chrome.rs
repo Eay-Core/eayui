@@ -127,7 +127,7 @@ impl DocsApp {
             92,
             "Status & Leading Icon",
             true,
-            ACT_AC_EXP_TOGGLE_BASE + 1,
+            crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::ExpToggle(1))),
             b2,
         )
         .leading_icon(IconKind::Check)
@@ -158,8 +158,17 @@ impl DocsApp {
         let mk_items = || {
             [
                 BottomNavItem::new("Home", IconKind::Grid, ACT_AC_BNAV_SELECT_BASE),
-                BottomNavItem::new("Inbox", IconKind::File, ACT_AC_BNAV_SELECT_BASE + 1).badge("3"),
-                BottomNavItem::new("Profile", IconKind::Settings, ACT_AC_BNAV_SELECT_BASE + 2),
+                BottomNavItem::new(
+                    "Inbox",
+                    IconKind::File,
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::BnavSelect(1))),
+                )
+                .badge("3"),
+                BottomNavItem::new(
+                    "Profile",
+                    IconKind::Settings,
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::BnavSelect(2))),
+                ),
             ]
         };
 
@@ -198,17 +207,30 @@ impl DocsApp {
             .items_center()
             .gap(14.0)
             .children([
-                FloatingActionButton::new(IconKind::Plus, ACT_AC_FAB_CLICK)
-                    .size(FabSize::Small)
-                    .build(arena, t),
-                FloatingActionButton::new(IconKind::Plus, ACT_AC_FAB_CLICK)
-                    .size(FabSize::Regular)
-                    .build(arena, t),
-                FloatingActionButton::new(IconKind::Sparkles, ACT_AC_FAB_CLICK)
-                    .size(FabSize::Large)
-                    .build(arena, t),
-                FloatingActionButton::extended(IconKind::Plus, "Compose", ACT_AC_FAB_CLICK)
-                    .build(arena, t),
+                FloatingActionButton::new(
+                    IconKind::Plus,
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                )
+                .size(FabSize::Small)
+                .build(arena, t),
+                FloatingActionButton::new(
+                    IconKind::Plus,
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                )
+                .size(FabSize::Regular)
+                .build(arena, t),
+                FloatingActionButton::new(
+                    IconKind::Sparkles,
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                )
+                .size(FabSize::Large)
+                .build(arena, t),
+                FloatingActionButton::extended(
+                    IconKind::Plus,
+                    "Compose",
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                )
+                .build(arena, t),
             ])
             .build(arena);
 
@@ -218,15 +240,27 @@ impl DocsApp {
             .items_center()
             .gap(14.0)
             .children([
-                FloatingActionButton::extended(IconKind::Sparkles, "Accent", ACT_AC_FAB_CLICK)
-                    .tone(FabTone::Accent)
-                    .build(arena, t),
-                FloatingActionButton::extended(IconKind::Settings, "Surface", ACT_AC_FAB_CLICK)
-                    .tone(FabTone::Surface)
-                    .build(arena, t),
-                FloatingActionButton::extended(IconKind::Close, "Delete", ACT_AC_FAB_CLICK)
-                    .tone(FabTone::Danger)
-                    .build(arena, t),
+                FloatingActionButton::extended(
+                    IconKind::Sparkles,
+                    "Accent",
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                )
+                .tone(FabTone::Accent)
+                .build(arena, t),
+                FloatingActionButton::extended(
+                    IconKind::Settings,
+                    "Surface",
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                )
+                .tone(FabTone::Surface)
+                .build(arena, t),
+                FloatingActionButton::extended(
+                    IconKind::Close,
+                    "Delete",
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                )
+                .tone(FabTone::Danger)
+                .build(arena, t),
             ])
             .build(arena);
 
@@ -252,9 +286,17 @@ impl DocsApp {
         let mk_dests = || {
             [
                 NavRailDestination::new("Feed", IconKind::Grid, ACT_AC_RAIL_SELECT_BASE),
-                NavRailDestination::new("Tasks", IconKind::Check, ACT_AC_RAIL_SELECT_BASE + 1)
-                    .badge("9"),
-                NavRailDestination::new("Docs", IconKind::File, ACT_AC_RAIL_SELECT_BASE + 2),
+                NavRailDestination::new(
+                    "Tasks",
+                    IconKind::Check,
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::RailSelect(1))),
+                )
+                .badge("9"),
+                NavRailDestination::new(
+                    "Docs",
+                    IconKind::File,
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::RailSelect(2))),
+                ),
             ]
         };
 
@@ -292,7 +334,7 @@ impl DocsApp {
         let focused_demo = TagInput::new(
             &static_tags,
             "keyboard",
-            ACT_AC_TAG_FOCUS,
+            crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::TagFocus)),
             ACT_AC_TAG_REMOVE_BASE,
         )
         .focused(true)

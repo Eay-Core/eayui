@@ -28,7 +28,9 @@ pub(super) fn build_chart_preview(
     let library_btn = Button::new("Open Charts Library")
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(super::super::charts_state::ACT_CHARTS_OPEN_LIBRARY)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Charts(
+            crate::ChartsMsg::OpenLibrary,
+        )))
         .build(arena, theme);
     let controls = div()
         .row()

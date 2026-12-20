@@ -78,7 +78,9 @@ impl DocsApp {
                 st.cache_policy.label()
             ))
             .caption_overlay(true)
-            .on_retry(ACT_IMG_CACHE_FETCH_BASE + c_idx as u64);
+            .on_retry(crate::Msg::Demo(crate::DemoMsg::Img(
+                crate::ImgMsg::CacheFetch(c_idx),
+            )));
         if let Some(ref err) = st.cache_last_error {
             cached_builder = cached_builder.error(err.clone());
         }
@@ -100,7 +102,9 @@ impl DocsApp {
                     ButtonVariant::Outline
                 })
                 .size(ControlSize::Sm)
-                .on_click(ACT_IMG_CACHE_POLICY_BASE + i as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                    crate::ImgMsg::CachePolicy(i),
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -121,7 +125,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_IMG_CACHE_FETCH_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                        crate::ImgMsg::CacheFetch(i),
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -133,17 +139,23 @@ impl DocsApp {
                 Button::new("Re-request URL")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_IMG_CACHE_FETCH_BASE + c_idx as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                        crate::ImgMsg::CacheFetch(c_idx),
+                    )))
                     .build(arena, t),
                 Button::new("Evict Current")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_IMG_CACHE_EVICT)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                        crate::ImgMsg::CacheEvict,
+                    )))
                     .build(arena, t),
                 Button::new("Clear Cache")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_IMG_CACHE_CLEAR)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                        crate::ImgMsg::CacheClear,
+                    )))
                     .build(arena, t),
                 Button::new(if st.cache_offline {
                     "Mode: Offline"
@@ -156,7 +168,9 @@ impl DocsApp {
                     ButtonVariant::Secondary
                 })
                 .size(ControlSize::Sm)
-                .on_click(ACT_IMG_CACHE_TOGGLE_OFFLINE)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                    crate::ImgMsg::CacheToggleOffline,
+                )))
                 .build(arena, t),
             ])
             .build(arena);
@@ -318,7 +332,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_IMG_LOADING_PCT_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                        crate::ImgMsg::LoadingPct(i),
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -361,7 +377,7 @@ impl DocsApp {
                 ImagePhase::Error
             })
             .error(active_err.clone())
-            .on_retry(ACT_IMG_RETRY)
+            .on_retry(crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Retry)))
             .caption(if st.retry_recovered {
                 "Recovered via Retry!"
             } else {
@@ -395,7 +411,7 @@ impl DocsApp {
                         Button::new("Retry Fetch")
                             .variant(ButtonVariant::Primary)
                             .size(ControlSize::Sm)
-                            .on_click(ACT_IMG_RETRY)
+                            .on_click(crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Retry)))
                             .build(a, th),
                     ])
                     .build(a)
@@ -437,14 +453,18 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_IMG_ERROR_KIND_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                        crate::ImgMsg::ErrorKind(i),
+                    )))
                     .build(arena, t)
             })
             .collect();
         let reset_err_btn = Button::new("Trigger Error Again")
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)
-            .on_click(ACT_IMG_ERROR_RESET)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
+                crate::ImgMsg::ErrorReset,
+            )))
             .build(arena, t);
         let err_row = div()
             .row()

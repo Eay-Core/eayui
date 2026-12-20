@@ -5,11 +5,7 @@ use crate::anchors::{
     ANCHOR_CB_BASIC, ANCHOR_CB_CHECKED, ANCHOR_CB_DESCRIPTION, ANCHOR_CB_DISABLED, ANCHOR_CB_GROUP,
     ANCHOR_CB_INVALID, ANCHOR_CB_RTL, ANCHOR_CB_TABLE,
 };
-use crate::previews::{
-    ACT_CB_BASIC, ACT_CB_CONTROLLED, ACT_CB_DEMO_CARD, ACT_CB_DEMO_DESC, ACT_CB_DEMO_TERMS,
-    ACT_CB_DESC, ACT_CB_GROUP_BASE, ACT_CB_INVALID, ACT_CB_RTL_BASE, ACT_CB_TABLE_ALL,
-    ACT_CB_TABLE_ROW_BASE, PreviewState,
-};
+use crate::previews::{ACT_CB_DESC, ACT_CB_RTL_BASE, PreviewState};
 use eayui_components::{
     Badge, BadgeTone, Checkbox, CheckboxDirection, CheckboxState, ControlSize, Separator,
 };
@@ -27,7 +23,9 @@ pub(crate) fn build_checkbox_hero_preview(
         .size(state.size)
         .state(state.control_state)
         .invalid(state.input_invalid)
-        .on_click(ACT_CB_DEMO_TERMS)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(
+            crate::CbMsg::DemoTerms,
+        )))
         .build(arena, theme);
     let cb2 = Checkbox::from_bool(fd.cb_demo_desc)
         .label("Accept terms and conditions")
@@ -35,7 +33,7 @@ pub(crate) fn build_checkbox_hero_preview(
         .size(state.size)
         .state(state.control_state)
         .invalid(state.input_invalid)
-        .on_click(ACT_CB_DEMO_DESC)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(crate::CbMsg::DemoDesc)))
         .build(arena, theme);
     let cb3 = Checkbox::from_bool(false)
         .label("Enable notifications")
@@ -50,7 +48,7 @@ pub(crate) fn build_checkbox_hero_preview(
         .invalid(state.input_invalid)
         .card(true)
         .full_width(true)
-        .on_click(ACT_CB_DEMO_CARD)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(crate::CbMsg::DemoCard)))
         .build(arena, theme);
     div()
         .col()
@@ -86,7 +84,9 @@ impl DocsApp {
         // 1. Checked State (Controlled + Tri-state)
         let controlled = Checkbox::from_bool(fd.cb_controlled)
             .label("Sync workspace theme across devices")
-            .on_click(ACT_CB_CONTROLLED)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(
+                crate::CbMsg::Controlled,
+            )))
             .build(arena, t);
         let tri = Checkbox::new(self.preview.checkbox_state)
             .label(match self.preview.checkbox_state {
@@ -127,7 +127,7 @@ impl DocsApp {
             .label("Accept terms and conditions")
             .description("You must accept the privacy terms before creating an account.")
             .invalid(is_inv)
-            .on_click(ACT_CB_INVALID);
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(crate::CbMsg::Invalid)));
         let inv_node = if is_inv {
             inv_cb
                 .error("Required: click the checkbox to clear the invalid state.")
@@ -147,7 +147,7 @@ impl DocsApp {
         // 3. Basic
         let basic_cb = Checkbox::from_bool(fd.cb_basic)
             .label("Accept terms and conditions")
-            .on_click(ACT_CB_BASIC)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(crate::CbMsg::Basic)))
             .build(arena, t);
         let sec_basic = self.checkbox_section(
             arena,
@@ -161,7 +161,7 @@ impl DocsApp {
         let desc_plain = Checkbox::from_bool(fd.cb_desc)
             .label("Accept terms and conditions")
             .description("By clicking this checkbox, you agree to the terms and conditions.")
-            .on_click(ACT_CB_DESC)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(crate::CbMsg::Desc)))
             .build(arena, t);
         let desc_card = Checkbox::from_bool(fd.cb_desc)
             .label("Enable notifications")
@@ -169,7 +169,7 @@ impl DocsApp {
             .card(true)
             .full_width(true)
             .anim_id(ACT_CB_DESC + 500)
-            .on_click(ACT_CB_DESC)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(crate::CbMsg::Desc)))
             .build(arena, t);
         let desc_body = div()
             .col()
@@ -248,7 +248,9 @@ impl DocsApp {
                 Checkbox::from_bool(fd.cb_group[idx])
                     .label(*lbl)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_CB_GROUP_BASE + idx as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(crate::CbMsg::Group(
+                        idx,
+                    ))))
                     .build(arena, t),
             );
         }
@@ -293,7 +295,7 @@ impl DocsApp {
             .direction(CheckboxDirection::Rtl)
             .card(true)
             .full_width(true)
-            .on_click(ACT_CB_RTL_BASE + 1)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(crate::CbMsg::Rtl(1))))
             .build(arena, t);
         let rtl_note = text_mono(
             arena,
@@ -344,7 +346,7 @@ impl DocsApp {
 
         let hdr_cb = Checkbox::new(header_state)
             .size(ControlSize::Sm)
-            .on_click(ACT_CB_TABLE_ALL)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(crate::CbMsg::TableAll)))
             .build(arena, t);
         let header = div()
             .row()
@@ -395,7 +397,9 @@ impl DocsApp {
             let active = sel[idx];
             let cb = Checkbox::from_bool(active)
                 .size(ControlSize::Sm)
-                .on_click(ACT_CB_TABLE_ROW_BASE + idx as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(
+                    crate::CbMsg::TableRow(idx),
+                )))
                 .build(arena, t);
             let row_bg = if active {
                 c.accent.with_alpha(0.08)
@@ -411,7 +415,9 @@ impl DocsApp {
                 .py(8.0)
                 .bg(row_bg)
                 .hover_bg(c.hover.with_alpha(0.45))
-                .on_click(ACT_CB_TABLE_ROW_BASE + idx as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(
+                    crate::CbMsg::TableRow(idx),
+                )))
                 .children([
                     cb,
                     div()

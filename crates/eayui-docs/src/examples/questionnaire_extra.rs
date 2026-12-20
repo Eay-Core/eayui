@@ -5,9 +5,8 @@
 use super::questionnaire::submitted_banner;
 use crate::DocsApp;
 use crate::anchors::*;
-use crate::previews::*;
 use eayui_components::{
-    Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, IconKind, Kbd, Questionnaire,
+    Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, IconKind, Questionnaire,
     QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices, QuestionnaireDescription,
     QuestionnaireItem, QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress,
     QuestionnaireSubmit, QuestionnaireTitle,
@@ -40,7 +39,9 @@ impl DocsApp {
                 Button::new("Reset to Saved")
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_Q_RESUME_RESET)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Q(
+                        crate::QMsg::ResumeReset,
+                    )))
                     .build(arena, t),
             ])
             .build(arena);
@@ -49,7 +50,7 @@ impl DocsApp {
                 arena,
                 t,
                 "Resumed session completed cleanly.",
-                ACT_Q_RESUME_RESET,
+                crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::ResumeReset)),
                 "Reset to Saved Defaults",
             )
         } else {
@@ -61,7 +62,7 @@ impl DocsApp {
                     QuestionnaireChoice::new(
                         *lbl,
                         q.q_resume.single_answers[q.q_resume.step] == Some(i),
-                        ACT_Q_RESUME_CHOICE_BASE + i as u64,
+                        crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::ResumeChoice(i))),
                     )
                     .build(arena, t)
                 })
@@ -80,13 +81,23 @@ impl DocsApp {
                 .anim_id(ANIM_Q_RESUME, q.q_resume.step, q.q_resume.direction)
                 .build(arena, t),
                 QuestionnaireActions::new(
-                    [QuestionnairePrevious::new(ACT_Q_RESUME_PREV)
+                    [
+                        QuestionnairePrevious::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::ResumePrev,
+                        )))
                         .disabled(q.q_resume.is_first_enabled())
-                        .build(arena, t)],
+                        .build(arena, t),
+                    ],
                     [if q.q_resume.is_last_enabled() {
-                        QuestionnaireSubmit::new(ACT_Q_RESUME_NEXT).build(arena, t)
+                        QuestionnaireSubmit::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::ResumeNext,
+                        )))
+                        .build(arena, t)
                     } else {
-                        QuestionnaireNext::new(ACT_Q_RESUME_NEXT).build(arena, t)
+                        QuestionnaireNext::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::ResumeNext,
+                        )))
+                        .build(arena, t)
                     }],
                 )
                 .build(arena, t),
@@ -117,7 +128,13 @@ impl DocsApp {
             } else {
                 "Included conditional Step 2 (Team Size)!"
             };
-            submitted_banner(arena, t, team_step, ACT_Q_COND_RESET, "Reset")
+            submitted_banner(
+                arena,
+                t,
+                team_step,
+                crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::CondReset)),
+                "Reset",
+            )
         } else {
             let (title, desc, opts): (&str, &str, &[&str]) = match q.q_cond.step {
                 0 => (
@@ -146,7 +163,7 @@ impl DocsApp {
                     QuestionnaireChoice::new(
                         *lbl,
                         q.q_cond.single_answers[q.q_cond.step] == Some(i),
-                        ACT_Q_COND_CHOICE_BASE + i as u64,
+                        crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::CondChoice(i))),
                     )
                     .build(arena, t)
                 })
@@ -164,13 +181,23 @@ impl DocsApp {
                 .anim_id(ANIM_Q_COND, q.q_cond.step, q.q_cond.direction)
                 .build(arena, t),
                 QuestionnaireActions::new(
-                    [QuestionnairePrevious::new(ACT_Q_COND_PREV)
+                    [
+                        QuestionnairePrevious::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::CondPrev,
+                        )))
                         .disabled(q.q_cond.is_first_enabled())
-                        .build(arena, t)],
+                        .build(arena, t),
+                    ],
                     [if q.q_cond.is_last_enabled() {
-                        QuestionnaireSubmit::new(ACT_Q_COND_NEXT).build(arena, t)
+                        QuestionnaireSubmit::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::CondNext,
+                        )))
+                        .build(arena, t)
                     } else {
-                        QuestionnaireNext::new(ACT_Q_COND_NEXT).build(arena, t)
+                        QuestionnaireNext::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::CondNext,
+                        )))
+                        .build(arena, t)
                     }],
                 )
                 .build(arena, t),
@@ -227,7 +254,7 @@ impl DocsApp {
                 QuestionnaireChoice::new(
                     *lbl,
                     q.q_navst.single_answers[q.q_navst.step] == Some(i),
-                    ACT_Q_NAVST_CHOICE_BASE + i as u64,
+                    crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::NavstChoice(i))),
                 )
                 .build(arena, t)
             })
@@ -242,15 +269,24 @@ impl DocsApp {
             .anim_id(ANIM_Q_NAVST, q.q_navst.step, q.q_navst.direction)
             .build(arena, t),
             QuestionnaireActions::new(
-                [QuestionnairePrevious::new(ACT_Q_NAVST_PREV)
+                [
+                    QuestionnairePrevious::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                        crate::QMsg::NavstPrev,
+                    )))
                     .disabled(q.q_navst.is_first_enabled())
-                    .build(arena, t)],
+                    .build(arena, t),
+                ],
                 [if q.q_navst.is_last_enabled() {
-                    QuestionnaireSubmit::new(ACT_Q_NAVST_RESET)
-                        .label("Finish & Restart")
-                        .build(arena, t)
+                    QuestionnaireSubmit::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                        crate::QMsg::NavstReset,
+                    )))
+                    .label("Finish & Restart")
+                    .build(arena, t)
                 } else {
-                    QuestionnaireNext::new(ACT_Q_NAVST_NEXT).build(arena, t)
+                    QuestionnaireNext::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                        crate::QMsg::NavstNext,
+                    )))
+                    .build(arena, t)
                 }],
             )
             .build(arena, t),
@@ -318,7 +354,7 @@ impl DocsApp {
                 QuestionnaireChoice::new(
                     *lbl,
                     q.q_prog.single_answers[q.q_prog.step] == Some(i),
-                    ACT_Q_PROG_CHOICE_BASE + i as u64,
+                    crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::ProgChoice(i))),
                 )
                 .build(arena, t)
             })
@@ -332,15 +368,24 @@ impl DocsApp {
             ])
             .build(arena, t),
             QuestionnaireActions::new(
-                [QuestionnairePrevious::new(ACT_Q_PROG_PREV)
+                [
+                    QuestionnairePrevious::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                        crate::QMsg::ProgPrev,
+                    )))
                     .disabled(q.q_prog.is_first_enabled())
-                    .build(arena, t)],
+                    .build(arena, t),
+                ],
                 [if q.q_prog.is_last_enabled() {
-                    QuestionnaireSubmit::new(ACT_Q_PROG_RESET)
-                        .label("Restart")
-                        .build(arena, t)
+                    QuestionnaireSubmit::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                        crate::QMsg::ProgReset,
+                    )))
+                    .label("Restart")
+                    .build(arena, t)
                 } else {
-                    QuestionnaireNext::new(ACT_Q_PROG_NEXT).build(arena, t)
+                    QuestionnaireNext::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                        crate::QMsg::ProgNext,
+                    )))
+                    .build(arena, t)
                 }],
             )
             .build(arena, t),
@@ -370,7 +415,7 @@ impl DocsApp {
                 QuestionnaireChoice::new(
                     *lbl,
                     q.q_anim.single_answers[q.q_anim.step] == Some(i),
-                    ACT_Q_ANIM_CHOICE_BASE + i as u64,
+                    crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::AnimChoice(i))),
                 )
                 .build(arena, t)
             })
@@ -392,15 +437,24 @@ impl DocsApp {
             .anim_id(ANIM_Q_ANIM, q.q_anim.step, q.q_anim.direction)
             .build(arena, t),
             QuestionnaireActions::new(
-                [QuestionnairePrevious::new(ACT_Q_ANIM_PREV)
+                [
+                    QuestionnairePrevious::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                        crate::QMsg::AnimPrev,
+                    )))
                     .disabled(q.q_anim.is_first_enabled())
-                    .build(arena, t)],
+                    .build(arena, t),
+                ],
                 [if q.q_anim.is_last_enabled() {
-                    QuestionnaireSubmit::new(ACT_Q_ANIM_RESET)
-                        .label("Replay")
-                        .build(arena, t)
+                    QuestionnaireSubmit::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                        crate::QMsg::AnimReset,
+                    )))
+                    .label("Replay")
+                    .build(arena, t)
                 } else {
-                    QuestionnaireNext::new(ACT_Q_ANIM_NEXT).build(arena, t)
+                    QuestionnaireNext::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                        crate::QMsg::AnimNext,
+                    )))
+                    .build(arena, t)
                 }],
             )
             .build(arena, t),
@@ -431,7 +485,7 @@ impl DocsApp {
                     QuestionnaireChoice::new(
                         *lbl,
                         q.q_card.single_answers[q.q_card.step] == Some(i),
-                        ACT_Q_CARD_CHOICE_BASE + i as u64,
+                        crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::CardChoice(i))),
                     )
                     .build(arena, t)
                 })
@@ -451,15 +505,22 @@ impl DocsApp {
         ])
         .build(arena, t);
         let card_footer = QuestionnaireActions::new(
-            [QuestionnairePrevious::new(ACT_Q_CARD_PREV)
+            [
+                QuestionnairePrevious::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                    crate::QMsg::CardPrev,
+                )))
                 .disabled(q.q_card.is_first_enabled())
-                .build(arena, t)],
+                .build(arena, t),
+            ],
             [if q.q_card.is_last_enabled() {
-                QuestionnaireSubmit::new(ACT_Q_CARD_RESET)
-                    .label("Done")
-                    .build(arena, t)
+                QuestionnaireSubmit::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                    crate::QMsg::CardReset,
+                )))
+                .label("Done")
+                .build(arena, t)
             } else {
-                QuestionnaireNext::new(ACT_Q_CARD_NEXT).build(arena, t)
+                QuestionnaireNext::new(crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::CardNext)))
+                    .build(arena, t)
             }],
         )
         .build(arena, t);
@@ -498,7 +559,7 @@ impl DocsApp {
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
                     .leading_icon(IconKind::Sparkles)
-                    .on_click(ACT_Q_DLG_OPEN)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::DlgOpen)))
                     .build(arena, t),
                 text(
                     arena,
@@ -522,48 +583,7 @@ impl DocsApp {
                 .build(arena),
         );
 
-        // 15. Accessibility
-        let a11y_box = div()
-            .col()
-            .w_full()
-            .gap(8.0)
-            .p(14.0)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.md)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        Kbd::new("1-4").build(arena, t),
-                        Kbd::new("A-D").build(arena, t),
-                        Kbd::new("Esc").build(arena, t),
-                        text(
-                            arena,
-                            "Single-key choice selection, Escape overlay dismissal, clear focus rings, and validation jump-back.",
-                            c.text_secondary,
-                            t.type_scale.small,
-                        ),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-        sections.push(
-            div()
-                .anchor(ANCHOR_Q_ACCESSIBILITY)
-                .col()
-                .w_full()
-                .child(self.example_frame(
-                    arena,
-                    "Accessibility",
-                    "Radio/checkbox visual semantics, keyboard shortcut keycaps, high-contrast focus borders, and error messaging.",
-                    a11y_box,
-                ))
-                .build(arena),
-        );
+        sections.push(self.questionnaire_accessibility_section(arena));
 
         sections
     }

@@ -22,29 +22,41 @@ pub(crate) fn build_tabs_hero_preview(
     let tr_acc = TabsTrigger::new("Account", ft.tabs_hero_idx == 0, ACT_FT_TABS_HERO_BASE)
         .anim_id(7001)
         .build(arena, theme);
-    let tr_pw = TabsTrigger::new("Password", ft.tabs_hero_idx == 1, ACT_FT_TABS_HERO_BASE + 1)
-        .anim_id(7002)
-        .build(arena, theme);
+    let tr_pw = TabsTrigger::new(
+        "Password",
+        ft.tabs_hero_idx == 1,
+        crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::TabsHero(1))),
+    )
+    .anim_id(7002)
+    .build(arena, theme);
     let list = TabsList::new([tr_acc, tr_pw]).build(arena, theme);
 
     let panel_card = if ft.tabs_hero_idx == 0 {
         let l1 = FieldLabel::new("Name")
-            .html_for(ACT_FT_FOCUS_BASE + 13)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                13,
+            ))))
             .build(arena, theme);
         let i1 = TextInput::new(&ft.tabs_account_name)
             .focused(ft.focused_slot == Some(13))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(13)))
-            .on_click(ACT_FT_FOCUS_BASE + 13)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                13,
+            ))))
             .build(arena, theme);
         let f1 = Field::new([l1, i1]).build(arena, theme);
 
         let l2 = FieldLabel::new("Username")
-            .html_for(ACT_FT_FOCUS_BASE + 14)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                14,
+            ))))
             .build(arena, theme);
         let i2 = TextInput::new(&ft.tabs_account_user)
             .focused(ft.focused_slot == Some(14))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(14)))
-            .on_click(ACT_FT_FOCUS_BASE + 14)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                14,
+            ))))
             .build(arena, theme);
         let f2 = Field::new([l2, i2]).build(arena, theme);
 
@@ -58,7 +70,9 @@ pub(crate) fn build_tabs_hero_preview(
             Button::new("Save changes")
                 .variant(ButtonVariant::Primary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_FT_TABS_HERO_SAVE)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+                    crate::FtMsg::TabsHeroSave,
+                )))
                 .build(arena, theme),
         ];
         if let Some(msg) = ft.tabs_hero_saved {
@@ -78,23 +92,31 @@ pub(crate) fn build_tabs_hero_preview(
             .build(arena, theme)
     } else {
         let l1 = FieldLabel::new("Current password")
-            .html_for(ACT_FT_FOCUS_BASE + 15)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                15,
+            ))))
             .build(arena, theme);
         let i1 = TextInput::new(&ft.tabs_pw_current)
             .focused(ft.focused_slot == Some(15))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(15)))
-            .on_click(ACT_FT_FOCUS_BASE + 15)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                15,
+            ))))
             .build(arena, theme);
         let f1 = Field::new([l1, i1]).build(arena, theme);
 
         let l2 = FieldLabel::new("New password")
-            .html_for(ACT_FT_FOCUS_BASE + 16)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                16,
+            ))))
             .build(arena, theme);
         let i2 = TextInput::new(&ft.tabs_pw_new)
             .placeholder("Enter new password")
             .focused(ft.focused_slot == Some(16))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(16)))
-            .on_click(ACT_FT_FOCUS_BASE + 16)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                16,
+            ))))
             .build(arena, theme);
         let f2 = Field::new([l2, i2]).build(arena, theme);
 
@@ -108,7 +130,9 @@ pub(crate) fn build_tabs_hero_preview(
             Button::new("Save password")
                 .variant(ButtonVariant::Primary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_FT_TABS_HERO_SAVE)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+                    crate::FtMsg::TabsHeroSave,
+                )))
                 .build(arena, theme),
         ];
         if let Some(msg) = ft.tabs_hero_saved {
@@ -203,7 +227,7 @@ impl DocsApp {
                 TabsTrigger::new(
                     *lbl,
                     ft.tabs_line_idx == i,
-                    ACT_FT_TABS_LINE_BASE + i as u64,
+                    crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::TabsLine(i))),
                 )
                 .variant(TabsVariant::Line)
                 .anim_id(7100 + i as u64)
@@ -276,7 +300,7 @@ impl DocsApp {
                 TabsTrigger::new(
                     *lbl,
                     ft.tabs_vert_idx == i,
-                    ACT_FT_TABS_VERT_BASE + i as u64,
+                    crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::TabsVert(i))),
                 )
                 .orientation(TabsOrientation::Vertical)
                 .variant(TabsVariant::Line)
@@ -331,12 +355,20 @@ impl DocsApp {
         let tr0 = TabsTrigger::new("Home", ft.tabs_dis_idx == 0, ACT_FT_TABS_DIS_BASE)
             .anim_id(7300)
             .build(arena, t);
-        let tr1 = TabsTrigger::new("Settings", ft.tabs_dis_idx == 1, ACT_FT_TABS_DIS_BASE + 1)
-            .anim_id(7301)
-            .build(arena, t);
-        let tr2 = TabsTrigger::new("Disabled", false, ACT_FT_TABS_DIS_BASE + 2)
-            .disabled(true)
-            .build(arena, t);
+        let tr1 = TabsTrigger::new(
+            "Settings",
+            ft.tabs_dis_idx == 1,
+            crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::TabsDis(1))),
+        )
+        .anim_id(7301)
+        .build(arena, t);
+        let tr2 = TabsTrigger::new(
+            "Disabled",
+            false,
+            crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::TabsDis(2))),
+        )
+        .disabled(true)
+        .build(arena, t);
         let list = TabsList::new([tr0, tr1, tr2]).build(arena, t);
         let copy = if ft.tabs_dis_idx == 0 {
             "Home dashboard — click Settings to switch; Disabled cannot be activated."
@@ -399,7 +431,7 @@ impl DocsApp {
                 TabsTrigger::new(
                     *lbl,
                     ft.tabs_icon_idx == i,
-                    ACT_FT_TABS_ICON_BASE + i as u64,
+                    crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::TabsIcon(i))),
                 )
                 .icon(*icon)
                 .anim_id(7400 + i as u64)
@@ -462,10 +494,14 @@ impl DocsApp {
             .iter()
             .enumerate()
             .map(|(i, (lbl, _))| {
-                TabsTrigger::new(*lbl, ft.tabs_rtl_idx == i, ACT_FT_TABS_RTL_BASE + i as u64)
-                    .direction(TabsDirection::Rtl)
-                    .anim_id(7500 + i as u64)
-                    .build(arena, t)
+                TabsTrigger::new(
+                    *lbl,
+                    ft.tabs_rtl_idx == i,
+                    crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::TabsRtl(i))),
+                )
+                .direction(TabsDirection::Rtl)
+                .anim_id(7500 + i as u64)
+                .build(arena, t)
             })
             .collect();
         let list = TabsList::new(triggers)

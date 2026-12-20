@@ -311,7 +311,9 @@ pub(super) fn build_extended_preview(
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_AR_RATIO_BASE + idx as u64)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Ar(crate::ArMsg::Ratio(
+                            idx,
+                        ))))
                         .build(arena, theme)
                 })
                 .collect();

@@ -90,7 +90,9 @@ pub(crate) fn build_input_group_hero_preview(
         .build(arena, theme);
     let mode_btn = InputGroupButton::new(mode_lbl)
         .trailing_icon(IconKind::ChevronDown)
-        .on_click(ACT_IG_MODE_TOGGLE)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(
+            crate::IgMsg::ModeToggle,
+        )))
         .build(arena, theme);
     let left_tools = div()
         .row()
@@ -109,7 +111,9 @@ pub(crate) fn build_input_group_hero_preview(
     let send_btn = InputGroupButton::icon_only(IconKind::ArrowRight)
         .variant(ButtonVariant::Primary)
         .rounded_full(true)
-        .on_click(ACT_IG_SEND_PROMPT)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(
+            crate::IgMsg::SendPrompt,
+        )))
         .build(arena, theme);
     let right_tools = div()
         .row()
@@ -143,7 +147,9 @@ pub(crate) fn build_input_group_hero_preview(
                         ButtonVariant::Ghost
                     })
                     .size(InputGroupButtonSize::Sm)
-                    .on_click(ACT_IG_MODE_OPT_BASE + idx as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Ig(crate::IgMsg::ModeOpt(
+                        idx,
+                    ))))
                     .build(arena, theme)
             })
             .collect();

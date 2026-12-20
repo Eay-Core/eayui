@@ -6,7 +6,7 @@ use eayui_components::{
     Dismissible, Icon, IconKind, RefreshIndicator, RefreshState, ReorderableItem,
     ReorderableListView, SliverAppBar, SliverAppBarMode,
 };
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold};
+use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold};
 
 const SPRINT_TASKS: [(&str, &str, BadgeTone); 5] = [
     ("GPU Spring Physics Engine", "Core", BadgeTone::Accent),
@@ -69,12 +69,16 @@ fn preview_reorderable(arena: &mut UiArena, t: &EayTheme, sg: &ScrollGesturesDem
         ButtonVariant::Outline
     })
     .size(ButtonSize::Xs)
-    .on_click(ACT_SG_REORDER_HANDLES)
+    .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+        crate::SgMsg::ReorderHandles,
+    )))
     .build(arena, t);
     let reset_btn = Button::new("Reset Order")
         .variant(ButtonVariant::Ghost)
         .size(ButtonSize::Xs)
-        .on_click(ACT_SG_REORDER_RESET)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+            crate::SgMsg::ReorderReset,
+        )))
         .build(arena, t);
     let controls = div()
         .row()
@@ -122,14 +126,16 @@ fn preview_reorderable(arena: &mut UiArena, t: &EayTheme, sg: &ScrollGesturesDem
                 .children([left, tag_pill])
                 .build(arena);
             ReorderableItem::new(task_id as u64 + 1, body).with_step_actions(
-                ACT_SG_REORDER_UP_BASE + task_id as ActionId,
-                ACT_SG_REORDER_DOWN_BASE + task_id as ActionId,
+                crate::Msg::Demo(crate::DemoMsg::Sg(crate::SgMsg::ReorderUp(task_id))),
+                crate::Msg::Demo(crate::DemoMsg::Sg(crate::SgMsg::ReorderDown(task_id))),
             )
         })
         .collect();
 
     let list = ReorderableListView::new(items)
-        .on_drag(ACT_SG_REORDER_DRAG)
+        .on_drag(crate::Msg::Demo(crate::DemoMsg::Sg(
+            crate::SgMsg::ReorderDrag,
+        )))
         .dragging_index(sg.reorder_drag_visual)
         .show_handles(sg.reorder_show_handles)
         .width(440.0)
@@ -166,7 +172,9 @@ fn preview_sliver_app_bar(
                     ButtonVariant::Outline
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SG_SLIVER_MODE_BASE + i as ActionId)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+                    crate::SgMsg::SliverMode(i),
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -178,7 +186,9 @@ fn preview_sliver_app_bar(
         })
         .variant(ButtonVariant::Ghost)
         .size(ButtonSize::Xs)
-        .on_click(ACT_SG_SLIVER_BANNER)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+            crate::SgMsg::SliverBanner,
+        )))
         .build(arena, t),
     );
     let mode_row = div().row().wrap().gap(6.0).children(mode_btns).build(arena);
@@ -195,7 +205,9 @@ fn preview_sliver_app_bar(
                     ButtonVariant::Ghost
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SG_SLIVER_SNAP_BASE + i as ActionId)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+                    crate::SgMsg::SliverSnap(i),
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -306,7 +318,9 @@ fn preview_dismissible(arena: &mut UiArena, t: &EayTheme, sg: &ScrollGesturesDem
                     ButtonVariant::Outline
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SG_DISMISS_DIR_BASE + i as ActionId)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+                    crate::SgMsg::DismissDir(i),
+                )))
                 .build(arena, t)
         })
         .collect();
@@ -314,7 +328,9 @@ fn preview_dismissible(arena: &mut UiArena, t: &EayTheme, sg: &ScrollGesturesDem
         Button::new("Restore All")
             .variant(ButtonVariant::Secondary)
             .size(ButtonSize::Xs)
-            .on_click(ACT_SG_DISMISS_RESTORE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+                crate::SgMsg::DismissRestore,
+            )))
             .build(arena, t),
     );
     let controls = div().row().wrap().gap(6.0).children(top_btns).build(arena);
@@ -368,14 +384,18 @@ fn preview_dismissible(arena: &mut UiArena, t: &EayTheme, sg: &ScrollGesturesDem
             .size(ButtonSize::IconXs)
             .leading_icon(IconKind::Check)
             .disabled(sg.dismiss_dir == DismissDirection::EndToStart)
-            .on_click(ACT_SG_DISMISS_ARCHIVE_BASE + idx as ActionId)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+                crate::SgMsg::DismissArchive(idx),
+            )))
             .build(arena, t);
         let del_btn = Button::new("")
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::IconXs)
             .leading_icon(IconKind::Close)
             .disabled(sg.dismiss_dir == DismissDirection::StartToEnd)
-            .on_click(ACT_SG_DISMISS_DELETE_BASE + idx as ActionId)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+                crate::SgMsg::DismissDelete(idx),
+            )))
             .build(arena, t);
         let card = div()
             .row()
@@ -398,7 +418,9 @@ fn preview_dismissible(arena: &mut UiArena, t: &EayTheme, sg: &ScrollGesturesDem
             Dismissible::new(idx as u64 + 1, card)
                 .direction(sg.dismiss_dir)
                 .offset(sg.dismiss_offsets[idx])
-                .on_drag(ACT_SG_DISMISS_DRAG_BASE + idx as ActionId)
+                .on_drag(crate::Msg::Demo(crate::DemoMsg::Sg(
+                    crate::SgMsg::DismissDrag(idx),
+                )))
                 .start_background(DismissAction::new(
                     "Archive",
                     IconKind::Check,
@@ -456,7 +478,9 @@ fn preview_refresh_indicator(
                     ButtonVariant::Outline
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SG_REFRESH_TRIGGER)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+                    crate::SgMsg::RefreshTrigger,
+                )))
                 .build(arena, t),
             Button::new("Mark Done")
                 .variant(if is_done {
@@ -465,7 +489,9 @@ fn preview_refresh_indicator(
                     ButtonVariant::Outline
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SG_REFRESH_FINISH)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+                    crate::SgMsg::RefreshFinish,
+                )))
                 .build(arena, t),
             Button::new("Settle Idle")
                 .variant(if is_idle {
@@ -474,7 +500,9 @@ fn preview_refresh_indicator(
                     ButtonVariant::Ghost
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SG_REFRESH_IDLE)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Sg(
+                    crate::SgMsg::RefreshIdle,
+                )))
                 .build(arena, t),
             Badge::new(format!("Sync #{}", sg.refresh_count))
                 .tone(BadgeTone::Accent)
@@ -526,8 +554,12 @@ fn preview_refresh_indicator(
         .build(arena);
 
     let indicator = RefreshIndicator::new(1, sg.refresh_state, feed)
-        .on_pull_drag(ACT_SG_REFRESH_PULL_DRAG)
-        .on_refresh(ACT_SG_REFRESH_TRIGGER)
+        .on_pull_drag(crate::Msg::Demo(crate::DemoMsg::Sg(
+            crate::SgMsg::RefreshPullDrag,
+        )))
+        .on_refresh(crate::Msg::Demo(crate::DemoMsg::Sg(
+            crate::SgMsg::RefreshTrigger,
+        )))
         .label(match sg.refresh_state {
             RefreshState::Done => format!("Synced batch #{} just now", sg.refresh_count),
             _ => "Syncing latest activity...".to_string(),

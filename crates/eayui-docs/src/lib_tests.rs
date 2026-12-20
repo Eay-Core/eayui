@@ -379,3 +379,28 @@ fn preview_messages_stand_for_their_old_ids() {
     by_id.on_action(ACT_PREVIEW_SWITCH);
     assert_eq!(by_msg.preview.switch_on, by_id.preview.switch_on);
 }
+
+#[test]
+fn demo_messages_stand_for_their_old_ids() {
+    use crate::previews::*;
+    use crate::{DemoMsg, DpMsg, MpMsg};
+    assert_eq!(
+        DemoMsg::Dp(DpMsg::BasicToggle).action_id(),
+        ACT_DP_BASIC_TOGGLE
+    );
+    assert_eq!(
+        DemoMsg::Dp(DpMsg::BasicDay(3)).action_id(),
+        ACT_DP_BASIC_DAY_BASE + 3
+    );
+    assert_eq!(DemoMsg::Mp(MpMsg::AudioPlay).action_id(), ACT_MP_AUDIO_PLAY);
+
+    let mut by_msg = DocsApp::new(Route::ComponentDetail(
+        crate::catalog::ComponentId::DatePicker,
+    ));
+    by_msg.apply(crate::Msg::Demo(DemoMsg::Dp(DpMsg::BasicToggle)));
+    let mut by_id = DocsApp::new(Route::ComponentDetail(
+        crate::catalog::ComponentId::DatePicker,
+    ));
+    by_id.on_action(ACT_DP_BASIC_TOGGLE);
+    assert_eq!(by_msg.preview.dp_basic_open, by_id.preview.dp_basic_open);
+}

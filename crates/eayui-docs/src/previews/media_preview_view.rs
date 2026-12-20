@@ -3,10 +3,9 @@
 
 use crate::catalog::ComponentId;
 use eayui_components::{
-    AudioPlayer, Badge, BadgeTone, Button, ButtonVariant, ControlSize, CsvViewer, DocumentPage,
-    DocumentViewer, FilePreview, FilePreviewKind, Icon, IconKind, ImageCompare,
-    ImageCompareOrientation, ImageCropper, JsonViewer, QrCode, Terminal, TerminalLine,
-    VideoChapter, VideoPlayer,
+    AudioPlayer, Button, ButtonVariant, ControlSize, CsvViewer, DocumentPage, DocumentViewer,
+    FilePreview, FilePreviewKind, Icon, IconKind, ImageCompare, ImageCompareOrientation,
+    JsonViewer, Terminal, TerminalLine, VideoChapter, VideoPlayer,
 };
 use eayui_core::{EayTheme, NodeId, UiArena, div, text_mono};
 
@@ -40,11 +39,19 @@ pub fn build_media_preview(
                 .muted(mp.audio_muted)
                 .speed(mp.audio_speed)
                 .width(460.0)
-                .on_toggle_play(ACT_MP_AUDIO_PLAY)
-                .on_seek_drag(ACT_MP_AUDIO_SEEK)
-                .on_toggle_mute(ACT_MP_AUDIO_MUTE)
-                .on_volume_drag(ACT_MP_AUDIO_VOL)
-                .on_cycle_speed(ACT_MP_AUDIO_SPEED)
+                .on_toggle_play(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::AudioPlay,
+                )))
+                .on_seek_drag(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::AudioSeek,
+                )))
+                .on_toggle_mute(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::AudioMute,
+                )))
+                .on_volume_drag(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::AudioVol)))
+                .on_cycle_speed(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::AudioSpeed,
+                )))
                 .build(arena, theme);
             div()
                 .col()
@@ -78,14 +85,24 @@ pub fn build_media_preview(
                 VideoChapter::new("WGPU Shaders", 128.0),
                 VideoChapter::new("WASM Deploy", 192.0),
             ])
-            .on_toggle_play(ACT_MP_VIDEO_PLAY)
-            .on_seek_drag(ACT_MP_VIDEO_SEEK)
-            .on_toggle_mute(ACT_MP_VIDEO_MUTE)
-            .on_cycle_speed(ACT_MP_VIDEO_SPEED)
-            .on_toggle_captions(ACT_MP_VIDEO_CC)
-            .on_toggle_pip(ACT_MP_VIDEO_PIP)
-            .on_toggle_fullscreen(ACT_MP_VIDEO_FS)
-            .on_select_chapter_base(ACT_MP_VIDEO_CHAPTER_BASE)
+            .on_toggle_play(crate::Msg::Demo(crate::DemoMsg::Mp(
+                crate::MpMsg::VideoPlay,
+            )))
+            .on_seek_drag(crate::Msg::Demo(crate::DemoMsg::Mp(
+                crate::MpMsg::VideoSeek,
+            )))
+            .on_toggle_mute(crate::Msg::Demo(crate::DemoMsg::Mp(
+                crate::MpMsg::VideoMute,
+            )))
+            .on_cycle_speed(crate::Msg::Demo(crate::DemoMsg::Mp(
+                crate::MpMsg::VideoSpeed,
+            )))
+            .on_toggle_captions(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::VideoCc)))
+            .on_toggle_pip(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::VideoPip)))
+            .on_toggle_fullscreen(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::VideoFs)))
+            .on_select_chapter_base(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::VideoChapter(i)))
+            }))
             .build(arena, theme),
         ComponentId::ImageCompare => {
             let cmp = ImageCompare::new(DEMO_PHOTOS[0].id, DEMO_PHOTOS[2].id)
@@ -97,7 +114,9 @@ pub fn build_media_preview(
                     ImageCompareOrientation::Horizontal
                 })
                 .labels("DUSK RAW", "EMERALD GRADE")
-                .on_drag(ACT_MP_COMPARE_DRAG)
+                .on_drag(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::CompareDrag,
+                )))
                 .build(arena, theme);
             let bar = div()
                 .row()
@@ -112,7 +131,9 @@ pub fn build_media_preview(
                     })
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_MP_COMPARE_ORIENT)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Mp(
+                        crate::MpMsg::CompareOrient,
+                    )))
                     .build(arena, theme),
                     Button::new("25%")
                         .variant(ButtonVariant::Ghost)
@@ -122,12 +143,16 @@ pub fn build_media_preview(
                     Button::new("50%")
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_MP_COMPARE_PRESET_BASE + 1)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Mp(
+                            crate::MpMsg::ComparePreset(1),
+                        )))
                         .build(arena, theme),
                     Button::new("78%")
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_MP_COMPARE_PRESET_BASE + 2)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Mp(
+                            crate::MpMsg::ComparePreset(2),
+                        )))
                         .build(arena, theme),
                     text_mono(
                         arena,
@@ -159,7 +184,9 @@ pub fn build_media_preview(
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_MP_FILE_TAB_BASE + i as u64)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::FileTab(
+                            i,
+                        ))))
                         .build(arena, theme)
                 })
                 .collect();
@@ -198,8 +225,8 @@ pub fn build_media_preview(
                     .size_label("12.1 MB")
                     .mime_type("application/gzip"),
             }
-            .on_copy(ACT_MP_FILE_COPY)
-            .on_download(ACT_MP_FILE_DOWNLOAD)
+            .on_copy(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::FileCopy)))
+            .on_download(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::FileDownload)))
             .build(arena, theme);
             div()
                 .col()
@@ -241,7 +268,9 @@ pub fn build_media_preview(
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_MP_CSV_FILTER_BASE + i as u64)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Mp(
+                            crate::MpMsg::CsvFilter(i),
+                        )))
                         .build(arena, theme)
                 })
                 .collect();
@@ -254,10 +283,14 @@ pub fn build_media_preview(
                 .search_query(mp.csv_filter.as_str())
                 .sort(mp.csv_sort)
                 .selected_row(mp.csv_selected_row)
-                .on_sort_col_base(ACT_MP_CSV_SORT_BASE)
-                .on_select_row_base(ACT_MP_CSV_ROW_BASE)
-                .on_cycle_delimiter(ACT_MP_CSV_DELIM)
-                .on_copy(ACT_MP_CSV_COPY)
+                .on_sort_col_base(eayui_core::indexed(|i| {
+                    crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CsvSort(i)))
+                }))
+                .on_select_row_base(eayui_core::indexed(|i| {
+                    crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CsvRow(i)))
+                }))
+                .on_cycle_delimiter(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CsvDelim)))
+                .on_copy(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::CsvCopy)))
                 .build(arena, theme);
             div()
                 .col()
@@ -281,7 +314,9 @@ pub fn build_media_preview(
                 crate::FocusedField::JsonSearch,
                 &mp.json_filter,
                 mp.json_search_focused,
-                eayui_core::Action::from(ACT_MP_JSON_SEARCH_FOCUS),
+                eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::JsonSearchFocus,
+                ))),
             );
             let query_txt = text_mono(
                 arena,
@@ -320,7 +355,9 @@ pub fn build_media_preview(
                         .py(1.0)
                         .rounded(theme.radius.sm)
                         .hover_bg(c.hover)
-                        .on_click(ACT_MP_JSON_SEARCH_CLEAR)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Mp(
+                            crate::MpMsg::JsonSearchClear,
+                        )))
                         .child(
                             Icon::new(IconKind::Close)
                                 .size(11.0)
@@ -363,7 +400,9 @@ pub fn build_media_preview(
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_MP_JSON_FILTER_BASE + i as u64)
+                        .on_click(crate::Msg::Demo(crate::DemoMsg::Mp(
+                            crate::MpMsg::JsonFilter(i),
+                        )))
                         .build(arena, theme)
                 })
                 .collect();
@@ -374,11 +413,19 @@ pub fn build_media_preview(
                 .search_query(mp.json_filter.as_str())
                 .copied(mp.json_copied)
                 .copied_path(mp.json_path_copied)
-                .on_toggle_row_base(ACT_MP_JSON_ROW_BASE)
-                .on_expand_all(ACT_MP_JSON_EXPAND)
-                .on_collapse_all(ACT_MP_JSON_COLLAPSE)
-                .on_copy(ACT_MP_JSON_COPY)
-                .on_copy_path(ACT_MP_JSON_COPY_PATH)
+                .on_toggle_row_base(eayui_core::indexed(|i| {
+                    crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::JsonRow(i)))
+                }))
+                .on_expand_all(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::JsonExpand,
+                )))
+                .on_collapse_all(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::JsonCollapse,
+                )))
+                .on_copy(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::JsonCopy)))
+                .on_copy_path(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::JsonCopyPath,
+                )))
                 .build(arena, theme);
             div()
                 .col()
@@ -404,14 +451,26 @@ pub fn build_media_preview(
                 .zoom(mp.doc_zoom)
                 .rotation_deg(mp.doc_rotation)
                 .show_thumbnails(mp.doc_thumbs)
-                .on_prev_page(ACT_MP_DOC_PREV)
-                .on_next_page(ACT_MP_DOC_NEXT)
-                .on_select_page_base(ACT_MP_DOC_PAGE_BASE)
-                .on_zoom_out(ACT_MP_DOC_ZOOM_OUT)
-                .on_zoom_in(ACT_MP_DOC_ZOOM_IN)
-                .on_zoom_reset(ACT_MP_DOC_ZOOM_RESET)
-                .on_rotate(ACT_MP_DOC_ROTATE)
-                .on_toggle_thumbs(ACT_MP_DOC_THUMBS)
+                .on_prev_page(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::DocPrev)))
+                .on_next_page(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::DocNext)))
+                .on_select_page_base(eayui_core::indexed(|i| {
+                    crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::DocPage(i)))
+                }))
+                .on_zoom_out(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::DocZoomOut,
+                )))
+                .on_zoom_in(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::DocZoomIn,
+                )))
+                .on_zoom_reset(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::DocZoomReset,
+                )))
+                .on_rotate(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::DocRotate,
+                )))
+                .on_toggle_thumbs(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::DocThumbs,
+                )))
                 .build(arena, theme)
         }
         ComponentId::Terminal => {
@@ -425,106 +484,21 @@ pub fn build_media_preview(
                 ))
                 .focused(mp.term_focused)
                 .quick_commands(TERM_QUICK_CMDS)
-                .on_focus(ACT_MP_TERM_FOCUS)
-                .on_clear(ACT_MP_TERM_CLEAR)
-                .on_copy(ACT_MP_TERM_COPY)
-                .on_quick_cmd_base(ACT_MP_TERM_QUICK_BASE)
+                .on_focus(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::TermFocus,
+                )))
+                .on_clear(crate::Msg::Demo(crate::DemoMsg::Mp(
+                    crate::MpMsg::TermClear,
+                )))
+                .on_copy(crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::TermCopy)))
+                .on_quick_cmd_base(eayui_core::indexed(|i| {
+                    crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::TermQuick(i)))
+                }))
                 .build(arena, theme)
         }
-        ComponentId::QrCode => {
-            let (lbl, payload) = QR_PRESETS[mp.qr_preset % QR_PRESETS.len()];
-            let preset_btns: Vec<NodeId> = QR_PRESETS
-                .iter()
-                .enumerate()
-                .map(|(i, (name, _))| {
-                    Button::new(*name)
-                        .variant(if mp.qr_preset % QR_PRESETS.len() == i {
-                            ButtonVariant::Primary
-                        } else {
-                            ButtonVariant::Outline
-                        })
-                        .size(ControlSize::Sm)
-                        .on_click(ACT_MP_QR_PRESET_BASE + i as u64)
-                        .build(arena, theme)
-                })
-                .collect();
-            let qr = QrCode::new(payload)
-                .size(188.0)
-                .rounded_modules(mp.qr_rounded)
-                .label(lbl)
-                .caption(payload)
-                .on_copy(ACT_MP_QR_COPY)
-                .build(arena, theme);
-            let mut ctrl = preset_btns;
-            ctrl.push(
-                Button::new(if mp.qr_rounded {
-                    "Modules: Rounded"
-                } else {
-                    "Modules: Square"
-                })
-                .variant(ButtonVariant::Secondary)
-                .size(ControlSize::Sm)
-                .on_click(ACT_MP_QR_ROUNDED)
-                .build(arena, theme),
-            );
-            let mut kids = vec![
-                div()
-                    .row()
-                    .wrap()
-                    .justify_center()
-                    .gap(6.0)
-                    .children(ctrl)
-                    .build(arena),
-                qr,
-            ];
-            if mp.qr_copied {
-                kids.push(
-                    Badge::new("Payload copied to clipboard")
-                        .tone(BadgeTone::Success)
-                        .build(arena, theme),
-                );
-            }
-            div()
-                .col()
-                .items_center()
-                .gap(10.0)
-                .children(kids)
-                .build(arena)
-        }
+        ComponentId::QrCode => super::media_preview_crop_qr::qr_preview(arena, theme, mp),
         ComponentId::ImageCropper => {
-            let cropper = ImageCropper::new(DEMO_PHOTOS[0].id)
-                .aspect(mp.crop_aspect)
-                .zoom(mp.crop_zoom)
-                .rotation_deg(mp.crop_rot)
-                .center(mp.crop_cx, mp.crop_cy)
-                .show_grid(mp.crop_grid)
-                .on_drag(ACT_MP_CROP_DRAG)
-                .on_aspect_base(ACT_MP_CROP_ASPECT_BASE)
-                .on_zoom_out(ACT_MP_CROP_ZOOM_OUT)
-                .on_zoom_in(ACT_MP_CROP_ZOOM_IN)
-                .on_rotate(ACT_MP_CROP_ROTATE)
-                .on_reset(ACT_MP_CROP_RESET)
-                .on_apply(ACT_MP_CROP_APPLY)
-                .build(arena, theme);
-            let mut kids = vec![cropper];
-            if mp.crop_applied {
-                kids.push(
-                    Badge::new(format!(
-                        "Crop saved · {} · {:.1}x · {}°",
-                        mp.crop_aspect.label(),
-                        mp.crop_zoom,
-                        mp.crop_rot
-                    ))
-                    .tone(BadgeTone::Success)
-                    .build(arena, theme),
-                );
-            }
-            div()
-                .col()
-                .items_center()
-                .gap(8.0)
-                .children(kids)
-                .build(arena)
+            super::media_preview_crop_qr::cropper_preview(arena, theme, mp)
         }
         _ => return None,
     };

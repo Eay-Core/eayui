@@ -4,10 +4,8 @@
 use crate::DocsApp;
 use crate::anchors::*;
 use crate::previews::{
-    ACT_CTX_DEMO_CHECK_BOOKMARKS, ACT_CTX_DEMO_CHECK_URLS, ACT_CTX_DEMO_RADIO_BASE,
-    ACT_CTX_DISMISS_BASE, ACT_CTX_ITEM_BASE, ACT_CTX_SUB_TOGGLE_BASE, ACT_CTX_TOGGLE_BASE,
-    CTX_SLOT_BASIC, CTX_SLOT_DEMO, CTX_SLOT_GROUPS, CTX_SLOT_ICONS, CTX_SLOT_SHORTCUTS,
-    CTX_SLOT_SUBMENU, PreviewState,
+    ACT_CTX_DEMO_RADIO_BASE, ACT_CTX_ITEM_BASE, ACT_CTX_TOGGLE_BASE, CTX_SLOT_BASIC, CTX_SLOT_DEMO,
+    CTX_SLOT_GROUPS, CTX_SLOT_ICONS, CTX_SLOT_SHORTCUTS, CTX_SLOT_SUBMENU, PreviewState,
 };
 use eayui_components::{ContextMenu, ContextMenuEntry, IconKind};
 use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium, text_mono};
@@ -23,7 +21,7 @@ pub(super) fn trigger_surface(
     width: f32,
 ) -> NodeId {
     let c = &theme.colors;
-    let toggle_act = ACT_CTX_TOGGLE_BASE + slot as u64;
+    let toggle_act = crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Toggle(slot)));
     div()
         .col()
         .w(width)
@@ -65,44 +63,70 @@ pub(crate) fn build_context_menu_hero_preview(
         surface,
         [
             ContextMenuEntry::item("Back", ACT_CTX_ITEM_BASE).shortcut("⌘["),
-            ContextMenuEntry::item("Forward", ACT_CTX_ITEM_BASE + 1)
-                .shortcut("⌘]")
-                .disabled(true),
-            ContextMenuEntry::item("Reload", ACT_CTX_ITEM_BASE + 2).shortcut("⌘R"),
+            ContextMenuEntry::item(
+                "Forward",
+                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(1))),
+            )
+            .shortcut("⌘]")
+            .disabled(true),
+            ContextMenuEntry::item(
+                "Reload",
+                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(2))),
+            )
+            .shortcut("⌘R"),
             ContextMenuEntry::sub(
                 "More Tools",
                 d.sub_open[CTX_SLOT_DEMO],
-                ACT_CTX_SUB_TOGGLE_BASE + CTX_SLOT_DEMO as u64,
+                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::SubToggle(CTX_SLOT_DEMO))),
                 [
-                    ContextMenuEntry::item("Save Page...", ACT_CTX_ITEM_BASE + 3).shortcut("⌘S"),
-                    ContextMenuEntry::item("Create Shortcut...", ACT_CTX_ITEM_BASE + 4),
-                    ContextMenuEntry::item("Name Window...", ACT_CTX_ITEM_BASE + 5),
+                    ContextMenuEntry::item(
+                        "Save Page...",
+                        crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(3))),
+                    )
+                    .shortcut("⌘S"),
+                    ContextMenuEntry::item(
+                        "Create Shortcut...",
+                        crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(4))),
+                    ),
+                    ContextMenuEntry::item(
+                        "Name Window...",
+                        crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(5))),
+                    ),
                     ContextMenuEntry::separator(),
-                    ContextMenuEntry::item("Developer Tools", ACT_CTX_ITEM_BASE + 6),
+                    ContextMenuEntry::item(
+                        "Developer Tools",
+                        crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(6))),
+                    ),
                 ],
             ),
             ContextMenuEntry::separator(),
             ContextMenuEntry::checkbox(
                 "Show Bookmarks",
                 d.demo_bookmarks,
-                ACT_CTX_DEMO_CHECK_BOOKMARKS,
+                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::DemoCheckBookmarks)),
             )
             .shortcut("⌘⇧B"),
-            ContextMenuEntry::checkbox("Show Full URLs", d.demo_full_urls, ACT_CTX_DEMO_CHECK_URLS),
+            ContextMenuEntry::checkbox(
+                "Show Full URLs",
+                d.demo_full_urls,
+                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::DemoCheckUrls)),
+            ),
             ContextMenuEntry::separator(),
             ContextMenuEntry::label_inset("People"),
             ContextMenuEntry::radio("Pedro Duarte", d.demo_person == 0, ACT_CTX_DEMO_RADIO_BASE),
             ContextMenuEntry::radio(
                 "Colm Tuite",
                 d.demo_person == 1,
-                ACT_CTX_DEMO_RADIO_BASE + 1,
+                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::DemoRadio(1))),
             ),
         ],
     )
     .open(d.open[CTX_SLOT_DEMO])
     .width(248.0)
     .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_DEMO as u64)
-    .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_DEMO as u64)
+    .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+        crate::CtxMsg::Dismiss(CTX_SLOT_DEMO),
+    )))
     .build(arena, theme);
 
     let readout = text(
@@ -205,16 +229,30 @@ impl DocsApp {
         let menu = ContextMenu::rich(
             surface,
             [
-                ContextMenuEntry::item("Profile", ACT_CTX_ITEM_BASE + 13),
-                ContextMenuEntry::item("Billing", ACT_CTX_ITEM_BASE + 14),
-                ContextMenuEntry::item("Team", ACT_CTX_ITEM_BASE + 16),
-                ContextMenuEntry::item("Subscription", ACT_CTX_ITEM_BASE + 17),
+                ContextMenuEntry::item(
+                    "Profile",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(13))),
+                ),
+                ContextMenuEntry::item(
+                    "Billing",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(14))),
+                ),
+                ContextMenuEntry::item(
+                    "Team",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(16))),
+                ),
+                ContextMenuEntry::item(
+                    "Subscription",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(17))),
+                ),
             ],
         )
         .open(d.open[CTX_SLOT_BASIC])
         .width(210.0)
         .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_BASIC as u64)
-        .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_BASIC as u64)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+            crate::CtxMsg::Dismiss(CTX_SLOT_BASIC),
+        )))
         .build(arena, t);
         let card = self.example_frame(
             arena,
@@ -244,20 +282,42 @@ impl DocsApp {
         let menu = ContextMenu::rich(
             surface,
             [
-                ContextMenuEntry::item("Copy", ACT_CTX_ITEM_BASE + 7).shortcut("⌘C"),
-                ContextMenuEntry::item("Cut", ACT_CTX_ITEM_BASE + 8).shortcut("⌘X"),
+                ContextMenuEntry::item(
+                    "Copy",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(7))),
+                )
+                .shortcut("⌘C"),
+                ContextMenuEntry::item(
+                    "Cut",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(8))),
+                )
+                .shortcut("⌘X"),
                 ContextMenuEntry::separator(),
                 ContextMenuEntry::sub(
                     "More Tools",
                     d.sub_open[CTX_SLOT_SUBMENU],
-                    ACT_CTX_SUB_TOGGLE_BASE + CTX_SLOT_SUBMENU as u64,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::SubToggle(
+                        CTX_SLOT_SUBMENU,
+                    ))),
                     [
-                        ContextMenuEntry::item("Save Page...", ACT_CTX_ITEM_BASE + 3)
-                            .shortcut("⌘S"),
-                        ContextMenuEntry::item("Create Shortcut...", ACT_CTX_ITEM_BASE + 4),
-                        ContextMenuEntry::item("Name Window...", ACT_CTX_ITEM_BASE + 5),
+                        ContextMenuEntry::item(
+                            "Save Page...",
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(3))),
+                        )
+                        .shortcut("⌘S"),
+                        ContextMenuEntry::item(
+                            "Create Shortcut...",
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(4))),
+                        ),
+                        ContextMenuEntry::item(
+                            "Name Window...",
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(5))),
+                        ),
                         ContextMenuEntry::separator(),
-                        ContextMenuEntry::item("Developer Tools", ACT_CTX_ITEM_BASE + 6),
+                        ContextMenuEntry::item(
+                            "Developer Tools",
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(6))),
+                        ),
                     ],
                 ),
             ],
@@ -265,7 +325,9 @@ impl DocsApp {
         .open(d.open[CTX_SLOT_SUBMENU])
         .width(232.0)
         .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_SUBMENU as u64)
-        .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_SUBMENU as u64)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+            crate::CtxMsg::Dismiss(CTX_SLOT_SUBMENU),
+        )))
         .build(arena, t);
         let card = self.example_frame(
             arena,
@@ -296,17 +358,35 @@ impl DocsApp {
             surface,
             [
                 ContextMenuEntry::item("Back", ACT_CTX_ITEM_BASE).shortcut("⌘["),
-                ContextMenuEntry::item("Forward", ACT_CTX_ITEM_BASE + 1).shortcut("⌘]"),
-                ContextMenuEntry::item("Reload", ACT_CTX_ITEM_BASE + 2).shortcut("⌘R"),
+                ContextMenuEntry::item(
+                    "Forward",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(1))),
+                )
+                .shortcut("⌘]"),
+                ContextMenuEntry::item(
+                    "Reload",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(2))),
+                )
+                .shortcut("⌘R"),
                 ContextMenuEntry::separator(),
-                ContextMenuEntry::item("Save Page...", ACT_CTX_ITEM_BASE + 3).shortcut("⌘S"),
-                ContextMenuEntry::item("Print", ACT_CTX_ITEM_BASE + 22).shortcut("⌘P"),
+                ContextMenuEntry::item(
+                    "Save Page...",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(3))),
+                )
+                .shortcut("⌘S"),
+                ContextMenuEntry::item(
+                    "Print",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(22))),
+                )
+                .shortcut("⌘P"),
             ],
         )
         .open(d.open[CTX_SLOT_SHORTCUTS])
         .width(228.0)
         .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_SHORTCUTS as u64)
-        .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_SHORTCUTS as u64)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+            crate::CtxMsg::Dismiss(CTX_SLOT_SHORTCUTS),
+        )))
         .build(arena, t);
         let card = self.example_frame(
             arena,
@@ -337,22 +417,48 @@ impl DocsApp {
             surface,
             [
                 ContextMenuEntry::label("Edit"),
-                ContextMenuEntry::item("Undo", ACT_CTX_ITEM_BASE + 10).shortcut("⌘Z"),
-                ContextMenuEntry::item("Redo", ACT_CTX_ITEM_BASE + 11).shortcut("⇧⌘Z"),
+                ContextMenuEntry::item(
+                    "Undo",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(10))),
+                )
+                .shortcut("⌘Z"),
+                ContextMenuEntry::item(
+                    "Redo",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(11))),
+                )
+                .shortcut("⇧⌘Z"),
                 ContextMenuEntry::separator(),
                 ContextMenuEntry::label("Clipboard"),
-                ContextMenuEntry::item("Cut", ACT_CTX_ITEM_BASE + 8).shortcut("⌘X"),
-                ContextMenuEntry::item("Copy", ACT_CTX_ITEM_BASE + 7).shortcut("⌘C"),
-                ContextMenuEntry::item("Paste", ACT_CTX_ITEM_BASE + 9).shortcut("⌘V"),
+                ContextMenuEntry::item(
+                    "Cut",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(8))),
+                )
+                .shortcut("⌘X"),
+                ContextMenuEntry::item(
+                    "Copy",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(7))),
+                )
+                .shortcut("⌘C"),
+                ContextMenuEntry::item(
+                    "Paste",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(9))),
+                )
+                .shortcut("⌘V"),
                 ContextMenuEntry::separator(),
                 ContextMenuEntry::label("Selection"),
-                ContextMenuEntry::item("Select All", ACT_CTX_ITEM_BASE + 12).shortcut("⌘A"),
+                ContextMenuEntry::item(
+                    "Select All",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(12))),
+                )
+                .shortcut("⌘A"),
             ],
         )
         .open(d.open[CTX_SLOT_GROUPS])
         .width(232.0)
         .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_GROUPS as u64)
-        .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_GROUPS as u64)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+            crate::CtxMsg::Dismiss(CTX_SLOT_GROUPS),
+        )))
         .build(arena, t);
         let card = self.example_frame(
             arena,
@@ -382,40 +488,49 @@ impl DocsApp {
         let menu = ContextMenu::rich(
             surface,
             [
-                ContextMenuEntry::item_with_icon("Copy", IconKind::Copy, ACT_CTX_ITEM_BASE + 7)
-                    .shortcut("⌘C"),
+                ContextMenuEntry::item_with_icon(
+                    "Copy",
+                    IconKind::Copy,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(7))),
+                )
+                .shortcut("⌘C"),
                 ContextMenuEntry::item_with_icon(
                     "Duplicate",
                     IconKind::Plus,
-                    ACT_CTX_ITEM_BASE + 19,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(19))),
                 )
                 .shortcut("⌘D"),
                 ContextMenuEntry::item_with_icon(
                     "Inspect",
                     IconKind::Search,
-                    ACT_CTX_ITEM_BASE + 6,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(6))),
                 ),
                 ContextMenuEntry::item_with_icon(
                     "Settings",
                     IconKind::Settings,
-                    ACT_CTX_ITEM_BASE + 15,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(15))),
                 )
                 .shortcut("⌘,"),
                 ContextMenuEntry::separator(),
                 ContextMenuEntry::item_with_icon(
                     "Archive",
                     IconKind::Folder,
-                    ACT_CTX_ITEM_BASE + 20,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(20))),
                 ),
-                ContextMenuEntry::destructive("Delete", ACT_CTX_ITEM_BASE + 21)
-                    .icon(IconKind::Close)
-                    .shortcut("⌘⌫"),
+                ContextMenuEntry::destructive(
+                    "Delete",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(21))),
+                )
+                .icon(IconKind::Close)
+                .shortcut("⌘⌫"),
             ],
         )
         .open(d.open[CTX_SLOT_ICONS])
         .width(232.0)
         .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_ICONS as u64)
-        .on_dismiss(ACT_CTX_DISMISS_BASE + CTX_SLOT_ICONS as u64)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+            crate::CtxMsg::Dismiss(CTX_SLOT_ICONS),
+        )))
         .build(arena, t);
         let card = self.example_frame(
             arena,

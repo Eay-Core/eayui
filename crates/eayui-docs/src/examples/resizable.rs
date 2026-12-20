@@ -3,10 +3,7 @@ use crate::anchors::{
     ANCHOR_RESIZABLE_COMPOSITION, ANCHOR_RESIZABLE_HANDLE, ANCHOR_RESIZABLE_RTL,
     ANCHOR_RESIZABLE_VERTICAL,
 };
-use crate::previews::{
-    ACT_RESIZABLE_DEMO_H, ACT_RESIZABLE_DEMO_RESET, ACT_RESIZABLE_DEMO_V,
-    ACT_RESIZABLE_HANDLE_DRAG, ACT_RESIZABLE_RTL_DRAG, ACT_RESIZABLE_VERT_DRAG, PreviewState,
-};
+use crate::previews::PreviewState;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, RESIZABLE_HANDLE_THIN, Resizable,
     ResizableDirection, compute_split_sizes,
@@ -59,15 +56,35 @@ pub(crate) fn build_resizable_demo(
     let nested_right = Resizable::new(right_w, total_h, v_ratio, pane_two, pane_three)
         .orientation(ResizableDirection::Vertical)
         .bordered(false)
-        .on_drag(ACT_RESIZABLE_DEMO_V)
-        .active_drag(state.resizable_dragging == Some(ACT_RESIZABLE_DEMO_V))
+        .on_drag(crate::Msg::Demo(crate::DemoMsg::Resizable(
+            crate::ResizableMsg::DemoV,
+        )))
+        .active_drag(
+            state.resizable_dragging
+                == Some(
+                    eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Resizable(
+                        crate::ResizableMsg::DemoV,
+                    )))
+                    .id(),
+                ),
+        )
         .build(arena, theme);
 
     let panel_group = Resizable::new(total_w, total_h, h_ratio, pane_one, nested_right)
         .orientation(ResizableDirection::Horizontal)
         .padded(false)
-        .on_drag(ACT_RESIZABLE_DEMO_H)
-        .active_drag(state.resizable_dragging == Some(ACT_RESIZABLE_DEMO_H))
+        .on_drag(crate::Msg::Demo(crate::DemoMsg::Resizable(
+            crate::ResizableMsg::DemoH,
+        )))
+        .active_drag(
+            state.resizable_dragging
+                == Some(
+                    eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Resizable(
+                        crate::ResizableMsg::DemoH,
+                    )))
+                    .id(),
+                ),
+        )
         .build(arena, theme);
 
     let summary = text_mono(
@@ -83,7 +100,9 @@ pub(crate) fn build_resizable_demo(
     let reset_btn = Button::new("Reset")
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_RESIZABLE_DEMO_RESET)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Resizable(
+            crate::ResizableMsg::DemoReset,
+        )))
         .build(arena, theme);
 
     let footer = div()
@@ -180,8 +199,18 @@ impl DocsApp {
         let v_content = pane_label(arena, t, "Content", 100 - v_pct, true);
         let vert_widget = Resizable::new(stage_w, 200.0, v_ratio, v_header, v_content)
             .orientation(ResizableDirection::Vertical)
-            .on_drag(ACT_RESIZABLE_VERT_DRAG)
-            .active_drag(self.preview.resizable_dragging == Some(ACT_RESIZABLE_VERT_DRAG))
+            .on_drag(crate::Msg::Demo(crate::DemoMsg::Resizable(
+                crate::ResizableMsg::VertDrag,
+            )))
+            .active_drag(
+                self.preview.resizable_dragging
+                    == Some(
+                        eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Resizable(
+                            crate::ResizableMsg::VertDrag,
+                        )))
+                        .id(),
+                    ),
+            )
             .build(arena, t);
         let vert_card = self.example_frame(
             arena,
@@ -204,8 +233,18 @@ impl DocsApp {
         let handle_widget = Resizable::new(stage_w, 180.0, h_ratio, h_sidebar, h_content)
             .orientation(ResizableDirection::Horizontal)
             .with_handle(true)
-            .on_drag(ACT_RESIZABLE_HANDLE_DRAG)
-            .active_drag(self.preview.resizable_dragging == Some(ACT_RESIZABLE_HANDLE_DRAG))
+            .on_drag(crate::Msg::Demo(crate::DemoMsg::Resizable(
+                crate::ResizableMsg::HandleDrag,
+            )))
+            .active_drag(
+                self.preview.resizable_dragging
+                    == Some(
+                        eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Resizable(
+                            crate::ResizableMsg::HandleDrag,
+                        )))
+                        .id(),
+                    ),
+            )
             .build(arena, t);
         let handle_card = self.example_frame(
             arena,
@@ -245,8 +284,18 @@ impl DocsApp {
             .orientation(ResizableDirection::Horizontal)
             .with_handle(true)
             .rtl(true)
-            .on_drag(ACT_RESIZABLE_RTL_DRAG)
-            .active_drag(self.preview.resizable_dragging == Some(ACT_RESIZABLE_RTL_DRAG))
+            .on_drag(crate::Msg::Demo(crate::DemoMsg::Resizable(
+                crate::ResizableMsg::RtlDrag,
+            )))
+            .active_drag(
+                self.preview.resizable_dragging
+                    == Some(
+                        eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Resizable(
+                            crate::ResizableMsg::RtlDrag,
+                        )))
+                        .id(),
+                    ),
+            )
             .build(arena, t);
         let rtl_body = div()
             .col()

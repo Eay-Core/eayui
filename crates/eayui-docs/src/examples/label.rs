@@ -6,10 +6,8 @@ use crate::anchors::{
 };
 use crate::catalog::{self, ComponentId};
 use crate::previews::{
-    ACT_LABEL_DEMO_TERMS, ACT_LABEL_FIELD_MONTH_NEXT, ACT_LABEL_FIELD_RESET,
-    ACT_LABEL_FIELD_SAME_ADDR, ACT_LABEL_FIELD_SUBMIT, ACT_LABEL_FIELD_YEAR_NEXT,
-    ACT_LABEL_FOCUS_BASE, ACT_LABEL_RTL_TERMS, LABEL_FIELD_CARD_NAME, LABEL_FIELD_CARD_NUM,
-    LABEL_FIELD_COMMENTS, LABEL_FIELD_CVV, LABEL_FIELD_EMAIL, LABEL_FIELD_RTL_EMAIL, PreviewState,
+    LABEL_FIELD_CARD_NAME, LABEL_FIELD_CARD_NUM, LABEL_FIELD_COMMENTS, LABEL_FIELD_CVV,
+    LABEL_FIELD_EMAIL, LABEL_FIELD_RTL_EMAIL, PreviewState,
 };
 use crate::{DocsApp, FocusedField};
 use eayui_components::{
@@ -37,10 +35,14 @@ pub(crate) fn build_label_hero_preview(
 
     // 1. Classic shadcn `label-demo`: Checkbox + linked Label (`html_for`)
     let cb = Checkbox::from_bool(fd.label_demo_terms)
-        .on_click(ACT_LABEL_DEMO_TERMS)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
+            crate::LabelMsg::DemoTerms,
+        )))
         .build(arena, theme);
     let terms_lbl = Label::new("Accept terms and conditions")
-        .html_for(ACT_LABEL_DEMO_TERMS)
+        .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
+            crate::LabelMsg::DemoTerms,
+        )))
         .no_wrap(true)
         .build(arena, theme);
     let terms_badge = Badge::new(if fd.label_demo_terms {
@@ -70,7 +72,9 @@ pub(crate) fn build_label_hero_preview(
     );
 
     // 2. Usage snippet paired preview (`<Label htmlFor="email">Your email address</Label>`)
-    let email_act = ACT_LABEL_FOCUS_BASE + LABEL_FIELD_EMAIL as u64;
+    let email_act = crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
+        LABEL_FIELD_EMAIL as usize,
+    )));
     let email_lbl = Label::new("Your email address")
         .html_for(email_act)
         .required(true)
@@ -154,7 +158,9 @@ impl DocsApp {
         let st_req = Field::new([
             FieldLabel::new("Workspace slug")
                 .required(true)
-                .html_for(ACT_LABEL_FOCUS_BASE + LABEL_FIELD_EMAIL as u64)
+                .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
+                    crate::LabelMsg::Focus(LABEL_FIELD_EMAIL as usize),
+                )))
                 .build(arena, t),
             FieldDescription::new("Required indicator renders a semantic danger `*`.")
                 .build(arena, t),
@@ -171,7 +177,9 @@ impl DocsApp {
         let st_dis = Field::new([
             Label::new("Organization ID (read-only)")
                 .disabled(true)
-                .html_for(ACT_LABEL_DEMO_TERMS)
+                .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
+                    crate::LabelMsg::DemoTerms,
+                )))
                 .build(arena, t),
             TextInput::new("org_eayui_9f2a")
                 .disabled(true)
@@ -206,17 +214,23 @@ impl DocsApp {
         );
 
         // 4. RTL (`label-rtl`)
-        let rtl_email_act = ACT_LABEL_FOCUS_BASE + LABEL_FIELD_RTL_EMAIL as u64;
+        let rtl_email_act = crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
+            LABEL_FIELD_RTL_EMAIL as usize,
+        )));
         let rtl_email_focused =
             self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_RTL_EMAIL));
         let rtl_cb = Checkbox::from_bool(fd.label_rtl_terms)
             .direction(CheckboxDirection::Rtl)
-            .on_click(ACT_LABEL_RTL_TERMS)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
+                crate::LabelMsg::RtlTerms,
+            )))
             .build(arena, t);
         let rtl_terms_lbl = Label::new("Accept terms and conditions (RTL)")
             .direction(LabelDirection::Rtl)
             .required(true)
-            .html_for(ACT_LABEL_RTL_TERMS)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
+                crate::LabelMsg::RtlTerms,
+            )))
             .no_wrap(true)
             .build(arena, t);
         let rtl_terms_row = div()
@@ -292,7 +306,9 @@ impl DocsApp {
         let all_valid = fd.label_field_submitted && !name_err && !num_err && !cvv_err;
 
         // Name on Card
-        let name_act = ACT_LABEL_FOCUS_BASE + LABEL_FIELD_CARD_NAME as u64;
+        let name_act = crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
+            LABEL_FIELD_CARD_NAME as usize,
+        )));
         let name_input = TextInput::new(name_val)
             .placeholder("Evil Rabbit")
             .focused(self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_CARD_NAME)))
@@ -317,7 +333,9 @@ impl DocsApp {
         let f_name = Field::new(name_slots).build(arena, t);
 
         // Card Number
-        let num_act = ACT_LABEL_FOCUS_BASE + LABEL_FIELD_CARD_NUM as u64;
+        let num_act = crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
+            LABEL_FIELD_CARD_NUM as usize,
+        )));
         let num_input = TextInput::new(num_val)
             .placeholder("1234 5678 9012 3456")
             .focused(self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_CARD_NUM)))
@@ -349,14 +367,18 @@ impl DocsApp {
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
             .trailing_icon(IconKind::ChevronDown)
-            .on_click(ACT_LABEL_FIELD_MONTH_NEXT)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
+                crate::LabelMsg::FieldMonthNext,
+            )))
             .build(arena, t);
         let f_month = div()
             .col()
             .gap(4.0)
             .children([
                 FieldLabel::new("Month")
-                    .html_for(ACT_LABEL_FIELD_MONTH_NEXT)
+                    .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
+                        crate::LabelMsg::FieldMonthNext,
+                    )))
                     .build(arena, t),
                 month_btn,
             ])
@@ -366,20 +388,26 @@ impl DocsApp {
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
             .trailing_icon(IconKind::ChevronDown)
-            .on_click(ACT_LABEL_FIELD_YEAR_NEXT)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
+                crate::LabelMsg::FieldYearNext,
+            )))
             .build(arena, t);
         let f_year = div()
             .col()
             .gap(4.0)
             .children([
                 FieldLabel::new("Year")
-                    .html_for(ACT_LABEL_FIELD_YEAR_NEXT)
+                    .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
+                        crate::LabelMsg::FieldYearNext,
+                    )))
                     .build(arena, t),
                 year_btn,
             ])
             .build(arena);
 
-        let cvv_act = ACT_LABEL_FOCUS_BASE + LABEL_FIELD_CVV as u64;
+        let cvv_act = crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
+            LABEL_FIELD_CVV as usize,
+        )));
         let cvv_input = TextInput::new(cvv_val)
             .placeholder("123")
             .size(ControlSize::Sm)
@@ -423,10 +451,14 @@ impl DocsApp {
             t.type_scale.caption,
         );
         let same_cb = Checkbox::from_bool(fd.label_field_same_addr)
-            .on_click(ACT_LABEL_FIELD_SAME_ADDR)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
+                crate::LabelMsg::FieldSameAddr,
+            )))
             .build(arena, t);
         let same_lbl = Label::new("Same as shipping address")
-            .html_for(ACT_LABEL_FIELD_SAME_ADDR)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
+                crate::LabelMsg::FieldSameAddr,
+            )))
             .no_wrap(true)
             .build(arena, t);
         let same_row = div()
@@ -439,7 +471,9 @@ impl DocsApp {
 
         // Comments field
         let sep_comments = Separator::horizontal().build(arena, t);
-        let comments_act = ACT_LABEL_FOCUS_BASE + LABEL_FIELD_COMMENTS as u64;
+        let comments_act = crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
+            LABEL_FIELD_COMMENTS as usize,
+        )));
         let comments_area = TextArea::new(comments_val)
             .placeholder("Add any additional comments")
             .min_rows(3)
@@ -463,12 +497,16 @@ impl DocsApp {
         let submit_btn = Button::new("Submit")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(ACT_LABEL_FIELD_SUBMIT)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
+                crate::LabelMsg::FieldSubmit,
+            )))
             .build(arena, t);
         let cancel_btn = Button::new("Cancel")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_LABEL_FIELD_RESET)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
+                crate::LabelMsg::FieldReset,
+            )))
             .build(arena, t);
         let mut actions = vec![submit_btn, cancel_btn];
         if all_valid {

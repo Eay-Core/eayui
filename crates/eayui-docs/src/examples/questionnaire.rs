@@ -12,7 +12,7 @@ use eayui_components::{
     QuestionnairePrevious, QuestionnaireProgress, QuestionnaireSkip, QuestionnaireSubmit,
     QuestionnaireTitle,
 };
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_semibold};
+use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_semibold};
 
 const ANIM_Q_HERO: u64 = 0x5100_0001;
 const ANIM_Q_MULTI: u64 = 0x5100_0002;
@@ -22,7 +22,7 @@ pub(super) fn submitted_banner(
     arena: &mut UiArena,
     theme: &EayTheme,
     summary: &str,
-    on_reset: ActionId,
+    on_reset: impl Into<eayui_core::Action>,
     reset_label: &str,
 ) -> NodeId {
     let c = &theme.colors;
@@ -108,7 +108,7 @@ pub(crate) fn build_questionnaire_hero_preview(
                 arena,
                 theme,
                 &summary,
-                ACT_Q_HERO_RESET,
+                crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::HeroReset)),
                 "Restart Questionnaire",
             ))
             .build(arena);
@@ -137,7 +137,7 @@ pub(crate) fn build_questionnaire_hero_preview(
                     QuestionnaireChoice::new(
                         *title,
                         st.single_answers[0] == Some(i),
-                        ACT_Q_HERO_CHOICE_BASE + i as u64,
+                        crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::HeroChoice(i))),
                     )
                     .description(*desc)
                     .shortcut((i + 1).to_string())
@@ -156,11 +156,14 @@ pub(crate) fn build_questionnaire_hero_preview(
                 .build(arena, theme),
             );
             item_kids.push(
-                QuestionnaireInput::new(st.freeform_answers[1].as_str(), ACT_Q_HERO_INPUT_FOCUS)
-                    .placeholder("e.g. Realtime audio workstation, analytics dashboard...")
-                    .focused(q.focused_slot == Some(8))
-                    .invalid(st.error.is_some())
-                    .build(arena, theme),
+                QuestionnaireInput::new(
+                    st.freeform_answers[1].as_str(),
+                    crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::HeroInputFocus)),
+                )
+                .placeholder("e.g. Realtime audio workstation, analytics dashboard...")
+                .focused(q.focused_slot == Some(8))
+                .invalid(st.error.is_some())
+                .build(arena, theme),
             );
         }
         _ => {
@@ -179,7 +182,7 @@ pub(crate) fn build_questionnaire_hero_preview(
                     QuestionnaireChoice::new(
                         *title,
                         st.single_answers[2] == Some(i),
-                        ACT_Q_HERO_CHOICE_BASE + i as u64,
+                        crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::HeroChoice(i))),
                     )
                     .description(*desc)
                     .build(arena, theme)
@@ -196,16 +199,22 @@ pub(crate) fn build_questionnaire_hero_preview(
         .anim_id(ANIM_Q_HERO, st.step, st.direction)
         .build(arena, theme);
 
-    let prev = QuestionnairePrevious::new(ACT_Q_HERO_PREV)
-        .disabled(st.is_first_enabled())
-        .build(arena, theme);
+    let prev =
+        QuestionnairePrevious::new(crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::HeroPrev)))
+            .disabled(st.is_first_enabled())
+            .build(arena, theme);
     let trailing = if st.step == 2 {
         vec![
-            QuestionnaireSkip::new(ACT_Q_HERO_SKIP).build(arena, theme),
-            QuestionnaireSubmit::new(ACT_Q_HERO_SUBMIT).build(arena, theme),
+            QuestionnaireSkip::new(crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::HeroSkip)))
+                .build(arena, theme),
+            QuestionnaireSubmit::new(crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::HeroSubmit)))
+                .build(arena, theme),
         ]
     } else {
-        vec![QuestionnaireNext::new(ACT_Q_HERO_NEXT).build(arena, theme)]
+        vec![
+            QuestionnaireNext::new(crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::HeroNext)))
+                .build(arena, theme),
+        ]
     };
     let actions = QuestionnaireActions::new([prev], trailing).build(arena, theme);
 
@@ -250,7 +259,7 @@ impl DocsApp {
                 arena,
                 t,
                 &format!("Selected {count} total checkboxes across 2 steps."),
-                ACT_Q_MULTI_RESET,
+                crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::MultiReset)),
                 "Reset",
             )
         } else {
@@ -271,7 +280,7 @@ impl DocsApp {
                     QuestionnaireChoice::new(
                         *lbl,
                         q.q_multi.multi_answers[q.q_multi.step].contains(&i),
-                        ACT_Q_MULTI_CHOICE_BASE + i as u64,
+                        crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::MultiChoice(i))),
                     )
                     .multiple(true)
                     .build(arena, t)
@@ -299,13 +308,23 @@ impl DocsApp {
                     .anim_id(ANIM_Q_MULTI, q.q_multi.step, q.q_multi.direction)
                     .build(arena, t),
                 QuestionnaireActions::new(
-                    [QuestionnairePrevious::new(ACT_Q_MULTI_PREV)
+                    [
+                        QuestionnairePrevious::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::MultiPrev,
+                        )))
                         .disabled(q.q_multi.is_first_enabled())
-                        .build(arena, t)],
+                        .build(arena, t),
+                    ],
                     [if q.q_multi.is_last_enabled() {
-                        QuestionnaireSubmit::new(ACT_Q_MULTI_NEXT).build(arena, t)
+                        QuestionnaireSubmit::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::MultiNext,
+                        )))
+                        .build(arena, t)
                     } else {
-                        QuestionnaireNext::new(ACT_Q_MULTI_NEXT).build(arena, t)
+                        QuestionnaireNext::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::MultiNext,
+                        )))
+                        .build(arena, t)
                     }],
                 )
                 .build(arena, t),
@@ -337,7 +356,7 @@ impl DocsApp {
                     "Stack: {}  |  Feedback: {}",
                     q.q_free.freeform_answers[0], q.q_free.freeform_answers[1]
                 ),
-                ACT_Q_FREE_RESET,
+                crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::FreeReset)),
                 "Reset",
             )
         } else {
@@ -352,15 +371,18 @@ impl DocsApp {
                 .build(arena, t),
                 QuestionnaireDescription::new("Click the text box below and type directly.")
                     .build(arena, t),
-                QuestionnaireInput::new(q.q_free.freeform_answers[step].as_str(), ACT_Q_FREE_FOCUS)
-                    .placeholder(if step == 0 {
-                        "e.g. Rust, wgpu, WebAssembly..."
-                    } else {
-                        "Share your top request..."
-                    })
-                    .focused(q.focused_slot == Some(focus_slot))
-                    .invalid(q.q_free.error.is_some())
-                    .build(arena, t),
+                QuestionnaireInput::new(
+                    q.q_free.freeform_answers[step].as_str(),
+                    crate::Msg::Demo(crate::DemoMsg::Q(crate::QMsg::FreeFocus)),
+                )
+                .placeholder(if step == 0 {
+                    "e.g. Rust, wgpu, WebAssembly..."
+                } else {
+                    "Share your top request..."
+                })
+                .focused(q.focused_slot == Some(focus_slot))
+                .invalid(q.q_free.error.is_some())
+                .build(arena, t),
             ];
             if let Some(err) = &q.q_free.error {
                 kids.push(QuestionnaireError::new(err.as_str()).build(arena, t));
@@ -374,13 +396,23 @@ impl DocsApp {
                     .anim_id(ANIM_Q_FREE, step, q.q_free.direction)
                     .build(arena, t),
                 QuestionnaireActions::new(
-                    [QuestionnairePrevious::new(ACT_Q_FREE_PREV)
+                    [
+                        QuestionnairePrevious::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::FreePrev,
+                        )))
                         .disabled(q.q_free.is_first_enabled())
-                        .build(arena, t)],
+                        .build(arena, t),
+                    ],
                     [if q.q_free.is_last_enabled() {
-                        QuestionnaireSubmit::new(ACT_Q_FREE_NEXT).build(arena, t)
+                        QuestionnaireSubmit::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::FreeNext,
+                        )))
+                        .build(arena, t)
                     } else {
-                        QuestionnaireNext::new(ACT_Q_FREE_NEXT).build(arena, t)
+                        QuestionnaireNext::new(crate::Msg::Demo(crate::DemoMsg::Q(
+                            crate::QMsg::FreeNext,
+                        )))
+                        .build(arena, t)
                     }],
                 )
                 .build(arena, t),

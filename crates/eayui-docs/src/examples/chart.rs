@@ -1,8 +1,6 @@
 use crate::DocsApp;
 use crate::anchors::{ACT_NAV_CHARTS, ANCHOR_CHART_COMPONENT, ANCHOR_CHART_FIRST};
-use crate::previews::{
-    ACT_CHART_DOC_BAR_SEL_BASE, ACT_CHART_DOC_SERIES_BASE, ACT_CHART_DOC_STEP_BASE,
-};
+use crate::previews::ACT_CHART_DOC_SERIES_BASE;
 use eayui_components::{
     AlertBanner, BadgeTone, Button, ButtonVariant, Chart, ChartCurve, ChartDotStyle, ChartKind,
     ChartPoint, ChartRadialMode, ChartSeries, ChartTooltip, ChartTooltipEntry, CodeBlock,
@@ -134,7 +132,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_CHART_DOC_STEP_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Chart(
+                        crate::ChartMsg::DocStep(i),
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -148,7 +148,9 @@ impl DocsApp {
                     .on_toggle(ACT_CHART_DOC_SERIES_BASE),
                 ChartSeries::new("Mobile", pal[0], MOBILE)
                     .hidden(cs.doc_series_hidden[1])
-                    .on_toggle(ACT_CHART_DOC_SERIES_BASE + 1),
+                    .on_toggle(crate::Msg::Demo(crate::DemoMsg::Chart(
+                        crate::ChartMsg::DocSeries(1),
+                    ))),
             ],
         )
         .kind(ChartKind::GroupedBar)
@@ -158,7 +160,9 @@ impl DocsApp {
         .show_legend(step >= 4)
         .legend_bottom(true)
         .selected(if step >= 3 { Some(sel_idx) } else { None })
-        .on_select_base(ACT_CHART_DOC_BAR_SEL_BASE)
+        .on_select_base(eayui_core::indexed(|i| {
+            crate::Msg::Demo(crate::DemoMsg::Chart(crate::ChartMsg::DocBarSel(i)))
+        }))
         .framed(false)
         .size(440.0, 155.0)
         .id(3201)

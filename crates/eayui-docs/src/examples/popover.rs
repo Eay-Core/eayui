@@ -9,7 +9,7 @@ use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Popover, PopoverAlign, PopoverContent,
     PopoverDescription, PopoverDirection, PopoverHeader, PopoverTitle, PopoverTrigger,
 };
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
+use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium};
 
 const ANIM_POP_HERO: u64 = 0x504F_0001;
 const ANIM_POP_BASIC: u64 = 0x504F_0002;
@@ -23,7 +23,7 @@ fn dim_input_row(
     label: &str,
     value: &str,
     focused: bool,
-    on_click: ActionId,
+    on_click: impl Into<eayui_core::Action>,
     rtl: bool,
 ) -> NodeId {
     let c = &theme.colors;
@@ -78,7 +78,9 @@ pub(crate) fn build_popover_hero_preview(
         Button::new("Open popover")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_POP_HERO_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Pop(
+                crate::PopMsg::HeroToggle,
+            )))
             .build(arena, theme),
     )
     .build();
@@ -100,7 +102,7 @@ pub(crate) fn build_popover_hero_preview(
                 lbl,
                 &q.pop_dim_values[i],
                 q.focused_slot == Some(i as u8),
-                ACT_POP_DIM_FOCUS_BASE + i as u64,
+                crate::Msg::Demo(crate::DemoMsg::Pop(crate::PopMsg::DimFocus(i))),
                 false,
             )
         })
@@ -113,7 +115,9 @@ pub(crate) fn build_popover_hero_preview(
         .align(PopoverAlign::Center)
         .width(300.0)
         .anim_id(ANIM_POP_HERO)
-        .on_dismiss(ACT_POP_HERO_DISMISS)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Pop(
+            crate::PopMsg::HeroDismiss,
+        )))
         .build(arena, theme);
 
     div()
@@ -156,7 +160,9 @@ impl DocsApp {
         let basic_trig = Button::new("Open Popover")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_POP_BASIC_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Pop(
+                crate::PopMsg::BasicToggle,
+            )))
             .build(arena, t);
         let basic_body = PopoverContent::new([PopoverHeader::new([
             PopoverTitle::new("Dimensions").build(arena, t),
@@ -169,7 +175,9 @@ impl DocsApp {
             .align(PopoverAlign::Start)
             .width(260.0)
             .anim_id(ANIM_POP_BASIC)
-            .on_dismiss(ACT_POP_BASIC_DISMISS)
+            .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Pop(
+                crate::PopMsg::BasicDismiss,
+            )))
             .build(arena, t);
         let basic_stage = div()
             .col()
@@ -203,7 +211,9 @@ impl DocsApp {
                 let trig = Button::new(*lbl)
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_POP_ALIGN_BASE + idx as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Pop(crate::PopMsg::Align(
+                        idx,
+                    ))))
                     .build(arena, t);
                 let body = PopoverContent::new([PopoverHeader::new([
                     PopoverTitle::new(format!("Align: {lbl}")).build(arena, t),
@@ -216,7 +226,9 @@ impl DocsApp {
                     .align(*align)
                     .width(210.0)
                     .anim_id(ANIM_POP_ALIGN_BASE + idx as u64)
-                    .on_dismiss(ACT_POP_ALIGN_DISMISS)
+                    .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Pop(
+                        crate::PopMsg::AlignDismiss,
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -246,7 +258,9 @@ impl DocsApp {
         let form_trig = Button::new("Open Popover")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_POP_FORM_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Pop(
+                crate::PopMsg::FormToggle,
+            )))
             .build(arena, t);
         let form_hdr = PopoverHeader::new([
             PopoverTitle::new("Dimensions").build(arena, t),
@@ -264,7 +278,7 @@ impl DocsApp {
                     lbl,
                     &q.pop_form_values[i],
                     q.focused_slot == Some(4 + i as u8),
-                    ACT_POP_FORM_FOCUS_BASE + i as u64,
+                    crate::Msg::Demo(crate::DemoMsg::Pop(crate::PopMsg::FormFocus(i))),
                     false,
                 )
             })
@@ -284,7 +298,9 @@ impl DocsApp {
             .align(PopoverAlign::Start)
             .width(300.0)
             .anim_id(ANIM_POP_FORM)
-            .on_dismiss(ACT_POP_FORM_DISMISS)
+            .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Pop(
+                crate::PopMsg::FormDismiss,
+            )))
             .build(arena, t);
         let form_stage = div()
             .col()
@@ -309,7 +325,9 @@ impl DocsApp {
         let rtl_trig = Button::new("Open Popover (RTL)")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_POP_RTL_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Pop(
+                crate::PopMsg::RtlToggle,
+            )))
             .build(arena, t);
         let rtl_hdr = PopoverHeader::new([
             PopoverTitle::new("Dimensions [dir=\"rtl\"]").build(arena, t),
@@ -318,7 +336,15 @@ impl DocsApp {
         ])
         .rtl(true)
         .build(arena);
-        let rtl_row = dim_input_row(arena, t, "Width", "100%", false, ACT_POP_RTL_TOGGLE, true);
+        let rtl_row = dim_input_row(
+            arena,
+            t,
+            "Width",
+            "100%",
+            false,
+            crate::Msg::Demo(crate::DemoMsg::Pop(crate::PopMsg::RtlToggle)),
+            true,
+        );
         let rtl_body = PopoverContent::new([rtl_hdr, rtl_row])
             .rtl(true)
             .build(arena);
@@ -328,7 +354,9 @@ impl DocsApp {
             .direction(PopoverDirection::Rtl)
             .width(290.0)
             .anim_id(ANIM_POP_RTL)
-            .on_dismiss(ACT_POP_RTL_DISMISS)
+            .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Pop(
+                crate::PopMsg::RtlDismiss,
+            )))
             .build(arena, t);
         let rtl_stage = div()
             .col()

@@ -54,19 +54,33 @@ pub fn build_productivity_preview(
         ComponentId::RangeSlider => RangeSlider::new(p.range_low, p.range_high, 0.0, 100.0)
             .width(320.0)
             .label("Price range")
-            .on_slide(ACT_PACK_RANGE)
+            .on_slide(crate::Msg::Demo(crate::DemoMsg::Pack(
+                crate::PackMsg::Range,
+            )))
             .build(arena, theme),
         ComponentId::NumberInput => NumberInput::currency(p.amount)
             .range(0.0, 50_000.0)
             .step(50.0)
-            .on_decrement(ACT_PACK_NUM_DEC)
-            .on_increment(ACT_PACK_NUM_INC)
+            .on_decrement(crate::Msg::Demo(crate::DemoMsg::Pack(
+                crate::PackMsg::NumDec,
+            )))
+            .on_increment(crate::Msg::Demo(crate::DemoMsg::Pack(
+                crate::PackMsg::NumInc,
+            )))
             .build(arena, theme),
         ComponentId::TimePicker => TimePicker::new(p.hour, p.minute)
             .hour_12(true)
-            .on_hour(ACT_PACK_HOUR_DN, ACT_PACK_HOUR_UP)
-            .on_minute(ACT_PACK_MIN_DN, ACT_PACK_MIN_UP)
-            .on_toggle_period(ACT_PACK_PERIOD)
+            .on_hour(
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::HourDn)),
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::HourUp)),
+            )
+            .on_minute(
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::MinDn)),
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::MinUp)),
+            )
+            .on_toggle_period(crate::Msg::Demo(crate::DemoMsg::Pack(
+                crate::PackMsg::Period,
+            )))
             .build(arena, theme),
         ComponentId::Image => {
             ensure_demo_image(arena);
@@ -80,12 +94,16 @@ pub fn build_productivity_preview(
                 .fit(ImageFit::Cover)
                 .phase(phase)
                 .alt("Portrait unavailable")
-                .on_click(ACT_PACK_IMAGE)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(
+                    crate::PackMsg::Image,
+                )))
                 .build(arena, theme);
             let cycle = Button::new("Cycle")
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PACK_IMAGE)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(
+                    crate::PackMsg::Image,
+                )))
                 .build(arena, theme);
             div()
                 .col()
@@ -101,12 +119,16 @@ pub fn build_productivity_preview(
             let dec = Button::new("−")
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PACK_PROG_DEC)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(
+                    crate::PackMsg::ProgDec,
+                )))
                 .build(arena, theme);
             let inc = Button::new("+")
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PACK_PROG_INC)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(
+                    crate::PackMsg::ProgInc,
+                )))
                 .build(arena, theme);
             div()
                 .row()
@@ -118,7 +140,15 @@ pub fn build_productivity_preview(
         ComponentId::StatusBar => StatusBar::new()
             .item("main", None)
             .item("eayui", None)
-            .trailing(STATUS[p.status_idx as usize % 3], Some(ACT_PACK_STATUS))
+            .trailing(
+                STATUS[p.status_idx as usize % 3],
+                Some(
+                    eayui_core::Action::from(crate::Msg::Demo(crate::DemoMsg::Pack(
+                        crate::PackMsg::Status,
+                    )))
+                    .id(),
+                ),
+            )
             .trailing("60 FPS", None)
             .build(arena, theme),
         ComponentId::LogViewer => {
@@ -133,7 +163,7 @@ pub fn build_productivity_preview(
             let cycle = Button::new("Filter level")
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PACK_LOG)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Log)))
                 .build(arena, theme);
             div()
                 .col()
@@ -150,11 +180,19 @@ pub fn build_productivity_preview(
         ])
         .build(arena, theme),
         ComponentId::SplitButton => {
-            let mut btn = SplitButton::new(SPLIT[p.split_choice as usize % 3], ACT_PACK_SPLIT)
-                .on_toggle(ACT_PACK_SPLIT)
-                .open(p.split_open);
+            let mut btn = SplitButton::new(
+                SPLIT[p.split_choice as usize % 3],
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Split)),
+            )
+            .on_toggle(crate::Msg::Demo(crate::DemoMsg::Pack(
+                crate::PackMsg::Split,
+            )))
+            .open(p.split_open);
             for (i, label) in SPLIT.iter().enumerate() {
-                btn = btn.item(SplitItem::new(*label, ACT_PACK_SPLIT_ITEM + i as ActionId));
+                btn = btn.item(SplitItem::new(
+                    *label,
+                    crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(i))),
+                ));
             }
             btn.build(arena, theme)
         }
@@ -163,8 +201,12 @@ pub fn build_productivity_preview(
                 .prefix("$")
                 .decimals(0)
                 .grouping(true)
-                .on_decrement(ACT_PACK_NUM_DEC)
-                .on_increment(ACT_PACK_NUM_INC)
+                .on_decrement(crate::Msg::Demo(crate::DemoMsg::Pack(
+                    crate::PackMsg::NumDec,
+                )))
+                .on_increment(crate::Msg::Demo(crate::DemoMsg::Pack(
+                    crate::PackMsg::NumInc,
+                )))
                 .build(arena, theme);
             let ring = CircularProgress::new(p.progress)
                 .size(36.0)
@@ -180,8 +222,18 @@ pub fn build_productivity_preview(
             .copied(p.copied)
             .build(arena, theme),
         ComponentId::NotificationCenter => NotificationCenter::new([
-            Notice::new("Build", "GPU bundle ready", !p.notice_read, ACT_PACK_NOTICE),
-            Notice::new("Sync", "Theme tokens saved", false, ACT_PACK_NOTICE),
+            Notice::new(
+                "Build",
+                "GPU bundle ready",
+                !p.notice_read,
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+            ),
+            Notice::new(
+                "Sync",
+                "Theme tokens saved",
+                false,
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+            ),
         ])
         .build(arena, theme),
         _ => return None,

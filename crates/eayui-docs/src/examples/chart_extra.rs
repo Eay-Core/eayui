@@ -3,10 +3,7 @@ use crate::anchors::{
     ANCHOR_CHART_A11Y, ANCHOR_CHART_CONFIG, ANCHOR_CHART_LEGEND, ANCHOR_CHART_RTL,
     ANCHOR_CHART_THEMING, ANCHOR_CHART_TOOLTIP,
 };
-use crate::previews::{
-    ACT_CHART_DOC_RTL_TOGGLE, ACT_CHART_DOC_SERIES_BASE, ACT_CHART_DOC_TOOLTIP_HIDE_IND,
-    ACT_CHART_DOC_TOOLTIP_HIDE_LBL, ACT_CHART_DOC_TOOLTIP_IND_BASE, ACT_CHARTS_TOGGLE_TOOLTIPS,
-};
+use crate::previews::ACT_CHART_DOC_SERIES_BASE;
 use eayui_components::{
     Button, ButtonVariant, Chart, ChartConfig, ChartConfigEntry, ChartDirection, ChartKind,
     ChartLegend, ChartSeries, ChartTooltip, ChartTooltipEntry, ChartTooltipIndicator, CodeBlock,
@@ -184,7 +181,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_CHART_DOC_TOOLTIP_IND_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Chart(
+                        crate::ChartMsg::DocTooltipInd(i),
+                    )))
                     .build(arena, t)
             })
             .collect();
@@ -195,7 +194,9 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Secondary)
         .size(ControlSize::Sm)
-        .on_click(ACT_CHART_DOC_TOOLTIP_HIDE_LBL)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Chart(
+            crate::ChartMsg::DocTooltipHideLbl,
+        )))
         .build(arena, t);
         let hide_ind_btn = Button::new(if cs.doc_tooltip_hide_indicator {
             "hideIndicator: true"
@@ -204,7 +205,9 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Secondary)
         .size(ControlSize::Sm)
-        .on_click(ACT_CHART_DOC_TOOLTIP_HIDE_IND)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Chart(
+            crate::ChartMsg::DocTooltipHideInd,
+        )))
         .build(arena, t);
 
         let live_tip = ChartTooltip::new([
@@ -272,7 +275,9 @@ impl DocsApp {
             cs.tooltips_enabled,
         )
         .size(ControlSize::Sm)
-        .on_click(ACT_CHARTS_TOGGLE_TOOLTIPS)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Charts(
+            crate::ChartsMsg::ToggleTooltips,
+        )))
         .build(arena, t);
 
         let hover_demo_chart = Chart::multi_series(
@@ -338,7 +343,9 @@ impl DocsApp {
                     .on_toggle(ACT_CHART_DOC_SERIES_BASE),
                 ChartSeries::new("Mobile", pal[0], MOBILE)
                     .hidden(cs.doc_series_hidden[1])
-                    .on_toggle(ACT_CHART_DOC_SERIES_BASE + 1),
+                    .on_toggle(crate::Msg::Demo(crate::DemoMsg::Chart(
+                        crate::ChartMsg::DocSeries(1),
+                    ))),
             ],
         )
         .kind(ChartKind::StackedBar)
@@ -439,7 +446,9 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_CHART_DOC_RTL_TOGGLE)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Chart(
+            crate::ChartMsg::DocRtlToggle,
+        )))
         .build(arena, t);
 
         let rtl_chart = Chart::multi_series(

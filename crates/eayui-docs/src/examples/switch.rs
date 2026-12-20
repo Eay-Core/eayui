@@ -5,9 +5,7 @@ use crate::anchors::{
     ANCHOR_SW_CHOICE_CARD, ANCHOR_SW_DESCRIPTION, ANCHOR_SW_DISABLED, ANCHOR_SW_INVALID,
     ANCHOR_SW_RTL, ANCHOR_SW_SIZE,
 };
-use crate::previews::{
-    ACT_SW_CARD_BASE, ACT_SW_DESC, ACT_SW_INVALID, ACT_SW_RTL_BASE, ACT_SW_SIZE_BASE, PreviewState,
-};
+use crate::previews::{ACT_SW_CARD_BASE, ACT_SW_RTL_BASE, ACT_SW_SIZE_BASE, PreviewState};
 use eayui_components::{
     Badge, BadgeTone, ControlSize, FieldError, Separator, Switch, SwitchDirection,
 };
@@ -73,7 +71,7 @@ impl DocsApp {
         let sw_desc = Switch::new("Share across devices", fd.sw_desc)
             .description("Focus is shared across devices, and turns off when you leave the app.")
             .full_width(true)
-            .on_click(ACT_SW_DESC)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(crate::SwMsg::Desc)))
             .build(arena, t);
         let desc_body = div().col().w(card_w).child(sw_desc).build(arena);
         let sec_desc = self.switch_section(
@@ -95,12 +93,12 @@ impl DocsApp {
                 "Receive real-time alerts for workspace builds, mentions, and deployments.",
             )
             .card(true)
-            .on_click(ACT_SW_CARD_BASE + 1)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(crate::SwMsg::Card(1))))
             .build(arena, t);
         let card_3 = Switch::new("Security emails", fd.sw_cards[2])
             .description("Receive emails about your account security and active sign-in sessions.")
             .card(true)
-            .on_click(ACT_SW_CARD_BASE + 2)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(crate::SwMsg::Card(2))))
             .build(arena, t);
         let card_body = div()
             .col()
@@ -119,7 +117,7 @@ impl DocsApp {
         // 3. Disabled (`switch-disabled`)
         let dis_off = Switch::new("Disabled", false)
             .disabled(true)
-            .on_click(ACT_SW_DESC)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(crate::SwMsg::Desc)))
             .build(arena, t);
         let dis_on = Switch::new("Always-on audit logging", true)
             .description("Managed by organization policy and cannot be turned off.")
@@ -146,7 +144,7 @@ impl DocsApp {
             .description("You must accept the terms and conditions to continue.")
             .invalid(is_invalid)
             .full_width(true)
-            .on_click(ACT_SW_INVALID)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(crate::SwMsg::Invalid)))
             .build(arena, t);
         let mut inv_nodes = vec![inv_sw];
         if is_invalid {
@@ -182,11 +180,11 @@ impl DocsApp {
             .build(arena, t);
         let sz_md = Switch::new("Default", fd.sw_sizes[1])
             .size(ControlSize::Md)
-            .on_click(ACT_SW_SIZE_BASE + 1)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(crate::SwMsg::Size(1))))
             .build(arena, t);
         let sz_lg = Switch::new("Large", fd.sw_sizes[2])
             .size(ControlSize::Lg)
-            .on_click(ACT_SW_SIZE_BASE + 2)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(crate::SwMsg::Size(2))))
             .build(arena, t);
         let sz_row = div()
             .row()
@@ -225,13 +223,13 @@ impl DocsApp {
             .description("Knob starts on the right and slides right-to-left when toggled on.")
             .direction(SwitchDirection::Rtl)
             .full_width(true)
-            .on_click(ACT_SW_RTL_BASE + 1)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(crate::SwMsg::Rtl(1))))
             .build(arena, t);
         let rtl_card = Switch::new("Enable notifications (RTL)", fd.sw_rtl[2])
             .description("Clickable Choice Card with right-aligned typography and mirrored track.")
             .card(true)
             .direction(SwitchDirection::Rtl)
-            .on_click(ACT_SW_RTL_BASE + 2)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Sw(crate::SwMsg::Rtl(2))))
             .build(arena, t);
         let rtl_code = text_mono(
             arena,

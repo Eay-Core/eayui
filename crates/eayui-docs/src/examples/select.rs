@@ -70,7 +70,11 @@ impl DocsApp {
         let c = &t.colors;
         let open_slot = self.preview.select_ex_open;
         let vals = self.preview.select_ex_values;
-        let pick = |slot: usize, idx: usize| ACT_SELECT_EX_PICK_BASE + (slot * 16 + idx) as u64;
+        let pick = |slot: usize, idx: usize| {
+            crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExPick(
+                slot * 16 + idx,
+            )))
+        };
 
         // 1. Control Sizes & Option Details (responsive wrap, independent triggers)
         let sm = Select::new(
@@ -86,7 +90,9 @@ impl DocsApp {
         .width(230.0)
         .open(open_slot == Some(0))
         .on_toggle(ACT_SELECT_EX_TOGGLE_BASE)
-        .on_dismiss(ACT_SELECT_EX_DISMISS)
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::SelectMsg::ExDismiss,
+        )))
         .build(arena, t);
 
         let lg = Select::new(
@@ -101,8 +107,12 @@ impl DocsApp {
         .size(ControlSize::Lg)
         .width(230.0)
         .open(open_slot == Some(1))
-        .on_toggle(ACT_SELECT_EX_TOGGLE_BASE + 1)
-        .on_dismiss(ACT_SELECT_EX_DISMISS)
+        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::SelectMsg::ExToggle(1),
+        )))
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::SelectMsg::ExDismiss,
+        )))
         .build(arena, t);
 
         let sizes = div()
@@ -119,7 +129,9 @@ impl DocsApp {
         let align_on = self.preview.select_ex_align;
         let align_switch = Switch::new("Align item with trigger", align_on)
             .size(ControlSize::Sm)
-            .on_click(ACT_SELECT_EX_ALIGN_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Select(
+                crate::SelectMsg::ExAlignToggle,
+            )))
             .build(arena, t);
         let align_sel = Select::new(
             [
@@ -136,8 +148,12 @@ impl DocsApp {
         .width(240.0)
         .align_item_with_trigger(align_on)
         .open(open_slot == Some(2))
-        .on_toggle(ACT_SELECT_EX_TOGGLE_BASE + 2)
-        .on_dismiss(ACT_SELECT_EX_DISMISS)
+        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::SelectMsg::ExToggle(2),
+        )))
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::SelectMsg::ExDismiss,
+        )))
         .build(arena, t);
         let align_body = div()
             .col()
@@ -179,8 +195,12 @@ impl DocsApp {
         .placeholder("Select produce...")
         .width(260.0)
         .open(open_slot == Some(3))
-        .on_toggle(ACT_SELECT_EX_TOGGLE_BASE + 3)
-        .on_dismiss(ACT_SELECT_EX_DISMISS)
+        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::SelectMsg::ExToggle(3),
+        )))
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::SelectMsg::ExDismiss,
+        )))
         .build(arena, t);
 
         // 4. Scrollable (14 grouped timezones inside a 210px scrolling viewport)
@@ -193,15 +213,19 @@ impl DocsApp {
             .width(300.0)
             .max_menu_height(210.0)
             .open(open_slot == Some(4))
-            .on_toggle(ACT_SELECT_EX_TOGGLE_BASE + 4)
-            .on_dismiss(ACT_SELECT_EX_DISMISS)
+            .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
+                crate::SelectMsg::ExToggle(4),
+            )))
+            .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
+                crate::SelectMsg::ExDismiss,
+            )))
             .build(arena, t);
 
         // 5. Disabled & Invalid (clean responsive 2-item wrap, never clips)
         let disabled = Select::new(
             [SelectOption::new(
                 "Production (Locked)",
-                ACT_SELECT_EX_DISMISS,
+                crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExDismiss)),
             )],
             Some(0),
         )
@@ -225,8 +249,12 @@ impl DocsApp {
         .invalid(is_invalid)
         .error_message("Please select a fruit.")
         .open(open_slot == Some(5))
-        .on_toggle(ACT_SELECT_EX_TOGGLE_BASE + 5)
-        .on_dismiss(ACT_SELECT_EX_DISMISS)
+        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::SelectMsg::ExToggle(5),
+        )))
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::SelectMsg::ExDismiss,
+        )))
         .build(arena, t);
 
         let states = div()
@@ -253,8 +281,12 @@ impl DocsApp {
         .width(240.0)
         .rtl(true)
         .open(open_slot == Some(6))
-        .on_toggle(ACT_SELECT_EX_TOGGLE_BASE + 6)
-        .on_dismiss(ACT_SELECT_EX_DISMISS)
+        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::SelectMsg::ExToggle(6),
+        )))
+        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
+            crate::SelectMsg::ExDismiss,
+        )))
         .build(arena, t);
         let rtl_body = div()
             .col()

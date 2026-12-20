@@ -39,7 +39,7 @@ impl DocsApp {
         for (i, name) in labels.iter().enumerate() {
             let cb = Checkbox::from_bool(ft.demo_cbs[i])
                 .label(*name)
-                .on_click(ACT_FT_CB_BASE + i as u64)
+                .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Cb(i))))
                 .build(arena, t);
             items.push(
                 Field::new([cb])
@@ -75,8 +75,14 @@ impl DocsApp {
         let rg = RadioGroup::new(
             [
                 RadioItem::new("Monthly ($9.99/month)", ACT_FT_RADIO_BASE),
-                RadioItem::new("Yearly ($99.99/year)", ACT_FT_RADIO_BASE + 1),
-                RadioItem::new("Lifetime ($299.99)", ACT_FT_RADIO_BASE + 2),
+                RadioItem::new(
+                    "Yearly ($99.99/year)",
+                    crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Radio(1))),
+                ),
+                RadioItem::new(
+                    "Lifetime ($299.99)",
+                    crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Radio(2))),
+                ),
             ],
             Some(ft.demo_radio),
         )
@@ -102,7 +108,9 @@ impl DocsApp {
         let t = &self.theme;
         let ft = &self.preview.ft;
         let lbl = FieldLabel::new("Multi-factor authentication")
-            .html_for(ACT_FT_SWITCH_2FA)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(
+                crate::FtMsg::Switch2fa,
+            )))
             .build(arena, t);
         let desc = FieldDescription::new(
             "Enable multi-factor authentication to add an extra layer of security.",
@@ -110,7 +118,9 @@ impl DocsApp {
         .build(arena, t);
         let content = FieldContent::new([lbl, desc]).build(arena, t);
         let sw = Switch::new("", ft.demo_2fa)
-            .on_click(ACT_FT_SWITCH_2FA)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+                crate::FtMsg::Switch2fa,
+            )))
             .build(arena, t);
         let field = Field::new([content, sw])
             .orientation(FieldOrientation::Horizontal)
@@ -171,8 +181,12 @@ impl DocsApp {
                 .orientation(FieldOrientation::Horizontal)
                 .build(arena, t);
             cards.push(
-                FieldLabel::choice_card(row_field, selected, ACT_FT_CHOICE_CARD_BASE + i as u64)
-                    .build(arena, t),
+                FieldLabel::choice_card(
+                    row_field,
+                    selected,
+                    crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::ChoiceCard(i))),
+                )
+                .build(arena, t),
             );
         }
         let grp = FieldGroup::new(cards).gap(t.space.sm).build(arena, t);
@@ -201,17 +215,19 @@ impl DocsApp {
             .build(arena, t);
         let cb1 = Checkbox::from_bool(ft.demo_group_cbs[1])
             .label("Push notifications — real-time desktop alerts")
-            .on_click(ACT_FT_GROUP_CB_BASE + 1)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::GroupCb(
+                1,
+            ))))
             .build(arena, t);
         let sep = FieldSeparator::with_label("Or continue with email").build(arena, t);
         let em_lbl = FieldLabel::new("Digest Email")
-            .html_for(ACT_FT_FOCUS_BASE + 9)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(9))))
             .build(arena, t);
         let em_in = TextInput::new(&ft.demo_group_email)
             .placeholder("alex@example.com")
             .focused(ft.focused_slot == Some(9))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(9)))
-            .on_click(ACT_FT_FOCUS_BASE + 9)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(9))))
             .build(arena, t);
         let em_field = Field::new([em_lbl, em_in]).build(arena, t);
 
@@ -238,12 +254,16 @@ impl DocsApp {
         let lbl = FieldLabel::new("الاسم الكامل")
             .required(true)
             .direction(LabelDirection::Rtl)
-            .html_for(ACT_FT_FOCUS_BASE + 10)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                10,
+            ))))
             .build(arena, t);
         let inp = TextInput::new(&ft.demo_rtl_name)
             .focused(ft.focused_slot == Some(10))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(10)))
-            .on_click(ACT_FT_FOCUS_BASE + 10)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                10,
+            ))))
             .build(arena, t);
         let f1 = Field::new([lbl, inp])
             .direction(LabelDirection::Rtl)
@@ -257,7 +277,9 @@ impl DocsApp {
             .build(arena, t);
         let sw = Switch::new("", ft.demo_rtl_notify)
             .direction(SwitchDirection::Rtl)
-            .on_click(ACT_FT_RTL_SWITCH)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+                crate::FtMsg::RtlSwitch,
+            )))
             .build(arena, t);
         let f2 = Field::new([sw_content, sw])
             .orientation(FieldOrientation::Horizontal)
@@ -302,7 +324,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_FT_RESP_ORIENT_BASE + i as u64)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+                        crate::FtMsg::RespOrient(i),
+                    )))
                     .build(arena, t),
             );
         }
@@ -314,7 +338,9 @@ impl DocsApp {
             })
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(ACT_FT_RESP_WIDTH_TOGGLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+                crate::FtMsg::RespWidthToggle,
+            )))
             .build(arena, t),
         );
         let bar = div()
@@ -325,14 +351,18 @@ impl DocsApp {
             .build(arena);
 
         let lbl = FieldLabel::new("Display Name")
-            .html_for(ACT_FT_FOCUS_BASE + 11)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                11,
+            ))))
             .build(arena, t);
         let desc = FieldDescription::new("Shown on invoices and emails.").build(arena, t);
         let content = FieldContent::new([lbl, desc]).build(arena, t);
         let inp = TextInput::new(&ft.demo_resp_name)
             .focused(ft.focused_slot == Some(11))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(11)))
-            .on_click(ACT_FT_FOCUS_BASE + 11)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                11,
+            ))))
             .build(arena, t);
         let inp_wrap = div().col().w(200.0).shrink_0().child(inp).build(arena);
         let field = Field::new([content, inp_wrap])
@@ -383,20 +413,26 @@ impl DocsApp {
         let toggle = Button::new(mode_label)
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_FT_VAL_MODE_CYCLE)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+                crate::FtMsg::ValModeCycle,
+            )))
             .build(arena, t);
 
         let lbl = FieldLabel::new("Work Email")
             .required(true)
             .invalid(is_invalid)
-            .html_for(ACT_FT_FOCUS_BASE + 12)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                12,
+            ))))
             .build(arena, t);
         let inp = TextInput::new(&ft.demo_val_email)
             .placeholder("you@company.com")
             .focused(ft.focused_slot == Some(12))
             .invalid(is_invalid)
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(12)))
-            .on_click(ACT_FT_FOCUS_BASE + 12)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(
+                12,
+            ))))
             .build(arena, t);
         let feedback = match ft.demo_val_mode {
             0 => FieldError::new("Enter a valid email address.").build(arena, t),

@@ -48,14 +48,14 @@ pub(crate) fn build_field_hero_preview(
     let name_field = Field::new([name_lbl, name_in]).build(arena, theme);
 
     let num_lbl = FieldLabel::new("Card Number")
-        .html_for(ACT_FT_FOCUS_BASE + 1)
+        .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(1))))
         .required(true)
         .build(arena, theme);
     let num_in = TextInput::new(&ft.hero_card_number)
         .placeholder("1234 5678 9012 3411")
         .focused(ft.focused_slot == Some(1))
         .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(1)))
-        .on_click(ACT_FT_FOCUS_BASE + 1)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(1))))
         .build(arena, theme);
     let num_desc = FieldDescription::new("Enter your 16-digit card number").build(arena, theme);
     let num_field = Field::new([num_lbl, num_in, num_desc]).build(arena, theme);
@@ -63,14 +63,21 @@ pub(crate) fn build_field_hero_preview(
     let m_opts: Vec<SelectOption<'_>> = MONTHS
         .iter()
         .enumerate()
-        .map(|(i, m)| SelectOption::new(*m, ACT_FT_HERO_MONTH_OPT_BASE + i as u64))
+        .map(|(i, m)| {
+            SelectOption::new(
+                *m,
+                crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::HeroMonthOpt(i))),
+            )
+        })
         .collect();
     let m_lbl = FieldLabel::new("Month").build(arena, theme);
     let m_sel = Select::new(m_opts, Some(ft.hero_month_idx))
         .placeholder("MM")
         .open(ft.hero_month_open)
         .size(ControlSize::Sm)
-        .on_toggle(ACT_FT_HERO_MONTH_TOGGLE)
+        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Ft(
+            crate::FtMsg::HeroMonthToggle,
+        )))
         .build(arena, theme);
     let m_field = div()
         .col()
@@ -82,14 +89,21 @@ pub(crate) fn build_field_hero_preview(
     let y_opts: Vec<SelectOption<'_>> = YEARS
         .iter()
         .enumerate()
-        .map(|(i, y)| SelectOption::new(*y, ACT_FT_HERO_YEAR_OPT_BASE + i as u64))
+        .map(|(i, y)| {
+            SelectOption::new(
+                *y,
+                crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::HeroYearOpt(i))),
+            )
+        })
         .collect();
     let y_lbl = FieldLabel::new("Year").build(arena, theme);
     let y_sel = Select::new(y_opts, Some(ft.hero_year_idx))
         .placeholder("YYYY")
         .open(ft.hero_year_open)
         .size(ControlSize::Sm)
-        .on_toggle(ACT_FT_HERO_YEAR_TOGGLE)
+        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Ft(
+            crate::FtMsg::HeroYearToggle,
+        )))
         .build(arena, theme);
     let y_field = div()
         .col()
@@ -99,14 +113,14 @@ pub(crate) fn build_field_hero_preview(
         .build(arena);
 
     let cvv_lbl = FieldLabel::new("CVV")
-        .html_for(ACT_FT_FOCUS_BASE + 2)
+        .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(2))))
         .build(arena, theme);
     let cvv_in = TextInput::new(&ft.hero_cvv)
         .placeholder("123")
         .size(ControlSize::Sm)
         .focused(ft.focused_slot == Some(2))
         .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(2)))
-        .on_click(ACT_FT_FOCUS_BASE + 2)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(2))))
         .build(arena, theme);
     let cvv_field = div()
         .col()
@@ -134,7 +148,9 @@ pub(crate) fn build_field_hero_preview(
             .build(arena, theme);
     let same_cb = Checkbox::from_bool(ft.hero_billing_same)
         .label("Same as shipping address")
-        .on_click(ACT_FT_HERO_BILLING_SAME)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+            crate::FtMsg::HeroBillingSame,
+        )))
         .build(arena, theme);
     let bill_field = Field::new([same_cb])
         .orientation(FieldOrientation::Horizontal)
@@ -145,7 +161,7 @@ pub(crate) fn build_field_hero_preview(
 
     let comm_lbl = FieldLabel::new("Comments")
         .optional(true)
-        .html_for(ACT_FT_FOCUS_BASE + 3)
+        .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(3))))
         .build(arena, theme);
     let comm_area = TextArea::new(&ft.hero_comments)
         .placeholder("Add any additional comments")
@@ -155,19 +171,23 @@ pub(crate) fn build_field_hero_preview(
             disabled: false,
         })
         .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(3)))
-        .on_click(ACT_FT_FOCUS_BASE + 3)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(3))))
         .build(arena, theme);
     let comm_field = Field::new([comm_lbl, comm_area]).build(arena, theme);
 
     let submit = Button::new("Submit")
         .variant(ButtonVariant::Primary)
         .size(ControlSize::Sm)
-        .on_click(ACT_FT_HERO_SUBMIT)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+            crate::FtMsg::HeroSubmit,
+        )))
         .build(arena, theme);
     let cancel = Button::new("Cancel")
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_FT_HERO_CANCEL)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(
+            crate::FtMsg::HeroCancel,
+        )))
         .build(arena, theme);
     let mut actions = vec![submit, cancel];
     if let Some(msg) = ft.hero_status {
@@ -264,13 +284,13 @@ impl DocsApp {
         let t = &self.theme;
         let ft = &self.preview.ft;
         let lbl = FieldLabel::new("Username")
-            .html_for(ACT_FT_FOCUS_BASE + 4)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(4))))
             .build(arena, t);
         let inp = TextInput::new(&ft.demo_username)
             .placeholder("Max Leiter")
             .focused(ft.focused_slot == Some(4))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(4)))
-            .on_click(ACT_FT_FOCUS_BASE + 4)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(4))))
             .build(arena, t);
         let desc =
             FieldDescription::new("Choose a unique username for your account.").build(arena, t);
@@ -294,7 +314,7 @@ impl DocsApp {
         let t = &self.theme;
         let ft = &self.preview.ft;
         let lbl = FieldLabel::new("Feedback")
-            .html_for(ACT_FT_FOCUS_BASE + 5)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(5))))
             .build(arena, t);
         let area = TextArea::new(&ft.demo_feedback)
             .placeholder("Your feedback helps us improve...")
@@ -304,7 +324,7 @@ impl DocsApp {
                 disabled: false,
             })
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(5)))
-            .on_click(ACT_FT_FOCUS_BASE + 5)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(5))))
             .build(arena, t);
         let desc = FieldDescription::new("Share your thoughts about our service.").build(arena, t);
         let field = Field::new([lbl, area, desc]).build(arena, t);
@@ -330,12 +350,19 @@ impl DocsApp {
         let opts: Vec<SelectOption<'_>> = DEPTS
             .iter()
             .enumerate()
-            .map(|(i, d)| SelectOption::new(*d, ACT_FT_SELECT_OPT_BASE + i as u64))
+            .map(|(i, d)| {
+                SelectOption::new(
+                    *d,
+                    crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::SelectOpt(i))),
+                )
+            })
             .collect();
         let sel = Select::new(opts, ft.demo_dept_idx)
             .placeholder("Choose department")
             .open(ft.demo_dept_open)
-            .on_toggle(ACT_FT_SELECT_TOGGLE)
+            .on_toggle(crate::Msg::Demo(crate::DemoMsg::Ft(
+                crate::FtMsg::SelectToggle,
+            )))
             .build(arena, t);
         let desc = FieldDescription::new("Select your department or area of work.").build(arena, t);
         let field = Field::new([lbl, sel, desc]).build(arena, t);
@@ -366,7 +393,9 @@ impl DocsApp {
         let slider = Slider::new(ft.demo_budget, 100.0, 1000.0)
             .step(25.0)
             .width(340.0)
-            .on_change(ACT_FT_SLIDER_DRAG)
+            .on_change(crate::Msg::Demo(crate::DemoMsg::Ft(
+                crate::FtMsg::SliderDrag,
+            )))
             .build(arena, t);
         let field = Field::new([lbl, desc, slider]).build(arena, t);
         let stage = div().col().w_full().max_w(380.0).child(field).build(arena);
@@ -392,24 +421,24 @@ impl DocsApp {
             FieldDescription::new("We need your address to deliver your order.").build(arena, t);
 
         let st_lbl = FieldLabel::new("Street Address")
-            .html_for(ACT_FT_FOCUS_BASE + 6)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(6))))
             .build(arena, t);
         let st_in = TextInput::new(&ft.demo_street)
             .placeholder("123 Main St")
             .focused(ft.focused_slot == Some(6))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(6)))
-            .on_click(ACT_FT_FOCUS_BASE + 6)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(6))))
             .build(arena, t);
         let st_field = Field::new([st_lbl, st_in]).build(arena, t);
 
         let city_lbl = FieldLabel::new("City")
-            .html_for(ACT_FT_FOCUS_BASE + 7)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(7))))
             .build(arena, t);
         let city_in = TextInput::new(&ft.demo_city)
             .placeholder("New York")
             .focused(ft.focused_slot == Some(7))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(7)))
-            .on_click(ACT_FT_FOCUS_BASE + 7)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(7))))
             .build(arena, t);
         let city_wrap = div()
             .col()
@@ -418,13 +447,13 @@ impl DocsApp {
             .build(arena);
 
         let zip_lbl = FieldLabel::new("Postal Code")
-            .html_for(ACT_FT_FOCUS_BASE + 8)
+            .html_for(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(8))))
             .build(arena, t);
         let zip_in = TextInput::new(&ft.demo_zip)
             .placeholder("90502")
             .focused(ft.focused_slot == Some(8))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::FtField(8)))
-            .on_click(ACT_FT_FOCUS_BASE + 8)
+            .on_click(crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Focus(8))))
             .build(arena, t);
         let zip_wrap = div()
             .col()

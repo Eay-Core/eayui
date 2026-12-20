@@ -33,7 +33,9 @@ pub(crate) fn build_item_hero_preview(
     let basic_actions = ItemActions::new([Button::new(action_lbl)
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_ITEM_BASIC_ACTION)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Item(
+            crate::ItemMsg::BasicAction,
+        )))
         .build(arena, theme)])
     .build(arena);
     let basic_item = Item::new()
@@ -69,7 +71,9 @@ pub(crate) fn build_item_hero_preview(
         .media(verified_icon)
         .content(verified_content)
         .actions(verified_actions)
-        .as_link(ACT_ITEM_VERIFIED_CLICK)
+        .as_link(crate::Msg::Demo(crate::DemoMsg::Item(
+            crate::ItemMsg::VerifiedClick,
+        )))
         .build(arena, theme);
 
     div()
@@ -188,7 +192,9 @@ impl DocsApp {
                 let act = ItemActions::new([Button::new("Open")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_ITEM_BASIC_ACTION)
+                    .on_click(crate::Msg::Demo(crate::DemoMsg::Item(
+                        crate::ItemMsg::BasicAction,
+                    )))
                     .build(arena, t)])
                 .build(arena);
                 Item::new()
@@ -318,7 +324,9 @@ impl DocsApp {
             ButtonVariant::Outline
         })
         .size(ControlSize::Sm)
-        .on_click(ACT_ITEM_SECURITY_TOGGLE)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Item(
+            crate::ItemMsg::SecurityToggle,
+        )))
         .build(arena, t)])
         .build(arena);
 
@@ -402,7 +410,9 @@ impl DocsApp {
             ButtonVariant::Outline
         })
         .size(ControlSize::Sm)
-        .on_click(ACT_ITEM_INVITE_BASE + 1)
+        .on_click(crate::Msg::Demo(crate::DemoMsg::Item(
+            crate::ItemMsg::Invite(1),
+        )))
         .build(arena, t)])
         .build(arena);
         let item2 = Item::new()

@@ -167,20 +167,29 @@ impl DocsApp {
         ensure_demo_photos(arena);
         let idx = st.lightbox_idx % DEMO_PHOTOS.len();
         let photo = DEMO_PHOTOS[idx];
-        ImageLightbox::new(true, photo.id, ACT_IMG_LIGHTBOX_CLOSE)
-            .title(photo.filename)
-            .caption(photo.title)
-            .meta(photo.meta)
-            .index_label(format!("{} / {}", idx + 1, DEMO_PHOTOS.len()))
-            .zoom(st.lightbox_zoom)
-            .fit(st.lightbox_fit)
-            .on_navigate(ACT_IMG_LIGHTBOX_PREV, ACT_IMG_LIGHTBOX_NEXT)
-            .on_zoom_controls(
-                ACT_IMG_LIGHTBOX_ZOOM_OUT,
-                ACT_IMG_LIGHTBOX_ZOOM_RESET,
-                ACT_IMG_LIGHTBOX_ZOOM_IN,
-            )
-            .on_toggle_fit(ACT_IMG_LIGHTBOX_TOGGLE_FIT)
-            .build(arena, &self.theme)
+        ImageLightbox::new(
+            true,
+            photo.id,
+            crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::LightboxClose)),
+        )
+        .title(photo.filename)
+        .caption(photo.title)
+        .meta(photo.meta)
+        .index_label(format!("{} / {}", idx + 1, DEMO_PHOTOS.len()))
+        .zoom(st.lightbox_zoom)
+        .fit(st.lightbox_fit)
+        .on_navigate(
+            crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::LightboxPrev)),
+            crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::LightboxNext)),
+        )
+        .on_zoom_controls(
+            crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::LightboxZoomOut)),
+            crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::LightboxZoomReset)),
+            crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::LightboxZoomIn)),
+        )
+        .on_toggle_fit(crate::Msg::Demo(crate::DemoMsg::Img(
+            crate::ImgMsg::LightboxToggleFit,
+        )))
+        .build(arena, &self.theme)
     }
 }
