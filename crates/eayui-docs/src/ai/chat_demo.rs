@@ -1,7 +1,7 @@
 //! Interactive streaming `Chat` demo
 //! (Message Scroller + scripted multi-turn Reasoning -> Tool -> Streaming Reply).
 
-use super::{ACT_AI_CHAT_SEND, ACT_AI_REPLAY};
+use super::ACT_AI_CHAT_SEND;
 use crate::DocsApp;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ChainOfThought, ChainStep, ChainStepStatus,
@@ -142,7 +142,7 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> NodeId
             Button::new("Reset Thread")
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Sm)
-                .on_click(ACT_AI_REPLAY)
+                .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiReplay))
                 .build(arena, t),
         ])
         .build(arena);

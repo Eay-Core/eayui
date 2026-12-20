@@ -159,7 +159,7 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.lg)
             .shadow_inset(0.0, 1.0, 0.0, 0.0, Rgba::rgba8(255, 255, 255, 14))
-            .on_click(ACT_SELECT_COMPONENT_BASE + idx as ActionId)
+            .on_click(crate::Msg::SelectComponent(idx as ActionId as usize))
             .cursor(CursorStyle::Pointer)
             .children([top_stripe, body])
             .build(arena)

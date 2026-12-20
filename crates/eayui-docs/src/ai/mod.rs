@@ -350,7 +350,7 @@ impl DocsApp {
         let reset_btn = Button::new("Reset")
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)
-            .on_click(ACT_AI_REPLAY)
+            .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiReplay))
             .build(arena, t);
 
         let tabs_bar = div()
@@ -505,7 +505,9 @@ impl DocsApp {
                 Button::new(format!("← {prev_name}"))
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_AI_BASE + (idx - 1) as ActionId)
+                    .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiBase(
+                        idx - 1,
+                    )))
                     .build(arena, t),
             );
         } else {
@@ -517,7 +519,9 @@ impl DocsApp {
                 Button::new(format!("{next_name} →"))
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_AI_BASE + (idx + 1) as ActionId)
+                    .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiBase(
+                        idx + 1,
+                    )))
                     .build(arena, t),
             );
         }

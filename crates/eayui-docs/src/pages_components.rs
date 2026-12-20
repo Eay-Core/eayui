@@ -1,7 +1,7 @@
 //! Upgraded `/docs/components` directory with live search, category filters, and uniform GPU cards.
 
 use crate::catalog::{COMPONENTS, Category, ComponentDoc};
-use crate::{ACT_NAV_HOME, ACT_SELECT_COMPONENT_BASE, ANCHOR_CAT_BASE, DocsApp, FocusedField};
+use crate::{ACT_NAV_HOME, ANCHOR_CAT_BASE, DocsApp, FocusedField};
 use eayui_components::{Breadcrumb, BreadcrumbItem, Icon, IconKind};
 use eayui_core::{
     ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_medium,

@@ -1,14 +1,9 @@
 //! Floating Navbar Live Theme Studio popover for instant theme, accent,
 //! radius, named recipe, and global spring motion switching across every page.
 
+use crate::DocsApp;
 use crate::blocks::Tune;
-use crate::blocks::state::ACT_BLOCKS_MOTION_MODE_BASE;
-use crate::themes::state::{
-    ACCENT_PRESETS, ACT_TH_ACCENT_BASE, ACT_TH_BASE_COLOR_BASE, ACT_TH_MODE_DARK,
-    ACT_TH_MODE_LIGHT, ACT_TH_NAMED_BASE, ACT_TH_RADIUS_BASE, ACT_TH_RESET, ACT_TH_TRANSITION_BASE,
-    RADIUS_PRESETS,
-};
-use crate::{ACT_NAV_THEMES, DocsApp};
+use crate::themes::state::{ACCENT_PRESETS, ACT_TH_MODE_DARK, ACT_TH_MODE_LIGHT, RADIUS_PRESETS};
 use eayui_components::{Button, ButtonSize, ButtonVariant, Icon, IconKind, LiquidGlass};
 use eayui_core::{
     BaseColor, CursorStyle, Gradient, NamedTheme, NodeId, UiArena, auto_toggle_action, div, text,
@@ -96,7 +91,7 @@ impl DocsApp {
         let reset_btn = Button::new("Reset")
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Sm)
-            .on_click(ACT_TH_RESET)
+            .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThReset))
             .build(arena, t);
         let close_btn = div()
             .row()
@@ -229,7 +224,9 @@ impl DocsApp {
                     )
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_TH_NAMED_BASE + i as u64)
+                    .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThNamedBase(
+                        (i as u64) as usize,
+                    )))
                     .children([dot, text_no_wrap(arena, lbl)])
                     .build(arena)
             })
@@ -280,7 +277,9 @@ impl DocsApp {
                         },
                     )
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_TH_ACCENT_BASE + i as u64);
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThAccentBase((i as u64) as usize),
+                    ));
                 if active {
                     dot = dot.child(
                         Icon::new(IconKind::Check)
@@ -347,7 +346,9 @@ impl DocsApp {
                     )
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_TH_BASE_COLOR_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThBaseColorBase((i as u64) as usize),
+                    ))
                     .children([dot, text_no_wrap(arena, lbl)])
                     .build(arena)
             })
@@ -395,7 +396,9 @@ impl DocsApp {
                     .border(1.0, if active { c.accent } else { c.border })
                     .hover_bg(if active { c.accent } else { c.hover })
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_TH_RADIUS_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThRadiusBase((i as u64) as usize),
+                    ))
                     .child(text_no_wrap(arena, lbl))
                     .build(arena)
             })
@@ -442,7 +445,9 @@ impl DocsApp {
                     .border(1.0, if active { c.accent } else { c.border })
                     .hover_bg(if active { c.accent } else { c.hover })
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_BLOCKS_MOTION_MODE_BASE + idx as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::BlocksMotionModeBase((idx as u64) as usize),
+                    ))
                     .child(text_no_wrap(arena, lbl))
                     .build(arena)
             })
@@ -490,7 +495,9 @@ impl DocsApp {
                     .border(1.0, if active { c.accent } else { c.border })
                     .hover_bg(if active { c.accent } else { c.hover })
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_TH_TRANSITION_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThTransitionBase((i as u64) as usize),
+                    ))
                     .child(text_no_wrap(arena, lbl))
                     .build(arena)
             })
@@ -512,7 +519,7 @@ impl DocsApp {
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::Sm)
             .full_width(true)
-            .on_click(ACT_NAV_THEMES)
+            .on_click(crate::Msg::Nav(crate::Nav::Themes))
             .build(arena, t);
 
         let mut panel = div()

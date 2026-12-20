@@ -7,9 +7,8 @@ use crate::code_syntax::{CodeSyntax, format_import_for_syntax};
 use crate::sidebar_icons::component_icon;
 use crate::{
     ACT_COMP_FAQ_BASE, ACT_COMP_INSTALL_COPY, ACT_COMP_INSTALL_TAB_BASE, ACT_NAV_BLOCKS,
-    ACT_NAV_COMPONENTS, ACT_NAV_SKILLS, ACT_SELECT_COMPONENT_BASE, ACT_TOGGLE_DOCS_SIDEBAR,
-    ACT_TOGGLE_SIDEBAR_SWITCHER, ANCHOR_COMP_FAQ, ANCHOR_COMP_INSTALL, ANCHOR_COMP_RELATED,
-    DocsApp, Route, copy_to_clipboard,
+    ACT_NAV_COMPONENTS, ACT_TOGGLE_DOCS_SIDEBAR, ACT_TOGGLE_SIDEBAR_SWITCHER, ANCHOR_COMP_FAQ,
+    ANCHOR_COMP_INSTALL, ANCHOR_COMP_RELATED, DocsApp, Route, copy_to_clipboard,
 };
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, Separator,
@@ -362,7 +361,7 @@ impl DocsApp {
                         Button::new("Open /skills")
                             .variant(ButtonVariant::Outline)
                             .size(ControlSize::Sm)
-                            .on_click(ACT_NAV_SKILLS)
+                            .on_click(crate::Msg::Nav(crate::Nav::Skills))
                             .build(arena, t),
                     ])
                     .build(arena);

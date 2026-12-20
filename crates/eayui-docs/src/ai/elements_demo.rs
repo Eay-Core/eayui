@@ -1,9 +1,5 @@
 //! Interactive demos and code snippets for `Checkpoint`, `Confirmation`, and `Context`.
 
-use super::{
-    ACT_AI_CHECKPOINT_RESTORE, ACT_AI_CONTEXT_STEP, ACT_AI_CONTEXT_TOGGLE, ACT_AI_NO,
-    ACT_AI_REPLAY, ACT_AI_YES,
-};
 use crate::DocsApp;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ChainOfThought, ChainStep, ChainStepStatus,
@@ -70,7 +66,9 @@ pub(super) fn render_checkpoint(app: &DocsApp, arena: &mut UiArena, t: &EayTheme
     .variant(ButtonVariant::Outline)
     .size(ControlSize::Sm)
     .disabled(app.ai_checkpoint_restored)
-    .on_click(ACT_AI_CHECKPOINT_RESTORE)
+    .on_click(crate::Msg::from(
+        crate::page_msg::AiPageMsg::AiCheckpointRestore,
+    ))
     .build(arena, t);
 
     let marker = div()
@@ -110,7 +108,7 @@ pub(super) fn render_checkpoint(app: &DocsApp, arena: &mut UiArena, t: &EayTheme
                 Button::new("Reset Demo")
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_AI_REPLAY)
+                    .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiReplay))
                     .build(arena, t),
             ])
             .build(arena);
@@ -183,12 +181,12 @@ pub(super) fn render_confirmation(app: &DocsApp, arena: &mut UiArena, t: &EayThe
             let deny = Button::new("Deny")
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(ACT_AI_NO)
+                .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiNo))
                 .build(arena, t);
             let approve = Button::new("Approve")
                 .variant(ButtonVariant::Primary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_AI_YES)
+                .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiYes))
                 .build(arena, t);
             let media = ItemMedia::icon(IconKind::Command).build(arena, t);
             let title_n = ItemTitle::new("Run rm -rf dist?").build(arena, t);
@@ -244,7 +242,7 @@ pub(super) fn render_confirmation(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                         Button::new("Reset")
                             .variant(ButtonVariant::Ghost)
                             .size(ControlSize::Sm)
-                            .on_click(ACT_AI_REPLAY)
+                            .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiReplay))
                             .build(arena, t),
                     )
                     .build(arena),
@@ -270,7 +268,7 @@ pub(super) fn render_confirmation(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                         Button::new("Reset")
                             .variant(ButtonVariant::Ghost)
                             .size(ControlSize::Sm)
-                            .on_click(ACT_AI_REPLAY)
+                            .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiReplay))
                             .build(arena, t),
                     )
                     .build(arena),
@@ -331,7 +329,9 @@ pub(super) fn render_context(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
     let trigger = Button::new(format!("{pct}% context"))
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_AI_CONTEXT_TOGGLE)
+        .on_click(crate::Msg::from(
+            crate::page_msg::AiPageMsg::AiContextToggle,
+        ))
         .build(arena, t);
 
     let kv = |arena: &mut UiArena, k: &str, v: String| {
@@ -387,7 +387,7 @@ pub(super) fn render_context(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
             Button::new("Simulate +Tokens")
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Sm)
-                .on_click(ACT_AI_CONTEXT_STEP)
+                .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiContextStep))
                 .build(arena, t),
             Badge::new(if pct >= 85 { "Near Limit" } else { "Healthy" })
                 .tone(if pct >= 85 {

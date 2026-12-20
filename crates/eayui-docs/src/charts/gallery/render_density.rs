@@ -4,7 +4,6 @@
 use super::entries::G;
 use super::samples::Rng;
 use super::variants::Opts;
-use crate::previews::ACT_CHARTS_GALLERY_SELECT_BASE;
 use eayui_components::{
     DensityChart, HexbinChart, ScatterChart, TreemapCanvas, TreemapItem, TreemapPattern,
     TreemapTone, VectorFieldChart,
@@ -123,9 +122,11 @@ pub(super) fn render_density_viz(
             };
             if o.interactive {
                 for (idx, item) in items.iter_mut().enumerate() {
-                    *item = item
-                        .clone()
-                        .on_click(ACT_CHARTS_GALLERY_SELECT_BASE + idx as ActionId);
+                    *item = item.clone().on_click(crate::Msg::from(
+                        crate::page_msg::ChartsPageMsg::ChartsGallerySelectBase(
+                            (idx as ActionId) as usize,
+                        ),
+                    ));
                 }
             }
             let sel = if v == 3 {

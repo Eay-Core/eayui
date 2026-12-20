@@ -7,10 +7,10 @@ use crate::catalog::{COMPONENTS, ComponentId, find_by_id, index_of};
 use crate::code_syntax::{CodeSyntax, format_import_for_syntax};
 use crate::previews::build_preview;
 use crate::{
-    ACT_CODE_SYNTAX_BUILDER, ACT_CODE_SYNTAX_UI, ACT_COPY_CODE, ACT_CYCLE_THEME,
-    ACT_DETAIL_TAB_CODE, ACT_DETAIL_TAB_PLAYGROUND, ACT_DETAIL_TAB_PREVIEW, ACT_NAV_COMPONENTS,
-    ACT_NAV_DOCS, ACT_SELECT_COMPONENT_BASE, ACT_TOGGLE_DOCS_SIDEBAR, ANCHOR_COMP_API,
-    ANCHOR_COMP_EXAMPLES, ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DetailTab, DocsApp,
+    ACT_CODE_SYNTAX_BUILDER, ACT_CODE_SYNTAX_UI, ACT_COPY_CODE, ACT_DETAIL_TAB_CODE,
+    ACT_DETAIL_TAB_PLAYGROUND, ACT_DETAIL_TAB_PREVIEW, ACT_NAV_COMPONENTS, ACT_NAV_DOCS,
+    ACT_SELECT_COMPONENT_BASE, ANCHOR_COMP_API, ANCHOR_COMP_EXAMPLES, ANCHOR_COMP_PREVIEW,
+    ANCHOR_COMP_USAGE, DetailTab, DocsApp,
 };
 use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, DataTable,
@@ -46,7 +46,7 @@ impl DocsApp {
                     .border(1.0, c.border)
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_TOGGLE_DOCS_SIDEBAR)
+                    .on_click(crate::Msg::ToggleDocsSidebar)
                     .child(
                         Icon::new(IconKind::PanelLeftOpen)
                             .size(14.0)
@@ -297,7 +297,7 @@ impl DocsApp {
         let theme_btn = Button::new(self.preset.label())
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)
-            .on_click(ACT_CYCLE_THEME)
+            .on_click(crate::Msg::CycleTheme)
             .build(arena, t);
         let stage_top = div()
             .row()
@@ -458,12 +458,12 @@ impl DocsApp {
                 Button::new(format!("<- {}", prev.name))
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_SELECT_COMPONENT_BASE + prev_idx as u64)
+                    .on_click(crate::Msg::SelectComponent(prev_idx as u64 as usize))
                     .build(arena, t),
                 Button::new(format!("{} ->", next.name))
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_SELECT_COMPONENT_BASE + next_idx as u64)
+                    .on_click(crate::Msg::SelectComponent(next_idx as u64 as usize))
                     .build(arena, t),
             ])
             .build(arena);

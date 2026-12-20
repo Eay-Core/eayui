@@ -1,6 +1,5 @@
 //! Interactive demo and Rust code snippet for `File Tree`.
 
-use super::state::{ACT_AI_FT_COPY, ACT_AI_FT_FILE_BASE, ACT_AI_FT_FOLDER_BASE};
 use crate::DocsApp;
 use eayui_components::{CodeBlock, Icon, IconKind, Separator};
 use eayui_core::{
@@ -141,7 +140,9 @@ pub(super) fn render_file_tree(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
             .py(5.0)
             .rounded(t.radius.sm)
             .hover_bg(c.hover)
-            .on_click(ACT_AI_FT_FOLDER_BASE + bit as ActionId)
+            .on_click(crate::Msg::from(
+                crate::page_msg::AiPageMsg::AiFtFolderBase((bit as ActionId) as usize),
+            ))
             .children([
                 Icon::new(chev)
                     .size(11.0)
@@ -184,7 +185,9 @@ pub(super) fn render_file_tree(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
             .rounded(t.radius.sm)
             .bg(if active { c.elevated } else { c.surface })
             .hover_bg(c.hover)
-            .on_click(ACT_AI_FT_FILE_BASE + idx as ActionId)
+            .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiFtFileBase(
+                (idx as ActionId) as usize,
+            )))
             .children([
                 rail,
                 Icon::new(IconKind::File)
@@ -227,7 +230,7 @@ pub(super) fn render_file_tree(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
                     .rounded(t.radius.sm)
                     .bg(c.elevated)
                     .hover_bg(c.hover)
-                    .on_click(ACT_AI_FT_COPY)
+                    .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiFtCopy))
                     .child(Icon::new(ic).size(12.0).color(copy_col).build(arena, t))
                     .build(arena),
             );

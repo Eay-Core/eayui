@@ -4,8 +4,8 @@ mod data;
 mod preview;
 
 use crate::{
-    ACT_NAV_AI, ACT_NAV_HOME, ACT_OPEN_GITHUB, ANCHOR_SKILLS_INSTALL, ANCHOR_SKILLS_PREVIEW,
-    ANCHOR_SKILLS_PROMPTS, DocsApp, SCROLL_MAIN, copy_to_clipboard,
+    ACT_NAV_HOME, ANCHOR_SKILLS_INSTALL, ANCHOR_SKILLS_PREVIEW, ANCHOR_SKILLS_PROMPTS, DocsApp,
+    SCROLL_MAIN, copy_to_clipboard,
 };
 use data::{AGENT_INSTALL_TABS, SKILL_FILES, STARTER_PROMPTS};
 use eayui_components::{
@@ -160,7 +160,11 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_SKILLS_AGENT_TAB_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::SkillsPageMsg::SkillsAgentTabBase(
+                            (i as ActionId) as usize,
+                        ),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -191,7 +195,9 @@ impl DocsApp {
                 ButtonVariant::Secondary
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_SKILLS_COPY_CLI)
+            .on_click(crate::Msg::from(
+                crate::page_msg::SkillsPageMsg::SkillsCopyCli,
+            ))
             .build(arena, t);
 
         let prompt_glyph = Icon::new(IconKind::Terminal)
@@ -242,13 +248,13 @@ impl DocsApp {
                     .leading_icon(IconKind::BrainCircuit)
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_NAV_AI)
+                    .on_click(crate::Msg::Nav(crate::Nav::Ai))
                     .build(arena, t),
                 Button::new("View on GitHub")
                     .leading_icon(IconKind::GitHub)
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_OPEN_GITHUB)
+                    .on_click(crate::Msg::OpenGithub)
                     .build(arena, t),
             ])
             .build(arena);
@@ -359,7 +365,9 @@ impl DocsApp {
                 .py(7.0)
                 .rounded(t.radius.md)
                 .hover_bg(c.hover)
-                .on_click(ACT_SKILLS_SELECT_FILE_BASE + i as ActionId)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::SkillsPageMsg::SkillsSelectFileBase((i as ActionId) as usize),
+                ))
                 .children([left, tag]);
             if active {
                 row = row
@@ -469,7 +477,9 @@ impl DocsApp {
                     ButtonVariant::Outline
                 })
                 .size(ButtonSize::Xs)
-                .on_click(ACT_SKILLS_COPY_PROMPT_BASE + i as ActionId)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::SkillsPageMsg::SkillsCopyPromptBase((i as ActionId) as usize),
+                ))
                 .build(arena, t);
             cards.push(
                 div()

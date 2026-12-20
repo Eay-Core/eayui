@@ -1,9 +1,6 @@
 //! Interactive demos and Rust code snippets for `Terminal` and `Tool`.
 
-use super::state::{
-    ACT_AI_TERM_CLEAR, ACT_AI_TERM_COPY, ACT_AI_TERM_MODE, ACT_AI_TERM_RERUN, ACT_AI_TOOL_COPY,
-    ACT_AI_TOOL_STATE_BASE, ACT_AI_TOOL_TAB_BASE, ACT_AI_TOOL_TOGGLE,
-};
+use super::state::{ACT_AI_TERM_CLEAR, ACT_AI_TERM_COPY, ACT_AI_TERM_MODE};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Spinner,
@@ -237,7 +234,7 @@ pub(super) fn render_terminal(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
                     })
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_AI_TERM_RERUN)
+                    .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiTermRerun))
                     .build(arena, t),
                     text_mono(arena, "streaming stdout · ANSI tones", c.text_muted, 10.5),
                 ])
@@ -302,7 +299,9 @@ pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                 .bg(if active { c.accent } else { c.surface })
                 .border(1.0, if active { c.accent } else { c.border })
                 .hover_bg(if active { c.accent } else { c.hover })
-                .on_click(ACT_AI_TOOL_STATE_BASE + i as ActionId)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::AiPageMsg::AiToolStateBase((i as ActionId) as usize),
+                ))
                 .child(text_no_wrap(arena, txt))
                 .build(arena)
         })
@@ -341,7 +340,7 @@ pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
         .px(12.0)
         .py(10.0)
         .hover_bg(c.hover)
-        .on_click(ACT_AI_TOOL_TOGGLE)
+        .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiToolToggle))
         .children([
             div()
                 .row()
@@ -385,7 +384,9 @@ pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
                 .rounded(t.radius.sm)
                 .bg(if active { c.elevated } else { c.surface })
                 .hover_bg(c.hover)
-                .on_click(ACT_AI_TOOL_TAB_BASE + idx as ActionId)
+                .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiToolTabBase(
+                    (idx as ActionId) as usize,
+                )))
                 .child(text_no_wrap(arena, txt))
                 .build(arena)
         };
@@ -407,7 +408,7 @@ pub(super) fn render_tool(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> N
             .py(3.0)
             .rounded(t.radius.sm)
             .hover_bg(c.hover)
-            .on_click(ACT_AI_TOOL_COPY)
+            .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiToolCopy))
             .children([
                 Icon::new(if st.tool_copied {
                     IconKind::Check

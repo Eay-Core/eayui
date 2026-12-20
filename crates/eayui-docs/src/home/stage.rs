@@ -2,9 +2,9 @@
 //! for the Home landing page (`/`).
 
 use super::HERO_ACCENT_MAP;
-use super::state::{ACT_HOME_HERO_ACCENT_BASE, ACT_HOME_REPLAY_MOTION};
+use super::state::ACT_HOME_HERO_ACCENT_BASE;
+use crate::DocsApp;
 use crate::changelog::parser::WORKSPACE_VERSION;
-use crate::{ACT_CYCLE_THEME, ACT_NAV_CHANGELOG, ACT_NAV_COMPONENTS, ACT_NAV_DOCS, DocsApp};
 use eayui_components::{
     Animate, AnimatePreset, Badge, BadgeTone, BoxDecoration, Button, ButtonSize, ButtonVariant,
     ControlSize, Gradient, Icon, IconKind, LiquidGlass,
@@ -171,7 +171,7 @@ impl DocsApp {
                 .border(1.0, c.border)
         };
         let release_pill = release_pill
-            .on_click(ACT_NAV_CHANGELOG)
+            .on_click(crate::Msg::Nav(crate::Nav::Changelog))
             .children([
                 Badge::new(format!("v{WORKSPACE_VERSION}"))
                     .tone(BadgeTone::Accent)
@@ -209,12 +209,12 @@ impl DocsApp {
         let cta_start = Button::new("Get Started")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Md)
-            .on_click(ACT_NAV_DOCS)
+            .on_click(crate::Msg::Nav(crate::Nav::Docs))
             .build(arena, t);
         let mut cta_components = Button::new("Components")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Md)
-            .on_click(ACT_NAV_COMPONENTS);
+            .on_click(crate::Msg::Nav(crate::Nav::Components));
         if self.nav.glass {
             cta_components = cta_components.decoration(BoxDecoration::new().liquid_glass(glass));
         }
@@ -301,7 +301,7 @@ impl DocsApp {
                 Button::new(self.preset.label())
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_CYCLE_THEME)
+                    .on_click(crate::Msg::CycleTheme)
                     .build(arena, t),
                 Button::new("Glass")
                     .leading_icon(IconKind::Droplet)
@@ -317,7 +317,9 @@ impl DocsApp {
                     .leading_icon(IconKind::Sparkles)
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_HOME_REPLAY_MOTION)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::HomePageMsg::HomeReplayMotion,
+                    ))
                     .build(arena, t),
             ])
             .build(arena);

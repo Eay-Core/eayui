@@ -8,10 +8,6 @@ mod radar_radial_tooltips;
 
 pub(crate) use gallery::{gallery_page_count, gallery_section_anchor};
 
-use crate::previews::{
-    ACT_CHARTS_CODE_TOGGLE_BASE, ACT_CHARTS_OPEN_DOCS, ACT_CHARTS_TAB_BASE,
-    ACT_CHARTS_TOGGLE_TOOLTIPS,
-};
 use crate::{DocsApp, SCROLL_MAIN};
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Switch,
@@ -81,12 +77,12 @@ impl DocsApp {
                         Button::new("Browse Charts")
                             .variant(ButtonVariant::Primary)
                             .size(ControlSize::Sm)
-                            .on_click(ACT_CHARTS_TAB_BASE)
+                            .on_click(crate::Msg::from(crate::page_msg::ChartsPageMsg::ChartsTabBase(0)))
                             .build(arena, t),
                         Button::new("Documentation")
                             .variant(ButtonVariant::Outline)
                             .size(ControlSize::Sm)
-                            .on_click(ACT_CHARTS_OPEN_DOCS)
+                            .on_click(crate::Msg::from(crate::page_msg::ChartsPageMsg::ChartsOpenDocs))
                             .build(arena, t),
                     ])
                     .build(arena),
@@ -102,7 +98,9 @@ impl DocsApp {
             self.preview.charts.tooltips_enabled,
         )
         .size(ControlSize::Sm)
-        .on_click(ACT_CHARTS_TOGGLE_TOOLTIPS)
+        .on_click(crate::Msg::from(
+            crate::page_msg::ChartsPageMsg::ChartsToggleTooltips,
+        ))
         .build(arena, t);
 
         let right_controls = div()
@@ -211,7 +209,9 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_CHARTS_CODE_TOGGLE_BASE + card_id as u64)
+        .on_click(crate::Msg::from(
+            crate::page_msg::ChartsPageMsg::ChartsCodeToggleBase((card_id as u64) as usize),
+        ))
         .build(arena, t);
 
         let top_strip = div()

@@ -3,7 +3,7 @@
 
 use super::CHART_SLIDES;
 use super::state::{ACT_HOME_CHART_NEXT, ACT_HOME_CHART_PREV, ACT_HOME_CHART_SCRUB};
-use crate::{ACT_NAV_CHARTS, DocsApp};
+use crate::DocsApp;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonSize, ButtonVariant, CandlestickChart, Card, Carousel, Chart,
     ChartCurve, ChartKind, ChartSeries, CodeEditor, FunnelChart, HeatmapChart, ProgressBar,
@@ -293,7 +293,7 @@ impl DocsApp {
         let open = Button::new("Open chart gallery")
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::Sm)
-            .on_click(ACT_NAV_CHARTS)
+            .on_click(crate::Msg::Nav(crate::Nav::Charts))
             .build(arena, t);
         let head = div()
             .row()

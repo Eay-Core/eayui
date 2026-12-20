@@ -105,7 +105,7 @@ impl DocsApp {
                         .leading_icon(IconKind::PanelLeftOpen)
                         .variant(ButtonVariant::Outline)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_TOGGLE_DOCS_SIDEBAR)
+                        .on_click(crate::Msg::ToggleDocsSidebar)
                         .build(arena, &self.theme);
                     scroll_kids.push(div().row().w_full().pb(10.0).child(reopen_btn).build(arena));
                 }
@@ -235,12 +235,12 @@ impl DocsApp {
             let cancel = Button::new("Cancel")
                 .variant(ButtonVariant::Secondary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_CLOSE_MODAL)
+                .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::CloseModal))
                 .build(arena, &self.theme);
             let confirm = Button::new("Confirm")
                 .variant(ButtonVariant::Primary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_CLOSE_MODAL)
+                .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::CloseModal))
                 .build(arena, &self.theme);
             if let Some(modal) = Modal::new("Confirm Release", ACT_CLOSE_MODAL)
                 .description("Publish eayui v0.1.0 with all GPU-rendered components.")
@@ -284,7 +284,7 @@ impl DocsApp {
             let done_btn = Button::new("Done")
                 .variant(ButtonVariant::Primary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_CLOSE_SHEET)
+                .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::CloseSheet))
                 .build(arena, &self.theme);
             if let Some(sheet) = Sheet::new("Workspace Sheet", ACT_CLOSE_SHEET)
                 .side(self.preview.sheet_side)
@@ -361,12 +361,16 @@ impl DocsApp {
             let cancel_btn = Button::new("Cancel")
                 .variant(ButtonVariant::Secondary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_CLOSE_MODAL_DIALOG)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::MiscPageMsg::CloseModalDialog,
+                ))
                 .build(arena, &self.theme);
             let confirm_btn = Button::new(confirm_label)
                 .variant(confirm_var)
                 .size(ControlSize::Sm)
-                .on_click(ACT_CLOSE_MODAL_DIALOG)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::MiscPageMsg::CloseModalDialog,
+                ))
                 .build(arena, &self.theme);
             if let Some(mdlg) = ModalDialog::new(dlg_title, ACT_CLOSE_MODAL_DIALOG)
                 .description(dlg_desc)

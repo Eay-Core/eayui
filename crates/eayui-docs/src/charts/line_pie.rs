@@ -377,7 +377,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_CHARTS_PIE_MONTH_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::ChartsPageMsg::ChartsPieMonthBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();

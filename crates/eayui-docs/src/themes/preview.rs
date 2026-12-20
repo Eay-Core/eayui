@@ -1,6 +1,5 @@
 //! Live Component, Surface Elevation, Chart (`chart-1..5`), and Mini Sidebar preview matrix.
 
-use super::state::*;
 use crate::DocsApp;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Chart, ChartFillPattern, ChartKind, ChartSeries,
@@ -31,7 +30,9 @@ impl DocsApp {
                 Button::new(primary_lbl)
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TH_PREVIEW_BTN_CLICK)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThPreviewBtnClick,
+                    ))
                     .build(arena, t),
                 Button::new("Secondary")
                     .variant(ButtonVariant::Secondary)
@@ -80,7 +81,9 @@ impl DocsApp {
             .gap(14.0)
             .children([
                 Switch::new("Semantic Tokens", ts.preview_switch_on)
-                    .on_click(ACT_TH_PREVIEW_SWITCH)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThPreviewSwitch,
+                    ))
                     .build(arena, t),
                 Checkbox::new(if ts.preview_checked {
                     CheckboxState::Checked
@@ -89,7 +92,9 @@ impl DocsApp {
                 })
                 .label("Derived Focus Ring")
                 .size(ControlSize::Sm)
-                .on_click(ACT_TH_PREVIEW_CHECK)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::MiscPageMsg::ThPreviewCheck,
+                ))
                 .build(arena, t),
             ])
             .build(arena);
@@ -209,7 +214,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TH_PREVIEW_TAB_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThPreviewTabBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -250,7 +257,9 @@ impl DocsApp {
                     .bg(bg)
                     .hover_bg(if active { c.accent_hover } else { c.hover })
                     .rounded(t.radius.sm)
-                    .on_click(ACT_TH_PREVIEW_SIDEBAR_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThPreviewSidebarBase((i as u64) as usize),
+                    ))
                     .children([
                         Icon::new(ic).size(12.0).color(fg).build(arena, t),
                         text_medium(arena, lbl, fg, 11.5),

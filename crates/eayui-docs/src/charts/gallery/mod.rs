@@ -18,8 +18,7 @@ mod variants_more;
 use crate::DocsApp;
 use crate::FocusedField;
 use crate::previews::{
-    ACT_CHARTS_GALLERY_FILTER_BASE, ACT_CHARTS_GALLERY_NEXT, ACT_CHARTS_GALLERY_OPEN_BASE,
-    ACT_CHARTS_GALLERY_PREV, ACT_CHARTS_GALLERY_SEARCH_FOCUS,
+    ACT_CHARTS_GALLERY_FILTER_BASE, ACT_CHARTS_GALLERY_NEXT, ACT_CHARTS_GALLERY_PREV,
 };
 use eayui_components::{AnimatedSwitcher, ControlSize, Icon, IconKind, TextInput};
 use eayui_core::{ActionId, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold};
@@ -93,7 +92,9 @@ impl DocsApp {
             .field_id(crate::fields_bridge::fid(
                 crate::FocusedField::ChartsGallerySearch,
             ))
-            .on_click(ACT_CHARTS_GALLERY_SEARCH_FOCUS)
+            .on_click(crate::Msg::from(
+                crate::page_msg::ChartsPageMsg::ChartsGallerySearchFocus,
+            ))
             .build(arena, t);
         let chips: Vec<NodeId> = std::iter::once("All types")
             .chain(CATEGORIES)
@@ -227,7 +228,9 @@ impl DocsApp {
             .bg(c.surface)
             .hover_bg(c.hover)
             .clip()
-            .on_click(ACT_CHARTS_GALLERY_OPEN_BASE + i as ActionId)
+            .on_click(crate::Msg::from(
+                crate::page_msg::ChartsPageMsg::ChartsGalleryOpenBase((i as ActionId) as usize),
+            ))
             .children([title, cat, panel])
             .build(arena)
     }

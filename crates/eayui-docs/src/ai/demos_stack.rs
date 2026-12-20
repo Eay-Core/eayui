@@ -1,8 +1,5 @@
 //! Interactive demo and Rust code snippet for `Stack Trace`.
 
-use super::state::{
-    ACT_AI_STACK_COPY, ACT_AI_STACK_FRAME_BASE, ACT_AI_STACK_INTERNAL, ACT_AI_STACK_TOGGLE,
-};
 use crate::DocsApp;
 use eayui_components::{CodeBlock, Icon, IconKind, Separator};
 use eayui_core::{
@@ -103,7 +100,9 @@ pub(super) fn render_stack_trace(app: &DocsApp, arena: &mut UiArena, t: &EayThem
         })
         .border(1.0, c.border)
         .hover_bg(c.hover)
-        .on_click(ACT_AI_STACK_INTERNAL)
+        .on_click(crate::Msg::from(
+            crate::page_msg::AiPageMsg::AiStackInternal,
+        ))
         .child(text_no_wrap(arena, internal_lbl))
         .build(arena);
 
@@ -122,7 +121,7 @@ pub(super) fn render_stack_trace(app: &DocsApp, arena: &mut UiArena, t: &EayThem
         .bg(c.elevated)
         .border(1.0, c.border)
         .hover_bg(c.hover)
-        .on_click(ACT_AI_STACK_COPY)
+        .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiStackCopy))
         .children([
             Icon::new(copy_ic)
                 .size(11.0)
@@ -161,7 +160,7 @@ pub(super) fn render_stack_trace(app: &DocsApp, arena: &mut UiArena, t: &EayThem
                 .min_w(0.0)
                 .items_center()
                 .gap(8.0)
-                .on_click(ACT_AI_STACK_TOGGLE)
+                .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiStackToggle))
                 .children([
                     Icon::new(IconKind::AlertTriangle)
                         .size(14.0)
@@ -199,7 +198,7 @@ pub(super) fn render_stack_trace(app: &DocsApp, arena: &mut UiArena, t: &EayThem
                         .h(22.0)
                         .rounded(t.radius.sm)
                         .hover_bg(c.hover)
-                        .on_click(ACT_AI_STACK_TOGGLE)
+                        .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiStackToggle))
                         .child(
                             Icon::new(chev)
                                 .size(11.0)
@@ -233,7 +232,9 @@ pub(super) fn render_stack_trace(app: &DocsApp, arena: &mut UiArena, t: &EayThem
                     .rounded(t.radius.sm)
                     .bg(if active { c.elevated } else { c.surface })
                     .hover_bg(c.hover)
-                    .on_click(ACT_AI_STACK_FRAME_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::AiPageMsg::AiStackFrameBase((i as ActionId) as usize),
+                    ))
                     .children([
                         div()
                             .col()

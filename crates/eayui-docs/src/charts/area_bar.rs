@@ -1,7 +1,5 @@
 use crate::DocsApp;
-use crate::previews::{
-    ACT_CHARTS_ACTIVE_BAR_BASE, ACT_CHARTS_AREA_RANGE_BASE, ACT_CHARTS_BAR_KPI_BASE,
-};
+use crate::previews::{ACT_CHARTS_ACTIVE_BAR_BASE, ACT_CHARTS_BAR_KPI_BASE};
 use eayui_components::{
     Button, ButtonVariant, Chart, ChartCurve, ChartKind, ChartPoint, ChartSeries, ControlSize,
     chart_blue_palette,
@@ -53,7 +51,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_CHARTS_AREA_RANGE_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::ChartsPageMsg::ChartsAreaRangeBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();

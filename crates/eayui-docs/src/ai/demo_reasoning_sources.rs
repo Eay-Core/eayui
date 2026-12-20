@@ -1,8 +1,5 @@
 //! Interactive demos and Rust code snippets for `Reasoning` and `Sources`.
 
-use super::state::{
-    ACT_AI_REASON_REPLAY, ACT_AI_REASON_TOGGLE, ACT_AI_SOURCES_PICK_BASE, ACT_AI_SOURCES_TOGGLE,
-};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Spinner,
@@ -83,7 +80,7 @@ pub(super) fn render_reasoning(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
         .py(9.0)
         .rounded(t.radius.md)
         .hover_bg(c.hover)
-        .on_click(ACT_AI_REASON_TOGGLE)
+        .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiReasonToggle))
         .children([
             lead,
             text_medium(
@@ -201,7 +198,7 @@ pub(super) fn render_reasoning(app: &DocsApp, arena: &mut UiArena, t: &EayTheme)
             })
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_AI_REASON_REPLAY)
+            .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiReasonReplay))
             .build(arena, t),
             text_mono(arena, "auto-stream · 3.2s", c.text_muted, 10.5),
         ])
@@ -297,7 +294,9 @@ pub(super) fn render_sources(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
         .px(12.0)
         .py(10.0)
         .hover_bg(c.hover)
-        .on_click(ACT_AI_SOURCES_TOGGLE)
+        .on_click(crate::Msg::from(
+            crate::page_msg::AiPageMsg::AiSourcesToggle,
+        ))
         .children([
             div()
                 .row()
@@ -371,7 +370,9 @@ pub(super) fn render_sources(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
                     .rounded(t.radius.md)
                     .bg(if active { c.elevated } else { c.surface })
                     .hover_bg(c.hover)
-                    .on_click(ACT_AI_SOURCES_PICK_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::AiPageMsg::AiSourcesPickBase((i as ActionId) as usize),
+                    ))
                     .children([
                         text_mono(arena, format!("[{}]", i + 1), c.accent, 11.0),
                         meta,

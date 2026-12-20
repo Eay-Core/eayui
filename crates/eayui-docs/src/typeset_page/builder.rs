@@ -1,9 +1,6 @@
 use crate::{
-    ACT_TYPESET_CONTEXT_BASE, ACT_TYPESET_COPY_CODE, ACT_TYPESET_FONT_TOGGLE,
-    ACT_TYPESET_MEASURE_BASE, ACT_TYPESET_PRESET_BASE, ACT_TYPESET_SLIDER_FLOW,
-    ACT_TYPESET_SLIDER_LEADING, ACT_TYPESET_SLIDER_SIZE, ACT_TYPESET_STREAM_NEXT,
-    ACT_TYPESET_STREAM_RESET, ANCHOR_TYPESET_BUILDER_CODE, ANCHOR_TYPESET_BUILDER_CONTROLS,
-    ANCHOR_TYPESET_BUILDER_PREVIEW, DocsApp,
+    ANCHOR_TYPESET_BUILDER_CODE, ANCHOR_TYPESET_BUILDER_CONTROLS, ANCHOR_TYPESET_BUILDER_PREVIEW,
+    DocsApp,
 };
 use eayui_components::{
     Button, ButtonVariant, ControlSize, Separator, Slider, Typeset, TypesetConfig, TypesetPreset,
@@ -30,7 +27,9 @@ impl DocsApp {
                         ButtonVariant::Secondary
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TYPESET_PRESET_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::TypesetPageMsg::TypesetPresetBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -50,17 +49,23 @@ impl DocsApp {
         let slider_size = Slider::new(cfg.size, 12.0, 22.0)
             .label("Size (px)")
             .step(0.5)
-            .on_change(ACT_TYPESET_SLIDER_SIZE)
+            .on_change(crate::Msg::from(
+                crate::page_msg::TypesetPageMsg::TypesetSliderSize,
+            ))
             .build(arena, t);
         let slider_leading = Slider::new(cfg.leading, 1.3, 2.1)
             .label("Leading (line-height)")
             .step(0.05)
-            .on_change(ACT_TYPESET_SLIDER_LEADING)
+            .on_change(crate::Msg::from(
+                crate::page_msg::TypesetPageMsg::TypesetSliderLeading,
+            ))
             .build(arena, t);
         let slider_flow = Slider::new(cfg.flow, 0.75, 2.2)
             .label("Flow (block gap em)")
             .step(0.05)
-            .on_change(ACT_TYPESET_SLIDER_FLOW)
+            .on_change(crate::Msg::from(
+                crate::page_msg::TypesetPageMsg::TypesetSliderFlow,
+            ))
             .build(arena, t);
 
         // 3. Measure & Font controls
@@ -81,7 +86,9 @@ impl DocsApp {
                         ButtonVariant::Secondary
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TYPESET_MEASURE_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::TypesetPageMsg::TypesetMeasureBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -93,7 +100,9 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Secondary)
         .size(ControlSize::Sm)
-        .on_click(ACT_TYPESET_FONT_TOGGLE)
+        .on_click(crate::Msg::from(
+            crate::page_msg::TypesetPageMsg::TypesetFontToggle,
+        ))
         .build(arena, t);
 
         let measure_row = div()
@@ -164,7 +173,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TYPESET_CONTEXT_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::TypesetPageMsg::TypesetContextBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -185,14 +196,18 @@ impl DocsApp {
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
                     .disabled(self.typeset_stream_count >= STREAMING_CHUNKS.len())
-                    .on_click(ACT_TYPESET_STREAM_NEXT)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::TypesetPageMsg::TypesetStreamNext,
+                    ))
                     .build(arena, t),
             );
             toolbar_right.push(
                 Button::new("Reset")
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TYPESET_STREAM_RESET)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::TypesetPageMsg::TypesetStreamReset,
+                    ))
                     .build(arena, t),
             );
         }
@@ -273,7 +288,9 @@ impl DocsApp {
                 })
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Sm)
-                .on_click(ACT_TYPESET_COPY_CODE)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::TypesetPageMsg::TypesetCopyCode,
+                ))
                 .build(arena, t),
             ])
             .build(arena);

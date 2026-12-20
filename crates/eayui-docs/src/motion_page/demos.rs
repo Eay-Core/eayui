@@ -1,9 +1,9 @@
 //! Live demo panels for the `/motion` page.
 
 use super::{
-    ACT_MOTION_EASING_BASE, ACT_MOTION_LOOPS_TOGGLE, ACT_MOTION_PRESENCE_TOGGLE,
-    ACT_MOTION_PRESET_BASE, ACT_MOTION_REPLAY, ACT_MOTION_SPRING_TOGGLE, ACT_MOTION_SWITCHER_NEXT,
-    ACT_MOTION_SWITCHER_PREV, ACT_MOTION_TWEEN_TOGGLE,
+    ACT_MOTION_LOOPS_TOGGLE, ACT_MOTION_PRESENCE_TOGGLE, ACT_MOTION_REPLAY,
+    ACT_MOTION_SPRING_TOGGLE, ACT_MOTION_SWITCHER_NEXT, ACT_MOTION_SWITCHER_PREV,
+    ACT_MOTION_TWEEN_TOGGLE,
 };
 use crate::DocsApp;
 use eayui_components::{
@@ -144,7 +144,9 @@ impl DocsApp {
                     .hover_bg(c.hover)
                     .border(1.0, if selected { c.accent } else { c.border })
                     .rounded(t.radius.md)
-                    .on_click(ACT_MOTION_EASING_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MotionPageMsg::MotionEasingBase((i as u64) as usize),
+                    ))
                     .children([name, plot, track])
                     .build(arena),
             );
@@ -356,7 +358,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_MOTION_PRESET_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MotionPageMsg::MotionPresetBase((i as u64) as usize),
+                    ))
                     .build(arena, t),
             );
         }

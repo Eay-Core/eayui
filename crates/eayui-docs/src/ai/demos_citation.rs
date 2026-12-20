@@ -1,6 +1,5 @@
 //! Interactive demo and Rust code snippet for `Inline Citation`.
 
-use super::state::{ACT_AI_CITE_BASE, ACT_AI_CITE_NEXT, ACT_AI_CITE_PREV};
 use crate::DocsApp;
 use eayui_components::{CodeBlock, Icon, IconKind, Separator};
 use eayui_core::{
@@ -98,7 +97,9 @@ pub(super) fn render_inline_citation(app: &DocsApp, arena: &mut UiArena, t: &Eay
             })
             .border(1.0, if is_open { c.accent } else { c.border })
             .hover_bg(c.hover)
-            .on_click(ACT_AI_CITE_BASE + group_idx as ActionId)
+            .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiCiteBase(
+                (group_idx as ActionId) as usize,
+            )))
             .child(chip_txt)
             .build(arena);
 
@@ -114,7 +115,7 @@ pub(super) fn render_inline_citation(app: &DocsApp, arena: &mut UiArena, t: &Eay
                     .h(20.0)
                     .rounded(t.radius.sm)
                     .hover_bg(c.hover)
-                    .on_click(ACT_AI_CITE_PREV)
+                    .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiCitePrev))
                     .child(Icon::new(IconKind::ChevronLeft).size(10.0).build(arena, t))
                     .build(arena);
                 let next = div()
@@ -125,7 +126,7 @@ pub(super) fn render_inline_citation(app: &DocsApp, arena: &mut UiArena, t: &Eay
                     .h(20.0)
                     .rounded(t.radius.sm)
                     .hover_bg(c.hover)
-                    .on_click(ACT_AI_CITE_NEXT)
+                    .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiCiteNext))
                     .child(Icon::new(IconKind::ChevronRight).size(10.0).build(arena, t))
                     .build(arena);
                 div()
@@ -154,7 +155,9 @@ pub(super) fn render_inline_citation(app: &DocsApp, arena: &mut UiArena, t: &Eay
                 .h(20.0)
                 .rounded(t.radius.sm)
                 .hover_bg(c.hover)
-                .on_click(ACT_AI_CITE_BASE + group_idx as ActionId)
+                .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiCiteBase(
+                    (group_idx as ActionId) as usize,
+                )))
                 .child(
                     Icon::new(IconKind::Close)
                         .size(10.0)

@@ -1,8 +1,6 @@
 //! Interactive demo and Rust code snippet for `Message`.
 
-use super::state::{
-    ACT_AI_MSG_BAD, ACT_AI_MSG_COPY, ACT_AI_MSG_EDIT, ACT_AI_MSG_GOOD, ACT_AI_MSG_RETRY,
-};
+use super::state::{ACT_AI_MSG_BAD, ACT_AI_MSG_COPY, ACT_AI_MSG_GOOD, ACT_AI_MSG_RETRY};
 use crate::DocsApp;
 use eayui_components::{Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator};
 use eayui_core::{
@@ -104,7 +102,7 @@ pub(super) fn render_message(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
                 .py(3.0)
                 .rounded(t.radius.sm)
                 .hover_bg(c.hover)
-                .on_click(ACT_AI_MSG_EDIT)
+                .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiMsgEdit))
                 .child(edit_lbl)
                 .build(arena),
         )
@@ -142,7 +140,7 @@ pub(super) fn render_message(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
                     Button::new("Save")
                         .variant(ButtonVariant::Primary)
                         .size(ControlSize::Sm)
-                        .on_click(ACT_AI_MSG_EDIT)
+                        .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiMsgEdit))
                         .build(arena, t),
                 ])
                 .build(arena),

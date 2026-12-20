@@ -34,7 +34,7 @@ impl DocsApp {
         let reset_btn = Button::new("Reset Defaults")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_TH_RESET)
+            .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThReset))
             .build(arena, t);
 
         let header = div()
@@ -57,7 +57,7 @@ impl DocsApp {
                 ButtonVariant::Outline
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_TH_MODE_DARK)
+            .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThModeDark))
             .build(arena, t);
         let light_btn = Button::new("Light")
             .leading_icon(IconKind::Sun)
@@ -67,7 +67,7 @@ impl DocsApp {
                 ButtonVariant::Outline
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_TH_MODE_LIGHT)
+            .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThModeLight))
             .build(arena, t);
 
         let system_btn = Button::new("System")
@@ -148,7 +148,9 @@ impl DocsApp {
                         if is_active { c.accent } else { c.border },
                     )
                     .rounded(t.radius.md)
-                    .on_click(ACT_TH_BASE_COLOR_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThBaseColorBase((i as u64) as usize),
+                    ))
                     .children([dot_a, dot_b, lbl])
                     .build(arena)
             })
@@ -191,7 +193,9 @@ impl DocsApp {
                         if is_active { c.accent } else { c.border },
                     )
                     .rounded(t.radius.md)
-                    .on_click(ACT_TH_NAMED_BASE + i as u64)
+                    .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThNamedBase(
+                        (i as u64) as usize,
+                    )))
                     .children([dot, lbl])
                     .build(arena)
             })
@@ -236,7 +240,9 @@ impl DocsApp {
                         if is_active { c.accent } else { c.border },
                     )
                     .rounded(t.radius.md)
-                    .on_click(ACT_TH_ACCENT_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThAccentBase((i as u64) as usize),
+                    ))
                     .children([dot, lbl])
                     .build(arena)
             })
@@ -255,7 +261,9 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TH_RADIUS_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThRadiusBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -272,7 +280,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_TH_EXPORT_TAB_BASE + i as u64)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ThExportTabBase((i as u64) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -292,7 +302,7 @@ impl DocsApp {
             ButtonVariant::Outline
         })
         .size(ControlSize::Sm)
-        .on_click(ACT_TH_COPY_EXPORT)
+        .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ThCopyExport))
         .build(arena, t);
 
         let code_bar = div()

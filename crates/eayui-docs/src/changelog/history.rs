@@ -2,9 +2,8 @@
 
 use super::parser::{ReleaseEntry, ReleaseSection, SectionKind, releases};
 use super::{
-    ACT_CL_COLLAPSE_OLDER, ACT_CL_EXPAND_ALL, ACT_CL_FILTER_ADDED, ACT_CL_FILTER_ALL,
-    ACT_CL_FILTER_CHANGED, ACT_CL_FILTER_FIXED, ACT_CL_OPEN_COMPARE_BASE, ACT_CL_OPEN_TAG_BASE,
-    ACT_CL_TOGGLE_RELEASE_BASE, ChangelogFilter,
+    ACT_CL_FILTER_ADDED, ACT_CL_FILTER_ALL, ACT_CL_FILTER_CHANGED, ACT_CL_FILTER_FIXED,
+    ChangelogFilter,
 };
 use crate::{ANCHOR_CL_HISTORY, ANCHOR_CL_REL_BASE, DocsApp};
 use eayui_components::{
@@ -62,12 +61,14 @@ impl DocsApp {
                         Button::new("Expand all")
                             .variant(ButtonVariant::Ghost)
                             .size(ButtonSize::Xs)
-                            .on_click(ACT_CL_EXPAND_ALL)
+                            .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::ClExpandAll))
                             .build(arena, t),
                         Button::new("Collapse older")
                             .variant(ButtonVariant::Ghost)
                             .size(ButtonSize::Xs)
-                            .on_click(ACT_CL_COLLAPSE_OLDER)
+                            .on_click(crate::Msg::from(
+                                crate::page_msg::MiscPageMsg::ClCollapseOlder,
+                            ))
                             .build(arena, t),
                     ])
                     .build(arena),
@@ -233,7 +234,9 @@ impl DocsApp {
             .py(2.0)
             .rounded(t.radius.sm)
             .hover_bg(c.hover)
-            .on_click(ACT_CL_TOGGLE_RELEASE_BASE + idx as ActionId)
+            .on_click(crate::Msg::from(
+                crate::page_msg::MiscPageMsg::ClToggleReleaseBase((idx as ActionId) as usize),
+            ))
             .children(left_parts)
             .build(arena);
 
@@ -242,7 +245,9 @@ impl DocsApp {
                 .leading_icon(IconKind::Tag)
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Xs)
-                .on_click(ACT_CL_OPEN_TAG_BASE + idx as ActionId)
+                .on_click(crate::Msg::from(
+                    crate::page_msg::MiscPageMsg::ClOpenTagBase((idx as ActionId) as usize),
+                ))
                 .build(arena, t),
         ];
         if rel.compare_url.is_some() {
@@ -251,7 +256,9 @@ impl DocsApp {
                     .leading_icon(IconKind::GitCommit)
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_CL_OPEN_COMPARE_BASE + idx as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::MiscPageMsg::ClOpenCompareBase((idx as ActionId) as usize),
+                    ))
                     .build(arena, t),
             );
         }

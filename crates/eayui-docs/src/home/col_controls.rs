@@ -2,10 +2,6 @@
 //! an `AnimatedSwitcher`; the surface preset cross-fades via a tween; the stiffness
 //! slider drives a live spring.
 
-use super::state::{
-    ACT_HOME_CTRL_SLIDER, ACT_HOME_CTRL_SPIN_TOGGLE, ACT_HOME_CTRL_TAB_BASE,
-    ACT_HOME_PREF_TOGGLE_BASE, ACT_HOME_SURFACE_GLOW_TOGGLE, ACT_HOME_SURFACE_PRESET_BASE,
-};
 use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,
@@ -63,7 +59,9 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_HOME_CTRL_TAB_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::HomePageMsg::HomeCtrlTabBase((i as ActionId) as usize),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -145,7 +143,9 @@ impl DocsApp {
             .justify_between()
             .px(12.0)
             .py(10.0)
-            .on_click(ACT_HOME_CTRL_SPIN_TOGGLE)
+            .on_click(crate::Msg::from(
+                crate::page_msg::HomePageMsg::HomeCtrlSpinToggle,
+            ))
             .children([
                 div()
                     .row()
@@ -185,7 +185,11 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_HOME_SURFACE_PRESET_BASE + i as ActionId)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::HomePageMsg::HomeSurfacePresetBase(
+                            (i as ActionId) as usize,
+                        ),
+                    ))
                     .build(arena, t)
             })
             .collect();
@@ -197,7 +201,9 @@ impl DocsApp {
             .children(preset_btns)
             .build(arena);
         let sw_glow = Switch::new("Ambient Glow Shadow", h.surface_glow)
-            .on_click(ACT_HOME_SURFACE_GLOW_TOGGLE)
+            .on_click(crate::Msg::from(
+                crate::page_msg::HomePageMsg::HomeSurfaceGlowToggle,
+            ))
             .build(arena, t);
         div()
             .col()
@@ -212,10 +218,14 @@ impl DocsApp {
         let c = &t.colors;
         let h = &self.home;
         let sw_spin = Switch::new("Animated Pipeline Spinner", h.ctrl_spinning)
-            .on_click(ACT_HOME_CTRL_SPIN_TOGGLE)
+            .on_click(crate::Msg::from(
+                crate::page_msg::HomePageMsg::HomeCtrlSpinToggle,
+            ))
             .build(arena, t);
         let sw_aa = Switch::new("Hardware 4x SDF Antialiasing", h.prefs[0])
-            .on_click(ACT_HOME_PREF_TOGGLE_BASE)
+            .on_click(crate::Msg::from(
+                crate::page_msg::HomePageMsg::HomePrefToggleBase(0),
+            ))
             .build(arena, t);
         let modes = text_mono(
             arena,
@@ -254,7 +264,9 @@ impl DocsApp {
             .build(arena);
         let slider = Slider::new(h.ctrl_slider, 0.0, 100.0)
             .show_value(false)
-            .on_click(ACT_HOME_CTRL_SLIDER)
+            .on_click(crate::Msg::from(
+                crate::page_msg::HomePageMsg::HomeCtrlSlider,
+            ))
             .build(arena, t);
 
         let target = if arena.loop_phase(3.6) < 0.5 {

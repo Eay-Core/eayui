@@ -6,10 +6,7 @@ use eayui_components::{
 };
 use eayui_core::{ActionId, CursorStyle, NodeId, UiArena, div, text_bold, text_mono, text_no_wrap};
 
-use super::{
-    ACT_ICONS_CAT_ALL, ACT_ICONS_CAT_BASE, ACT_ICONS_COPY_INSPECTOR, ACT_ICONS_COPY_MODE,
-    ACT_ICONS_SEARCH_CLEAR, ACT_ICONS_SEARCH_FOCUS, ACT_ICONS_VIEW_TOGGLE, IconsPageState,
-};
+use super::{ACT_ICONS_CAT_ALL, ACT_ICONS_CAT_BASE, IconsPageState};
 
 impl DocsApp {
     pub(super) fn render_icons_search_bar(&self, arena: &mut UiArena, focused: bool) -> NodeId {
@@ -64,7 +61,9 @@ impl DocsApp {
                     .rounded(t.radius.sm)
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(ACT_ICONS_SEARCH_CLEAR)
+                    .on_click(crate::Msg::from(
+                        crate::page_msg::IconsPageMsg::IconsSearchClear,
+                    ))
                     .child(
                         Icon::new(IconKind::Close)
                             .size(12.0)
@@ -91,7 +90,9 @@ impl DocsApp {
             )
             .hover_bg(c.elevated)
             .cursor(CursorStyle::Text)
-            .on_click(ACT_ICONS_SEARCH_FOCUS)
+            .on_click(crate::Msg::from(
+                crate::page_msg::IconsPageMsg::IconsSearchFocus,
+            ))
             .children(search_kids)
             .build(arena);
 
@@ -103,14 +104,18 @@ impl DocsApp {
             })
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_ICONS_VIEW_TOGGLE)
+            .on_click(crate::Msg::from(
+                crate::page_msg::IconsPageMsg::IconsViewToggle,
+            ))
             .build(arena, t);
 
         let copy_mode_btn = Button::new(st.copy_mode.button_label())
             .leading_icon(IconKind::Copy)
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_ICONS_COPY_MODE)
+            .on_click(crate::Msg::from(
+                crate::page_msg::IconsPageMsg::IconsCopyMode,
+            ))
             .build(arena, t);
 
         div()
@@ -304,7 +309,9 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_ICONS_COPY_INSPECTOR)
+        .on_click(crate::Msg::from(
+            crate::page_msg::IconsPageMsg::IconsCopyInspector,
+        ))
         .build(arena, t);
 
         div()

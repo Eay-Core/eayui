@@ -444,12 +444,12 @@ impl DocsApp {
             let reset_btn = Button::new("Start Over")
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(ACT_Q_DLG_RESET)
+                .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::QDlgReset))
                 .build(arena, &self.theme);
             let close_btn = Button::new("Done")
                 .variant(ButtonVariant::Primary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_Q_DLG_CLOSE)
+                .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::QDlgClose))
                 .build(arena, &self.theme);
             div()
                 .col()

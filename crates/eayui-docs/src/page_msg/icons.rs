@@ -1,0 +1,78 @@
+//! Typed messages for the `icons` docs page.
+
+/// Typed messages for this docs page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[allow(missing_docs, clippy::enum_variant_names)]
+pub enum IconsPageMsg {
+    IconsCatAll,
+    IconsCatBase(usize),
+    IconsCfBase(usize),
+    IconsColorBase(usize),
+    IconsCopyInspector,
+    IconsCopyMode,
+    IconsDragAngle,
+    IconsDragOpacity,
+    IconsDragRadius,
+    IconsDuotoneBase(usize),
+    IconsDuoSlotPrimary,
+    IconsDuoSlotSecondary,
+    IconsDuoSwap,
+    IconsGradientBase(usize),
+    IconsGradCountBase(usize),
+    IconsGradDirBase(usize),
+    IconsGradKindBase(usize),
+    IconsGradReverse,
+    IconsGradStopBase(usize),
+    IconsPaintDuotone,
+    IconsPaintGradient,
+    IconsPaintSolid,
+    IconsPickBase(usize),
+    IconsReset,
+    IconsSearchClear,
+    IconsSearchFocus,
+    IconsSizeBase(usize),
+    IconsStrokeBase(usize),
+    IconsStyleDuotone,
+    IconsStyleFill,
+    IconsStyleOutline,
+    IconsViewToggle,
+}
+
+impl IconsPageMsg {
+    pub(crate) fn action_id(self) -> u64 {
+        match self {
+            Self::IconsCatAll => crate::icons_page::ACT_ICONS_CAT_ALL,
+            Self::IconsCatBase(i) => crate::icons_page::ACT_ICONS_CAT_BASE + i as u64,
+            Self::IconsCfBase(i) => crate::icons_page::ACT_ICONS_CF_BASE + i as u64,
+            Self::IconsColorBase(i) => crate::icons_page::ACT_ICONS_COLOR_BASE + i as u64,
+            Self::IconsCopyInspector => crate::icons_page::ACT_ICONS_COPY_INSPECTOR,
+            Self::IconsCopyMode => crate::icons_page::ACT_ICONS_COPY_MODE,
+            Self::IconsDragAngle => crate::icons_page::ACT_ICONS_DRAG_ANGLE,
+            Self::IconsDragOpacity => crate::icons_page::ACT_ICONS_DRAG_OPACITY,
+            Self::IconsDragRadius => crate::icons_page::ACT_ICONS_DRAG_RADIUS,
+            Self::IconsDuotoneBase(i) => crate::icons_page::ACT_ICONS_DUOTONE_BASE + i as u64,
+            Self::IconsDuoSlotPrimary => crate::icons_page::ACT_ICONS_DUO_SLOT_PRIMARY,
+            Self::IconsDuoSlotSecondary => crate::icons_page::ACT_ICONS_DUO_SLOT_SECONDARY,
+            Self::IconsDuoSwap => crate::icons_page::ACT_ICONS_DUO_SWAP,
+            Self::IconsGradientBase(i) => crate::icons_page::ACT_ICONS_GRADIENT_BASE + i as u64,
+            Self::IconsGradCountBase(i) => crate::icons_page::ACT_ICONS_GRAD_COUNT_BASE + i as u64,
+            Self::IconsGradDirBase(i) => crate::icons_page::ACT_ICONS_GRAD_DIR_BASE + i as u64,
+            Self::IconsGradKindBase(i) => crate::icons_page::ACT_ICONS_GRAD_KIND_BASE + i as u64,
+            Self::IconsGradReverse => crate::icons_page::ACT_ICONS_GRAD_REVERSE,
+            Self::IconsGradStopBase(i) => crate::icons_page::ACT_ICONS_GRAD_STOP_BASE + i as u64,
+            Self::IconsPaintDuotone => crate::icons_page::ACT_ICONS_PAINT_DUOTONE,
+            Self::IconsPaintGradient => crate::icons_page::ACT_ICONS_PAINT_GRADIENT,
+            Self::IconsPaintSolid => crate::icons_page::ACT_ICONS_PAINT_SOLID,
+            Self::IconsPickBase(i) => crate::icons_page::ACT_ICONS_PICK_BASE + i as u64,
+            Self::IconsReset => crate::icons_page::ACT_ICONS_RESET,
+            Self::IconsSearchClear => crate::icons_page::ACT_ICONS_SEARCH_CLEAR,
+            Self::IconsSearchFocus => crate::icons_page::ACT_ICONS_SEARCH_FOCUS,
+            Self::IconsSizeBase(i) => crate::icons_page::ACT_ICONS_SIZE_BASE + i as u64,
+            Self::IconsStrokeBase(i) => crate::icons_page::ACT_ICONS_STROKE_BASE + i as u64,
+            Self::IconsStyleDuotone => crate::icons_page::ACT_ICONS_STYLE_DUOTONE,
+            Self::IconsStyleFill => crate::icons_page::ACT_ICONS_STYLE_FILL,
+            Self::IconsStyleOutline => crate::icons_page::ACT_ICONS_STYLE_OUTLINE,
+            Self::IconsViewToggle => crate::icons_page::ACT_ICONS_VIEW_TOGGLE,
+        }
+    }
+}

@@ -1,6 +1,5 @@
 //! Live compositions and router for all 21 AI Component pages.
 
-use super::{ACT_AI_REPLAY, ACT_AI_STEP_BASE, ACT_AI_TOGGLE};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, ChainOfThought, ChainStep, ChainStepStatus, ChatBubble, ChatRole,
@@ -76,7 +75,7 @@ fn chain(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> NodeId {
     let mut trace_b = ChainOfThought::new(summary_text)
         .id(timeline_key)
         .open(app.ai_open)
-        .on_toggle(ACT_AI_TOGGLE);
+        .on_toggle(crate::Msg::from(crate::page_msg::AiPageMsg::AiToggle));
 
     // Step 1 streams in immediately (0.00 -> 0.30 running, >= 0.30 done)
     if prog < 0.30 {
@@ -89,7 +88,7 @@ fn chain(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> NodeId {
             ChainStep::new("Read the build log for dpl_8Kx2")
                 .status(ChainStepStatus::Done)
                 .open(step0_open)
-                .on_toggle(ACT_AI_STEP_BASE)
+                .on_toggle(crate::Msg::from(crate::page_msg::AiPageMsg::AiStepBase(0)))
                 .content(log),
         );
     }
@@ -105,7 +104,9 @@ fn chain(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> NodeId {
             ChainStep::new("Searched the web for next.js image cache key")
                 .status(ChainStepStatus::Done)
                 .open(step1_open || prog < 0.86)
-                .on_toggle(ACT_AI_STEP_BASE + 1)
+                .on_toggle(crate::Msg::from(crate::page_msg::AiPageMsg::AiStepBase(
+                    1_usize,
+                )))
                 .badge("nextjs.org")
                 .badge("vercel.com"),
         );
@@ -121,7 +122,9 @@ fn chain(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> NodeId {
             ChainStep::new("Searched the code for cacheKey")
                 .status(ChainStepStatus::Done)
                 .open(step2_open)
-                .on_toggle(ACT_AI_STEP_BASE + 2),
+                .on_toggle(crate::Msg::from(crate::page_msg::AiPageMsg::AiStepBase(
+                    2_usize,
+                ))),
         );
     }
 
@@ -147,7 +150,7 @@ fn chain(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> NodeId {
     let replay = Button::new(if streaming { "Running..." } else { "Replay" })
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(ACT_AI_REPLAY)
+        .on_click(crate::Msg::from(crate::page_msg::AiPageMsg::AiReplay))
         .build(arena, t);
     kids.push(div().row().child(replay).build(arena));
 
