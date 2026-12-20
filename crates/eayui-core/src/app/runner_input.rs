@@ -271,7 +271,7 @@ impl<A: EayApp> EayWindowRunner<A> {
 
     /// Laid-out caret stops of auto field `key`'s bound text node (same shaping and
     /// wrap width as the renderer), plus the node's origin.
-    fn auto_field_stops(
+    pub(super) fn auto_field_stops(
         &mut self,
         win: &mut WindowState,
         key: u64,
@@ -314,6 +314,17 @@ impl<A: EayApp> EayWindowRunner<A> {
             })
     }
 
+    /// Extends an in-progress pointer drag-selection in the focused auto field to the
+    /// pointer. Dragging past the box edge keeps scrolling (via the pending scroll redraw)
+    /// until the caret reaches the text end.
+    pub(super) fn update_auto_field_drag(&mut self, win: &mut WindowState) {
+        if let Some(key) = win.auto_field_drag {
+            let index = self.auto_field_index_at(win, key, win.cursor_pos.0, win.cursor_pos.1);
+            win.arena.auto_field_drag(key, index);
+            self.reveal_auto_field_caret(win);
+        }
+    }
+
     /// Forwards built-in text field edits / submits to the app.
     pub(super) fn flush_auto_field_events(&mut self, win: &mut WindowState) {
         if let Some((blurred, focused, action)) = win.arena.take_auto_field_focus_change() {
@@ -337,6 +348,8 @@ impl<A: EayApp> EayWindowRunner<A> {
                 self.dispatch_action(win, action);
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.sync_ime(win);
     }
 
     /// Scrolls the focused auto field's viewport (vertical and / or horizontal) so
