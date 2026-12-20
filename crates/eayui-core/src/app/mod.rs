@@ -14,6 +14,7 @@ mod runner_wasm;
 #[cfg(test)]
 mod tests;
 mod window_config;
+mod window_state;
 
 pub use file_drop::DroppedFile;
 #[cfg(target_arch = "wasm32")]
@@ -21,16 +22,16 @@ pub use handle::spawn_local;
 pub use handle::{AppHandle, spawn};
 pub use window_config::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, WindowConfig, WindowIcon};
 
-use crate::element::{CursorStyle, DropEvent, Message, NodeId, UiArena};
+use crate::element::{DropEvent, Message, NodeId, UiArena};
 #[cfg(doc)]
 use crate::error::EayError;
 use crate::error::Result;
-use crate::renderer::FrameDrawList;
 use crate::text::TextEngine;
 use crate::theme::EayTheme;
 #[cfg(target_arch = "wasm32")]
 use gpu::GpuContext;
 use runner::EayWindowRunner;
+use std::collections::HashMap;
 #[cfg(target_arch = "wasm32")]
 use std::sync::Arc;
 use winit::event_loop::{ControlFlow, EventLoop};
@@ -192,27 +193,10 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
         app.on_start(handle);
         let mut runner = EayWindowRunner {
             app,
-            window: None,
-            gpu: None,
-            arena: arena_for::<A>(),
             text_engine: TextEngine::new(),
-            draw_list: FrameDrawList::default(),
-            cursor_pos: (0.0, 0.0),
-            scale_factor: 1.0,
+            windows: HashMap::new(),
             modifiers: ModifiersState::default(),
-            drag_target: None,
-            scrollbar_drag: None,
-            auto_field_drag: None,
-            touch_scroll: None,
-            last_cursor: CursorStyle::Default,
             clipboard_text: String::new(),
-            #[cfg(not(target_arch = "wasm32"))]
-            last_frame: std::time::Instant::now(),
-            pacer: frame_pacer::FramePacer::new(),
-            theme_from: None,
-            theme_target: None,
-            theme_visual: None,
-            theme_gen: 0,
             startup_error: None,
         };
         event_loop.run_app(&mut runner)?;
@@ -230,30 +214,11 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
         app.on_start(AppHandle::new(proxy.clone()));
         let runner = EayWindowRunner {
             app,
-            window: None,
-            gpu: None,
             proxy: Some(proxy),
-            arena: arena_for::<A>(),
             text_engine: TextEngine::new(),
-            draw_list: FrameDrawList::default(),
-            cursor_pos: (0.0, 0.0),
-            scale_factor: 1.0,
+            windows: HashMap::new(),
             modifiers: ModifiersState::default(),
-            drag_target: None,
-            scrollbar_drag: None,
-            auto_field_drag: None,
-            touch_scroll: None,
-            last_cursor: CursorStyle::Default,
             clipboard_text: String::new(),
-            #[cfg(not(target_arch = "wasm32"))]
-            last_frame: std::time::Instant::now(),
-            #[cfg(target_arch = "wasm32")]
-            last_frame_ms: None,
-            pacer: frame_pacer::FramePacer::new(),
-            theme_from: None,
-            theme_target: None,
-            theme_visual: None,
-            theme_gen: 0,
             startup_error: None,
         };
         event_loop.spawn_app(runner);

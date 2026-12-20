@@ -1,5 +1,6 @@
 use super::gpu::GpuContext;
 use super::runner::EayWindowRunner;
+use super::window_state::WindowState;
 use super::{EayApp, UserEvent};
 use crate::error::EayError;
 use std::sync::Arc;
@@ -28,108 +29,108 @@ fn read_web_viewport(win: &web_sys::Window) -> (f64, f64) {
 
 impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        if self.window.is_none() {
-            let web_win = web_sys::window();
-            let canvas = web_win
-                .as_ref()
-                .and_then(|w| w.document())
-                .and_then(|d| d.get_element_by_id("eayui-canvas"))
-                .and_then(|el| el.dyn_into::<web_sys::HtmlCanvasElement>().ok());
-
-            let (logical_w, logical_h) = web_win
-                .as_ref()
-                .map(read_web_viewport)
-                .unwrap_or((1280.0, 800.0));
-
-            let mut attrs = Window::default_attributes()
-                .with_title(self.app.title())
-                .with_inner_size(winit::dpi::LogicalSize::new(logical_w, logical_h));
-            if let Some(canvas) = canvas {
-                attrs = attrs.with_canvas(Some(canvas));
-            }
-
-            match event_loop.create_window(attrs) {
-                Ok(win) => {
-                    let window = Arc::new(win);
-                    if let Some(t) = window.theme() {
-                        self.app.on_system_theme(t == winit::window::Theme::Dark);
-                    }
-                    self.arena.prefers_reduced_motion = web_win
-                        .as_ref()
-                        .and_then(|w| w.match_media("(prefers-reduced-motion: reduce)").ok())
-                        .flatten()
-                        .is_some_and(|m| m.matches());
-                    self.arena.reduced_motion = self.arena.prefers_reduced_motion;
-                    self.arena.prefers_reduced_transparency = web_win
-                        .as_ref()
-                        .and_then(|w| w.match_media("(prefers-reduced-transparency: reduce)").ok())
-                        .flatten()
-                        .is_some_and(|m| m.matches());
-                    self.arena.reduced_transparency = self.arena.prefers_reduced_transparency;
-                    self.window = Some(window.clone());
-                    if let Some(proxy) = self.proxy.clone() {
-                        if let Some(win_ref) = web_win.clone() {
-                            let resize_proxy = proxy.clone();
-                            let on_resize =
-                                wasm_bindgen::closure::Closure::<dyn FnMut()>::new(move || {
-                                    let (vw, vh) = read_web_viewport(&win_ref);
-                                    let _ =
-                                        resize_proxy.send_event(UserEvent::ViewportResized(vw, vh));
-                                });
-                            if let Some(w) = web_win.as_ref() {
-                                let _ = w.add_event_listener_with_callback(
-                                    "resize",
-                                    on_resize.as_ref().unchecked_ref(),
-                                );
-                                let paste_proxy = proxy.clone();
-                                let on_paste = wasm_bindgen::closure::Closure::<
-                                    dyn FnMut(wasm_bindgen::JsValue),
-                                >::new(
-                                    move |ev: wasm_bindgen::JsValue| {
-                                        let txt = super::runner_input::extract_wasm_paste_text(&ev);
-                                        if !txt.is_empty() {
-                                            let _ = paste_proxy
-                                                .send_event(UserEvent::ClipboardPaste(txt));
-                                        }
-                                    },
-                                );
-                                let _ = w.add_event_listener_with_callback(
-                                    "paste",
-                                    on_paste.as_ref().unchecked_ref(),
-                                );
-                                on_paste.forget();
-                            }
-                            on_resize.forget();
-                        }
-                        let file_proxy = proxy.clone();
-                        super::file_drop::install_web_listeners(file_proxy);
-                        wasm_bindgen_futures::spawn_local(async move {
-                            let res = GpuContext::new_async(window.clone())
-                                .await
-                                .map(|gpu| (window, gpu));
-                            let _ = proxy.send_event(UserEvent::GpuReady(res));
-                        });
-                    }
-                }
-                Err(err) => {
-                    self.startup_error = Some(EayError::WindowCreation(err));
-                    event_loop.exit();
-                }
-            }
+        if !self.windows.is_empty() {
+            return;
         }
+        let web_win = web_sys::window();
+        let canvas = web_win
+            .as_ref()
+            .and_then(|w| w.document())
+            .and_then(|d| d.get_element_by_id("eayui-canvas"))
+            .and_then(|el| el.dyn_into::<web_sys::HtmlCanvasElement>().ok());
+
+        let (logical_w, logical_h) = web_win
+            .as_ref()
+            .map(read_web_viewport)
+            .unwrap_or((1280.0, 800.0));
+
+        let mut attrs = Window::default_attributes()
+            .with_title(self.app.title())
+            .with_inner_size(winit::dpi::LogicalSize::new(logical_w, logical_h));
+        if let Some(canvas) = canvas {
+            attrs = attrs.with_canvas(Some(canvas));
+        }
+
+        let window = match event_loop.create_window(attrs) {
+            Ok(win) => Arc::new(win),
+            Err(err) => {
+                self.startup_error = Some(EayError::WindowCreation(err));
+                event_loop.exit();
+                return;
+            }
+        };
+        if let Some(t) = window.theme() {
+            self.app.on_system_theme(t == winit::window::Theme::Dark);
+        }
+        let mut state = WindowState::new(window.clone(), None, 1.0, super::arena_for::<A>());
+        state.arena.prefers_reduced_motion = web_win
+            .as_ref()
+            .and_then(|w| w.match_media("(prefers-reduced-motion: reduce)").ok())
+            .flatten()
+            .is_some_and(|m| m.matches());
+        state.arena.reduced_motion = state.arena.prefers_reduced_motion;
+        state.arena.prefers_reduced_transparency = web_win
+            .as_ref()
+            .and_then(|w| w.match_media("(prefers-reduced-transparency: reduce)").ok())
+            .flatten()
+            .is_some_and(|m| m.matches());
+        state.arena.reduced_transparency = state.arena.prefers_reduced_transparency;
+        self.windows.insert(window.id(), state);
+
+        let Some(proxy) = self.proxy.clone() else {
+            return;
+        };
+        if let Some(win_ref) = web_win.clone() {
+            let resize_proxy = proxy.clone();
+            let on_resize = wasm_bindgen::closure::Closure::<dyn FnMut()>::new(move || {
+                let (vw, vh) = read_web_viewport(&win_ref);
+                let _ = resize_proxy.send_event(UserEvent::ViewportResized(vw, vh));
+            });
+            if let Some(w) = web_win.as_ref() {
+                let _ = w
+                    .add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
+                let paste_proxy = proxy.clone();
+                let on_paste =
+                    wasm_bindgen::closure::Closure::<dyn FnMut(wasm_bindgen::JsValue)>::new(
+                        move |ev: wasm_bindgen::JsValue| {
+                            let txt = super::runner_input::extract_wasm_paste_text(&ev);
+                            if !txt.is_empty() {
+                                let _ = paste_proxy.send_event(UserEvent::ClipboardPaste(txt));
+                            }
+                        },
+                    );
+                let _ =
+                    w.add_event_listener_with_callback("paste", on_paste.as_ref().unchecked_ref());
+                on_paste.forget();
+            }
+            on_resize.forget();
+        }
+        let file_proxy = proxy.clone();
+        super::file_drop::install_web_listeners(file_proxy);
+        wasm_bindgen_futures::spawn_local(async move {
+            let res = GpuContext::new_async(window.clone())
+                .await
+                .map(|gpu| (window, gpu));
+            let _ = proxy.send_event(UserEvent::GpuReady(res));
+        });
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
             UserEvent::Redraw => {
-                if let Some(win) = &self.window {
+                for win in self.windows.values() {
                     win.request_redraw();
                 }
             }
-            UserEvent::Message(boxed) => self.deliver_dispatched_message(boxed),
-            UserEvent::FileHover(hovering) => self.apply_file_hover(hovering),
-            UserEvent::FileDropped(file, x, y) => self.apply_file_drop(file, x, y),
+            UserEvent::Message(boxed) => {
+                if self.deliver_dispatched_message(boxed) {
+                    for win in self.windows.values() {
+                        win.request_redraw();
+                    }
+                }
+            }
             UserEvent::GpuReady(Ok((window, mut gpu))) => {
+                let id = window.id();
                 if let Some(web_win) = web_sys::window() {
                     let (vw, vh) = read_web_viewport(&web_win);
                     let _ = window.request_inner_size(winit::dpi::LogicalSize::new(vw, vh));
@@ -140,9 +141,11 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 if size.width > 0 && size.height > 0 {
                     gpu.resize(size.width, size.height);
                 }
-                self.scale_factor = scale;
-                self.gpu = Some(gpu);
-                window.request_redraw();
+                self.with_window(id, |_, win| {
+                    win.scale_factor = scale;
+                    win.gpu = Some(gpu);
+                    win.request_redraw();
+                });
             }
             UserEvent::GpuReady(Err(err)) => {
                 let msg = format!("eayui GPU init failed: {err}");
@@ -160,43 +163,49 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 event_loop.exit();
             }
             UserEvent::ViewportResized(vw, vh) => {
-                if let Some(win) = &self.window {
+                self.with_primary(|_, win| {
                     let logical = winit::dpi::LogicalSize::new(vw.max(320.0), vh.max(240.0));
-                    let _ = win.request_inner_size(logical);
-                    let scale = (win.scale_factor() as f32).max(0.1);
-                    self.scale_factor = scale;
-                    if let Some(gpu) = &mut self.gpu {
+                    let _ = win.window.request_inner_size(logical);
+                    let scale = (win.window.scale_factor() as f32).max(0.1);
+                    win.scale_factor = scale;
+                    if let Some(gpu) = &mut win.gpu {
                         gpu.set_scale_factor(scale);
                         let phys_w = (vw.max(320.0) * f64::from(scale)).round() as u32;
                         let phys_h = (vh.max(240.0) * f64::from(scale)).round() as u32;
                         gpu.resize(phys_w.max(1), phys_h.max(1));
                     }
                     win.request_redraw();
-                }
+                });
             }
             UserEvent::ClipboardPaste(text) => {
-                self.clipboard_text = text.clone();
-                self.paste_text(text);
-                if let Some(win) = &self.window {
+                self.with_primary(|s, win| {
+                    s.clipboard_text = text.clone();
+                    s.paste_text(win, text);
                     win.request_redraw();
-                }
+                });
             }
             UserEvent::ClipboardRead(text) => {
-                // Empty means the browser denied/failed the read: use the in-app clipboard.
-                let text = if text.is_empty() {
-                    self.clipboard_text.clone()
-                } else {
-                    text
-                };
-                self.paste_text(text);
-                if let Some(win) = &self.window {
+                self.with_primary(|s, win| {
+                    // Empty means the browser denied/failed the read: use the in-app clipboard.
+                    let text = if text.is_empty() {
+                        s.clipboard_text.clone()
+                    } else {
+                        text
+                    };
+                    s.paste_text(win, text);
                     win.request_redraw();
-                }
+                });
+            }
+            UserEvent::FileHover(hovering) => {
+                self.with_primary(|s, win| s.apply_file_hover(win, hovering));
+            }
+            UserEvent::FileDropped(file, x, y) => {
+                self.with_primary(|s, win| s.apply_file_drop(win, file, x, y));
             }
         }
     }
 
-    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
-        self.handle_window_event(event_loop, event);
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        self.handle_window_event(event_loop, id, event);
     }
 }
