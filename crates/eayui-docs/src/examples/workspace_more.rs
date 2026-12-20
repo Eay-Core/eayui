@@ -1,9 +1,4 @@
 use crate::DocsApp;
-use crate::previews::{
-    ACT_PREVIEW_CODE_COPY, ACT_PREVIEW_ITABS_SELECT_BASE, ACT_PREVIEW_SECONDARY,
-    ACT_PREVIEW_STEPS_BASE, ACT_PREVIEW_TREE_SELECT_BASE, ACT_PREVIEW_TREE_TOGGLE_BASE,
-    ACT_PREVIEW_TYPESET_PRESET_BASE,
-};
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, IconKind, InteractiveTabItem, InteractiveTabs,
     Status, StatusKind, StepItem, StepStatus, Steps, StepsOrientation, TabVariant, Timeline,
@@ -90,7 +85,7 @@ impl DocsApp {
             .language("rust")
             .highlighted_lines([4, 5, 6])
             .copied(self.preview.code_block_copied)
-            .on_copy(ACT_PREVIEW_CODE_COPY)
+            .on_copy(crate::Msg::Preview(crate::PreviewMsg::CodeCopy))
             .build(arena, t);
         let rust_wrap = div()
             .col()
@@ -106,7 +101,7 @@ impl DocsApp {
             .highlighted_lines([4])
             .max_height(180.0)
             .scroll_id(crate::previews::SCROLL_CB_LONG)
-            .on_copy(ACT_PREVIEW_CODE_COPY)
+            .on_copy(crate::Msg::Preview(crate::PreviewMsg::CodeCopy))
             .build(arena, t);
         let ts_wrap = div().col().w_full().max_w(640.0).child(ts_cb).build(arena);
 
@@ -115,7 +110,7 @@ impl DocsApp {
             .filename("Terminal")
             .language("bash")
             .copied(false)
-            .on_copy(ACT_PREVIEW_CODE_COPY)
+            .on_copy(crate::Msg::Preview(crate::PreviewMsg::CodeCopy))
             .build(arena, t);
         let cli_wrap = div().col().w_full().max_w(640.0).child(cli_cb).build(arena);
 
@@ -161,29 +156,44 @@ impl DocsApp {
             TreeNode::branch(
                 "src",
                 self.preview.tree_expanded[0],
-                ACT_PREVIEW_TREE_TOGGLE_BASE,
+                crate::Msg::Preview(crate::PreviewMsg::TreeToggle(0)),
                 [
-                    TreeNode::leaf("lib.rs", ACT_PREVIEW_TREE_SELECT_BASE)
-                        .selected(self.preview.tree_selected == 0)
-                        .badge("pub"),
-                    TreeNode::leaf("renderer.rs", ACT_PREVIEW_TREE_SELECT_BASE + 1)
-                        .selected(self.preview.tree_selected == 1)
-                        .badge("wgpu"),
-                    TreeNode::leaf("theme.rs", ACT_PREVIEW_TREE_SELECT_BASE + 2)
-                        .selected(self.preview.tree_selected == 2),
+                    TreeNode::leaf(
+                        "lib.rs",
+                        crate::Msg::Preview(crate::PreviewMsg::TreeSelect(0)),
+                    )
+                    .selected(self.preview.tree_selected == 0)
+                    .badge("pub"),
+                    TreeNode::leaf(
+                        "renderer.rs",
+                        crate::Msg::Preview(crate::PreviewMsg::TreeSelect(1)),
+                    )
+                    .selected(self.preview.tree_selected == 1)
+                    .badge("wgpu"),
+                    TreeNode::leaf(
+                        "theme.rs",
+                        crate::Msg::Preview(crate::PreviewMsg::TreeSelect(2)),
+                    )
+                    .selected(self.preview.tree_selected == 2),
                 ],
             ),
             TreeNode::branch(
                 "tests",
                 self.preview.tree_expanded[1],
-                ACT_PREVIEW_TREE_TOGGLE_BASE + 1,
+                crate::Msg::Preview(crate::PreviewMsg::TreeToggle(1)),
                 [
-                    TreeNode::leaf("layout_spec.rs", ACT_PREVIEW_TREE_SELECT_BASE + 3)
-                        .selected(self.preview.tree_selected == 3)
-                        .badge("12"),
-                    TreeNode::leaf("contrast_spec.rs", ACT_PREVIEW_TREE_SELECT_BASE + 4)
-                        .selected(self.preview.tree_selected == 4)
-                        .badge("AA"),
+                    TreeNode::leaf(
+                        "layout_spec.rs",
+                        crate::Msg::Preview(crate::PreviewMsg::TreeSelect(3)),
+                    )
+                    .selected(self.preview.tree_selected == 3)
+                    .badge("12"),
+                    TreeNode::leaf(
+                        "contrast_spec.rs",
+                        crate::Msg::Preview(crate::PreviewMsg::TreeSelect(4)),
+                    )
+                    .selected(self.preview.tree_selected == 4)
+                    .badge("AA"),
                 ],
             ),
         ])
@@ -193,11 +203,14 @@ impl DocsApp {
         let token_tree = TreeView::new([TreeNode::branch(
             "tokens",
             true,
-            ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY,
             [
-                TreeNode::leaf("colors.canvas", ACT_PREVIEW_SECONDARY).badge("#09090B"),
-                TreeNode::leaf("colors.surface", ACT_PREVIEW_SECONDARY).badge("#121215"),
-                TreeNode::leaf("colors.accent", ACT_PREVIEW_SECONDARY).badge("#FAFAFA"),
+                TreeNode::leaf("colors.canvas", crate::previews::ACT_PREVIEW_SECONDARY)
+                    .badge("#09090B"),
+                TreeNode::leaf("colors.surface", crate::previews::ACT_PREVIEW_SECONDARY)
+                    .badge("#121215"),
+                TreeNode::leaf("colors.accent", crate::previews::ACT_PREVIEW_SECONDARY)
+                    .badge("#FAFAFA"),
             ],
         )])
         .build(arena, t);
@@ -242,7 +255,7 @@ impl DocsApp {
                 };
                 StepItem::new(ttl, st)
                     .description(desc)
-                    .on_click(ACT_PREVIEW_STEPS_BASE + i as u64)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Steps(i)))
             })
             .collect::<Vec<_>>()
         };
@@ -366,16 +379,25 @@ impl DocsApp {
                 .build(arena);
             InteractiveTabs::new(
                 [
-                    InteractiveTabItem::new("Overview", ACT_PREVIEW_ITABS_SELECT_BASE)
-                        .icon(IconKind::Grid)
-                        .badge("85")
-                        .panel(p0),
-                    InteractiveTabItem::new("Shaders", ACT_PREVIEW_ITABS_SELECT_BASE + 1)
-                        .icon(IconKind::Sparkles)
-                        .panel(p1),
-                    InteractiveTabItem::new("Tokens", ACT_PREVIEW_ITABS_SELECT_BASE + 2)
-                        .icon(IconKind::Settings)
-                        .panel(p2),
+                    InteractiveTabItem::new(
+                        "Overview",
+                        crate::Msg::Preview(crate::PreviewMsg::ItabsSelect(0)),
+                    )
+                    .icon(IconKind::Grid)
+                    .badge("85")
+                    .panel(p0),
+                    InteractiveTabItem::new(
+                        "Shaders",
+                        crate::Msg::Preview(crate::PreviewMsg::ItabsSelect(1)),
+                    )
+                    .icon(IconKind::Sparkles)
+                    .panel(p1),
+                    InteractiveTabItem::new(
+                        "Tokens",
+                        crate::Msg::Preview(crate::PreviewMsg::ItabsSelect(2)),
+                    )
+                    .icon(IconKind::Settings)
+                    .panel(p2),
                 ],
                 active,
             )
@@ -429,7 +451,7 @@ impl DocsApp {
                         ButtonVariant::Outline
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_TYPESET_PRESET_BASE + i as u64)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::TypesetPreset(i)))
                     .build(arena, t)
             })
             .collect();

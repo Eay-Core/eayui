@@ -16,15 +16,14 @@ use eayui_components::{
     Rating, Resizable, ScrollArea, Select, SelectOption, Separator, SheetSide, Sidebar,
     SidebarGroup, SidebarItem, SidebarSubItem, Skeleton, Slider, Sonner, SonnerItem, SortDirection,
     Spinner, StatTile, Status, StatusKind, StepItem, StepStatus, Stepper, Steps, StepsOrientation,
-    Switch, TabVariant, Table, TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline,
-    TimelineItem, TimelineMarker, TimelineOrientation, TimelineRailStyle, TimelineStatus, Toast,
-    ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
-    TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas,
-    TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
+    Switch, TabVariant, Table, TableColumn, TableRow, Tabs, TextArea, TextInput, Toast, ToastTone,
+    Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip, TooltipContent,
+    TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas, TreemapItem, TreemapTone,
+    Typeset, TypesetPreset, UserTile, VirtualList,
 };
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, auto_set_action, auto_toggle_action, div,
-    text, text_bold, text_medium, text_semibold,
+    ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_bold, text_medium,
+    text_semibold,
 };
 
 use super::actions::*;
@@ -74,12 +73,12 @@ pub(super) fn build_workspace_editors_preview(
         ComponentId::InputPrompt => {
             let att = Attachment::new("Cargo.toml")
                 .meta("1.1 KB")
-                .on_remove(ACT_PREVIEW_SECONDARY)
+                .on_remove(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, theme);
-            let prompt = InputPrompt::new("", ACT_PREVIEW_PRIMARY)
+            let prompt = InputPrompt::new("", crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .model_badge("eayui-gpu")
                 .attachments([att])
-                .on_attach(ACT_PREVIEW_SECONDARY)
+                .on_attach(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, theme);
             div().col().w(stage_w).child(prompt).build(arena)
         }
@@ -88,19 +87,19 @@ pub(super) fn build_workspace_editors_preview(
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::ArrowLeft)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, theme)])
             .build(arena, theme);
             let g_mid = ButtonGroup::new([
                 Button::new("Archive")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, theme),
                 Button::new("Report")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, theme),
             ])
             .build(arena, theme);
@@ -108,13 +107,13 @@ pub(super) fn build_workspace_editors_preview(
                 Button::new("Snooze")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, theme),
                 Button::new("")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::IconSm)
                     .leading_icon(IconKind::ChevronDown)
-                    .on_click(ACT_PREVIEW_DROPDOWN_TOGGLE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::DropdownToggle))
                     .build(arena, theme),
             ])
             .build(arena, theme);
@@ -130,9 +129,10 @@ pub(super) fn build_workspace_editors_preview(
                 .enumerate()
                 .map(|(i, lbl)| {
                     let mut item = ChipItem::new(*lbl, state.chips_active[i])
-                        .on_click(ACT_PREVIEW_CHIP_TOGGLE_BASE + i as u64);
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::ChipToggle(i)));
                     if state.chips_active[i] {
-                        item = item.on_remove(ACT_PREVIEW_CHIP_TOGGLE_BASE + i as u64);
+                        item =
+                            item.on_remove(crate::Msg::Preview(crate::PreviewMsg::ChipToggle(i)));
                     }
                     item
                 })
@@ -159,25 +159,32 @@ pub(super) fn build_workspace_editors_preview(
                     MultiSelectOption::new(
                         *lbl,
                         state.multiselect_selected[i],
-                        ACT_PREVIEW_MULTISELECT_OPT_BASE + i as u64,
+                        crate::Msg::Preview(crate::PreviewMsg::MultiselectOpt(i)),
                     )
                 })
                 .collect();
-            MultiSelect::new(items, state.select_open, ACT_PREVIEW_SELECT_TOGGLE)
-                .width(bar_w)
-                .build(arena, theme)
+            MultiSelect::new(
+                items,
+                state.select_open,
+                crate::Msg::Preview(crate::PreviewMsg::SelectToggle),
+            )
+            .width(bar_w)
+            .build(arena, theme)
         }
         ComponentId::Dropzone => {
-            let dz = Dropzone::new("Drop WGSL shaders or assets here", ACT_PREVIEW_PRIMARY)
-                .build(arena, theme);
+            let dz = Dropzone::new(
+                "Drop WGSL shaders or assets here",
+                crate::Msg::Preview(crate::PreviewMsg::Primary),
+            )
+            .build(arena, theme);
             div().col().w(stage_w).child(dz).build(arena)
         }
         ComponentId::Toolbar => {
             let tg = ToggleGroup::new([
                 // Two pressed = independent toggles (bold + italic), not single-select.
-                ToggleGroupItem::new("B", true, ACT_PREVIEW_SECONDARY),
-                ToggleGroupItem::new("I", true, ACT_PREVIEW_SECONDARY),
-                ToggleGroupItem::new("U", false, ACT_PREVIEW_SECONDARY),
+                ToggleGroupItem::new("B", true, crate::previews::ACT_PREVIEW_SECONDARY),
+                ToggleGroupItem::new("I", true, crate::previews::ACT_PREVIEW_SECONDARY),
+                ToggleGroupItem::new("U", false, crate::previews::ACT_PREVIEW_SECONDARY),
             ])
             .size(ControlSize::Sm)
             .build(arena, theme);
@@ -186,7 +193,7 @@ pub(super) fn build_workspace_editors_preview(
             let save = Button::new("Save")
                 .variant(ButtonVariant::Primary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, theme);
             Toolbar::new([tg, sep, kbd, save]).build(arena, theme)
         }
@@ -210,7 +217,7 @@ pub(super) fn build_workspace_editors_preview(
             let replay = Button::new("Replay Animation")
                 .variant(ButtonVariant::Primary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_ANIMATE_REPLAY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AnimateReplay))
                 .build(arena, theme);
             let preset_btns: Vec<NodeId> = preset_names
                 .iter()
@@ -223,7 +230,7 @@ pub(super) fn build_workspace_editors_preview(
                             ButtonVariant::Ghost
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_PREVIEW_ANIMATE_PRESET_BASE + i as u64)
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::AnimatePreset(i)))
                         .build(arena, theme)
                 })
                 .collect();
@@ -323,13 +330,13 @@ pub(super) fn build_workspace_editors_preview(
                             ButtonVariant::Ghost
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_PREVIEW_SHEET_SIDE_BASE + i as u64)
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::SheetSide(i)))
                         .build(arena, theme)
                 })
                 .collect();
             let open_btn = Button::new("Open Sheet Overlay")
                 .variant(ButtonVariant::Primary)
-                .on_click(ACT_PREVIEW_OPEN_SHEET)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::OpenSheet))
                 .build(arena, theme);
             div()
                 .col()
@@ -348,7 +355,7 @@ pub(super) fn build_workspace_editors_preview(
                 .language("rust")
                 .highlighted_lines([4, 5])
                 .copied(state.code_block_copied)
-                .on_copy(ACT_PREVIEW_CODE_COPY)
+                .on_copy(crate::Msg::Preview(crate::PreviewMsg::CodeCopy))
                 .build(arena, theme);
             div()
                 .col()
@@ -405,31 +412,43 @@ pub(super) fn build_workspace_editors_preview(
                 TreeNode::branch(
                     "crates",
                     state.tree_expanded[0],
-                    ACT_PREVIEW_TREE_TOGGLE_BASE,
+                    crate::Msg::Preview(crate::PreviewMsg::TreeToggle(0)),
                     [
-                        TreeNode::leaf("eayui-core/src/renderer.rs", ACT_PREVIEW_TREE_SELECT_BASE)
-                            .selected(state.tree_selected == 0)
-                            .badge("wgsl"),
+                        TreeNode::leaf(
+                            "eayui-core/src/renderer.rs",
+                            crate::Msg::Preview(crate::PreviewMsg::TreeSelect(0)),
+                        )
+                        .selected(state.tree_selected == 0)
+                        .badge("wgsl"),
                         TreeNode::leaf(
                             "eayui-components/src/lib.rs",
-                            ACT_PREVIEW_TREE_SELECT_BASE + 1,
+                            crate::Msg::Preview(crate::PreviewMsg::TreeSelect(1)),
                         )
                         .selected(state.tree_selected == 1)
                         .badge("80"),
-                        TreeNode::leaf("eayui-docs/src/lib.rs", ACT_PREVIEW_TREE_SELECT_BASE + 2)
-                            .selected(state.tree_selected == 2)
-                            .badge("wasm"),
+                        TreeNode::leaf(
+                            "eayui-docs/src/lib.rs",
+                            crate::Msg::Preview(crate::PreviewMsg::TreeSelect(2)),
+                        )
+                        .selected(state.tree_selected == 2)
+                        .badge("wasm"),
                     ],
                 ),
                 TreeNode::branch(
                     "docs",
                     state.tree_expanded[1],
-                    ACT_PREVIEW_TREE_TOGGLE_BASE + 1,
+                    crate::Msg::Preview(crate::PreviewMsg::TreeToggle(1)),
                     [
-                        TreeNode::leaf("ARCHITECTURE.md", ACT_PREVIEW_TREE_SELECT_BASE + 3)
-                            .selected(state.tree_selected == 3),
-                        TreeNode::leaf("COMPONENTS.md", ACT_PREVIEW_TREE_SELECT_BASE + 4)
-                            .selected(state.tree_selected == 4),
+                        TreeNode::leaf(
+                            "ARCHITECTURE.md",
+                            crate::Msg::Preview(crate::PreviewMsg::TreeSelect(3)),
+                        )
+                        .selected(state.tree_selected == 3),
+                        TreeNode::leaf(
+                            "COMPONENTS.md",
+                            crate::Msg::Preview(crate::PreviewMsg::TreeSelect(4)),
+                        )
+                        .selected(state.tree_selected == 4),
                     ],
                 ),
             ])
@@ -456,7 +475,7 @@ pub(super) fn build_workspace_editors_preview(
                     };
                     StepItem::new(*ttl, status)
                         .description(*desc)
-                        .on_click(ACT_PREVIEW_STEPS_BASE + i as u64)
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::Steps(i)))
                 })
                 .collect();
             let toggle = Button::new(if state.steps_vertical {
@@ -466,7 +485,7 @@ pub(super) fn build_workspace_editors_preview(
             })
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_STEPS_ORIENT)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::StepsOrient))
             .build(arena, theme);
             let steps = Steps::new(items)
                 .orientation(if state.steps_vertical {
@@ -483,105 +502,7 @@ pub(super) fn build_workspace_editors_preview(
                 .build(arena)
         }
         ComponentId::Timeline => {
-            const K_HORIZ: u64 = 0x746C_7072_0001;
-            const K_RAIL: u64 = 0x746C_7072_0002;
-            const K_MARKER: u64 = 0x746C_7072_0003;
-            const K_ACTIVE: u64 = 0x746C_7072_0004;
-            let horiz = arena.auto_bool(K_HORIZ, false);
-            let rail_idx = arena.auto_int(K_RAIL, 0, 0, 4) as usize;
-            let marker_idx = arena.auto_int(K_MARKER, 2, 0, 3) as usize;
-            let active_idx = arena.auto_int(K_ACTIVE, 1, 0, 2) as usize;
-            let rails = [
-                ("Solid", TimelineRailStyle::Solid),
-                ("Dashed", TimelineRailStyle::Dashed),
-                ("Dotted", TimelineRailStyle::Dotted),
-                ("Thick", TimelineRailStyle::Thick),
-                ("Gradient", TimelineRailStyle::Gradient),
-            ];
-            let markers = [
-                ("Dot", TimelineMarker::Dot),
-                ("Number", TimelineMarker::Numbered),
-                ("Icon", TimelineMarker::Icon),
-                ("Ring", TimelineMarker::Ring),
-            ];
-            let orient_btn = Button::new(if horiz { "Horizontal" } else { "Vertical" })
-                .variant(ButtonVariant::Secondary)
-                .size(ButtonSize::Sm)
-                .on_click(auto_toggle_action(K_HORIZ))
-                .build(arena, theme);
-            let mut ctrl_kids = vec![orient_btn];
-            for (i, &(lbl, _)) in rails.iter().enumerate() {
-                ctrl_kids.push(
-                    Button::new(lbl)
-                        .variant(if rail_idx == i {
-                            ButtonVariant::Primary
-                        } else {
-                            ButtonVariant::Ghost
-                        })
-                        .size(ButtonSize::Sm)
-                        .on_click(auto_set_action(K_RAIL, i as u16))
-                        .build(arena, theme),
-                );
-            }
-            for (i, &(lbl, _)) in markers.iter().enumerate() {
-                ctrl_kids.push(
-                    Button::new(lbl)
-                        .variant(if marker_idx == i {
-                            ButtonVariant::Outline
-                        } else {
-                            ButtonVariant::Ghost
-                        })
-                        .size(ButtonSize::Sm)
-                        .on_click(auto_set_action(K_MARKER, i as u16))
-                        .build(arena, theme),
-                );
-            }
-            let controls = div()
-                .row()
-                .wrap()
-                .w_full()
-                .gap(4.0)
-                .children(ctrl_kids)
-                .build(arena);
-            let tl = Timeline::new([
-                TimelineItem::new("Published eayui v0.22 WASM", "Just now")
-                    .description(
-                        "GPU-instanced components compiled with spring reveals and zero DOM.",
-                    )
-                    .status(TimelineStatus::Completed)
-                    .icon(IconKind::Check)
-                    .badge("Released")
-                    .on_click(auto_set_action(K_ACTIVE, 0)),
-                TimelineItem::new("Spring Motion & Theme Studio", "12m ago")
-                    .description(
-                        "Modal, Sheet, AlertDialog, Select, Toast, Sonner, and live presets.",
-                    )
-                    .status(TimelineStatus::Active)
-                    .icon(IconKind::Sparkles)
-                    .badge("Active")
-                    .on_click(auto_set_action(K_ACTIVE, 1)),
-                TimelineItem::new("Strict Clippy & Contrast Audit", "48m ago")
-                    .description("Verified WCAG AA contrast across Dark and Light studio themes.")
-                    .status(TimelineStatus::Neutral)
-                    .icon(IconKind::ShieldCheck)
-                    .on_click(auto_set_action(K_ACTIVE, 2)),
-            ])
-            .orientation(if horiz {
-                TimelineOrientation::Horizontal
-            } else {
-                TimelineOrientation::Vertical
-            })
-            .rail_style(rails[rail_idx].1)
-            .marker(markers[marker_idx].1)
-            .active_index(active_idx)
-            .anim_id(0x746C_7072_0099)
-            .build(arena, theme);
-            div()
-                .col()
-                .w(stage_w)
-                .gap(theme.space.md)
-                .children([controls, tl])
-                .build(arena)
+            super::workspace_editors_timeline::timeline_preview(arena, theme, stage_w)
         }
         _ => return None,
     };

@@ -5,11 +5,6 @@ use crate::anchors::{
     ANCHOR_BG_DROPDOWN, ANCHOR_BG_INPUT, ANCHOR_BG_INPUT_GROUP, ANCHOR_BG_POPOVER, ANCHOR_BG_RTL,
     ANCHOR_BG_SELECT,
 };
-use crate::previews::{
-    ACT_PREVIEW_DROPDOWN_TOGGLE, ACT_PREVIEW_POPOVER_TOGGLE, ACT_PREVIEW_PRIMARY,
-    ACT_PREVIEW_SECONDARY, ACT_PREVIEW_SELECT_DISMISS, ACT_PREVIEW_SELECT_OPT_BASE,
-    ACT_PREVIEW_SELECT_TOGGLE,
-};
 use eayui_components::{
     Button, ButtonDirection, ButtonGroup, ButtonGroupDirection, ButtonSize, ButtonVariant,
     ControlSize, DropdownMenu, IconKind, InputGroup, MenuItem, Popover, Select, SelectOption,
@@ -33,7 +28,7 @@ impl DocsApp {
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::IconSm)
             .leading_icon(IconKind::Search)
-            .on_click(ACT_PREVIEW_PRIMARY)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
             .build(arena, t);
         let input_grp = ButtonGroup::new([search_wrap, search_btn])
             .auto_dividers(false)
@@ -51,7 +46,7 @@ impl DocsApp {
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::IconSm)
             .leading_icon(IconKind::Plus)
-            .on_click(ACT_PREVIEW_SECONDARY)
+            .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t)])
         .build(arena, t);
         let msg_in = TextInput::new("")
@@ -64,7 +59,7 @@ impl DocsApp {
                 Button::new("Send")
                     .variant(ButtonVariant::Primary)
                     .size(ButtonSize::Xs)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
             )
             .width(260.0)
@@ -84,20 +79,33 @@ impl DocsApp {
         let dd_follow = Button::new("Follow")
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::Sm)
-            .on_click(ACT_PREVIEW_PRIMARY)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
             .build(arena, t);
         let dd_menu = DropdownMenu::new(
             "More",
             [
-                MenuItem::new("Mute Conversation", ACT_PREVIEW_DROPDOWN_TOGGLE),
-                MenuItem::new("Mark as Read", ACT_PREVIEW_DROPDOWN_TOGGLE),
-                MenuItem::new("Add to List", ACT_PREVIEW_DROPDOWN_TOGGLE),
-                MenuItem::new("Delete Conversation", ACT_PREVIEW_DROPDOWN_TOGGLE).destructive(true),
+                MenuItem::new(
+                    "Mute Conversation",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                ),
+                MenuItem::new(
+                    "Mark as Read",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                ),
+                MenuItem::new(
+                    "Add to List",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                ),
+                MenuItem::new(
+                    "Delete Conversation",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                )
+                .destructive(true),
             ],
         )
         .open(st.dropdown_open)
-        .on_toggle(ACT_PREVIEW_DROPDOWN_TOGGLE)
-        .on_dismiss(ACT_PREVIEW_DROPDOWN_TOGGLE)
+        .on_toggle(crate::Msg::Preview(crate::PreviewMsg::DropdownToggle))
+        .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::DropdownToggle))
         .build(arena, t);
         let dd_grp = ButtonGroup::new([dd_follow, dd_menu])
             .auto_dividers(false)
@@ -113,16 +121,19 @@ impl DocsApp {
         // 12. Select
         let currency_sel = Select::new(
             [
-                SelectOption::new("$ USD", ACT_PREVIEW_SELECT_OPT_BASE),
-                SelectOption::new("EUR", ACT_PREVIEW_SELECT_OPT_BASE + 1),
-                SelectOption::new("GBP", ACT_PREVIEW_SELECT_OPT_BASE + 2),
+                SelectOption::new(
+                    "$ USD",
+                    crate::Msg::Preview(crate::PreviewMsg::SelectOpt(0)),
+                ),
+                SelectOption::new("EUR", crate::Msg::Preview(crate::PreviewMsg::SelectOpt(1))),
+                SelectOption::new("GBP", crate::Msg::Preview(crate::PreviewMsg::SelectOpt(2))),
             ],
             st.select_selected,
         )
         .open(st.select_open)
         .size(ControlSize::Sm)
-        .on_toggle(ACT_PREVIEW_SELECT_TOGGLE)
-        .on_dismiss(ACT_PREVIEW_SELECT_DISMISS)
+        .on_toggle(crate::Msg::Preview(crate::PreviewMsg::SelectToggle))
+        .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::SelectDismiss))
         .build(arena, t);
         let amount_in = TextInput::new("10.00")
             .placeholder("0.00")
@@ -133,7 +144,7 @@ impl DocsApp {
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::IconSm)
             .leading_icon(IconKind::ArrowRight)
-            .on_click(ACT_PREVIEW_PRIMARY)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
             .build(arena, t);
         let sel_grp = ButtonGroup::new([
             ButtonGroup::new([currency_sel, amount_wrap])
@@ -156,13 +167,13 @@ impl DocsApp {
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::Sm)
             .leading_icon(IconKind::Sparkles)
-            .on_click(ACT_PREVIEW_PRIMARY)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
             .build(arena, t);
         let pop_trig = Button::new("")
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::IconSm)
             .leading_icon(IconKind::ChevronDown)
-            .on_click(ACT_PREVIEW_POPOVER_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::PopoverToggle))
             .build(arena, t);
         let pop_body = div()
             .col()
@@ -179,7 +190,7 @@ impl DocsApp {
             .build(arena);
         let pop = Popover::new(pop_trig, pop_body)
             .open(st.popover_open)
-            .on_dismiss(ACT_PREVIEW_POPOVER_TOGGLE)
+            .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::PopoverToggle))
             .build(arena, t);
         let pop_grp = ButtonGroup::new([copilot_btn, pop])
             .auto_dividers(false)
@@ -199,24 +210,24 @@ impl DocsApp {
                 .size(ButtonSize::IconSm)
                 .direction(ButtonDirection::Rtl)
                 .leading_icon(IconKind::ArrowLeft)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("Archive")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("Report")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("Snooze")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
                 .direction(ButtonDirection::Rtl)
                 .trailing_icon(IconKind::ChevronRight)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, t),
         ])
         .direction(ButtonGroupDirection::Rtl)

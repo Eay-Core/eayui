@@ -1,4 +1,3 @@
-use crate::previews::{ACT_PREVIEW_PRIMARY, ACT_PREVIEW_SECONDARY};
 use crate::{
     ANCHOR_CARD_COMPOSITION, ANCHOR_CARD_IMAGE, ANCHOR_CARD_RTL, ANCHOR_CARD_SIZE,
     ANCHOR_CARD_SPACING, DocsApp,
@@ -68,7 +67,7 @@ impl DocsApp {
                 Button::new("Action")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             )
             .width(270.0)
@@ -88,7 +87,7 @@ impl DocsApp {
                 Button::new("Compact Action")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             )
             .width(270.0)
@@ -126,7 +125,7 @@ impl DocsApp {
                 Button::new("Save Layout")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
             )
             .width(280.0)
@@ -171,7 +170,7 @@ impl DocsApp {
                 Button::new("View Details")
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             )
             .width(280.0)
@@ -259,7 +258,7 @@ impl DocsApp {
                 Button::new("View Event")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
             )
             .width(340.0)
@@ -283,7 +282,7 @@ impl DocsApp {
                 Button::new("Action")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             )
             .direction(CardDirection::Rtl)
@@ -297,12 +296,12 @@ impl DocsApp {
                 Button::new("Confirm")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
                 Button::new("Cancel")
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             ])
             .width(360.0)
@@ -327,12 +326,12 @@ impl DocsApp {
                 Button::new("Create Release")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
                 Button::new("Read Docs")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             ])
             .build(arena, t);

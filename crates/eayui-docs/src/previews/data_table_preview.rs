@@ -150,7 +150,7 @@ pub(super) fn build_data_table_preview(
                     ButtonVariant::Ghost
                 })
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_TABLE_FILTER_BASE + idx as u64)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::TableFilter(idx)))
                 .build(arena, theme)
         })
         .collect();
@@ -174,7 +174,7 @@ pub(super) fn build_data_table_preview(
             ButtonVariant::Secondary
         })
         .size(ControlSize::Sm)
-        .on_click(ACT_PREVIEW_TABLE_STICKY_MODE)
+        .on_click(crate::Msg::Preview(crate::PreviewMsg::TableStickyMode))
         .build(arena, theme);
     let compact_btn = Button::new(if state.table_compact {
         "Compact"
@@ -183,12 +183,12 @@ pub(super) fn build_data_table_preview(
     })
     .variant(ButtonVariant::Outline)
     .size(ControlSize::Sm)
-    .on_click(ACT_PREVIEW_TABLE_COMPACT)
+    .on_click(crate::Msg::Preview(crate::PreviewMsg::TableCompact))
     .build(arena, theme);
     let reset_btn = Button::new("Reset")
         .variant(ButtonVariant::Ghost)
         .size(ControlSize::Sm)
-        .on_click(ACT_PREVIEW_TABLE_RESET)
+        .on_click(crate::Msg::Preview(crate::PreviewMsg::TableReset))
         .build(arena, theme);
     let right_controls = div()
         .row()
@@ -229,7 +229,7 @@ pub(super) fn build_data_table_preview(
             let mut col = TableColumn::new(title)
                 .align(align)
                 .visible(state.table_col_visible[col_id])
-                .sortable(ACT_PREVIEW_TABLE_SORT_BASE + col_id as u64)
+                .sortable(crate::Msg::Preview(crate::PreviewMsg::TableSort(col_id)))
                 .resizable(true);
             if let Some(w) = width {
                 col = col.width(w);
@@ -257,7 +257,7 @@ pub(super) fn build_data_table_preview(
             );
             TableRow::new(ordered)
                 .selected(state.table_selected[row_id])
-                .on_click(ACT_PREVIEW_TABLE_ROW_BASE + row_id as u64)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRow(row_id)))
                 .action_node(actions)
         })
         .collect();
@@ -269,10 +269,16 @@ pub(super) fn build_data_table_preview(
         .selectable_indeterminate(
             all_selected,
             any_selected && !all_selected,
-            ACT_PREVIEW_TABLE_TOGGLE_ALL,
+            crate::Msg::Preview(crate::PreviewMsg::TableToggleAll),
         )
-        .row_drag(ACT_PREVIEW_TABLE_ROW_DRAG, state.table_drag_row_visual)
-        .col_drag(ACT_PREVIEW_TABLE_COL_DRAG, state.table_drag_col_visual)
+        .row_drag(
+            crate::Msg::Preview(crate::PreviewMsg::TableRowDrag),
+            state.table_drag_row_visual,
+        )
+        .col_drag(
+            crate::Msg::Preview(crate::PreviewMsg::TableColDrag),
+            state.table_drag_col_visual,
+        )
         .action_col_width(114.0)
         .compact(state.table_compact)
         .toolbar(toolbar)
@@ -294,10 +300,13 @@ pub(super) fn build_data_table_preview(
             .pagination(
                 state.table_page,
                 state.table_page_size,
-                ACT_PREVIEW_TABLE_PAGE_PREV,
-                ACT_PREVIEW_TABLE_PAGE_NEXT,
+                crate::Msg::Preview(crate::PreviewMsg::TablePagePrev),
+                crate::Msg::Preview(crate::PreviewMsg::TablePageNext),
             )
-            .page_sizes(&PAGE_SIZES, ACT_PREVIEW_TABLE_PAGE_SIZE_BASE),
+            .page_sizes(
+                &PAGE_SIZES,
+                eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::TablePageSize(i))),
+            ),
     };
 
     if let Some(row_id) = state.table_active_action_row {
@@ -352,17 +361,17 @@ pub(super) fn build_data_table_preview(
                     .leading_icon(IconKind::Copy)
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_TABLE_ROW_ACTION_COPY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRowActionCopy))
                     .build(arena, theme),
                 Button::new("Invoice Ledger")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_TABLE_ROW_ACTION_VIEW)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRowActionView))
                     .build(arena, theme),
                 Button::new("Dismiss")
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_TABLE_ROW_ACTION_CLOSE)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRowActionClose))
                     .build(arena, theme),
             ])
             .build(arena);

@@ -1,11 +1,3 @@
-use crate::previews::{
-    ACT_PREVIEW_TOOLTIP_HOVER_BOTTOM, ACT_PREVIEW_TOOLTIP_HOVER_DISABLED,
-    ACT_PREVIEW_TOOLTIP_HOVER_KBD_1, ACT_PREVIEW_TOOLTIP_HOVER_KBD_2,
-    ACT_PREVIEW_TOOLTIP_HOVER_KBD_3, ACT_PREVIEW_TOOLTIP_HOVER_LEFT,
-    ACT_PREVIEW_TOOLTIP_HOVER_RIGHT, ACT_PREVIEW_TOOLTIP_HOVER_RTL_1,
-    ACT_PREVIEW_TOOLTIP_HOVER_RTL_2, ACT_PREVIEW_TOOLTIP_HOVER_RTL_3,
-    ACT_PREVIEW_TOOLTIP_HOVER_TOP,
-};
 use crate::{
     ANCHOR_TOOLTIP_COMPOSITION, ANCHOR_TOOLTIP_DISABLED, ANCHOR_TOOLTIP_KEYBOARD,
     ANCHOR_TOOLTIP_RTL, ANCHOR_TOOLTIP_SIDE, DocsApp,
@@ -81,21 +73,25 @@ impl DocsApp {
 
         // 2. Side (Top, Right, Bottom, Left)
         let side_items = [
-            ("Top", TooltipPlacement::Top, ACT_PREVIEW_TOOLTIP_HOVER_TOP),
+            (
+                "Top",
+                TooltipPlacement::Top,
+                crate::Msg::Preview(crate::PreviewMsg::TooltipHoverTop),
+            ),
             (
                 "Right",
                 TooltipPlacement::Right,
-                ACT_PREVIEW_TOOLTIP_HOVER_RIGHT,
+                crate::Msg::Preview(crate::PreviewMsg::TooltipHoverRight),
             ),
             (
                 "Bottom",
                 TooltipPlacement::Bottom,
-                ACT_PREVIEW_TOOLTIP_HOVER_BOTTOM,
+                crate::Msg::Preview(crate::PreviewMsg::TooltipHoverBottom),
             ),
             (
                 "Left",
                 TooltipPlacement::Left,
-                ACT_PREVIEW_TOOLTIP_HOVER_LEFT,
+                crate::Msg::Preview(crate::PreviewMsg::TooltipHoverLeft),
             ),
         ];
         let mut side_nodes = Vec::with_capacity(side_items.len());
@@ -134,7 +130,7 @@ impl DocsApp {
         let kbd_save = {
             let btn = Button::new("Save Changes")
                 .variant(ButtonVariant::Outline)
-                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_KBD_1)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverKbd1))
                 .build(arena, t);
             Tooltip::from_content(
                 TooltipContent::new("Save document")
@@ -143,14 +139,14 @@ impl DocsApp {
                 btn,
             )
             .provider(provider)
-            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_KBD_1)
+            .hover_action(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverKbd1))
             .build(arena, t)
         };
         let kbd_search = {
             let btn = Button::new("Search")
                 .variant(ButtonVariant::Outline)
                 .leading_icon(IconKind::Search)
-                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_KBD_2)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverKbd2))
                 .build(arena, t);
             Tooltip::from_content(
                 TooltipContent::new("Command Palette")
@@ -159,14 +155,14 @@ impl DocsApp {
                 btn,
             )
             .provider(provider)
-            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_KBD_2)
+            .hover_action(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverKbd2))
             .build(arena, t)
         };
         let kbd_copy = {
             let btn = Button::new("Copy")
                 .variant(ButtonVariant::Outline)
                 .leading_icon(IconKind::Copy)
-                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_KBD_3)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverKbd3))
                 .build(arena, t);
             Tooltip::from_content(
                 TooltipContent::new("Copy snippet")
@@ -175,7 +171,7 @@ impl DocsApp {
                 btn,
             )
             .provider(provider)
-            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_KBD_3)
+            .hover_action(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverKbd3))
             .build(arena, t)
         };
         let kbd_row = div()
@@ -204,7 +200,7 @@ impl DocsApp {
             .disabled(true)
             .build(arena, t);
         let disabled_trigger = TooltipTrigger::new(disabled_btn)
-            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_DISABLED)
+            .hover_action(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverDisabled))
             .wrap_disabled(true);
         let disabled_tip = Tooltip::from_trigger(
             TooltipContent::new("This feature is currently unavailable")
@@ -244,33 +240,33 @@ impl DocsApp {
         let rtl_start = {
             let btn = Button::new("Start (Side::Left -> Right)")
                 .variant(ButtonVariant::Outline)
-                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_RTL_1)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverRtl1))
                 .build(arena, t);
             Tooltip::from_content(
                 TooltipContent::new("Mirrored to visual right").side(TooltipPlacement::Left),
                 btn,
             )
             .provider(rtl_provider)
-            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_RTL_1)
+            .hover_action(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverRtl1))
             .build(arena, t)
         };
         let rtl_end = {
             let btn = Button::new("End (Side::Right -> Left)")
                 .variant(ButtonVariant::Outline)
-                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_RTL_2)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverRtl2))
                 .build(arena, t);
             Tooltip::from_content(
                 TooltipContent::new("Mirrored to visual left").side(TooltipPlacement::Right),
                 btn,
             )
             .provider(rtl_provider)
-            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_RTL_2)
+            .hover_action(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverRtl2))
             .build(arena, t)
         };
         let rtl_kbd = {
             let btn = Button::new("RTL Shortcut")
                 .variant(ButtonVariant::Outline)
-                .on_click(ACT_PREVIEW_TOOLTIP_HOVER_RTL_3)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverRtl3))
                 .build(arena, t);
             Tooltip::from_content(
                 TooltipContent::new("Add to library")
@@ -279,7 +275,7 @@ impl DocsApp {
                 btn,
             )
             .provider(rtl_provider)
-            .hover_action(ACT_PREVIEW_TOOLTIP_HOVER_RTL_3)
+            .hover_action(crate::Msg::Preview(crate::PreviewMsg::TooltipHoverRtl3))
             .build(arena, t)
         };
         let rtl_row = div()

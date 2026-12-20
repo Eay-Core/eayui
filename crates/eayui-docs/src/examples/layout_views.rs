@@ -3,8 +3,8 @@ use crate::previews::{
     ACT_LV_GRID_COLS_BASE, ACT_LV_GRID_DELEGATE, ACT_LV_LIST_MODE_BASE, ACT_LV_LIST_REVERSE,
     ACT_LV_MASONRY_COLS_BASE, ACT_LV_PAGE_AXIS_TOGGLE, ACT_LV_PAGE_DOT_BASE, ACT_LV_PAGE_NEXT,
     ACT_LV_PAGE_PEEK_TOGGLE, ACT_LV_PAGE_PREV, ACT_LV_PAGE_VERT_NEXT, ACT_LV_PAGE_VERT_PREV,
-    ACT_LV_STACK_POS_BASE, ACT_LV_WRAP_ALIGN_BASE, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_SECONDARY,
-    SCROLL_LV_GRID_EX, SCROLL_LV_LIST_EX_SEP, SCROLL_LV_MASONRY_EX,
+    ACT_LV_STACK_POS_BASE, ACT_LV_WRAP_ALIGN_BASE, SCROLL_LV_GRID_EX, SCROLL_LV_LIST_EX_SEP,
+    SCROLL_LV_MASONRY_EX,
 };
 use eayui_components::{
     Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant, ControlSize, GridView, IconKind,
@@ -266,7 +266,7 @@ impl DocsApp {
                     ButtonVariant::Outline
                 })
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t)
         })
         .collect();
@@ -350,7 +350,7 @@ impl DocsApp {
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
             .leading_icon(IconKind::Star)
-            .on_click(ACT_PREVIEW_PRIMARY)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
             .build(arena, t);
         let media_stack = Stack::new(card_bg)
             .layer(Positioned::align(top_left, StackAlignment::TopLeft, 12.0))

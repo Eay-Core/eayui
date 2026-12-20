@@ -8,7 +8,6 @@ use crate::anchors::{
     ANCHOR_BUTTON_SECONDARY, ANCHOR_BUTTON_SIZE, ANCHOR_BUTTON_SPINNER, ANCHOR_BUTTON_WITH_ICON,
 };
 use crate::catalog::{self, ComponentId};
-use crate::previews::{ACT_PREVIEW_PRIMARY, ACT_PREVIEW_SECONDARY};
 use eayui_components::{
     AlertBanner, BadgeTone, Button, ButtonDirection, ButtonGroup, ButtonIconPosition, ButtonSize,
     ButtonStyle, ButtonVariant, IconKind, button_link,
@@ -45,7 +44,7 @@ impl DocsApp {
             .children([
                 Button::new("Hover to preview pointer feedback")
                     .variant(ButtonVariant::Outline)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
                 text(
                     arena,
@@ -69,13 +68,13 @@ impl DocsApp {
                 let b_text = Button::new(label)
                     .variant(ButtonVariant::Outline)
                     .size(text_sz)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t);
                 let b_icon = Button::new("")
                     .variant(ButtonVariant::Outline)
                     .size(icon_sz)
                     .leading_icon(IconKind::ArrowRight)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t);
                 div()
                     .row()
@@ -107,7 +106,7 @@ impl DocsApp {
         // 3. Default (Primary)
         let def_btn = Button::new("Button")
             .variant(ButtonVariant::Primary)
-            .on_click(ACT_PREVIEW_PRIMARY)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
             .build(arena, t);
         let sec_default = self.button_section(
             arena,
@@ -120,7 +119,7 @@ impl DocsApp {
         // 4. Outline
         let out_btn = Button::new("Outline")
             .variant(ButtonVariant::Outline)
-            .on_click(ACT_PREVIEW_SECONDARY)
+            .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t);
         let sec_outline = self.button_section(
             arena,
@@ -133,7 +132,7 @@ impl DocsApp {
         // 5. Secondary
         let sec_btn = Button::new("Secondary")
             .variant(ButtonVariant::Secondary)
-            .on_click(ACT_PREVIEW_SECONDARY)
+            .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t);
         let sec_secondary = self.button_section(
             arena,
@@ -146,7 +145,7 @@ impl DocsApp {
         // 6. Ghost
         let ghost_btn = Button::new("Ghost")
             .variant(ButtonVariant::Ghost)
-            .on_click(ACT_PREVIEW_SECONDARY)
+            .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t);
         let sec_ghost = self.button_section(
             arena,
@@ -159,7 +158,7 @@ impl DocsApp {
         // 7. Destructive
         let danger_btn = Button::new("Destructive")
             .variant(ButtonVariant::Danger)
-            .on_click(ACT_PREVIEW_SECONDARY)
+            .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t);
         let sec_destructive = self.button_section(
             arena,
@@ -172,7 +171,7 @@ impl DocsApp {
         // 8. Link
         let link_btn = Button::new("Link")
             .variant(ButtonVariant::Link)
-            .on_click(ACT_PREVIEW_SECONDARY)
+            .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t);
         let sec_link = self.button_section(
             arena,
@@ -194,19 +193,19 @@ impl DocsApp {
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Icon)
                     .leading_icon(IconKind::ChevronRight)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Button::new("")
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Icon)
                     .leading_icon(IconKind::Search)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Button::new("")
                     .variant(ButtonVariant::Primary)
                     .size(ButtonSize::Icon)
                     .leading_icon(IconKind::Plus)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
             ])
             .build(arena);
@@ -230,19 +229,19 @@ impl DocsApp {
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
                     .leading_icon(IconKind::Plus)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
                 Button::new("Copy Link")
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
                     .leading_icon(IconKind::Copy)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Button::new("Continue")
                     .variant(ButtonVariant::Primary)
                     .size(ButtonSize::Sm)
                     .trailing_icon(IconKind::ArrowRight)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
             ])
             .build(arena);
@@ -267,13 +266,13 @@ impl DocsApp {
                     .size(ButtonSize::Icon)
                     .rounded_full(true)
                     .leading_icon(IconKind::ArrowRight)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Button::new("Pill Action")
                     .variant(ButtonVariant::Primary)
                     .rounded_full(true)
                     .leading_icon(IconKind::Sparkles)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
                 Button::new("Custom Accent")
                     .rounded_full(true)
@@ -282,7 +281,7 @@ impl DocsApp {
                         fg: Some(Rgba::hex(0xFFFFFF)),
                         ..Default::default()
                     })
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             ])
             .build(arena);
@@ -333,23 +332,23 @@ impl DocsApp {
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::ArrowLeft)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("Archive")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("Report")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("Snooze")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
                 .trailing_icon(IconKind::ChevronDown)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
         ];
         let grp = ButtonGroup::new(grp_buttons).build(arena, t);
@@ -380,7 +379,7 @@ impl DocsApp {
             "Login",
             ButtonVariant::Outline,
             ButtonSize::Default,
-            ACT_PREVIEW_SECONDARY,
+            crate::previews::ACT_PREVIEW_SECONDARY,
         );
         let link_pri = button_link(
             arena,
@@ -388,7 +387,7 @@ impl DocsApp {
             "Get Started",
             ButtonVariant::Primary,
             ButtonSize::Default,
-            ACT_PREVIEW_PRIMARY,
+            crate::Msg::Preview(crate::PreviewMsg::Primary),
         );
         let link_row = div()
             .row()
@@ -431,13 +430,13 @@ impl DocsApp {
                     .variant(ButtonVariant::Primary)
                     .direction(ButtonDirection::Rtl)
                     .trailing_icon(IconKind::ArrowRight)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
                 Button::new("Next Step")
                     .variant(ButtonVariant::Outline)
                     .direction(ButtonDirection::Rtl)
                     .leading_icon(IconKind::ChevronRight)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Button::new("Syncing")
                     .variant(ButtonVariant::Secondary)

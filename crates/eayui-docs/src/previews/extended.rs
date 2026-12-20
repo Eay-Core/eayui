@@ -47,8 +47,13 @@ pub(super) fn build_extended_preview(
         ComponentId::Calendar => Calendar::new(state.calendar_year, state.calendar_month)
             .selected_day(state.calendar_day)
             .today(Some(13))
-            .on_navigate(ACT_PREVIEW_CAL_PREV, ACT_PREVIEW_CAL_NEXT)
-            .on_select_day_base(ACT_PREVIEW_CAL_DAY_BASE)
+            .on_navigate(
+                crate::Msg::Preview(crate::PreviewMsg::CalPrev),
+                crate::Msg::Preview(crate::PreviewMsg::CalNext),
+            )
+            .on_select_day_base(eayui_core::indexed(|i| {
+                crate::Msg::Preview(crate::PreviewMsg::CalDay(i))
+            }))
             .build(arena, theme),
         ComponentId::DatePicker => {
             let picker = DatePicker::new(state.calendar_year, state.calendar_month)
@@ -58,20 +63,37 @@ pub(super) fn build_extended_preview(
                 .trigger_width(256.0)
                 .open(state.date_picker_open)
                 .presets([
-                    eayui_components::DatePreset::new("Today", ACT_PREVIEW_DP_PRESET_BASE),
-                    eayui_components::DatePreset::new("Tomorrow", ACT_PREVIEW_DP_PRESET_BASE + 1),
-                    eayui_components::DatePreset::new("In 3 days", ACT_PREVIEW_DP_PRESET_BASE + 2),
-                    eayui_components::DatePreset::new("In a week", ACT_PREVIEW_DP_PRESET_BASE + 3),
+                    eayui_components::DatePreset::new(
+                        "Today",
+                        crate::Msg::Preview(crate::PreviewMsg::DpPreset(0)),
+                    ),
+                    eayui_components::DatePreset::new(
+                        "Tomorrow",
+                        crate::Msg::Preview(crate::PreviewMsg::DpPreset(1)),
+                    ),
+                    eayui_components::DatePreset::new(
+                        "In 3 days",
+                        crate::Msg::Preview(crate::PreviewMsg::DpPreset(2)),
+                    ),
+                    eayui_components::DatePreset::new(
+                        "In a week",
+                        crate::Msg::Preview(crate::PreviewMsg::DpPreset(3)),
+                    ),
                 ])
-                .on_toggle(ACT_PREVIEW_DATE_TOGGLE)
-                .on_dismiss(ACT_PREVIEW_DATE_TOGGLE)
-                .on_navigate(ACT_PREVIEW_CAL_PREV, ACT_PREVIEW_CAL_NEXT)
-                .on_select_day_base(ACT_PREVIEW_CAL_DAY_BASE)
+                .on_toggle(crate::Msg::Preview(crate::PreviewMsg::DateToggle))
+                .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::DateToggle))
+                .on_navigate(
+                    crate::Msg::Preview(crate::PreviewMsg::CalPrev),
+                    crate::Msg::Preview(crate::PreviewMsg::CalNext),
+                )
+                .on_select_day_base(eayui_core::indexed(|i| {
+                    crate::Msg::Preview(crate::PreviewMsg::CalDay(i))
+                }))
                 .build(arena, theme);
             let clear_btn = Button::new("Clear")
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_DP_CLEAR)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::DpClear))
                 .build(arena, theme);
             let mut row_kids = vec![picker];
             if state.calendar_day.is_some() {
@@ -134,7 +156,7 @@ pub(super) fn build_extended_preview(
         ComponentId::AlertDialog => {
             let btn = Button::new("Delete Workspace")
                 .variant(ButtonVariant::Danger)
-                .on_click(ACT_PREVIEW_OPEN_ALERT_DIALOG)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::OpenAlertDialog))
                 .build(arena, theme);
             let note = text(
                 arena,
@@ -152,15 +174,31 @@ pub(super) fn build_extended_preview(
         ComponentId::DropdownMenu => DropdownMenu::new(
             "Open Menu v",
             [
-                MenuItem::new("Profile", ACT_PREVIEW_DROPDOWN_TOGGLE).shortcut("Cmd+P"),
-                MenuItem::new("Billing", ACT_PREVIEW_DROPDOWN_TOGGLE).shortcut("Cmd+B"),
-                MenuItem::new("Settings", ACT_PREVIEW_DROPDOWN_TOGGLE).shortcut("Cmd+,"),
-                MenuItem::new("Log out", ACT_PREVIEW_DROPDOWN_TOGGLE).destructive(true),
+                MenuItem::new(
+                    "Profile",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                )
+                .shortcut("Cmd+P"),
+                MenuItem::new(
+                    "Billing",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                )
+                .shortcut("Cmd+B"),
+                MenuItem::new(
+                    "Settings",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                )
+                .shortcut("Cmd+,"),
+                MenuItem::new(
+                    "Log out",
+                    crate::Msg::Preview(crate::PreviewMsg::DropdownToggle),
+                )
+                .destructive(true),
             ],
         )
         .open(state.dropdown_open)
-        .on_toggle(ACT_PREVIEW_DROPDOWN_TOGGLE)
-        .on_dismiss(ACT_PREVIEW_DROPDOWN_TOGGLE)
+        .on_toggle(crate::Msg::Preview(crate::PreviewMsg::DropdownToggle))
+        .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::DropdownToggle))
         .build(arena, theme),
         ComponentId::ContextMenu => {
             crate::examples::context_menu::build_context_menu_hero_preview(arena, theme, state)
@@ -171,7 +209,7 @@ pub(super) fn build_extended_preview(
         ComponentId::HoverCard => {
             let trig = Button::new("@eay-core")
                 .variant(ButtonVariant::Ghost)
-                .on_click(ACT_PREVIEW_HOVERCARD_TOGGLE)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::HovercardToggle))
                 .build(arena, theme);
             let av = Avatar::new("Eay Core")
                 .size(ControlSize::Md)
@@ -209,27 +247,38 @@ pub(super) fn build_extended_preview(
             [
                 MenubarMenu::new(
                     "File",
-                    ACT_PREVIEW_MENUBAR_BASE,
+                    crate::Msg::Preview(crate::PreviewMsg::Menubar(0)),
                     [
-                        MenuItem::new("New Tab", ACT_PREVIEW_MENUBAR_BASE).shortcut("Cmd+T"),
-                        MenuItem::new("New Window", ACT_PREVIEW_MENUBAR_BASE).shortcut("Cmd+N"),
+                        MenuItem::new(
+                            "New Tab",
+                            crate::Msg::Preview(crate::PreviewMsg::Menubar(0)),
+                        )
+                        .shortcut("Cmd+T"),
+                        MenuItem::new(
+                            "New Window",
+                            crate::Msg::Preview(crate::PreviewMsg::Menubar(0)),
+                        )
+                        .shortcut("Cmd+N"),
                     ],
                 ),
                 MenubarMenu::new(
                     "Edit",
-                    ACT_PREVIEW_MENUBAR_BASE + 1,
+                    crate::Msg::Preview(crate::PreviewMsg::Menubar(1)),
                     [
-                        MenuItem::new("Undo", ACT_PREVIEW_MENUBAR_BASE + 1).shortcut("Cmd+Z"),
-                        MenuItem::new("Redo", ACT_PREVIEW_MENUBAR_BASE + 1).shortcut("Shift+Cmd+Z"),
+                        MenuItem::new("Undo", crate::Msg::Preview(crate::PreviewMsg::Menubar(1)))
+                            .shortcut("Cmd+Z"),
+                        MenuItem::new("Redo", crate::Msg::Preview(crate::PreviewMsg::Menubar(1)))
+                            .shortcut("Shift+Cmd+Z"),
                     ],
                 ),
                 MenubarMenu::new(
                     "View",
-                    ACT_PREVIEW_MENUBAR_BASE + 2,
-                    [
-                        MenuItem::new("Toggle Sidebar", ACT_PREVIEW_MENUBAR_BASE + 2)
-                            .shortcut("Cmd+B"),
-                    ],
+                    crate::Msg::Preview(crate::PreviewMsg::Menubar(2)),
+                    [MenuItem::new(
+                        "Toggle Sidebar",
+                        crate::Msg::Preview(crate::PreviewMsg::Menubar(2)),
+                    )
+                    .shortcut("Cmd+B")],
                 ),
             ],
             state.menubar_active,
@@ -308,7 +357,7 @@ pub(super) fn build_extended_preview(
             let coll = Collapsible::new(
                 "@eay-core starred 2 crates",
                 state.collapsible_open,
-                ACT_PREVIEW_COLLAPSIBLE_TOGGLE,
+                crate::Msg::Preview(crate::PreviewMsg::CollapsibleToggle),
             )
             .body(body)
             .build(arena, theme);
@@ -317,9 +366,9 @@ pub(super) fn build_extended_preview(
         ComponentId::Pagination => Pagination::new(
             state.pagination.current,
             10,
-            ACT_PREVIEW_PAGE_PREV,
-            ACT_PREVIEW_PAGE_NEXT,
-            ACT_PREVIEW_PAGE_BASE,
+            crate::Msg::Preview(crate::PreviewMsg::PagePrev),
+            crate::Msg::Preview(crate::PreviewMsg::PageNext),
+            eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::Page(i))),
         )
         .build(arena, theme),
         ComponentId::Resizable => {
@@ -347,44 +396,54 @@ pub(super) fn build_extended_preview(
                 .subtitle("github.com/Eay-Core/eayui")
                 .status(AvatarStatus::Online)
                 .compact(state.sidebar_collapsed)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, theme);
             let side = Sidebar::new([
                 SidebarGroup::new(
                     "Platform",
                     [
-                        SidebarItem::new("Playground", true, ACT_PREVIEW_SIDEBAR_EXPAND_CHILD)
-                            .icon(IconKind::Grid)
-                            .expanded(state.sidebar_playground_open)
-                            .children([
-                                SidebarSubItem::new(
-                                    "History",
-                                    state.sidebar_active_sub == 0,
-                                    ACT_PREVIEW_SIDEBAR_SUB_BASE,
-                                ),
-                                SidebarSubItem::new(
-                                    "Starred",
-                                    state.sidebar_active_sub == 1,
-                                    ACT_PREVIEW_SIDEBAR_SUB_BASE + 1,
-                                ),
-                                SidebarSubItem::new(
-                                    "Settings",
-                                    state.sidebar_active_sub == 2,
-                                    ACT_PREVIEW_SIDEBAR_SUB_BASE + 2,
-                                ),
-                            ]),
-                        SidebarItem::new("Models", false, ACT_PREVIEW_SECONDARY)
+                        SidebarItem::new(
+                            "Playground",
+                            true,
+                            crate::Msg::Preview(crate::PreviewMsg::SidebarExpandChild),
+                        )
+                        .icon(IconKind::Grid)
+                        .expanded(state.sidebar_playground_open)
+                        .children([
+                            SidebarSubItem::new(
+                                "History",
+                                state.sidebar_active_sub == 0,
+                                crate::Msg::Preview(crate::PreviewMsg::SidebarSub(0)),
+                            ),
+                            SidebarSubItem::new(
+                                "Starred",
+                                state.sidebar_active_sub == 1,
+                                crate::Msg::Preview(crate::PreviewMsg::SidebarSub(1)),
+                            ),
+                            SidebarSubItem::new(
+                                "Settings",
+                                state.sidebar_active_sub == 2,
+                                crate::Msg::Preview(crate::PreviewMsg::SidebarSub(2)),
+                            ),
+                        ]),
+                        SidebarItem::new("Models", false, crate::previews::ACT_PREVIEW_SECONDARY)
                             .icon(IconKind::Copy),
-                        SidebarItem::new("Documentation", false, ACT_PREVIEW_SECONDARY)
-                            .icon(IconKind::Search),
+                        SidebarItem::new(
+                            "Documentation",
+                            false,
+                            crate::previews::ACT_PREVIEW_SECONDARY,
+                        )
+                        .icon(IconKind::Search),
                     ],
                 ),
                 SidebarGroup::new(
                     "Projects",
-                    [
-                        SidebarItem::new("Design Engineering", false, ACT_PREVIEW_SECONDARY)
-                            .badge("3"),
-                    ],
+                    [SidebarItem::new(
+                        "Design Engineering",
+                        false,
+                        crate::previews::ACT_PREVIEW_SECONDARY,
+                    )
+                    .badge("3")],
                 ),
             ])
             .id(3)
@@ -397,13 +456,16 @@ pub(super) fn build_extended_preview(
             .build(arena, theme);
 
             let crumb = Breadcrumb::new([
-                BreadcrumbItem::link("Playground", ACT_PREVIEW_SIDEBAR_EXPAND_CHILD),
+                BreadcrumbItem::link(
+                    "Playground",
+                    crate::Msg::Preview(crate::PreviewMsg::SidebarExpandChild),
+                ),
                 BreadcrumbItem::current(sub_names[state.sidebar_active_sub % 3]),
             ])
             .build(arena, theme);
             let nav = Navbar::new()
                 .height(44.0)
-                .on_toggle_sidebar(ACT_PREVIEW_SIDEBAR_COLLAPSE)
+                .on_toggle_sidebar(crate::Msg::Preview(crate::PreviewMsg::SidebarCollapse))
                 .left([crumb])
                 .build(arena, theme);
 

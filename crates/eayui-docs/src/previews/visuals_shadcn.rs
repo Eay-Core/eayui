@@ -87,14 +87,16 @@ pub(super) fn build_visuals_shadcn_preview(
             let carousel = Carousel::new(
                 slides,
                 state.carousel_slide,
-                ACT_PREVIEW_CAROUSEL_PREV,
-                ACT_PREVIEW_CAROUSEL_NEXT,
+                crate::Msg::Preview(crate::PreviewMsg::CarouselPrev),
+                crate::Msg::Preview(crate::PreviewMsg::CarouselNext),
             )
             .id(0xCA05_0001)
             .size(bar_w.min(340.0), 188.0)
             .loop_slides(state.carousel_loop)
-            .on_select_dot(ACT_PREVIEW_CAROUSEL_DOT_BASE)
-            .on_scrub(ACT_PREVIEW_CAROUSEL_SCRUB)
+            .on_select_dot(eayui_core::indexed(|i| {
+                crate::Msg::Preview(crate::PreviewMsg::CarouselDot(i))
+            }))
+            .on_scrub(crate::Msg::Preview(crate::PreviewMsg::CarouselScrub))
             .show_counter(true)
             .build(arena, theme);
 
@@ -105,7 +107,7 @@ pub(super) fn build_visuals_shadcn_preview(
             })
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_CAROUSEL_LOOP_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::CarouselLoopToggle))
             .build(arena, theme);
 
             div()
@@ -122,34 +124,50 @@ pub(super) fn build_visuals_shadcn_preview(
             .gap(theme.space.sm)
             .children([
                 Toggle::new("Bold", state.switch_on)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, theme),
                 Toggle::new("Italic", !state.switch_on)
                     .variant(ToggleVariant::Outline)
                     .icon(IconKind::Check)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, theme),
             ])
             .build(arena),
         ComponentId::ToggleGroup => ToggleGroup::new([
-            ToggleGroupItem::new("Day", state.active_tab == 0, ACT_PREVIEW_SECONDARY)
-                .icon(IconKind::Grid),
-            ToggleGroupItem::new("Week", state.active_tab == 1, ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("Month", state.active_tab == 2, ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new(
+                "Day",
+                state.active_tab == 0,
+                crate::previews::ACT_PREVIEW_SECONDARY,
+            )
+            .icon(IconKind::Grid),
+            ToggleGroupItem::new(
+                "Week",
+                state.active_tab == 1,
+                crate::previews::ACT_PREVIEW_SECONDARY,
+            ),
+            ToggleGroupItem::new(
+                "Month",
+                state.active_tab == 2,
+                crate::previews::ACT_PREVIEW_SECONDARY,
+            ),
         ])
         .build(arena, theme),
         ComponentId::Drawer => {
             let open_btn = Button::new("Open Drawer")
                 .variant(ButtonVariant::Primary)
-                .on_click(ACT_PREVIEW_SHADCN_DRAWER_OPEN)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerOpen))
                 .build(arena, theme);
             let nested_btn = Button::new("Nested Drawer")
                 .variant(ButtonVariant::Outline)
-                .on_click(ACT_PREVIEW_SHADCN_DRAWER_OPEN_NESTED_DEMO)
+                .on_click(crate::Msg::Preview(
+                    crate::PreviewMsg::ShadcnDrawerOpenNestedDemo,
+                ))
                 .build(arena, theme);
             let snap_btn = Button::new("Snap Points")
                 .variant(ButtonVariant::Secondary)
-                .on_click(ACT_PREVIEW_SHADCN_DRAWER_SNAP_TOGGLE)
+                .on_click(crate::Msg::Preview(
+                    crate::PreviewMsg::ShadcnDrawerSnapToggle,
+                ))
                 .build(arena, theme);
             let primary_row = div()
                 .row()
@@ -176,7 +194,9 @@ pub(super) fn build_visuals_shadcn_preview(
                             ButtonVariant::Ghost
                         })
                         .size(ControlSize::Sm)
-                        .on_click(ACT_PREVIEW_SHADCN_DRAWER_DIR_BASE + off)
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::ShadcnDrawerDir(
+                            off as usize,
+                        )))
                         .build(arena, theme)
                 }))
                 .build(arena);
@@ -208,8 +228,8 @@ pub(super) fn build_visuals_shadcn_preview(
                             "Pure Rust GPU components compiled to WebAssembly with spring reveals.",
                         )
                         .tone(ToastTone::Success)
-                        .action("Inspect", ACT_PREVIEW_PRIMARY)
-                        .on_dismiss(ACT_PREVIEW_SONNER_DISMISS_BASE),
+                        .action("Inspect", crate::Msg::Preview(crate::PreviewMsg::Primary))
+                        .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::SonnerDismiss(0))),
                 );
             }
             if !state.sonner_dismissed[1] {
@@ -217,14 +237,14 @@ pub(super) fn build_visuals_shadcn_preview(
                     SonnerItem::new("Shader atlas updated")
                         .description("Inter + JetBrains Mono glyph cache warmed in 0.4ms.")
                         .tone(ToastTone::Info)
-                        .on_dismiss(ACT_PREVIEW_SONNER_DISMISS_BASE + 1),
+                        .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::SonnerDismiss(1))),
                 );
             }
             if items.is_empty() {
                 Button::new("Restore Notifications")
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_SONNER_RESET)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::SonnerReset))
                     .build(arena, theme)
             } else {
                 let toggle = Button::new(if stacked {
@@ -345,7 +365,7 @@ pub(super) fn build_visuals_shadcn_preview(
                 .actions([Button::new("New Workspace")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, theme)])
                 .build(arena, theme);
             div().col().w(stage_w).child(e).build(arena)
@@ -367,24 +387,26 @@ pub(super) fn build_visuals_shadcn_preview(
             .build(arena),
         ComponentId::Navbar => {
             let nav = Navbar::new()
-                .on_toggle_sidebar(ACT_PREVIEW_SIDEBAR_COLLAPSE)
+                .on_toggle_sidebar(crate::Msg::Preview(crate::PreviewMsg::SidebarCollapse))
                 .left([Breadcrumb::new([
-                    BreadcrumbItem::link("Workspace", ACT_PREVIEW_SECONDARY),
+                    BreadcrumbItem::link("Workspace", crate::previews::ACT_PREVIEW_SECONDARY),
                     BreadcrumbItem::current("Analytics"),
                 ])
                 .build(arena, theme)])
                 .right([Button::new("Deploy")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, theme)])
                 .build(arena, theme);
             // A small sidebar so the hamburger visibly collapses / expands something.
             let side = Sidebar::new([SidebarGroup::new(
                 "Workspace",
                 [
-                    SidebarItem::new("Analytics", true, ACT_PREVIEW_SECONDARY).icon(IconKind::Grid),
-                    SidebarItem::new("Reports", false, ACT_PREVIEW_SECONDARY).icon(IconKind::Copy),
+                    SidebarItem::new("Analytics", true, crate::previews::ACT_PREVIEW_SECONDARY)
+                        .icon(IconKind::Grid),
+                    SidebarItem::new("Reports", false, crate::previews::ACT_PREVIEW_SECONDARY)
+                        .icon(IconKind::Copy),
                 ],
             )])
             .id(4)
@@ -422,14 +444,14 @@ pub(super) fn build_visuals_shadcn_preview(
                     .show_status_label(true)
                     .bordered(true)
                     .selected(true)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, theme),
                 UserTile::new("Ada Lovelace")
                     .subtitle("GPU Architect")
                     .status(AvatarStatus::Away)
                     .show_status_label(true)
                     .bordered(true)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, theme),
             ])
             .build(arena),
@@ -462,8 +484,9 @@ pub(super) fn build_visuals_shadcn_preview(
             let side = Sidebar::new([SidebarGroup::new(
                 "App",
                 [
-                    SidebarItem::new("Overview", true, ACT_PREVIEW_SECONDARY).icon(IconKind::Grid),
-                    SidebarItem::new("Metrics", false, ACT_PREVIEW_SECONDARY)
+                    SidebarItem::new("Overview", true, crate::previews::ACT_PREVIEW_SECONDARY)
+                        .icon(IconKind::Grid),
+                    SidebarItem::new("Metrics", false, crate::previews::ACT_PREVIEW_SECONDARY)
                         .icon(IconKind::Search),
                 ],
             )])

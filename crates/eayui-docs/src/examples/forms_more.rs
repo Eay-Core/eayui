@@ -1,9 +1,4 @@
 use crate::DocsApp;
-use crate::previews::{
-    ACT_PREVIEW_PRIMARY, ACT_PREVIEW_RATING_BASE, ACT_PREVIEW_SECONDARY,
-    ACT_PREVIEW_SLIDER_OPACITY, ACT_PREVIEW_SLIDER_STEP, ACT_PREVIEW_STEPPER_DEC,
-    ACT_PREVIEW_STEPPER_INC,
-};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, ControlState, IconKind, InputOtp,
     RadioGroup, RadioItem, RadioOrientation, Rating, Slider, Stepper, Toggle, ToggleGroup,
@@ -42,7 +37,7 @@ impl DocsApp {
         let verify_btn = Button::new("Verify 2FA Code")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_PRIMARY)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
             .build(arena, t);
         let verify_otp = InputOtp::new("619305", 6)
             .separator_after(Some(3))
@@ -105,9 +100,9 @@ impl DocsApp {
 
         let horiz = RadioGroup::new(
             [
-                RadioItem::new("Compact", ACT_PREVIEW_SECONDARY),
-                RadioItem::new("Comfortable", ACT_PREVIEW_SECONDARY),
-                RadioItem::new("Spacious", ACT_PREVIEW_SECONDARY),
+                RadioItem::new("Compact", crate::previews::ACT_PREVIEW_SECONDARY),
+                RadioItem::new("Comfortable", crate::previews::ACT_PREVIEW_SECONDARY),
+                RadioItem::new("Spacious", crate::previews::ACT_PREVIEW_SECONDARY),
             ],
             Some(1),
         )
@@ -117,12 +112,15 @@ impl DocsApp {
 
         let plan = RadioGroup::new(
             [
-                RadioItem::new("Starter — $0/mo", ACT_PREVIEW_SECONDARY)
+                RadioItem::new("Starter — $0/mo", crate::previews::ACT_PREVIEW_SECONDARY)
                     .description("Up to 3 GPU workspaces and community themes."),
-                RadioItem::new("Pro — $19/mo", ACT_PREVIEW_SECONDARY)
+                RadioItem::new("Pro — $19/mo", crate::previews::ACT_PREVIEW_SECONDARY)
                     .description("Unlimited WASM builds, custom shaders, and priority support."),
-                RadioItem::new("Enterprise — Custom", ACT_PREVIEW_SECONDARY)
-                    .description("Dedicated cluster runners and audit compliance."),
+                RadioItem::new(
+                    "Enterprise — Custom",
+                    crate::previews::ACT_PREVIEW_SECONDARY,
+                )
+                .description("Dedicated cluster runners and audit compliance."),
             ],
             Some(0),
         )
@@ -131,8 +129,8 @@ impl DocsApp {
 
         let disabled = RadioGroup::new(
             [
-                RadioItem::new("Read-only Option A", ACT_PREVIEW_SECONDARY),
-                RadioItem::new("Read-only Option B", ACT_PREVIEW_SECONDARY),
+                RadioItem::new("Read-only Option A", crate::previews::ACT_PREVIEW_SECONDARY),
+                RadioItem::new("Read-only Option B", crate::previews::ACT_PREVIEW_SECONDARY),
             ],
             Some(0),
         )
@@ -173,14 +171,14 @@ impl DocsApp {
             .width(320.0)
             .label("Compact (Sm) — Audio Gain")
             .size(ControlSize::Sm)
-            .on_change(ACT_PREVIEW_SLIDER_STEP)
+            .on_change(crate::Msg::Preview(crate::PreviewMsg::SliderStep))
             .build(arena, t);
         let s_lg = Slider::new(self.preview.slider_opacity * 100.0, 0.0, 100.0)
             .step(5.0)
             .width(320.0)
             .label("Large (Lg) — Glow Intensity")
             .size(ControlSize::Lg)
-            .on_change(ACT_PREVIEW_SLIDER_OPACITY)
+            .on_change(crate::Msg::Preview(crate::PreviewMsg::SliderOpacity))
             .build(arena, t);
         let sizes = div()
             .col()
@@ -213,7 +211,7 @@ impl DocsApp {
         let live_s = Slider::new(self.preview.slider_value, 0.0, 100.0)
             .step(5.0)
             .width(320.0)
-            .on_change(ACT_PREVIEW_SLIDER_STEP)
+            .on_change(crate::Msg::Preview(crate::PreviewMsg::SliderStep))
             .build(arena, t);
         let readout = div()
             .col()
@@ -250,20 +248,20 @@ impl DocsApp {
         let sm = Stepper::new(v, 0, 10)
             .label("Quantity (Sm)")
             .size(ControlSize::Sm)
-            .on_decrement(ACT_PREVIEW_STEPPER_DEC)
-            .on_increment(ACT_PREVIEW_STEPPER_INC)
+            .on_decrement(crate::Msg::Preview(crate::PreviewMsg::StepperDec))
+            .on_increment(crate::Msg::Preview(crate::PreviewMsg::StepperInc))
             .build(arena, t);
         let md = Stepper::new(v, 0, 10)
             .label("Replicas (Md)")
             .size(ControlSize::Md)
-            .on_decrement(ACT_PREVIEW_STEPPER_DEC)
-            .on_increment(ACT_PREVIEW_STEPPER_INC)
+            .on_decrement(crate::Msg::Preview(crate::PreviewMsg::StepperDec))
+            .on_increment(crate::Msg::Preview(crate::PreviewMsg::StepperInc))
             .build(arena, t);
         let lg = Stepper::new(v, 0, 10)
             .label("Seats (Lg)")
             .size(ControlSize::Lg)
-            .on_decrement(ACT_PREVIEW_STEPPER_DEC)
-            .on_increment(ACT_PREVIEW_STEPPER_INC)
+            .on_decrement(crate::Msg::Preview(crate::PreviewMsg::StepperDec))
+            .on_increment(crate::Msg::Preview(crate::PreviewMsg::StepperInc))
             .build(arena, t);
         let sizes = div()
             .row()
@@ -274,13 +272,13 @@ impl DocsApp {
 
         let at_min = Stepper::new(0, 0, 5)
             .label("At Min Bound (0)")
-            .on_decrement(ACT_PREVIEW_SECONDARY)
-            .on_increment(ACT_PREVIEW_SECONDARY)
+            .on_decrement(crate::previews::ACT_PREVIEW_SECONDARY)
+            .on_increment(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t);
         let at_max = Stepper::new(5, 0, 5)
             .label("At Max Bound (5)")
-            .on_decrement(ACT_PREVIEW_SECONDARY)
-            .on_increment(ACT_PREVIEW_SECONDARY)
+            .on_decrement(crate::previews::ACT_PREVIEW_SECONDARY)
+            .on_increment(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t);
         let disabled = Stepper::new(4, 0, 10)
             .label("Disabled")
@@ -323,16 +321,16 @@ impl DocsApp {
             .children([
                 Toggle::new("Default", on)
                     .variant(ToggleVariant::Default)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Toggle::new("Outline", !on)
                     .variant(ToggleVariant::Outline)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Toggle::new("Pinned", on)
                     .variant(ToggleVariant::Outline)
                     .icon(IconKind::Star)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             ])
             .build(arena);
@@ -345,17 +343,17 @@ impl DocsApp {
                 Toggle::new("", on)
                     .variant(ToggleVariant::Outline)
                     .icon(IconKind::Sun)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Toggle::new("", !on)
                     .variant(ToggleVariant::Outline)
                     .icon(IconKind::Moon)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Toggle::new("Preview", on)
                     .variant(ToggleVariant::Default)
                     .icon(IconKind::Eye)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             ])
             .build(arena);
@@ -381,25 +379,28 @@ impl DocsApp {
         let tab = self.preview.active_tab;
 
         let view_grp = ToggleGroup::new([
-            ToggleGroupItem::new("Grid", tab == 0, ACT_PREVIEW_SECONDARY).icon(IconKind::Grid),
-            ToggleGroupItem::new("Menu", tab == 1, ACT_PREVIEW_SECONDARY).icon(IconKind::Menu),
-            ToggleGroupItem::new("Code", tab == 2, ACT_PREVIEW_SECONDARY).icon(IconKind::Command),
+            ToggleGroupItem::new("Grid", tab == 0, crate::previews::ACT_PREVIEW_SECONDARY)
+                .icon(IconKind::Grid),
+            ToggleGroupItem::new("Menu", tab == 1, crate::previews::ACT_PREVIEW_SECONDARY)
+                .icon(IconKind::Menu),
+            ToggleGroupItem::new("Code", tab == 2, crate::previews::ACT_PREVIEW_SECONDARY)
+                .icon(IconKind::Command),
         ])
         .size(ControlSize::Md)
         .build(arena, t);
 
         let sm_grp = ToggleGroup::new([
-            ToggleGroupItem::new("1H", tab == 0, ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("24H", tab == 1, ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("7D", tab == 2, ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("1H", tab == 0, crate::previews::ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("24H", tab == 1, crate::previews::ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("7D", tab == 2, crate::previews::ACT_PREVIEW_SECONDARY),
         ])
         .size(ControlSize::Sm)
         .build(arena, t);
 
         let lg_grp = ToggleGroup::new([
-            ToggleGroupItem::new("Left", tab == 0, ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("Center", tab == 1, ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("Right", tab == 2, ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("Left", tab == 0, crate::previews::ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("Center", tab == 1, crate::previews::ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("Right", tab == 2, crate::previews::ACT_PREVIEW_SECONDARY),
         ])
         .size(ControlSize::Lg)
         .build(arena, t);
@@ -439,17 +440,23 @@ impl DocsApp {
                 Rating::new(val, 5)
                     .label("Compact (Sm)")
                     .size(ControlSize::Sm)
-                    .on_select_base(ACT_PREVIEW_RATING_BASE)
+                    .on_select_base(eayui_core::indexed(|i| {
+                        crate::Msg::Preview(crate::PreviewMsg::Rating(i))
+                    }))
                     .build(arena, t),
                 Rating::new(val, 5)
                     .label("Standard (Md)")
                     .size(ControlSize::Md)
-                    .on_select_base(ACT_PREVIEW_RATING_BASE)
+                    .on_select_base(eayui_core::indexed(|i| {
+                        crate::Msg::Preview(crate::PreviewMsg::Rating(i))
+                    }))
                     .build(arena, t),
                 Rating::new(val, 5)
                     .label("Large (Lg)")
                     .size(ControlSize::Lg)
-                    .on_select_base(ACT_PREVIEW_RATING_BASE)
+                    .on_select_base(eayui_core::indexed(|i| {
+                        crate::Msg::Preview(crate::PreviewMsg::Rating(i))
+                    }))
                     .build(arena, t),
             ])
             .build(arena);

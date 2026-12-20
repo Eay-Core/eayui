@@ -48,7 +48,7 @@ pub(super) fn build_columns_dropdown(
         .hover_bg(c.hover)
         .border(1.0, c.border)
         .rounded(theme.radius.sm)
-        .on_click(ACT_PREVIEW_TABLE_COLS_MENU)
+        .on_click(crate::Msg::Preview(crate::PreviewMsg::TableColsMenu))
         .children([label, chevron])
         .build(arena);
 
@@ -108,7 +108,7 @@ pub(super) fn build_columns_dropdown(
                 .py(5.0)
                 .rounded(theme.radius.sm)
                 .hover_bg(c.hover)
-                .on_click(ACT_PREVIEW_TABLE_COL_VIS_BASE + col_id as u64)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::TableColVis(col_id)))
                 .children([check_box, item_lbl])
                 .build(arena);
             menu_items.push(row);
@@ -266,7 +266,9 @@ pub(super) fn build_row_action_cluster(
         .hover_bg(if is_inspecting { c.accent } else { c.hover })
         .border(1.0, if is_inspecting { c.accent } else { c.border })
         .rounded(theme.radius.sm)
-        .on_click(ACT_PREVIEW_TABLE_ROW_ACTION_BASE + row_id as u64)
+        .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRowAction(
+            row_id,
+        )))
         .children([eye_icon, lbl])
         .build(arena);
 
@@ -285,7 +287,9 @@ pub(super) fn build_row_action_cluster(
         .hover_bg(c.hover)
         .border(1.0, c.border)
         .rounded(theme.radius.sm)
-        .on_click(ACT_PREVIEW_TABLE_ROW_QUICK_COPY_BASE + row_id as u64)
+        .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRowQuickCopy(
+            row_id,
+        )))
         .child(copy_icon)
         .build(arena);
 

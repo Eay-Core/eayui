@@ -1,8 +1,4 @@
 use crate::DocsApp;
-use crate::previews::{
-    ACT_PREVIEW_ANIMATE_REPLAY, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_SECONDARY,
-    ACT_PREVIEW_SIDEBAR_COLLAPSE,
-};
 use eayui_components::{
     Animate, AnimateGroup, AnimatePreset, AppShell, Attachment, AvatarStatus, Badge, BadgeTone,
     Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Card, ChatMarker, ChatMessage, ChatRole,
@@ -17,10 +13,10 @@ impl DocsApp {
         let c = &t.colors;
 
         let app_nav = Navbar::new()
-            .on_toggle_sidebar(ACT_PREVIEW_SIDEBAR_COLLAPSE)
+            .on_toggle_sidebar(crate::Msg::Preview(crate::PreviewMsg::SidebarCollapse))
             .left([Breadcrumb::new([
-                BreadcrumbItem::link("Acme", ACT_PREVIEW_SECONDARY),
-                BreadcrumbItem::link("Pipelines", ACT_PREVIEW_SECONDARY),
+                BreadcrumbItem::link("Acme", crate::previews::ACT_PREVIEW_SECONDARY),
+                BreadcrumbItem::link("Pipelines", crate::previews::ACT_PREVIEW_SECONDARY),
                 BreadcrumbItem::current("wasm-release"),
             ])
             .build(arena, t)])
@@ -29,7 +25,7 @@ impl DocsApp {
                 Button::new("Deploy")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
             ])
             .build(arena, t);
@@ -42,12 +38,12 @@ impl DocsApp {
                 Button::new("Docs")
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Button::new("Sign In")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
             ])
             .build(arena, t);
@@ -95,7 +91,7 @@ impl DocsApp {
                     .status(status)
                     .show_status_label(true)
                     .selected(selected)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             );
         }
@@ -119,14 +115,14 @@ impl DocsApp {
                     .status(AvatarStatus::Online)
                     .compact(true)
                     .bordered(true)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 UserTile::new("nannndev")
                     .subtitle("github.com/Eay-Core/eayui")
                     .status(AvatarStatus::Online)
                     .show_status_label(true)
                     .bordered(true)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             ])
             .build(arena);
@@ -220,10 +216,12 @@ impl DocsApp {
         let side = Sidebar::new([SidebarGroup::new(
             "Workspace",
             [
-                SidebarItem::new("Dashboard", true, ACT_PREVIEW_SECONDARY).icon(IconKind::Grid),
-                SidebarItem::new("Deployments", false, ACT_PREVIEW_SECONDARY)
+                SidebarItem::new("Dashboard", true, crate::previews::ACT_PREVIEW_SECONDARY)
+                    .icon(IconKind::Grid),
+                SidebarItem::new("Deployments", false, crate::previews::ACT_PREVIEW_SECONDARY)
                     .icon(IconKind::Sparkles),
-                SidebarItem::new("Settings", false, ACT_PREVIEW_SECONDARY).icon(IconKind::Settings),
+                SidebarItem::new("Settings", false, crate::previews::ACT_PREVIEW_SECONDARY)
+                    .icon(IconKind::Settings),
             ],
         )])
         .width(156.0)
@@ -306,27 +304,27 @@ impl DocsApp {
     pub(super) fn examples_input_prompt(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
 
-        let bare = InputPrompt::new("", ACT_PREVIEW_PRIMARY)
+        let bare = InputPrompt::new("", crate::Msg::Preview(crate::PreviewMsg::Primary))
             .model_badge("eayui-fast")
-            .on_attach(ACT_PREVIEW_SECONDARY)
+            .on_attach(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t);
         let bare_wrap = div().col().w(460.0).child(bare).build(arena);
 
         let a1 = Attachment::new("theme.rs")
             .meta("2.4 KB")
-            .on_remove(ACT_PREVIEW_SECONDARY)
+            .on_remove(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t);
         let a2 = Attachment::new("screenshot.png")
             .meta("142 KB")
-            .on_remove(ACT_PREVIEW_SECONDARY)
+            .on_remove(crate::previews::ACT_PREVIEW_SECONDARY)
             .build(arena, t);
         let with_files = InputPrompt::new(
             "Generate light mode contrast tokens for all 5 semantic tones",
-            ACT_PREVIEW_PRIMARY,
+            crate::Msg::Preview(crate::PreviewMsg::Primary),
         )
         .model_badge("eayui-pro")
         .attachments([a1, a2])
-        .on_attach(ACT_PREVIEW_SECONDARY)
+        .on_attach(crate::previews::ACT_PREVIEW_SECONDARY)
         .build(arena, t);
         let files_wrap = div().col().w(460.0).child(with_files).build(arena);
 
@@ -353,7 +351,7 @@ impl DocsApp {
         let replay_btn = Button::new("Replay All Presets")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_ANIMATE_REPLAY)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AnimateReplay))
             .build(arena, t);
 
         let make_card = |arena: &mut UiArena, title: &str, preset: AnimatePreset, slot: u64| {
@@ -400,7 +398,7 @@ impl DocsApp {
         let replay_btn = Button::new("Replay Stagger Wave")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_ANIMATE_REPLAY)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AnimateReplay))
             .build(arena, t);
 
         let rows: Vec<NodeId> = [

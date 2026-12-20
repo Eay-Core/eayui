@@ -2,9 +2,7 @@
 use crate::anchors::*;
 use crate::catalog::COMPONENTS;
 use crate::previews::{
-    ACT_PREVIEW_AVATAR_CLOSE_POPUP, ACT_PREVIEW_AVATAR_IMAGE_TOGGLE,
-    ACT_PREVIEW_AVATAR_SHAPE_TOGGLE, AVATAR_PROFILES, avatar_badge_label, avatar_custom_badge,
-    avatar_custom_tint, avatar_tint_label,
+    AVATAR_PROFILES, avatar_badge_label, avatar_custom_badge, avatar_custom_tint, avatar_tint_label,
 };
 use crate::{DocsApp, Route};
 use eayui_components::{
@@ -454,7 +452,7 @@ impl DocsApp {
             })
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_AVATAR_IMAGE_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarImageToggle))
             .build(arena, &self.theme);
             let shape_btn = Button::new(match self.preview.avatar_shape {
                 AvatarShape::Circle => "Rounded",
@@ -462,12 +460,12 @@ impl DocsApp {
             })
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_AVATAR_SHAPE_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarShapeToggle))
             .build(arena, &self.theme);
             let done_btn = Button::new("Close")
                 .variant(ButtonVariant::Primary)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_AVATAR_CLOSE_POPUP)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarClosePopup))
                 .build(arena, &self.theme);
 
             let size_label = match self.preview.avatar_size {
@@ -495,7 +493,7 @@ impl DocsApp {
                 prof.name,
                 prof.handle,
                 large_av_node,
-                ACT_PREVIEW_AVATAR_CLOSE_POPUP,
+                crate::Msg::Preview(crate::PreviewMsg::AvatarClosePopup),
             )
             .role(prof.role)
             .bio(prof.bio)

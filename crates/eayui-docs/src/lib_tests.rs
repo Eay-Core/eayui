@@ -359,3 +359,23 @@ fn chrome_messages_and_their_old_ids_do_the_same_thing() {
         Some(crate::Msg::Nav(crate::Nav::Charts))
     );
 }
+
+#[test]
+fn preview_messages_stand_for_their_old_ids() {
+    use crate::PreviewMsg;
+    use crate::previews::*;
+    assert_eq!(PreviewMsg::Primary.action_id(), ACT_PREVIEW_PRIMARY);
+    assert_eq!(PreviewMsg::Switch.action_id(), ACT_PREVIEW_SWITCH);
+    assert_eq!(PreviewMsg::Tabs(2).action_id(), ACT_PREVIEW_TABS_BASE + 2);
+    assert_eq!(
+        PreviewMsg::SizeSm.action_id(),
+        crate::anchors::ACT_MATRIX_SIZE_SM
+    );
+
+    // A message on a preview node reaches the same handler as the old id.
+    let mut by_msg = DocsApp::new(Route::ComponentDetail(crate::catalog::ComponentId::Switch));
+    by_msg.apply(crate::Msg::Preview(PreviewMsg::Switch));
+    let mut by_id = DocsApp::new(Route::ComponentDetail(crate::catalog::ComponentId::Switch));
+    by_id.on_action(ACT_PREVIEW_SWITCH);
+    assert_eq!(by_msg.preview.switch_on, by_id.preview.switch_on);
+}

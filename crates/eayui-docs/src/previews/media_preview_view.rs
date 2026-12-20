@@ -281,7 +281,7 @@ pub fn build_media_preview(
                 crate::FocusedField::JsonSearch,
                 &mp.json_filter,
                 mp.json_search_focused,
-                ACT_MP_JSON_SEARCH_FOCUS,
+                eayui_core::Action::from(ACT_MP_JSON_SEARCH_FOCUS),
             );
             let query_txt = text_mono(
                 arena,

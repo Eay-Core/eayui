@@ -1,8 +1,4 @@
 use crate::DocsApp;
-use crate::previews::{
-    ACT_PREVIEW_METER_SEGMENTS, ACT_PREVIEW_METER_STEP, ACT_PREVIEW_PRIMARY, ACT_PREVIEW_SECONDARY,
-    ACT_PREVIEW_TREEMAP_BASE,
-};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Empty, IconKind, Kbd, Meter, MeterTone,
     ProgressBar, Spinner, StatTile, Table, TreemapCanvas, TreemapItem, TreemapPattern, TreemapTone,
@@ -136,12 +132,12 @@ impl DocsApp {
         let step_btn = Button::new("Step Load +18%")
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_METER_STEP)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::MeterStep))
             .build(arena, t);
         let seg_btn = Button::new("Toggle Segments")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_METER_SEGMENTS)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::MeterSegments))
             .build(arena, t);
         let seg_meter = Meter::new(
             "Segmented GPU Frame Budget",
@@ -310,25 +306,25 @@ impl DocsApp {
                 .subtitle("141 UI widgets")
                 .delta("+3.4%")
                 .tone(TreemapTone::Accent)
-                .on_click(ACT_PREVIEW_TREEMAP_BASE),
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(0))),
             TreemapItem::new("cosmic-text", 280.0)
                 .subtitle("Shaping & atlas")
                 .delta("-1.8%")
                 .tone(TreemapTone::Info)
-                .on_click(ACT_PREVIEW_TREEMAP_BASE + 1),
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(1))),
             TreemapItem::new("taffy", 160.0)
                 .subtitle("Flex/Grid layout")
                 .tone(TreemapTone::Success)
-                .on_click(ACT_PREVIEW_TREEMAP_BASE + 2),
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(2))),
             TreemapItem::new("wgpu-core", 140.0)
                 .subtitle("GPU command encoder")
                 .delta("+0.9%")
                 .tone(TreemapTone::Violet)
-                .on_click(ACT_PREVIEW_TREEMAP_BASE + 3),
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(3))),
             TreemapItem::new("shaders", 85.0)
                 .subtitle("SDF kernels")
                 .tone(TreemapTone::Warning)
-                .on_click(ACT_PREVIEW_TREEMAP_BASE + 4),
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(4))),
         ];
         let bundle_map = TreemapCanvas::new(&bundle_items, 520.0, 210.0)
             .title("WASM Bundle Footprint")
@@ -502,7 +498,7 @@ impl DocsApp {
             .actions([Button::new("Clear Filters")
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t)])
             .build(arena, t);
         let search_wrap = div().col().w(440.0).child(search_empty).build(arena);
@@ -514,12 +510,12 @@ impl DocsApp {
                 Button::new("New Deployment")
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_PRIMARY)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                     .build(arena, t),
                 Button::new("Read Docs")
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_SECONDARY)
+                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
             ])
             .build(arena, t);

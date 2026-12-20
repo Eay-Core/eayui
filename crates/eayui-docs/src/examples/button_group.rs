@@ -7,7 +7,6 @@ use crate::anchors::{
     ANCHOR_BG_VS_TOGGLE,
 };
 use crate::catalog::{self, ComponentId};
-use crate::previews::{ACT_PREVIEW_PRIMARY, ACT_PREVIEW_SECONDARY};
 use eayui_components::{
     Button, ButtonGroup, ButtonGroupOrientation, ButtonGroupSeparator, ButtonGroupText, ButtonSize,
     ButtonVariant, ControlSize, IconKind, Kbd, Label, TextInput, ToggleGroup, ToggleGroupItem,
@@ -112,12 +111,12 @@ impl DocsApp {
             Button::new("Button 1")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, t),
             Button::new("Button 2")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
         ])
         .aria_label("Button group")
@@ -142,24 +141,24 @@ impl DocsApp {
             Button::new("Cut")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("Copy")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("Paste")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
         ])
         .build(arena, t);
         let state_grp = ToggleGroup::new([
-            ToggleGroupItem::new("Day", true, ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("Week", false, ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("Month", false, ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("Day", true, crate::previews::ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("Week", false, crate::previews::ACT_PREVIEW_SECONDARY),
+            ToggleGroupItem::new("Month", false, crate::previews::ACT_PREVIEW_SECONDARY),
         ])
         .build(arena, t);
         let vs_cols = div()
@@ -213,13 +212,13 @@ impl DocsApp {
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::Plus)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, t),
             Button::new("")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::Minus)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
         ])
         .orientation(ButtonGroupOrientation::Vertical)
@@ -230,13 +229,13 @@ impl DocsApp {
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::Plus)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, t),
             Button::new("")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::Minus)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
         ])
         .orientation(ButtonGroupOrientation::Horizontal)
@@ -260,18 +259,18 @@ impl DocsApp {
             let b1 = Button::new(lbl)
                 .variant(ButtonVariant::Ghost)
                 .size(sz)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t);
             let b2 = Button::new("Button")
                 .variant(ButtonVariant::Ghost)
                 .size(sz)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t);
             let b3 = Button::new("")
                 .variant(ButtonVariant::Ghost)
                 .size(ic_sz)
                 .leading_icon(IconKind::Plus)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, t);
             ButtonGroup::new([b1, b2, b3]).build(arena, t)
         };
@@ -297,27 +296,27 @@ impl DocsApp {
             Button::new("1")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("2")
                 .variant(ButtonVariant::Secondary)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, t),
             Button::new("3")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("4")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("5")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
         ])
         .build(arena, t);
@@ -326,13 +325,13 @@ impl DocsApp {
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::ArrowLeft)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::ArrowRight)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, t),
         ])
         .build(arena, t);
@@ -352,13 +351,13 @@ impl DocsApp {
             Button::new("Copy")
                 .variant(ButtonVariant::Secondary)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, t),
             ButtonGroupSeparator::new().build(arena, t),
             Button::new("Paste")
                 .variant(ButtonVariant::Secondary)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
         ])
         .auto_dividers(false)
@@ -376,14 +375,14 @@ impl DocsApp {
             Button::new("Button")
                 .variant(ButtonVariant::Secondary)
                 .size(ButtonSize::Sm)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, t),
             ButtonGroupSeparator::new().build(arena, t),
             Button::new("")
                 .variant(ButtonVariant::Secondary)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::Plus)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
         ])
         .auto_dividers(false)

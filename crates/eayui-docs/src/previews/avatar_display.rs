@@ -59,7 +59,7 @@ pub(super) fn build_avatar_display_preview(
                 .ring(state.avatar_ring_enabled)
                 .disabled(state.avatar_disabled)
                 .popup_enabled(state.avatar_popup_enabled)
-                .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE);
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarOpen(0)));
             if let Some(col) = tint {
                 av_main = av_main.ring_color(col);
                 if !state.avatar_show_image {
@@ -80,7 +80,7 @@ pub(super) fn build_avatar_display_preview(
                 .badge(AvatarBadge::new().bg(Rgba::rgba8(22, 163, 74, 255)))
                 .disabled(state.avatar_disabled)
                 .popup_enabled(state.avatar_popup_enabled)
-                .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 2)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarOpen(2)))
                 .build(arena, theme);
 
             // 3. Overlapping AvatarGroup with AvatarGroupCount("+3") (matching shadcn avatar-demo).
@@ -97,13 +97,13 @@ pub(super) fn build_avatar_display_preview(
                         .ring(true)
                         .disabled(state.avatar_disabled)
                         .popup_enabled(state.avatar_popup_enabled)
-                        .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + i as ActionId)
+                        .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarOpen(i)))
                         .build(arena, theme)
                 })
                 .collect::<Vec<_>>();
             let grp_count = AvatarGroupCount::new("+3")
                 .size(state.avatar_size)
-                .on_click(ACT_PREVIEW_AVATAR_OPEN_BASE + 3)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarOpen(3)))
                 .build(arena, theme);
             let grp = AvatarGroup::new(grp_items)
                 .item_size(state.avatar_size.px())
@@ -144,7 +144,7 @@ pub(super) fn build_avatar_display_preview(
                 ButtonVariant::Outline
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_AVATAR_POPUP_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarPopupToggle))
             .build(arena, theme);
 
             let disabled_btn = Button::new(if state.avatar_disabled {
@@ -158,7 +158,7 @@ pub(super) fn build_avatar_display_preview(
                 ButtonVariant::Outline
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_AVATAR_DISABLED_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarDisabledToggle))
             .build(arena, theme);
 
             let size_btns = [
@@ -175,7 +175,9 @@ pub(super) fn build_avatar_display_preview(
                         ButtonVariant::Ghost
                     })
                     .size(ControlSize::Sm)
-                    .on_click(ACT_PREVIEW_AVATAR_SIZE_BASE + idx)
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarSize(
+                        idx as usize,
+                    )))
                     .build(arena, theme)
             })
             .collect::<Vec<_>>();
@@ -206,7 +208,7 @@ pub(super) fn build_avatar_display_preview(
             })
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_AVATAR_IMAGE_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarImageToggle))
             .build(arena, theme);
 
             let shape_btn = Button::new(match state.avatar_shape {
@@ -215,7 +217,7 @@ pub(super) fn build_avatar_display_preview(
             })
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_AVATAR_SHAPE_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarShapeToggle))
             .build(arena, theme);
 
             let badge_btn = Button::new(format!(
@@ -224,7 +226,7 @@ pub(super) fn build_avatar_display_preview(
             ))
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_AVATAR_BADGE_CYCLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarBadgeCycle))
             .build(arena, theme);
 
             let ring_btn = Button::new(if state.avatar_ring_enabled {
@@ -238,7 +240,7 @@ pub(super) fn build_avatar_display_preview(
                 ButtonVariant::Outline
             })
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_AVATAR_RING_TOGGLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarRingToggle))
             .build(arena, theme);
 
             let tint_btn = Button::new(format!(
@@ -247,7 +249,7 @@ pub(super) fn build_avatar_display_preview(
             ))
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
-            .on_click(ACT_PREVIEW_AVATAR_TINT_CYCLE)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::AvatarTintCycle))
             .build(arena, theme);
 
             let ctrl_row_2 = div()
@@ -292,7 +294,7 @@ pub(super) fn build_avatar_display_preview(
             let sign_up_action = Button::new("Sign Up")
                 .variant(ButtonVariant::Link)
                 .size(ControlSize::Sm)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, theme);
             let email_field = div()
                 .col()
@@ -335,12 +337,12 @@ pub(super) fn build_avatar_display_preview(
             let login_btn = Button::new("Login")
                 .variant(ButtonVariant::Primary)
                 .size(ControlSize::Md)
-                .on_click(ACT_PREVIEW_PRIMARY)
+                .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, theme);
             let google_btn = Button::new("Login with Google")
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Md)
-                .on_click(ACT_PREVIEW_SECONDARY)
+                .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, theme);
 
             Card::new("Login to your account")
@@ -407,41 +409,41 @@ pub(super) fn build_avatar_display_preview(
                     .value_label("440 KB")
                     .delta("-6.2%")
                     .tone(TreemapTone::Accent)
-                    .on_click(ACT_PREVIEW_TREEMAP_BASE),
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(0))),
                 TreemapItem::new("wgpu-hal", 265.0)
                     .subtitle("WebGPU & Metal backend")
                     .value_label("265 KB")
                     .delta("+1.8%")
                     .tone(TreemapTone::Violet)
-                    .on_click(ACT_PREVIEW_TREEMAP_BASE + 1),
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(1))),
                 TreemapItem::new("cosmic-text", 195.0)
                     .subtitle("Shaping & glyph atlas")
                     .value_label("195 KB")
                     .delta("-2.4%")
                     .tone(TreemapTone::Info)
-                    .on_click(ACT_PREVIEW_TREEMAP_BASE + 2),
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(2))),
                 TreemapItem::new("eayui-widgets", 148.0)
                     .subtitle("141 GPU components")
                     .value_label("148 KB")
                     .delta("+4.1%")
                     .tone(TreemapTone::Success)
-                    .on_click(ACT_PREVIEW_TREEMAP_BASE + 3),
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(3))),
                 TreemapItem::new("taffy", 96.0)
                     .subtitle("Flexbox & Grid engine")
                     .value_label("96 KB")
                     .tone(TreemapTone::Warning)
-                    .on_click(ACT_PREVIEW_TREEMAP_BASE + 4),
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(4))),
                 TreemapItem::new("shaders.wgsl", 68.0)
                     .subtitle("SDF & blur kernels")
                     .value_label("68 KB")
                     .delta("-1.1%")
                     .tone(TreemapTone::Danger)
-                    .on_click(ACT_PREVIEW_TREEMAP_BASE + 5),
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(5))),
                 TreemapItem::new("assets", 48.0)
                     .subtitle("Icons & tokens")
                     .value_label("48 KB")
                     .tone(TreemapTone::Neutral)
-                    .on_click(ACT_PREVIEW_TREEMAP_BASE + 6),
+                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(6))),
             ];
             let canvas_w = stage_w.max(520.0);
             TreemapCanvas::new(&items, canvas_w, 260.0)
@@ -451,8 +453,10 @@ pub(super) fn build_avatar_display_preview(
                 .pattern(state.treemap_pattern)
                 .animation_key(0x7E3E_0000_u64.wrapping_add(state.treemap_epoch.wrapping_mul(97)))
                 .selected(state.treemap_selected)
-                .on_pattern_base(ACT_PREVIEW_TREEMAP_PATTERN_BASE)
-                .on_replay(ACT_PREVIEW_TREEMAP_REPLAY)
+                .on_pattern_base(eayui_core::indexed(|i| {
+                    crate::Msg::Preview(crate::PreviewMsg::TreemapPattern(i))
+                }))
+                .on_replay(crate::Msg::Preview(crate::PreviewMsg::TreemapReplay))
                 .show_legend(true)
                 .show_inspector(true)
                 .build(arena, theme)

@@ -196,7 +196,7 @@ impl DocsApp {
             .rounded(t.radius.md)
             .bg(c.accent)
             .hover_bg(c.accent.with_alpha(0.88))
-            .on_click(ACT_COMP_SEARCH_CLEAR)
+            .on_click(crate::Msg::Preview(crate::PreviewMsg::SearchClear))
             .cursor(CursorStyle::Pointer)
             .child(text_medium(
                 arena,

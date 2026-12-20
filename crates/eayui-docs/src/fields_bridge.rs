@@ -25,7 +25,7 @@ impl CustomField {
         field: FocusedField,
         value: &str,
         app_focused: bool,
-        focus_action: eayui_core::ActionId,
+        focus_action: eayui_core::Action,
     ) -> Self {
         let id = fid(field);
         let click = eayui_core::auto_field_action(id);
@@ -34,7 +34,7 @@ impl CustomField {
             arena.blur_auto_field(key);
         }
         let (_, has_focus) = arena.text_field(id, value, Some(|ch: char| ch != '\n'));
-        arena.set_auto_field_focus_action(key, Some(focus_action));
+        arena.set_auto_field_focus_action(key, Some(focus_action.id()));
         Self {
             key,
             focused: app_focused || has_focus,
