@@ -21,7 +21,9 @@ pub mod text;
 /// Monochrome design tokens, WCAG contrast helpers, and theme builders.
 pub mod theme;
 
-pub use app::{EayApp, UiContext, run_app};
+#[cfg(target_arch = "wasm32")]
+pub use app::spawn_local;
+pub use app::{AppHandle, EayApp, UiContext, run_app, spawn};
 pub use element::{
     AUTO_ACTION, Action, ActionId, Align, BorderRadius, BorderSides, BorderStyle, BoxDecoration,
     BoxShadow, BoxStyle, Breakpoint, CursorStyle, DRAG_SLOP, DecorateNode, DecoratedBox,

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Event-loop wake and background tasks (`AppHandle`, `EayApp::on_start`, `spawn`).** Apps receive a cloneable, `Send + Sync` `AppHandle` once at startup to call `request_redraw()` or `dispatch(msg)` from any thread and wake the idle event loop on native and WASM. `spawn` runs work on an OS thread on native and as a local future on WASM (`spawn_local` is also exported on WASM). Added runnable `examples/async-loader`.
+
 ### Changed
 - **Native clipboard through `arboard`.** Copy, cut, and paste on macOS, Windows, X11, and Wayland no longer spawn `pbcopy`, PowerShell, `wl-copy`, `xclip`, or `xsel` per operation. A clipboard failure falls back to the in-app clipboard without panicking. The web path is unchanged.
 - **Breaking: `Pagination::new` takes a `make` closure** instead of a family base id: `Pagination::new(page, total, prev, next, |i| Msg::Page(i))`. Use the new `Pagination::uncontrolled(page, total)` for arena-owned state (the old `AUTO_ACTION` form).

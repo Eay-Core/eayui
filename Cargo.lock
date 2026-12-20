@@ -468,6 +468,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "eayui-async-loader"
+version = "0.21.0"
+dependencies = [
+ "eayui-components",
+ "eayui-core",
+]
+
+[[package]]
 name = "eayui-chat"
 version = "0.21.0"
 dependencies = [

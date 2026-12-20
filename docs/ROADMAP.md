@@ -66,7 +66,7 @@ New components and blocks are paused until Phase 5 is complete.
 ### Phase 5: Application Foundations
 Blocks real applications today.
 - **F1** IME and composition input (CJK, dead keys).
-- **F2** Async tasks and a `Send` handle to wake the event loop.
+- ~~**F2** Async tasks and a `Send` handle to wake the event loop.~~ Done.
 - **F3** Window configuration, multi-window, OS file drop.
 - **F4** Custom fonts, system fallback, colour emoji.
 - ~~**F5** Clipboard through `arboard` instead of shell tools.~~ Done.
