@@ -3,10 +3,6 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::{
-    ACT_BLOCKS_AN_ADD, ACT_BLOCKS_AN_CLEAR, ACT_BLOCKS_AN_COPY_SQL, ACT_BLOCKS_AN_CYCLE_OP_BASE,
-    ACT_BLOCKS_AN_REMOVE_BASE, ACT_BLOCKS_AN_TOGGLE_BASE, ACT_BLOCKS_AN_TOGGLE_COMB,
-};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, DataTable, QueryBuilder, QueryCombinator,
     QueryOperator, QueryRule, Sparkline, SparklineTone, SparklineVariant, TableCell, TableColumn,
@@ -249,13 +245,33 @@ impl DocsApp {
                 .title("Live Revenue Segment Filter")
                 .match_count(matched.len())
                 .copied_sql(b.an_copied_sql)
-                .on_toggle_combinator(ACT_BLOCKS_AN_TOGGLE_COMB)
-                .on_toggle_rule_base(ACT_BLOCKS_AN_TOGGLE_BASE)
-                .on_cycle_op_base(ACT_BLOCKS_AN_CYCLE_OP_BASE)
-                .on_remove_rule_base(ACT_BLOCKS_AN_REMOVE_BASE)
-                .on_add_rule(ACT_BLOCKS_AN_ADD)
-                .on_clear_all(ACT_BLOCKS_AN_CLEAR)
-                .on_copy_sql(ACT_BLOCKS_AN_COPY_SQL)
+                .on_toggle_combinator(crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksAnToggleComb,
+                )))
+                .on_toggle_rule_base(eayui_core::indexed(|i| {
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksAnToggleBase(i),
+                    ))
+                }))
+                .on_cycle_op_base(eayui_core::indexed(|i| {
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksAnCycleOpBase(i),
+                    ))
+                }))
+                .on_remove_rule_base(eayui_core::indexed(|i| {
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksAnRemoveBase(i),
+                    ))
+                }))
+                .on_add_rule(crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksAnAdd,
+                )))
+                .on_clear_all(crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksAnClear,
+                )))
+                .on_copy_sql(crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksAnCopySql,
+                )))
                 .build(arena, t);
 
             let cols = if compact {

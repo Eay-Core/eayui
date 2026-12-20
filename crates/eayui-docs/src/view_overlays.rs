@@ -496,7 +496,9 @@ impl DocsApp {
                     QuestionnaireChoice::new(
                         *label,
                         qd.single_answers[qd.step] == Some(i),
-                        ACT_Q_DLG_CHOICE_BASE + i as u64,
+                        crate::Msg::Page(crate::PageMsg::Misc(
+                            crate::page_msg::MiscPageMsg::QDlgChoiceBase((i as u64) as usize),
+                        )),
                     )
                     .build(arena, &self.theme)
                 })
@@ -511,22 +513,35 @@ impl DocsApp {
             ])
             .anim_id(ANIM_Q_DIALOG, qd.step, qd.direction)
             .build(arena, &self.theme);
-            let prev = QuestionnairePrevious::new(ACT_Q_DLG_PREV)
-                .disabled(qd.is_first_enabled())
-                .build(arena, &self.theme);
+            let prev = QuestionnairePrevious::new(crate::Msg::Page(crate::PageMsg::Misc(
+                crate::page_msg::MiscPageMsg::QDlgPrev,
+            )))
+            .disabled(qd.is_first_enabled())
+            .build(arena, &self.theme);
             let trail = if qd.is_last_enabled() {
-                QuestionnaireSubmit::new(ACT_Q_DLG_NEXT).build(arena, &self.theme)
+                QuestionnaireSubmit::new(crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::QDlgNext,
+                )))
+                .build(arena, &self.theme)
             } else {
-                QuestionnaireNext::new(ACT_Q_DLG_NEXT).build(arena, &self.theme)
+                QuestionnaireNext::new(crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::QDlgNext,
+                )))
+                .build(arena, &self.theme)
             };
             let acts = QuestionnaireActions::new([prev], [trail]).build(arena, &self.theme);
             Questionnaire::new([prog, item, acts]).build(arena, &self.theme)
         };
-        if let Some(q_dlg) = ModalDialog::new("Quick Setup Survey", ACT_Q_DLG_CLOSE)
-            .description("Complete a 3-step questionnaire inside a smooth spring-animated Dialog.")
-            .size(DialogSize::Md)
-            .child(qd_body)
-            .build_animated(arena, &self.theme, p.qpn.q_dialog_open, ANIM_Q_DIALOG)
+        if let Some(q_dlg) = ModalDialog::new(
+            "Quick Setup Survey",
+            crate::Msg::Page(crate::PageMsg::Misc(
+                crate::page_msg::MiscPageMsg::QDlgClose,
+            )),
+        )
+        .description("Complete a 3-step questionnaire inside a smooth spring-animated Dialog.")
+        .size(DialogSize::Md)
+        .child(qd_body)
+        .build_animated(arena, &self.theme, p.qpn.q_dialog_open, ANIM_Q_DIALOG)
         {
             root_children.push(q_dlg);
         }

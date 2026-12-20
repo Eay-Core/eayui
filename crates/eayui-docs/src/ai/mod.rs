@@ -18,9 +18,7 @@ pub(crate) mod state;
 
 pub(crate) use state::AiDemoState;
 
-use crate::{
-    ACT_NAV_AI, ACT_NAV_DOCS, ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DocsApp, FocusedField,
-};
+use crate::{ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DocsApp, FocusedField};
 use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, DataTable,
     Separator, TableColumn, TableRow,
@@ -290,7 +288,9 @@ impl DocsApp {
                     name,
                     crate::sidebar_icons::ai_pattern_icon(i),
                     active,
-                    ACT_AI_BASE + i as ActionId,
+                    crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiBase(
+                        (i as ActionId) as usize,
+                    ))),
                 )
             })
             .collect();
@@ -306,8 +306,8 @@ impl DocsApp {
         let (primitives, usage_desc) = pattern_composition(idx);
 
         let crumb = Breadcrumb::new([
-            BreadcrumbItem::link("Docs", ACT_NAV_DOCS),
-            BreadcrumbItem::link("AI Components", ACT_NAV_AI),
+            BreadcrumbItem::link("Docs", crate::Msg::Nav(crate::Nav::Docs)),
+            BreadcrumbItem::link("AI Components", crate::Msg::Nav(crate::Nav::Ai)),
             BreadcrumbItem::current(name),
         ])
         .separator(">")
@@ -322,7 +322,7 @@ impl DocsApp {
             .children([crumb, title, summary])
             .build(arena);
 
-        let underline_tab = |arena: &mut UiArena, label: &str, active: bool, action: ActionId| {
+        let underline_tab = |arena: &mut UiArena, label: &str, active: bool, action: crate::Msg| {
             let lbl = if active {
                 text_semibold(arena, label, c.text, t.type_scale.small)
             } else {
@@ -345,8 +345,18 @@ impl DocsApp {
                 .build(arena)
         };
 
-        let tab_preview = underline_tab(arena, "Preview", !self.ai_code, ACT_AI_PREVIEW);
-        let tab_code = underline_tab(arena, "Code", self.ai_code, ACT_AI_CODE);
+        let tab_preview = underline_tab(
+            arena,
+            "Preview",
+            !self.ai_code,
+            crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiPreview)),
+        );
+        let tab_code = underline_tab(
+            arena,
+            "Code",
+            self.ai_code,
+            crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiCode)),
+        );
         let reset_btn = Button::new("Reset")
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Sm)

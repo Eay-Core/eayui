@@ -1,7 +1,7 @@
 //! Block #23 (`sidebar-floating`): Detached floating rounded card sidebar with
 //! configurable elevation (`Subtle`, `Elevated`, `Glass`) and icon-rail collapse.
 
-use super::{ACT_SV_FL_COLLAPSE, ACT_SV_FL_ELEV_BASE, icon_toggle_btn, mini_metric, pill_btn};
+use super::{icon_toggle_btn, mini_metric, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -201,7 +201,17 @@ impl DocsApp {
         let elev_pills: Vec<NodeId> = ["Subtle", "Elevated", "Glass"]
             .iter()
             .enumerate()
-            .map(|(i, &lbl)| pill_btn(arena, t, lbl, elev == i, ACT_SV_FL_ELEV_BASE + i as u64))
+            .map(|(i, &lbl)| {
+                pill_btn(
+                    arena,
+                    t,
+                    lbl,
+                    elev == i,
+                    crate::Msg::Block(crate::BlockMsg::Misc(
+                        crate::block_msg::MiscBlockMsg::SvFlElevBase((i as u64) as usize),
+                    )),
+                )
+            })
             .collect();
 
         let (_, act_name, act_metric, act_desc) = ITEMS[active];
@@ -220,7 +230,14 @@ impl DocsApp {
                     .items_center()
                     .gap(8.0)
                     .children([
-                        icon_toggle_btn(arena, t, IconKind::PanelLeft, ACT_SV_FL_COLLAPSE),
+                        icon_toggle_btn(
+                            arena,
+                            t,
+                            IconKind::PanelLeft,
+                            crate::Msg::Block(crate::BlockMsg::Misc(
+                                crate::block_msg::MiscBlockMsg::SvFlCollapse,
+                            )),
+                        ),
                         text_semibold(arena, act_name, c.text, 14.0),
                         Badge::new("Floating")
                             .tone(BadgeTone::Accent)

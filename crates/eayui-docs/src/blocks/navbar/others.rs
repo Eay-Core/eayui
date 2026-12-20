@@ -8,8 +8,8 @@ use super::{
 use crate::DocsApp;
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{
-    ActionId, BorderSides, CursorStyle, EayTheme, NodeId, UiArena, auto_step_action, div, text,
-    text_medium, text_mono, text_no_wrap, text_semibold,
+    BorderSides, CursorStyle, EayTheme, NodeId, UiArena, auto_step_action, div, text, text_medium,
+    text_mono, text_no_wrap, text_semibold,
 };
 
 #[path = "others_media.rs"]
@@ -71,7 +71,7 @@ pub(super) fn menu_row(
     label: &str,
     icon: Option<IconKind>,
     selected: bool,
-    action: ActionId,
+    action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     let c = &t.colors;
     let mut kids = Vec::with_capacity(3);

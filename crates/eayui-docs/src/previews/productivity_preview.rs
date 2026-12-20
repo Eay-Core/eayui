@@ -218,9 +218,12 @@ pub fn build_productivity_preview(
                 .row("Load", ring)
                 .build(arena, theme)
         }
-        ComponentId::CopyButton => CopyButton::new("Copy token", ACT_PACK_COPY)
-            .copied(p.copied)
-            .build(arena, theme),
+        ComponentId::CopyButton => CopyButton::new(
+            "Copy token",
+            crate::Msg::Demo(crate::DemoMsg::Pack(crate::demo_msg::PackMsg::Copy)),
+        )
+        .copied(p.copied)
+        .build(arena, theme),
         ComponentId::NotificationCenter => NotificationCenter::new([
             Notice::new(
                 "Build",

@@ -210,17 +210,21 @@ impl DocsApp {
                 self.theme.colors.text_muted,
                 self.theme.type_scale.body,
             );
-            if let Some(drawer) = SplitDrawer::new("Component Inspector", ACT_CLOSE_DRAWER)
-                .side(DrawerSide::Right)
-                .width(340.0)
-                .child(info)
-                .build_animated(
-                    arena,
-                    &self.theme,
-                    self.preview.drawer_open,
-                    0x5350_4C49_5401,
-                )
-            {
+            if let Some(drawer) = SplitDrawer::new(
+                "Component Inspector",
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::CloseDrawer,
+                )),
+            )
+            .side(DrawerSide::Right)
+            .width(340.0)
+            .child(info)
+            .build_animated(
+                arena,
+                &self.theme,
+                self.preview.drawer_open,
+                0x5350_4C49_5401,
+            ) {
                 root_children.push(drawer);
             }
         }
@@ -242,17 +246,21 @@ impl DocsApp {
                 .size(ControlSize::Sm)
                 .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::CloseModal))
                 .build(arena, &self.theme);
-            if let Some(modal) = Modal::new("Confirm Release", ACT_CLOSE_MODAL)
-                .description("Publish eayui v0.1.0 with all GPU-rendered components.")
-                .child(body_txt)
-                .footer_actions([cancel, confirm])
-                .build_animated(
-                    arena,
-                    &self.theme,
-                    self.preview.modal_open,
-                    0x4D4F_4441_4C01,
-                )
-            {
+            if let Some(modal) = Modal::new(
+                "Confirm Release",
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::CloseModal,
+                )),
+            )
+            .description("Publish eayui v0.1.0 with all GPU-rendered components.")
+            .child(body_txt)
+            .footer_actions([cancel, confirm])
+            .build_animated(
+                arena,
+                &self.theme,
+                self.preview.modal_open,
+                0x4D4F_4441_4C01,
+            ) {
                 root_children.push(modal);
             }
         }
@@ -261,8 +269,12 @@ impl DocsApp {
             if let Some(dlg) = AlertDialog::new(
                 "Are you absolutely sure?",
                 "This action cannot be undone. This will permanently delete your workspace data.",
-                ACT_CLOSE_ALERT_DIALOG,
-                ACT_CLOSE_ALERT_DIALOG,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::CloseAlertDialog,
+                )),
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::CloseAlertDialog,
+                )),
             )
             .build_animated(
                 arena,
@@ -286,18 +298,22 @@ impl DocsApp {
                 .size(ControlSize::Sm)
                 .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::CloseSheet))
                 .build(arena, &self.theme);
-            if let Some(sheet) = Sheet::new("Workspace Sheet", ACT_CLOSE_SHEET)
-                .side(self.preview.sheet_side)
-                .description("Pure Rust GPU slide-over overlay panel.")
-                .child(body_txt)
-                .footer_actions([done_btn])
-                .build_animated(
-                    arena,
-                    &self.theme,
-                    self.preview.sheet_open,
-                    0x5348_4554_0001,
-                )
-            {
+            if let Some(sheet) = Sheet::new(
+                "Workspace Sheet",
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::CloseSheet,
+                )),
+            )
+            .side(self.preview.sheet_side)
+            .description("Pure Rust GPU slide-over overlay panel.")
+            .child(body_txt)
+            .footer_actions([done_btn])
+            .build_animated(
+                arena,
+                &self.theme,
+                self.preview.sheet_open,
+                0x5348_4554_0001,
+            ) {
                 root_children.push(sheet);
             }
         }
@@ -372,23 +388,27 @@ impl DocsApp {
                     crate::page_msg::MiscPageMsg::CloseModalDialog,
                 ))
                 .build(arena, &self.theme);
-            if let Some(mdlg) = ModalDialog::new(dlg_title, ACT_CLOSE_MODAL_DIALOG)
-                .description(dlg_desc)
-                .badge(dlg_badge)
-                .icon(dlg_icon)
-                .size(self.preview.mdialog_size)
-                .tone(self.preview.mdialog_tone)
-                .dismiss_on_scrim(self.preview.mdialog_dismiss_scrim)
-                .child(body_copy)
-                .footer_left(esc_hint)
-                .footer_actions([cancel_btn, confirm_btn])
-                .build_animated(
-                    arena,
-                    &self.theme,
-                    self.preview.mdialog_open,
-                    0x4D44_4C47_0001,
-                )
-            {
+            if let Some(mdlg) = ModalDialog::new(
+                dlg_title,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::CloseModalDialog,
+                )),
+            )
+            .description(dlg_desc)
+            .badge(dlg_badge)
+            .icon(dlg_icon)
+            .size(self.preview.mdialog_size)
+            .tone(self.preview.mdialog_tone)
+            .dismiss_on_scrim(self.preview.mdialog_dismiss_scrim)
+            .child(body_copy)
+            .footer_left(esc_hint)
+            .footer_actions([cancel_btn, confirm_btn])
+            .build_animated(
+                arena,
+                &self.theme,
+                self.preview.mdialog_open,
+                0x4D44_4C47_0001,
+            ) {
                 root_children.push(mdlg);
             }
         }
@@ -415,7 +435,7 @@ impl DocsApp {
                 &self.palette_query,
                 &items,
                 self.palette_selected,
-                ACT_CLOSE_PALETTE,
+                crate::Msg::ClosePalette,
             )
             .scroll_y(SCROLL_COMMAND_PALETTE)
             .field_id(crate::fields::FIELD_PALETTE)

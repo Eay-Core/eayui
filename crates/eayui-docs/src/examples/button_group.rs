@@ -2,9 +2,8 @@
 
 use crate::DocsApp;
 use crate::anchors::{
-    ACT_SELECT_COMPONENT_BASE, ANCHOR_BG_ACCESSIBILITY, ANCHOR_BG_COMPOSITION, ANCHOR_BG_NESTED,
-    ANCHOR_BG_ORIENTATION, ANCHOR_BG_SEPARATOR, ANCHOR_BG_SIZE, ANCHOR_BG_SPLIT,
-    ANCHOR_BG_VS_TOGGLE,
+    ANCHOR_BG_ACCESSIBILITY, ANCHOR_BG_COMPOSITION, ANCHOR_BG_NESTED, ANCHOR_BG_ORIENTATION,
+    ANCHOR_BG_SEPARATOR, ANCHOR_BG_SIZE, ANCHOR_BG_SPLIT, ANCHOR_BG_VS_TOGGLE,
 };
 use crate::catalog::{self, ComponentId};
 use eayui_components::{
@@ -136,7 +135,7 @@ impl DocsApp {
         );
 
         // 3. ButtonGroup vs ToggleGroup
-        let tg_act = ACT_SELECT_COMPONENT_BASE + catalog::index_of(ComponentId::ToggleGroup) as u64;
+        let tg_act = crate::Msg::SelectComponent(catalog::index_of(ComponentId::ToggleGroup));
         let action_grp = ButtonGroup::new([
             Button::new("Cut")
                 .variant(ButtonVariant::Ghost)

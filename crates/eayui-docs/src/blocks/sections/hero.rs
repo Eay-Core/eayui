@@ -11,8 +11,8 @@ use eayui_components::{
     Marquee,
 };
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, Gradient, NodeId, Rgba, UiArena, div, text, text_bold,
-    text_medium, text_mono, text_no_wrap, text_semibold,
+    CursorStyle, EayTheme, Gradient, NodeId, Rgba, UiArena, div, text, text_bold, text_medium,
+    text_mono, text_no_wrap, text_semibold,
 };
 
 #[path = "hero_conv.rs"]
@@ -153,7 +153,7 @@ fn action_btn(
     t: &EayTheme,
     label: &str,
     variant: ButtonVariant,
-    action: ActionId,
+    action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     Button::new(label)
         .size(ControlSize::Sm)

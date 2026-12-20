@@ -417,7 +417,7 @@ pub(in crate::blocks::sidebar) fn pill_btn(
     t: &EayTheme,
     label: &str,
     active: bool,
-    action: ActionId,
+    action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     let c = &t.colors;
     let lbl = text_medium(
@@ -446,7 +446,7 @@ pub(in crate::blocks::sidebar) fn icon_toggle_btn(
     arena: &mut UiArena,
     t: &EayTheme,
     icon: IconKind,
-    action: ActionId,
+    action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     let c = &t.colors;
     div()

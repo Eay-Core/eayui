@@ -7,8 +7,8 @@ use crate::anchors::{
 };
 use crate::previews::{
     COMBO_SLOT_AUTOHI, COMBO_SLOT_INPUT_GROUP, COMBO_SLOT_INVALID, COMBO_SLOT_POPUP,
-    COMBO_SLOT_RTL, combo_act_clear, combo_act_dismiss, combo_act_focus, combo_act_opt_base,
-    combo_act_toggle,
+    COMBO_SLOT_RTL, combo_msg_clear, combo_msg_dismiss, combo_msg_focus, combo_msg_opt,
+    combo_msg_toggle,
 };
 use crate::{DocsApp, FocusedField};
 use eayui_components::{
@@ -37,13 +37,13 @@ impl DocsApp {
         .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_INVALID)))
         .highlighted(inv_inst.highlighted)
         .width(280.0)
-        .on_toggle(combo_act_toggle(COMBO_SLOT_INVALID))
+        .on_toggle(combo_msg_toggle(COMBO_SLOT_INVALID))
         .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
             COMBO_SLOT_INVALID,
         )))
-        .on_input_click(combo_act_focus(COMBO_SLOT_INVALID))
-        .on_clear(combo_act_clear(COMBO_SLOT_INVALID))
-        .on_dismiss(combo_act_dismiss(COMBO_SLOT_INVALID));
+        .on_input_click(combo_msg_focus(COMBO_SLOT_INVALID))
+        .on_clear(combo_msg_clear(COMBO_SLOT_INVALID))
+        .on_dismiss(combo_msg_dismiss(COMBO_SLOT_INVALID));
         let inv_cb = if is_invalid {
             inv_builder
                 .error("Please select a framework to continue.")
@@ -87,13 +87,13 @@ impl DocsApp {
         .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_AUTOHI)))
         .highlighted(hi_inst.highlighted)
         .width(300.0)
-        .on_toggle(combo_act_toggle(COMBO_SLOT_AUTOHI))
+        .on_toggle(combo_msg_toggle(COMBO_SLOT_AUTOHI))
         .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
             COMBO_SLOT_AUTOHI,
         )))
-        .on_input_click(combo_act_focus(COMBO_SLOT_AUTOHI))
-        .on_clear(combo_act_clear(COMBO_SLOT_AUTOHI))
-        .on_dismiss(combo_act_dismiss(COMBO_SLOT_AUTOHI))
+        .on_input_click(combo_msg_focus(COMBO_SLOT_AUTOHI))
+        .on_clear(combo_msg_clear(COMBO_SLOT_AUTOHI))
+        .on_dismiss(combo_msg_dismiss(COMBO_SLOT_AUTOHI))
         .build(arena, t);
         let presets = ["All", "\"N\"", "\"Kit\"", "\"Ast\""];
         let preset_btns: Vec<NodeId> = presets
@@ -140,7 +140,6 @@ impl DocsApp {
 
         // 10. Popup
         let pop_inst = &fd.combos[COMBO_SLOT_POPUP as usize];
-        let pop_base = combo_act_opt_base(COMBO_SLOT_POPUP);
         let countries = [
             ("United States", "US"),
             ("United Kingdom", "UK"),
@@ -152,7 +151,9 @@ impl DocsApp {
         let pop_opts: Vec<ComboboxOption<'static>> = countries
             .iter()
             .enumerate()
-            .map(|(i, (lbl, code))| ComboboxOption::new(*lbl, pop_base + i as u64).badge(*code))
+            .map(|(i, (lbl, code))| {
+                ComboboxOption::new(*lbl, combo_msg_opt(COMBO_SLOT_POPUP, i)).badge(*code)
+            })
             .collect();
         let pop_cb = Combobox::new(pop_opts, pop_inst.selected, pop_inst.query.as_str())
             .popup(true)
@@ -162,12 +163,12 @@ impl DocsApp {
             .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_POPUP)))
             .highlighted(pop_inst.highlighted)
             .width(260.0)
-            .on_toggle(combo_act_toggle(COMBO_SLOT_POPUP))
+            .on_toggle(combo_msg_toggle(COMBO_SLOT_POPUP))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
                 COMBO_SLOT_POPUP,
             )))
-            .on_input_click(combo_act_focus(COMBO_SLOT_POPUP))
-            .on_dismiss(combo_act_dismiss(COMBO_SLOT_POPUP))
+            .on_input_click(combo_msg_focus(COMBO_SLOT_POPUP))
+            .on_dismiss(combo_msg_dismiss(COMBO_SLOT_POPUP))
             .build(arena, t);
         let sec_popup = self.combobox_section(
             arena,
@@ -179,7 +180,6 @@ impl DocsApp {
 
         // 11. Input Group
         let ig_inst = &fd.combos[COMBO_SLOT_INPUT_GROUP as usize];
-        let ig_base = combo_act_opt_base(COMBO_SLOT_INPUT_GROUP);
         let regions = [
             "UTC-08:00 Pacific",
             "UTC-05:00 Eastern",
@@ -190,7 +190,7 @@ impl DocsApp {
         let ig_opts: Vec<ComboboxOption<'static>> = regions
             .iter()
             .enumerate()
-            .map(|(i, lbl)| ComboboxOption::new(*lbl, ig_base + i as u64))
+            .map(|(i, lbl)| ComboboxOption::new(*lbl, combo_msg_opt(COMBO_SLOT_INPUT_GROUP, i)))
             .collect();
         let ig_icon_cb = Combobox::new(ig_opts, ig_inst.selected, ig_inst.query.as_str())
             .leading_icon(IconKind::Clock)
@@ -200,13 +200,13 @@ impl DocsApp {
             .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_INPUT_GROUP)))
             .highlighted(ig_inst.highlighted)
             .width(290.0)
-            .on_toggle(combo_act_toggle(COMBO_SLOT_INPUT_GROUP))
+            .on_toggle(combo_msg_toggle(COMBO_SLOT_INPUT_GROUP))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
                 COMBO_SLOT_INPUT_GROUP,
             )))
-            .on_input_click(combo_act_focus(COMBO_SLOT_INPUT_GROUP))
-            .on_clear(combo_act_clear(COMBO_SLOT_INPUT_GROUP))
-            .on_dismiss(combo_act_dismiss(COMBO_SLOT_INPUT_GROUP))
+            .on_input_click(combo_msg_focus(COMBO_SLOT_INPUT_GROUP))
+            .on_clear(combo_msg_clear(COMBO_SLOT_INPUT_GROUP))
+            .on_dismiss(combo_msg_dismiss(COMBO_SLOT_INPUT_GROUP))
             .build(arena, t);
         let ig_addon_cb =
             Combobox::new(Self::framework_options(COMBO_SLOT_INPUT_GROUP), Some(0), "")
@@ -243,13 +243,13 @@ impl DocsApp {
         .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_RTL)))
         .highlighted(rtl_inst.highlighted)
         .width(290.0)
-        .on_toggle(combo_act_toggle(COMBO_SLOT_RTL))
+        .on_toggle(combo_msg_toggle(COMBO_SLOT_RTL))
         .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
             COMBO_SLOT_RTL,
         )))
-        .on_input_click(combo_act_focus(COMBO_SLOT_RTL))
-        .on_clear(combo_act_clear(COMBO_SLOT_RTL))
-        .on_dismiss(combo_act_dismiss(COMBO_SLOT_RTL))
+        .on_input_click(combo_msg_focus(COMBO_SLOT_RTL))
+        .on_clear(combo_msg_clear(COMBO_SLOT_RTL))
+        .on_dismiss(combo_msg_dismiss(COMBO_SLOT_RTL))
         .build(arena, t);
         let rtl_caption = text_mono(
             arena,

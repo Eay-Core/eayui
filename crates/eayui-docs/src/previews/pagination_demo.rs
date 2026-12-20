@@ -140,12 +140,32 @@ fn columns() -> [TableColumn<'static>; 4] {
     ]
 }
 
+const fn pg_msg(id: ActionId) -> crate::Msg {
+    crate::Msg::Demo(crate::DemoMsg::Pg(crate::demo_msg::PgMsg::PaginationDemo(
+        (id - BASE) as usize,
+    )))
+}
+
+fn pg_indexed(base: ActionId) -> ActionId {
+    let off = (base - BASE) as usize;
+    eayui_core::indexed(move |i| {
+        crate::Msg::Demo(crate::DemoMsg::Pg(crate::demo_msg::PgMsg::PaginationDemo(
+            off + i,
+        )))
+    })
+}
+
 /// Built-in `.pagination()` footer with rows-per-page chips.
 pub(crate) fn footer_table(arena: &mut UiArena, theme: &EayTheme, d: &PaginationDemo) -> NodeId {
     DataTable::new(columns(), (0..INVOICES).map(invoice))
         .compact(true)
-        .pagination(d.table_page, d.table_size, TABLE_PREV, TABLE_NEXT)
-        .page_sizes(&SIZES, TABLE_SIZE_BASE)
+        .pagination(
+            d.table_page,
+            d.table_size,
+            pg_msg(TABLE_PREV),
+            pg_msg(TABLE_NEXT),
+        )
+        .page_sizes(&SIZES, pg_indexed(TABLE_SIZE_BASE))
         .build(arena, theme)
 }
 
@@ -164,9 +184,15 @@ pub(crate) fn external_table(arena: &mut UiArena, theme: &EayTheme, d: &Paginati
         theme.colors.text_muted,
         theme.type_scale.caption,
     );
-    let nav = Pagination::new(page, total, EXT_PREV, EXT_NEXT, EXT_PAGE_BASE)
-        .variant(PaginationVariant::Ellipsis)
-        .build(arena, theme);
+    let nav = Pagination::new(
+        page,
+        total,
+        pg_msg(EXT_PREV),
+        pg_msg(EXT_NEXT),
+        pg_indexed(EXT_PAGE_BASE),
+    )
+    .variant(PaginationVariant::Ellipsis)
+    .build(arena, theme);
     let bar = div()
         .row()
         .w_full()
@@ -221,9 +247,9 @@ pub(crate) fn variant_frames(
             let nav = Pagination::new(
                 d.variants[v],
                 total,
-                var_step(v),
-                var_step(v) + 1,
-                var_page(v),
+                pg_msg(var_step(v)),
+                pg_msg(var_step(v) + 1),
+                pg_indexed(var_page(v)),
             )
             .variant(variant)
             .build(arena, theme);

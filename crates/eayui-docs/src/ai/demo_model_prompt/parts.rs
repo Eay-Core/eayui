@@ -27,7 +27,7 @@ pub(crate) fn render_model_selector(app: &DocsApp, arena: &mut UiArena, t: &EayT
         t,
         st.model_idx as usize,
         st.model_menu_open,
-        ACT_AI_MODEL_MENU,
+        crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiModelMenu)),
         0.0,
         1,
     );
@@ -36,7 +36,7 @@ pub(crate) fn render_model_selector(app: &DocsApp, arena: &mut UiArena, t: &EayT
         t,
         st.effort_idx as usize,
         st.effort_menu_open,
-        ACT_AI_EFFORT_MENU,
+        crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiEffortMenu)),
         0.0,
         1,
     );

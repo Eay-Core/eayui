@@ -2,7 +2,6 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::*;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant,
     ColorPicker, ColorSwatch, ControlSize, FormField, IconKind, Kbd, PhoneInput, RadioGroup,
@@ -29,7 +28,9 @@ impl DocsApp {
         let tab = b.settings_tab;
         let profile_phone = PhoneInput::new("4158890123", b.auth_phone_country)
             .label("On-Call Escalation Phone")
-            .on_toggle_dropdown(ACT_BLOCKS_AUTH_PHONE_COUNTRY)
+            .on_toggle_dropdown(crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksAuthPhoneCountry,
+            )))
             .build(arena, t);
         let accent_picker = ColorPicker::new(
             [
@@ -39,7 +40,11 @@ impl DocsApp {
                 ColorSwatch::new("Rose", Rgba::rgba8(244, 63, 94, 255)),
             ],
             b.settings_accent_idx,
-            ACT_BLOCKS_SET_ACCENT_BASE,
+            eayui_core::indexed(|i| {
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksSetAccentBase(i),
+                ))
+            }),
         )
         .label("Workspace Accent Token")
         .build(arena, t);
@@ -49,11 +54,11 @@ impl DocsApp {
                     [SidebarGroup::new(
                         "Workspace Settings",
                         [
-                            SidebarItem::new("Profile", tab == 0, ACT_BLOCKS_SET_TAB_BASE).icon(IconKind::Star),
-                            SidebarItem::new("GPU & Display", tab == 1, ACT_BLOCKS_SET_TAB_BASE + 1)
+                            SidebarItem::new("Profile", tab == 0, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetTabBase(0)))).icon(IconKind::Star),
+                            SidebarItem::new("GPU & Display", tab == 1, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetTabBase(1))))
                                 .icon(IconKind::Settings),
-                            SidebarItem::new("Shortcuts", tab == 2, ACT_BLOCKS_SET_TAB_BASE + 2).icon(IconKind::Command),
-                            SidebarItem::new("Notifications", tab == 3, ACT_BLOCKS_SET_TAB_BASE + 3).icon(IconKind::Info),
+                            SidebarItem::new("Shortcuts", tab == 2, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetTabBase(2)))).icon(IconKind::Command),
+                            SidebarItem::new("Notifications", tab == 3, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetTabBase(3)))).icon(IconKind::Info),
                         ],
                     )],
                     id: 504,
@@ -135,9 +140,9 @@ impl DocsApp {
                             Text("Graphics Backend", color: c.text_secondary, size: t.type_scale.small, weight: Medium),
                             RadioGroup(
                                 [
-                                    RadioItem::new("Metal (macOS)", ACT_BLOCKS_SET_BACKEND_BASE),
-                                    RadioItem::new("Vulkan (Linux/Win)", ACT_BLOCKS_SET_BACKEND_BASE + 1),
-                                    RadioItem::new("WebGPU / WebGL2", ACT_BLOCKS_SET_BACKEND_BASE + 2),
+                                    RadioItem::new("Metal (macOS)", crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetBackendBase(0)))),
+                                    RadioItem::new("Vulkan (Linux/Win)", crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetBackendBase(1)))),
+                                    RadioItem::new("WebGPU / WebGL2", crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetBackendBase(2)))),
                                 ],
                                 Some(b.settings_backend),
                                 orientation: if wide { RadioOrientation::Horizontal } else { RadioOrientation::Vertical },

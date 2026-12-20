@@ -1,9 +1,5 @@
 use crate::DocsApp;
 use crate::blocks::snippets::block_snippet;
-use crate::blocks::state::{
-    ACT_BLOCKS_CODE_BASE, ACT_BLOCKS_COPY_BASE, ACT_BLOCKS_RESET_PREVIEW,
-    ACT_BLOCKS_TOGGLE_FULLSCREEN, ACT_BLOCKS_VIEWPORT_BASE,
-};
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{CursorStyle, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold};
 
@@ -88,40 +84,41 @@ impl DocsApp {
         let reveal = arena.animate_stagger(stagger_key, stagger_order as f32 * 0.04, 0.28);
         let reveal_y = (1.0 - reveal) * 10.0;
 
-        let make_seg = |arena: &mut UiArena, label: &str, active: bool, act: u64| -> NodeId {
-            let lbl = text_medium(
-                arena,
-                label,
-                if active { c.text } else { c.text_muted },
-                12.0,
-            );
-            let lbl = text_no_wrap(arena, lbl);
-            div()
-                .row()
-                .items_center()
-                .shrink_0()
-                .px(12.0)
-                .py(5.0)
-                .rounded(t.radius.full)
-                .bg(if active {
-                    c.elevated
-                } else {
-                    c.canvas.with_alpha(0.0)
-                })
-                .border(
-                    if active { 1.0 } else { 0.0 },
-                    if active {
-                        c.border_strong
+        let make_seg =
+            |arena: &mut UiArena, label: &str, active: bool, act: crate::Msg| -> NodeId {
+                let lbl = text_medium(
+                    arena,
+                    label,
+                    if active { c.text } else { c.text_muted },
+                    12.0,
+                );
+                let lbl = text_no_wrap(arena, lbl);
+                div()
+                    .row()
+                    .items_center()
+                    .shrink_0()
+                    .px(12.0)
+                    .py(5.0)
+                    .rounded(t.radius.full)
+                    .bg(if active {
+                        c.elevated
                     } else {
                         c.canvas.with_alpha(0.0)
-                    },
-                )
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(act)
-                .child(lbl)
-                .build(arena)
-        };
+                    })
+                    .border(
+                        if active { 1.0 } else { 0.0 },
+                        if active {
+                            c.border_strong
+                        } else {
+                            c.canvas.with_alpha(0.0)
+                        },
+                    )
+                    .hover_bg(c.hover)
+                    .cursor(CursorStyle::Pointer)
+                    .on_click(act)
+                    .child(lbl)
+                    .build(arena)
+            };
 
         let mode_seg = div()
             .row()
@@ -133,44 +130,54 @@ impl DocsApp {
                     arena,
                     "Preview",
                     !is_code,
-                    ACT_BLOCKS_CODE_BASE + idx as u64,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksCodeBase((idx as u64) as usize),
+                    )),
                 ),
-                make_seg(arena, "Code", is_code, ACT_BLOCKS_CODE_BASE + idx as u64),
+                make_seg(
+                    arena,
+                    "Code",
+                    is_code,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksCodeBase((idx as u64) as usize),
+                    )),
+                ),
             ])
             .build(arena);
 
-        let icon_btn = |arena: &mut UiArena, kind: IconKind, active: bool, act: u64| -> NodeId {
-            let ic = Icon::new(kind)
-                .size(14.0)
-                .color(if active { c.text } else { c.text_muted })
-                .build(arena, t);
-            div()
-                .row()
-                .w(28.0)
-                .h(28.0)
-                .shrink_0()
-                .items_center()
-                .justify_center()
-                .rounded(t.radius.sm)
-                .bg(if active {
-                    c.elevated
-                } else {
-                    c.canvas.with_alpha(0.0)
-                })
-                .border(
-                    if active { 1.0 } else { 0.0 },
-                    if active {
-                        c.border_strong
+        let icon_btn =
+            |arena: &mut UiArena, kind: IconKind, active: bool, act: crate::Msg| -> NodeId {
+                let ic = Icon::new(kind)
+                    .size(14.0)
+                    .color(if active { c.text } else { c.text_muted })
+                    .build(arena, t);
+                div()
+                    .row()
+                    .w(28.0)
+                    .h(28.0)
+                    .shrink_0()
+                    .items_center()
+                    .justify_center()
+                    .rounded(t.radius.sm)
+                    .bg(if active {
+                        c.elevated
                     } else {
                         c.canvas.with_alpha(0.0)
-                    },
-                )
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(act)
-                .child(ic)
-                .build(arena)
-        };
+                    })
+                    .border(
+                        if active { 1.0 } else { 0.0 },
+                        if active {
+                            c.border_strong
+                        } else {
+                            c.canvas.with_alpha(0.0)
+                        },
+                    )
+                    .hover_bg(c.hover)
+                    .cursor(CursorStyle::Pointer)
+                    .on_click(act)
+                    .child(ic)
+                    .build(arena)
+            };
 
         let vp_labels = ["Desktop", "Tablet", "Mobile"];
         let vp_icons = [IconKind::Monitor, IconKind::Layout, IconKind::Smartphone];
@@ -182,7 +189,9 @@ impl DocsApp {
                     arena,
                     ic,
                     !is_code && vp_mode == m as u8,
-                    ACT_BLOCKS_VIEWPORT_BASE + (idx * 3 + m) as u64,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksViewportBase(idx * 3 + m),
+                    )),
                 )
             })
             .collect();
@@ -249,7 +258,9 @@ impl DocsApp {
                 arena,
                 IconKind::RotateCcw,
                 false,
-                ACT_BLOCKS_RESET_PREVIEW,
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksResetPreview,
+                )),
             ));
             right_controls.push(icon_btn(
                 arena,
@@ -259,7 +270,9 @@ impl DocsApp {
                     IconKind::Maximize2
                 },
                 self.blocks.fullscreen_preview,
-                ACT_BLOCKS_TOGGLE_FULLSCREEN,
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksToggleFullscreen,
+                )),
             ));
             right_controls.push(
                 Button::new("Playground")
@@ -352,7 +365,9 @@ impl DocsApp {
                 &filename,
                 active_code,
                 true,
-                ACT_BLOCKS_COPY_BASE + idx as u64,
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksCopyBase((idx as u64) as usize),
+                )),
                 is_copied,
             );
             div().col().w_full().p(16.0).child(code_card).build(arena)

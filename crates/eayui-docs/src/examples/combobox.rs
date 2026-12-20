@@ -7,8 +7,8 @@ use crate::anchors::{
 };
 use crate::previews::{
     COMBO_SLOT_BASIC, COMBO_SLOT_CLEAR, COMBO_SLOT_CUSTOM, COMBO_SLOT_GROUPS, COMBO_SLOT_MULTI,
-    combo_act_chip_base, combo_act_clear, combo_act_dismiss, combo_act_focus, combo_act_opt_base,
-    combo_act_toggle,
+    combo_msg_chip_base, combo_msg_clear, combo_msg_dismiss, combo_msg_focus, combo_msg_opt,
+    combo_msg_toggle,
 };
 use crate::{DocsApp, FocusedField};
 use eayui_components::{Badge, BadgeTone, Combobox, ComboboxOption};
@@ -35,11 +35,10 @@ impl DocsApp {
     }
 
     pub(super) fn framework_options(slot: u8) -> Vec<ComboboxOption<'static>> {
-        let base = combo_act_opt_base(slot);
         FRAMEWORKS
             .iter()
             .enumerate()
-            .map(|(i, label)| ComboboxOption::new(*label, base + i as u64))
+            .map(|(i, label)| ComboboxOption::new(*label, combo_msg_opt(slot, i)))
             .collect()
     }
 
@@ -105,12 +104,12 @@ impl DocsApp {
         .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_BASIC)))
         .highlighted(basic_inst.highlighted)
         .width(280.0)
-        .on_toggle(combo_act_toggle(COMBO_SLOT_BASIC))
+        .on_toggle(combo_msg_toggle(COMBO_SLOT_BASIC))
         .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
             COMBO_SLOT_BASIC,
         )))
-        .on_input_click(combo_act_focus(COMBO_SLOT_BASIC))
-        .on_dismiss(combo_act_dismiss(COMBO_SLOT_BASIC))
+        .on_input_click(combo_msg_focus(COMBO_SLOT_BASIC))
+        .on_dismiss(combo_msg_dismiss(COMBO_SLOT_BASIC))
         .build(arena, t);
         let basic_hint = text(
             arena,
@@ -146,14 +145,14 @@ impl DocsApp {
         .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_MULTI)))
         .highlighted(multi_inst.highlighted)
         .width(340.0)
-        .on_toggle(combo_act_toggle(COMBO_SLOT_MULTI))
+        .on_toggle(combo_msg_toggle(COMBO_SLOT_MULTI))
         .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
             COMBO_SLOT_MULTI,
         )))
-        .on_input_click(combo_act_focus(COMBO_SLOT_MULTI))
-        .on_clear(combo_act_clear(COMBO_SLOT_MULTI))
-        .on_remove_chip_base(combo_act_chip_base(COMBO_SLOT_MULTI))
-        .on_dismiss(combo_act_dismiss(COMBO_SLOT_MULTI))
+        .on_input_click(combo_msg_focus(COMBO_SLOT_MULTI))
+        .on_clear(combo_msg_clear(COMBO_SLOT_MULTI))
+        .on_remove_chip_base(combo_msg_chip_base(COMBO_SLOT_MULTI))
+        .on_dismiss(combo_msg_dismiss(COMBO_SLOT_MULTI))
         .build(arena, t);
         let multi_badge = Badge::new(format!("{} selected", fd.combo_multi_selected.len()))
             .tone(BadgeTone::Accent)
@@ -185,13 +184,13 @@ impl DocsApp {
         .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_CLEAR)))
         .highlighted(clear_inst.highlighted)
         .width(280.0)
-        .on_toggle(combo_act_toggle(COMBO_SLOT_CLEAR))
+        .on_toggle(combo_msg_toggle(COMBO_SLOT_CLEAR))
         .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
             COMBO_SLOT_CLEAR,
         )))
-        .on_input_click(combo_act_focus(COMBO_SLOT_CLEAR))
-        .on_clear(combo_act_clear(COMBO_SLOT_CLEAR))
-        .on_dismiss(combo_act_dismiss(COMBO_SLOT_CLEAR))
+        .on_input_click(combo_msg_focus(COMBO_SLOT_CLEAR))
+        .on_clear(combo_msg_clear(COMBO_SLOT_CLEAR))
+        .on_dismiss(combo_msg_dismiss(COMBO_SLOT_CLEAR))
         .build(arena, t);
         let sec_clear = self.combobox_section(
             arena,
@@ -203,7 +202,6 @@ impl DocsApp {
 
         // 5. Groups
         let grp_inst = &fd.combos[COMBO_SLOT_GROUPS as usize];
-        let grp_base = combo_act_opt_base(COMBO_SLOT_GROUPS);
         let tz_opts = [
             ("America/New_York", "Americas", "UTC-5"),
             ("America/Chicago", "Americas", "UTC-6"),
@@ -219,7 +217,7 @@ impl DocsApp {
             .iter()
             .enumerate()
             .map(|(i, (lbl, g, tz))| {
-                ComboboxOption::new(*lbl, grp_base + i as u64)
+                ComboboxOption::new(*lbl, combo_msg_opt(COMBO_SLOT_GROUPS, i))
                     .group(*g)
                     .badge(*tz)
             })
@@ -231,13 +229,13 @@ impl DocsApp {
             .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_GROUPS)))
             .highlighted(grp_inst.highlighted)
             .width(300.0)
-            .on_toggle(combo_act_toggle(COMBO_SLOT_GROUPS))
+            .on_toggle(combo_msg_toggle(COMBO_SLOT_GROUPS))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
                 COMBO_SLOT_GROUPS,
             )))
-            .on_input_click(combo_act_focus(COMBO_SLOT_GROUPS))
-            .on_clear(combo_act_clear(COMBO_SLOT_GROUPS))
-            .on_dismiss(combo_act_dismiss(COMBO_SLOT_GROUPS))
+            .on_input_click(combo_msg_focus(COMBO_SLOT_GROUPS))
+            .on_clear(combo_msg_clear(COMBO_SLOT_GROUPS))
+            .on_dismiss(combo_msg_dismiss(COMBO_SLOT_GROUPS))
             .build(arena, t);
         let sec_groups = self.combobox_section(
             arena,
@@ -249,7 +247,6 @@ impl DocsApp {
 
         // 6. Custom Items
         let cust_inst = &fd.combos[COMBO_SLOT_CUSTOM as usize];
-        let cust_base = combo_act_opt_base(COMBO_SLOT_CUSTOM);
         let currencies = [
             (
                 "United States Dollar",
@@ -265,7 +262,7 @@ impl DocsApp {
             .iter()
             .enumerate()
             .map(|(i, (lbl, desc, code))| {
-                ComboboxOption::new(*lbl, cust_base + i as u64)
+                ComboboxOption::new(*lbl, combo_msg_opt(COMBO_SLOT_CUSTOM, i))
                     .description(*desc)
                     .badge(*code)
             })
@@ -277,13 +274,13 @@ impl DocsApp {
             .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_CUSTOM)))
             .highlighted(cust_inst.highlighted)
             .width(330.0)
-            .on_toggle(combo_act_toggle(COMBO_SLOT_CUSTOM))
+            .on_toggle(combo_msg_toggle(COMBO_SLOT_CUSTOM))
             .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
                 COMBO_SLOT_CUSTOM,
             )))
-            .on_input_click(combo_act_focus(COMBO_SLOT_CUSTOM))
-            .on_clear(combo_act_clear(COMBO_SLOT_CUSTOM))
-            .on_dismiss(combo_act_dismiss(COMBO_SLOT_CUSTOM))
+            .on_input_click(combo_msg_focus(COMBO_SLOT_CUSTOM))
+            .on_clear(combo_msg_clear(COMBO_SLOT_CUSTOM))
+            .on_dismiss(combo_msg_dismiss(COMBO_SLOT_CUSTOM))
             .build(arena, t);
         let sec_custom = self.combobox_section(
             arena,

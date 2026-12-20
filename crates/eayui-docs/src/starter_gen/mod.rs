@@ -357,10 +357,34 @@ impl DocsApp {
         );
 
         let feat_specs = [
-            ("eayui-icons", sg.feat_icons, ACT_SG_FEAT_ICONS),
-            ("Liquid Glass", sg.feat_glass, ACT_SG_FEAT_GLASS),
-            ("Motion", sg.feat_motion, ACT_SG_FEAT_MOTION),
-            ("WASM Target", sg.feat_wasm, ACT_SG_FEAT_WASM),
+            (
+                "eayui-icons",
+                sg.feat_icons,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::SgFeatIcons,
+                )),
+            ),
+            (
+                "Liquid Glass",
+                sg.feat_glass,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::SgFeatGlass,
+                )),
+            ),
+            (
+                "Motion",
+                sg.feat_motion,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::SgFeatMotion,
+                )),
+            ),
+            (
+                "WASM Target",
+                sg.feat_wasm,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::SgFeatWasm,
+                )),
+            ),
         ];
         let feat_btns: Vec<NodeId> = feat_specs
             .into_iter()

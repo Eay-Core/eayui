@@ -1,7 +1,7 @@
 //! Block #26 (`sidebar-right`): Right-anchored collapsible inspector & navigation sidebar
 //! supporting `Bordered` or `Floating` dock styles synced with the primary left canvas.
 
-use super::{ACT_SV_RT_STYLE_BASE, ACT_SV_RT_TOGGLE, icon_toggle_btn, mini_metric, pill_btn};
+use super::{icon_toggle_btn, mini_metric, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -89,15 +89,32 @@ impl DocsApp {
                     .items_center()
                     .gap(6.0)
                     .children([
-                        pill_btn(arena, t, "Bordered", !sv.rt_floating, ACT_SV_RT_STYLE_BASE),
+                        pill_btn(
+                            arena,
+                            t,
+                            "Bordered",
+                            !sv.rt_floating,
+                            crate::Msg::Block(crate::BlockMsg::Misc(
+                                crate::block_msg::MiscBlockMsg::SvRtStyleBase(0),
+                            )),
+                        ),
                         pill_btn(
                             arena,
                             t,
                             "Floating",
                             sv.rt_floating,
-                            ACT_SV_RT_STYLE_BASE + 1,
+                            crate::Msg::Block(crate::BlockMsg::Misc(
+                                crate::block_msg::MiscBlockMsg::SvRtStyleBase(1),
+                            )),
                         ),
-                        icon_toggle_btn(arena, t, IconKind::PanelRight, ACT_SV_RT_TOGGLE),
+                        icon_toggle_btn(
+                            arena,
+                            t,
+                            IconKind::PanelRight,
+                            crate::Msg::Block(crate::BlockMsg::Misc(
+                                crate::block_msg::MiscBlockMsg::SvRtToggle,
+                            )),
+                        ),
                     ])
                     .build(arena),
             ])

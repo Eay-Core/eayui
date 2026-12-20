@@ -221,7 +221,11 @@ fn preview_bottom_nav(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState
 
     let bar = BottomNavigationBar::new(
         [
-            BottomNavItem::new("Feed", IconKind::Grid, ACT_AC_BNAV_SELECT_BASE),
+            BottomNavItem::new(
+                "Feed",
+                IconKind::Grid,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::BnavSelect(0))),
+            ),
             BottomNavItem::new(
                 "Inbox",
                 IconKind::File,
@@ -325,7 +329,11 @@ fn preview_fab(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) -> No
     .speed_dial(
         ac.fab_dial_open,
         [
-            FabDialItem::new("New Document", IconKind::File, ACT_AC_FAB_DIAL_BASE),
+            FabDialItem::new(
+                "New Document",
+                IconKind::File,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::FabDial(0))),
+            ),
             FabDialItem::new(
                 "New Folder",
                 IconKind::Folder,
@@ -396,7 +404,11 @@ fn preview_nav_rail(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) 
 
     let rail = NavigationRail::new(
         [
-            NavRailDestination::new("Overview", IconKind::Grid, ACT_AC_RAIL_SELECT_BASE),
+            NavRailDestination::new(
+                "Overview",
+                IconKind::Grid,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::RailSelect(0))),
+            ),
             NavRailDestination::new(
                 "Projects",
                 IconKind::Folder,
@@ -511,7 +523,9 @@ fn preview_tag_input(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState)
         &ac.tag_items,
         &ac.tag_draft,
         crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::TagFocus)),
-        ACT_AC_TAG_REMOVE_BASE,
+        eayui_core::indexed(|i| {
+            crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::TagRemove(i)))
+        }),
     )
     .field_id(crate::fields_bridge::fid(crate::FocusedField::TagInput))
     .focused(ac.tag_focused)

@@ -10,10 +10,6 @@ use super::samples::sample_chart;
 use super::variant_render::variant_chart;
 use super::variants::{Flag, Opts, flags_for, has_legend, is_viz, variant_code, variants};
 use crate::DocsApp;
-use crate::previews::{
-    ACT_CHARTS_GALLERY_FLAG_BASE, ACT_CHARTS_GALLERY_OPEN_BASE, ACT_CHARTS_GALLERY_TOC_BASE,
-    ACT_CHARTS_GALLERY_VARIANT_BASE,
-};
 use eayui_components::{
     AnimatedSwitcher, Button, ButtonVariant, CodeBlock, ControlSize, IconKind, Table,
 };
@@ -53,7 +49,7 @@ impl DocsApp {
         arena: &mut UiArena,
         label: &str,
         active: bool,
-        action: ActionId,
+        action: impl Into<eayui_core::Action>,
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
@@ -86,13 +82,17 @@ impl DocsApp {
         let prev = self.pager_button(
             arena,
             IconKind::ChevronLeft,
-            ACT_CHARTS_GALLERY_OPEN_BASE + i.saturating_sub(1) as ActionId,
+            crate::Msg::Page(crate::PageMsg::Charts(
+                crate::page_msg::ChartsPageMsg::ChartsGalleryOpenBase(i.saturating_sub(1)),
+            )),
             i > 0,
         );
         let next = self.pager_button(
             arena,
             IconKind::ChevronRight,
-            ACT_CHARTS_GALLERY_OPEN_BASE + (i + 1) as ActionId,
+            crate::Msg::Page(crate::PageMsg::Charts(
+                crate::page_msg::ChartsPageMsg::ChartsGalleryOpenBase(i + 1),
+            )),
             i + 1 < ENTRIES.len(),
         );
         let heading = div()
@@ -191,12 +191,26 @@ impl DocsApp {
         let mut links: Vec<NodeId> = vars
             .iter()
             .enumerate()
-            .map(|(k, v)| self.toc_row(arena, v.name, ACT_CHARTS_GALLERY_TOC_BASE + k as ActionId))
+            .map(|(k, v)| {
+                self.toc_row(
+                    arena,
+                    v.name,
+                    crate::Msg::Page(crate::PageMsg::Charts(
+                        crate::page_msg::ChartsPageMsg::ChartsGalleryTocBase(
+                            (k as ActionId) as usize,
+                        ),
+                    )),
+                )
+            })
             .collect();
         links.push(self.toc_row(
             arena,
             "API reference",
-            ACT_CHARTS_GALLERY_TOC_BASE + API_SLOT as ActionId,
+            crate::Msg::Page(crate::PageMsg::Charts(
+                crate::page_msg::ChartsPageMsg::ChartsGalleryTocBase(
+                    (API_SLOT as ActionId) as usize,
+                ),
+            )),
         ));
         let lbl = text(arena, "ON THIS PAGE", c.text_muted, t.type_scale.caption);
         let lbl = text_no_wrap(arena, lbl);
@@ -231,7 +245,12 @@ impl DocsApp {
             .build(arena)
     }
 
-    fn toc_row(&self, arena: &mut UiArena, label: &str, action: ActionId) -> NodeId {
+    fn toc_row(
+        &self,
+        arena: &mut UiArena,
+        label: &str,
+        action: impl Into<eayui_core::Action>,
+    ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
         let txt = text(arena, label, c.text_muted, t.type_scale.caption);
@@ -264,7 +283,11 @@ impl DocsApp {
                     arena,
                     v.name,
                     k == variant,
-                    ACT_CHARTS_GALLERY_VARIANT_BASE + k as ActionId,
+                    crate::Msg::Page(crate::PageMsg::Charts(
+                        crate::page_msg::ChartsPageMsg::ChartsGalleryVariantBase(
+                            (k as ActionId) as usize,
+                        ),
+                    )),
                 )
             })
             .collect();
@@ -289,7 +312,11 @@ impl DocsApp {
                     arena,
                     f.label(),
                     on,
-                    ACT_CHARTS_GALLERY_FLAG_BASE + f as ActionId,
+                    crate::Msg::Page(crate::PageMsg::Charts(
+                        crate::page_msg::ChartsPageMsg::ChartsGalleryFlagBase(
+                            (f as ActionId) as usize,
+                        ),
+                    )),
                 )
             })
             .collect();

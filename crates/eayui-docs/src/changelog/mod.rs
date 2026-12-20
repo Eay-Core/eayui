@@ -5,7 +5,7 @@ mod history;
 pub(crate) mod parser;
 
 use crate::live_stats::{current_live_stats, format_compact_count};
-use crate::{ACT_COPY_CARGO_ADD, ACT_NAV_HOME, ANCHOR_CL_LATEST, DocsApp, copy_to_clipboard};
+use crate::{ANCHOR_CL_LATEST, DocsApp, copy_to_clipboard};
 use eayui_components::{
     Badge, BadgeTone, BadgeVariant, BorderRadius, BorderSides, BoxDecoration, BoxShadow,
     Breadcrumb, BreadcrumbItem, Button, ButtonSize, ButtonVariant, ControlSize, Gradient, Icon,
@@ -165,7 +165,7 @@ impl DocsApp {
         let c = &t.colors;
 
         let crumb = Breadcrumb::new([
-            BreadcrumbItem::link("Home", ACT_NAV_HOME),
+            BreadcrumbItem::link("Home", crate::Msg::Nav(crate::Nav::Home)),
             BreadcrumbItem::current("Changelog"),
         ])
         .build(arena, t);
@@ -348,7 +348,9 @@ impl DocsApp {
                     "CLI",
                     "cargo add eayui",
                     add_copied,
-                    ACT_COPY_CARGO_ADD,
+                    crate::Msg::Page(crate::PageMsg::Misc(
+                        crate::page_msg::MiscPageMsg::CopyCargoAdd,
+                    )),
                 ),
                 copy_command_box(
                     arena,
@@ -356,7 +358,9 @@ impl DocsApp {
                     "Cargo.toml",
                     &format!("eayui = \"{WORKSPACE_VERSION}\""),
                     toml_copied,
-                    ACT_CL_COPY_CARGO_TOML,
+                    crate::Msg::Page(crate::PageMsg::Misc(
+                        crate::page_msg::MiscPageMsg::ClCopyCargoToml,
+                    )),
                 ),
             ])
             .build(arena);

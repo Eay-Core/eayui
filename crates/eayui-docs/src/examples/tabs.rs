@@ -4,7 +4,6 @@
 use crate::DocsApp;
 use crate::anchors::*;
 use crate::previews::PreviewState;
-use crate::previews::ft_state::*;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, Field, FieldLabel, IconKind,
     LabelDirection, TabsContent, TabsDirection, TabsList, TabsOrientation, TabsRoot, TabsTrigger,
@@ -19,9 +18,13 @@ pub(crate) fn build_tabs_hero_preview(
     state: &PreviewState,
 ) -> NodeId {
     let ft = &state.ft;
-    let tr_acc = TabsTrigger::new("Account", ft.tabs_hero_idx == 0, ACT_FT_TABS_HERO_BASE)
-        .anim_id(7001)
-        .build(arena, theme);
+    let tr_acc = TabsTrigger::new(
+        "Account",
+        ft.tabs_hero_idx == 0,
+        crate::Msg::Demo(crate::DemoMsg::Ft(crate::demo_msg::FtMsg::TabsHero(0))),
+    )
+    .anim_id(7001)
+    .build(arena, theme);
     let tr_pw = TabsTrigger::new(
         "Password",
         ft.tabs_hero_idx == 1,
@@ -352,9 +355,13 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let ft = &self.preview.ft;
-        let tr0 = TabsTrigger::new("Home", ft.tabs_dis_idx == 0, ACT_FT_TABS_DIS_BASE)
-            .anim_id(7300)
-            .build(arena, t);
+        let tr0 = TabsTrigger::new(
+            "Home",
+            ft.tabs_dis_idx == 0,
+            crate::Msg::Demo(crate::DemoMsg::Ft(crate::demo_msg::FtMsg::TabsDis(0))),
+        )
+        .anim_id(7300)
+        .build(arena, t);
         let tr1 = TabsTrigger::new(
             "Settings",
             ft.tabs_dis_idx == 1,

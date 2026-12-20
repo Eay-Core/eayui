@@ -1,5 +1,5 @@
 use crate::DocsApp;
-use crate::anchors::{ACT_NAV_CHARTS, ANCHOR_CHART_COMPONENT, ANCHOR_CHART_FIRST};
+use crate::anchors::{ANCHOR_CHART_COMPONENT, ANCHOR_CHART_FIRST};
 use eayui_components::{
     AlertBanner, BadgeTone, Button, ButtonVariant, Chart, ChartCurve, ChartDotStyle, ChartKind,
     ChartPoint, ChartRadialMode, ChartSeries, ChartTooltip, ChartTooltipEntry, CodeBlock,
@@ -36,7 +36,7 @@ impl DocsApp {
         let browse_btn = Button::new("Browse the Charts Library ->")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
-            .on_click(ACT_NAV_CHARTS)
+            .on_click(crate::Msg::Nav(crate::Nav::Charts))
             .build(arena, t);
 
         let intro = div()

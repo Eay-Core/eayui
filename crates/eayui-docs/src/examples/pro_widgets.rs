@@ -2,10 +2,6 @@
 //! `DockPanel`, `MarkdownEditor`, `DateRangePicker`, `KanbanBoard`).
 
 use crate::DocsApp;
-use crate::previews::{
-    ACT_PRO_DR_DAY_BASE, ACT_PRO_DR_PRESET_BASE, ACT_PRO_MD_COMMENT_MODE_BASE,
-    ACT_PRO_MD_INSERT_BASE, ACT_PRO_MD_MODE_BASE,
-};
 use eayui_components::{
     DateRangePicker, DateRangePreset, DockPane, DockPanel, IconKind, KanbanBoard, KanbanCard,
     KanbanColumn, KanbanPriority, MarkdownEditor, MarkdownEditorMode, MarkdownEditorVariant,
@@ -210,7 +206,9 @@ Write clean **Markdown** with `eayui-components` formatting shortcuts.
                 MarkdownEditor::editor_only(
                     editor_only_doc,
                     eayui_core::AUTO_ACTION,
-                    ACT_PRO_MD_INSERT_BASE,
+                    eayui_core::indexed(|i| {
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
+                    }),
                 )
                 .title("NOTES.md")
                 .min_height(155.0)
@@ -237,8 +235,12 @@ Ships **141 GPU widgets** & `1,064` SDF icons.
                     split_doc,
                     MarkdownEditorMode::Split,
                     eayui_core::AUTO_ACTION,
-                    ACT_PRO_MD_MODE_BASE,
-                    ACT_PRO_MD_INSERT_BASE,
+                    eayui_core::indexed(|i| {
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdMode(i)))
+                    }),
+                    eayui_core::indexed(|i| {
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
+                    }),
                 )
                 .title("RELEASE.md")
                 .show_mode_switcher(false)
@@ -257,7 +259,9 @@ Ships **141 GPU widgets** & `1,064` SDF icons.
                 MarkdownEditor::editor_only(
                     minimal_doc,
                     eayui_core::AUTO_ACTION,
-                    ACT_PRO_MD_INSERT_BASE,
+                    eayui_core::indexed(|i| {
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
+                    }),
                 )
                 .variant(MarkdownEditorVariant::Minimal)
                 .show_line_numbers(false)
@@ -278,8 +282,14 @@ Ships **141 GPU widgets** & `1,064` SDF icons.
                     comment_doc,
                     p.md_comment_mode,
                     eayui_core::AUTO_ACTION,
-                    ACT_PRO_MD_COMMENT_MODE_BASE,
-                    ACT_PRO_MD_INSERT_BASE,
+                    eayui_core::indexed(|i| {
+                        crate::Msg::Demo(crate::DemoMsg::Pro(
+                            crate::demo_msg::ProMsg::MdCommentMode(i),
+                        ))
+                    }),
+                    eayui_core::indexed(|i| {
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
+                    }),
                 )
                 .variant(MarkdownEditorVariant::Minimal)
                 .show_line_numbers(false)
@@ -361,7 +371,9 @@ let card = MarkdownEditor::preview_only(doc)
         let minimal = DateRangePicker::new(
             2026,
             12,
-            ACT_PRO_DR_DAY_BASE,
+            eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i)))
+            }),
             crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
             crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
         )
@@ -374,13 +386,18 @@ let card = MarkdownEditor::preview_only(doc)
         let with_presets = DateRangePicker::new(
             2026,
             12,
-            ACT_PRO_DR_DAY_BASE,
+            eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i)))
+            }),
             crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
             crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
         )
         .range(Some(1), Some(14))
         .presets([
-            DateRangePreset::new("7d", ACT_PRO_DR_PRESET_BASE),
+            DateRangePreset::new(
+                "7d",
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrPreset(0))),
+            ),
             DateRangePreset::new(
                 "14d",
                 crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPreset(1))),

@@ -230,7 +230,11 @@ pub(crate) fn build_nav_menu_hero_preview(
 ) -> NodeId {
     let q = &state.qpn;
     let items = [
-        NavMenuItem::new("Home", ACT_NAVM_HERO_BASE).dropdown(true),
+        NavMenuItem::new(
+            "Home",
+            crate::Msg::Demo(crate::DemoMsg::Navm(crate::demo_msg::NavmMsg::Hero(0))),
+        )
+        .dropdown(true),
         NavMenuItem::new(
             "Components",
             crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Hero(1))),
@@ -371,7 +375,11 @@ impl DocsApp {
 
         // 3. RTL
         let rtl_items = [
-            NavMenuItem::new("Home [RTL]", ACT_NAVM_RTL_BASE).dropdown(true),
+            NavMenuItem::new(
+                "Home [RTL]",
+                crate::Msg::Demo(crate::DemoMsg::Navm(crate::demo_msg::NavmMsg::Rtl(0))),
+            )
+            .dropdown(true),
             NavMenuItem::new(
                 "Components",
                 crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::Rtl(1))),
@@ -389,10 +397,15 @@ impl DocsApp {
         if let Some(idx) = q.navm_rtl_active {
             let panel = match idx {
                 0 => NavigationMenuContent::new([
-                    NavigationMenuLink::new("Overview", ACT_NAVM_RTL_LINK_BASE)
-                        .description("Mirrored RTL dropdown layout and chevron placement.")
-                        .rtl(true)
-                        .build(arena, t),
+                    NavigationMenuLink::new(
+                        "Overview",
+                        crate::Msg::Demo(crate::DemoMsg::Navm(crate::demo_msg::NavmMsg::RtlLink(
+                            0,
+                        ))),
+                    )
+                    .description("Mirrored RTL dropdown layout and chevron placement.")
+                    .rtl(true)
+                    .build(arena, t),
                     NavigationMenuLink::new(
                         "Installation",
                         crate::Msg::Demo(crate::DemoMsg::Navm(crate::NavmMsg::RtlLink(1))),

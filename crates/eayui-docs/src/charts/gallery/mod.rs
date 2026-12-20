@@ -17,9 +17,6 @@ mod variants_more;
 
 use crate::DocsApp;
 use crate::FocusedField;
-use crate::previews::{
-    ACT_CHARTS_GALLERY_FILTER_BASE, ACT_CHARTS_GALLERY_NEXT, ACT_CHARTS_GALLERY_PREV,
-};
 use eayui_components::{AnimatedSwitcher, ControlSize, Icon, IconKind, TextInput};
 use eayui_core::{ActionId, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold};
 use entries::{CATEGORIES, ENTRIES, filtered};
@@ -100,7 +97,11 @@ impl DocsApp {
             .chain(CATEGORIES)
             .enumerate()
             .map(|(i, name)| {
-                let action = ACT_CHARTS_GALLERY_FILTER_BASE + i as ActionId;
+                let action = crate::Msg::Page(crate::PageMsg::Charts(
+                    crate::page_msg::ChartsPageMsg::ChartsGalleryFilterBase(
+                        (i as ActionId) as usize,
+                    ),
+                ));
                 self.gallery_chip(arena, name, i == filter, action)
             })
             .collect();
@@ -241,13 +242,17 @@ impl DocsApp {
         let prev = self.pager_button(
             arena,
             IconKind::ChevronLeft,
-            ACT_CHARTS_GALLERY_PREV,
+            crate::Msg::Page(crate::PageMsg::Charts(
+                crate::page_msg::ChartsPageMsg::ChartsGalleryPrev,
+            )),
             page > 0,
         );
         let next = self.pager_button(
             arena,
             IconKind::ChevronRight,
-            ACT_CHARTS_GALLERY_NEXT,
+            crate::Msg::Page(crate::PageMsg::Charts(
+                crate::page_msg::ChartsPageMsg::ChartsGalleryNext,
+            )),
             page + 1 < pages,
         );
         let label = div()
@@ -279,7 +284,7 @@ impl DocsApp {
         &self,
         arena: &mut UiArena,
         icon: IconKind,
-        action: ActionId,
+        action: impl Into<eayui_core::Action>,
         enabled: bool,
     ) -> NodeId {
         let t = &self.theme;

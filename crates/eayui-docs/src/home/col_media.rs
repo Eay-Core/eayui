@@ -2,7 +2,7 @@
 //! switcher-animated track title, tweened progress) + Quick Navigation links.
 
 use super::state::AMBIENT_TRACKS;
-use crate::{ACT_NAV_BENCHMARKS, ACT_NAV_BLOCKS, ACT_NAV_CHARTS, ACT_NAV_THEMES, DocsApp};
+use crate::DocsApp;
 use eayui_components::{
     AnimateLoop, AnimatePreset, AnimatedSwitcher, BorderRadius, BorderSides, BoxDecoration,
     BoxShadow, Button, ButtonSize, ButtonVariant, Easing, Gradient, Icon, IconKind, LoopPreset,
@@ -213,25 +213,25 @@ impl DocsApp {
                 IconKind::Grid,
                 "UI Blocks",
                 "13 interactive screens",
-                ACT_NAV_BLOCKS,
+                crate::Msg::Nav(crate::Nav::Blocks),
             ),
             (
                 IconKind::Sparkles,
                 "Charts Library",
                 "10 native GPU charts",
-                ACT_NAV_CHARTS,
+                crate::Msg::Nav(crate::Nav::Charts),
             ),
             (
                 IconKind::Settings,
                 "Theme Studio",
                 "7 palettes & live tokens",
-                ACT_NAV_THEMES,
+                crate::Msg::Nav(crate::Nav::Themes),
             ),
             (
                 IconKind::Command,
                 "Benchmarks",
                 "10k virtual rows @ 120 FPS",
-                ACT_NAV_BENCHMARKS,
+                crate::Msg::Nav(crate::Nav::Benchmarks),
             ),
         ];
         let mut nav_rows = Vec::with_capacity(nav_items.len());

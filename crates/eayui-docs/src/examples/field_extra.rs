@@ -3,7 +3,6 @@
 
 use crate::DocsApp;
 use crate::anchors::*;
-use crate::previews::ft_state::*;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Checkbox, ControlSize, Field, FieldContent,
     FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldLegendVariant,
@@ -74,7 +73,10 @@ impl DocsApp {
             .build(arena, t);
         let rg = RadioGroup::new(
             [
-                RadioItem::new("Monthly ($9.99/month)", ACT_FT_RADIO_BASE),
+                RadioItem::new(
+                    "Monthly ($9.99/month)",
+                    crate::Msg::Demo(crate::DemoMsg::Ft(crate::demo_msg::FtMsg::Radio(0))),
+                ),
                 RadioItem::new(
                     "Yearly ($99.99/year)",
                     crate::Msg::Demo(crate::DemoMsg::Ft(crate::FtMsg::Radio(1))),

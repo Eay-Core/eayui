@@ -1,6 +1,5 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::*;
 use eayui_components::{
     AppShell, AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant,
     ControlSize, IconKind, LayoutGrid, Navbar, ProgressBar, Sidebar, SidebarGroup, SidebarItem,
@@ -115,28 +114,28 @@ impl DocsApp {
                         SidebarGroup::new(
                             "Platform",
                             [
-                                SidebarItem::new("Playground", active <= 2, ACT_BLOCKS_S07_TOGGLE_PLAYGROUND)
+                                SidebarItem::new("Playground", active <= 2, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07TogglePlayground)))
                                     .icon(IconKind::Grid)
                                     .expanded(b.side07_playground_open)
                                     .children([
-                                        SidebarSubItem::new("History", active == 0, ACT_BLOCKS_S07_ITEM_BASE),
-                                        SidebarSubItem::new("Starred", active == 1, ACT_BLOCKS_S07_ITEM_BASE + 1),
-                                        SidebarSubItem::new("Settings", active == 2, ACT_BLOCKS_S07_ITEM_BASE + 2),
+                                        SidebarSubItem::new("History", active == 0, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(0)))),
+                                        SidebarSubItem::new("Starred", active == 1, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(1)))),
+                                        SidebarSubItem::new("Settings", active == 2, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(2)))),
                                     ]),
-                                SidebarItem::new("Models", active == 3, ACT_BLOCKS_S07_ITEM_BASE + 3)
+                                SidebarItem::new("Models", active == 3, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(3))))
                                     .icon(IconKind::Sparkles),
-                                SidebarItem::new("Documentation", active == 4, ACT_BLOCKS_S07_ITEM_BASE + 4)
+                                SidebarItem::new("Documentation", active == 4, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(4))))
                                     .icon(IconKind::File),
                             ],
                         ),
                         SidebarGroup::new(
                             "Projects",
                             [
-                                SidebarItem::new("Design Engineering", active == 5, ACT_BLOCKS_S07_ITEM_BASE + 5)
+                                SidebarItem::new("Design Engineering", active == 5, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(5))))
                                     .icon(IconKind::Folder),
-                                SidebarItem::new("Sales & Marketing", active == 6, ACT_BLOCKS_S07_ITEM_BASE + 6)
+                                SidebarItem::new("Sales & Marketing", active == 6, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(6))))
                                     .icon(IconKind::Star),
-                                SidebarItem::new("Travel", active == 7, ACT_BLOCKS_S07_ITEM_BASE + 7)
+                                SidebarItem::new("Travel", active == 7, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(7))))
                                     .icon(IconKind::Calendar),
                             ],
                         ),
@@ -164,9 +163,9 @@ impl DocsApp {
                 ),
                 Navbar(
                     height: 48.0,
-                    on_toggle_sidebar: ACT_BLOCKS_S07_COLLAPSE,
+                    on_toggle_sidebar: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07Collapse)),
                     left: [Breadcrumb([
-                        BreadcrumbItem::link(group_name, ACT_BLOCKS_S07_TOGGLE_PLAYGROUND),
+                        BreadcrumbItem::link(group_name, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07TogglePlayground))),
                         BreadcrumbItem::current(item_name),
                     ])],
                     right: [Badge(if collapsed { "Icon Rail" } else { "Expanded" }, tone: BadgeTone::Neutral)],

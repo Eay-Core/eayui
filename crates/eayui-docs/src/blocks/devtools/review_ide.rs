@@ -3,11 +3,6 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::{
-    ACT_BLOCKS_REV_COPY_JSON, ACT_BLOCKS_REV_COPY_PATCH, ACT_BLOCKS_REV_DIFF_SPLIT,
-    ACT_BLOCKS_REV_DIFF_UNIFIED, ACT_BLOCKS_REV_JSON_COLLAPSE, ACT_BLOCKS_REV_JSON_EXPAND,
-    ACT_BLOCKS_REV_JSON_TOGGLE_BASE,
-};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonSize, ButtonVariant, CodeDiff,
     IconKind, JsonNode, JsonTree,
@@ -221,8 +216,20 @@ impl DocsApp {
                 } else {
                     b.rev_diff_mode
                 })
-                .on_mode_actions(ACT_BLOCKS_REV_DIFF_UNIFIED, ACT_BLOCKS_REV_DIFF_SPLIT)
-                .on_copy_patch(ACT_BLOCKS_REV_COPY_PATCH, b.rev_copied_patch)
+                .on_mode_actions(
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksRevDiffUnified,
+                    )),
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksRevDiffSplit,
+                    )),
+                )
+                .on_copy_patch(
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksRevCopyPatch,
+                    )),
+                    b.rev_copied_patch,
+                )
                 .build(arena, t);
             let diff = AnimatedSwitcher::new(
                 0xB21_0100,
@@ -238,9 +245,25 @@ impl DocsApp {
             let tree_raw = JsonTree::new(&manifest)
                 .title("ast_checks.json")
                 .expanded_mask(b.rev_json_mask)
-                .on_toggle_base(ACT_BLOCKS_REV_JSON_TOGGLE_BASE)
-                .on_expand_collapse(ACT_BLOCKS_REV_JSON_EXPAND, ACT_BLOCKS_REV_JSON_COLLAPSE)
-                .on_copy_json(ACT_BLOCKS_REV_COPY_JSON, b.rev_copied_json)
+                .on_toggle_base(eayui_core::indexed(|i| {
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksRevJsonToggleBase(i),
+                    ))
+                }))
+                .on_expand_collapse(
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksRevJsonExpand,
+                    )),
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksRevJsonCollapse,
+                    )),
+                )
+                .on_copy_json(
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksRevCopyJson,
+                    )),
+                    b.rev_copied_json,
+                )
                 .build(arena, t);
             let tree = AnimatedSwitcher::new(
                 0xB21_0101,

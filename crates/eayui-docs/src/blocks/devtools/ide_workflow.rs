@@ -2,7 +2,6 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::*;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ChainOfThought,
     ChainStep, CodeEditor, ControlSize, FlowEdge, FlowEdgeAnim, FlowEdgeCurve, FlowEditor,
@@ -265,7 +264,14 @@ impl DocsApp {
             .edge_curve(FlowEdgeCurve::Soft)
             .edge_anim(FlowEdgeAnim::Flow)
             .snap_to_grid(true)
-            .on_zoom(ACT_BLOCKS_WF_ZOOM_OUT, ACT_BLOCKS_WF_ZOOM_IN)
+            .on_zoom(
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksWfZoomOut,
+                )),
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksWfZoomIn,
+                )),
+            )
             .build(arena, t);
 
         let trace = ChainOfThought::new("Executed pipeline in 3 steps")

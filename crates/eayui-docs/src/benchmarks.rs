@@ -2,8 +2,8 @@
 //! rendering throughput with live FPS/frame-time telemetry, 10,000-row `VirtualList`,
 //! 500-card `GridView`, and simultaneous GPU spring waves.
 
+use crate::DocsApp;
 use crate::browser_interop::now_ms;
-use crate::{ACT_NAV_HOME, DocsApp};
 use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonSize, ButtonVariant, Icon,
     IconKind, ProgressBar, SegmentOption, SegmentedControl, Separator, StatTile, VirtualList,
@@ -128,7 +128,7 @@ impl DocsApp {
         }
 
         let crumb = Breadcrumb::new([
-            BreadcrumbItem::link("Home", ACT_NAV_HOME),
+            BreadcrumbItem::link("Home", crate::Msg::Nav(crate::Nav::Home)),
             BreadcrumbItem::current("Benchmarks"),
         ])
         .build(arena, t);
@@ -166,11 +166,11 @@ impl DocsApp {
                     .build(arena),
                 SegmentedControl::new(
                     [
-                        SegmentOption::new("VirtualList 10K", ACT_BENCH_MODE_BASE)
+                        SegmentOption::new("VirtualList 10K", crate::Msg::Page(crate::PageMsg::Bench(crate::page_msg::BenchPageMsg::BenchModeBase(0))))
                             .icon(IconKind::Menu),
-                        SegmentOption::new("SDF Grid 500", ACT_BENCH_MODE_BASE + 1)
+                        SegmentOption::new("SDF Grid 500", crate::Msg::Page(crate::PageMsg::Bench(crate::page_msg::BenchPageMsg::BenchModeBase(1))))
                             .icon(IconKind::Grid),
-                        SegmentOption::new("Spring Storm", ACT_BENCH_MODE_BASE + 2)
+                        SegmentOption::new("Spring Storm", crate::Msg::Page(crate::PageMsg::Bench(crate::page_msg::BenchPageMsg::BenchModeBase(2))))
                             .icon(IconKind::Sparkles),
                     ],
                     b.mode,

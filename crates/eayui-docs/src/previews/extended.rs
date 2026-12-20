@@ -108,12 +108,11 @@ pub(super) fn build_extended_preview(
         }
         ComponentId::Combobox => {
             let inst = &state.forms_demo.combos[COMBO_SLOT_DEMO as usize];
-            let base = combo_act_opt_base(COMBO_SLOT_DEMO);
             let frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
             let opts: Vec<ComboboxOption<'static>> = frameworks
                 .iter()
                 .enumerate()
-                .map(|(i, lbl)| ComboboxOption::new(*lbl, base + i as u64))
+                .map(|(i, lbl)| ComboboxOption::new(*lbl, combo_msg_opt(COMBO_SLOT_DEMO, i)))
                 .collect();
             let cb = Combobox::new(opts, inst.selected, inst.query.as_str())
                 .placeholder("Select a framework")
@@ -123,13 +122,13 @@ pub(super) fn build_extended_preview(
                 .focused(inst.open)
                 .highlighted(inst.highlighted)
                 .width(280.0)
-                .on_toggle(combo_act_toggle(COMBO_SLOT_DEMO))
+                .on_toggle(combo_msg_toggle(COMBO_SLOT_DEMO))
                 .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
                     COMBO_SLOT_DEMO,
                 )))
-                .on_input_click(combo_act_focus(COMBO_SLOT_DEMO))
-                .on_clear(combo_act_clear(COMBO_SLOT_DEMO))
-                .on_dismiss(combo_act_dismiss(COMBO_SLOT_DEMO))
+                .on_input_click(combo_msg_focus(COMBO_SLOT_DEMO))
+                .on_clear(combo_msg_clear(COMBO_SLOT_DEMO))
+                .on_dismiss(combo_msg_dismiss(COMBO_SLOT_DEMO))
                 .build(arena, theme);
             let note = text(
                 arena,

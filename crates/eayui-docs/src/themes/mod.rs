@@ -14,7 +14,7 @@ mod tokens_table;
 pub(crate) use state::{ACCENT_PRESETS, RADIUS_PRESETS, ThemeStudioState};
 
 use crate::{
-    ACT_NAV_HOME, ANCHOR_THEMES_BASE_COLORS, ANCHOR_THEMES_CONVENTION, ANCHOR_THEMES_CUSTOMIZE,
+    ANCHOR_THEMES_BASE_COLORS, ANCHOR_THEMES_CONVENTION, ANCHOR_THEMES_CUSTOMIZE,
     ANCHOR_THEMES_NEW_TOKENS, ANCHOR_THEMES_PREVIEW, ANCHOR_THEMES_RADIUS, ANCHOR_THEMES_SCAFFOLD,
     ANCHOR_THEMES_TOKENS, DocsApp,
 };
@@ -77,7 +77,7 @@ impl DocsApp {
         let c = &t.colors;
 
         let crumb = Breadcrumb::new([
-            BreadcrumbItem::link("Home", ACT_NAV_HOME),
+            BreadcrumbItem::link("Home", crate::Msg::Nav(crate::Nav::Home)),
             BreadcrumbItem::current("Theming"),
         ])
         .build(arena, t);
@@ -94,7 +94,9 @@ impl DocsApp {
         })
         .variant(ButtonVariant::Outline)
         .size(ControlSize::Sm)
-        .on_click(crate::glass_popover::ACT_GLASS_COPY_SHARE)
+        .on_click(crate::Msg::Page(crate::PageMsg::Glass(
+            crate::page_msg::GlassPageMsg::GlassCopyShare,
+        )))
         .build(arena, t);
 
         let title_row = div()

@@ -1,8 +1,7 @@
 //! Complete shadcn Base-Nova Label documentation sections for `/docs/components/label`.
 
 use crate::anchors::{
-    ACT_SELECT_COMPONENT_BASE, ANCHOR_LABEL_CALLOUT, ANCHOR_LABEL_FIELD, ANCHOR_LABEL_RTL,
-    ANCHOR_LABEL_STATES,
+    ANCHOR_LABEL_CALLOUT, ANCHOR_LABEL_FIELD, ANCHOR_LABEL_RTL, ANCHOR_LABEL_STATES,
 };
 use crate::catalog::{self, ComponentId};
 use crate::previews::{
@@ -123,8 +122,7 @@ impl DocsApp {
         let card_w = (arena.viewport_width - 140.0).clamp(260.0, 440.0);
 
         // 1. Base-Nova Callout recommending Field / FormField
-        let field_doc_act =
-            ACT_SELECT_COMPONENT_BASE + catalog::index_of(ComponentId::FormField) as u64;
+        let field_doc_act = crate::Msg::SelectComponent(catalog::index_of(ComponentId::FormField));
         let callout = AlertBanner::new(
             "Use Field for complete form controls",
             "For form fields, use Field (or FormField) which combines FieldLabel, FieldDescription, and FieldError with automatic invalid tinting and RTL alignment.",

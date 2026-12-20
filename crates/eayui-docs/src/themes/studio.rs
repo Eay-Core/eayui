@@ -78,7 +78,9 @@ impl DocsApp {
                 ButtonVariant::Outline
             })
             .size(ControlSize::Sm)
-            .on_click(super::advanced::ACT_TH_MODE_SYSTEM)
+            .on_click(crate::Msg::Page(crate::PageMsg::Misc(
+                crate::page_msg::MiscPageMsg::ThModeSystem,
+            )))
             .build(arena, t);
         let active_summary = Badge::new(format!(
             "{} • {} • {}",

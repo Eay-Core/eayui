@@ -4,8 +4,8 @@
 use crate::DocsApp;
 use crate::anchors::*;
 use crate::previews::{
-    ACT_CTX_DEMO_RADIO_BASE, ACT_CTX_ITEM_BASE, ACT_CTX_TOGGLE_BASE, CTX_SLOT_BASIC, CTX_SLOT_DEMO,
-    CTX_SLOT_GROUPS, CTX_SLOT_ICONS, CTX_SLOT_SHORTCUTS, CTX_SLOT_SUBMENU, PreviewState,
+    ACT_CTX_TOGGLE_BASE, CTX_SLOT_BASIC, CTX_SLOT_DEMO, CTX_SLOT_GROUPS, CTX_SLOT_ICONS,
+    CTX_SLOT_SHORTCUTS, CTX_SLOT_SUBMENU, PreviewState,
 };
 use eayui_components::{ContextMenu, ContextMenuEntry, IconKind};
 use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium, text_mono};
@@ -62,7 +62,11 @@ pub(crate) fn build_context_menu_hero_preview(
     let menu = ContextMenu::rich(
         surface,
         [
-            ContextMenuEntry::item("Back", ACT_CTX_ITEM_BASE).shortcut("⌘["),
+            ContextMenuEntry::item(
+                "Back",
+                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::demo_msg::CtxMsg::Item(0))),
+            )
+            .shortcut("⌘["),
             ContextMenuEntry::item(
                 "Forward",
                 crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(1))),
@@ -113,7 +117,11 @@ pub(crate) fn build_context_menu_hero_preview(
             ),
             ContextMenuEntry::separator(),
             ContextMenuEntry::label_inset("People"),
-            ContextMenuEntry::radio("Pedro Duarte", d.demo_person == 0, ACT_CTX_DEMO_RADIO_BASE),
+            ContextMenuEntry::radio(
+                "Pedro Duarte",
+                d.demo_person == 0,
+                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::demo_msg::CtxMsg::DemoRadio(0))),
+            ),
             ContextMenuEntry::radio(
                 "Colm Tuite",
                 d.demo_person == 1,
@@ -357,7 +365,11 @@ impl DocsApp {
         let menu = ContextMenu::rich(
             surface,
             [
-                ContextMenuEntry::item("Back", ACT_CTX_ITEM_BASE).shortcut("⌘["),
+                ContextMenuEntry::item(
+                    "Back",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::demo_msg::CtxMsg::Item(0))),
+                )
+                .shortcut("⌘["),
                 ContextMenuEntry::item(
                     "Forward",
                     crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(1))),

@@ -7,11 +7,10 @@ mod demos_micro_layout;
 mod demos_scroll_components;
 
 use crate::{
-    ACT_NAV_HOME, ACT_NAV_MOTION, ANCHOR_MOTION_COMPONENTS, ANCHOR_MOTION_EASING,
-    ANCHOR_MOTION_ENTRANCE, ANCHOR_MOTION_GUIDE, ANCHOR_MOTION_KEYFRAMES, ANCHOR_MOTION_LAYOUT,
-    ANCHOR_MOTION_LOOPS, ANCHOR_MOTION_MICRO, ANCHOR_MOTION_OVERVIEW, ANCHOR_MOTION_PRESENCE,
-    ANCHOR_MOTION_REVEAL, ANCHOR_MOTION_SPRINGS, ANCHOR_MOTION_SWITCHER, ANCHOR_MOTION_TWEENS,
-    DocsApp, Route,
+    ACT_NAV_MOTION, ANCHOR_MOTION_COMPONENTS, ANCHOR_MOTION_EASING, ANCHOR_MOTION_ENTRANCE,
+    ANCHOR_MOTION_GUIDE, ANCHOR_MOTION_KEYFRAMES, ANCHOR_MOTION_LAYOUT, ANCHOR_MOTION_LOOPS,
+    ANCHOR_MOTION_MICRO, ANCHOR_MOTION_OVERVIEW, ANCHOR_MOTION_PRESENCE, ANCHOR_MOTION_REVEAL,
+    ANCHOR_MOTION_SPRINGS, ANCHOR_MOTION_SWITCHER, ANCHOR_MOTION_TWEENS, DocsApp, Route,
 };
 use eayui_components::{
     AnimatePreset, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Easing, Separator, Typeset,
@@ -140,7 +139,7 @@ impl DocsApp {
         let c = &t.colors;
 
         let crumb = Breadcrumb::new([
-            BreadcrumbItem::link("Home", ACT_NAV_HOME),
+            BreadcrumbItem::link("Home", crate::Msg::Nav(crate::Nav::Home)),
             BreadcrumbItem::current("Motion"),
         ])
         .build(arena, t);

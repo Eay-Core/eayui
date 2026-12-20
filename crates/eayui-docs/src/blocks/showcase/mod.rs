@@ -90,16 +90,20 @@ impl ShowcaseState {
 
 /// Computes the deterministic `ActionId` for selecting option `opt` (`0..16`) on `block_idx`.
 #[inline]
-pub(super) const fn act_tab(block_idx: usize, opt: usize) -> ActionId {
-    let slot = block_idx.saturating_sub(30) as u64;
-    ACT_SC_TAB_BASE + slot * 16 + (opt as u64 & 15)
+pub(super) const fn act_tab(block_idx: usize, opt: usize) -> crate::Msg {
+    let slot = block_idx.saturating_sub(30);
+    crate::Msg::Block(crate::BlockMsg::Misc(
+        crate::block_msg::MiscBlockMsg::ScTabBase(slot * 16 + (opt & 15)),
+    ))
 }
 
-/// Computes the deterministic `ActionId` for toggling `bit` (`0..16`) on `block_idx`.
+/// Computes the deterministic `Msg` for toggling `bit` (`0..16`) on `block_idx`.
 #[inline]
-pub(super) const fn act_toggle(block_idx: usize, bit: u8) -> ActionId {
-    let slot = block_idx.saturating_sub(30) as u64;
-    ACT_SC_TOGGLE_BASE + slot * 16 + (bit as u64 & 15)
+pub(super) const fn act_toggle(block_idx: usize, bit: u8) -> crate::Msg {
+    let slot = block_idx.saturating_sub(30);
+    crate::Msg::Block(crate::BlockMsg::Misc(
+        crate::block_msg::MiscBlockMsg::ScToggleBase(slot * 16 + (bit as usize & 15)),
+    ))
 }
 
 /// Appends all 33 showcase catalog entries (`indices 30..=62`) into `out`.
@@ -214,12 +218,12 @@ pub(super) fn sc_pill(
     t: &EayTheme,
     label: &str,
     active: bool,
-    action: ActionId,
+    action: crate::Msg,
 ) -> NodeId {
     let c = &t.colors;
     let sp = arena
         .animate_spring(
-            0x5343_5049_0000_0000 ^ action,
+            0x5343_5049_0000_0000 ^ eayui_core::message_id(&action),
             if active { 1.0 } else { 0.0 },
         )
         .clamp(0.0, 1.0);
@@ -279,11 +283,14 @@ pub(super) fn sc_switch_row(
     title: &str,
     desc: &str,
     on: bool,
-    action: ActionId,
+    action: crate::Msg,
 ) -> NodeId {
     let c = &t.colors;
     let on_t = arena
-        .animate_spring(0x5343_5357_0000_0000 ^ action, if on { 1.0 } else { 0.0 })
+        .animate_spring(
+            0x5343_5357_0000_0000 ^ eayui_core::message_id(&action),
+            if on { 1.0 } else { 0.0 },
+        )
         .clamp(0.0, 1.0);
     let track = div()
         .row()
@@ -352,12 +359,12 @@ pub(super) fn sc_check_item(
     t: &EayTheme,
     label: &str,
     checked: bool,
-    action: ActionId,
+    action: crate::Msg,
 ) -> NodeId {
     let c = &t.colors;
     let ck = arena
         .animate_spring(
-            0x5343_434B_0000_0000 ^ action,
+            0x5343_434B_0000_0000 ^ eayui_core::message_id(&action),
             if checked { 1.0 } else { 0.0 },
         )
         .clamp(0.0, 1.0);

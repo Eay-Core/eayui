@@ -2,17 +2,10 @@
 
 use crate::DocsApp;
 use eayui_components::{ColorField, ColorFieldStyle, ColorFieldVariant, Icon, IconKind, Slider};
-use eayui_core::{
-    ActionId, CursorStyle, NodeId, Rgba, UiArena, div, text, text_mono, text_no_wrap,
-};
+use eayui_core::{CursorStyle, NodeId, Rgba, UiArena, div, text, text_mono, text_no_wrap};
 
+use super::GRADIENT_DIRECTIONS;
 use super::paint_state::{DuotoneSlot, IconGradientKind, IconPaintMode, hsv_hex_label};
-use super::{
-    ACT_ICONS_CF_BASE, ACT_ICONS_DUO_SLOT_PRIMARY, ACT_ICONS_DUO_SLOT_SECONDARY,
-    ACT_ICONS_DUO_SWAP, ACT_ICONS_GRAD_DIR_BASE, ACT_ICONS_GRAD_KIND_BASE, ACT_ICONS_GRAD_REVERSE,
-    ACT_ICONS_GRAD_STOP_BASE, ACT_ICONS_PAINT_DUOTONE, ACT_ICONS_PAINT_GRADIENT,
-    ACT_ICONS_PAINT_SOLID, GRADIENT_DIRECTIONS,
-};
 
 impl DocsApp {
     /// Renders the Paint Mode tabs (`Solid | Two-Tone | Gradient`), active slot selectors,
@@ -31,21 +24,27 @@ impl DocsApp {
                     arena,
                     "Solid",
                     p.mode == IconPaintMode::Solid,
-                    ACT_ICONS_PAINT_SOLID,
+                    crate::Msg::Page(crate::PageMsg::Icons(
+                        crate::page_msg::IconsPageMsg::IconsPaintSolid,
+                    )),
                     26.0,
                 ),
                 self.render_seg_btn(
                     arena,
                     "Two-Tone",
                     p.mode == IconPaintMode::TwoTone,
-                    ACT_ICONS_PAINT_DUOTONE,
+                    crate::Msg::Page(crate::PageMsg::Icons(
+                        crate::page_msg::IconsPageMsg::IconsPaintDuotone,
+                    )),
                     26.0,
                 ),
                 self.render_seg_btn(
                     arena,
                     "Gradient",
                     p.mode == IconPaintMode::Gradient,
-                    ACT_ICONS_PAINT_GRADIENT,
+                    crate::Msg::Page(crate::PageMsg::Icons(
+                        crate::page_msg::IconsPageMsg::IconsPaintGradient,
+                    )),
                     26.0,
                 ),
             ])
@@ -83,18 +82,25 @@ impl DocsApp {
                 p.grad_count
             ),
         };
-        let picker = ColorField::new(p.active_hsv(), ACT_ICONS_CF_BASE)
-            .variant(ColorFieldVariant::Compact)
-            .format(p.format)
-            .alpha(false)
-            .width(218.0)
-            .label(&active_slot_label)
-            .style(ColorFieldStyle {
-                bg: Some(c.canvas),
-                border: Some(c.border),
-                radius: Some(t.radius.md),
-            })
-            .build(arena, t);
+        let picker = ColorField::new(
+            p.active_hsv(),
+            eayui_core::indexed(|i| {
+                crate::Msg::Page(crate::PageMsg::Icons(
+                    crate::page_msg::IconsPageMsg::IconsCfBase(i),
+                ))
+            }),
+        )
+        .variant(ColorFieldVariant::Compact)
+        .format(p.format)
+        .alpha(false)
+        .width(218.0)
+        .label(&active_slot_label)
+        .style(ColorFieldStyle {
+            bg: Some(c.canvas),
+            border: Some(c.border),
+            radius: Some(t.radius.md),
+        })
+        .build(arena, t);
         rows.push(picker);
 
         match p.mode {
@@ -117,7 +123,7 @@ impl DocsApp {
         arena: &mut UiArena,
         label: &str,
         active: bool,
-        act: ActionId,
+        act: impl Into<eayui_core::Action>,
         h: f32,
     ) -> NodeId {
         let t = &self.theme;
@@ -155,7 +161,7 @@ impl DocsApp {
         label: &str,
         swatch: Rgba,
         active: bool,
-        act: ActionId,
+        act: impl Into<eayui_core::Action>,
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
@@ -196,7 +202,12 @@ impl DocsApp {
             .build(arena)
     }
 
-    fn render_icon_btn(&self, arena: &mut UiArena, kind: IconKind, act: ActionId) -> NodeId {
+    fn render_icon_btn(
+        &self,
+        arena: &mut UiArena,
+        kind: IconKind,
+        act: impl Into<eayui_core::Action>,
+    ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
         div()
@@ -229,16 +240,26 @@ impl DocsApp {
             &p_hex,
             p.duo_primary.to_rgba(),
             p.duo_slot == DuotoneSlot::Primary,
-            ACT_ICONS_DUO_SLOT_PRIMARY,
+            crate::Msg::Page(crate::PageMsg::Icons(
+                crate::page_msg::IconsPageMsg::IconsDuoSlotPrimary,
+            )),
         );
         let secondary_chip = self.render_slot_chip(
             arena,
             &s_hex,
             p.duo_secondary.to_rgba(),
             p.duo_slot == DuotoneSlot::Secondary,
-            ACT_ICONS_DUO_SLOT_SECONDARY,
+            crate::Msg::Page(crate::PageMsg::Icons(
+                crate::page_msg::IconsPageMsg::IconsDuoSlotSecondary,
+            )),
         );
-        let swap_btn = self.render_icon_btn(arena, IconKind::ArrowLeftRight, ACT_ICONS_DUO_SWAP);
+        let swap_btn = self.render_icon_btn(
+            arena,
+            IconKind::ArrowLeftRight,
+            crate::Msg::Page(crate::PageMsg::Icons(
+                crate::page_msg::IconsPageMsg::IconsDuoSwap,
+            )),
+        );
         div()
             .row()
             .w_full()
@@ -262,7 +283,9 @@ impl DocsApp {
                     arena,
                     k.label(),
                     p.grad_kind == k,
-                    ACT_ICONS_GRAD_KIND_BASE + i as u64,
+                    crate::Msg::Page(crate::PageMsg::Icons(
+                        crate::page_msg::IconsPageMsg::IconsGradKindBase((i as u64) as usize),
+                    )),
                     22.0,
                 )
             })
@@ -317,7 +340,13 @@ impl DocsApp {
                     .build(arena)
             })
             .collect();
-        let rev_btn = self.render_icon_btn(arena, IconKind::ArrowLeftRight, ACT_ICONS_GRAD_REVERSE);
+        let rev_btn = self.render_icon_btn(
+            arena,
+            IconKind::ArrowLeftRight,
+            crate::Msg::Page(crate::PageMsg::Icons(
+                crate::page_msg::IconsPageMsg::IconsGradReverse,
+            )),
+        );
         let right_grp = div()
             .row()
             .gap(4.0)
@@ -342,7 +371,9 @@ impl DocsApp {
                     &lbl,
                     p.grad_stops[i].to_rgba(),
                     p.grad_active_stop == i,
-                    ACT_ICONS_GRAD_STOP_BASE + i as u64,
+                    crate::Msg::Page(crate::PageMsg::Icons(
+                        crate::page_msg::IconsPageMsg::IconsGradStopBase((i as u64) as usize),
+                    )),
                 )
             })
             .collect();
@@ -529,7 +560,11 @@ impl DocsApp {
                             arena,
                             &format!("{deg:.0}°"),
                             active,
-                            ACT_ICONS_GRAD_DIR_BASE + idx as u64,
+                            crate::Msg::Page(crate::PageMsg::Icons(
+                                crate::page_msg::IconsPageMsg::IconsGradDirBase(
+                                    (idx as u64) as usize,
+                                ),
+                            )),
                             22.0,
                         )
                     })

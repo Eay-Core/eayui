@@ -1,10 +1,5 @@
 //! Live demo panels for the `/motion` page.
 
-use super::{
-    ACT_MOTION_LOOPS_TOGGLE, ACT_MOTION_PRESENCE_TOGGLE, ACT_MOTION_REPLAY,
-    ACT_MOTION_SPRING_TOGGLE, ACT_MOTION_SWITCHER_NEXT, ACT_MOTION_SWITCHER_PREV,
-    ACT_MOTION_TWEEN_TOGGLE,
-};
 use crate::DocsApp;
 use eayui_components::{
     Animate, AnimateGroup, AnimateLoop, AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button,
@@ -48,7 +43,7 @@ impl DocsApp {
         arena: &mut UiArena,
         label: &str,
         primary: bool,
-        action: u64,
+        action: impl Into<eayui_core::Action>,
     ) -> NodeId {
         Button::new(label)
             .variant(if primary {
@@ -151,7 +146,14 @@ impl DocsApp {
                     .build(arena),
             );
         }
-        let replay_btn = self.motion_button(arena, "Replay", true, ACT_MOTION_REPLAY);
+        let replay_btn = self.motion_button(
+            arena,
+            "Replay",
+            true,
+            crate::Msg::Page(crate::PageMsg::Motion(
+                crate::page_msg::MotionPageMsg::MotionReplay,
+            )),
+        );
         let toolbar = self.motion_toolbar(arena, vec![replay_btn]);
         let grid = div()
             .row()
@@ -174,7 +176,14 @@ impl DocsApp {
         let easing = self.motion.easing();
         let target = if self.motion.tween_on { 1.0 } else { 0.0 };
         let v = arena.animate_tween(KEY ^ 0x2000, target, 0.6, easing);
-        let toggle = self.motion_button(arena, "Toggle", true, ACT_MOTION_TWEEN_TOGGLE);
+        let toggle = self.motion_button(
+            arena,
+            "Toggle",
+            true,
+            crate::Msg::Page(crate::PageMsg::Motion(
+                crate::page_msg::MotionPageMsg::MotionTweenToggle,
+            )),
+        );
         let info = Badge::new(format!("{easing:?} · 600 ms"))
             .tone(BadgeTone::Neutral)
             .build(arena, t);
@@ -211,7 +220,14 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let target = if self.motion.spring_on { 1.0 } else { 0.0 };
-        let toggle = self.motion_button(arena, "Toggle", true, ACT_MOTION_SPRING_TOGGLE);
+        let toggle = self.motion_button(
+            arena,
+            "Toggle",
+            true,
+            crate::Msg::Page(crate::PageMsg::Motion(
+                crate::page_msg::MotionPageMsg::MotionSpringToggle,
+            )),
+        );
         let mut rows = vec![self.motion_toolbar(arena, vec![toggle])];
         for (i, (name, spring)) in SPRINGS.into_iter().enumerate() {
             let p = arena.animate_spring_with(KEY ^ 0x3000 ^ i as u64, target, spring);
@@ -329,7 +345,14 @@ impl DocsApp {
             .stagger_ms(90)
             .gap(t.space.sm)
             .build(arena);
-        let replay_btn = self.motion_button(arena, "Replay", true, ACT_MOTION_REPLAY);
+        let replay_btn = self.motion_button(
+            arena,
+            "Replay",
+            true,
+            crate::Msg::Page(crate::PageMsg::Motion(
+                crate::page_msg::MotionPageMsg::MotionReplay,
+            )),
+        );
         let toolbar = self.motion_toolbar(arena, vec![replay_btn]);
         div()
             .col()
@@ -347,7 +370,9 @@ impl DocsApp {
             arena,
             if visible { "Hide" } else { "Show" },
             true,
-            ACT_MOTION_PRESENCE_TOGGLE,
+            crate::Msg::Page(crate::PageMsg::Motion(
+                crate::page_msg::MotionPageMsg::MotionPresenceToggle,
+            )),
         )];
         for (i, preset) in AnimatePreset::ALL.into_iter().enumerate() {
             chips.push(
@@ -399,8 +424,22 @@ impl DocsApp {
         let c = &t.colors;
         let step = self.motion.switcher_step;
         let (title, body) = STEPS[step as usize % STEPS.len()];
-        let prev = self.motion_button(arena, "Back", false, ACT_MOTION_SWITCHER_PREV);
-        let next = self.motion_button(arena, "Next", true, ACT_MOTION_SWITCHER_NEXT);
+        let prev = self.motion_button(
+            arena,
+            "Back",
+            false,
+            crate::Msg::Page(crate::PageMsg::Motion(
+                crate::page_msg::MotionPageMsg::MotionSwitcherPrev,
+            )),
+        );
+        let next = self.motion_button(
+            arena,
+            "Next",
+            true,
+            crate::Msg::Page(crate::PageMsg::Motion(
+                crate::page_msg::MotionPageMsg::MotionSwitcherNext,
+            )),
+        );
         let counter = text(
             arena,
             format!("Step {} of {}", step + 1, STEPS.len()),
@@ -450,7 +489,9 @@ impl DocsApp {
             arena,
             if paused { "Resume" } else { "Pause" },
             true,
-            ACT_MOTION_LOOPS_TOGGLE,
+            crate::Msg::Page(crate::PageMsg::Motion(
+                crate::page_msg::MotionPageMsg::MotionLoopsToggle,
+            )),
         );
         let toolbar = self.motion_toolbar(arena, vec![toggle]);
         let icons = [

@@ -1,6 +1,5 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::*;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant,
     Calendar, ControlSize, Icon, IconKind, LayoutGrid, Separator, Switch, Toast, ToastTone,
@@ -285,8 +284,8 @@ impl DocsApp {
                 today: Some(10),
                 booked_days: [5, 6, 12, 19, 25],
                 time_zone: "UTC+7 (Asia/Jakarta)",
-                on_navigate: (ACT_BLOCKS_BOOK_PREV_MONTH, ACT_BLOCKS_BOOK_NEXT_MONTH),
-                on_select_day_base: ACT_BLOCKS_BOOK_DAY_BASE,
+                on_navigate: (crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksBookPrevMonth)), crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksBookNextMonth))),
+                on_select_day_base: eayui_core::indexed(|i| crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksBookDayBase(i)))),
             )
         );
         let cal = AnimatedSwitcher::new(

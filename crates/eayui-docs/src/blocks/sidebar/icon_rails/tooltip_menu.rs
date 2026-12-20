@@ -1,7 +1,6 @@
 //! Block #29 (`sidebar-tooltip-menu`): Always-compact 58px icon rail anchoring floating
 //! `Tooltip` labels (with keyboard chords) or nested `Flyout Menu` popovers on `z_index(20)`.
 
-use super::ACT_IR_TM_STYLE_BASE;
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::sidebar::variants::{mini_metric, pill_btn};
@@ -188,13 +187,23 @@ impl DocsApp {
                     .items_center()
                     .gap(4.0)
                     .children([
-                        pill_btn(arena, t, "Tooltip", !ir.tm_flyout, ACT_IR_TM_STYLE_BASE),
+                        pill_btn(
+                            arena,
+                            t,
+                            "Tooltip",
+                            !ir.tm_flyout,
+                            crate::Msg::Block(crate::BlockMsg::Misc(
+                                crate::block_msg::MiscBlockMsg::IrTmStyleBase(0),
+                            )),
+                        ),
                         pill_btn(
                             arena,
                             t,
                             "Flyout Menu",
                             ir.tm_flyout,
-                            ACT_IR_TM_STYLE_BASE + 1,
+                            crate::Msg::Block(crate::BlockMsg::Misc(
+                                crate::block_msg::MiscBlockMsg::IrTmStyleBase(1),
+                            )),
                         ),
                     ])
                     .build(arena),

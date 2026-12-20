@@ -3,7 +3,7 @@
 
 use crate::DocsApp;
 use crate::blocks::Tune;
-use crate::themes::state::{ACCENT_PRESETS, ACT_TH_MODE_DARK, ACT_TH_MODE_LIGHT, RADIUS_PRESETS};
+use crate::themes::state::{ACCENT_PRESETS, RADIUS_PRESETS};
 use eayui_components::{Button, ButtonSize, ButtonVariant, Icon, IconKind, LiquidGlass};
 use eayui_core::{
     BaseColor, CursorStyle, Gradient, NamedTheme, NodeId, UiArena, auto_toggle_action, div, text,
@@ -166,14 +166,18 @@ impl DocsApp {
                 "Dark",
                 IconKind::Moon,
                 ts.mode.is_dark(),
-                ACT_TH_MODE_DARK,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::ThModeDark,
+                )),
             );
             let light_btn = mk(
                 arena,
                 "Light",
                 IconKind::Sun,
                 !ts.mode.is_dark(),
-                ACT_TH_MODE_LIGHT,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::ThModeLight,
+                )),
             );
             div()
                 .row()

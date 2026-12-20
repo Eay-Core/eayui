@@ -123,7 +123,10 @@ impl DocsApp {
             .trigger_width(276.0)
             .open(p.dp_range_open)
             .presets([
-                DatePreset::new("3 Days", ACT_DP_RANGE_PRESET_BASE),
+                DatePreset::new(
+                    "3 Days",
+                    crate::Msg::Demo(crate::DemoMsg::Dp(crate::demo_msg::DpMsg::RangePreset(0))),
+                ),
                 DatePreset::new(
                     "7 Days",
                     crate::Msg::Demo(crate::DemoMsg::Dp(crate::DpMsg::RangePreset(1))),

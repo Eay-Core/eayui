@@ -1,6 +1,5 @@
 //! Micro-interaction and layout-animation demos for the `/motion` page.
 
-use super::{ACT_MOTION_REDUCED, ACT_MOTION_SHUFFLE};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, ControlSize, FloatingActionButton, IconKind, Switch,
@@ -8,9 +7,6 @@ use eayui_components::{
 use eayui_core::{NodeId, UiArena, div, text, text_semibold};
 
 const ITEMS: [&str; 6] = ["Design", "Build", "Test", "Ship", "Measure", "Learn"];
-/// Click actions for the lift cards (no-op in the docs).
-const ACT_CARD: u64 = 9030;
-
 /// Deterministic permutation of `0..n` for shuffle step `seed`.
 fn order(n: usize, seed: u64) -> Vec<usize> {
     let mut v: Vec<usize> = (0..n).collect();
@@ -38,19 +34,20 @@ impl DocsApp {
                 Button::new(label)
                     .variant(v)
                     .size(ControlSize::Md)
-                    .on_click(ACT_CARD)
+                    .on_click(eayui_core::AUTO_ACTION)
                     .build(arena, t),
             );
         }
-        buttons.push(FloatingActionButton::new(IconKind::Plus, ACT_CARD).build(arena, t));
+        buttons.push(
+            FloatingActionButton::new(IconKind::Plus, eayui_core::AUTO_ACTION).build(arena, t),
+        );
         let mut cards = Vec::new();
-        for (i, (title, body, lift, press)) in [
+        for (title, body, lift, press) in [
             ("Lift", "hover_lift(4)", 4.0, 1.0),
             ("Press", "press_scale(0.95)", 0.0, 0.95),
             ("Both", "lift + press", 4.0, 0.96),
         ]
         .into_iter()
-        .enumerate()
         {
             let title = text_semibold(arena, title, c.text, 13.0);
             let body = text(arena, body, c.text_muted, 11.5);
@@ -64,7 +61,7 @@ impl DocsApp {
                     .bg(c.elevated)
                     .border(1.0, c.border)
                     .box_shadow(t.shadow.sm)
-                    .on_click(ACT_CARD + 1 + i as u64)
+                    .on_click(eayui_core::AUTO_ACTION)
                     .hover_bg(c.hover)
                     .hover_lift(lift)
                     .press_scale(press)
@@ -92,10 +89,14 @@ impl DocsApp {
         let reduced = arena.reduced_motion;
         let shuffle = Button::new("Shuffle")
             .size(ControlSize::Sm)
-            .on_click(ACT_MOTION_SHUFFLE)
+            .on_click(crate::Msg::Page(crate::PageMsg::Motion(
+                crate::page_msg::MotionPageMsg::MotionShuffle,
+            )))
             .build(arena, t);
         let toggle = Switch::new("Reduce motion", reduced)
-            .on_click(ACT_MOTION_REDUCED)
+            .on_click(crate::Msg::Page(crate::PageMsg::Motion(
+                crate::page_msg::MotionPageMsg::MotionReduced,
+            )))
             .build(arena, t);
         let source = if self.motion.reduced.is_some() {
             "manual"

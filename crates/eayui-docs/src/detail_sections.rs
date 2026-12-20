@@ -6,9 +6,9 @@ use crate::catalog::{COMPONENTS, ComponentDoc, ComponentId, find_by_id, index_of
 use crate::code_syntax::{CodeSyntax, format_import_for_syntax};
 use crate::sidebar_icons::component_icon;
 use crate::{
-    ACT_COMP_FAQ_BASE, ACT_COMP_INSTALL_COPY, ACT_COMP_INSTALL_TAB_BASE, ACT_NAV_BLOCKS,
-    ACT_NAV_COMPONENTS, ACT_TOGGLE_DOCS_SIDEBAR, ACT_TOGGLE_SIDEBAR_SWITCHER, ANCHOR_COMP_FAQ,
-    ANCHOR_COMP_INSTALL, ANCHOR_COMP_RELATED, DocsApp, Route, copy_to_clipboard,
+    ACT_COMP_FAQ_BASE, ACT_COMP_INSTALL_COPY, ACT_COMP_INSTALL_TAB_BASE, ACT_TOGGLE_DOCS_SIDEBAR,
+    ACT_TOGGLE_SIDEBAR_SWITCHER, ANCHOR_COMP_FAQ, ANCHOR_COMP_INSTALL, ANCHOR_COMP_RELATED,
+    DocsApp, Route, copy_to_clipboard,
 };
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, Separator,
@@ -33,7 +33,7 @@ pub(crate) fn render_explorer_switcher_menu(
                label: &str,
                count: usize,
                active: bool,
-               act: ActionId| {
+               act: crate::Msg| {
         let ic = Icon::new(icon)
             .size(13.0)
             .color(if active { c.accent } else { c.text_muted })
@@ -75,7 +75,7 @@ pub(crate) fn render_explorer_switcher_menu(
         "Components",
         COMPONENTS.len(),
         components_active,
-        ACT_NAV_COMPONENTS,
+        crate::Msg::Nav(crate::Nav::Components),
     );
     let r_blk = opt(
         arena,
@@ -83,7 +83,7 @@ pub(crate) fn render_explorer_switcher_menu(
         "Blocks",
         BLOCKS.len(),
         !components_active,
-        ACT_NAV_BLOCKS,
+        crate::Msg::Nav(crate::Nav::Blocks),
     );
     div()
         .col()

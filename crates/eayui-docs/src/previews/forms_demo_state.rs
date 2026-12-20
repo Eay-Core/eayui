@@ -76,6 +76,57 @@ pub const fn combo_act_chip_base(slot: u8) -> ActionId {
     ACT_COMBO_BASE + (slot as ActionId) * COMBO_SLOT_STRIDE + 16
 }
 
+/// Typed message for toggling combobox `slot`.
+#[must_use]
+pub const fn combo_msg_toggle(slot: u8) -> crate::Msg {
+    crate::Msg::Demo(crate::DemoMsg::Combo(crate::demo_msg::ComboMsg::ComboBase(
+        (slot as usize) * COMBO_SLOT_STRIDE as usize,
+    )))
+}
+
+/// Typed message for focusing combobox `slot`.
+#[must_use]
+pub const fn combo_msg_focus(slot: u8) -> crate::Msg {
+    crate::Msg::Demo(crate::DemoMsg::Combo(crate::demo_msg::ComboMsg::ComboBase(
+        (slot as usize) * COMBO_SLOT_STRIDE as usize + 1,
+    )))
+}
+
+/// Typed message for clearing combobox `slot`.
+#[must_use]
+pub const fn combo_msg_clear(slot: u8) -> crate::Msg {
+    crate::Msg::Demo(crate::DemoMsg::Combo(crate::demo_msg::ComboMsg::ComboBase(
+        (slot as usize) * COMBO_SLOT_STRIDE as usize + 2,
+    )))
+}
+
+/// Typed message for dismissing combobox `slot`.
+#[must_use]
+pub const fn combo_msg_dismiss(slot: u8) -> crate::Msg {
+    crate::Msg::Demo(crate::DemoMsg::Combo(crate::demo_msg::ComboMsg::ComboBase(
+        (slot as usize) * COMBO_SLOT_STRIDE as usize + 3,
+    )))
+}
+
+/// Typed message for selecting option `idx` of combobox `slot`.
+#[must_use]
+pub const fn combo_msg_opt(slot: u8, idx: usize) -> crate::Msg {
+    crate::Msg::Demo(crate::DemoMsg::Combo(crate::demo_msg::ComboMsg::ComboBase(
+        (slot as usize) * COMBO_SLOT_STRIDE as usize + 4 + idx,
+    )))
+}
+
+/// Indexed action base for removing chips of combobox `slot`.
+#[must_use]
+pub fn combo_msg_chip_base(slot: u8) -> ActionId {
+    let base = (slot as usize) * COMBO_SLOT_STRIDE as usize + 16;
+    eayui_core::indexed(move |i| {
+        crate::Msg::Demo(crate::DemoMsg::Combo(crate::demo_msg::ComboMsg::ComboBase(
+            base + i,
+        )))
+    })
+}
+
 /// Slot indices for the 11 live Combobox instances in `eayui-docs`.
 pub const COMBO_SLOT_DEMO: u8 = 0;
 /// Basic combobox slot.
