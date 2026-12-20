@@ -1,0 +1,91 @@
+use super::UserEvent;
+use crate::element::Message;
+use winit::event_loop::EventLoopProxy;
+
+/// Cloneable, thread-safe handle to the running `eayui` event loop.
+///
+/// Delivered once to [`super::EayApp::on_start`] when the app starts. Clone and
+/// move it into background work to wake the UI thread with [`Self::request_redraw`]
+/// or deliver a typed message with [`Self::dispatch`].
+#[derive(Clone)]
+pub struct AppHandle {
+    proxy: EventLoopProxy<UserEvent>,
+}
+
+impl std::fmt::Debug for AppHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AppHandle").finish_non_exhaustive()
+    }
+}
+
+impl AppHandle {
+    pub(super) fn new(proxy: EventLoopProxy<UserEvent>) -> Self {
+        Self { proxy }
+    }
+
+    /// Wakes the event loop and requests a redraw of the active window.
+    ///
+    /// Safe to call from any thread. Silently ignored if the event loop has
+    /// already exited.
+    pub fn request_redraw(&self) {
+        let _ = self.proxy.send_event(UserEvent::Redraw);
+    }
+
+    /// Sends a typed message to [`super::EayApp::update`] on the UI thread and
+    /// wakes the event loop for a redraw.
+    ///
+    /// `M` must match the running app's `EayApp::Msg` type; a mismatch triggers
+    /// a `debug_assert!` in debug builds and is ignored in release builds.
+    pub fn dispatch<M: Message + Send>(&self, msg: M) {
+        let _ = self.proxy.send_event(UserEvent::Message(Box::new(msg)));
+    }
+}
+
+/// Runs background work off the UI thread on native, or as a local future on WASM.
+///
+/// Pair with [`AppHandle::dispatch`] or [`AppHandle::request_redraw`] to report
+/// completion back to the UI thread.
+pub fn spawn(work: impl FnOnce() + Send + 'static) {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = std::thread::spawn(work);
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        wasm_bindgen_futures::spawn_local(async move {
+            work();
+        });
+    }
+}
+
+/// Runs a `!Send` async future on the browser's microtask queue (WASM only).
+#[cfg(target_arch = "wasm32")]
+pub fn spawn_local<F: std::future::Future<Output = ()> + 'static>(fut: F) {
+    wasm_bindgen_futures::spawn_local(fut);
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+    use std::sync::mpsc;
+
+    fn assert_clone_send_sync<T: Clone + Send + Sync>() {}
+
+    #[test]
+    fn app_handle_is_clone_send_and_sync() {
+        assert_clone_send_sync::<AppHandle>();
+    }
+
+    #[test]
+    fn spawn_runs_work_on_background_thread() {
+        let caller = std::thread::current().id();
+        let (tx, rx) = mpsc::channel();
+        spawn(move || {
+            let _ = tx.send(std::thread::current().id());
+        });
+        let worker = rx
+            .recv_timeout(std::time::Duration::from_secs(2))
+            .expect("spawned work should finish");
+        assert_ne!(caller, worker);
+    }
+}

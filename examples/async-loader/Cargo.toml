@@ -1,0 +1,17 @@
+[package]
+name = "eayui-async-loader"
+description = "Example eayui app loading data on a background thread and waking the UI via AppHandle."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "eayui-async-loader"
+path = "src/main.rs"
+
+[dependencies]
+eayui-core = { path = "../../crates/eayui-core" }
+eayui-components = { path = "../../crates/eayui-components" }
+
+[lints]
+workspace = true

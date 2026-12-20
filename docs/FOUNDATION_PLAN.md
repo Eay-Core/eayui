@@ -53,13 +53,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 ### F2. Async tasks and event-loop wake
 
-- **Today:** `EayApp` (`app/mod.rs`) has no way to hand work to the background and be told when it finishes. On native, the loop is built with `EventLoop::new()` and runs under `ControlFlow::Wait`, so a background thread that finishes cannot trigger a redraw. An `EventLoopProxy` exists only on WASM and is private to the runner.
-- **Build:**
-  - Build the native loop with `EventLoop::<UserEvent>::with_user_event()`, matching WASM.
-  - Expose a cloneable, `Send` handle (working name `AppHandle`) with `request_redraw()` and `dispatch(ActionId)`, delivered to the app once at startup.
-  - Add `EayApp::on_message` or reuse `on_action` for results; keep payloads in app-owned state (channel or `Arc<Mutex<_>>`) so the trait stays object-simple.
-  - Provide a small `spawn` helper: `std::thread` on native, `wasm_bindgen_futures::spawn_local` on WASM.
-- **Done when:** an example fetches data off the UI thread, shows a `Spinner`, and swaps to the result with zero CPU use while waiting.
+- **Status: Done.** Native and WASM both build `EventLoop::<UserEvent>::with_user_event()`. Apps receive a cloneable, `Send + Sync` `AppHandle` in `EayApp::on_start` with `request_redraw()` and `dispatch(msg)`, plus `spawn` (OS thread on native, `spawn_local` on WASM). Runnable example: `examples/async-loader`.
 
 ### F3. Window configuration, multi-window, file drop
 

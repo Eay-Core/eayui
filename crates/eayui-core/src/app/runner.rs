@@ -1,5 +1,4 @@
 use super::EayApp;
-#[cfg(target_arch = "wasm32")]
 use super::UserEvent;
 use super::gpu::GpuContext;
 use crate::element::{ActionId, CursorStyle, Rect, ScrollId, UiArena};
@@ -75,10 +74,27 @@ impl<A: EayApp> EayWindowRunner<A> {
     fn hit_test(&self, x: f32, y: f32) -> Option<ActionId> {
         self.arena.hit_test(x, y)
     }
+
+    pub(super) fn deliver_dispatched_message(&mut self, boxed: Box<dyn std::any::Any + Send>) {
+        match boxed.downcast::<A::Msg>() {
+            Ok(msg) => {
+                self.app.update(*msg);
+                if let Some(win) = &self.window {
+                    win.request_redraw();
+                }
+            }
+            Err(_) => {
+                debug_assert!(
+                    false,
+                    "AppHandle::dispatch received a message whose type does not match EayApp::Msg"
+                );
+            }
+        }
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
+impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_none() {
             let attrs = Window::default_attributes()
@@ -116,6 +132,17 @@ impl<A: EayApp> ApplicationHandler for EayWindowRunner<A> {
             if let Some(win) = &self.window {
                 win.request_redraw();
             }
+        }
+    }
+
+    fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: UserEvent) {
+        match event {
+            UserEvent::Redraw => {
+                if let Some(win) = &self.window {
+                    win.request_redraw();
+                }
+            }
+            UserEvent::Message(boxed) => self.deliver_dispatched_message(boxed),
         }
     }
 

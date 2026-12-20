@@ -5,12 +5,17 @@ mod gpu_backdrop;
 mod gpu_backdrop_parts;
 mod gpu_effects;
 mod gpu_glass;
+mod handle;
 mod runner;
 mod runner_input;
 #[cfg(target_arch = "wasm32")]
 mod runner_wasm;
 #[cfg(test)]
 mod tests;
+
+#[cfg(target_arch = "wasm32")]
+pub use handle::spawn_local;
+pub use handle::{AppHandle, spawn};
 
 use crate::element::{CursorStyle, DropEvent, Message, NodeId, UiArena};
 #[cfg(doc)]
@@ -32,12 +37,17 @@ use winit::window::Window;
 #[cfg(test)]
 pub(super) use runner::{logical_viewport_size, physical_to_logical};
 
-#[cfg(target_arch = "wasm32")]
 enum UserEvent {
+    Redraw,
+    Message(Box<dyn std::any::Any + Send>),
+    #[cfg(target_arch = "wasm32")]
     GpuReady(Result<(Arc<Window>, GpuContext)>),
+    #[cfg(target_arch = "wasm32")]
     ViewportResized(f64, f64),
+    #[cfg(target_arch = "wasm32")]
     ClipboardPaste(String),
     /// Result of an explicit `navigator.clipboard.readText()` on Cmd/Ctrl+V ("" on failure).
+    #[cfg(target_arch = "wasm32")]
     ClipboardRead(String),
 }
 
@@ -60,6 +70,10 @@ pub trait EayApp {
     /// The message type this app receives from its nodes. Use `()` for an app
     /// that attaches no messages.
     type Msg: Message;
+
+    /// Called once when the event loop starts, with a cloneable, thread-safe
+    /// [`AppHandle`] for waking the UI or dispatching messages from background work.
+    fn on_start(&mut self, _handle: AppHandle) {}
 
     /// Dispatched when a node carrying a message (see [`UiArena::message`]) is
     /// activated by click, keyboard, or right-click.
@@ -147,11 +161,13 @@ fn arena_for<A: EayApp>() -> UiArena {
 ///
 /// # Errors
 /// Returns [`EayError`] if the event loop, window, or GPU device cannot be created.
-pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
+pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let event_loop = EventLoop::new()?;
+        let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
         event_loop.set_control_flow(ControlFlow::Wait);
+        let handle = AppHandle::new(event_loop.create_proxy());
+        app.on_start(handle);
         let mut runner = EayWindowRunner {
             app,
             window: None,
@@ -189,6 +205,7 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
         let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
         event_loop.set_control_flow(ControlFlow::Wait);
         let proxy = event_loop.create_proxy();
+        app.on_start(AppHandle::new(proxy.clone()));
         let runner = EayWindowRunner {
             app,
             window: None,

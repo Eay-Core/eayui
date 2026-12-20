@@ -119,6 +119,12 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
+            UserEvent::Redraw => {
+                if let Some(win) = &self.window {
+                    win.request_redraw();
+                }
+            }
+            UserEvent::Message(boxed) => self.deliver_dispatched_message(boxed),
             UserEvent::GpuReady(Ok((window, mut gpu))) => {
                 if let Some(web_win) = web_sys::window() {
                     let (vw, vh) = read_web_viewport(&web_win);
