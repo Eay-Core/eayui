@@ -97,3 +97,37 @@ fn bundled_fonts_cover_symbols_box_drawing_and_arabic() {
         assert_eq!(missing, 0, "tofu in {sample:?}");
     }
 }
+
+/// Number of glyphs in `text` that no font in `fs` provides (glyph id 0, drawn as a box).
+fn missing_glyphs(fs: &mut FontSystem, text: &str) -> usize {
+    use cosmic_text::{Attrs, Buffer, Family, Metrics, Shaping};
+    let mut buffer = Buffer::new(fs, Metrics::new(16.0, 22.0));
+    buffer.set_size(fs, Some(2000.0), None);
+    buffer.set_text(
+        fs,
+        text,
+        Attrs::new().family(Family::SansSerif),
+        Shaping::Advanced,
+    );
+    buffer.shape_until_scroll(fs, false);
+    buffer
+        .layout_runs()
+        .flat_map(|run| run.glyphs.iter())
+        .filter(|glyph| glyph.glyph_id == 0)
+        .count()
+}
+
+#[test]
+fn native_engine_system_fonts_never_add_missing_cjk_glyphs() {
+    // Bundled fonts are Latin, Arabic, and symbols only. System fonts (loaded on
+    // native) must not leave more CJK glyphs unrendered than the bundled set alone.
+    let sample = "日本語 中文字 한국어";
+    let mut bundled = FontSystem::new_with_locale_and_db("en-US".to_string(), bundled_font_db());
+    let mut engine = TextEngine::new();
+    let with_system = missing_glyphs(&mut engine.font_system, sample);
+    let without_system = missing_glyphs(&mut bundled, sample);
+    assert!(
+        with_system <= without_system,
+        "system fonts left {with_system} missing glyphs, bundled-only left {without_system}"
+    );
+}

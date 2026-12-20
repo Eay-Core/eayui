@@ -121,6 +121,10 @@ pub(crate) fn bundled_font_db() -> cosmic_text::fontdb::Database {
 
 impl TextEngine {
     /// Initializes a new [`TextEngine`] with bundled Inter font weights and an empty atlas.
+    ///
+    /// On native targets the engine also loads the system's installed fonts (about 15 ms
+    /// on macOS with ~800 faces), which lets CJK and emoji fall back to a system face.
+    /// WASM builds only have the bundled fonts; apps supply CJK fonts with `FontRegistry`.
     pub fn new() -> Self {
         let mut db = bundled_font_db();
         #[cfg(not(target_arch = "wasm32"))]
