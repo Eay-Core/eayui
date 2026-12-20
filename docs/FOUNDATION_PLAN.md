@@ -82,9 +82,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 ### F5. Clipboard through a crate
 
-- **Today:** native copy/paste shells out to `pbcopy` / `pbpaste` / PowerShell (`app/runner_input.rs`, marked `// shortcut:`). It spawns a process per operation and fails on systems without those tools.
-- **Build:** replace `native_clip` with `arboard` (text first; images later for `Image` and `Attachment`). Keep the WASM path as is.
-- **Done when:** copy and paste work on macOS, Windows, X11, and Wayland with no child process.
+- **Status: Done.** Native copy/paste uses `arboard` (text), with the Wayland data-control feature on Linux. No child process. Images are still open for `Image` and `Attachment`. The WASM path is unchanged.
 
 ---
 

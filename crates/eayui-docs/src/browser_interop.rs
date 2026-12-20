@@ -13,19 +13,23 @@ pub(crate) fn copy_to_clipboard(text: &str) {
     {
         wasm_bridge::copy_text(text);
     }
-    #[cfg(all(not(target_arch = "wasm32"), target_os = "macos"))]
+    #[cfg(not(target_arch = "wasm32"))]
     {
-        use std::io::Write;
-        use std::process::{Command, Stdio};
-        if let Ok(mut child) = Command::new("pbcopy").stdin(Stdio::piped()).spawn() {
-            if let Some(mut stdin) = child.stdin.take() {
-                let _ = stdin.write_all(text.as_bytes());
-            }
-            let _ = child.wait();
+        use std::cell::RefCell;
+        thread_local! {
+            // X11 drops copied text once the last handle is gone, so keep one on the UI thread.
+            static CLIPBOARD: RefCell<Option<arboard::Clipboard>> = const { RefCell::new(None) };
         }
+        CLIPBOARD.with(|cell| {
+            let mut slot = cell.borrow_mut();
+            if slot.is_none() {
+                *slot = arboard::Clipboard::new().ok();
+            }
+            if let Some(clipboard) = slot.as_mut() {
+                let _ = clipboard.set_text(text);
+            }
+        });
     }
-    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "macos")))]
-    let _ = text;
 }
 
 /// Opens an external HTTP(S) URL in a new browser tab (or OS default browser on native).
