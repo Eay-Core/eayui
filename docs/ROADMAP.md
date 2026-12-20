@@ -69,7 +69,7 @@ Blocks real applications today.
 - **F2** Async tasks and a `Send` handle to wake the event loop.
 - **F3** Window configuration, multi-window, OS file drop.
 - **F4** Custom fonts, system fallback, colour emoji.
-- **F5** Clipboard through `arboard` instead of shell tools.
+- ~~**F5** Clipboard through `arboard` instead of shell tools.~~ Done.
 
 ### Phase 6: Accessibility
 - **A1** Accessibility tree through AccessKit.

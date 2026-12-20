@@ -27,6 +27,11 @@ toml = { workspace = true, optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 pollster.workspace = true
+arboard.workspace = true
+
+# Wayland clipboard through the data-control protocol; X11 stays the fallback.
+[target.'cfg(all(not(target_arch = "wasm32"), target_os = "linux"))'.dependencies]
+arboard = { workspace = true, features = ["wayland-data-control"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wgpu = { workspace = true, features = ["webgl", "webgpu"] }

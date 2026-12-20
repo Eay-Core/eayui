@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Native clipboard through `arboard`.** Copy, cut, and paste on macOS, Windows, X11, and Wayland no longer spawn `pbcopy`, PowerShell, `wl-copy`, `xclip`, or `xsel` per operation. A clipboard failure falls back to the in-app clipboard without panicking. The web path is unchanged.
 - **Breaking: `Pagination::new` takes a `make` closure** instead of a family base id: `Pagination::new(page, total, prev, next, |i| Msg::Page(i))`. Use the new `Pagination::uncontrolled(page, total)` for arena-owned state (the old `AUTO_ACTION` form).
 
 ## [0.21.0] - 2026-12-20

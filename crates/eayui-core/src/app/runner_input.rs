@@ -21,70 +21,54 @@ pub(super) fn cursor_style_to_winit(style: CursorStyle) -> CursorIcon {
 }
 
 /// Writes `text` to the browser or OS clipboard when available.
+///
+/// On native, a failure is silent: the caller already keeps the text in the
+/// in-app clipboard, which paste falls back to.
 pub(super) fn write_system_clipboard(text: &str) {
     #[cfg(target_arch = "wasm32")]
     wasm_clip::write_clipboard(text);
     #[cfg(not(target_arch = "wasm32"))]
-    for (cmd, args) in native_clip::WRITERS {
-        if native_clip::write(cmd, args, text) {
-            return;
-        }
-    }
+    let _ = native_clip::write(text);
 }
 
 /// Reads plain text from the OS clipboard (native only; the web reads asynchronously).
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn read_system_clipboard() -> Option<String> {
-    native_clip::READERS.iter().find_map(|(cmd, args)| {
-        let out = std::process::Command::new(cmd).args(*args).output().ok()?;
-        out.status
-            .success()
-            .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
-    })
+    native_clip::read()
 }
 
-// shortcut: shells out to the platform clipboard tools instead of a clipboard crate;
-// swap for `arboard` if a target lacks these tools.
+/// Native OS clipboard through `arboard`: no child process per operation.
 #[cfg(not(target_arch = "wasm32"))]
 mod native_clip {
-    type Tool = (&'static str, &'static [&'static str]);
-    #[cfg(target_os = "macos")]
-    pub(super) const WRITERS: &[Tool] = &[("pbcopy", &[])];
-    #[cfg(target_os = "macos")]
-    pub(super) const READERS: &[Tool] = &[("pbpaste", &[])];
-    #[cfg(target_os = "windows")]
-    pub(super) const WRITERS: &[Tool] = &[(
-        "powershell",
-        &["-NoProfile", "-Command", "$input | Set-Clipboard"],
-    )];
-    #[cfg(target_os = "windows")]
-    pub(super) const READERS: &[Tool] = &[(
-        "powershell",
-        &["-NoProfile", "-Command", "Get-Clipboard -Raw"],
-    )];
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    pub(super) const WRITERS: &[Tool] = &[
-        ("wl-copy", &[]),
-        ("xclip", &["-selection", "clipboard"]),
-        ("xsel", &["--clipboard", "--input"]),
-    ];
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    pub(super) const READERS: &[Tool] = &[
-        ("wl-paste", &["--no-newline"]),
-        ("xclip", &["-o", "-selection", "clipboard"]),
-        ("xsel", &["--clipboard", "--output"]),
-    ];
+    use std::cell::RefCell;
 
-    pub(super) fn write(cmd: &str, args: &[&str], text: &str) -> bool {
-        use std::io::Write;
-        use std::process::{Command, Stdio};
-        let Ok(mut child) = Command::new(cmd).args(args).stdin(Stdio::piped()).spawn() else {
-            return false;
-        };
-        if let Some(mut stdin) = child.stdin.take() {
-            let _ = stdin.write_all(text.as_bytes());
-        }
-        child.wait().is_ok_and(|s| s.success())
+    thread_local! {
+        // Kept alive on the UI thread: X11 drops copied text once the last handle is gone.
+        static CLIPBOARD: RefCell<Option<arboard::Clipboard>> = const { RefCell::new(None) };
+    }
+
+    /// Runs `op` on the shared handle, opening it on first use. A failed call drops the
+    /// handle so the next call reopens it (for example after the display server restarts).
+    fn with<T>(op: impl FnOnce(&mut arboard::Clipboard) -> Result<T, arboard::Error>) -> Option<T> {
+        CLIPBOARD.with(|cell| {
+            let mut slot = cell.borrow_mut();
+            if slot.is_none() {
+                *slot = arboard::Clipboard::new().ok();
+            }
+            let result = op(slot.as_mut()?);
+            if result.is_err() {
+                *slot = None;
+            }
+            result.ok()
+        })
+    }
+
+    pub(super) fn write(text: &str) -> bool {
+        with(|cb| cb.set_text(text)).is_some()
+    }
+
+    pub(super) fn read() -> Option<String> {
+        with(|cb| cb.get_text()).filter(|text| !text.is_empty())
     }
 }
 
