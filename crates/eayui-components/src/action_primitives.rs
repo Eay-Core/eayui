@@ -496,6 +496,12 @@ impl<'a> Dropzone<'a> {
             .on_click(Action::from_id(self.on_browse))
             .build(arena, theme);
 
+        // Highlight while files dragged from the OS hover over the window.
+        let (bg, border) = if arena.files_hovering {
+            (c.accent.with_alpha(0.08), c.accent)
+        } else {
+            (c.surface, c.border_strong)
+        };
         div()
             .col()
             .w_full()
@@ -503,9 +509,9 @@ impl<'a> Dropzone<'a> {
             .justify_center()
             .gap(theme.space.xs)
             .p(theme.space.xl)
-            .bg(c.surface)
+            .bg(bg)
             .hover_bg(c.elevated)
-            .border(BORDER_W, c.border_strong)
+            .border(BORDER_W, border)
             .rounded(theme.radius.lg)
             .on_click(Action::from_id(self.on_browse))
             .children([
@@ -561,5 +567,21 @@ mod tests {
 
         let dz = Dropzone::new("Drop assets here", Action::from_id(7)).build(&mut arena, &t);
         assert_eq!(arena.nodes[dz].children.len(), 4);
+    }
+
+    #[test]
+    fn dropzone_highlights_while_files_hover() {
+        let t = EayTheme::dark();
+        let mut idle = UiArena::default();
+        let idle_dz = Dropzone::new("Drop here", Action::from_id(7)).build(&mut idle, &t);
+
+        let mut hovering = UiArena::default();
+        hovering.files_hovering = true;
+        let hover_dz = Dropzone::new("Drop here", Action::from_id(7)).build(&mut hovering, &t);
+
+        assert_ne!(
+            idle.nodes[idle_dz].style.bg,
+            hovering.nodes[hover_dz].style.bg
+        );
     }
 }

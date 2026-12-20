@@ -335,6 +335,8 @@ pub struct PreviewState {
     pub chips_active: [bool; 4],
     /// Selected flags for the 4 interactive `MultiSelect` preview options.
     pub multiselect_selected: [bool; 4],
+    /// Names of files dropped onto the window (newest last), listed by the `Dropzone` preview.
+    pub dropped_files: Vec<String>,
     /// Dismissed flags for the 2 `Sonner` preview notifications.
     pub sonner_dismissed: [bool; 2],
     /// Active tab index in `InteractiveTabs` preview.
@@ -553,6 +555,7 @@ impl Default for PreviewState {
             meter_segmented: true,
             chips_active: [true, true, false, false],
             multiselect_selected: [true, true, false, false],
+            dropped_files: Vec::new(),
             sonner_dismissed: [false, false],
             itabs_active: 0,
             itabs_variant: TabVariant::Underline,

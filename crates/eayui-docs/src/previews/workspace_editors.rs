@@ -177,7 +177,26 @@ pub(super) fn build_workspace_editors_preview(
                 crate::Msg::Preview(crate::PreviewMsg::Primary),
             )
             .build(arena, theme);
-            div().col().w(stage_w).child(dz).build(arena)
+            let mut col = div().col().w(stage_w).gap(theme.space.xs).child(dz);
+            if state.dropped_files.is_empty() {
+                let hint = text(
+                    arena,
+                    "Drop a file on the window to see its name here.",
+                    theme.colors.text_muted,
+                    theme.type_scale.caption,
+                );
+                col = col.child(hint);
+            }
+            for name in &state.dropped_files {
+                let line = text(
+                    arena,
+                    format!("Received: {name}"),
+                    theme.colors.text,
+                    theme.type_scale.caption,
+                );
+                col = col.child(line);
+            }
+            col.build(arena)
         }
         ComponentId::Toolbar => {
             let tg = ToggleGroup::new([

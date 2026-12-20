@@ -1,0 +1,219 @@
+use super::EayApp;
+#[cfg(target_arch = "wasm32")]
+use super::UserEvent;
+use super::runner::EayWindowRunner;
+use std::path::{Path, PathBuf};
+#[cfg(not(target_arch = "wasm32"))]
+use winit::event::WindowEvent;
+#[cfg(target_arch = "wasm32")]
+use winit::event_loop::EventLoopProxy;
+
+/// A file dropped onto the window from the OS file manager (native) or the browser (web).
+///
+/// On native, [`Self::path`] is set and [`Self::read_bytes`] reads the file from disk.
+/// On web, the browser hands over the contents, so [`Self::read_bytes`] returns them
+/// and [`Self::path`] is `None`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DroppedFile {
+    name: String,
+    path: Option<PathBuf>,
+    bytes: Option<Vec<u8>>,
+}
+
+impl DroppedFile {
+    /// File name including its extension, for example `logo.png`.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Filesystem path on native desktop; `None` on the web.
+    #[must_use]
+    pub fn path(&self) -> Option<&Path> {
+        self.path.as_deref()
+    }
+
+    /// Reads the file contents on both native and web.
+    ///
+    /// # Errors
+    /// Returns an I/O error if the native file cannot be read, or if the web file
+    /// data was not delivered.
+    pub fn read_bytes(&self) -> std::io::Result<Vec<u8>> {
+        if let Some(bytes) = &self.bytes {
+            return Ok(bytes.clone());
+        }
+        match &self.path {
+            Some(path) => std::fs::read(path),
+            None => Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                "dropped file has no data",
+            )),
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn from_path(path: PathBuf) -> Self {
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        Self {
+            name,
+            path: Some(path),
+            bytes: None,
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn from_bytes(name: String, bytes: Vec<u8>) -> Self {
+        Self {
+            name,
+            path: None,
+            bytes: Some(bytes),
+        }
+    }
+}
+
+impl<A: EayApp> EayWindowRunner<A> {
+    /// Routes native OS file-drop events from `window_event`.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn handle_file_event(&mut self, event: WindowEvent) {
+        match event {
+            WindowEvent::HoveredFile(_) => self.apply_file_hover(true),
+            WindowEvent::HoveredFileCancelled => self.apply_file_hover(false),
+            WindowEvent::DroppedFile(path) => {
+                let (x, y) = self.cursor_pos;
+                self.apply_file_drop(DroppedFile::from_path(path), x, y);
+            }
+            _ => {}
+        }
+    }
+
+    /// Sets the arena's hover flag while files are dragged over the window.
+    pub(super) fn apply_file_hover(&mut self, hovering: bool) {
+        if self.arena.files_hovering != hovering {
+            self.arena.files_hovering = hovering;
+            if let Some(win) = &self.window {
+                win.request_redraw();
+            }
+        }
+    }
+
+    /// Clears the hover flag and hands one dropped file to the app.
+    pub(super) fn apply_file_drop(&mut self, file: DroppedFile, x: f32, y: f32) {
+        self.arena.files_hovering = false;
+        self.app.on_file_drop(file, (x, y));
+        if let Some(win) = &self.window {
+            win.request_redraw();
+        }
+    }
+}
+
+/// Attaches browser drag-and-drop listeners to the window (WASM only).
+///
+/// `winit` does not forward file drops on the web, so the listeners are installed
+/// here. Each dropped file is read with `File.arrayBuffer()` and delivered as a
+/// [`UserEvent::FileDropped`] with the pointer position relative to the canvas.
+#[cfg(target_arch = "wasm32")]
+pub(super) fn install_web_listeners(proxy: EventLoopProxy<UserEvent>) {
+    use wasm_bindgen::JsValue;
+    use wasm_bindgen::closure::Closure;
+
+    let hover_proxy = proxy.clone();
+    let on_hover = Closure::<dyn FnMut(bool)>::new(move |hovering: bool| {
+        let _ = hover_proxy.send_event(UserEvent::FileHover(hovering));
+    });
+    let on_drop = Closure::<dyn FnMut(JsValue, JsValue, f64, f64)>::new(
+        move |name: JsValue, bytes: JsValue, x: f64, y: f64| {
+            let name = name.as_string().unwrap_or_default();
+            let bytes = js_sys::Uint8Array::new(&bytes).to_vec();
+            let file = DroppedFile::from_bytes(name, bytes);
+            let _ = proxy.send_event(UserEvent::FileDropped(file, x as f32, y as f32));
+        },
+    );
+    web::install_file_drop(on_hover.as_ref(), on_drop.as_ref());
+    on_hover.forget();
+    on_drop.forget();
+}
+
+#[cfg(target_arch = "wasm32")]
+mod web {
+    use wasm_bindgen::prelude::*;
+
+    #[wasm_bindgen(inline_js = r#"
+export function eayui_core_install_file_drop(onHover, onDrop) {
+  let depth = 0;
+  const hasFiles = (ev) =>
+    !!(ev.dataTransfer && ev.dataTransfer.types &&
+       Array.prototype.indexOf.call(ev.dataTransfer.types, 'Files') !== -1);
+  const canvasOffset = () => {
+    const el = document.getElementById('eayui-canvas');
+    const r = el ? el.getBoundingClientRect() : { left: 0, top: 0 };
+    return [r.left, r.top];
+  };
+  window.addEventListener('dragenter', (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    depth += 1;
+    onHover(true);
+  });
+  window.addEventListener('dragover', (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = 'copy';
+  });
+  window.addEventListener('dragleave', (ev) => {
+    if (!hasFiles(ev)) return;
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) onHover(false);
+  });
+  window.addEventListener('drop', (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    depth = 0;
+    onHover(false);
+    const [left, top] = canvasOffset();
+    const x = ev.clientX - left;
+    const y = ev.clientY - top;
+    for (const file of Array.from(ev.dataTransfer.files)) {
+      file.arrayBuffer().then(
+        (buf) => onDrop(file.name, new Uint8Array(buf), x, y),
+        () => {}
+      );
+    }
+  });
+}
+"#)]
+    extern "C" {
+        #[wasm_bindgen(js_name = eayui_core_install_file_drop)]
+        pub(super) fn install_file_drop(on_hover: &JsValue, on_drop: &JsValue);
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dropped_file_takes_name_and_path_from_os_path() {
+        let file = DroppedFile::from_path(PathBuf::from("/tmp/assets/logo.png"));
+        assert_eq!(file.name(), "logo.png");
+        assert_eq!(file.path(), Some(Path::new("/tmp/assets/logo.png")));
+    }
+
+    #[test]
+    fn read_bytes_reads_native_file_from_disk() {
+        let dir = std::env::temp_dir().join("eayui-file-drop-test");
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let path = dir.join("note.txt");
+        std::fs::write(&path, b"hello drop").expect("write fixture");
+        let file = DroppedFile::from_path(path);
+        assert_eq!(file.read_bytes().expect("read"), b"hello drop");
+    }
+
+    #[test]
+    fn read_bytes_reports_missing_data() {
+        let file = DroppedFile::from_path(PathBuf::from("/definitely/not/here.bin"));
+        assert!(file.read_bytes().is_err());
+    }
+}

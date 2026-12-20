@@ -159,6 +159,10 @@ impl<A: EayApp> EayWindowRunner<A> {
     fn handle_window_event_inner(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
+            #[cfg(not(target_arch = "wasm32"))]
+            WindowEvent::HoveredFile(_)
+            | WindowEvent::HoveredFileCancelled
+            | WindowEvent::DroppedFile(_) => self.handle_file_event(event),
             WindowEvent::ThemeChanged(t) => {
                 self.app.on_system_theme(t == winit::window::Theme::Dark);
                 if let Some(win) = &self.window {

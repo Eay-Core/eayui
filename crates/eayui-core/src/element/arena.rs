@@ -43,6 +43,9 @@ pub struct UiArena {
     /// Set while a timed transition (entrance, keyframes) is mid-flight, so the
     /// runner redraws at the display's full refresh rate instead of the ambient rate.
     pub wants_smooth_frame: bool,
+    /// `true` while files dragged from the OS hover over the window. Read it in `view`
+    /// to highlight drop areas such as `Dropzone`.
+    pub files_hovering: bool,
     /// Current logical viewport width in pixels (populated each frame before `view`).
     pub viewport_width: f32,
     /// Current logical viewport height in pixels (populated each frame before `view`).
@@ -171,6 +174,7 @@ impl Default for UiArena {
             elapsed_secs: 0.0,
             wants_continuous_frame: false,
             wants_smooth_frame: false,
+            files_hovering: false,
             viewport_width: 1280.0,
             viewport_height: 800.0,
             scroll_offsets: HashMap::new(),

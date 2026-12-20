@@ -501,6 +501,7 @@ dependencies = [
  "bytemuck",
  "cosmic-text",
  "image",
+ "js-sys",
  "pollster",
  "serde",
  "taffy",
