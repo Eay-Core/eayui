@@ -578,6 +578,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "eayui-multi-window"
+version = "0.21.0"
+dependencies = [
+ "eayui-components",
+ "eayui-core",
+]
+
+[[package]]
 name = "eayui-showcase"
 version = "0.21.0"
 dependencies = [
