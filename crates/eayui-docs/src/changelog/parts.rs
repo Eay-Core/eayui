@@ -8,7 +8,7 @@ pub(super) fn copy_command_box(
     tag: &str,
     cmd: &str,
     copied: bool,
-    action: ActionId,
+    action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     let c = &t.colors;
     let tag_raw = text_medium(arena, tag, c.text_muted, t.type_scale.caption);

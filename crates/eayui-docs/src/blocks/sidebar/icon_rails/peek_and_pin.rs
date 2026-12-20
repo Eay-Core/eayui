@@ -1,7 +1,6 @@
 //! Block #28 (`sidebar-peek-pin`): 58px icon rail that previews full labels in a
 //! zero-reflow z-indexed `Peek` overlay or locks open inline with spring `Pin` push layout.
 
-use super::{ACT_IR_PP_MODE_BASE, ACT_IR_PP_TOGGLE_PIN};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::sidebar::variants::{icon_toggle_btn, mini_metric, pill_btn};
@@ -110,7 +109,9 @@ impl DocsApp {
                             } else {
                                 IconKind::Pin
                             },
-                            ACT_IR_PP_TOGGLE_PIN,
+                            crate::Msg::Block(crate::BlockMsg::Misc(
+                                crate::block_msg::MiscBlockMsg::IrPpTogglePin,
+                            )),
                         ),
                     ])
                     .build(arena)
@@ -248,7 +249,17 @@ impl DocsApp {
         let mode_pills: Vec<NodeId> = ["Collapsed", "Peek", "Pinned"]
             .iter()
             .enumerate()
-            .map(|(i, &lbl)| pill_btn(arena, t, lbl, mode == i, ACT_IR_PP_MODE_BASE + i as u64))
+            .map(|(i, &lbl)| {
+                pill_btn(
+                    arena,
+                    t,
+                    lbl,
+                    mode == i,
+                    crate::Msg::Block(crate::BlockMsg::Misc(
+                        crate::block_msg::MiscBlockMsg::IrPpModeBase((i as u64) as usize),
+                    )),
+                )
+            })
             .collect();
 
         let main_hdr = div()

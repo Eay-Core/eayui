@@ -132,7 +132,7 @@ pub(super) fn link(
     t: &EayTheme,
     label: &str,
     active: bool,
-    action: ActionId,
+    action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     let c = &t.colors;
     let lbl = if active {

@@ -2,8 +2,6 @@
 
 use std::f32::consts::TAU;
 
-use super::ACT_AI_REPLAY;
-use super::state::{ACT_AI_QUEUE_ADVANCE, ACT_AI_QUEUE_DONE_TOGGLE, ACT_AI_QUEUE_TODO_TOGGLE};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Spinner,
@@ -250,7 +248,7 @@ pub(super) fn render_queue(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> 
     };
 
     let section_header =
-        |arena: &mut UiArena, dot: NodeId, label: String, open: bool, act: ActionId| {
+        |arena: &mut UiArena, dot: NodeId, label: String, open: bool, act: crate::Msg| {
             let chev = if open {
                 IconKind::ChevronDown
             } else {
@@ -283,7 +281,9 @@ pub(super) fn render_queue(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> 
         todo_dot,
         format!("{} to do", todo_indices.len()),
         st.queue_todo_open,
-        ACT_AI_QUEUE_TODO_TOGGLE,
+        crate::Msg::Page(crate::PageMsg::Ai(
+            crate::page_msg::AiPageMsg::AiQueueTodoToggle,
+        )),
     );
     let mut card_kids = vec![todo_head];
     if let Some(todo_body) = arena.collapsible_box(0x90E0_0001, st.queue_todo_open, |arena| {
@@ -321,7 +321,9 @@ pub(super) fn render_queue(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> 
         done_dot_n,
         format!("{} completed", done_indices.len()),
         st.queue_done_open,
-        ACT_AI_QUEUE_DONE_TOGGLE,
+        crate::Msg::Page(crate::PageMsg::Ai(
+            crate::page_msg::AiPageMsg::AiQueueDoneToggle,
+        )),
     );
     card_kids.push(done_head);
     if let Some(done_body) = arena.collapsible_box(0x90E0_0002, st.queue_done_open, |arena| {
@@ -375,9 +377,11 @@ pub(super) fn render_queue(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> 
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Sm)
             .on_click(if todo_indices.is_empty() {
-                ACT_AI_REPLAY
+                crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiReplay))
             } else {
-                ACT_AI_QUEUE_ADVANCE
+                crate::Msg::Page(crate::PageMsg::Ai(
+                    crate::page_msg::AiPageMsg::AiQueueAdvance,
+                ))
             })
             .build(arena, t),
             text(

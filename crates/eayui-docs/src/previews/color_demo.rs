@@ -76,7 +76,12 @@ impl DocsApp {
         variant: ColorFieldVariant,
     ) -> NodeId {
         let st = self.preview.color.fields[i];
-        let mut field = ColorField::new(st.color, field_base(i))
+        let base = eayui_core::indexed(move |off| {
+            crate::Msg::Demo(crate::DemoMsg::Color(crate::demo_msg::ColorMsg::Field(
+                i * COLOR_FIELD_ACTIONS as usize + off,
+            )))
+        });
+        let mut field = ColorField::new(st.color, base)
             .variant(variant)
             .format(st.format)
             .open(st.open);

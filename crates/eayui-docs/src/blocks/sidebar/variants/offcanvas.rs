@@ -1,7 +1,7 @@
 //! Block #25 (`sidebar-offcanvas`): Zero-width full-hide sidebar switching between
 //! `Push` spring reflow and `Overlay` backdrop scrim modes.
 
-use super::{ACT_SV_OC_MODE_BASE, ACT_SV_OC_TOGGLE, icon_toggle_btn, mini_metric, pill_btn};
+use super::{icon_toggle_btn, mini_metric, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -77,7 +77,14 @@ impl DocsApp {
                         .pb(10.0)
                         .children([
                             text_semibold(arena, "DataForge", c.text, 13.0),
-                            icon_toggle_btn(arena, t, IconKind::Close, ACT_SV_OC_TOGGLE),
+                            icon_toggle_btn(
+                                arena,
+                                t,
+                                IconKind::Close,
+                                crate::Msg::Block(crate::BlockMsg::Misc(
+                                    crate::block_msg::MiscBlockMsg::SvOcToggle,
+                                )),
+                            ),
                         ])
                         .build(arena),
                 ];
@@ -159,7 +166,14 @@ impl DocsApp {
                     .items_center()
                     .gap(8.0)
                     .children([
-                        icon_toggle_btn(arena, t, IconKind::PanelLeft, ACT_SV_OC_TOGGLE),
+                        icon_toggle_btn(
+                            arena,
+                            t,
+                            IconKind::PanelLeft,
+                            crate::Msg::Block(crate::BlockMsg::Misc(
+                                crate::block_msg::MiscBlockMsg::SvOcToggle,
+                            )),
+                        ),
                         text_semibold(arena, act_name, c.text, 13.5),
                         Badge::new(if sv.oc_open {
                             "Visible"
@@ -179,8 +193,24 @@ impl DocsApp {
                     .items_center()
                     .gap(4.0)
                     .children([
-                        pill_btn(arena, t, "Push", !sv.oc_overlay, ACT_SV_OC_MODE_BASE),
-                        pill_btn(arena, t, "Overlay", sv.oc_overlay, ACT_SV_OC_MODE_BASE + 1),
+                        pill_btn(
+                            arena,
+                            t,
+                            "Push",
+                            !sv.oc_overlay,
+                            crate::Msg::Block(crate::BlockMsg::Misc(
+                                crate::block_msg::MiscBlockMsg::SvOcModeBase(0),
+                            )),
+                        ),
+                        pill_btn(
+                            arena,
+                            t,
+                            "Overlay",
+                            sv.oc_overlay,
+                            crate::Msg::Block(crate::BlockMsg::Misc(
+                                crate::block_msg::MiscBlockMsg::SvOcModeBase(1),
+                            )),
+                        ),
                     ])
                     .build(arena),
             ])

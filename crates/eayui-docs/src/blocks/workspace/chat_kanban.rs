@@ -1,6 +1,5 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::*;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, AppShell, Attachment, Avatar, AvatarStatus, Badge, BadgeTone,
     Button, ButtonVariant, ChatMarker, ChatMessage, ChatRole, ControlSize, IconKind, InputPrompt,
@@ -61,11 +60,11 @@ impl DocsApp {
                 [SidebarGroup::new(
                     "Recent Threads",
                     [
-                        SidebarItem::new(THREAD_META[0].0, active_t == 0, ACT_BLOCKS_CHAT_THREAD_BASE)
+                        SidebarItem::new(THREAD_META[0].0, active_t == 0, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatThreadBase(0))))
                             .icon(IconKind::Grid),
-                        SidebarItem::new(THREAD_META[1].0, active_t == 1, ACT_BLOCKS_CHAT_THREAD_BASE + 1)
+                        SidebarItem::new(THREAD_META[1].0, active_t == 1, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatThreadBase(1))))
                             .icon(IconKind::Sparkles),
-                        SidebarItem::new(THREAD_META[2].0, active_t == 2, ACT_BLOCKS_CHAT_THREAD_BASE + 2)
+                        SidebarItem::new(THREAD_META[2].0, active_t == 2, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatThreadBase(2))))
                             .icon(IconKind::Search),
                     ],
                 )],
@@ -160,17 +159,17 @@ impl DocsApp {
                     if b.chat_has_attachment {
                         InputPrompt(
                             "",
-                            ACT_BLOCKS_CHAT_PROMPT_BASE,
+                            crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatPromptBase(0))),
                             model_badge: "eayui-gpu • 120 FPS",
-                            attachments: [Attachment("theme.toml", meta: "1.2 KB", on_remove: ACT_BLOCKS_CHAT_ATTACH)],
-                            on_attach: ACT_BLOCKS_CHAT_ATTACH,
+                            attachments: [Attachment("theme.toml", meta: "1.2 KB", on_remove: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatAttach)))],
+                            on_attach: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatAttach)),
                         )
                     } else {
                         InputPrompt(
                             "",
-                            ACT_BLOCKS_CHAT_PROMPT_BASE,
+                            crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatPromptBase(0))),
                             model_badge: "eayui-gpu • 120 FPS",
-                            on_attach: ACT_BLOCKS_CHAT_ATTACH,
+                            on_attach: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatAttach)),
                         )
                     }
                 ],

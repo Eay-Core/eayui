@@ -22,6 +22,8 @@ pub enum PgMsg {
     Surface(usize),
     /// Formerly `ACT_PG_VIEWPORT_BASE`.
     Viewport(usize),
+    /// Pagination & DataTable demo (`15_500..15_700`).
+    PaginationDemo(usize),
 }
 
 impl PgMsg {
@@ -37,6 +39,7 @@ impl PgMsg {
             Self::State(i) => ACT_PG_STATE_BASE + i as ActionId,
             Self::Surface(i) => ACT_PG_SURFACE_BASE + i as ActionId,
             Self::Viewport(i) => ACT_PG_VIEWPORT_BASE + i as ActionId,
+            Self::PaginationDemo(i) => 15_500 + i as ActionId,
         }
     }
 }

@@ -1,10 +1,7 @@
 //! Release history timeline, category filters, and collapsible version cards.
 
+use super::ChangelogFilter;
 use super::parser::{ReleaseEntry, ReleaseSection, SectionKind, releases};
-use super::{
-    ACT_CL_FILTER_ADDED, ACT_CL_FILTER_ALL, ACT_CL_FILTER_CHANGED, ACT_CL_FILTER_FIXED,
-    ChangelogFilter,
-};
 use crate::{ANCHOR_CL_HISTORY, ANCHOR_CL_REL_BASE, DocsApp};
 use eayui_components::{
     Badge, BadgeTone, BadgeVariant, Button, ButtonSize, ButtonVariant, Icon, IconKind, Separator,
@@ -79,22 +76,30 @@ impl DocsApp {
             (
                 ChangelogFilter::All,
                 format!("All ({total_all})"),
-                ACT_CL_FILTER_ALL,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::ClFilterAll,
+                )),
             ),
             (
                 ChangelogFilter::Added,
                 format!("Added ({total_added})"),
-                ACT_CL_FILTER_ADDED,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::ClFilterAdded,
+                )),
             ),
             (
                 ChangelogFilter::Changed,
                 format!("Changed ({total_changed})"),
-                ACT_CL_FILTER_CHANGED,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::ClFilterChanged,
+                )),
             ),
             (
                 ChangelogFilter::Fixed,
                 format!("Fixed ({total_fixed})"),
-                ACT_CL_FILTER_FIXED,
+                crate::Msg::Page(crate::PageMsg::Misc(
+                    crate::page_msg::MiscPageMsg::ClFilterFixed,
+                )),
             ),
         ];
         let filter_btns: Vec<NodeId> = filters

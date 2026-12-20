@@ -1,7 +1,7 @@
 //! Home masonry cards for the newest components: authoring inputs, agent trace,
 //! QR share, waveform audio player, and a live formula spreadsheet.
 
-use crate::{ACT_NAV_AI, DocsApp};
+use crate::DocsApp;
 use eayui_components::{
     Attachment, AttachmentState, AudioPlayer, Badge, BadgeTone, Button, ButtonSize, ButtonVariant,
     ChainOfThought, ChainStep, ChainStepStatus, ChatMarker, ChatMessage, ChatRole, CurrencyInput,
@@ -95,7 +95,7 @@ impl DocsApp {
         )
         .timestamp("09:41")
         .build(arena, t);
-        let prompt = InputPrompt::new("", ACT_NAV_AI)
+        let prompt = InputPrompt::new("", crate::Msg::Nav(crate::Nav::Ai))
             .placeholder("Ask about your UI…")
             .model_badge("eay-agent")
             .build(arena, t);

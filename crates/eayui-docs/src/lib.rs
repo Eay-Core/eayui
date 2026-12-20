@@ -81,7 +81,7 @@ pub use themes::ThemePreset;
 use catalog::ComponentId;
 use eayui_components::{TypesetConfig, TypesetPreset};
 use eayui_core::{
-    ActionId, BaseColor, EayApp, EayTheme, NodeId, Result, ScrollId, ThemeMode, UiArena, run_app,
+    BaseColor, EayApp, EayTheme, NodeId, Result, ScrollId, ThemeMode, UiArena, run_app,
 };
 use previews::PreviewState;
 use std::cell::Cell;
@@ -402,14 +402,6 @@ impl EayApp for DocsApp {
         self.apply(msg);
     }
 
-    fn on_action(&mut self, action_id: ActionId) {
-        self.handle_action(action_id);
-    }
-
-    fn on_drag(&mut self, action_id: ActionId, ratio_x: f32, ratio_y: f32) {
-        self.handle_drag(action_id, ratio_x, ratio_y);
-    }
-
     fn on_drag_msg(&mut self, msg: msg::Msg, ratio_x: f32, ratio_y: f32) {
         match msg {
             msg::Msg::Preview(p) => self.handle_drag(p.action_id(), ratio_x, ratio_y),
@@ -418,10 +410,6 @@ impl EayApp for DocsApp {
             msg::Msg::Block(b) => self.handle_drag(b.action_id(), ratio_x, ratio_y),
             _ => {}
         }
-    }
-
-    fn on_drag_end(&mut self, action_id: ActionId) {
-        self.handle_drag_end(action_id);
     }
 
     fn on_drag_end_msg(&mut self, msg: msg::Msg) {

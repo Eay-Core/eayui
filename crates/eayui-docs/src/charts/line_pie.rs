@@ -1,5 +1,4 @@
 use crate::DocsApp;
-use crate::previews::{ACT_CHARTS_LINE_KPI_BASE, ACT_CHARTS_PIE_MONTH_BASE};
 use eayui_components::{
     Button, ButtonVariant, Chart, ChartCurve, ChartDotStyle, ChartKind, ChartPieLabelMode,
     ChartPoint, ChartSeries, ControlSize, chart_blue_palette,
@@ -43,7 +42,11 @@ impl DocsApp {
             "24,828",
             "Mobile",
             "25,010",
-            ACT_CHARTS_LINE_KPI_BASE,
+            eayui_core::indexed(|i| {
+                crate::Msg::Page(crate::PageMsg::Charts(
+                    crate::page_msg::ChartsPageMsg::ChartsLineKpiBase(i),
+                ))
+            }),
         );
 
         let hero_vals = if active_kpi == 0 {
@@ -394,7 +397,11 @@ impl DocsApp {
             .kind(ChartKind::Donut)
             .active_index(Some(active_m))
             .center_metric(format!("{:.0}", month_vals[active_m].1), "Visitors")
-            .on_select_base(ACT_CHARTS_PIE_MONTH_BASE)
+            .on_select_base(eayui_core::indexed(|i| {
+                crate::Msg::Page(crate::PageMsg::Charts(
+                    crate::page_msg::ChartsPageMsg::ChartsPieMonthBase(i),
+                ))
+            }))
             .framed(false)
             .size(card_w, 175.0)
             .id(3041)

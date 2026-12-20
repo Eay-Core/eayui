@@ -3,7 +3,6 @@
 
 use crate::blocks::catalog::{BLOCKS, BlockEntry, block_order_pos, find_block_by_index};
 use crate::blocks::snippets::block_snippet;
-use crate::blocks::state::ACT_BLOCKS_INSTALL_COPY;
 use crate::catalog::COMPONENTS;
 use crate::code_syntax::CodeSyntax;
 use crate::{ANCHOR_BLK_FAQ, ANCHOR_BLK_INSTALL, ANCHOR_BLK_OVERVIEW, ANCHOR_BLK_RELATED, DocsApp};
@@ -244,7 +243,9 @@ impl DocsApp {
                     &filename,
                     code,
                     true,
-                    ACT_BLOCKS_INSTALL_COPY,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksInstallCopy,
+                    )),
                     copied,
                 );
                 div().col().w_full().p(12.0).child(block).build(arena)

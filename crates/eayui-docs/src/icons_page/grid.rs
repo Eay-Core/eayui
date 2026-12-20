@@ -4,7 +4,7 @@ use crate::DocsApp;
 use eayui_components::{IconCategory, IconKind, Tooltip, TooltipPlacement, TooltipStyle};
 use eayui_core::{CursorStyle, NodeId, UiArena, div, text, text_bold, text_mono, text_no_wrap};
 
-use super::{ACT_ICONS_PICK_BASE, IconsPageState};
+use super::IconsPageState;
 
 impl DocsApp {
     /// Builds the filtered icon sections grouped under category headers.
@@ -36,7 +36,9 @@ impl DocsApp {
                     continue;
                 }
                 let slug = kind.slug();
-                let act = ACT_ICONS_PICK_BASE + idx as u64;
+                let act = crate::Msg::Page(crate::PageMsg::Icons(
+                    crate::page_msg::IconsPageMsg::IconsPickBase((idx as u64) as usize),
+                ));
                 let is_copied = st.copied_idx == Some(idx);
                 let is_selected = st.selected_idx == idx;
                 let hovered = arena.hover_factor(act) > 0.05;

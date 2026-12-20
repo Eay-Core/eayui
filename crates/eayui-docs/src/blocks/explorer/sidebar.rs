@@ -2,7 +2,6 @@
 //! "All blocks" overview trigger, and expandable category tree with item counts.
 
 use crate::blocks::catalog::{BLOCKS, BlockCategory, BlockEntry, block_matches_query};
-use crate::blocks::state::ACT_BLOCKS_CLEAR_SEARCH;
 use crate::chrome_sidebar::{PANEL_INSET, floating_panel};
 use crate::detail_sections::render_explorer_switcher_menu;
 use crate::fields::FIELD_BLOCKS_SEARCH;
@@ -195,7 +194,9 @@ impl DocsApp {
             FIELD_BLOCKS_SEARCH,
             &self.blocks.sidebar_query,
             "Filter blocks",
-            ACT_BLOCKS_CLEAR_SEARCH,
+            crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksClearSearch,
+            )),
         );
 
         let mut pinned_kids = vec![top_row];

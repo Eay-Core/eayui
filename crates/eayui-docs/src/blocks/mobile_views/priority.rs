@@ -2,7 +2,6 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::*;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, BadgeTone, Button, ButtonSize, ButtonVariant, ExpansionTile,
     IconKind, NavRailDestination, NavigationRail, ReorderableItem, ReorderableListView,
@@ -25,14 +24,28 @@ impl DocsApp {
 
         let rail = NavigationRail::new(
             [
-                NavRailDestination::new("Queue", IconKind::Grid, ACT_BLOCKS_PRIO_RAIL_BASE)
-                    .badge("4"),
+                NavRailDestination::new(
+                    "Queue",
+                    IconKind::Grid,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksPrioRailBase(0),
+                    )),
+                )
+                .badge("4"),
                 NavRailDestination::new(
                     "Active",
                     IconKind::Sparkles,
-                    ACT_BLOCKS_PRIO_RAIL_BASE + 1,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksPrioRailBase(1),
+                    )),
                 ),
-                NavRailDestination::new("Shipped", IconKind::Check, ACT_BLOCKS_PRIO_RAIL_BASE + 2),
+                NavRailDestination::new(
+                    "Shipped",
+                    IconKind::Check,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksPrioRailBase(2),
+                    )),
+                ),
             ],
             self.blocks.prio_rail_sel,
         )
@@ -89,7 +102,11 @@ impl DocsApp {
                 600 + task_id as u64,
                 title,
                 self.blocks.prio_expanded[task_id],
-                ACT_BLOCKS_PRIO_EXP_BASE + task_id as u64,
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksPrioExpBase(
+                        (task_id as u64) as usize,
+                    ),
+                )),
                 body,
             )
             .subtitle(sub)
@@ -104,8 +121,16 @@ impl DocsApp {
 
             reord_items.push(
                 ReorderableItem::new(task_id as u64, tile).with_step_actions(
-                    ACT_BLOCKS_PRIO_UP_BASE + vis_idx as u64,
-                    ACT_BLOCKS_PRIO_DOWN_BASE + vis_idx as u64,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksPrioUpBase(
+                            (vis_idx as u64) as usize,
+                        ),
+                    )),
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksPrioDownBase(
+                            (vis_idx as u64) as usize,
+                        ),
+                    )),
                 ),
             );
         }

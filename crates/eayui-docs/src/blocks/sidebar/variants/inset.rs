@@ -1,7 +1,7 @@
 //! Block #24 (`sidebar-inset`): Flush sidebar on tinted canvas frame paired with
 //! a rounded, bordered inset main workspace card (`Compact 8px`, `Default 12px`, `Spacious 18px`).
 
-use super::{ACT_SV_IN_COLLAPSE, ACT_SV_IN_PAD_BASE, icon_toggle_btn, pill_btn};
+use super::{icon_toggle_btn, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
@@ -160,7 +160,17 @@ impl DocsApp {
         let pad_pills: Vec<NodeId> = ["Compact 8px", "Default 12px", "Spacious 18px"]
             .iter()
             .enumerate()
-            .map(|(i, &lbl)| pill_btn(arena, t, lbl, pad_idx == i, ACT_SV_IN_PAD_BASE + i as u64))
+            .map(|(i, &lbl)| {
+                pill_btn(
+                    arena,
+                    t,
+                    lbl,
+                    pad_idx == i,
+                    crate::Msg::Block(crate::BlockMsg::Misc(
+                        crate::block_msg::MiscBlockMsg::SvInPadBase((i as u64) as usize),
+                    )),
+                )
+            })
             .collect();
 
         let (_, act_lbl, act_meta) = ITEMS[active];
@@ -180,7 +190,14 @@ impl DocsApp {
                     .items_center()
                     .gap(8.0)
                     .children([
-                        icon_toggle_btn(arena, t, IconKind::PanelLeft, ACT_SV_IN_COLLAPSE),
+                        icon_toggle_btn(
+                            arena,
+                            t,
+                            IconKind::PanelLeft,
+                            crate::Msg::Block(crate::BlockMsg::Misc(
+                                crate::block_msg::MiscBlockMsg::SvInCollapse,
+                            )),
+                        ),
                         text_semibold(arena, act_lbl, c.text, 13.5),
                         Badge::new(act_meta)
                             .tone(BadgeTone::Neutral)

@@ -2,10 +2,7 @@
 
 use crate::DocsApp;
 use crate::blocks::catalog::BlockCategory;
-use crate::blocks::state::{
-    ACT_BLOCKS_CLEAR_SEARCH, ACT_BLOCKS_NEXT, ACT_BLOCKS_PREV, ACT_BLOCKS_SHOW_CAT_BASE,
-    ACT_BLOCKS_TOGGLE_SWITCHER,
-};
+use crate::blocks::state::{ACT_BLOCKS_SHOW_CAT_BASE, ACT_BLOCKS_TOGGLE_SWITCHER};
 use crate::fields::FIELD_BLOCKS_SEARCH;
 use eayui_components::{Icon, IconKind};
 use eayui_core::{ActionId, CursorStyle, NodeId, UiArena, div, text_medium, text_no_wrap};
@@ -43,7 +40,9 @@ impl DocsApp {
             FIELD_BLOCKS_SEARCH,
             &self.blocks.sidebar_query,
             "Filter blocks",
-            ACT_BLOCKS_CLEAR_SEARCH,
+            crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksClearSearch,
+            )),
         );
         let all_lbl = text_medium(arena, "All blocks", c.text, 12.0);
         let all_btn = div()
@@ -69,7 +68,7 @@ impl DocsApp {
                 text_no_wrap(arena, all_lbl),
             ])
             .build(arena);
-        let nav_btn = |arena: &mut UiArena, ic: IconKind, act: ActionId| {
+        let nav_btn = |arena: &mut UiArena, ic: IconKind, act: crate::Msg| {
             div()
                 .row()
                 .w(28.0)
@@ -101,8 +100,20 @@ impl DocsApp {
                     .child(search)
                     .build(arena),
                 all_btn,
-                nav_btn(arena, IconKind::ChevronLeft, ACT_BLOCKS_PREV),
-                nav_btn(arena, IconKind::ChevronRight, ACT_BLOCKS_NEXT),
+                nav_btn(
+                    arena,
+                    IconKind::ChevronLeft,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksPrev,
+                    )),
+                ),
+                nav_btn(
+                    arena,
+                    IconKind::ChevronRight,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksNext,
+                    )),
+                ),
             ])
             .build(arena)
     }

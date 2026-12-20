@@ -1,9 +1,7 @@
 //! Curated solid, two-tone pair, and GPU gradient presets for `/icons`.
 
 use crate::DocsApp;
-use eayui_core::{ActionId, CursorStyle, Gradient, NodeId, Rgba, UiArena, div, text};
-
-use super::{ACT_ICONS_COLOR_BASE, ACT_ICONS_DUOTONE_BASE, ACT_ICONS_GRADIENT_BASE};
+use eayui_core::{CursorStyle, Gradient, NodeId, Rgba, UiArena, div, text};
 
 /// Curated live tint swatch for the `/icons` customizer.
 #[derive(Debug, Clone, Copy)]
@@ -199,7 +197,7 @@ impl DocsApp {
         arena: &mut UiArena,
         inner: NodeId,
         selected: bool,
-        act: ActionId,
+        act: impl Into<eayui_core::Action>,
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
@@ -245,7 +243,14 @@ impl DocsApp {
                     .bg(sw_color)
                     .border(1.0, c.border_strong)
                     .build(arena);
-                self.swatch_ring(arena, inner, selected, ACT_ICONS_COLOR_BASE + i as u64)
+                self.swatch_ring(
+                    arena,
+                    inner,
+                    selected,
+                    crate::Msg::Page(crate::PageMsg::Icons(
+                        crate::page_msg::IconsPageMsg::IconsColorBase((i as u64) as usize),
+                    )),
+                )
             })
             .collect();
         div()
@@ -285,7 +290,14 @@ impl DocsApp {
                     ))
                     .border(1.0, c.border_strong)
                     .build(arena);
-                self.swatch_ring(arena, inner, selected, ACT_ICONS_DUOTONE_BASE + i as u64)
+                self.swatch_ring(
+                    arena,
+                    inner,
+                    selected,
+                    crate::Msg::Page(crate::PageMsg::Icons(
+                        crate::page_msg::IconsPageMsg::IconsDuotoneBase((i as u64) as usize),
+                    )),
+                )
             })
             .collect();
         div()
@@ -321,7 +333,14 @@ impl DocsApp {
                     .bg_gradient(p.to_gradient())
                     .border(1.0, c.border_strong)
                     .build(arena);
-                self.swatch_ring(arena, inner, selected, ACT_ICONS_GRADIENT_BASE + i as u64)
+                self.swatch_ring(
+                    arena,
+                    inner,
+                    selected,
+                    crate::Msg::Page(crate::PageMsg::Icons(
+                        crate::page_msg::IconsPageMsg::IconsGradientBase((i as u64) as usize),
+                    )),
+                )
             })
             .collect();
         div()

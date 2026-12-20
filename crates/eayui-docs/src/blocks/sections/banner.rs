@@ -115,7 +115,7 @@ pub(super) fn act_btn(
     t: &EayTheme,
     label: &str,
     variant: ButtonVariant,
-    action: ActionId,
+    action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     Button::new(label)
         .size(ControlSize::Sm)

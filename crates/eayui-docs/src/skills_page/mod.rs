@@ -4,8 +4,8 @@ mod data;
 mod preview;
 
 use crate::{
-    ACT_NAV_HOME, ANCHOR_SKILLS_INSTALL, ANCHOR_SKILLS_PREVIEW, ANCHOR_SKILLS_PROMPTS, DocsApp,
-    SCROLL_MAIN, copy_to_clipboard,
+    ANCHOR_SKILLS_INSTALL, ANCHOR_SKILLS_PREVIEW, ANCHOR_SKILLS_PROMPTS, DocsApp, SCROLL_MAIN,
+    copy_to_clipboard,
 };
 use data::{AGENT_INSTALL_TABS, SKILL_FILES, STARTER_PROMPTS};
 use eayui_components::{
@@ -91,7 +91,7 @@ impl DocsApp {
         let c = &t.colors;
 
         let crumb = Breadcrumb::new([
-            BreadcrumbItem::link("Home", ACT_NAV_HOME),
+            BreadcrumbItem::link("Home", crate::Msg::Nav(crate::Nav::Home)),
             BreadcrumbItem::current("AI Agent Skills"),
         ])
         .build(arena, t);

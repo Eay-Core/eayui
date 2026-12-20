@@ -1,6 +1,5 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::*;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant,
     Checkbox, CheckboxState, ControlSize, FormField, InputOtp, PasswordInput, PhoneInput, QrCode,
@@ -50,12 +49,18 @@ impl DocsApp {
         let pw_field = PasswordInput::new(b.auth_pw.as_str())
             .label("Password")
             .revealed(b.auth_show_pw)
-            .on_toggle_reveal(ACT_BLOCKS_AUTH_SHOW_PW)
-            .on_generate(ACT_BLOCKS_AUTH_GEN_PW)
+            .on_toggle_reveal(crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksAuthShowPw,
+            )))
+            .on_generate(crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksAuthGenPw,
+            )))
             .build(arena, t);
         let phone_field = PhoneInput::new("81234567890", b.auth_phone_country)
             .label("Recovery Phone")
-            .on_toggle_dropdown(ACT_BLOCKS_AUTH_PHONE_COUNTRY)
+            .on_toggle_dropdown(crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksAuthPhoneCountry,
+            )))
             .build(arena, t);
         let qr_2fa = QrCode::new("otpauth://totp/eayui:ada@eay.core?secret=JBSWY3DPEHPK3PXP")
             .size(116.0)
@@ -150,7 +155,7 @@ impl DocsApp {
                         size: ControlSize::Sm,
                         on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksAuthRemember),
                     ),
-                    Button(submit_lbl, variant: ButtonVariant::Primary, full_width: true, on_click: ACT_BLOCKS_AUTH_SUBMIT),
+                    Button(submit_lbl, variant: ButtonVariant::Primary, full_width: true, on_click: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksAuthSubmit))),
                     Separator::horizontal(),
                     Button(
                         "Continue with GitHub",

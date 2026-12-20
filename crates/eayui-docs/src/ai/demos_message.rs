@@ -1,10 +1,9 @@
 //! Interactive demo and Rust code snippet for `Message`.
 
-use super::state::{ACT_AI_MSG_BAD, ACT_AI_MSG_COPY, ACT_AI_MSG_GOOD, ACT_AI_MSG_RETRY};
 use crate::DocsApp;
 use eayui_components::{Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator};
 use eayui_core::{
-    ActionId, Easing, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap,
+    Easing, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap,
 };
 
 /// Code snippet displayed under the `Code` tab for `Message`.
@@ -38,7 +37,7 @@ pub(super) fn render_message(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
                     icon: IconKind,
                     active: bool,
                     tint: eayui_core::Rgba,
-                    act: ActionId| {
+                    act: crate::Msg| {
         let fg = if active { tint } else { c.text_muted };
         div()
             .row()
@@ -213,23 +212,29 @@ pub(super) fn render_message(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -
             },
             st.msg_copied,
             c.success,
-            ACT_AI_MSG_COPY,
+            crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiMsgCopy)),
         ),
         icon_btn(
             arena,
             IconKind::Check,
             st.msg_vote == 1,
             c.success,
-            ACT_AI_MSG_GOOD,
+            crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiMsgGood)),
         ),
         icon_btn(
             arena,
             IconKind::Minus,
             st.msg_vote == -1,
             c.danger,
-            ACT_AI_MSG_BAD,
+            crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiMsgBad)),
         ),
-        icon_btn(arena, IconKind::Sparkles, false, c.accent, ACT_AI_MSG_RETRY),
+        icon_btn(
+            arena,
+            IconKind::Sparkles,
+            false,
+            c.accent,
+            crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiMsgRetry)),
+        ),
     ];
     if let Some((msg, col)) = status_note {
         footer_kids.push(div().w(1.0).h(12.0).bg(c.border).build(arena));

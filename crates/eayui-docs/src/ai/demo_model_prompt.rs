@@ -1,9 +1,6 @@
 //! Interactive demos and Rust code snippets for `Model Selector` and `Prompt Input`.
 
-use super::state::{
-    ACT_AI_EFFORT_MENU, ACT_AI_MODEL_MENU, ACT_AI_PROMPT_EFFORT_MENU, ACT_AI_PROMPT_MODEL_MENU,
-    ATTACHMENTS, EFFORTS, MODELS,
-};
+use super::state::{ATTACHMENTS, EFFORTS, MODELS};
 use crate::DocsApp;
 use eayui_components::{
     Attachment, ButtonVariant, CodeBlock, Icon, IconKind, InputGroupButton, InputGroupButtonSize,
@@ -25,7 +22,7 @@ fn floating_model_menu(
     t: &EayTheme,
     selected: usize,
     open: bool,
-    toggle_act: ActionId,
+    toggle_act: impl Into<eayui_core::Action>,
     left_offset: f32,
     anim_salt: u64,
 ) -> NodeId {
@@ -153,7 +150,7 @@ fn floating_effort_menu(
     t: &EayTheme,
     selected: usize,
     open: bool,
-    toggle_act: ActionId,
+    toggle_act: impl Into<eayui_core::Action>,
     left_offset: f32,
     anim_salt: u64,
 ) -> NodeId {
@@ -358,7 +355,9 @@ pub(super) fn render_prompt_input(app: &DocsApp, arena: &mut UiArena, t: &EayThe
         t,
         st.model_idx as usize,
         st.prompt_model_open,
-        ACT_AI_PROMPT_MODEL_MENU,
+        crate::Msg::Page(crate::PageMsg::Ai(
+            crate::page_msg::AiPageMsg::AiPromptModelMenu,
+        )),
         -88.0,
         2,
     );
@@ -367,7 +366,9 @@ pub(super) fn render_prompt_input(app: &DocsApp, arena: &mut UiArena, t: &EayThe
         t,
         st.effort_idx as usize,
         st.prompt_effort_open,
-        ACT_AI_PROMPT_EFFORT_MENU,
+        crate::Msg::Page(crate::PageMsg::Ai(
+            crate::page_msg::AiPageMsg::AiPromptEffortMenu,
+        )),
         -118.0,
         2,
     );

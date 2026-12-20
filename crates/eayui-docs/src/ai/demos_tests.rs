@@ -1,8 +1,6 @@
 //! Interactive demo and Rust code snippet for `Test Results`.
 
-use super::state::{
-    ACT_AI_TEST_FAIL_DETAIL, ACT_AI_TEST_FILTER_BASE, ACT_AI_TEST_RERUN, ACT_AI_TEST_SUITE_BASE,
-};
+use super::state::{ACT_AI_TEST_FAIL_DETAIL, ACT_AI_TEST_RERUN};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Spinner,
@@ -102,7 +100,9 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
                 .rounded(t.radius.full)
                 .bg(if active { c.accent } else { c.elevated })
                 .hover_bg(if active { c.accent } else { c.hover })
-                .on_click(ACT_AI_TEST_FILTER_BASE + i as ActionId)
+                .on_click(crate::Msg::Page(crate::PageMsg::Ai(
+                    crate::page_msg::AiPageMsg::AiTestFilterBase((i as ActionId) as usize),
+                )))
                 .child(text_no_wrap(arena, txt))
                 .build(arena)
         })
@@ -177,7 +177,9 @@ pub(super) fn render_test_results(app: &DocsApp, arena: &mut UiArena, t: &EayThe
             .px(12.0)
             .py(8.0)
             .hover_bg(c.hover)
-            .on_click(ACT_AI_TEST_SUITE_BASE + idx as ActionId)
+            .on_click(crate::Msg::Page(crate::PageMsg::Ai(
+                crate::page_msg::AiPageMsg::AiTestSuiteBase((idx as ActionId) as usize),
+            )))
             .children([
                 div()
                     .row()

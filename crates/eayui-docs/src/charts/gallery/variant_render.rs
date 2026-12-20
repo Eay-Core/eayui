@@ -7,7 +7,6 @@ use super::render_dist::render_dist_viz;
 use super::render_flow::render_flow_viz;
 use super::samples::{DESKTOP, MOBILE, MONTHS, Rng, month_points};
 use super::variants::{Opts, has_legend, is_chart_widget};
-use crate::previews::ACT_CHARTS_GALLERY_SELECT_BASE;
 use eayui_components::{
     CalendarHeatmap, CandlestickChart, Chart, ChartCurve, ChartDirection, ChartDotStyle,
     ChartFillPattern, ChartKind, ChartPieLabelMode, ChartPoint, ChartRadarGrid, ChartRadialMode,
@@ -305,7 +304,11 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
     if o.interactive && g != G::LiveLine {
         chart = chart
             .selected(o.selected)
-            .on_select_base(ACT_CHARTS_GALLERY_SELECT_BASE);
+            .on_select_base(eayui_core::indexed(|i| {
+                crate::Msg::Page(crate::PageMsg::Charts(
+                    crate::page_msg::ChartsPageMsg::ChartsGallerySelectBase(i),
+                ))
+            }));
     }
     match o.id {
         Some(id) => chart.id(id),

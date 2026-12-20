@@ -2,9 +2,8 @@
 //! composition for the `/blocks` explorer detail page.
 
 use crate::blocks::catalog::{BLOCKS, BlockEntry, find_block_by_index};
-use crate::blocks::state::{ACT_BLOCKS_NEXT, ACT_BLOCKS_PREV};
 use crate::code_syntax::CodeSyntax;
-use crate::{ACT_CODE_SYNTAX_BUILDER, ACT_CODE_SYNTAX_UI, ANCHOR_BLK_PREVIEW, DocsApp};
+use crate::{ANCHOR_BLK_PREVIEW, DocsApp};
 use eayui_components::{Badge, BadgeTone, Icon, IconKind};
 use eayui_core::{
     CursorStyle, NodeId, UiArena, div, text, text_bold, text_medium, text_mono, text_no_wrap,
@@ -95,7 +94,7 @@ impl DocsApp {
             .children(crumb_kids)
             .build(arena);
 
-        let nav_arrow = |arena: &mut UiArena, ic: IconKind, act: u64| -> NodeId {
+        let nav_arrow = |arena: &mut UiArena, ic: IconKind, act: crate::Msg| -> NodeId {
             div()
                 .row()
                 .w(30.0)
@@ -117,8 +116,20 @@ impl DocsApp {
             .items_center()
             .gap(6.0)
             .children([
-                nav_arrow(arena, IconKind::ChevronLeft, ACT_BLOCKS_PREV),
-                nav_arrow(arena, IconKind::ChevronRight, ACT_BLOCKS_NEXT),
+                nav_arrow(
+                    arena,
+                    IconKind::ChevronLeft,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksPrev,
+                    )),
+                ),
+                nav_arrow(
+                    arena,
+                    IconKind::ChevronRight,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksNext,
+                    )),
+                ),
             ])
             .build(arena);
 
@@ -147,39 +158,40 @@ impl DocsApp {
 
         // 3. Syntax Pill Switcher (`ui! Macro` | `Builder API`) + Engine pill
         let is_ui = self.code_syntax == CodeSyntax::UiMacro;
-        let syntax_pill = |arena: &mut UiArena, ic: IconKind, lbl: &str, active: bool, act: u64| {
-            let icon = Icon::new(ic)
-                .size(13.0)
-                .color(if active { c.text } else { c.text_muted })
-                .build(arena, t);
-            let txt = text_medium(arena, lbl, if active { c.text } else { c.text_muted }, 12.0);
-            div()
-                .row()
-                .items_center()
-                .shrink_0()
-                .gap(6.0)
-                .px(12.0)
-                .py(5.0)
-                .rounded(t.radius.full)
-                .bg(if active {
-                    c.elevated
-                } else {
-                    c.canvas.with_alpha(0.0)
-                })
-                .border(
-                    if active { 1.0 } else { 0.0 },
-                    if active {
-                        c.border_strong
+        let syntax_pill =
+            |arena: &mut UiArena, ic: IconKind, lbl: &str, active: bool, act: crate::Msg| {
+                let icon = Icon::new(ic)
+                    .size(13.0)
+                    .color(if active { c.text } else { c.text_muted })
+                    .build(arena, t);
+                let txt = text_medium(arena, lbl, if active { c.text } else { c.text_muted }, 12.0);
+                div()
+                    .row()
+                    .items_center()
+                    .shrink_0()
+                    .gap(6.0)
+                    .px(12.0)
+                    .py(5.0)
+                    .rounded(t.radius.full)
+                    .bg(if active {
+                        c.elevated
                     } else {
                         c.canvas.with_alpha(0.0)
-                    },
-                )
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(act)
-                .children([icon, text_no_wrap(arena, txt)])
-                .build(arena)
-        };
+                    })
+                    .border(
+                        if active { 1.0 } else { 0.0 },
+                        if active {
+                            c.border_strong
+                        } else {
+                            c.canvas.with_alpha(0.0)
+                        },
+                    )
+                    .hover_bg(c.hover)
+                    .cursor(CursorStyle::Pointer)
+                    .on_click(act)
+                    .children([icon, text_no_wrap(arena, txt)])
+                    .build(arena)
+            };
         let syntax_strip = div()
             .row()
             .items_center()
@@ -194,14 +206,18 @@ impl DocsApp {
                     IconKind::Sparkles,
                     "ui! Macro",
                     is_ui,
-                    ACT_CODE_SYNTAX_UI,
+                    crate::Msg::Page(crate::PageMsg::Detail(
+                        crate::page_msg::DetailPageMsg::CodeSyntaxUi,
+                    )),
                 ),
                 syntax_pill(
                     arena,
                     IconKind::Code,
                     "Builder API",
                     !is_ui,
-                    ACT_CODE_SYNTAX_BUILDER,
+                    crate::Msg::Page(crate::PageMsg::Detail(
+                        crate::page_msg::DetailPageMsg::CodeSyntaxBuilder,
+                    )),
                 ),
             ])
             .build(arena);

@@ -4,8 +4,8 @@
 use crate::DocsApp;
 use crate::anchors::*;
 use crate::previews::{
-    ACT_CTX_CHECK_BASE, ACT_CTX_ITEM_BASE, ACT_CTX_RADIO_BASE, ACT_CTX_TOGGLE_BASE,
-    CTX_SLOT_CHECKBOXES, CTX_SLOT_DESTRUCTIVE, CTX_SLOT_RADIO, CTX_SLOT_RTL, CTX_SLOT_SIDES,
+    ACT_CTX_TOGGLE_BASE, CTX_SLOT_CHECKBOXES, CTX_SLOT_DESTRUCTIVE, CTX_SLOT_RADIO, CTX_SLOT_RTL,
+    CTX_SLOT_SIDES,
 };
 use eayui_components::{
     Button, ButtonVariant, ContextMenu, ContextMenuAlign, ContextMenuDirection, ContextMenuEntry,
@@ -43,8 +43,12 @@ impl DocsApp {
             [
                 ContextMenuEntry::label_inset("Appearance"),
                 ContextMenuEntry::separator(),
-                ContextMenuEntry::checkbox("Show Bookmarks Bar", d.checks[0], ACT_CTX_CHECK_BASE)
-                    .shortcut("⌘⇧B"),
+                ContextMenuEntry::checkbox(
+                    "Show Bookmarks Bar",
+                    d.checks[0],
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::demo_msg::CtxMsg::Check(0))),
+                )
+                .shortcut("⌘⇧B"),
                 ContextMenuEntry::checkbox(
                     "Show Full URLs",
                     d.checks[1],
@@ -113,7 +117,11 @@ impl DocsApp {
             [
                 ContextMenuEntry::label_inset("People"),
                 ContextMenuEntry::separator(),
-                ContextMenuEntry::radio(names[0], d.radio_idx == 0, ACT_CTX_RADIO_BASE),
+                ContextMenuEntry::radio(
+                    names[0],
+                    d.radio_idx == 0,
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::demo_msg::CtxMsg::Radio(0))),
+                ),
                 ContextMenuEntry::radio(
                     names[1],
                     d.radio_idx == 1,
@@ -358,7 +366,11 @@ impl DocsApp {
         let menu = ContextMenu::rich(
             surface,
             [
-                ContextMenuEntry::item("Back", ACT_CTX_ITEM_BASE).shortcut("⌘["),
+                ContextMenuEntry::item(
+                    "Back",
+                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::demo_msg::CtxMsg::Item(0))),
+                )
+                .shortcut("⌘["),
                 ContextMenuEntry::item(
                     "Reload",
                     crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(2))),

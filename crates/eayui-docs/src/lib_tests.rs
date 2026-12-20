@@ -42,22 +42,22 @@ fn docs_app_should_render_home_and_all_141_component_pages_without_panic() {
         ACT_NAV_MOTION,
         ACT_NAV_AI,
     ] {
-        app.on_action(nav_action);
+        app.handle_action(nav_action);
         arena.clear();
         let _page = app.view(&mut arena, &theme);
     }
 
     for (idx, doc) in COMPONENTS.iter().enumerate() {
-        app.on_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
+        app.handle_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
         assert_eq!(app.route, Route::ComponentDetail(doc.id));
         arena.clear();
         let _preview_root = app.view(&mut arena, &theme);
 
-        app.on_action(ACT_DETAIL_TAB_CODE);
+        app.handle_action(ACT_DETAIL_TAB_CODE);
         arena.clear();
         let _code_root = app.view(&mut arena, &theme);
 
-        app.on_action(ACT_DETAIL_TAB_PLAYGROUND);
+        app.handle_action(ACT_DETAIL_TAB_PLAYGROUND);
         arena.clear();
         let _pg_root = app.view(&mut arena, &theme);
     }
@@ -73,7 +73,7 @@ fn input_group_prompt_is_a_real_controlled_field() {
         .iter()
         .position(|d| d.name == "Input Group")
         .unwrap();
-    app.on_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
+    app.handle_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
     let frame = |app: &DocsApp, arena: &mut UiArena| {
         arena.clear();
         app.view(arena, &theme);
@@ -146,8 +146,8 @@ fn audit_dead_clicks() {
     arena.reduced_motion = true;
     let mut app = DocsApp::default();
     let open = |app: &mut DocsApp, idx: usize| {
-        app.on_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
-        app.on_action(ACT_DETAIL_TAB_PREVIEW);
+        app.handle_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
+        app.handle_action(ACT_DETAIL_TAB_PREVIEW);
     };
     // Chrome actions (sidebar, header) show up on every page: skip them.
     let actions_on = |app: &mut DocsApp, arena: &mut UiArena, idx: usize| {
@@ -180,7 +180,7 @@ fn audit_dead_clicks() {
             .collect();
         let click = |app: &mut DocsApp, arena: &mut UiArena, action| {
             if !arena.auto_field_click(Some(action)) && !arena.auto_state_action(action) {
-                app.on_action(action);
+                app.handle_action(action);
             }
             arena.clear();
             app.view(arena, &theme);
@@ -237,8 +237,8 @@ fn audit_untypeable_fields() {
     let mut total = 0;
     for (idx, doc) in COMPONENTS.iter().enumerate() {
         let open = |app: &mut DocsApp| {
-            app.on_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
-            app.on_action(ACT_DETAIL_TAB_PREVIEW);
+            app.handle_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
+            app.handle_action(ACT_DETAIL_TAB_PREVIEW);
         };
         open(&mut app);
         arena.clear();
@@ -255,7 +255,7 @@ fn audit_untypeable_fields() {
             app.focused_field = None;
             arena.auto_field_click(None);
             if !arena.auto_field_click(Some(action)) && !arena.auto_state_action(action) {
-                app.on_action(action);
+                app.handle_action(action);
             }
             arena.clear();
             app.view(&mut arena, &theme);
@@ -319,11 +319,11 @@ fn virtual_list_rows_select_and_jump() {
         .iter()
         .position(|d| d.name == "VirtualList")
         .unwrap();
-    app.on_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
+    app.handle_action(ACT_SELECT_COMPONENT_BASE + idx as u64);
     app.view(&mut arena, &theme);
-    app.on_action(ACT_SG_VIRTUAL_ROW_BASE + 42);
+    app.handle_action(ACT_SG_VIRTUAL_ROW_BASE + 42);
     assert_eq!(app.preview.scroll_gestures.virtual_selected, Some(42));
-    app.on_action(ACT_SG_VIRTUAL_JUMP_BASE + 1);
+    app.handle_action(ACT_SG_VIRTUAL_JUMP_BASE + 1);
     arena.clear();
     app.view(&mut arena, &theme);
     assert_eq!(app.preview.scroll_gestures.virtual_selected, Some(500_000));
@@ -340,7 +340,7 @@ fn chrome_messages_and_their_old_ids_do_the_same_thing() {
     };
     let by_id = {
         let mut app = DocsApp::new(Route::Home);
-        app.on_action(crate::ACT_SELECT_COMPONENT_BASE + 3);
+        app.handle_action(crate::ACT_SELECT_COMPONENT_BASE + 3);
         app.route
     };
     assert_eq!(by_message, by_id);
@@ -376,7 +376,7 @@ fn preview_messages_stand_for_their_old_ids() {
     let mut by_msg = DocsApp::new(Route::ComponentDetail(crate::catalog::ComponentId::Switch));
     by_msg.apply(crate::Msg::Preview(PreviewMsg::Switch));
     let mut by_id = DocsApp::new(Route::ComponentDetail(crate::catalog::ComponentId::Switch));
-    by_id.on_action(ACT_PREVIEW_SWITCH);
+    by_id.handle_action(ACT_PREVIEW_SWITCH);
     assert_eq!(by_msg.preview.switch_on, by_id.preview.switch_on);
 }
 
@@ -401,7 +401,7 @@ fn demo_messages_stand_for_their_old_ids() {
     let mut by_id = DocsApp::new(Route::ComponentDetail(
         crate::catalog::ComponentId::DatePicker,
     ));
-    by_id.on_action(ACT_DP_BASIC_TOGGLE);
+    by_id.handle_action(ACT_DP_BASIC_TOGGLE);
     assert_eq!(by_msg.preview.dp_basic_open, by_id.preview.dp_basic_open);
 }
 
@@ -426,7 +426,7 @@ fn page_messages_stand_for_their_old_ids() {
         crate::page_msg::DetailPageMsg::DetailTabCode,
     ));
     let mut by_id = DocsApp::new(Route::ComponentDetail(crate::catalog::ComponentId::Button));
-    by_id.on_action(crate::anchors::ACT_DETAIL_TAB_CODE);
+    by_id.handle_action(crate::anchors::ACT_DETAIL_TAB_CODE);
     assert_eq!(by_msg.detail_tab, by_id.detail_tab);
 }
 
@@ -445,6 +445,65 @@ fn block_messages_stand_for_their_old_ids() {
     let mut by_msg = DocsApp::new(Route::Blocks);
     by_msg.apply(crate::Msg::from(ExplorerBlockMsg::BlocksAuthShowPw));
     let mut by_id = DocsApp::new(Route::Blocks);
-    by_id.on_action(crate::blocks::state::ACT_BLOCKS_AUTH_SHOW_PW);
+    by_id.handle_action(crate::blocks::state::ACT_BLOCKS_AUTH_SHOW_PW);
     assert_eq!(by_msg.blocks.auth_show_pw, by_id.blocks.auth_show_pw);
+}
+
+#[test]
+fn all_rendered_actions_are_typed_messages() {
+    let theme = EayTheme::dark();
+    let mut arena = UiArena::default();
+    let mut legacy = std::collections::BTreeMap::<u64, String>::new();
+
+    let check_route = |app: &DocsApp,
+                       arena: &mut UiArena,
+                       tag: &str,
+                       check_drag: bool,
+                       legacy: &mut std::collections::BTreeMap<u64, String>| {
+        arena.clear();
+        app.view(arena, &theme);
+        for n in &arena.nodes {
+            let drag = if check_drag { n.on_drag } else { None };
+            for id in n.on_click.into_iter().chain(drag) {
+                if id != 0
+                    && id != crate::previews::ACT_PREVIEW_SECONDARY
+                    && id < (1u64 << 48)
+                    && !eayui_core::is_message_id(id)
+                {
+                    legacy.entry(id).or_insert_with(|| tag.to_string());
+                }
+            }
+        }
+    };
+
+    for route in [
+        Route::Home,
+        Route::Docs,
+        Route::ComponentsIndex,
+        Route::Blocks,
+        Route::Ai,
+        Route::Charts,
+        Route::Icons,
+        Route::Themes,
+        Route::Typeset,
+        Route::Motion,
+        Route::Benchmarks,
+        Route::Skills,
+        Route::Changelog,
+    ] {
+        let app = DocsApp::new(route);
+        check_route(&app, &mut arena, &format!("{route:?}"), true, &mut legacy);
+    }
+
+    for doc in crate::catalog::COMPONENTS {
+        let app = DocsApp::new(Route::ComponentDetail(doc.id));
+        let check_drag = doc.id != crate::catalog::ComponentId::DragDrop;
+        check_route(&app, &mut arena, doc.slug, check_drag, &mut legacy);
+    }
+
+    assert!(
+        legacy.is_empty(),
+        "found {} legacy numeric actions: {legacy:?}",
+        legacy.len()
+    );
 }

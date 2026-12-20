@@ -1,6 +1,5 @@
 //! Interactive demos and Rust code snippets for `Terminal` and `Tool`.
 
-use super::state::{ACT_AI_TERM_CLEAR, ACT_AI_TERM_COPY, ACT_AI_TERM_MODE};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Spinner,
@@ -87,7 +86,7 @@ pub(super) fn render_terminal(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
         text_mono(arena, "exit 0", c.success, 10.0)
     };
 
-    let action_btn = |arena: &mut UiArena, label: &str, col: eayui_core::Rgba, act: ActionId| {
+    let action_btn = |arena: &mut UiArena, label: &str, col: eayui_core::Rgba, act: crate::Msg| {
         let lbl = text_mono(arena, label, col, 10.5);
         div()
             .px(7.0)
@@ -113,7 +112,7 @@ pub(super) fn render_terminal(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
         } else {
             c.text_muted
         },
-        ACT_AI_TERM_MODE,
+        crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiTermMode)),
     );
     let copy_btn = action_btn(
         arena,
@@ -123,9 +122,14 @@ pub(super) fn render_terminal(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) 
         } else {
             c.text_muted
         },
-        ACT_AI_TERM_COPY,
+        crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiTermCopy)),
     );
-    let clear_btn = action_btn(arena, "Clear", c.text_muted, ACT_AI_TERM_CLEAR);
+    let clear_btn = action_btn(
+        arena,
+        "Clear",
+        c.text_muted,
+        crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiTermClear)),
+    );
 
     let toolbar = div()
         .row()

@@ -2,15 +2,9 @@
 
 use crate::DocsApp;
 use eayui_components::{Icon, IconCategory, IconKind, IconStyle, Separator};
-use eayui_core::{
-    ActionId, CursorStyle, NodeId, UiArena, div, text, text_bold, text_mono, text_no_wrap,
-};
+use eayui_core::{CursorStyle, NodeId, UiArena, div, text, text_bold, text_mono, text_no_wrap};
 
-use super::{
-    ACT_ICONS_CAT_ALL, ACT_ICONS_CAT_BASE, ACT_ICONS_SIZE_BASE, ACT_ICONS_STROKE_BASE,
-    ACT_ICONS_STYLE_DUOTONE, ACT_ICONS_STYLE_FILL, ACT_ICONS_STYLE_OUTLINE, ICON_SIZES,
-    IconsPageState, SCROLL_ICONS_SIDEBAR, STROKE_PRESETS,
-};
+use super::{ICON_SIZES, IconsPageState, SCROLL_ICONS_SIDEBAR, STROKE_PRESETS};
 
 impl DocsApp {
     /// Renders the scrollable left sidebar containing Customizer + all 47 icon categories.
@@ -84,7 +78,7 @@ impl DocsApp {
             .children([text_bold(arena, "Customizer", c.text, 13.0), reset_btn])
             .build(arena);
 
-        let seg_btn = |arena: &mut UiArena, label: &str, active: bool, act: ActionId| {
+        let seg_btn = |arena: &mut UiArena, label: &str, active: bool, act: crate::Msg| {
             let raw = text_mono(
                 arena,
                 label,
@@ -127,19 +121,25 @@ impl DocsApp {
                             arena,
                             "Outline",
                             st.style == IconStyle::Outline,
-                            ACT_ICONS_STYLE_OUTLINE,
+                            crate::Msg::Page(crate::PageMsg::Icons(
+                                crate::page_msg::IconsPageMsg::IconsStyleOutline,
+                            )),
                         ),
                         seg_btn(
                             arena,
                             "Fill",
                             st.style == IconStyle::Fill,
-                            ACT_ICONS_STYLE_FILL,
+                            crate::Msg::Page(crate::PageMsg::Icons(
+                                crate::page_msg::IconsPageMsg::IconsStyleFill,
+                            )),
                         ),
                         seg_btn(
                             arena,
                             "Duotone",
                             st.style == IconStyle::Duotone,
-                            ACT_ICONS_STYLE_DUOTONE,
+                            crate::Msg::Page(crate::PageMsg::Icons(
+                                crate::page_msg::IconsPageMsg::IconsStyleDuotone,
+                            )),
                         ),
                     ])
                     .build(arena),
@@ -157,7 +157,9 @@ impl DocsApp {
                     arena,
                     &lbl_s,
                     st.size_idx == i,
-                    ACT_ICONS_SIZE_BASE + i as u64,
+                    crate::Msg::Page(crate::PageMsg::Icons(
+                        crate::page_msg::IconsPageMsg::IconsSizeBase((i as u64) as usize),
+                    )),
                 )
             })
             .collect();
@@ -198,7 +200,9 @@ impl DocsApp {
                     arena,
                     lbl,
                     st.stroke_idx == i,
-                    ACT_ICONS_STROKE_BASE + i as u64,
+                    crate::Msg::Page(crate::PageMsg::Icons(
+                        crate::page_msg::IconsPageMsg::IconsStrokeBase((i as u64) as usize),
+                    )),
                 )
             })
             .collect();
@@ -295,7 +299,7 @@ impl DocsApp {
             .build(arena);
 
         let build_row =
-            |arena: &mut UiArena, label: &str, count: usize, selected: bool, act: ActionId| {
+            |arena: &mut UiArena, label: &str, count: usize, selected: bool, act: crate::Msg| {
                 let dimmed = has_query && count == 0 && !selected;
                 let indicator = div()
                     .w(2.0)
@@ -387,7 +391,9 @@ impl DocsApp {
             "All icons",
             all_matched,
             active.is_none(),
-            ACT_ICONS_CAT_ALL,
+            crate::Msg::Page(crate::PageMsg::Icons(
+                crate::page_msg::IconsPageMsg::IconsCatAll,
+            )),
         ));
 
         for (i, &cat) in IconCategory::ALL.iter().enumerate() {
@@ -396,7 +402,9 @@ impl DocsApp {
                 cat.label(),
                 per_cat[i],
                 active == Some(cat),
-                ACT_ICONS_CAT_BASE + i as u64,
+                crate::Msg::Page(crate::PageMsg::Icons(
+                    crate::page_msg::IconsPageMsg::IconsCatBase((i as u64) as usize),
+                )),
             ));
         }
 

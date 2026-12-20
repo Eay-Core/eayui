@@ -6,8 +6,8 @@ use super::super::{
 use super::{dropdown, menu_row, meter};
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, UiArena, auto_drag_action, auto_step_action, div,
-    text, text_medium, text_mono, text_no_wrap, text_semibold,
+    CursorStyle, EayTheme, NodeId, UiArena, auto_drag_action, auto_step_action, div, text,
+    text_medium, text_mono, text_no_wrap, text_semibold,
 };
 
 /// Formats seconds as `m:ss`.
@@ -21,7 +21,7 @@ fn round_btn(
     t: &EayTheme,
     icon: IconKind,
     primary: bool,
-    action: ActionId,
+    action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     let c = &t.colors;
     let col = if primary {

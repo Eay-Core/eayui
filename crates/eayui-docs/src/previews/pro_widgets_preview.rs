@@ -29,7 +29,11 @@ pub(super) fn build_pro_widgets_preview(
             };
             let ctrl = SegmentedControl::new(
                 [
-                    SegmentOption::new("Overview", ACT_PRO_SEG_BASE).icon(IconKind::Grid),
+                    SegmentOption::new(
+                        "Overview",
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::Seg(0))),
+                    )
+                    .icon(IconKind::Grid),
                     SegmentOption::new(
                         "Metrics",
                         crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::Seg(1))),
@@ -232,8 +236,12 @@ pub(super) fn build_pro_widgets_preview(
                 &p.md_source,
                 p.md_mode,
                 crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::MdFocus)),
-                ACT_PRO_MD_MODE_BASE,
-                ACT_PRO_MD_INSERT_BASE,
+                eayui_core::indexed(|i| {
+                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdMode(i)))
+                }),
+                eayui_core::indexed(|i| {
+                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
+                }),
             )
             .field_id(crate::fields::FIELD_MD_EDITOR)
             .variant(p.md_variant)
@@ -314,13 +322,18 @@ pub(super) fn build_pro_widgets_preview(
             let picker = DateRangePicker::new(
                 p.dr_year,
                 p.dr_month,
-                ACT_PRO_DR_DAY_BASE,
+                eayui_core::indexed(|i| {
+                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i)))
+                }),
                 crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
                 crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
             )
             .range(p.dr_start, p.dr_end)
             .presets([
-                DateRangePreset::new("7-Day Window", ACT_PRO_DR_PRESET_BASE),
+                DateRangePreset::new(
+                    "7-Day Window",
+                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrPreset(0))),
+                ),
                 DateRangePreset::new(
                     "Sprint (14d)",
                     crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPreset(1))),

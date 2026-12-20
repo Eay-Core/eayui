@@ -2,7 +2,6 @@
 //! for the Home landing page (`/`).
 
 use super::HERO_ACCENT_MAP;
-use super::state::ACT_HOME_HERO_ACCENT_BASE;
 use crate::DocsApp;
 use crate::changelog::parser::WORKSPACE_VERSION;
 use eayui_components::{
@@ -263,7 +262,9 @@ impl DocsApp {
 
         let mut sw_nodes = Vec::with_capacity(HERO_ACCENT_MAP.len());
         for (slot, &(_name, preset_idx, col)) in HERO_ACCENT_MAP.iter().enumerate() {
-            let act = ACT_HOME_HERO_ACCENT_BASE + slot as ActionId;
+            let act = crate::Msg::Page(crate::PageMsg::Home(
+                crate::page_msg::HomePageMsg::HomeHeroAccentBase((slot as ActionId) as usize),
+            ));
             let active = self.theme_studio.accent_idx == preset_idx;
             let hover = arena.hover_factor(act);
             let fill = match (slot, is_dark) {
@@ -311,7 +312,7 @@ impl DocsApp {
                         ButtonVariant::Ghost
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(crate::navbar::ACT_TOGGLE_GLASS)
+                    .on_click(crate::Msg::ToggleGlass)
                     .build(arena, t),
                 Button::new("Replay")
                     .leading_icon(IconKind::Sparkles)

@@ -5,20 +5,18 @@
 
 use crate::catalog::{COMPONENTS, ComponentId, find_by_id, index_of};
 use crate::code_syntax::{CodeSyntax, format_import_for_syntax};
+use crate::page_msg::DetailPageMsg;
 use crate::previews::build_preview;
 use crate::{
-    ACT_CODE_SYNTAX_BUILDER, ACT_CODE_SYNTAX_UI, ACT_COPY_CODE, ACT_DETAIL_TAB_CODE,
-    ACT_DETAIL_TAB_PLAYGROUND, ACT_DETAIL_TAB_PREVIEW, ACT_NAV_COMPONENTS, ACT_NAV_DOCS,
-    ACT_SELECT_COMPONENT_BASE, ANCHOR_COMP_API, ANCHOR_COMP_EXAMPLES, ANCHOR_COMP_PREVIEW,
-    ANCHOR_COMP_USAGE, DetailTab, DocsApp,
+    ANCHOR_COMP_API, ANCHOR_COMP_EXAMPLES, ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DetailTab,
+    DocsApp,
 };
 use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, DataTable,
     Icon, IconKind, Separator, TableColumn, TableRow,
 };
 use eayui_core::{
-    ActionId, CursorStyle, NodeId, UiArena, div, text, text_bold, text_medium, text_mono,
-    text_no_wrap,
+    CursorStyle, NodeId, UiArena, div, text, text_bold, text_medium, text_mono, text_no_wrap,
 };
 
 impl DocsApp {
@@ -57,8 +55,8 @@ impl DocsApp {
             );
         }
         let crumb = Breadcrumb::new([
-            BreadcrumbItem::link("Docs", ACT_NAV_DOCS),
-            BreadcrumbItem::link("Components", ACT_NAV_COMPONENTS),
+            BreadcrumbItem::link("Docs", crate::Msg::Nav(crate::Nav::Docs)),
+            BreadcrumbItem::link("Components", crate::Msg::Nav(crate::Nav::Components)),
             BreadcrumbItem::current(doc.category.label()),
         ])
         .separator("/")
@@ -68,7 +66,7 @@ impl DocsApp {
             .build(arena, t);
         left_crumb.extend([crumb, slug_badge]);
 
-        let circle_nav = |arena: &mut UiArena, icon: IconKind, action: ActionId| {
+        let circle_nav = |arena: &mut UiArena, icon: IconKind, action: crate::Msg| {
             div()
                 .row()
                 .w(28.0)
@@ -93,12 +91,12 @@ impl DocsApp {
                 circle_nav(
                     arena,
                     IconKind::ChevronLeft,
-                    ACT_SELECT_COMPONENT_BASE + prev_idx as u64,
+                    crate::Msg::SelectComponent(prev_idx),
                 ),
                 circle_nav(
                     arena,
                     IconKind::ChevronRight,
-                    ACT_SELECT_COMPONENT_BASE + next_idx as u64,
+                    crate::Msg::SelectComponent(next_idx),
                 ),
             ])
             .build(arena);
@@ -129,8 +127,8 @@ impl DocsApp {
             .child(text(arena, doc.summary, c.text_muted, 14.5))
             .build(arena);
 
-        let syntax_pill = |arena: &mut UiArena, label: &str, active: bool, act: ActionId| {
-            let ic = Icon::new(if act == ACT_CODE_SYNTAX_UI {
+        let syntax_pill = |arena: &mut UiArena, label: &str, active: bool, act: crate::Msg| {
+            let ic = Icon::new(if act == crate::Msg::from(DetailPageMsg::CodeSyntaxUi) {
                 IconKind::Sparkles
             } else {
                 IconKind::Code
@@ -183,13 +181,13 @@ impl DocsApp {
                     arena,
                     "ui! Macro",
                     self.code_syntax == CodeSyntax::UiMacro,
-                    ACT_CODE_SYNTAX_UI,
+                    crate::Msg::from(DetailPageMsg::CodeSyntaxUi),
                 ),
                 syntax_pill(
                     arena,
                     "Builder API",
                     self.code_syntax == CodeSyntax::Builder,
-                    ACT_CODE_SYNTAX_BUILDER,
+                    crate::Msg::from(DetailPageMsg::CodeSyntaxBuilder),
                 ),
             ])
             .build(arena);
@@ -226,7 +224,7 @@ impl DocsApp {
 
         // 3. Unified Preview | Code | Playground stage card
         let kbd_ring = self.kbd_focus_ring_active;
-        let stage_tab = |arena: &mut UiArena, label: &str, active: bool, action: ActionId| {
+        let stage_tab = |arena: &mut UiArena, label: &str, active: bool, action: crate::Msg| {
             let lbl = text_medium(
                 arena,
                 label,
@@ -276,19 +274,19 @@ impl DocsApp {
                     arena,
                     "Preview",
                     self.detail_tab == DetailTab::Preview,
-                    ACT_DETAIL_TAB_PREVIEW,
+                    crate::Msg::from(DetailPageMsg::DetailTabPreview),
                 ),
                 stage_tab(
                     arena,
                     "Code",
                     self.detail_tab == DetailTab::Code,
-                    ACT_DETAIL_TAB_CODE,
+                    crate::Msg::from(DetailPageMsg::DetailTabCode),
                 ),
                 stage_tab(
                     arena,
                     "Playground",
                     self.detail_tab == DetailTab::Playground,
-                    ACT_DETAIL_TAB_PLAYGROUND,
+                    crate::Msg::from(DetailPageMsg::DetailTabPlayground),
                 ),
             ])
             .build(arena);
@@ -357,7 +355,7 @@ impl DocsApp {
                     &format!("examples/{}.rs", doc.slug.replace('-', "_")),
                     &full_snippet,
                     true,
-                    ACT_COPY_CODE,
+                    crate::Msg::CopyCode,
                     self.code_copied,
                 );
                 div()
@@ -458,12 +456,12 @@ impl DocsApp {
                 Button::new(format!("<- {}", prev.name))
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(crate::Msg::SelectComponent(prev_idx as u64 as usize))
+                    .on_click(crate::Msg::SelectComponent(prev_idx))
                     .build(arena, t),
                 Button::new(format!("{} ->", next.name))
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Sm)
-                    .on_click(crate::Msg::SelectComponent(next_idx as u64 as usize))
+                    .on_click(crate::Msg::SelectComponent(next_idx))
                     .build(arena, t),
             ])
             .build(arena);

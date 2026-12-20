@@ -481,7 +481,9 @@ pub(super) fn build_layout_views_preview(
             .axis(lv.page_axis)
             .size(stage_w.min(400.0), 172.0)
             .viewport_fraction(if lv.page_peek { 0.84 } else { 1.0 })
-            .on_select_page(ACT_LV_PAGE_DOT_BASE)
+            .on_select_page(eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Lv(crate::demo_msg::LvMsg::PageDot(i)))
+            }))
             .build(arena, theme);
 
             div()

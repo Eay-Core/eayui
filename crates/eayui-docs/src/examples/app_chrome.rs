@@ -103,7 +103,7 @@ impl DocsApp {
             91,
             "Borderless Disclosure Row",
             ac.exp_open[0],
-            ACT_AC_EXP_TOGGLE_BASE,
+            crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::ExpToggle(0))),
             b1,
         )
         .subtitle("Minimal chrome without outer card border")
@@ -157,7 +157,11 @@ impl DocsApp {
 
         let mk_items = || {
             [
-                BottomNavItem::new("Home", IconKind::Grid, ACT_AC_BNAV_SELECT_BASE),
+                BottomNavItem::new(
+                    "Home",
+                    IconKind::Grid,
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::BnavSelect(0))),
+                ),
                 BottomNavItem::new(
                     "Inbox",
                     IconKind::File,
@@ -285,7 +289,11 @@ impl DocsApp {
         let sel = self.preview.app_chrome.rail_selected;
         let mk_dests = || {
             [
-                NavRailDestination::new("Feed", IconKind::Grid, ACT_AC_RAIL_SELECT_BASE),
+                NavRailDestination::new(
+                    "Feed",
+                    IconKind::Grid,
+                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::RailSelect(0))),
+                ),
                 NavRailDestination::new(
                     "Tasks",
                     IconKind::Check,
@@ -335,7 +343,9 @@ impl DocsApp {
             &static_tags,
             "keyboard",
             crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::TagFocus)),
-            ACT_AC_TAG_REMOVE_BASE,
+            eayui_core::indexed(|i| {
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::TagRemove(i)))
+            }),
         )
         .focused(true)
         .max_tags(5)

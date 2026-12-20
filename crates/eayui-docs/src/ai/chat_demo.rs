@@ -1,7 +1,6 @@
 //! Interactive streaming `Chat` demo
 //! (Message Scroller + scripted multi-turn Reasoning -> Tool -> Streaming Reply).
 
-use super::ACT_AI_CHAT_SEND;
 use crate::DocsApp;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ChainOfThought, ChainStep, ChainStepStatus,
@@ -117,14 +116,17 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, t: &EayTheme) -> NodeId
         "Send the next scripted message..."
     };
 
-    let composer = InputPrompt::new(next_prompt, ACT_AI_CHAT_SEND)
-        .placeholder(placeholder)
-        .model_badge(if is_streaming {
-            "Streaming..."
-        } else {
-            "eayui-agent"
-        })
-        .build(arena, t);
+    let composer = InputPrompt::new(
+        next_prompt,
+        crate::Msg::Page(crate::PageMsg::Ai(crate::page_msg::AiPageMsg::AiChatSend)),
+    )
+    .placeholder(placeholder)
+    .model_badge(if is_streaming {
+        "Streaming..."
+    } else {
+        "eayui-agent"
+    })
+    .build(arena, t);
 
     let status_bar = div()
         .row()

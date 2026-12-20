@@ -2,7 +2,6 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::*;
 use crate::previews::{DEMO_PHOTOS, ensure_demo_photos};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, AudioPlayer, Badge, BadgeTone, Button, ButtonVariant,
@@ -46,7 +45,9 @@ impl DocsApp {
                 VideoChapter::new("GPU SDF", 48.0),
                 VideoChapter::new("WASM Parity", 112.0),
             ])
-            .on_toggle_play(ACT_BLOCKS_STUDIO_PLAY)
+            .on_toggle_play(crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksStudioPlay,
+            )))
             .build(arena, t);
 
         let audio = AudioPlayer::new("Master Narration Stem (48kHz)", 184.0)
@@ -55,7 +56,9 @@ impl DocsApp {
             .playing(b.studio_playing)
             .current_secs(smooth_sec)
             .width(half_w)
-            .on_toggle_play(ACT_BLOCKS_STUDIO_PLAY)
+            .on_toggle_play(crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksStudioPlay,
+            )))
             .build(arena, t);
 
         let smooth_split = arena

@@ -101,6 +101,6 @@ impl DocsApp {
             }
             _ => return self.bridge_field_submit(field),
         };
-        self.on_action(action);
+        self.handle_action(action);
     }
 }

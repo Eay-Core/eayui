@@ -2,9 +2,7 @@
 //! full screen with Reset State, Open in Playground, Prev/Next stepping, and `Esc` close.
 
 use crate::blocks::catalog::{BLOCKS, find_block_by_index};
-use crate::blocks::state::{
-    ACT_BLOCKS_NEXT, ACT_BLOCKS_PREV, ACT_BLOCKS_TOGGLE_FULLSCREEN, SCROLL_BLK_FULLSCREEN,
-};
+use crate::blocks::state::SCROLL_BLK_FULLSCREEN;
 use crate::{DocsApp, Route};
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, Kbd};
 use eayui_core::{
@@ -31,7 +29,7 @@ impl DocsApp {
         let modal_h = (arena.viewport_height - inset * 2.0).max(320.0);
         let stage_max_w = (modal_w - 48.0).max(300.0);
 
-        let nav_btn = |arena: &mut UiArena, ic: IconKind, act: u64| -> NodeId {
+        let nav_btn = |arena: &mut UiArena, ic: IconKind, act: crate::Msg| -> NodeId {
             div()
                 .row()
                 .w(28.0)
@@ -71,8 +69,20 @@ impl DocsApp {
             .items_center()
             .gap(6.0)
             .children([
-                nav_btn(arena, IconKind::ChevronLeft, ACT_BLOCKS_PREV),
-                nav_btn(arena, IconKind::ChevronRight, ACT_BLOCKS_NEXT),
+                nav_btn(
+                    arena,
+                    IconKind::ChevronLeft,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksPrev,
+                    )),
+                ),
+                nav_btn(
+                    arena,
+                    IconKind::ChevronRight,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksNext,
+                    )),
+                ),
                 Button::new("Reset State")
                     .leading_icon(IconKind::RotateCcw)
                     .variant(ButtonVariant::Outline)
@@ -90,7 +100,13 @@ impl DocsApp {
                     ))
                     .build(arena, t),
                 Kbd::new("Esc").build(arena, t),
-                nav_btn(arena, IconKind::Close, ACT_BLOCKS_TOGGLE_FULLSCREEN),
+                nav_btn(
+                    arena,
+                    IconKind::Close,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksToggleFullscreen,
+                    )),
+                ),
             ])
             .build(arena);
 

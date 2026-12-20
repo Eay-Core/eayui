@@ -10,8 +10,8 @@ use crate::blocks::navbar::{brand, flag, group, key, page_stub, pick, set, sprea
 use crate::code_syntax::CodeSyntax;
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{
-    ActionId, BorderSides, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium,
-    text_mono, text_no_wrap, text_semibold,
+    BorderSides, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
+    text_no_wrap, text_semibold,
 };
 
 #[path = "footer_more.rs"]
@@ -113,7 +113,7 @@ pub(super) fn act_btn(
     t: &EayTheme,
     label: &str,
     variant: ButtonVariant,
-    action: ActionId,
+    action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     Button::new(label)
         .size(ControlSize::Sm)

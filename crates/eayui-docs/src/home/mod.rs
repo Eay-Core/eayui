@@ -332,7 +332,7 @@ impl DocsApp {
                     .leading_icon(IconKind::Sparkles)
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
-                    .on_click(crate::ACT_NAV_SKILLS)
+                    .on_click(crate::Msg::Nav(crate::Nav::Skills))
                     .build(arena, t),
                 Button::new("Changelog")
                     .leading_icon(IconKind::History)

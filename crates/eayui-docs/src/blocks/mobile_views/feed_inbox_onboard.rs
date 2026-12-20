@@ -298,22 +298,48 @@ impl DocsApp {
             .motion(t.motion)
             .build(arena);
         let feed = RefreshIndicator::new(501, refresh_state, list_node)
-            .on_refresh(ACT_BLOCKS_INBOX_REFRESH)
+            .on_refresh(crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksInboxRefresh,
+            )))
             .label("Synced 100% pure-Rust inbox")
             .height(250.0)
             .scroll_id(SCROLL_BLK_INBOX)
             .build(arena, t);
 
-        let mut inbox_tab = BottomNavItem::new("Inbox", IconKind::File, ACT_BLOCKS_INBOX_TAB_BASE);
+        let mut inbox_tab = BottomNavItem::new(
+            "Inbox",
+            IconKind::File,
+            crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksInboxTabBase(0),
+            )),
+        );
         if unread > 0 {
             inbox_tab = inbox_tab.badge(unread.to_string());
         }
         let nav = BottomNavigationBar::new(
             [
                 inbox_tab,
-                BottomNavItem::new("Archived", IconKind::Check, ACT_BLOCKS_INBOX_TAB_BASE + 1),
-                BottomNavItem::new("Trash", IconKind::Close, ACT_BLOCKS_INBOX_TAB_BASE + 2),
-                BottomNavItem::new("Sync", IconKind::Sparkles, ACT_BLOCKS_INBOX_REFRESH),
+                BottomNavItem::new(
+                    "Archived",
+                    IconKind::Check,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksInboxTabBase(1),
+                    )),
+                ),
+                BottomNavItem::new(
+                    "Trash",
+                    IconKind::Close,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksInboxTabBase(2),
+                    )),
+                ),
+                BottomNavItem::new(
+                    "Sync",
+                    IconKind::Sparkles,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksInboxRefresh,
+                    )),
+                ),
             ],
             active_tab.min(2),
         )
@@ -384,15 +410,27 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let sugs = ONBOARD_SUGGESTIONS
-            .iter()
-            .enumerate()
-            .map(|(i, &s)| (s, ACT_BLOCKS_ONBOARD_TAG_SUG_BASE + i as u64));
+        let sugs = ONBOARD_SUGGESTIONS.iter().enumerate().map(|(i, &s)| {
+            (
+                s,
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksOnboardTagSugBase(
+                        (i as u64) as usize,
+                    ),
+                )),
+            )
+        });
         let tag_field = TagInput::new(
             &self.blocks.onboard_tags,
             "",
-            ACT_BLOCKS_ONBOARD_FAB,
-            ACT_BLOCKS_ONBOARD_TAG_RM_BASE,
+            crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksOnboardFab,
+            )),
+            eayui_core::indexed(|i| {
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksOnboardTagRmBase(i),
+                ))
+            }),
         )
         .max_tags(6)
         .suggestions(sugs)
@@ -450,42 +488,61 @@ impl DocsApp {
         let pager = PageView::new(
             [p1, p2, p3],
             self.blocks.onboard_step,
-            ACT_BLOCKS_ONBOARD_PREV,
-            ACT_BLOCKS_ONBOARD_NEXT,
+            crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksOnboardPrev,
+            )),
+            crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksOnboardNext,
+            )),
         )
         .size(page_w, 196.0)
-        .on_select_page(ACT_BLOCKS_ONBOARD_DOT_BASE)
+        .on_select_page(eayui_core::indexed(|i| {
+            crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksOnboardDotBase(i),
+            ))
+        }))
         .id(0x4F4E_424F_0001)
         .build(arena, t);
 
-        let fab = FloatingActionButton::new(IconKind::Sparkles, ACT_BLOCKS_ONBOARD_FAB)
-            .size(FabSize::Extended)
-            .label(if self.blocks.onboard_fab_open {
-                "Close Menu"
-            } else {
-                "Quick Jump"
-            })
-            .speed_dial(
-                self.blocks.onboard_fab_open,
-                [
-                    FabDialItem::new(
-                        "Step 1 · Intro",
-                        IconKind::Grid,
-                        ACT_BLOCKS_ONBOARD_DOT_BASE,
-                    ),
-                    FabDialItem::new(
-                        "Step 2 · Tags",
-                        IconKind::Plus,
-                        ACT_BLOCKS_ONBOARD_DOT_BASE + 1,
-                    ),
-                    FabDialItem::new(
-                        "Step 3 · Launch",
-                        IconKind::Check,
-                        ACT_BLOCKS_ONBOARD_DOT_BASE + 2,
-                    ),
-                ],
-            )
-            .build(arena, t);
+        let fab = FloatingActionButton::new(
+            IconKind::Sparkles,
+            crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksOnboardFab,
+            )),
+        )
+        .size(FabSize::Extended)
+        .label(if self.blocks.onboard_fab_open {
+            "Close Menu"
+        } else {
+            "Quick Jump"
+        })
+        .speed_dial(
+            self.blocks.onboard_fab_open,
+            [
+                FabDialItem::new(
+                    "Step 1 · Intro",
+                    IconKind::Grid,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksOnboardDotBase(0),
+                    )),
+                ),
+                FabDialItem::new(
+                    "Step 2 · Tags",
+                    IconKind::Plus,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksOnboardDotBase(1),
+                    )),
+                ),
+                FabDialItem::new(
+                    "Step 3 · Launch",
+                    IconKind::Check,
+                    crate::Msg::Block(crate::BlockMsg::Explorer(
+                        crate::block_msg::ExplorerBlockMsg::BlocksOnboardDotBase(2),
+                    )),
+                ),
+            ],
+        )
+        .build(arena, t);
 
         let body = div()
             .col()

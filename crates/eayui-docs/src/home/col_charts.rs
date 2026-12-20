@@ -1,6 +1,5 @@
 //! Home Bento Charts: frameless interactive bar chart for the builds card.
 
-use super::state::ACT_HOME_BAR_SELECT_BASE;
 use crate::DocsApp;
 use eayui_components::{Chart, ChartKind, ChartPoint};
 use eayui_core::{NodeId, Rgba, UiArena, div, text_mono, text_semibold};
@@ -56,7 +55,11 @@ impl DocsApp {
         .show_y_axis(false)
         .size(chart_w, 108.0)
         .selected(Some(h.bar_selected))
-        .on_select_base(ACT_HOME_BAR_SELECT_BASE)
+        .on_select_base(eayui_core::indexed(|i| {
+            crate::Msg::Page(crate::PageMsg::Home(
+                crate::page_msg::HomePageMsg::HomeBarSelectBase(i),
+            ))
+        }))
         .id(903)
         .build(arena, t);
 

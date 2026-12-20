@@ -3,7 +3,7 @@
 mod builder;
 
 use crate::{
-    ACT_NAV_HOME, ANCHOR_TYPESET_INTRO, ANCHOR_TYPESET_OPT_OUT, ANCHOR_TYPESET_PRINCIPLES,
+    ANCHOR_TYPESET_INTRO, ANCHOR_TYPESET_OPT_OUT, ANCHOR_TYPESET_PRINCIPLES,
     ANCHOR_TYPESET_STREAMING, DocsApp,
 };
 use eayui_components::{
@@ -153,7 +153,7 @@ impl DocsApp {
         let c = &t.colors;
 
         let crumb = Breadcrumb::new([
-            BreadcrumbItem::link("Home", ACT_NAV_HOME),
+            BreadcrumbItem::link("Home", crate::Msg::Nav(crate::Nav::Home)),
             BreadcrumbItem::current("Typeset"),
         ])
         .build(arena, t);

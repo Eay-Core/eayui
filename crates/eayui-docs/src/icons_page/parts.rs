@@ -4,9 +4,9 @@ use crate::DocsApp;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconCategory, IconKind, IconStyle,
 };
-use eayui_core::{ActionId, CursorStyle, NodeId, UiArena, div, text_bold, text_mono, text_no_wrap};
+use eayui_core::{CursorStyle, NodeId, UiArena, div, text_bold, text_mono, text_no_wrap};
 
-use super::{ACT_ICONS_CAT_ALL, ACT_ICONS_CAT_BASE, IconsPageState};
+use super::IconsPageState;
 
 impl DocsApp {
     pub(super) fn render_icons_search_bar(&self, arena: &mut UiArena, focused: bool) -> NodeId {
@@ -166,7 +166,7 @@ impl DocsApp {
         }
 
         let chip =
-            |arena: &mut UiArena, label: String, selected: bool, dimmed: bool, act: ActionId| {
+            |arena: &mut UiArena, label: String, selected: bool, dimmed: bool, act: crate::Msg| {
                 let lbl_raw = text_mono(
                     arena,
                     label,
@@ -199,7 +199,9 @@ impl DocsApp {
             format!("All ({all_matched})"),
             active.is_none(),
             false,
-            ACT_ICONS_CAT_ALL,
+            crate::Msg::Page(crate::PageMsg::Icons(
+                crate::page_msg::IconsPageMsg::IconsCatAll,
+            )),
         ));
         for (i, &cat) in IconCategory::ALL.iter().enumerate() {
             let count = per_cat[i];
@@ -209,7 +211,9 @@ impl DocsApp {
                 format!("{} ({count})", cat.label()),
                 selected,
                 has_query && count == 0 && !selected,
-                ACT_ICONS_CAT_BASE + i as u64,
+                crate::Msg::Page(crate::PageMsg::Icons(
+                    crate::page_msg::IconsPageMsg::IconsCatBase((i as u64) as usize),
+                )),
             ));
         }
         div()

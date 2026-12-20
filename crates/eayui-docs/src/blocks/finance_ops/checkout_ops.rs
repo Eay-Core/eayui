@@ -2,7 +2,6 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::*;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize,
     CsvViewer, CurrencyInput, GanttBoard, GanttTask, GanttTaskTone, IconKind, PhoneInput, QrCode,
@@ -36,13 +35,23 @@ impl DocsApp {
 
         let curr_input = CurrencyInput::new(b.chk_amount.as_str(), b.chk_ccy_idx)
             .label("Invoice Settlement Amount")
-            .on_currency_base(ACT_BLOCKS_CHK_CCY_BASE)
-            .on_quick_base(ACT_BLOCKS_CHK_QUICK_BASE)
+            .on_currency_base(eayui_core::indexed(|i| {
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksChkCcyBase(i),
+                ))
+            }))
+            .on_quick_base(eayui_core::indexed(|i| {
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksChkQuickBase(i),
+                ))
+            }))
             .build(arena, t);
 
         let phone_input = PhoneInput::new("81299004411", b.auth_phone_country)
             .label("Billing SMS Confirmation")
-            .on_toggle_dropdown(ACT_BLOCKS_AUTH_PHONE_COUNTRY)
+            .on_toggle_dropdown(crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksAuthPhoneCountry,
+            )))
             .build(arena, t);
 
         let qr_payload = format!(
@@ -77,9 +86,15 @@ impl DocsApp {
         let sig = SignaturePad::new(&strokes)
             .size(sig_w, 150.0)
             .on_actions(
-                ACT_BLOCKS_CHK_SIGN_CLEAR,
-                ACT_BLOCKS_CHK_SIGN_CLEAR,
-                ACT_BLOCKS_CHK_SIGN_SAMPLE,
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksChkSignClear,
+                )),
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksChkSignClear,
+                )),
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksChkSignSample,
+                )),
             )
             .build(arena, t);
 
@@ -254,7 +269,11 @@ impl DocsApp {
         ];
         let sheet = Spreadsheet::new(&rows)
             .active_cell(b.ops_cell_row, b.ops_cell_col)
-            .on_cell_click_base(ACT_BLOCKS_OPS_CELL_BASE)
+            .on_cell_click_base(eayui_core::indexed(|i| {
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksOpsCellBase(i),
+                ))
+            }))
             .build(arena, t);
 
         let csv = CsvViewer::new(OPS_CSV)
@@ -299,8 +318,14 @@ impl DocsApp {
             .total_days(20)
             .today_day(9.5)
             .selected(Some(b.ops_gantt_sel.min(4)))
-            .on_select_base(ACT_BLOCKS_OPS_GANTT_SEL_BASE)
-            .on_advance_progress(ACT_BLOCKS_OPS_GANTT_ADVANCE)
+            .on_select_base(eayui_core::indexed(|i| {
+                crate::Msg::Block(crate::BlockMsg::Explorer(
+                    crate::block_msg::ExplorerBlockMsg::BlocksOpsGanttSelBase(i),
+                ))
+            }))
+            .on_advance_progress(crate::Msg::Block(crate::BlockMsg::Explorer(
+                crate::block_msg::ExplorerBlockMsg::BlocksOpsGanttAdvance,
+            )))
             .build(arena, t);
 
         let top_bar = ui!(arena, t =>

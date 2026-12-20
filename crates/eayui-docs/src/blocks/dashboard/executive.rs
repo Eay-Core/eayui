@@ -1,6 +1,5 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::*;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, AppShell, AvatarStatus, BadgeTone, Button, ButtonVariant,
     Chart, ChartKind, ChartSeries, ColumnAlign, ControlSize, DataTable, IconKind, LayoutGrid,
@@ -44,23 +43,23 @@ impl DocsApp {
                     SidebarGroup::new(
                         "",
                         [
-                            SidebarItem::new("Dashboard", b.dash_nav == 0, ACT_BLOCKS_DASH_NAV_BASE).icon(IconKind::Grid),
-                            SidebarItem::new("Lifecycle", b.dash_nav == 1, ACT_BLOCKS_DASH_NAV_BASE + 1)
+                            SidebarItem::new("Dashboard", b.dash_nav == 0, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(0)))).icon(IconKind::Grid),
+                            SidebarItem::new("Lifecycle", b.dash_nav == 1, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(1))))
                                 .icon(IconKind::ChevronRight),
-                            SidebarItem::new("Analytics", b.dash_nav == 2, ACT_BLOCKS_DASH_NAV_BASE + 2)
+                            SidebarItem::new("Analytics", b.dash_nav == 2, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(2))))
                                 .icon(IconKind::Sparkles),
-                            SidebarItem::new("Projects", b.dash_nav == 3, ACT_BLOCKS_DASH_NAV_BASE + 3)
+                            SidebarItem::new("Projects", b.dash_nav == 3, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(3))))
                                 .icon(IconKind::Folder)
                                 .badge("4"),
-                            SidebarItem::new("Team", b.dash_nav == 4, ACT_BLOCKS_DASH_NAV_BASE + 4).icon(IconKind::Plus),
+                            SidebarItem::new("Team", b.dash_nav == 4, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(4)))).icon(IconKind::Plus),
                         ],
                     ),
                     SidebarGroup::new(
                         "Documents",
                         [
-                            SidebarItem::new("Data Library", b.dash_nav == 5, ACT_BLOCKS_DASH_NAV_BASE + 5)
+                            SidebarItem::new("Data Library", b.dash_nav == 5, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(5))))
                                 .icon(IconKind::File),
-                            SidebarItem::new("Reports", b.dash_nav == 6, ACT_BLOCKS_DASH_NAV_BASE + 6)
+                            SidebarItem::new("Reports", b.dash_nav == 6, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(6))))
                                 .icon(IconKind::Check),
                         ],
                     ),
@@ -92,7 +91,7 @@ impl DocsApp {
         let nav = ui!(arena, t =>
             Navbar(
                 height: 48.0,
-                on_toggle_sidebar: ACT_BLOCKS_DASH_COLLAPSE,
+                on_toggle_sidebar: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashCollapse)),
                 left: [Text(active_title, size: t.type_scale.small, weight: SemiBold)],
                 right: [
                     Status("Live 120 FPS", StatusKind::Online),

@@ -1,5 +1,4 @@
 use crate::DocsApp;
-use crate::previews::{ACT_CHARTS_ACTIVE_BAR_BASE, ACT_CHARTS_BAR_KPI_BASE};
 use eayui_components::{
     Button, ButtonVariant, Chart, ChartCurve, ChartKind, ChartPoint, ChartSeries, ControlSize,
     chart_blue_palette,
@@ -242,7 +241,11 @@ impl DocsApp {
             "24,828",
             "Mobile",
             "25,010",
-            ACT_CHARTS_BAR_KPI_BASE,
+            eayui_core::indexed(|i| {
+                crate::Msg::Page(crate::PageMsg::Charts(
+                    crate::page_msg::ChartsPageMsg::ChartsBarKpiBase(i),
+                ))
+            }),
         );
 
         let hero_vals = if active_kpi == 0 {
@@ -370,7 +373,11 @@ impl DocsApp {
             .framed(false)
             .show_y_axis(false)
             .active_index(Some(self.preview.charts.active_bar_idx % 5))
-            .on_select_base(ACT_CHARTS_ACTIVE_BAR_BASE)
+            .on_select_base(eayui_core::indexed(|i| {
+                crate::Msg::Page(crate::PageMsg::Charts(
+                    crate::page_msg::ChartsPageMsg::ChartsActiveBarBase(i),
+                ))
+            }))
             .size(card_w, 155.0)
             .id(3018)
             .build(arena, t);

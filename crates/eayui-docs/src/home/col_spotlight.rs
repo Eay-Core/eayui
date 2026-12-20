@@ -2,7 +2,6 @@
 //! variants carousel section.
 
 use super::CHART_SLIDES;
-use super::state::{ACT_HOME_CHART_NEXT, ACT_HOME_CHART_PREV, ACT_HOME_CHART_SCRUB};
 use crate::DocsApp;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonSize, ButtonVariant, CandlestickChart, Card, Carousel, Chart,
@@ -271,15 +270,21 @@ impl DocsApp {
         let carousel = Carousel::new(
             slides,
             h.chart_slide,
-            ACT_HOME_CHART_PREV,
-            ACT_HOME_CHART_NEXT,
+            crate::Msg::Page(crate::PageMsg::Home(
+                crate::page_msg::HomePageMsg::HomeChartPrev,
+            )),
+            crate::Msg::Page(crate::PageMsg::Home(
+                crate::page_msg::HomePageMsg::HomeChartNext,
+            )),
         )
         .id(KEY ^ 0xCA)
         .size(content_w, CHART_H + 110.0)
         .basis(basis)
         .spacing(12.0)
         .autoplay(AUTOPLAY_SECS, h.chart_paused)
-        .on_scrub(ACT_HOME_CHART_SCRUB)
+        .on_scrub(crate::Msg::Page(crate::PageMsg::Home(
+            crate::page_msg::HomePageMsg::HomeChartScrub,
+        )))
         .build(arena, t);
 
         let title = text_bold(arena, "Charts that keep up", c.text, 22.0);
