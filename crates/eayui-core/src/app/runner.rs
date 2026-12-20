@@ -440,6 +440,8 @@ impl<A: EayApp> EayWindowRunner<A> {
                     }
                 }
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            WindowEvent::Ime(ime) => self.handle_ime(win, ime),
             WindowEvent::KeyboardInput {
                 event:
                     KeyEvent {
@@ -449,7 +451,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                         ..
                     },
                 ..
-            } => {
+            } if !win.arena.auto_field_composing() => {
                 match logical_key {
                     Key::Named(named) => self.handle_named_key(win, named),
                     Key::Character(ref ch) => {
@@ -468,14 +470,9 @@ impl<A: EayApp> EayWindowRunner<A> {
                 win.request_redraw();
             }
             WindowEvent::RedrawRequested => {
-                if let Some(key) = win.auto_field_drag {
-                    // Drag-select past the box edge keeps scrolling (via the pending
-                    // scroll redraw) until the caret reaches the text end.
-                    let index =
-                        self.auto_field_index_at(win, key, win.cursor_pos.0, win.cursor_pos.1);
-                    win.arena.auto_field_drag(key, index);
-                    self.reveal_auto_field_caret(win);
-                }
+                self.update_auto_field_drag(win);
+                #[cfg(not(target_arch = "wasm32"))]
+                self.sync_ime(win);
                 if let Some(gpu) = &mut win.gpu {
                     let size = win.window.inner_size();
                     if size.width == 0 || size.height == 0 {

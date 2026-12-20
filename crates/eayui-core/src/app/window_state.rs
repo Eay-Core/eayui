@@ -67,6 +67,9 @@ pub(super) struct WindowState {
     pub(super) theme_target: Option<EayTheme>,
     pub(super) theme_visual: Option<EayTheme>,
     pub(super) theme_gen: u64,
+    /// Whether the OS input method is enabled for this window (native only).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) ime_allowed: bool,
 }
 
 impl WindowState {
@@ -100,6 +103,8 @@ impl WindowState {
             theme_target: None,
             theme_visual: None,
             theme_gen: 0,
+            #[cfg(not(target_arch = "wasm32"))]
+            ime_allowed: false,
         }
     }
 

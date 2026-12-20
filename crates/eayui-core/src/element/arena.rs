@@ -94,6 +94,8 @@ pub struct UiArena {
     pub(crate) auto_fields: HashMap<u64, super::auto_field::AutoField>,
     pub(crate) auto_field_seen: HashMap<u64, u32>,
     pub(crate) auto_field_focus: Option<u64>,
+    /// IME composition in progress for an auto field (see `auto_field_ime.rs`).
+    pub(crate) auto_field_preedit: Option<super::auto_field_ime::Preedit>,
     pub(crate) auto_field_nodes: HashMap<u64, NodeId>,
     /// Scroll container showing each uncontrolled field this frame (kept caret-visible).
     pub(crate) auto_field_scrolls: HashMap<u64, NodeId>,
@@ -200,6 +202,7 @@ impl Default for UiArena {
             auto_fields: HashMap::new(),
             auto_field_seen: HashMap::new(),
             auto_field_focus: None,
+            auto_field_preedit: None,
             auto_field_nodes: HashMap::new(),
             auto_field_scrolls: HashMap::new(),
             auto_field_wraps: Vec::new(),

@@ -159,6 +159,10 @@ pub struct TextEdit {
     pub caret_color: Rgba,
     /// Selection highlight colour.
     pub selection_color: Rgba,
+    /// Char range of an IME composition, drawn underlined (see `UiArena::auto_field_set_preedit`).
+    pub compose: Option<(usize, usize)>,
+    /// Underline colour of the composition.
+    pub compose_color: Rgba,
 }
 
 /// Visual and Flexbox layout properties for a [`UiNode`].
@@ -520,6 +524,7 @@ mod arena_focus;
 mod arena_motion;
 mod arena_scroll;
 mod auto_field;
+mod auto_field_ime;
 mod auto_state;
 mod breakpoint;
 mod builder;

@@ -52,21 +52,20 @@ pub(super) fn emit_text_edit(
         edit.caret.min(edit.anchor).min(last),
         edit.caret.max(edit.anchor).min(last),
     );
-    let mut i = lo;
-    while i < hi {
-        // Extend over stops on the same visual line.
-        let line_top = stops[i].top;
-        let mut j = i;
-        while j < hi && stops[j + 1].top == line_top {
-            j += 1;
-        }
-        let (x0, x1) = (stops[i].x, stops[j].x.max(stops[i].x + 3.0));
-        let s = stops[i];
+    for (x0, x1, s) in line_spans(stops, lo, hi) {
         draw_list.push_rect(
             clip,
             solid(x0, s.top, x1 - x0, s.height, edit.selection_color),
         );
-        i = j + 1;
+    }
+    if let Some((from, to)) = edit.compose {
+        // IME composition: a thin underline at the bottom of each visual line.
+        for (x0, x1, s) in line_spans(stops, from.min(last), to.min(last)) {
+            draw_list.push_rect(
+                clip,
+                solid(x0, s.top + s.height - 2.0, x1 - x0, 1.5, edit.compose_color),
+            );
+        }
     }
     if let Some(c) = stops.get(edit.caret.min(last)) {
         draw_list.push_rect(
@@ -80,6 +79,28 @@ pub(super) fn emit_text_edit(
             ),
         );
     }
+}
+
+/// Visual-line spans `(x0, x1, stop)` covering char stops `lo..hi`, one per line.
+fn line_spans(
+    stops: &[crate::text::CaretStop],
+    lo: usize,
+    hi: usize,
+) -> Vec<(f32, f32, crate::text::CaretStop)> {
+    let mut spans = Vec::new();
+    let mut i = lo;
+    while i < hi {
+        // Extend over stops on the same visual line.
+        let line_top = stops[i].top;
+        let mut j = i;
+        while j < hi && stops[j + 1].top == line_top {
+            j += 1;
+        }
+        let x0 = stops[i].x;
+        spans.push((x0, stops[j].x.max(x0 + 3.0), stops[i]));
+        i = j + 1;
+    }
+    spans
 }
 
 #[cfg(test)]

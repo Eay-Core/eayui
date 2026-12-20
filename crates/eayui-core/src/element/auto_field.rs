@@ -5,7 +5,7 @@
 //! routes pointer, typing, paste and edit keys here before the app sees them.
 
 use super::edit_buffer::EditBuffer;
-use super::{ActionId, NodeId, TextEdit, UiArena};
+use super::{ActionId, NodeId, NodeKind, TextEdit, UiArena};
 use crate::theme::Rgba;
 use winit::keyboard::NamedKey;
 
@@ -297,16 +297,25 @@ impl UiArena {
 
     /// Registers `node` as the text node showing auto field `key` this frame, so
     /// pointer presses map to caret positions; while focused it also paints the
-    /// caret and selection on it.
+    /// caret and selection on it. An active IME composition is spliced into the node.
     pub fn bind_auto_field_text(&mut self, key: u64, node: NodeId, caret: Rgba, selection: Rgba) {
         self.auto_field_nodes.insert(key, node);
+        let view = self.auto_field_preedit_view(key);
         if self.auto_field_focus == Some(key)
             && let Some(field) = self.auto_fields.get(&key)
             && let Some(n) = self.nodes.get_mut(node)
         {
+            let (mut c, mut a) = (field.buf.caret, field.buf.anchor);
+            let mut compose = None;
+            if let Some(v) = view {
+                if let NodeKind::Text { content, .. } = &mut n.kind {
+                    *content = v.text;
+                }
+                (c, a) = (v.caret, v.caret);
+                compose = Some(v.underline);
+            }
             // Blink (~1 s period), solid again right after every caret move.
-            let (c, a, now) = (field.buf.caret, field.buf.anchor, self.elapsed_secs);
-            let mark = (key, c, a);
+            let (now, mark) = (self.elapsed_secs, (key, c, a));
             if (
                 self.auto_field_blink.0,
                 self.auto_field_blink.1,
@@ -322,6 +331,8 @@ impl UiArena {
                 anchor: a,
                 caret_color: if on { caret } else { caret.with_alpha(0.0) },
                 selection_color: selection,
+                compose,
+                compose_color: caret,
             });
         }
     }
@@ -364,6 +375,34 @@ impl UiArena {
             field.buf.text.truncate(cut);
             field.buf.clamp();
         }
+    }
+
+    /// Text, caret and anchor (char indices) of auto field `key`.
+    pub(crate) fn auto_field_state(&self, key: u64) -> Option<(&str, usize, usize)> {
+        self.auto_fields
+            .get(&key)
+            .map(|f| (f.buf.text.as_str(), f.buf.caret, f.buf.anchor))
+    }
+
+    /// Replaces chars `start..end` of auto field `key` with `text` as one edit (used to
+    /// commit an IME composition over its range). `false` when `key` is unknown.
+    pub(crate) fn auto_field_replace(
+        &mut self,
+        key: u64,
+        start: usize,
+        end: usize,
+        text: &str,
+    ) -> bool {
+        let Some(field) = self.auto_fields.get_mut(&key) else {
+            return false;
+        };
+        let accepted: String = text.chars().filter(|&c| field.accepts(c)).collect();
+        field.edit(EditKind::Other, |b| {
+            b.caret = start;
+            b.anchor = end;
+            b.insert(&accepted);
+        });
+        true
     }
 
     fn focused_field_mut(&mut self) -> Option<&mut AutoField> {

@@ -8,6 +8,8 @@ mod gpu_effects;
 mod gpu_glass;
 mod handle;
 mod runner;
+#[cfg(not(target_arch = "wasm32"))]
+mod runner_ime;
 mod runner_input;
 #[cfg(target_arch = "wasm32")]
 mod runner_wasm;
