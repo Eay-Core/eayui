@@ -42,6 +42,7 @@ pub use element::{
 pub use error::{EayError, Result};
 pub use motion::{Easing, Spring, Tween};
 pub use snapshot::draw_list_fingerprint;
+pub use text::FontRegistry;
 pub use theme::{
     BaseColor, ColorRole, ColorTokens, Density, EayTheme, EayThemeBuilder, FontTokens, MotionScale,
     NamedTheme, RadiusScale, Rgba, ShadowScale, SpaceScale, ThemeMode, TypeScale,

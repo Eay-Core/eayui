@@ -66,6 +66,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 ### F4. Custom fonts, system fallback, colour emoji
 
 - **Today:** `text/mod.rs` builds its font database from six bundled files (Inter ×4, JetBrains Mono, Noto Sans Arabic). There is no public API to add a font and system fonts are not loaded, so CJK text and emoji render as missing glyphs. The glyph atlas is single-channel `R8`, which cannot hold colour glyphs.
+- **Status:** custom fonts (`#103`) are done: `EayApp::register_fonts` with `FontRegistry::register` and `FontFamily::Named`. System fallback (`#104`) and colour emoji (`#105`) are still open.
 - **Build:**
   - `TextEngine::load_font_data(bytes)` and a way to reach it before the first frame (`EayApp::fonts()` or through `AppHandle`).
   - Native: optional system-font fallback behind a feature flag, since scanning system fonts costs startup time. WASM: fonts must be supplied as bytes.

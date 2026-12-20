@@ -57,6 +57,15 @@ pub enum EayError {
     #[error("invalid theme file: {0}")]
     InvalidThemeFile(String),
 
+    /// A font registered with `FontRegistry::register` could not be used.
+    #[error("invalid font family {family:?}: {reason}")]
+    InvalidFont {
+        /// Family name the app asked to register.
+        family: &'static str,
+        /// Why the font could not be registered.
+        reason: &'static str,
+    },
+
     /// Requested platform feature is not supported on the current target.
     #[error("unsupported on this platform: {0}")]
     Unsupported(&'static str),
