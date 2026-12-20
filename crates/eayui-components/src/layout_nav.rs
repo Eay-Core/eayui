@@ -3,7 +3,10 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text_semibold};
+use eayui_core::{
+    AUTO_ACTION, Action, ActionId, EayTheme, Message, NodeId, Rgba, ScrollId, UiArena, div,
+    text_semibold,
+};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize};
 
@@ -247,11 +250,30 @@ pub struct Pagination {
 }
 
 impl Pagination {
-    /// Creates a new [`Pagination`] bar (`current` and `total` are 1-based).
+    /// Creates a [`Pagination`] bar (`current` and `total` are 1-based).
     ///
-    /// Page `n` dispatches `on_page_base + (n - 1)`.
+    /// Clicking page `n` delivers `make(n)`.
     #[must_use]
-    pub fn new(
+    pub fn new<M: Message>(
+        current: usize,
+        total: usize,
+        on_prev: impl Into<Action>,
+        on_next: impl Into<Action>,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        Self::with_page_base(current, total, on_prev, on_next, eayui_core::indexed(make))
+    }
+
+    /// Creates an uncontrolled [`Pagination`] bar: its page and arrow state
+    /// live in the arena, so the app does not handle its clicks.
+    #[must_use]
+    pub fn uncontrolled(current: usize, total: usize) -> Self {
+        let auto = Action::from_id(AUTO_ACTION);
+        Self::with_page_base(current, total, auto, auto, AUTO_ACTION)
+    }
+
+    /// Shared constructor; page `n` dispatches `on_page_base + (n - 1)`.
+    fn with_page_base(
         current: usize,
         total: usize,
         on_prev: impl Into<Action>,

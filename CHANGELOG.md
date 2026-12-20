@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Breaking: `Pagination::new` takes a `make` closure** instead of a family base id: `Pagination::new(page, total, prev, next, |i| Msg::Page(i))`. Use the new `Pagination::uncontrolled(page, total)` for arena-owned state (the old `AUTO_ACTION` form).
+
 ## [0.21.0] - 2026-12-20
 
 ### Added

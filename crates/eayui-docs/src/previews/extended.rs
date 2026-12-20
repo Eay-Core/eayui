@@ -365,7 +365,7 @@ pub(super) fn build_extended_preview(
             10,
             crate::Msg::Preview(crate::PreviewMsg::PagePrev),
             crate::Msg::Preview(crate::PreviewMsg::PageNext),
-            eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::Page(i))),
+            |i| crate::Msg::Preview(crate::PreviewMsg::Page(i)),
         )
         .build(arena, theme),
         ComponentId::Resizable => {

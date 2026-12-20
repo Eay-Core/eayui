@@ -218,7 +218,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Page navigation bar with Previous, clamped numbered page buttons, and Next.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{Pagination, PaginationVariant};",
-        code_example: "Pagination::new(page, 20, ACT_PREV, ACT_NEXT, ACT_PAGE_BASE)\n    .variant(PaginationVariant::Ellipsis)\n    .siblings(1)\n    .build(arena, theme)",
+        code_example: "Pagination::new(page, 20, Msg::Prev, Msg::Next, |i| Msg::Page(i))\n    .variant(PaginationVariant::Ellipsis)\n    .siblings(1)\n    .build(arena, theme)",
         props: &[
             (
                 "current / total",
