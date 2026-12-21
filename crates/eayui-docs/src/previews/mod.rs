@@ -6,6 +6,7 @@ pub(crate) mod app_chrome_state;
 pub(crate) mod attachment_state;
 mod avatar_display;
 mod calendar_state;
+pub(crate) mod canvas_preview;
 mod charts_state;
 pub(crate) mod code_editor_state;
 pub(crate) mod color_demo;
@@ -107,6 +108,7 @@ pub fn build_preview(
         .or_else(|| scroll_gestures_preview::build_scroll_gestures_preview(arena, theme, id, state))
         .or_else(|| app_chrome_preview::build_app_chrome_preview(arena, theme, id, state))
         .or_else(|| pro_widgets_preview::build_pro_widgets_preview(arena, theme, id, state))
+        .or_else(|| canvas_preview::build_canvas_preview(arena, theme, id))
         .or_else(|| decoration_preview::build_decoration_preview(arena, theme, id))
         .or_else(|| productivity_preview::build_productivity_preview(arena, theme, id, state))
         .or_else(|| media_preview_view::build_media_preview(arena, theme, id, state))

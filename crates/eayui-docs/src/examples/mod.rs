@@ -12,6 +12,7 @@ mod button_group;
 mod button_group_inputs;
 mod calendar;
 mod calendar_extra;
+mod canvas;
 mod card;
 mod carousel;
 mod chart;
@@ -97,6 +98,7 @@ impl DocsApp {
             ComponentId::Accordion => self.examples_accordion(arena),
             ComponentId::Breadcrumb => self.examples_breadcrumb(arena),
             ComponentId::Calendar => self.examples_calendar(arena),
+            ComponentId::Canvas => self.examples_canvas(arena),
             ComponentId::Checkbox => self.examples_checkbox(arena),
             ComponentId::Chips => self.examples_chips(arena),
             ComponentId::ChatMessage => self.examples_chat_message(arena),

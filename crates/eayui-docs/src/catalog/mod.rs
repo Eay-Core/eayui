@@ -78,6 +78,8 @@ pub enum ComponentId {
     Button,
     /// `Calendar` month grid builder.
     Calendar,
+    /// `Canvas` custom GPU SDF paint node.
+    Canvas,
     /// `Card` surface container builder.
     Card,
     /// `Carousel` slide viewer builder.
@@ -439,7 +441,7 @@ mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 169] {
+const fn build_components() -> [ComponentDoc; 170] {
     let groups: [&[ComponentDoc]; 17] = [
         form::DOCS,
         nav_overlays::DOCS,
@@ -459,7 +461,7 @@ const fn build_components() -> [ComponentDoc; 169] {
         effects::DOCS,
         motion_fx::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 169];
+    let mut out = [form::DOCS[0]; 170];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -471,14 +473,14 @@ const fn build_components() -> [ComponentDoc; 169] {
         }
         g += 1;
     }
-    assert!(dst == 169, "COMPONENTS count mismatch");
+    assert!(dst == 170, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 169 documented `eayui` builders.
+/// Complete ordered catalog of all 170 documented `eayui` builders.
 // Const keeps `COMPONENTS.len()` usable in const contexts; it is built once at compile time.
 #[allow(clippy::large_const_arrays)]
-pub const COMPONENTS: [ComponentDoc; 169] = build_components();
+pub const COMPONENTS: [ComponentDoc; 170] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -506,11 +508,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_169_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 169);
+    fn catalog_should_cover_all_170_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 170);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 169);
+        assert_eq!(slugs.len(), 170);
     }
 }
