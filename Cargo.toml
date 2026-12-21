@@ -10,6 +10,7 @@ members = [
     "crates/eayui-docs",
     "examples/minimal",
     "examples/counter",
+    "examples/canvas-gauge",
     "examples/styling",
     "examples/dashboard",
     "examples/financial-dashboard",
