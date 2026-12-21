@@ -2,8 +2,8 @@
 
 use crate::{Icon, IconKind};
 use eayui_core::{
-    Action, ActionId, CursorStyle, EayTheme, FontWeight, Gradient, LiquidGlass, NodeId, Rgba,
-    UiArena, div, text_medium, text_no_wrap, text_weighted,
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, FontWeight, Gradient,
+    LiquidGlass, NodeId, Rgba, UiArena, div, text_medium, text_no_wrap, text_weighted,
 };
 
 /// Width of a [`DockItem::divider`] line including its margins.
@@ -206,6 +206,7 @@ impl<'a> IconDock<'a> {
                 .box_shadow(theme.shadow.sm)
                 .cursor(CursorStyle::Pointer)
                 .on_click(Action::from_id(it.action))
+                .accessible(Accessible::new(AccessRole::Button, it.label).current(it.active))
                 .children(kids);
             tile = match it.color {
                 Some(col) => {
@@ -276,6 +277,7 @@ impl<'a> IconDock<'a> {
             .h(self.max + 48.0)
             .justify_end()
             .items_center()
+            .accessible(Accessible::new(AccessRole::Toolbar, "Dock"))
             .child(bar)
             .build(arena)
     }

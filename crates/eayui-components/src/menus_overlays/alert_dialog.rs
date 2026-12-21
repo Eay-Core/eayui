@@ -1,6 +1,9 @@
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_weighted};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_weighted,
+};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, MODAL_Z_INDEX};
 
@@ -153,6 +156,7 @@ impl<'a> AlertDialog<'a> {
         progress: f32,
         interactive: bool,
     ) -> NodeId {
+        let title_label = self.title.to_string();
         let s = resolve_alert_dialog_style(theme, self.style);
         let c = &theme.colors;
         let t = progress.clamp(0.0, 1.0);
@@ -195,6 +199,7 @@ impl<'a> AlertDialog<'a> {
             .scale(scale)
             .translate(0.0, lift_y)
             .z_index(MODAL_Z_INDEX + 1)
+            .accessible(Accessible::new(AccessRole::AlertDialog, title_label).modal(interactive))
             .children([
                 text_weighted(
                     arena,

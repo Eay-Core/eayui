@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text_medium, text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div,
+    text_medium, text_semibold,
 };
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
@@ -164,6 +165,7 @@ impl<'a> TreeView<'a> {
             .border(BORDER_W, s.border)
             .rounded(theme.radius.md)
             .focus_nav(FocusNav::Vertical)
+            .accessible(Accessible::new(AccessRole::Tree, "Tree view"))
             .children(rows)
             .build(arena)
     }
@@ -237,6 +239,11 @@ fn emit_tree_node(
         );
     }
 
+    let mut a11y =
+        Accessible::new(AccessRole::TreeItem, node.label.as_ref()).selected(node.selected);
+    if is_branch {
+        a11y = a11y.expanded(node.expanded);
+    }
     let mut row = div()
         .row()
         .w_full()
@@ -247,6 +254,7 @@ fn emit_tree_node(
         .rounded(theme.radius.sm)
         .hover_bg(c.hover)
         .on_click(Action::from_id(node.on_click))
+        .accessible(a11y)
         .children(parts);
 
     if node.selected {

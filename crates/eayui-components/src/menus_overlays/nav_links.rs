@@ -4,8 +4,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    AUTO_ACTION, Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium,
-    text_mono, text_no_wrap,
+    AUTO_ACTION, AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena,
+    div, text, text_medium, text_mono, text_no_wrap,
 };
 
 use crate::{Icon, IconKind};
@@ -231,6 +231,10 @@ impl<'a> NavLinks<'a> {
                     .track_bounds(item_k(&self, i))
                     .cursor(CursorStyle::Pointer)
                     .on_click(Action::from_id(actions[i]))
+                    .accessible(
+                        Accessible::new(AccessRole::Link, link.label.as_ref())
+                            .current(active == Some(i)),
+                    )
                     .children(parts)
                     .build(arena),
             );
@@ -240,6 +244,7 @@ impl<'a> NavLinks<'a> {
             .row()
             .items_center()
             .track_bounds(row_k)
+            .accessible(Accessible::new(AccessRole::Navigation, "Navigation"))
             .children(kids);
         if self.indicator == NavIndicator::Pill {
             row = row

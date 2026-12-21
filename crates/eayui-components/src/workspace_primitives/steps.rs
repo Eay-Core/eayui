@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_medium, text_semibold,
 };
 
 use crate::{BORDER_W, FOCUS_RING_W, Icon, IconKind};
@@ -207,7 +208,7 @@ impl<'a> Steps<'a> {
             };
             let mut label_col = vec![text_semibold(
                 arena,
-                item.title,
+                item.title.as_ref(),
                 title_fg,
                 theme.type_scale.small,
             )];
@@ -216,6 +217,16 @@ impl<'a> Steps<'a> {
             }
             let labels = div().col().gap(2.0).children(label_col).build(arena);
 
+            let role = if item.on_click.is_some() {
+                AccessRole::Button
+            } else {
+                AccessRole::Status
+            };
+            let mut a11y = Accessible::new(role, item.title.as_ref())
+                .current(item.status == StepStatus::Current);
+            if item.status == StepStatus::Error {
+                a11y = a11y.invalid(true);
+            }
             let mut step_node = div()
                 .row()
                 .items_center()
@@ -223,6 +234,7 @@ impl<'a> Steps<'a> {
                 .px(theme.space.xs)
                 .py(4.0)
                 .rounded(theme.radius.sm)
+                .accessible(a11y)
                 .children([circle, labels]);
             if let Some(act) = item.on_click {
                 step_node = step_node.hover_bg(c.hover).on_click(Action::from_id(act));
@@ -259,18 +271,21 @@ impl<'a> Steps<'a> {
             }
         }
 
+        let nav_a11y = Accessible::new(AccessRole::Navigation, "Steps");
         match self.orientation {
             StepsOrientation::Horizontal => div()
                 .row()
                 .w_full()
                 .items_center()
                 .gap(theme.space.xs)
+                .accessible(nav_a11y)
                 .children(children)
                 .build(arena),
             StepsOrientation::Vertical => div()
                 .col()
                 .w_full()
                 .gap(2.0)
+                .accessible(nav_a11y)
                 .children(children)
                 .build(arena),
         }

@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text,
+};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
 #[cfg(doc)]
@@ -62,6 +64,7 @@ pub(super) fn build_menu_panel(
     items: Vec<MenuItem<'_>>,
     width: f32,
     z_index: i32,
+    label: &str,
 ) -> NodeId {
     let c = &theme.colors;
     let mut rows = Vec::with_capacity(items.len());
@@ -73,7 +76,7 @@ pub(super) fn build_menu_panel(
         } else {
             c.text
         };
-        let mut row_children = vec![text(arena, item.label, fg, theme.type_scale.small)];
+        let mut row_children = vec![text(arena, item.label.as_ref(), fg, theme.type_scale.small)];
         if let Some(sc) = item.shortcut {
             row_children.push(div().grow(1.0).build(arena));
             row_children.push(text(arena, sc, c.text_muted, theme.type_scale.caption));
@@ -85,6 +88,7 @@ pub(super) fn build_menu_panel(
             .px(theme.space.sm)
             .py(theme.space.xs)
             .rounded(theme.radius.sm)
+            .accessible(Accessible::new(AccessRole::MenuItem, item.label).disabled(item.disabled))
             .children(row_children);
         if !item.disabled {
             row = row
@@ -105,6 +109,7 @@ pub(super) fn build_menu_panel(
         .box_shadow(theme.shadow.md)
         .z_index(z_index)
         .focus_nav(FocusNav::Vertical)
+        .accessible(Accessible::new(AccessRole::Menu, label))
         .children(rows)
         .build(arena)
 }
@@ -191,6 +196,7 @@ impl<'a> DropdownMenu<'a> {
                 self.on_dismiss = self.on_toggle;
             }
         }
+        let menu_label = self.trigger_label.to_string();
         let mut btn = Button::new(self.trigger_label)
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm);
@@ -198,6 +204,12 @@ impl<'a> DropdownMenu<'a> {
             btn = btn.on_click(Action::from_id(a));
         }
         let trigger = btn.build(arena, theme);
+        let trigger_acc = arena
+            .accessible(trigger)
+            .cloned()
+            .unwrap_or_else(|| Accessible::new(AccessRole::Button, menu_label.as_str()))
+            .expanded(self.open);
+        arena.set_accessible(trigger, trigger_acc);
         let mut children = vec![trigger];
         let key = 0x4452_4F50_0000_0000 ^ self.on_toggle.or(self.on_dismiss).unwrap_or(0);
         let pop = arena.animate_spring(key, if self.open { 1.0 } else { 0.0 });
@@ -217,7 +229,14 @@ impl<'a> DropdownMenu<'a> {
                 );
                 arena.set_modal_dismiss(Action::from_id(dismiss));
             }
-            let panel = build_menu_panel(arena, theme, self.items, self.width, SELECT_Z_INDEX + 1);
+            let panel = build_menu_panel(
+                arena,
+                theme,
+                self.items,
+                self.width,
+                SELECT_Z_INDEX + 1,
+                &menu_label,
+            );
             if self.open {
                 arena.set_focus_trap(panel);
             }

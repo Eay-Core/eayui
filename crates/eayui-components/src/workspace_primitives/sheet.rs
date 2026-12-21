@@ -1,6 +1,9 @@
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_semibold,
+};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -216,6 +219,7 @@ impl<'a> Sheet<'a> {
         progress: f32,
         interactive: bool,
     ) -> NodeId {
+        let title_label = self.title.to_string();
         let s = resolve_sheet_style(theme, self.side, self.style);
         let c = &theme.colors;
         let t = progress.clamp(0.0, 1.0);
@@ -256,6 +260,7 @@ impl<'a> Sheet<'a> {
             .rounded(theme.radius.sm)
             .hover_bg(c.hover)
             .on_click(Action::from_id(self.on_dismiss))
+            .accessible(Accessible::new(AccessRole::Button, "Close"))
             .child(close_icon)
             .build(arena);
 
@@ -319,7 +324,10 @@ impl<'a> Sheet<'a> {
         if interactive {
             panel = panel.blocks_pointer();
         }
-        let panel_node = panel.children(panel_children).build(arena);
+        let panel_node = panel
+            .accessible(Accessible::new(AccessRole::Dialog, title_label).modal(interactive))
+            .children(panel_children)
+            .build(arena);
         if interactive {
             arena.set_focus_trap(panel_node);
             arena.set_modal_dismiss(Action::from_id(self.on_dismiss));

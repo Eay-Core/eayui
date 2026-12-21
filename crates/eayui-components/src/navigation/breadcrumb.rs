@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_medium, text_no_wrap,
 };
 
 use crate::{Icon, IconKind};
@@ -130,11 +131,12 @@ impl<'a> Breadcrumb<'a> {
             let is_last = idx + 1 == count;
             let color = if is_last { s.current_fg } else { s.link_fg };
             let lbl = if is_last {
-                text_medium(arena, item.label, color, s.font_size)
+                text_medium(arena, item.label.as_ref(), color, s.font_size)
             } else {
-                text(arena, item.label, color, s.font_size)
+                text(arena, item.label.as_ref(), color, s.font_size)
             };
             let lbl = text_no_wrap(arena, lbl);
+            let a11y = Accessible::new(AccessRole::Link, item.label.as_ref()).current(is_last);
 
             let seg = if let Some(action) = item.on_click {
                 div()
@@ -146,6 +148,7 @@ impl<'a> Breadcrumb<'a> {
                     .hover_bg(s.hover_bg)
                     .rounded(theme.radius.sm)
                     .on_click(Action::from_id(action))
+                    .accessible(a11y)
                     .child(lbl)
                     .build(arena)
             } else {
@@ -155,6 +158,7 @@ impl<'a> Breadcrumb<'a> {
                     .shrink_0()
                     .px(6.0)
                     .py(3.0)
+                    .accessible(a11y)
                     .child(lbl)
                     .build(arena)
             };
@@ -179,6 +183,7 @@ impl<'a> Breadcrumb<'a> {
             .wrap()
             .items_center()
             .gap(s.gap)
+            .accessible(Accessible::new(AccessRole::Navigation, "Breadcrumb"))
             .children(nodes)
             .build(arena)
     }

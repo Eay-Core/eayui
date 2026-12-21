@@ -1,6 +1,7 @@
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text_medium,
+    text_no_wrap, text_semibold,
 };
 
 /// Size preset for [`FloatingActionButton`].
@@ -147,6 +148,16 @@ impl FloatingActionButton {
             .color(fg)
             .build(arena, theme);
 
+        let a11y_label = self
+            .label
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .unwrap_or("Floating action");
+        let mut fab_a11y = Accessible::new(AccessRole::Button, a11y_label);
+        if !self.dial_items.is_empty() {
+            fab_a11y = fab_a11y.expanded(self.dial_open);
+        }
+
         let mut fab = div()
             .row()
             .items_center()
@@ -157,6 +168,7 @@ impl FloatingActionButton {
             .box_shadow(theme.shadow.md)
             .translate(0.0, lift_y)
             .on_click(Action::from_id(self.on_click))
+            .accessible(fab_a11y)
             .press_scale(0.92);
 
         fab = match self.size {
@@ -229,6 +241,7 @@ impl FloatingActionButton {
                         .opacity(open_t)
                         .translate(0.0, slide_y)
                         .on_click(Action::from_id(item.action))
+                        .accessible(Accessible::new(AccessRole::Button, &item.label))
                         .children([chip, mini])
                         .build(arena),
                 );

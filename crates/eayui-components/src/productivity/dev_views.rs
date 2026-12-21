@@ -3,7 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_medium, text_mono,
 };
 
 use crate::BORDER_W;
@@ -396,6 +397,7 @@ impl<'a> NotificationCenter<'a> {
             .into_iter()
             .map(|n| {
                 let dot = if n.unread { c.accent } else { c.border };
+                let title_label = n.title.to_string();
                 div()
                     .row()
                     .w_full()
@@ -404,6 +406,7 @@ impl<'a> NotificationCenter<'a> {
                     .px(theme.space.sm)
                     .py(theme.space.sm)
                     .on_click(Action::from_id(n.on_open))
+                    .accessible(Accessible::new(AccessRole::Alert, title_label))
                     .child(
                         div()
                             .w(8.0)
@@ -429,6 +432,7 @@ impl<'a> NotificationCenter<'a> {
             .bg(s.bg)
             .border(BORDER_W, c.border)
             .rounded(theme.radius.md)
+            .accessible(Accessible::new(AccessRole::Region, "Notifications"))
             .children(rows)
             .build(arena)
     }

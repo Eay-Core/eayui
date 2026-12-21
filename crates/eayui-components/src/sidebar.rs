@@ -4,7 +4,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_medium, text_semibold,
 };
 
 use crate::{BORDER_W, Icon, IconKind};
@@ -306,8 +307,8 @@ impl<'a> Sidebar<'a> {
             .map(|i| i.on_click);
         let base_id = self.anim_id.or(fallback_id).unwrap_or(0x51DB_0001);
         let anim_key = 0x51DB_0000_0000_0000 ^ base_id;
-        let resize_state = if self.resizable {
-            Some(resolve_sidebar_resize(
+        let resize_state = self.resizable.then(|| {
+            resolve_sidebar_resize(
                 arena,
                 base_id,
                 self.width,
@@ -315,16 +316,13 @@ impl<'a> Sidebar<'a> {
                 self.max_width,
                 self.side,
                 self.on_resize,
-            ))
-        } else {
-            None
-        };
+            )
+        });
         let target_expanded_w = resize_state.map_or(self.width, |r| r.width);
-        let is_dragging = resize_state.is_some_and(|r| r.dragging);
         let expand_t = arena
             .animate_spring(anim_key, if self.collapsed { 0.0 } else { 1.0 })
             .clamp(0.0, 1.0);
-        let smooth_expanded_w = if is_dragging {
+        let smooth_expanded_w = if resize_state.is_some_and(|r| r.dragging) {
             target_expanded_w
         } else {
             arena.animate_spring(anim_key ^ 0x51DB_00FF, target_expanded_w)
@@ -332,10 +330,13 @@ impl<'a> Sidebar<'a> {
         let anim_w = self.collapsed_width + (smooth_expanded_w - self.collapsed_width) * expand_t;
         let label_alpha = ((expand_t - 0.22) / 0.68).clamp(0.0, 1.0);
         let show_labels = label_alpha > 0.02;
+        let clear = Rgba::rgba8(0, 0, 0, 0);
+        let small = theme.type_scale.small;
 
         let mut nav_nodes = Vec::new();
         for g in self.groups {
             if show_labels && !g.title.is_empty() {
+                let heading = text_medium(arena, g.title, c.text_muted, theme.type_scale.caption);
                 nav_nodes.push(
                     div()
                         .row()
@@ -343,12 +344,7 @@ impl<'a> Sidebar<'a> {
                         .px(theme.space.sm)
                         .py(4.0)
                         .opacity(label_alpha)
-                        .child(text_medium(
-                            arena,
-                            g.title,
-                            c.text_muted,
-                            theme.type_scale.caption,
-                        ))
+                        .child(heading)
                         .build(arena),
                 );
             }
@@ -360,11 +356,7 @@ impl<'a> Sidebar<'a> {
                 } else {
                     c.text_secondary
                 };
-                let bg = if item.active {
-                    s.active_bg
-                } else {
-                    Rgba::rgba8(0, 0, 0, 0)
-                };
+                let bg = if item.active { s.active_bg } else { clear };
 
                 let mut row_left = Vec::new();
                 if let Some(icon_kind) = item.icon {
@@ -385,13 +377,8 @@ impl<'a> Sidebar<'a> {
                 }
 
                 if show_labels {
-                    let lbl = if item.active {
-                        text_semibold(arena, item.label, fg, theme.type_scale.small)
-                    } else {
-                        text(arena, item.label, fg, theme.type_scale.small)
-                    };
-                    let lbl_wrap = div().row().opacity(label_alpha).child(lbl).build(arena);
-                    row_left.push(lbl_wrap);
+                    let lbl = sidebar_label(arena, item.label.as_ref(), item.active, fg, small);
+                    row_left.push(div().row().opacity(label_alpha).child(lbl).build(arena));
                 }
 
                 let left_group = div()
@@ -423,20 +410,27 @@ impl<'a> Sidebar<'a> {
                         } else {
                             IconKind::ChevronRight
                         };
-                        let chev_wrap = div()
-                            .row()
-                            .opacity(label_alpha)
-                            .child(
-                                Icon::new(chev)
-                                    .size(12.0)
-                                    .color(c.text_muted)
-                                    .build(arena, theme),
-                            )
-                            .build(arena);
-                        row_parts.push(chev_wrap);
+                        let chev_icon = Icon::new(chev)
+                            .size(12.0)
+                            .color(c.text_muted)
+                            .build(arena, theme);
+                        row_parts.push(
+                            div()
+                                .row()
+                                .opacity(label_alpha)
+                                .child(chev_icon)
+                                .build(arena),
+                        );
                     }
                 }
 
+                let item_a11y = if has_children {
+                    Accessible::new(AccessRole::Button, item.label.as_ref())
+                        .expanded(item.expanded)
+                        .current(item.active)
+                } else {
+                    Accessible::new(AccessRole::Link, item.label.as_ref()).current(item.active)
+                };
                 let mut item_row = div()
                     .row()
                     .w_full()
@@ -447,6 +441,7 @@ impl<'a> Sidebar<'a> {
                     .hover_bg(c.hover)
                     .rounded(theme.radius.sm)
                     .on_click(Action::from_id(item.on_click))
+                    .accessible(item_a11y)
                     .children(row_parts);
                 item_row = if show_labels {
                     item_row.justify_between()
@@ -467,16 +462,17 @@ impl<'a> Sidebar<'a> {
                             .into_iter()
                             .map(|sub| {
                                 let sub_fg = if sub.active { c.text } else { c.text_secondary };
-                                let sub_bg = if sub.active {
-                                    s.active_bg
-                                } else {
-                                    Rgba::rgba8(0, 0, 0, 0)
-                                };
-                                let sub_lbl = if sub.active {
-                                    text_semibold(arena, sub.label, sub_fg, theme.type_scale.small)
-                                } else {
-                                    text(arena, sub.label, sub_fg, theme.type_scale.small)
-                                };
+                                let sub_bg = if sub.active { s.active_bg } else { clear };
+                                let sub_lbl = sidebar_label(
+                                    arena,
+                                    sub.label.as_ref(),
+                                    sub.active,
+                                    sub_fg,
+                                    small,
+                                );
+                                let sub_a11y =
+                                    Accessible::new(AccessRole::Link, sub.label.as_ref())
+                                        .current(sub.active);
                                 div()
                                     .row()
                                     .w_full()
@@ -487,6 +483,7 @@ impl<'a> Sidebar<'a> {
                                     .hover_bg(c.hover)
                                     .rounded(theme.radius.sm)
                                     .on_click(Action::from_id(sub.on_click))
+                                    .accessible(sub_a11y)
                                     .child(sub_lbl)
                                     .build(arena)
                             })
@@ -523,13 +520,9 @@ impl<'a> Sidebar<'a> {
             .build(arena);
 
         let mut rail_children = Vec::with_capacity(4);
-        if let Some(hdr) = self.header {
-            rail_children.push(hdr);
-        }
+        rail_children.extend(self.header);
         rail_children.push(nav_body);
-        if let Some(ftr) = self.footer {
-            rail_children.push(ftr);
-        }
+        rail_children.extend(self.footer);
         if let Some(rs) = resize_state
             && !self.collapsed
             && expand_t > 0.85
@@ -543,6 +536,7 @@ impl<'a> Sidebar<'a> {
             ));
         }
 
+        let nav_a11y = Accessible::new(AccessRole::Navigation, "Sidebar navigation");
         let mut rail = div()
             .col()
             .w(anim_w)
@@ -555,11 +549,20 @@ impl<'a> Sidebar<'a> {
             .border(if anim_w < 2.0 { 0.0 } else { BORDER_W }, s.border)
             .rounded(s.radius)
             .clip()
+            .accessible(nav_a11y)
             .children(rail_children);
         if self.collapsed_width < 1.0 && expand_t < 0.99 {
             rail = rail.opacity(expand_t);
         }
         rail.build(arena)
+    }
+}
+
+fn sidebar_label(arena: &mut UiArena, label: &str, active: bool, fg: Rgba, size: f32) -> NodeId {
+    if active {
+        text_semibold(arena, label, fg, size)
+    } else {
+        text(arena, label, fg, size)
     }
 }
 

@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_semibold};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_semibold,
+};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind, ToastTone};
 
@@ -175,6 +177,7 @@ impl<'a> Sonner<'a> {
                     )
                     .build(arena);
 
+                let alert_label = item.title.to_string();
                 let mut text_col = vec![text_semibold(
                     arena,
                     item.title,
@@ -215,6 +218,7 @@ impl<'a> Sonner<'a> {
                             .hover_bg(c.hover)
                             .cursor(eayui_core::CursorStyle::Pointer)
                             .on_click(Action::from_id(dismiss_act))
+                            .accessible(Accessible::new(AccessRole::Button, "Dismiss"))
                             .child(x)
                             .build(arena),
                     );
@@ -235,6 +239,7 @@ impl<'a> Sonner<'a> {
                     .scale(depth_scale * (0.95 + 0.05 * enter))
                     .translate(slide_x, slide_y)
                     .z_index((total - idx) as i32)
+                    .accessible(Accessible::new(AccessRole::Alert, alert_label).live(true))
                     .children(row_parts)
                     .build(arena)
             })

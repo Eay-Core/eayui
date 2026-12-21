@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_weighted,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text,
+    text_weighted,
 };
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
@@ -316,6 +317,7 @@ impl<'a> ModalDialog<'a> {
         progress: f32,
         interactive: bool,
     ) -> NodeId {
+        let title_label = self.title.to_string();
         let s = resolve_modal_dialog_style(theme, self.size, self.tone, self.style);
         let c = &theme.colors;
         let is_rtl = self.direction == DialogDirection::Rtl;
@@ -409,6 +411,7 @@ impl<'a> ModalDialog<'a> {
                     .rounded(theme.radius.sm)
                     .hover_bg(c.hover)
                     .on_click(Action::from_id(self.on_dismiss))
+                    .accessible(Accessible::new(AccessRole::Button, "Close"))
                     .child(
                         Icon::new(IconKind::Close)
                             .size(13.0)
@@ -499,6 +502,7 @@ impl<'a> ModalDialog<'a> {
             .scale(scale)
             .translate(0.0, lift_y)
             .z_index(s.z_index + 1)
+            .accessible(Accessible::new(AccessRole::Dialog, title_label).modal(interactive))
             .children(dialog_children);
         if interactive {
             card_b = card_b.blocks_pointer();

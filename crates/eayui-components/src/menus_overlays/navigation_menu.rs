@@ -6,7 +6,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_medium, text_no_wrap,
 };
 
 use crate::{BORDER_W, Icon, IconKind, POPOVER_Z_INDEX};
@@ -148,9 +149,9 @@ impl<'a> NavigationMenuTrigger<'a> {
             c.text_secondary
         };
         let raw_lbl = if self.active {
-            text_medium(arena, self.label, fg, theme.type_scale.small)
+            text_medium(arena, self.label.as_ref(), fg, theme.type_scale.small)
         } else {
-            text(arena, self.label, fg, theme.type_scale.small)
+            text(arena, self.label.as_ref(), fg, theme.type_scale.small)
         };
         let lbl = text_no_wrap(arena, raw_lbl);
 
@@ -176,6 +177,11 @@ impl<'a> NavigationMenuTrigger<'a> {
             parts.reverse();
         }
 
+        let acc = if self.has_chevron {
+            Accessible::new(AccessRole::Button, self.label).expanded(self.active)
+        } else {
+            Accessible::new(AccessRole::Link, self.label).current(self.active)
+        };
         let mut pill = div()
             .row()
             .shrink_0()
@@ -186,6 +192,7 @@ impl<'a> NavigationMenuTrigger<'a> {
             .hover_bg(c.elevated)
             .rounded(theme.radius.md)
             .on_click(Action::from_id(self.on_click))
+            .accessible(acc)
             .children(parts);
         if self.active {
             pill = pill.bg(c.elevated);
@@ -266,7 +273,7 @@ impl<'a> NavigationMenuLink<'a> {
     /// Emits the link tile into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
-        let title_node = text_medium(arena, self.title, c.text, theme.type_scale.small);
+        let title_node = text_medium(arena, self.title.as_ref(), c.text, theme.type_scale.small);
         let mut title_row_parts = Vec::with_capacity(2);
         if let Some(ic) = self.icon {
             title_row_parts.push(
@@ -304,6 +311,7 @@ impl<'a> NavigationMenuLink<'a> {
             .hover_bg(c.hover)
             .rounded(theme.radius.md)
             .on_click(Action::from_id(self.on_click))
+            .accessible(Accessible::new(AccessRole::Link, self.title).current(self.active))
             .children(lines);
         if self.rtl {
             tile = tile.items_end();
@@ -406,6 +414,7 @@ impl NavigationMenuList {
             .wrap()
             .items_center()
             .gap(theme.space.xs)
+            .accessible(Accessible::new(AccessRole::Navigation, "Navigation"))
             .children(kids)
             .build(arena)
     }
@@ -551,7 +560,7 @@ impl<'a> NavigationMenu<'a> {
             (0.0, 0.0)
         };
 
-        if let Some(panel_id) = self.panel
+        let mut root = if let Some(panel_id) = self.panel
             && open_t > 0.015
         {
             let rem = 1.0 - open_t;
@@ -565,22 +574,16 @@ impl<'a> NavigationMenu<'a> {
                 .opacity(open_t)
                 .translate(slide_x, -6.0 * rem)
                 .z_index(POPOVER_Z_INDEX)
+                .accessible(Accessible::new(AccessRole::Region, "Navigation menu"))
                 .child(panel_id);
             if let Some(w) = self.style.panel_width {
                 pop = pop.w(w);
             }
             let pop_node = pop.build(arena);
-            let mut root = div().col().gap(theme.space.xs).children([bar, pop_node]);
-            if rtl {
-                root = root.items_end();
-            }
-            if let Some(k) = region {
-                root = root.track_bounds(k);
-            }
-            return root.build(arena);
-        }
-
-        let mut root = div().col().child(bar);
+            div().col().gap(theme.space.xs).children([bar, pop_node])
+        } else {
+            div().col().child(bar)
+        };
         if rtl {
             root = root.items_end();
         }

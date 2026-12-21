@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium,
+};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -158,7 +160,7 @@ impl<'a> Accordion<'a> {
                 .min_w(0.0)
                 .child(text_medium(
                     arena,
-                    item.title,
+                    item.title.as_ref(),
                     s.header_fg,
                     theme.type_scale.body,
                 ))
@@ -187,6 +189,10 @@ impl<'a> Accordion<'a> {
                 .hover_bg(s.header_hover_bg)
                 .rounded(s.radius)
                 .on_click(Action::from_id(item.on_toggle))
+                .accessible(
+                    Accessible::new(AccessRole::Button, item.title.as_ref())
+                        .expanded(item.expanded),
+                )
                 .children([title_node, chev])
                 .build(arena);
 

@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, BoxDecoration, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text,
-    text_semibold,
+    AccessRole, Accessible, Action, ActionId, BoxDecoration, CursorStyle, EayTheme, NodeId, Rgba,
+    UiArena, div, text, text_semibold,
 };
 
 use crate::{
@@ -248,6 +248,11 @@ impl<'a> Toast<'a> {
             )
             .build(arena);
 
+        let alert_label = if self.title.is_empty() {
+            self.message.to_string()
+        } else {
+            self.title.to_string()
+        };
         let title_node = text_semibold(arena, self.title, s.accent, theme.type_scale.body);
         let msg_node = text(arena, self.message, s.fg, theme.type_scale.small);
         let copy = div()
@@ -279,6 +284,7 @@ impl<'a> Toast<'a> {
                 .rounded(theme.radius.sm)
                 .hover_bg(theme.colors.hover)
                 .cursor(CursorStyle::Pointer)
+                .accessible(Accessible::new(AccessRole::Button, "Dismiss"))
                 .child(
                     Icon::new(IconKind::Close)
                         .size(12.0)
@@ -303,6 +309,7 @@ impl<'a> Toast<'a> {
             .opacity(t)
             .scale(0.96 + 0.04 * progress)
             .translate(0.0, (1.0 - progress) * 14.0)
+            .accessible(Accessible::new(AccessRole::Alert, alert_label).live(true))
             .children(row_children);
 
         if let Some(w) = self.width {

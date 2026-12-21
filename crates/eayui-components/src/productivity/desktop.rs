@@ -2,7 +2,10 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_medium,
+};
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, IconKind};
 
@@ -100,6 +103,7 @@ impl<'a> StatusBar<'a> {
             .px(theme.space.sm)
             .bg(s.bg)
             .border(BORDER_W, theme.colors.border)
+            .accessible(Accessible::new(AccessRole::Toolbar, "Status bar"))
             .children([left, right])
             .build(arena)
     }
@@ -122,12 +126,16 @@ fn item_row(
         .map(|(label, act)| {
             let mut n = div().row().items_center().px(theme.space.xs).child(text(
                 arena,
-                label,
+                label.as_ref(),
                 fg,
                 theme.type_scale.caption,
             ));
             if let Some(a) = act {
-                n = n.on_click(Action::from_id(a));
+                n = n
+                    .on_click(Action::from_id(a))
+                    .accessible(Accessible::new(AccessRole::Button, label.as_ref()));
+            } else {
+                n = n.accessible(Accessible::new(AccessRole::Status, label.as_ref()));
             }
             n.build(arena)
         })

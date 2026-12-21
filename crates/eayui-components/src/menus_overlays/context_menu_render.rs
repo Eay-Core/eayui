@@ -1,7 +1,9 @@
 //! Smooth GPU spring-animated rendering for [`ContextMenu`] panels, indicators, and submenus.
 
-use eayui_core::Action;
-use eayui_core::{ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text, text_medium};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text,
+    text_medium,
+};
 
 use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
 
@@ -49,6 +51,7 @@ pub(super) fn render_context_menu(
         arena,
         theme,
         &cm.entries,
+        "Context menu",
         cm.width,
         SELECT_Z_INDEX + 1,
         dir,
@@ -118,6 +121,7 @@ fn build_context_panel(
     arena: &mut UiArena,
     theme: &EayTheme,
     entries: &[ContextMenuEntry<'_>],
+    menu_label: &str,
     width: f32,
     z_index: i32,
     dir: ContextMenuDirection,
@@ -255,6 +259,7 @@ fn build_context_panel(
         .box_shadow(theme.shadow.md)
         .z_index(z_index)
         .focus_nav(FocusNav::Vertical)
+        .accessible(Accessible::new(AccessRole::Menu, menu_label))
         .children(rows)
         .build(arena)
 }
@@ -328,6 +333,7 @@ fn build_item_row(
         .px(theme.space.sm)
         .py(5.0)
         .rounded(theme.radius.sm)
+        .accessible(Accessible::new(AccessRole::MenuItem, it.label.as_ref()).disabled(it.disabled))
         .children(kids);
     if !it.disabled {
         let hover = if it.destructive {
@@ -417,6 +423,15 @@ fn build_toggle_row(
         kids.reverse();
     }
 
+    let acc = if is_radio {
+        Accessible::new(AccessRole::MenuItem, label)
+            .selected(active)
+            .disabled(disabled)
+    } else {
+        Accessible::new(AccessRole::MenuItem, label)
+            .checked(active)
+            .disabled(disabled)
+    };
     let mut row = div()
         .row()
         .w_full()
@@ -425,6 +440,7 @@ fn build_toggle_row(
         .px(theme.space.sm)
         .py(5.0)
         .rounded(theme.radius.sm)
+        .accessible(acc)
         .children(kids);
     if !disabled {
         row = row.hover_bg(c.hover).on_click(Action::from_id(on_click));
@@ -502,6 +518,11 @@ fn build_sub_row(
         .px(theme.space.sm)
         .py(5.0)
         .rounded(theme.radius.sm)
+        .accessible(
+            Accessible::new(AccessRole::MenuItem, label)
+                .expanded(open)
+                .disabled(disabled),
+        )
         .children(kids);
     if open {
         trigger = trigger.bg(c.hover.with_alpha(0.8));
@@ -516,11 +537,13 @@ fn build_sub_row(
     let sub_w = (width - 16.0).max(176.0);
     let sub_panel = if has_anim {
         arena.collapsible_box(CTX_SUB_SALT ^ anim_key, open, |arena| {
-            build_context_panel(arena, theme, items, sub_w, z_index, dir, anim_key, has_anim)
+            build_context_panel(
+                arena, theme, items, label, sub_w, z_index, dir, anim_key, has_anim,
+            )
         })
     } else if open {
         Some(build_context_panel(
-            arena, theme, items, sub_w, z_index, dir, anim_key, has_anim,
+            arena, theme, items, label, sub_w, z_index, dir, anim_key, has_anim,
         ))
     } else {
         None

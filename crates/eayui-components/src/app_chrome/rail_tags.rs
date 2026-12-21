@@ -1,7 +1,7 @@
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
-    text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium,
+    text_no_wrap, text_semibold,
 };
 
 // ---------------------------------------------------------------------------
@@ -181,6 +181,7 @@ impl NavigationRail {
                     })
                     .hover_bg(c.hover)
                     .on_click(Action::from_id(dest.action))
+                    .accessible(Accessible::new(AccessRole::Link, &dest.label).current(is_active))
                     .children(row_kids)
                     .build(arena)
             } else {
@@ -213,6 +214,7 @@ impl NavigationRail {
                     .rounded(theme.radius.md)
                     .hover_bg(c.hover)
                     .on_click(Action::from_id(dest.action))
+                    .accessible(Accessible::new(AccessRole::Link, &dest.label).current(is_active))
                     .children([pill, lbl])
                     .build(arena)
             };
@@ -265,7 +267,9 @@ impl NavigationRail {
         if let Some(h) = self.height {
             rail = rail.h(h);
         }
-        rail.children(rail_kids).build(arena)
+        rail.accessible(Accessible::new(AccessRole::Navigation, "Navigation rail"))
+            .children(rail_kids)
+            .build(arena)
     }
 }
 
