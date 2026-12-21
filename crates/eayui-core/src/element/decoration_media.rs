@@ -56,7 +56,7 @@ pub fn decode_svg_rgba8(
 
     // `resvg` writes premultiplied RGBA8; demultiply in-place for `image_shader.wgsl`.
     let mut pixels = pixmap.take();
-    for px in pixels.chunks_exact_mut(4) {
+    for px in pixels.as_chunks_mut::<4>().0 {
         let a = px[3];
         if a > 0 && a < 255 {
             let a16 = u16::from(a);

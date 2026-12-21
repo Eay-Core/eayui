@@ -61,7 +61,9 @@ fn fill_and_stroke_lines_quads_cubics_and_arcs_produce_visible_pixels() {
     let data = arena.images.get(list.images[0].image_id).unwrap();
     let opaque_pixels = data
         .pixels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .filter(|px| px[3] == 255)
         .count();
     assert!(
@@ -122,7 +124,7 @@ fn edges_are_anti_aliased_at_all_scale_factors() {
         prev_width = data.width;
 
         let mut aa_pixels = 0usize;
-        for px in data.pixels.chunks_exact(4) {
+        for px in data.pixels.as_chunks::<4>().0 {
             if px[3] > 0 && px[3] < 255 {
                 aa_pixels += 1;
                 // Straight-alpha demultiplication keeps red channel un-darkened.

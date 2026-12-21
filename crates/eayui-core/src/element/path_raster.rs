@@ -273,7 +273,7 @@ fn rasterise_ops(
     // `tiny-skia` stores premultiplied RGBA8; `image_shader.wgsl` expects straight RGBA8.
     // Demultiply in-place using `pixmap.take()` so opaque/transparent pixels avoid copies.
     let mut bytes = pixmap.take();
-    for px in bytes.chunks_exact_mut(4) {
+    for px in bytes.as_chunks_mut::<4>().0 {
         let a = px[3];
         if a > 0 && a < 255 {
             let a16 = u16::from(a);

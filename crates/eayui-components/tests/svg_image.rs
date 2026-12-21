@@ -30,7 +30,13 @@ fn svg_loads_from_bytes_and_displays_through_image_component() {
     assert_eq!(list.images.len(), 1);
     let data = arena.images.get(list.images[0].image_id).unwrap();
     assert_eq!((data.width, data.height), (96, 96));
-    let visible = data.pixels.chunks_exact(4).filter(|p| p[3] > 0).count();
+    let visible = data
+        .pixels
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .filter(|p| p[3] > 0)
+        .count();
     assert!(
         visible > 4000,
         "expected rendered SVG pixels, got {visible}"
