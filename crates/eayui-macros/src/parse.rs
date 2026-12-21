@@ -72,7 +72,7 @@ pub struct MatchArm {
 const PRELUDE_VARIANTS: [&str; 3] = ["Some", "Ok", "Err"];
 
 /// Built-in `div()` shorthands; these take no positional args, so a bare ident is a flag.
-pub const DIV_SHORTHANDS: [&str; 4] = ["Column", "Row", "Container", "SizedBox"];
+pub const DIV_SHORTHANDS: [&str; 5] = ["Column", "Row", "Container", "SizedBox", "Grid"];
 
 impl Parse for UiInput {
     fn parse(input: ParseStream) -> Result<Self> {

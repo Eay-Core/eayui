@@ -1,14 +1,49 @@
+#[cfg(test)]
+#[path = "layout_grid_tests.rs"]
+mod grid_tests;
 #[path = "layout_scroll.rs"]
 mod scroll;
 
-use crate::element::{Align, BorderRadius, FlexDir, Justify, NodeId, NodeKind, Rect, UiArena};
+use crate::element::{
+    Align, BorderRadius, FlexDir, GridPlacement, GridTrack, Justify, NodeId, NodeKind, Rect,
+    UiArena,
+};
 use crate::error::{EayError, Result};
 use crate::text::TextEngine;
 use taffy::Overflow;
 use taffy::prelude::{
-    AlignItems, AvailableSpace, FlexDirection, FlexWrap, JustifyContent, Position, Size, Style,
-    TaffyTree, auto, length, percent,
+    AlignItems, AvailableSpace, Display, FlexDirection, FlexWrap, JustifyContent, Position, Size,
+    Style, TaffyTree, TrackSizingFunction, auto, fr, length, line, percent, span,
 };
+
+fn to_taffy_track(track: GridTrack) -> TrackSizingFunction {
+    match track {
+        GridTrack::Px(px) => length(px),
+        GridTrack::Fr(weight) => fr(weight),
+        GridTrack::Auto => auto(),
+    }
+}
+
+fn to_taffy_placement(p: GridPlacement) -> taffy::Line<taffy::GridPlacement> {
+    match (p.start, p.span) {
+        (Some(s), Some(n)) => taffy::Line {
+            start: line(s),
+            end: span(n),
+        },
+        (Some(s), None) => taffy::Line {
+            start: line(s),
+            end: auto(),
+        },
+        (None, Some(n)) => taffy::Line {
+            start: span(n),
+            end: auto(),
+        },
+        (None, None) => taffy::Line {
+            start: auto(),
+            end: auto(),
+        },
+    }
+}
 
 /// Computes Flexbox layout for `root` inside `(viewport_width, viewport_height)`
 /// and populates `computed_bounds`, `clip_rect`, `effective_z`, and `paint_order`.
@@ -131,7 +166,14 @@ pub fn compute_layout(
         } else {
             auto()
         };
+        let is_grid = !node.style.grid_template_columns.is_empty()
+            || !node.style.grid_template_rows.is_empty();
         let style = Style {
+            display: if is_grid {
+                Display::Grid
+            } else {
+                Display::Flex
+            },
             position: if node.style.position_absolute {
                 Position::Absolute
             } else {
@@ -155,9 +197,25 @@ pub fn compute_layout(
             align_items,
             justify_content,
             gap: Size {
-                width: length(node.style.gap),
-                height: length(node.style.gap),
+                width: length(node.style.grid_column_gap.unwrap_or(node.style.gap)),
+                height: length(node.style.grid_row_gap.unwrap_or(node.style.gap)),
             },
+            grid_template_columns: node
+                .style
+                .grid_template_columns
+                .iter()
+                .copied()
+                .map(to_taffy_track)
+                .collect(),
+            grid_template_rows: node
+                .style
+                .grid_template_rows
+                .iter()
+                .copied()
+                .map(to_taffy_track)
+                .collect(),
+            grid_column: to_taffy_placement(node.style.grid_column),
+            grid_row: to_taffy_placement(node.style.grid_row),
             padding: taffy::Rect {
                 left: length(node.style.padding.left),
                 right: length(node.style.padding.right),

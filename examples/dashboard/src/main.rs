@@ -102,31 +102,29 @@ impl DashboardApp {
             .build(arena, t);
 
         ui!(arena, t =>
-            Column(
+            Grid(
+                grid_cols: 3,
                 w_full,
-                gap: t.space.lg,
+                gap: t.space.md,
                 children: [
-                    Row(
-                        wrap,
-                        gap: t.space.md,
-                        children: [
-                            StatTile("Requests / min", "84.2k", tag: ("+12.4%", BadgeTone::Success)),
-                            StatTile("P99 Frame", "1.4 ms", tag: ("120 FPS", BadgeTone::Accent)),
-                            StatTile("Active Nodes", "1,024", tag: ("4 regions", BadgeTone::Neutral)),
-                        ],
-                    ),
-                    Card(
-                        "Throughput Visualization",
-                        subtitle: "Switch between pure-GPU SDF Bar, Line, and Donut render modes",
-                        action: Row(
-                            gap: t.space.xs,
-                            children: [
-                                Button("Bar", variant: if self.chart_kind == ChartKind::Bar { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartKind::Bar)),
-                                Button("Line", variant: if self.chart_kind == ChartKind::Line { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartKind::Line)),
-                                Button("Donut", variant: if self.chart_kind == ChartKind::Donut { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartKind::Donut)),
-                            ],
+                    StatTile("Requests / min", "84.2k", tag: ("+12.4%", BadgeTone::Success)),
+                    StatTile("P99 Frame", "1.4 ms", tag: ("120 FPS", BadgeTone::Accent)),
+                    StatTile("Active Nodes", "1,024", tag: ("4 regions", BadgeTone::Neutral)),
+                    Container(
+                        col_span: 3,
+                        child: Card(
+                            "Throughput Visualization",
+                            subtitle: "Switch between pure-GPU SDF Bar, Line, and Donut render modes",
+                            action: Row(
+                                gap: t.space.xs,
+                                children: [
+                                    Button("Bar", variant: if self.chart_kind == ChartKind::Bar { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartKind::Bar)),
+                                    Button("Line", variant: if self.chart_kind == ChartKind::Line { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartKind::Line)),
+                                    Button("Donut", variant: if self.chart_kind == ChartKind::Donut { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::Chart(ChartKind::Donut)),
+                                ],
+                            ),
+                            children: [chart],
                         ),
-                        children: [chart],
                     ),
                 ],
             )

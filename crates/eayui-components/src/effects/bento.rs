@@ -89,51 +89,25 @@ impl BentoGrid {
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let gap = self.gap.unwrap_or(theme.space.md);
         let cols = self.columns.get(arena).max(1);
-        // grow = span and basis = (span - 1) * gap keep a span-2 tile exactly as
-        // wide as two span-1 tiles plus the gap between them.
-        let cell = |arena: &mut UiArena, span: usize, node: Option<(NodeId, f32)>| {
-            let b = div()
-                .col()
-                .grow(span as f32)
-                .basis((span - 1) as f32 * gap)
-                .min_w(0.0);
-            match node {
-                Some((n, h)) => b.h(h).child(n),
-                None => b,
-            }
-            .build(arena)
-        };
-
-        let mut rows = Vec::new();
-        let mut row: Vec<NodeId> = Vec::new();
-        let mut used = 0;
-        for it in self.items {
-            let span = it.span.clamp(1, cols);
-            if used + span > cols {
-                if used < cols {
-                    row.push(cell(arena, cols - used, None));
-                }
-                rows.push(std::mem::take(&mut row));
-                used = 0;
-            }
-            row.push(cell(arena, span, Some((it.node, it.height))));
-            used += span;
-        }
-        if !row.is_empty() {
-            if used < cols {
-                row.push(cell(arena, cols - used, None));
-            }
-            rows.push(row);
-        }
-        let row_nodes: Vec<NodeId> = rows
+        let cells: Vec<NodeId> = self
+            .items
             .into_iter()
-            .map(|r| div().row().w_full().gap(gap).children(r).build(arena))
+            .map(|it| {
+                let span = it.span.clamp(1, cols).min(u16::MAX as usize) as u16;
+                div()
+                    .col()
+                    .col_span(span)
+                    .h(it.height)
+                    .min_w(0.0)
+                    .child(it.node)
+                    .build(arena)
+            })
             .collect();
         div()
-            .col()
+            .grid_cols(cols)
             .w_full()
             .gap(gap)
-            .children(row_nodes)
+            .children(cells)
             .build(arena)
     }
 }
@@ -142,7 +116,7 @@ impl BentoGrid {
 mod tests {
     use super::*;
 
-    fn rows_for(width: f32, spans: &[usize]) -> Vec<usize> {
+    fn grid_spans_for(width: f32, spans: &[usize]) -> (usize, Vec<Option<u16>>) {
         let theme = EayTheme::dark();
         let mut arena = UiArena::default();
         arena.viewport_width = width;
@@ -153,21 +127,26 @@ mod tests {
         let grid = BentoGrid::new(Responsive::new(1).lg(4))
             .items(items)
             .build(&mut arena, &theme);
-        arena.nodes[grid]
+        let cols = arena.nodes[grid].style.grid_template_columns.len();
+        let item_spans = arena.nodes[grid]
             .children
             .iter()
-            .map(|&r| arena.nodes[r].children.len())
-            .collect()
+            .map(|&c| arena.nodes[c].style.grid_column.span)
+            .collect();
+        (cols, item_spans)
     }
 
     #[test]
-    fn tiles_should_pack_and_pad_rows_on_desktop() {
-        // [2,1,1] fills row 1; [3] + 1-col spacer fills row 2.
-        assert_eq!(rows_for(1300.0, &[2, 1, 1, 3]), vec![3, 2]);
+    fn tiles_should_use_grid_tracks_and_preserve_spans_on_desktop() {
+        let (cols, spans) = grid_spans_for(1300.0, &[2, 1, 1, 3]);
+        assert_eq!(cols, 4);
+        assert_eq!(spans, vec![Some(2), Some(1), Some(1), Some(3)]);
     }
 
     #[test]
     fn spans_should_collapse_to_one_column_on_phones() {
-        assert_eq!(rows_for(390.0, &[2, 1, 3]), vec![1, 1, 1]);
+        let (cols, spans) = grid_spans_for(390.0, &[2, 1, 3]);
+        assert_eq!(cols, 1);
+        assert_eq!(spans, vec![Some(1), Some(1), Some(1)]);
     }
 }
