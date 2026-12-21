@@ -5,12 +5,15 @@
 //! cargo xtask check --full   # also rustdoc + wasm32 check
 //! cargo xtask bench          # run engine & virtual_list benchmarks
 //! cargo xtask bench --check  # run benchmarks and check against baseline
+//! cargo xtask docs           # regenerate counts, version and catalog in docs
+//! cargo xtask docs --check   # fail (no writes) when generated docs are stale
 //! cargo xtask lint-tokens    # theme-token hardcode scan (core UI dirs)
 //! cargo xtask pre-commit     # fast gate: fmt + 600 LOC + tokens
 //! cargo xtask install-hooks  # git config core.hooksPath .githooks
 //! ```
 
 mod bench;
+mod docs;
 
 use std::env;
 use std::fs;
@@ -39,6 +42,10 @@ fn main() -> ExitCode {
     match cmd.as_str() {
         "check" => dispatch("check", || run_check(full)),
         "bench" => dispatch("bench", || bench::run_bench(&workspace_root()?, &rest)),
+        "docs" => dispatch("docs", || {
+            let check = rest.iter().any(|a| a == "--check");
+            docs::run_docs(&workspace_root()?, check)
+        }),
         "lint-tokens" => dispatch("lint-tokens", || {
             lint_tokens(&workspace_root()?)?;
             Ok(())
@@ -48,7 +55,7 @@ fn main() -> ExitCode {
         other => {
             eprintln!("unknown xtask command: {other}");
             eprintln!(
-                "usage: cargo xtask <check [--full]|bench [--check|--write-baseline]|lint-tokens|pre-commit|install-hooks>"
+                "usage: cargo xtask <check [--full]|bench [--check|--write-baseline]|docs [--check]|lint-tokens|pre-commit|install-hooks>"
             );
             ExitCode::FAILURE
         }
@@ -100,6 +107,7 @@ fn run_check(full: bool) -> Result<(), String> {
     )?;
     check_rust_file_lengths(&root.join("crates"))?;
     lint_tokens(&root)?;
+    docs::run_docs(&root, true)?;
 
     if full {
         step(

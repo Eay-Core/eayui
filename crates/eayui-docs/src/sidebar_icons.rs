@@ -282,7 +282,7 @@ mod tests {
             );
         }
 
-        // All 141 documented components
+        // All documented components
         for doc in COMPONENTS {
             let icon = component_icon(doc.id);
             assert!(

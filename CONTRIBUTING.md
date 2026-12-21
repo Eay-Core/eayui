@@ -65,7 +65,7 @@ Planned engine work is listed in [`docs/ROADMAP.md`](docs/ROADMAP.md) and specif
 
 1. Update `[workspace.package].version` in `Cargo.toml` (and `package.json` if needed) and run `cargo check --workspace` to sync `Cargo.lock`.
 2. Move `[Unreleased]` entries in `CHANGELOG.md` into a new `[X.Y.Z] - YYYY-MM-DD` section and update comparison links.
-3. Sync the docs that quote the version or component count: `README.md`, `CLAUDE.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/COMPONENTS.md`, `docs/ROADMAP.md`, `skills/eayui/SKILL.md`, `skills/eayui/references/{components,contributing}.md`, and `const VERSION` in `landing/index.html`.
+3. Run `cargo xtask docs`. It rewrites every marked version and component count in the docs, regenerates the catalog in `docs/COMPONENTS.md`, and syncs `package.json` and `const VERSION` in `landing/index.html`. Commit the result. `cargo xtask check` fails if any of it is stale.
 4. Commit and push to `main`, then push an annotated tag:
    ```bash
    git tag -a vX.Y.Z -m "vX.Y.Z — <short summary>"

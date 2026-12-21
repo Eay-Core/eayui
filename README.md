@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust 2024](https://img.shields.io/badge/rust-edition%202024-orange.svg)](Cargo.toml)
 
-**Pure Rust GPU UI framework and design system for native desktop and WebAssembly: a custom `wgpu` engine, 169 documented components, 1,064 icons, and a declarative `ui!` macro.**
+**Pure Rust GPU UI framework and design system for native desktop and WebAssembly: a custom `wgpu` engine, <!-- gen:components -->170<!-- /gen:components --> documented components, <!-- gen:icons -->1,064<!-- /gen:icons --> icons, and a declarative `ui!` macro.**
 
 Live Interactive WASM Demo: **[eay-core.github.io/eayui](https://eay-core.github.io/eayui/)**
 
@@ -15,14 +15,14 @@ Built on `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytemuck` with zero webvi
 
 ```toml
 [dependencies]
-eayui = "0.20"
+eayui = "<!-- gen:version_pin -->0.21<!-- /gen:version_pin -->"
 ```
 
 ```rust
 use eayui::prelude::*;
 ```
 
-> **Status:** `v0.21.0`, pre-1.0. The renderer, layout, and component catalog are in place. IME input, async tasks, multi-window, custom fonts, and screen-reader accessibility are not yet implemented; see the [Roadmap](docs/ROADMAP.md) before building a production app.
+> **Status:** `v<!-- gen:version -->0.21.0<!-- /gen:version -->`, pre-1.0. The renderer, layout, and component catalog are in place. IME input, async tasks, multi-window, custom fonts, and screen-reader accessibility are not yet implemented; see the [Roadmap](docs/ROADMAP.md) before building a production app.
 
 ---
 
@@ -30,7 +30,7 @@ use eayui::prelude::*;
 
 - **Zero-Webview GPU Engine (`eayui-core`):** Flat `Vec<UiNode>` arena (`UiArena`), `taffy` Flexbox solver, z-ordered scissor-batched draw passes (`FrameDrawList`), a **six-mode WGSL SDF shader** (full `BoxDecoration` box, arc, line, gradient area, triangle, rounded stroke), plus image, backdrop-blur, and liquid-glass pipelines.
 - **Declarative `ui!` Macro (`eayui-macros`):** Flutter-style compile-time DSL (`Column`, `Row`, `Container`, named props, `if` / `for` / `match` / `let`) that desugars to the Builder API with no runtime cost.
-- **169 Documented Components + 1,064 Icons (`eayui-components`, `eayui-icons`):** Builder API with `*Style` overrides, `ControlSize` / `ControlState`, and explicit `Ltr` / `Rtl` direction across form controls, overlays, navigation, tables, charts, media preview, spatial tools, and AI chat.
+- **<!-- gen:components -->170<!-- /gen:components --> Documented Components + <!-- gen:icons -->1,064<!-- /gen:icons --> Icons (`eayui-components`, `eayui-icons`):** Builder API with `*Style` overrides, `ControlSize` / `ControlState`, and explicit `Ltr` / `Rtl` direction across form controls, overlays, navigation, tables, charts, media preview, spatial tools, and AI chat.
 - **Universal Styling:** `BoxDecoration` (multi-stop gradients, layered and inset shadows, per-corner radii, dashed borders, outline rings, images, backdrop blur, liquid glass, transforms) on any node through `.decoration(..)`, `.decorate(arena, deco)`, or `DecoratedBox`.
 - **Motion & High-Throughput Primitives:** Springs, tweens, `Animate` / `AnimateGroup`, `Presence`, FLIP layout animation, damped scrolling, and `VirtualList` (1,000,000+ rows in constant arena nodes).
 - **Theming:** `EayTheme` tokens for colour, spacing, radius, type, shadow, motion, and font; base-colour and named presets, density scaling, live cross-fade, and TOML theme files.
@@ -42,8 +42,8 @@ use eayui::prelude::*;
 - **`crates/eayui`**: Umbrella crate re-exporting everything through `eayui::prelude::*` (features `components`, `macros`, `theme-file`).
 - **`crates/eayui-core`**: Engine — `UiArena`, `taffy` layout, `TextEngine` shaping cache, motion and scroll physics, focus management, `BoxDecoration`, `EayTheme`, the native + WASM runner, and five WGSL shaders.
 - **`crates/eayui-macros`**: The `ui!` procedural macro.
-- **`crates/eayui-icons`**: 1,064 rounded-line GPU SDF icons across 47 categories.
-- **`crates/eayui-components`**: 169 documented components in six categories (full list in [docs/COMPONENTS.md](docs/COMPONENTS.md)):
+- **`crates/eayui-icons`**: <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories.
+- **`crates/eayui-components`**: <!-- gen:components -->170<!-- /gen:components --> documented components in six categories (full list in [docs/COMPONENTS.md](docs/COMPONENTS.md)):
   - **Form Controls (48):** `Button`, `TextInput`, `Select`, `Combobox`, `DatePicker`, `Slider`, `ColorPicker`, `PasswordInput`, `RichTextEditor`, …
   - **Layout & Views (21):** `AppShell`, `DockPanel`, `LayoutGrid`, `Resizable`, `VirtualList`, `ListView`, `MasonryGrid`, …
   - **Navigation (19):** `Navbar`, `Sidebar`, `Tabs`, `NavigationMenu`, `TreeView`, `Breadcrumb`, `Pagination`, …
@@ -61,7 +61,7 @@ use eayui::prelude::*;
 
 - [Architecture Blueprint](docs/ARCHITECTURE.md)
 - [Design System & Tokens](docs/DESIGN_SYSTEM.md)
-- [Component Catalog (169 Components)](docs/COMPONENTS.md)
+- [Component Catalog (<!-- gen:components -->170<!-- /gen:components --> Components)](docs/COMPONENTS.md)
 - [GPU Shader & Rendering Pipeline](docs/GPU_PIPELINE.md)
 - [`ui!` Macro DSL](docs/MACRO_DSL_PLAN.md)
 - [Product Roadmap](docs/ROADMAP.md) and [Foundation Plan](docs/FOUNDATION_PLAN.md)

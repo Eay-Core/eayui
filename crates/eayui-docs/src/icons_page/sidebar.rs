@@ -1,4 +1,4 @@
-//! Left sidebar with live color customizer and all 47 scrollable icon categories.
+//! Left sidebar with live color customizer and all scrollable icon categories.
 
 use crate::DocsApp;
 use eayui_components::{Icon, IconCategory, IconKind, IconStyle, Separator};
@@ -7,7 +7,7 @@ use eayui_core::{CursorStyle, NodeId, UiArena, div, text, text_bold, text_mono, 
 use super::{ICON_SIZES, IconsPageState, SCROLL_ICONS_SIDEBAR, STROKE_PRESETS};
 
 impl DocsApp {
-    /// Renders the scrollable left sidebar containing Customizer + all 47 icon categories.
+    /// Renders the scrollable left sidebar containing Customizer + all icon categories.
     pub(super) fn render_icons_sidebar(&self, arena: &mut UiArena, total: usize) -> NodeId {
         let t = &self.theme;
         let customizer = self.render_icons_customizer_panel(arena);

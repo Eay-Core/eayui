@@ -257,7 +257,7 @@ Countdown::new(7, remaining)
         slug: "animated-icon",
         name: "AnimatedIcon",
         category: Category::Effects,
-        summary: "Any of the 1,064 icons with a spin, pulse, bounce, wiggle, heartbeat or fade motion, looping or only on hover.",
+        summary: "Any icon in the set with a spin, pulse, bounce, wiggle, heartbeat or fade motion, looping or only on hover.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{AnimatedIcon, IconMotion};",
         code_example: r#"AnimatedIcon::new(IconKind::Bell)

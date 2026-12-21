@@ -9,6 +9,7 @@
 
 pub mod catalog;
 pub mod previews;
+pub mod stats;
 
 mod actions;
 mod actions_keys;
