@@ -37,3 +37,14 @@ jobs:
 
       - name: Check wasm32 target (eayui-core + eayui-docs)
         run: cargo check -p eayui-docs --target wasm32-unknown-unknown --locked
+
+  bench:
+    name: Benchmarks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run engine & virtual list benchmarks
+        run: cargo xtask bench --check

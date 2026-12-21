@@ -3,10 +3,14 @@
 //! ```text
 //! cargo xtask check          # fmt + clippy + tests + 600 LOC + token lint
 //! cargo xtask check --full   # also rustdoc + wasm32 check
+//! cargo xtask bench          # run engine & virtual_list benchmarks
+//! cargo xtask bench --check  # run benchmarks and check against baseline
 //! cargo xtask lint-tokens    # theme-token hardcode scan (core UI dirs)
 //! cargo xtask pre-commit     # fast gate: fmt + 600 LOC + tokens
 //! cargo xtask install-hooks  # git config core.hooksPath .githooks
 //! ```
+
+mod bench;
 
 use std::env;
 use std::fs;
@@ -29,10 +33,12 @@ const TOKEN_ROOTS: &[&str] = &[
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
     let cmd = args.next().unwrap_or_else(|| "check".into());
-    let full = args.any(|a| a == "--full");
+    let rest: Vec<String> = args.collect();
+    let full = rest.iter().any(|a| a == "--full");
 
     match cmd.as_str() {
         "check" => dispatch("check", || run_check(full)),
+        "bench" => dispatch("bench", || bench::run_bench(&workspace_root()?, &rest)),
         "lint-tokens" => dispatch("lint-tokens", || {
             lint_tokens(&workspace_root()?)?;
             Ok(())
@@ -41,7 +47,9 @@ fn main() -> ExitCode {
         "install-hooks" => dispatch("install-hooks", install_hooks),
         other => {
             eprintln!("unknown xtask command: {other}");
-            eprintln!("usage: cargo xtask <check [--full]|lint-tokens|pre-commit|install-hooks>");
+            eprintln!(
+                "usage: cargo xtask <check [--full]|bench [--check|--write-baseline]|lint-tokens|pre-commit|install-hooks>"
+            );
             ExitCode::FAILURE
         }
     }

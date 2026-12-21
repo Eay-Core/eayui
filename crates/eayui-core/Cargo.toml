@@ -50,3 +50,7 @@ workspace = true
 [[bench]]
 name = "vector_paths"
 harness = false
+
+[[bench]]
+name = "engine"
+harness = false
