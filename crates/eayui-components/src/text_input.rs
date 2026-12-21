@@ -323,7 +323,9 @@ impl<'a> TextInput<'a> {
         let access_label = self
             .label
             .as_deref()
-            .unwrap_or(&self.placeholder)
+            .filter(|s| !s.is_empty())
+            .or_else(|| (!self.placeholder.is_empty()).then_some(self.placeholder.as_ref()))
+            .unwrap_or("Text input")
             .to_owned();
         let access_value = (!self.password).then(|| self.value.to_string());
         let is_empty = self.value.is_empty();

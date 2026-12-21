@@ -208,46 +208,13 @@ impl<'a> GanttBoard<'a> {
         let timeline_w = (self.total_days as f32) * day_w;
 
         // Top header bar
-        let zoom_labels = ["Sprint", "Days", "Detail"];
-        let active_z = match self.zoom {
-            GanttZoom::Sprint => 0,
-            GanttZoom::Days => 1,
-            GanttZoom::Detailed => 2,
-        };
-        let mut zoom_btns = Vec::new();
-        for (idx, lbl) in zoom_labels.iter().enumerate() {
-            let sel = idx == active_z;
-            let mut b = div()
-                .px(8.0)
-                .py(4.0)
-                .rounded(theme.radius.sm)
-                .bg(if sel { c.accent } else { c.canvas })
-                .hover_bg(if sel { c.accent } else { c.hover })
-                .child(text_medium(
-                    arena,
-                    *lbl,
-                    if sel { c.on_accent } else { c.text_muted },
-                    10.5,
-                ));
-            if let Some(base) = self.on_zoom_base {
-                b = b.on_click(Action::from_id(base + idx as ActionId));
-            }
-            zoom_btns.push(b.build(arena));
-        }
-        if let Some(adv) = self.on_advance_progress {
-            zoom_btns.push(
-                div()
-                    .px(8.0)
-                    .py(4.0)
-                    .rounded(theme.radius.sm)
-                    .bg(c.accent.with_alpha(0.14))
-                    .hover_bg(c.accent.with_alpha(0.22))
-                    .border(BORDER_W, c.accent.with_alpha(0.35))
-                    .on_click(Action::from_id(adv))
-                    .child(text_medium(arena, "+10% Progress", c.accent, 10.5))
-                    .build(arena),
-            );
-        }
+        let zoom_btns = build_zoom_buttons(
+            arena,
+            theme,
+            self.zoom,
+            self.on_zoom_base,
+            self.on_advance_progress,
+        );
 
         let avg_pct = if self.tasks.is_empty() {
             0
@@ -349,7 +316,12 @@ impl<'a> GanttBoard<'a> {
                     10.0,
                 ));
             if let Some(base) = self.on_select_base {
-                row = row.on_click(Action::from_id(base + idx as ActionId));
+                let info =
+                    eayui_core::Accessible::new(eayui_core::AccessRole::Row, task.title.as_ref())
+                        .selected(is_sel);
+                row = row
+                    .on_click(Action::from_id(base + idx as ActionId))
+                    .accessible(info);
             }
             left_rows.push(row.build(arena));
         }
@@ -421,7 +393,14 @@ impl<'a> GanttBoard<'a> {
                 })
                 .border(BORDER_W, s.border.with_alpha(0.25));
             if let Some(base) = self.on_select_base {
-                row_bg = row_bg.on_click(Action::from_id(base + idx as ActionId));
+                let info = eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Row,
+                    format!("Timeline: {}", task.title),
+                )
+                .selected(is_sel);
+                row_bg = row_bg
+                    .on_click(Action::from_id(base + idx as ActionId))
+                    .accessible(info);
             }
             grid_layers.push(row_bg.build(arena));
 
@@ -453,6 +432,10 @@ impl<'a> GanttBoard<'a> {
                 } else if let Some(base) = self.on_select_base {
                     m = m.on_click(Action::from_id(base + idx as ActionId));
                 }
+                m = m.accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    format!("Milestone: {}", task.title),
+                ));
                 if dragging {
                     m = m.box_shadow(theme.shadow.md).z_index(4);
                 }
@@ -497,6 +480,10 @@ impl<'a> GanttBoard<'a> {
                 } else if let Some(base) = self.on_select_base {
                     bar = bar.on_click(Action::from_id(base + idx as ActionId));
                 }
+                bar = bar.accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    format!("Task: {}", task.title),
+                ));
                 if dragging {
                     bar = bar.box_shadow(theme.shadow.md).z_index(4);
                 }

@@ -1,7 +1,7 @@
 //! Resizable split-panel group with live pointer drag, optional 6-dot GPU SDF
 //! grip handle, nested composition, vertical orientation, and RTL mirroring.
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div};
+use eayui_core::{AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div};
 
 use crate::BORDER_W;
 
@@ -207,7 +207,17 @@ impl Resizable {
                 .rounded(self.radius.unwrap_or(theme.radius.lg));
         }
         if let Some(drag_act) = self.on_drag {
-            root = root.on_drag(Action::from_id(drag_act));
+            let label = match self.direction {
+                ResizableDirection::Horizontal => "Resize horizontal panels",
+                ResizableDirection::Vertical => "Resize vertical panels",
+            };
+            root = root
+                .accessible(Accessible::new(AccessRole::Slider, label).numeric_range(
+                    f64::from(eff_ratio),
+                    0.15,
+                    0.85,
+                ))
+                .on_drag(Action::from_id(drag_act));
         }
         root.build(arena)
     }
@@ -283,7 +293,18 @@ impl Resizable {
         if self.on_drag.is_none()
             && let Some(step_act) = self.on_step_split
         {
-            handle = handle.on_click(Action::from_id(step_act));
+            let label = if is_horiz {
+                "Resize horizontal panels"
+            } else {
+                "Resize vertical panels"
+            };
+            handle = handle
+                .accessible(Accessible::new(AccessRole::Slider, label).numeric_range(
+                    f64::from(self.ratio.clamp(0.15, 0.85)),
+                    0.15,
+                    0.85,
+                ))
+                .on_click(Action::from_id(step_act));
         }
 
         handle.build(arena)

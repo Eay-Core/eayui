@@ -49,6 +49,14 @@ impl CodeEditor<'_> {
             .clip()
             .cursor(eayui_core::CursorStyle::Text)
             .on_click(Action::from_id(eayui_core::auto_field_action(key)))
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::MultilineTextInput,
+                    self.filename.as_deref().unwrap_or("Code editor"),
+                )
+                .value(source)
+                .disabled(self.read_only),
+            )
             .child(body);
         if let Some(sid) = self.scroll_id {
             canvas = canvas.scroll_y(sid);
@@ -189,9 +197,19 @@ impl CodeEditor<'_> {
                 });
             }
             if let Some(base) = self.on_line_click_base {
-                row = row.on_click(Action::from_id(base + idx as ActionId));
+                row = row
+                    .on_click(Action::from_id(base + idx as ActionId))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        format!("Line {line_no}"),
+                    ));
             } else if let Some(focus_act) = self.on_focus {
-                row = row.on_click(Action::from_id(focus_act));
+                row = row.on_click(Action::from_id(focus_act)).accessible(
+                    eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        format!("Line {line_no}"),
+                    ),
+                );
             }
             row_nodes.push(row.build(arena));
         }
@@ -208,7 +226,13 @@ impl CodeEditor<'_> {
             canvas = canvas.scroll_y(sid);
         }
         if let Some(focus_act) = self.on_focus {
-            canvas = canvas.on_click(Action::from_id(focus_act));
+            canvas = canvas.on_click(Action::from_id(focus_act)).accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::MultilineTextInput,
+                    self.filename.as_deref().unwrap_or("Code editor"),
+                )
+                .disabled(self.read_only),
+            );
         }
         canvas.build(arena)
     }

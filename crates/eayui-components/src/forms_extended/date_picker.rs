@@ -3,7 +3,9 @@
 use crate::forms_extended::calendar::{Calendar, CalendarDirection};
 use crate::forms_extended::date_math::{format_date, format_date_short};
 use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
-use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium,
+};
 use std::borrow::Cow;
 
 /// Quick-select preset item displayed inside a [`DatePicker`] popover.
@@ -273,7 +275,9 @@ impl<'a> DatePicker<'a> {
             .rounded(theme.radius.md)
             .children(trigger_children);
         if let Some(act) = self.on_toggle {
-            trigger_b = trigger_b.on_click(Action::from_id(act));
+            trigger_b = trigger_b.on_click(Action::from_id(act)).accessible(
+                Accessible::new(AccessRole::ComboBox, label.as_str()).expanded(self.open),
+            );
         }
         let trigger = trigger_b.build(arena);
 
@@ -286,6 +290,7 @@ impl<'a> DatePicker<'a> {
                         .inset_all(0.0)
                         .z_index(SELECT_Z_INDEX)
                         .on_click(Action::from_id(dismiss))
+                        .accessible(Accessible::new(AccessRole::Button, "Dismiss date picker"))
                         .build(arena),
                 );
             }
@@ -326,6 +331,10 @@ impl<'a> DatePicker<'a> {
                         .bg(if p.active { c.accent } else { c.elevated })
                         .hover_bg(if p.active { c.accent } else { c.hover })
                         .on_click(Action::from_id(p.action_id))
+                        .accessible(
+                            Accessible::new(AccessRole::Button, p.label.as_ref())
+                                .selected(p.active),
+                        )
                         .child(text_medium(
                             arena,
                             p.label,

@@ -403,6 +403,13 @@ impl<'a> InputPrompt<'a> {
         if let Some(k) = auto_key {
             prompt_row = prompt_row
                 .on_click(Action::from_id(eayui_core::auto_field_action(k)))
+                .accessible(
+                    eayui_core::Accessible::new(
+                        eayui_core::AccessRole::MultilineTextInput,
+                        a11y_label.clone(),
+                    )
+                    .value(a11y_val.clone()),
+                )
                 .cursor(eayui_core::CursorStyle::Text);
             if is_empty {
                 if arena.focused_auto_field() == Some(k) {

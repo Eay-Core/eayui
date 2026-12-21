@@ -195,6 +195,10 @@ pub(super) fn build_workspace_controls_preview(
                 .p(5.0)
                 .rounded(theme.radius.sm)
                 .hover_bg(theme.colors.hover)
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    "Restore all tabs",
+                ))
                 .on_click(crate::Msg::Preview(crate::PreviewMsg::ItabsReset))
                 .child(
                     Icon::new(IconKind::Plus)

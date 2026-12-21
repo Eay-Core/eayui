@@ -338,6 +338,13 @@ impl<'a> TreemapCanvas<'a> {
         if let Some(action) = item.action_id {
             tile = tile
                 .on_click(Action::from_id(action))
+                .accessible(
+                    eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        item.label.as_ref(),
+                    )
+                    .selected(is_selected),
+                )
                 .cursor(CursorStyle::Pointer);
         }
 

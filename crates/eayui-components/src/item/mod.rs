@@ -437,7 +437,18 @@ impl Item {
         if !self.disabled && (self.as_link || self.on_click.is_some()) {
             shell = shell.hover_bg(resolved.hover_bg);
             if let Some(act) = self.on_click {
-                shell = shell.on_click(Action::from_id(act));
+                let lbl = self
+                    .content
+                    .or(self.header)
+                    .and_then(|id| first_text_in(arena, id))
+                    .unwrap_or_else(|| "List item".to_string());
+                shell =
+                    shell
+                        .on_click(Action::from_id(act))
+                        .accessible(eayui_core::Accessible::new(
+                            eayui_core::AccessRole::ListItem,
+                            lbl,
+                        ));
             }
         }
         if let Some(w) = self.width {
@@ -447,6 +458,22 @@ impl Item {
         }
         shell.build(arena)
     }
+}
+
+fn first_text_in(arena: &UiArena, id: NodeId) -> Option<String> {
+    let node = arena.nodes.get(id)?;
+    if let eayui_core::element::NodeKind::Text { content, .. } = &node.kind {
+        let trimmed = content.trim();
+        if !trimmed.is_empty() {
+            return Some(trimmed.to_string());
+        }
+    }
+    for &child in &node.children {
+        if let Some(found) = first_text_in(arena, child) {
+            return Some(found);
+        }
+    }
+    None
 }
 
 #[cfg(test)]

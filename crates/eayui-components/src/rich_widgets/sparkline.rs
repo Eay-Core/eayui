@@ -393,6 +393,13 @@ impl<'a> Sparkline<'a> {
                     if let Some(base) = self.on_select_base {
                         bar = bar
                             .on_click(Action::from_id(base + i as ActionId))
+                            .accessible(
+                                eayui_core::Accessible::new(
+                                    eayui_core::AccessRole::Button,
+                                    format!("Point {}: {:.2}", i + 1, self.values[i]),
+                                )
+                                .selected(self.selected == Some(i)),
+                            )
                             .cursor(CursorStyle::Pointer);
                     }
                     layers.push(bar.build(arena));
@@ -475,6 +482,13 @@ impl<'a> Sparkline<'a> {
                                 .h(self.height)
                                 .cursor(CursorStyle::Pointer)
                                 .on_click(Action::from_id(base + i as ActionId))
+                                .accessible(
+                                    eayui_core::Accessible::new(
+                                        eayui_core::AccessRole::Button,
+                                        format!("Point {}: {:.2}", i + 1, self.values[i]),
+                                    )
+                                    .selected(self.selected == Some(i)),
+                                )
                                 .build(arena),
                         );
                     }

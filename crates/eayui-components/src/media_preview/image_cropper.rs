@@ -408,17 +408,30 @@ impl ImageCropper {
             .clip()
             .children([bg_img, mask_top, mask_bot, mask_left, mask_right, crop_box]);
         if let Some(act) = self.on_drag {
-            stage = stage.on_drag(Action::from_id(act));
+            stage = stage
+                .on_drag(Action::from_id(act))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Region,
+                    "Crop area",
+                ));
         }
 
         // Toolbar controls
-        let pill = |arena: &mut UiArena, lbl: String, active: bool, act: Option<ActionId>| {
+        let pill = |arena: &mut UiArena,
+                    lbl: String,
+                    a11y_lbl: &str,
+                    active: bool,
+                    act: Option<ActionId>| {
             let mut b = div()
                 .px(7.0)
                 .py(3.0)
                 .rounded(theme.radius.sm)
                 .bg(if active { c.accent } else { c.elevated })
                 .border(BORDER_W, c.border)
+                .accessible(
+                    eayui_core::Accessible::new(eayui_core::AccessRole::Button, a11y_lbl)
+                        .selected(active),
+                )
                 .child(text_mono(
                     arena,
                     lbl,
@@ -446,6 +459,7 @@ impl ImageCropper {
                 pill(
                     arena,
                     a.label().to_string(),
+                    a.label(),
                     self.aspect == a,
                     self.on_aspect_base.map(|b| b + i as u64),
                 )
@@ -459,16 +473,23 @@ impl ImageCropper {
             .items_center()
             .gap(4.0)
             .children([
-                pill(arena, "-".to_string(), false, self.on_zoom_out),
+                pill(arena, "-".to_string(), "Zoom out", false, self.on_zoom_out),
                 text_mono(arena, format!("{:.1}x", self.zoom), c.text_muted, 10.0),
-                pill(arena, "+".to_string(), false, self.on_zoom_in),
+                pill(arena, "+".to_string(), "Zoom in", false, self.on_zoom_in),
                 pill(
                     arena,
                     format!("{}°", self.rotation_deg),
+                    "Rotate 90 degrees",
                     self.rotation_deg != 0,
                     self.on_rotate,
                 ),
-                pill(arena, "Reset".to_string(), false, self.on_reset),
+                pill(
+                    arena,
+                    "Reset".to_string(),
+                    "Reset crop",
+                    false,
+                    self.on_reset,
+                ),
             ])
             .build(arena);
 
@@ -505,7 +526,13 @@ impl ImageCropper {
             10.0,
         )];
         if let Some(act) = self.on_apply {
-            footer_kids.push(pill(arena, "Apply Crop".to_string(), true, Some(act)));
+            footer_kids.push(pill(
+                arena,
+                "Apply Crop".to_string(),
+                "Apply Crop",
+                true,
+                Some(act),
+            ));
         }
         let footer = div()
             .row()

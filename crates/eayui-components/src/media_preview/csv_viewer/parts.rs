@@ -1,7 +1,7 @@
 //! Continuation of `csv_viewer.rs` (split to stay under 600 lines).
 
 use super::*;
-use eayui_core::Action;
+use eayui_core::{AccessRole, AccessSort, Accessible, Action};
 
 impl<'a> CsvViewer<'a> {
     /// Creates a new [`CsvViewer`] from raw CSV/TSV text.
@@ -186,7 +186,13 @@ impl<'a> CsvViewer<'a> {
             .border(BORDER_W, c.border)
             .child(text_mono(arena, delim_label, c.text_secondary, 10.0));
         if let Some(act) = self.on_cycle_delimiter {
-            delim_pill = delim_pill.on_click(Action::from_id(act)).hover_bg(c.hover);
+            delim_pill = delim_pill
+                .on_click(Action::from_id(act))
+                .hover_bg(c.hover)
+                .accessible(Accessible::new(
+                    AccessRole::Button,
+                    format!("Cycle delimiter ({delim_label})"),
+                ));
         }
         let mut hdr_right = vec![
             text_mono(
@@ -212,6 +218,7 @@ impl<'a> CsvViewer<'a> {
                     .border(BORDER_W, c.border)
                     .hover_bg(c.hover)
                     .on_click(Action::from_id(act))
+                    .accessible(Accessible::new(AccessRole::Button, "Copy CSV"))
                     .child(text_mono(arena, "Copy", c.text, 10.0))
                     .build(arena),
             );
@@ -271,6 +278,23 @@ impl<'a> CsvViewer<'a> {
                 .get(ci)
                 .copied()
                 .unwrap_or(CsvColumnType::Text);
+            let mut hdr_info = Accessible::new(
+                AccessRole::ColumnHeader,
+                if title.is_empty() {
+                    format!("Column {}", ci + 1)
+                } else {
+                    title.clone()
+                },
+            );
+            if let Some(st) = self.sort
+                && st.column == ci
+            {
+                hdr_info = hdr_info.sort(if st.direction == SortDirection::Asc {
+                    AccessSort::Ascending
+                } else {
+                    AccessSort::Descending
+                });
+            }
             let mut cell = div()
                 .row()
                 .grow(1.0)
@@ -282,6 +306,7 @@ impl<'a> CsvViewer<'a> {
                 .px(8.0)
                 .py(7.0)
                 .border_right(BORDER_W, s.border.with_alpha(0.55))
+                .accessible(hdr_info)
                 .children([
                     text_medium(arena, format!("{title}{arrow}"), c.text, 11.0),
                     text_mono(arena, ty.badge(), c.text_muted, 9.0),
@@ -388,6 +413,10 @@ impl<'a> CsvViewer<'a> {
                     .w_full()
                     .bg(row_bg)
                     .border_bottom(BORDER_W, s.border.with_alpha(0.5))
+                    .accessible(
+                        Accessible::new(AccessRole::Row, format!("Row {}", orig_idx + 1))
+                            .selected(self.selected_row == Some(vis_idx)),
+                    )
                     .children(cells);
                 if let Some(base) = self.on_select_row_base {
                     r_div = r_div
@@ -427,6 +456,10 @@ impl<'a> CsvViewer<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
+            .accessible(Accessible::new(
+                AccessRole::Table,
+                self.filename.as_deref().unwrap_or("dataset.csv"),
+            ))
             .children([
                 toolbar,
                 header_row,

@@ -251,23 +251,29 @@ impl<'a> SplitButton<'a> {
         let seed = ("split-button", &*self.label);
         crate::auto::bool_opt(arena, &mut self.on_toggle, &mut self.open, seed);
         let s = resolve_split_button_style(theme, self.style);
+        let label_str = self.label.to_string();
         let main = Button::new(self.label)
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
             .on_click(Action::from_id(self.on_primary))
             .build(arena, theme);
         let mut chevron = Button::new("")
+            .a11y_label(format!("More {label_str} options"))
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Sm)
             .leading_icon(IconKind::ChevronDown);
         if let Some(act) = self.on_toggle {
             chevron = chevron.on_click(Action::from_id(act));
         }
+        let chevron_node = chevron.build(arena, theme);
+        if let Some(acc) = arena.accessible(chevron_node).cloned() {
+            arena.set_accessible(chevron_node, acc.expanded(self.open));
+        }
         let bar = div()
             .row()
             .items_center()
             .gap(1.0)
-            .children([main, chevron.build(arena, theme)])
+            .children([main, chevron_node])
             .build(arena);
         if !self.open {
             return bar;
@@ -282,6 +288,10 @@ impl<'a> SplitButton<'a> {
                     .px(theme.space.sm)
                     .py(theme.space.xs)
                     .hover_bg(theme.colors.hover)
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::MenuItem,
+                        item.label.as_ref(),
+                    ))
                     .on_click(Action::from_id(item.on_click))
                     .child(text(
                         arena,
@@ -298,6 +308,10 @@ impl<'a> SplitButton<'a> {
             .bg(s.bg)
             .border(BORDER_W, theme.colors.border)
             .rounded(theme.radius.sm)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Menu,
+                format!("{label_str} options"),
+            ))
             .children(rows)
             .build(arena);
         div()

@@ -428,6 +428,7 @@ impl Popover {
                         .inset_all(0.0)
                         .z_index(POPOVER_Z_INDEX)
                         .tab_stop(false)
+                        .accessible(Accessible::new(AccessRole::Button, "Dismiss popover"))
                         .on_click(Action::from_id(dismiss))
                         .build(arena),
                 );

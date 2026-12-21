@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::{Icon, IconKind};
-use eayui_core::text_medium;
+use eayui_core::{AccessRole, Accessible, text_medium};
 
 fn tool_btn(
     arena: &mut UiArena,
@@ -24,6 +24,7 @@ fn tool_btn(
         .border(BORDER_W, c.border)
         .hover_bg(c.hover)
         .on_click(Action::from_id(action))
+        .accessible(Accessible::new(AccessRole::Button, label))
         .children([
             Icon::new(icon).size(11.0).color(tint).build(arena, theme),
             text_mono(arena, label, tint, 10.0),
@@ -307,6 +308,16 @@ pub(super) fn render_row(
         ));
     }
 
+    let row_label = match &row.key {
+        Some(k) if row.is_array_item => format!("[{k}] {}", row.summary),
+        Some(k) => format!("{k}: {}", row.summary),
+        None if !row.summary.is_empty() => row.summary.clone(),
+        None => "JSON item".to_string(),
+    };
+    let mut info = Accessible::new(AccessRole::TreeItem, row_label).selected(is_sel);
+    if row.is_container {
+        info = info.expanded(!row.is_collapsed);
+    }
     let mut line = div()
         .row()
         .w_full()
@@ -320,6 +331,7 @@ pub(super) fn render_row(
         } else {
             Rgba::rgba8(0, 0, 0, 0)
         })
+        .accessible(info)
         .children(parts);
     if let Some(a) = click_action {
         line = line.on_click(Action::from_id(a)).hover_bg(c.hover);

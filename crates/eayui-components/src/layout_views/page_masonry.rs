@@ -1,5 +1,7 @@
 use crate::{BORDER_W, Button, ButtonSize, ButtonVariant, IconKind};
-use eayui_core::{Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text,
+};
 
 // ---------------------------------------------------------------------------
 // PageView (Horizontal / Vertical Snap-Paging Viewport)
@@ -219,6 +221,7 @@ impl PageView {
                 PageAxis::Vertical => IconKind::ChevronDown,
             };
             let prev_btn = Button::new("")
+                .a11y_label("Previous page")
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::IconSm)
                 .leading_icon(prev_icon)
@@ -226,6 +229,7 @@ impl PageView {
                 .on_click(Action::from_id(self.on_prev))
                 .build(arena, theme);
             let next_btn = Button::new("")
+                .a11y_label("Next page")
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::IconSm)
                 .leading_icon(next_icon)
@@ -248,7 +252,12 @@ impl PageView {
                         .rounded(999.0)
                         .bg(if is_cur { c.accent } else { c.border });
                     if let Some(base) = self.on_select_page {
-                        dot = dot.on_click(Action::from_id(base + idx as ActionId));
+                        dot = dot
+                            .accessible(
+                                Accessible::new(AccessRole::Button, format!("Page {}", idx + 1))
+                                    .current(is_cur),
+                            )
+                            .on_click(Action::from_id(base + idx as ActionId));
                     }
                     dot_nodes.push(dot.build(arena));
                 }

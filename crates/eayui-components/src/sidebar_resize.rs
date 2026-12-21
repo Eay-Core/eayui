@@ -1,6 +1,8 @@
 //! Drag-to-resize state and edge handle helpers for [`crate::Sidebar`] and custom sidebar layouts.
 
-use eayui_core::{Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div,
+};
 
 /// Default minimum expanded width in logical pixels when a [`crate::Sidebar`] is resizable.
 pub const SIDEBAR_MIN_WIDTH: f32 = 180.0;
@@ -128,6 +130,7 @@ pub fn build_sidebar_resize_handle(
         .justify_center()
         .hover_bg(c.accent.with_alpha(0.16))
         .cursor(CursorStyle::ColResize)
+        .accessible(Accessible::new(AccessRole::Slider, "Resize sidebar"))
         .on_drag(Action::from_id(action))
         .child(bar);
 
@@ -162,6 +165,7 @@ pub fn build_sidebar_resize_divider(
         .justify_center()
         .hover_bg(c.accent.with_alpha(0.14))
         .cursor(CursorStyle::ColResize)
+        .accessible(Accessible::new(AccessRole::Slider, "Resize sidebar"))
         .on_drag(Action::from_id(action))
         .child(line);
 

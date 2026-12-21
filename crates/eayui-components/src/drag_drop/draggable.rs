@@ -2,7 +2,10 @@ use super::{
     DRAG_FEEDBACK_Z_INDEX, DragAxis, DragDropStyle, DragFeedback, DragPlaceholder,
     resolve_drag_drop_style,
 };
-use eayui_core::{Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, drag_layout_key};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div,
+    drag_layout_key,
+};
 
 type BuildFn<'a> = Box<dyn Fn(&mut UiArena, &EayTheme) -> NodeId + 'a>;
 
@@ -102,6 +105,7 @@ impl<'a> Draggable<'a> {
                 .on_drag(Action::from_id(self.action))
                 .cursor(CursorStyle::Grab)
                 .layout_key(key)
+                .accessible(Accessible::new(AccessRole::ListItem, "Draggable item"))
                 .child(child)
                 .build(arena);
         };
@@ -147,6 +151,7 @@ impl<'a> Draggable<'a> {
             .on_drag(Action::from_id(self.action))
             .cursor(CursorStyle::Grabbing)
             .layout_key(key)
+            .accessible(Accessible::new(AccessRole::ListItem, "Draggable item"))
             .child(slot)
             .child(lifted)
             .build(arena)

@@ -462,7 +462,10 @@ impl<'a> Drawer<'a> {
         if open {
             scrim = scrim.blocks_pointer();
             if !lock_dismiss {
-                scrim = scrim.tab_stop(false).on_click(Action::from_id(on_dismiss));
+                scrim = scrim
+                    .tab_stop(false)
+                    .accessible(Accessible::new(AccessRole::Button, "Dismiss drawer"))
+                    .on_click(Action::from_id(on_dismiss));
             }
         }
 

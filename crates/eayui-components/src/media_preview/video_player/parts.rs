@@ -1,6 +1,7 @@
 //! Continuation of `video_player.rs` (split to stay under 600 lines).
 
 use super::*;
+use eayui_core::{AccessRole, Accessible};
 
 impl<'a> VideoPlayer<'a> {
     /// Emits the GPU [`VideoPlayer`] node tree into `arena`.
@@ -143,7 +144,9 @@ impl<'a> VideoPlayer<'a> {
                 .pb(8.0)
                 .children(center_kids);
             if let Some(act) = self.on_toggle_play {
-                area = area.on_click(Action::from_id(act));
+                area = area
+                    .on_click(Action::from_id(act))
+                    .accessible(Accessible::new(AccessRole::Button, "Pause video"));
             }
             area.build(arena)
         };
@@ -208,7 +211,13 @@ impl<'a> VideoPlayer<'a> {
         );
         let mut scrubber = div().w(track_w).h(14.0).children(track_layers);
         if let Some(act) = self.on_seek_drag {
-            scrubber = scrubber.on_drag(Action::from_id(act));
+            scrubber = scrubber.on_drag(Action::from_id(act)).accessible(
+                Accessible::new(AccessRole::Slider, "Seek video").numeric_range(
+                    self.current_secs as f64,
+                    0.0,
+                    self.duration_secs as f64,
+                ),
+            );
         }
         let scrubber = scrubber.build(arena);
 
@@ -224,7 +233,11 @@ impl<'a> VideoPlayer<'a> {
             Rgba::rgba8(236, 236, 242, 235),
             10.5,
         );
-        let pill = |arena: &mut UiArena, lbl: String, active: bool, action: Option<ActionId>| {
+        let pill = |arena: &mut UiArena,
+                    lbl: String,
+                    a11y: String,
+                    active: bool,
+                    action: Option<ActionId>| {
             let mut p = div()
                 .px(6.0)
                 .py(2.5)
@@ -245,7 +258,9 @@ impl<'a> VideoPlayer<'a> {
                     10.0,
                 ));
             if let Some(act) = action {
-                p = p.on_click(Action::from_id(act));
+                p = p
+                    .on_click(Action::from_id(act))
+                    .accessible(Accessible::new(AccessRole::Button, a11y));
             }
             p.build(arena)
         };
@@ -261,33 +276,49 @@ impl<'a> VideoPlayer<'a> {
         } else {
             format!("{}%", (self.volume * 100.0).round() as u32)
         };
+        let speed_a11y = format!("Playback speed {speed_lbl}");
         let right_tools = div()
             .row()
             .items_center()
             .gap(5.0)
             .children([
-                pill(arena, vol_lbl, self.muted, self.on_toggle_mute),
+                pill(
+                    arena,
+                    vol_lbl,
+                    if self.muted { "Unmute" } else { "Mute" }.to_string(),
+                    self.muted,
+                    self.on_toggle_mute,
+                ),
                 pill(
                     arena,
                     speed_lbl,
+                    speed_a11y,
                     (self.speed - 1.0).abs() > 0.01,
                     self.on_cycle_speed,
                 ),
                 pill(
                     arena,
                     "CC".to_string(),
+                    "Toggle captions".to_string(),
                     self.captions_on,
                     self.on_toggle_captions,
                 ),
                 pill(
                     arena,
                     "PiP".to_string(),
+                    "Toggle picture-in-picture".to_string(),
                     self.pip_active,
                     self.on_toggle_pip,
                 ),
                 pill(
                     arena,
                     if self.fullscreen { "EXIT" } else { "FULL" }.to_string(),
+                    if self.fullscreen {
+                        "Exit fullscreen"
+                    } else {
+                        "Enter fullscreen"
+                    }
+                    .to_string(),
                     self.fullscreen,
                     self.on_toggle_fullscreen,
                 ),
@@ -369,7 +400,11 @@ impl<'a> VideoPlayer<'a> {
                 if let Some(base) = self.on_select_chapter_base {
                     item = item
                         .on_click(Action::from_id(base + i as u64))
-                        .hover_bg(c.hover);
+                        .hover_bg(c.hover)
+                        .accessible(
+                            Accessible::new(AccessRole::Button, format!("Chapter: {}", ch.label))
+                                .current(is_cur),
+                        );
                 }
                 item.build(arena)
             })

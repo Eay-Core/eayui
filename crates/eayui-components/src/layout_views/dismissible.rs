@@ -1,5 +1,7 @@
 use crate::{BORDER_W, BadgeTone, Icon, IconKind};
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_semibold};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_semibold,
+};
 
 /// Permitted horizontal swipe directions for [`Dismissible`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -218,7 +220,12 @@ impl Dismissible {
             .translate(tx, 0.0)
             .z_index(2);
         if let Some(drag_act) = self.on_drag {
-            fg = fg.on_drag(Action::from_id(drag_act));
+            fg = fg
+                .on_drag(Action::from_id(drag_act))
+                .accessible(Accessible::new(
+                    AccessRole::ListItem,
+                    format!("Swipe to {} or {}", self.start_bg.label, self.end_bg.label),
+                ));
         }
         let fg_node = fg.child(self.child).build(arena);
 

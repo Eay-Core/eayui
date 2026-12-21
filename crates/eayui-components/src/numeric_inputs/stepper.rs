@@ -1,7 +1,10 @@
 //! Numeric `-` / `+` [`Stepper`] with min/max clamping.
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W, Icon, IconKind};
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium,
+    text_mono,
+};
 use std::borrow::Cow;
 
 // ---------------------------------------------------------------------------
@@ -245,7 +248,9 @@ impl<'a> Stepper<'a> {
                 dec_btn = dec_btn.on_click(Action::from_id(act));
             }
         }
-        let dec_node = dec_btn.build(arena);
+        let dec_node = dec_btn
+            .accessible(Accessible::new(AccessRole::Button, "Decrement").disabled(!can_dec))
+            .build(arena);
 
         let val_txt = text_mono(arena, clamped.to_string(), s.fg, s.font_size);
         let val_box = div()
@@ -283,7 +288,9 @@ impl<'a> Stepper<'a> {
                 inc_btn = inc_btn.on_click(Action::from_id(act));
             }
         }
-        let inc_node = inc_btn.build(arena);
+        let inc_node = inc_btn
+            .accessible(Accessible::new(AccessRole::Button, "Increment").disabled(!can_inc))
+            .build(arena);
 
         let control = div()
             .row()

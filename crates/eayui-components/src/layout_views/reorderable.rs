@@ -1,5 +1,7 @@
 use crate::{BORDER_W, Button, ButtonSize, ButtonVariant, IconKind};
-use eayui_core::{Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div,
+};
 
 /// Reorders `items` by removing the element at `from` and inserting it at `to`.
 pub fn reorder_slice<T>(items: &mut [T], from: usize, to: usize) {
@@ -198,6 +200,7 @@ impl ReorderableListView {
                 && let (Some(up_act), Some(down_act)) = (item.move_up, item.move_down)
             {
                 let up_btn = Button::new("")
+                    .a11y_label("Move item up")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::IconXs)
                     .leading_icon(IconKind::ChevronUp)
@@ -205,6 +208,7 @@ impl ReorderableListView {
                     .on_click(Action::from_id(up_act))
                     .build(arena, theme);
                 let down_btn = Button::new("")
+                    .a11y_label("Move item down")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::IconXs)
                     .leading_icon(IconKind::ChevronDown)
@@ -248,7 +252,9 @@ impl ReorderableListView {
             .gap(self.gap)
             .p(self.padding.unwrap_or(theme.space.sm));
         if let Some(drag_act) = self.on_drag {
-            list_inner = list_inner.on_drag(Action::from_id(drag_act));
+            list_inner = list_inner
+                .accessible(Accessible::new(AccessRole::List, "Reorderable list"))
+                .on_drag(Action::from_id(drag_act));
         }
         let inner_node = list_inner.children(row_nodes).build(arena);
 

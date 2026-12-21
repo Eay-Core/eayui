@@ -144,6 +144,16 @@ impl<'a> AttachmentAction<'a> {
             if self.variant == ButtonVariant::Outline {
                 btn = btn.border(BORDER_W, c.border);
             }
+            let a11y = self
+                .aria_label
+                .as_deref()
+                .or(self.label.as_deref())
+                .filter(|s| !s.is_empty())
+                .unwrap_or("Attachment action");
+            btn = btn.accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::Button, a11y)
+                    .disabled(self.disabled),
+            );
             if !self.disabled {
                 btn = btn
                     .hover_bg(c.hover)
@@ -157,6 +167,9 @@ impl<'a> AttachmentAction<'a> {
             .size(self.size)
             .disabled(self.disabled)
             .on_click(Action::from_id(self.on_click));
+        if let Some(a11y) = self.aria_label {
+            btn = btn.a11y_label(a11y);
+        }
         if let Some(ic) = self.icon {
             btn = btn.leading_icon(ic);
         }
@@ -401,6 +414,10 @@ fn nav_button(
             c.text_secondary
         })
         .build(arena, theme);
+    let nav_lbl = match icon {
+        IconKind::ChevronLeft | IconKind::ArrowLeft => "Previous attachments",
+        _ => "Next attachments",
+    };
     let mut btn = div()
         .row()
         .w(26.0)
@@ -411,6 +428,9 @@ fn nav_button(
         .bg(c.surface)
         .border(BORDER_W, c.border)
         .rounded(theme.radius.full)
+        .accessible(
+            eayui_core::Accessible::new(eayui_core::AccessRole::Button, nav_lbl).disabled(disabled),
+        )
         .child(ic);
     if !disabled {
         btn = btn.hover_bg(c.hover).on_click(Action::from_id(action));

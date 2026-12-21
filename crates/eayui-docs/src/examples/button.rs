@@ -71,6 +71,7 @@ impl DocsApp {
                     .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t);
                 let b_icon = Button::new("")
+                    .a11y_label(format!("{label} icon button"))
                     .variant(ButtonVariant::Outline)
                     .size(icon_sz)
                     .leading_icon(IconKind::ArrowRight)
@@ -190,18 +191,21 @@ impl DocsApp {
             .gap(t.space.sm)
             .children([
                 Button::new("")
+                    .a11y_label("Next")
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Icon)
                     .leading_icon(IconKind::ChevronRight)
                     .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Button::new("")
+                    .a11y_label("Search")
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Icon)
                     .leading_icon(IconKind::Search)
                     .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, t),
                 Button::new("")
+                    .a11y_label("Add")
                     .variant(ButtonVariant::Primary)
                     .size(ButtonSize::Icon)
                     .leading_icon(IconKind::Plus)
@@ -262,6 +266,7 @@ impl DocsApp {
             .gap(t.space.sm)
             .children([
                 Button::new("")
+                    .a11y_label("Continue")
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Icon)
                     .rounded_full(true)
@@ -329,6 +334,7 @@ impl DocsApp {
         let bg_act = crate::Msg::SelectComponent(catalog::index_of(ComponentId::ButtonGroup));
         let grp_buttons = [
             Button::new("")
+                .a11y_label("Back")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::ArrowLeft)

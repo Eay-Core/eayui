@@ -326,7 +326,9 @@ impl Carousel {
             .rounded(theme.radius.lg)
             .child(track);
         if let Some(drag_act) = self.on_scrub {
-            viewport = viewport.on_drag(Action::from_id(drag_act));
+            viewport = viewport.on_drag(Action::from_id(drag_act)).accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::Region, "Carousel slides"),
+            );
         }
         let stage = viewport.build(arena);
 
@@ -425,7 +427,14 @@ impl Carousel {
                 if let Some(base) = self.on_select_base {
                     dot = dot
                         .hover_bg(c.text_secondary)
-                        .on_click(Action::from_id(base + logical_dot as u64));
+                        .on_click(Action::from_id(base + logical_dot as u64))
+                        .accessible(
+                            eayui_core::Accessible::new(
+                                eayui_core::AccessRole::Button,
+                                format!("Slide {}", logical_dot + 1),
+                            )
+                            .current(is_active),
+                        );
                 }
                 dots.push(dot.build(arena));
             }

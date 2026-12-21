@@ -37,6 +37,10 @@ impl DocsApp {
                 .rounded(t.radius.md)
                 .hover_bg(c.elevated)
                 .on_click(Msg::TocSection(idx))
+                .accessible(
+                    eayui_core::Accessible::new(eayui_core::AccessRole::Link, label)
+                        .current(is_active),
+                )
                 .child(txt);
             if is_active {
                 item = item.bg(c.elevated).border(1.0, c.border);

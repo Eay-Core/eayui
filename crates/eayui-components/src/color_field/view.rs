@@ -419,6 +419,13 @@ impl<'a> ColorField<'a> {
             .rounded(theme.radius.md)
             .cursor(CursorStyle::Pointer)
             .on_click(Action::from_id(self.base + COLOR_FIELD_FORMAT))
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    format!("Color format: {}", self.format.label()),
+                )
+                .value(self.color.format(self.format)),
+            )
             .children([left, cycle])
             .build(arena)
     }
@@ -449,6 +456,13 @@ impl<'a> ColorField<'a> {
                     .on_click(Action::from_id(
                         self.base + COLOR_FIELD_SWATCH + i as ActionId,
                     ))
+                    .accessible(
+                        eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            crate::format_rgba_hex(sw),
+                        )
+                        .selected(on),
+                    )
                     .build(arena)
             })
             .collect();
@@ -505,6 +519,14 @@ impl<'a> ColorField<'a> {
             .rounded(theme.radius.md)
             .cursor(CursorStyle::Pointer)
             .on_click(Action::from_id(self.base + COLOR_FIELD_TOGGLE))
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    self.label.as_deref().unwrap_or("Choose color"),
+                )
+                .value(self.color.format(ColorFormat::Hex))
+                .expanded(self.open),
+            )
             .children(trigger_kids)
             .build(arena);
         let mut kids = vec![trigger];

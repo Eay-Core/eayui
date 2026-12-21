@@ -193,7 +193,17 @@ impl<'a> FlowEditor<'a> {
                         11.0,
                     ));
                 if let Some(a) = act {
-                    b = b.on_click(Action::from_id(a));
+                    let a11y = match label {
+                        "-" => "Zoom out",
+                        "+" => "Zoom in",
+                        _ => label,
+                    };
+                    b = b
+                        .on_click(Action::from_id(a))
+                        .accessible(eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            a11y,
+                        ));
                 }
                 b.build(arena)
             };
@@ -385,6 +395,10 @@ impl<'a> FlowEditor<'a> {
         if let Some(drag) = self.on_canvas_drag {
             canvas = canvas
                 .on_drag(Action::from_id(drag))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Region,
+                    "Flow editor canvas",
+                ))
                 .cursor(CursorStyle::Grab);
         }
 

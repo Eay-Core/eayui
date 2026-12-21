@@ -543,6 +543,9 @@ pub fn wasm_start() {
 #[path = "lib_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+mod a11y_gate_tests;
+
 /// Numeric routing id of a demo message, used by drag callbacks.
 fn numeric_drag_id(msg: &msg::Msg) -> Option<eayui_core::ActionId> {
     match msg {

@@ -1,8 +1,10 @@
 //! Viewport-windowed virtual list capable of rendering 1,000,000+ rows at 120 FPS.
 
 use crate::BORDER_W;
-use eayui_core::Action;
-use eayui_core::{ActionId, CursorStyle, EayTheme, NodeId, ScrollId, UiArena, div, text};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, ScrollId, UiArena,
+    div, text,
+};
 use std::ops::Range;
 
 /// Default overscan rows rendered above and below the visible viewport.
@@ -230,6 +232,10 @@ where
                 cell = cell
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
+                    .accessible(
+                        Accessible::new(AccessRole::ListItem, format!("Row {}", idx + 1))
+                            .selected(self.selected == Some(idx)),
+                    )
                     .on_click(Action::from_id(base + idx as ActionId));
             }
             let cell = cell.build(arena);

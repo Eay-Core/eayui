@@ -486,6 +486,13 @@ impl<'a> QrCode<'a> {
             .bg(s.bg)
             .rounded(s.radius)
             .border(BORDER_W, s.border)
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Image,
+                    self.label.as_deref().unwrap_or("QR code"),
+                )
+                .description(self.value.as_ref()),
+            )
             .child(matrix_box)
             .build(arena);
 
@@ -506,6 +513,10 @@ impl<'a> QrCode<'a> {
                     .border(BORDER_W, c.border)
                     .hover_bg(c.hover)
                     .on_click(Action::from_id(act))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Copy QR code payload",
+                    ))
                     .child(text_mono(
                         arena,
                         format!("V{} · Copy", matrix.version),

@@ -3,7 +3,9 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_mono};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_mono,
+};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -293,6 +295,7 @@ impl<'a> NumberInput<'a> {
                 theme.type_scale.small,
             ));
         }
+        let value_a11y = text_s.clone();
         field_kids.push(text_mono(arena, text_s, s.fg, theme.type_scale.body));
         if let Some(suf) = self.suffix {
             field_kids.push(text(
@@ -312,6 +315,13 @@ impl<'a> NumberInput<'a> {
             .bg(s.bg)
             .border(BORDER_W, self.field.border(theme, false, s.border))
             .rounded(theme.radius.sm)
+            .accessible(
+                Accessible::new(AccessRole::SpinButton, "Number input")
+                    .value(value_a11y)
+                    .numeric_range(shown, self.min, self.max)
+                    .disabled(self.field.disabled)
+                    .invalid(self.field.invalid),
+            )
             .children(field_kids);
         if let Some(act) = self.on_click {
             field = field.on_click(Action::from_id(act));
@@ -321,12 +331,14 @@ impl<'a> NumberInput<'a> {
             arena,
             theme,
             IconKind::Minus,
+            "Decrement",
             self.on_decrement.filter(|_| !at_min),
         );
         let inc = step_btn(
             arena,
             theme,
             IconKind::Plus,
+            "Increment",
             self.on_increment.filter(|_| !at_max),
         );
 
@@ -343,6 +355,7 @@ fn step_btn(
     arena: &mut UiArena,
     theme: &EayTheme,
     icon: IconKind,
+    label: &str,
     action: Option<ActionId>,
 ) -> NodeId {
     let c = &theme.colors;
@@ -355,6 +368,7 @@ fn step_btn(
         .bg(c.surface)
         .border(BORDER_W, c.border)
         .rounded(theme.radius.sm)
+        .accessible(Accessible::new(AccessRole::Button, label).disabled(action.is_none()))
         .child(Icon::new(icon).size(12.0).color(c.text).build(arena, theme));
     if let Some(act) = action {
         btn = btn.on_click(Action::from_id(act));

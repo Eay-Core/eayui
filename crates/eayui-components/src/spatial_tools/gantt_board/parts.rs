@@ -174,6 +174,72 @@ pub(super) fn drag_ghost(
     [ghost, badge]
 }
 
+/// Zoom preset and progress-advance buttons for the [`GanttBoard`] header.
+pub(super) fn build_zoom_buttons(
+    arena: &mut UiArena,
+    theme: &EayTheme,
+    zoom: GanttZoom,
+    on_zoom_base: Option<ActionId>,
+    on_advance_progress: Option<ActionId>,
+) -> Vec<NodeId> {
+    let c = &theme.colors;
+    let zoom_labels = ["Sprint", "Days", "Detail"];
+    let active_z = match zoom {
+        GanttZoom::Sprint => 0,
+        GanttZoom::Days => 1,
+        GanttZoom::Detailed => 2,
+    };
+    let mut zoom_btns = Vec::new();
+    for (idx, lbl) in zoom_labels.iter().enumerate() {
+        let sel = idx == active_z;
+        let mut b = div()
+            .px(8.0)
+            .py(4.0)
+            .rounded(theme.radius.sm)
+            .bg(if sel { c.accent } else { c.canvas })
+            .hover_bg(if sel { c.accent } else { c.hover })
+            .child(eayui_core::text_medium(
+                arena,
+                *lbl,
+                if sel { c.on_accent } else { c.text_muted },
+                10.5,
+            ));
+        if let Some(base) = on_zoom_base {
+            let info =
+                eayui_core::Accessible::new(eayui_core::AccessRole::Button, format!("Zoom: {lbl}"))
+                    .selected(sel);
+            b = b
+                .on_click(Action::from_id(base + idx as ActionId))
+                .accessible(info);
+        }
+        zoom_btns.push(b.build(arena));
+    }
+    if let Some(adv) = on_advance_progress {
+        zoom_btns.push(
+            div()
+                .px(8.0)
+                .py(4.0)
+                .rounded(theme.radius.sm)
+                .bg(c.accent.with_alpha(0.14))
+                .hover_bg(c.accent.with_alpha(0.22))
+                .border(crate::BORDER_W, c.accent.with_alpha(0.35))
+                .on_click(Action::from_id(adv))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    "+10% Progress",
+                ))
+                .child(eayui_core::text_medium(
+                    arena,
+                    "+10% Progress",
+                    c.accent,
+                    10.5,
+                ))
+                .build(arena),
+        );
+    }
+    zoom_btns
+}
+
 /// Right-edge handle that resizes a bar.
 pub(super) fn resize_grip(arena: &mut UiArena, theme: &EayTheme, action: ActionId) -> NodeId {
     div()
@@ -183,6 +249,10 @@ pub(super) fn resize_grip(arena: &mut UiArena, theme: &EayTheme, action: ActionI
         .cursor(eayui_core::CursorStyle::ColResize)
         .hover_bg(theme.colors.on_accent.with_alpha(0.25))
         .on_drag(Action::from_id(action))
+        .accessible(eayui_core::Accessible::new(
+            eayui_core::AccessRole::Slider,
+            "Resize task duration",
+        ))
         .build(arena)
 }
 

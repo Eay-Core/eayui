@@ -3,8 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, CursorStyle, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text,
-    text_medium, text_semibold,
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, FocusNav, NodeId, Rgba,
+    UiArena, div, text, text_medium, text_semibold,
 };
 use eayui_icons::{Icon, IconKind};
 
@@ -301,6 +301,7 @@ impl<'a> TransferList<'a> {
                     theme,
                     &s,
                     IconKind::ArrowRight,
+                    "Move selected right",
                     src_sel > 0,
                     self.on_move_right,
                 ),
@@ -309,6 +310,7 @@ impl<'a> TransferList<'a> {
                     theme,
                     &s,
                     IconKind::ArrowRightToLine,
+                    "Move all right",
                     src_movable,
                     self.on_move_all_right,
                 ),
@@ -317,6 +319,7 @@ impl<'a> TransferList<'a> {
                     theme,
                     &s,
                     IconKind::ArrowLeft,
+                    "Move selected left",
                     dst_sel > 0,
                     self.on_move_left,
                 ),
@@ -325,6 +328,7 @@ impl<'a> TransferList<'a> {
                     theme,
                     &s,
                     IconKind::ArrowLeftToLine,
+                    "Move all left",
                     dst_movable,
                     self.on_move_all_left,
                 ),
@@ -336,10 +340,7 @@ impl<'a> TransferList<'a> {
             .w(self.width)
             .items_stretch()
             .gap(theme.space.sm)
-            .accessible(eayui_core::Accessible::new(
-                eayui_core::AccessRole::Group,
-                "Transfer list",
-            ))
+            .accessible(Accessible::new(AccessRole::Group, "Transfer list"))
             .children([left_pane, controls, right_pane])
             .build(arena)
     }
@@ -369,6 +370,10 @@ impl<'a> TransferList<'a> {
         {
             hdr_left = hdr_left
                 .on_click(Action::from_id(act))
+                .accessible(
+                    Accessible::new(AccessRole::CheckBox, format!("Select all {title}"))
+                        .checked(all_checked),
+                )
                 .cursor(CursorStyle::Pointer);
         }
 
@@ -469,6 +474,11 @@ impl<'a> TransferList<'a> {
                     row = row.on_click(Action::from_id(base + idx as ActionId));
                 }
             }
+            row = row.accessible(
+                Accessible::new(AccessRole::CheckBox, item.label.as_ref())
+                    .checked(item.selected)
+                    .disabled(item.disabled),
+            );
             rows.push(row.build(arena));
         }
 
@@ -547,6 +557,7 @@ fn shuttle_btn(
     theme: &EayTheme,
     s: &ResolvedTransferListStyle,
     icon: IconKind,
+    label: &str,
     enabled: bool,
     action: Option<ActionId>,
 ) -> NodeId {
@@ -564,6 +575,7 @@ fn shuttle_btn(
         .rounded(theme.radius.sm)
         .bg(s.header_bg)
         .border(1.0, s.border)
+        .accessible(Accessible::new(AccessRole::Button, label).disabled(!enabled))
         .child(glyph);
     if enabled {
         b = b.hover_bg(s.selected_bg).cursor(CursorStyle::Pointer);

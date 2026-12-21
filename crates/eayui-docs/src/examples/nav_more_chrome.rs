@@ -168,12 +168,14 @@ impl DocsApp {
 
         let canvas_tb = Toolbar::new([
             Button::new("")
+                .a11y_label("Search")
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Sm)
                 .leading_icon(IconKind::Search)
                 .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("")
+                .a11y_label("Toggle grid")
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Sm)
                 .leading_icon(IconKind::Grid)

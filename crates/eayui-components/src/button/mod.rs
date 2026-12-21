@@ -45,6 +45,10 @@ pub fn button_link(
         .py(s.pad_y.unwrap_or(7.0))
         .rounded(s.radius.unwrap_or(theme.radius.md))
         .on_click(Action::from_id(on_click))
+        .accessible(eayui_core::Accessible::new(
+            eayui_core::AccessRole::Link,
+            label,
+        ))
         .child(txt);
     if let Some(bg) = s.bg {
         b = b.bg(bg);

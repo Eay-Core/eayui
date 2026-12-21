@@ -236,7 +236,19 @@ impl<'a> Chart<'a> {
                     ))
             };
             if let Some(base) = self.on_select_base {
-                lbl_box = lbl_box.on_click(Action::from_id(base + i as u64));
+                lbl_box = lbl_box
+                    .on_click(Action::from_id(base + i as u64))
+                    .accessible(
+                        eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            if lbl.is_empty() {
+                                format!("Axis {}", i + 1)
+                            } else {
+                                (*lbl).to_string()
+                            },
+                        )
+                        .selected(is_sel),
+                    );
             }
             layers.push(lbl_box.build(arena));
         }

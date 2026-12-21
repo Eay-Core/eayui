@@ -237,7 +237,11 @@ pub(super) fn build_checkbox_cell(
         cell = cell
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(Action::from_id(act));
+            .on_click(Action::from_id(act))
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::CheckBox, "Select all rows")
+                    .checked(checked),
+            );
     }
     cell.build(arena)
 }
@@ -350,7 +354,13 @@ pub(super) fn build_action_row_cell(
             .rounded(theme.radius.sm)
             .child(dots);
         if let Some(act) = on_action {
-            trigger = trigger.hover_bg(c.hover).on_click(Action::from_id(act));
+            trigger = trigger
+                .hover_bg(c.hover)
+                .on_click(Action::from_id(act))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    "Row actions",
+                ));
         }
         trigger.build(arena)
     };
@@ -423,7 +433,26 @@ pub(super) fn build_header_cell(
         .children(label_children)
         .build(arena);
 
-    let mut cell = div().col().clip().px(s.cell_pad_x).py(s.cell_pad_y);
+    let mut hdr_info = eayui_core::Accessible::new(
+        eayui_core::AccessRole::ColumnHeader,
+        if col.header.is_empty() {
+            "Column".to_string()
+        } else {
+            col.header.as_ref().to_string()
+        },
+    );
+    if let Some(dir) = active_dir {
+        hdr_info = hdr_info.sort(match dir {
+            SortDirection::Asc => eayui_core::AccessSort::Ascending,
+            SortDirection::Desc => eayui_core::AccessSort::Descending,
+        });
+    }
+    let mut cell = div()
+        .col()
+        .clip()
+        .px(s.cell_pad_x)
+        .py(s.cell_pad_y)
+        .accessible(hdr_info);
     if let Some(w) = resolved_width {
         cell = cell.w(w).shrink_0();
     } else {
@@ -479,6 +508,10 @@ pub(super) fn build_header_cell(
                 .cursor(CursorStyle::ColResize)
                 .hover_bg(c.accent.with_alpha(0.12))
                 .on_drag(Action::from_id(act))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Slider,
+                    format!("Resize {} column", col.header),
+                ))
                 .z_index(3)
                 .child(line)
                 .build(arena),

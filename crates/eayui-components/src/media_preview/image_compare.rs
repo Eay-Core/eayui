@@ -308,7 +308,13 @@ impl<'a> ImageCompare<'a> {
                 ImageCompareOrientation::Horizontal => eayui_core::CursorStyle::ColResize,
                 ImageCompareOrientation::Vertical => eayui_core::CursorStyle::RowResize,
             };
-            frame = frame.on_drag(Action::from_id(act)).cursor(cur);
+            frame = frame
+                .on_drag(Action::from_id(act))
+                .accessible(
+                    eayui_core::Accessible::new(eayui_core::AccessRole::Slider, "Compare images")
+                        .numeric_range(self.split as f64, 0.0, 1.0),
+                )
+                .cursor(cur);
         }
         frame.build(arena)
     }

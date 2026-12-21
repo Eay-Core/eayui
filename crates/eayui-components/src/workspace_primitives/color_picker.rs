@@ -186,7 +186,14 @@ impl<'a> ColorPicker<'a> {
                         },
                     )
                     .rounded(theme.radius.sm)
-                    .on_click(Action::from_id(self.on_select_base + idx as u64));
+                    .on_click(Action::from_id(self.on_select_base + idx as u64))
+                    .accessible(
+                        eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            sw.name.as_ref(),
+                        )
+                        .selected(is_sel),
+                    );
                 if is_sel {
                     let check_col = if (sw.color.r + sw.color.g + sw.color.b) > 1.65 {
                         Rgba::hex(0x09090B)

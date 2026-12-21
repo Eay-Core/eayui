@@ -340,7 +340,12 @@ impl<'a> Switch<'a> {
         let has_desc = self.description.is_some();
 
         // Standalone switch (`<Switch />`)
-        let a11y = eayui_core::Accessible::new(eayui_core::AccessRole::Switch, self.label.as_ref())
+        let a11y_lbl = if self.label.is_empty() {
+            "Switch"
+        } else {
+            self.label.as_ref()
+        };
+        let a11y = eayui_core::Accessible::new(eayui_core::AccessRole::Switch, a11y_lbl)
             .checked(self.enabled)
             .disabled(self.state.disabled)
             .invalid(self.invalid);

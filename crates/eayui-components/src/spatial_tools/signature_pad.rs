@@ -187,6 +187,7 @@ impl<'a> SignaturePad<'a> {
         ];
 
         // Toolbar
+        let palette_names = ["Ink", "Blue", "Emerald", "Crimson"];
         let mut swatches = Vec::new();
         for (idx, col) in palette.iter().enumerate() {
             let sel = idx == self.active_color;
@@ -198,6 +199,13 @@ impl<'a> SignaturePad<'a> {
                 .border(
                     if sel { 2.0 } else { BORDER_W },
                     if sel { c.accent } else { c.border },
+                )
+                .accessible(
+                    eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        format!("{} ink", palette_names[idx]),
+                    )
+                    .selected(sel),
                 );
             if let Some(base) = self.on_color_base {
                 dot = dot.on_click(Action::from_id(base + idx as ActionId));
@@ -222,6 +230,13 @@ impl<'a> SignaturePad<'a> {
                 })
                 .hover_bg(c.hover)
                 .border(BORDER_W, if sel { c.accent } else { c.border })
+                .accessible(
+                    eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        format!("{lbl} stroke"),
+                    )
+                    .selected(sel),
+                )
                 .child(text_medium(
                     arena,
                     *lbl,
@@ -242,6 +257,10 @@ impl<'a> SignaturePad<'a> {
                 .bg(c.canvas)
                 .hover_bg(c.hover)
                 .border(BORDER_W, c.border)
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    label,
+                ))
                 .child(text_medium(arena, label, c.text, 10.5));
             if let Some(a) = act {
                 b = b.on_click(Action::from_id(a));
@@ -386,7 +405,12 @@ impl<'a> SignaturePad<'a> {
             .cursor(CursorStyle::Crosshair)
             .children(layers);
         if let Some(drag) = self.on_draw_drag {
-            canvas = canvas.on_drag(Action::from_id(drag));
+            canvas = canvas
+                .on_drag(Action::from_id(drag))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Region,
+                    "Signature canvas",
+                ));
         }
 
         let footer = div()

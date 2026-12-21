@@ -144,6 +144,11 @@ impl DocsApp {
             .build(arena);
             let invited = s.item_avatar_invited[idx];
             let act = ItemActions::new([Button::new("")
+                .a11y_label(if invited {
+                    format!("Invited {name}")
+                } else {
+                    format!("Invite {name}")
+                })
                 .leading_icon(if invited {
                     IconKind::Check
                 } else {

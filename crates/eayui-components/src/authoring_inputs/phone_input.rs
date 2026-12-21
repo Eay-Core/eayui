@@ -1,7 +1,7 @@
 use crate::BORDER_W;
 use eayui_core::{
-    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
-    text_mono, text_semibold,
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div,
+    text, text_medium, text_mono, text_semibold,
 };
 use std::borrow::Cow;
 
@@ -354,7 +354,13 @@ impl<'a> PhoneInput<'a> {
                 9.5,
             ));
         if let Some(act) = self.on_toggle_dropdown {
-            country_btn = country_btn.on_click(Action::from_id(act));
+            country_btn = country_btn.on_click(Action::from_id(act)).accessible(
+                Accessible::new(
+                    AccessRole::ComboBox,
+                    format!("Country code: {} ({})", country.name, country.dial),
+                )
+                .expanded(self.dropdown_open),
+            );
         }
 
         let shown = if formatted.is_empty() {
@@ -396,7 +402,12 @@ impl<'a> PhoneInput<'a> {
             .cursor(CursorStyle::Text)
             .child(txt);
         if let Some(act) = self.on_focus {
-            num_field = num_field.on_click(Action::from_id(act));
+            num_field = num_field.on_click(Action::from_id(act)).accessible(
+                Accessible::new(AccessRole::TextInput, self.label.as_ref())
+                    .value(self.digits.as_ref())
+                    .disabled(self.field.disabled)
+                    .invalid(self.field.invalid),
+            );
         }
 
         let mut shell_kids = vec![country_btn.build(arena), num_field.build(arena)];
@@ -410,6 +421,7 @@ impl<'a> PhoneInput<'a> {
                     .rounded(theme.radius.sm)
                     .hover_bg(c.hover)
                     .on_click(Action::from_id(act))
+                    .accessible(Accessible::new(AccessRole::Button, "Clear phone number"))
                     .child(text_mono(arena, "x", c.text_muted, 11.0))
                     .build(arena),
             );
@@ -498,7 +510,15 @@ impl<'a> PhoneInput<'a> {
                     )
                     .child(text_mono(arena, item.dial, c.text_muted, 11.5));
                 if let Some(base) = self.on_select_country_base {
-                    row = row.on_click(Action::from_id(base + idx as ActionId));
+                    row = row
+                        .on_click(Action::from_id(base + idx as ActionId))
+                        .accessible(
+                            Accessible::new(
+                                AccessRole::ListBoxOption,
+                                format!("{} ({})", item.name, item.dial),
+                            )
+                            .selected(sel),
+                        );
                 }
                 items.push(row.build(arena));
             }

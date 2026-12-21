@@ -4,8 +4,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
-    text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium,
+    text_no_wrap, text_semibold,
 };
 
 pub use crate::button_group::ButtonGroup;
@@ -89,7 +89,8 @@ impl<'a> Chips<'a> {
                 } else {
                     c.text_secondary
                 };
-                let lbl = text_medium(arena, item.label, fg, theme.type_scale.caption);
+                let chip_label = item.label.into_owned();
+                let lbl = text_medium(arena, &chip_label, fg, theme.type_scale.caption);
                 let mut parts = vec![text_no_wrap(arena, lbl)];
                 if let Some(rm) = item.on_remove {
                     let x = Icon::new(IconKind::Close)
@@ -103,6 +104,10 @@ impl<'a> Chips<'a> {
                             .rounded(theme.radius.full)
                             .hover_bg(c.hover)
                             .on_click(Action::from_id(rm))
+                            .accessible(Accessible::new(
+                                AccessRole::Button,
+                                format!("Remove {chip_label}"),
+                            ))
                             .child(x)
                             .build(arena),
                     );
@@ -118,6 +123,9 @@ impl<'a> Chips<'a> {
                     .hover_bg(c.hover)
                     .border(BORDER_W, border)
                     .rounded(theme.radius.full)
+                    .accessible(
+                        Accessible::new(AccessRole::Button, chip_label).selected(item.active),
+                    )
                     .children(parts);
                 if let Some(act) = item.on_click {
                     pill = pill.on_click(Action::from_id(act));
@@ -131,10 +139,7 @@ impl<'a> Chips<'a> {
             .wrap()
             .items_center()
             .gap(theme.space.xs)
-            .accessible(eayui_core::Accessible::new(
-                eayui_core::AccessRole::Group,
-                "Chips",
-            ))
+            .accessible(Accessible::new(AccessRole::Group, "Chips"))
             .children(nodes)
             .build(arena)
     }
@@ -183,7 +188,6 @@ impl<'a> Status<'a> {
 
     /// Emits the status pill into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        use eayui_core::{AccessRole, Accessible};
         let c = &theme.colors;
         let dot_col = match self.kind {
             StatusKind::Online => c.success,
@@ -249,10 +253,7 @@ impl Toolbar {
             .bg(c.surface)
             .border(BORDER_W, c.border)
             .rounded(theme.radius.md)
-            .accessible(eayui_core::Accessible::new(
-                eayui_core::AccessRole::Toolbar,
-                "Toolbar",
-            ))
+            .accessible(Accessible::new(AccessRole::Toolbar, "Toolbar"))
             .children(self.items)
             .build(arena)
     }
@@ -388,6 +389,9 @@ impl<'a> MultiSelect<'a> {
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.md)
             .on_click(Action::from_id(self.on_toggle_open))
+            .accessible(
+                Accessible::new(AccessRole::ComboBox, a11y_label.clone()).expanded(self.open),
+            )
             .children([trigger_left, chev])
             .build(arena);
 
@@ -407,7 +411,8 @@ impl<'a> MultiSelect<'a> {
                 } else {
                     div().w(12.0).h(12.0).build(arena)
                 };
-                let lbl = text(arena, o.label, c.text, theme.type_scale.small);
+                let opt_label = o.label.into_owned();
+                let lbl = text(arena, &opt_label, c.text, theme.type_scale.small);
                 div()
                     .row()
                     .w_full()
@@ -418,6 +423,9 @@ impl<'a> MultiSelect<'a> {
                     .hover_bg(c.hover)
                     .rounded(theme.radius.sm)
                     .on_click(Action::from_id(o.on_toggle))
+                    .accessible(
+                        Accessible::new(AccessRole::ListBoxOption, opt_label).selected(o.selected),
+                    )
                     .children([mark, lbl])
                     .build(arena)
             })
@@ -439,10 +447,7 @@ impl<'a> MultiSelect<'a> {
         div()
             .col()
             .gap(4.0)
-            .accessible(
-                eayui_core::Accessible::new(eayui_core::AccessRole::ComboBox, a11y_label)
-                    .expanded(self.open),
-            )
+            .accessible(Accessible::new(AccessRole::ComboBox, a11y_label).expanded(self.open))
             .children([trigger, dropdown])
             .build(arena)
     }
@@ -521,10 +526,7 @@ impl<'a> Dropzone<'a> {
             .border(BORDER_W, border)
             .rounded(theme.radius.lg)
             .on_click(Action::from_id(self.on_browse))
-            .accessible(eayui_core::Accessible::new(
-                eayui_core::AccessRole::Region,
-                self.title.as_ref(),
-            ))
+            .accessible(Accessible::new(AccessRole::Region, self.title.as_ref()))
             .children([
                 emblem,
                 text_semibold(arena, self.title, c.text, theme.type_scale.small),

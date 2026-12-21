@@ -356,7 +356,8 @@ impl<'a> QuestionnaireChoice<'a> {
         };
 
         let title_fg = if self.disabled { c.text_muted } else { c.text };
-        let title_node = text_medium(arena, self.title, title_fg, theme.type_scale.body);
+        let a11y_title = self.title.into_owned();
+        let title_node = text_medium(arena, &a11y_title, title_fg, theme.type_scale.body);
         let mut copy_nodes = vec![title_node];
         if let Some(desc) = self.description {
             copy_nodes.push(text(arena, desc, c.text_muted, theme.type_scale.caption));
@@ -401,6 +402,15 @@ impl<'a> QuestionnaireChoice<'a> {
             }
             card = card.on_click(Action::from_id(self.on_click));
         }
-        card.build(arena)
+        let a11y = if self.multiple {
+            eayui_core::Accessible::new(eayui_core::AccessRole::CheckBox, a11y_title)
+                .checked(self.selected)
+                .disabled(self.disabled)
+        } else {
+            eayui_core::Accessible::new(eayui_core::AccessRole::RadioButton, a11y_title)
+                .selected(self.selected)
+                .disabled(self.disabled)
+        };
+        card.accessible(a11y).build(arena)
     }
 }

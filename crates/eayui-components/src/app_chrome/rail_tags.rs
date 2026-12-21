@@ -416,6 +416,7 @@ impl<'a> TagInput<'a> {
                 .rounded(theme.radius.full)
                 .hover_bg(c.hover)
                 .on_click(Action::from_id(self.on_remove_base + idx as ActionId))
+                .accessible(Accessible::new(AccessRole::Button, format!("Remove {tag}")))
                 .child(close)
                 .build(arena);
             pills.push(
@@ -480,6 +481,17 @@ impl<'a> TagInput<'a> {
             )
             .rounded(theme.radius.md)
             .on_click(Action::from_id(on_focus))
+            .accessible(
+                Accessible::new(
+                    AccessRole::TextInput,
+                    if self.placeholder.is_empty() {
+                        "Add tag"
+                    } else {
+                        self.placeholder
+                    },
+                )
+                .value(draft),
+            )
             .children(pills)
             .build(arena);
 
@@ -531,6 +543,7 @@ impl<'a> TagInput<'a> {
                             .border(BORDER_W, c.border)
                             .hover_bg(c.hover)
                             .on_click(Action::from_id(act))
+                            .accessible(Accessible::new(AccessRole::Button, format!("Add {lbl}")))
                             .children([plus_ic, sug_lbl])
                             .build(arena),
                     );

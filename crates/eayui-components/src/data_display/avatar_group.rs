@@ -107,6 +107,12 @@ impl<'a> AvatarGroupCount<'a> {
         let fg = self.fg.unwrap_or(c.text_muted);
         let ring = self.ring_color.unwrap_or(c.canvas);
 
+        let a11y_lbl = self
+            .label
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .unwrap_or_else(|| "More avatars".to_string());
         let content = if let Some(ic) = self.icon {
             Icon::new(ic)
                 .size((d * 0.45).clamp(10.0, 18.0))
@@ -129,7 +135,13 @@ impl<'a> AvatarGroupCount<'a> {
             .rounded(theme.radius.full)
             .child(content);
         if let Some(act) = self.on_click {
-            pill = pill.hover_bg(c.hover).on_click(Action::from_id(act));
+            pill = pill
+                .hover_bg(c.hover)
+                .on_click(Action::from_id(act))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    a11y_lbl,
+                ));
         }
         pill.build(arena)
     }
@@ -349,6 +361,10 @@ impl<'a> AvatarDetailPopup<'a> {
             .rounded(theme.radius.sm)
             .hover_bg(c.hover)
             .on_click(Action::from_id(self.on_dismiss))
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Button,
+                "Close profile popup",
+            ))
             .child(
                 Icon::new(IconKind::Close)
                     .size(13.0)
@@ -516,7 +532,12 @@ impl<'a> AvatarDetailPopup<'a> {
         if self.open {
             scrim = scrim.blocks_pointer();
             if self.dismiss_on_scrim {
-                scrim = scrim.on_click(Action::from_id(self.on_dismiss));
+                scrim = scrim.on_click(Action::from_id(self.on_dismiss)).accessible(
+                    eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Dismiss profile popup",
+                    ),
+                );
             }
         }
 

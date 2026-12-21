@@ -205,10 +205,17 @@ impl<'a> Tooltip<'a> {
 
         // Wrap trigger in a hover-sensor inline span when hover_action is wired so disabled
         // child buttons still receive pointer hover cleanly.
+        let trigger_label = if self.content.is_empty() {
+            "Tooltip trigger".to_string()
+        } else {
+            self.content.as_ref().to_string()
+        };
         let wrap_trigger = |arena: &mut UiArena, extra: Option<NodeId>| {
             let mut root = div().row().items_center().justify_center();
             if let Some(act) = hover_act {
-                root = root.on_click(Action::from_id(act));
+                root = root
+                    .accessible(Accessible::new(AccessRole::Group, trigger_label.as_str()))
+                    .on_click(Action::from_id(act));
             }
             if let Some(overlay) = extra {
                 // Keep overlay first so children[0] has TOOLTIP_Z_INDEX and paints on top via z_index.

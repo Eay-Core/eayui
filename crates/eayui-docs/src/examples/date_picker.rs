@@ -262,6 +262,13 @@ impl DocsApp {
             .on_click(crate::Msg::Demo(crate::DemoMsg::Dp(
                 crate::DpMsg::InputToggle,
             )))
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    "Toggle subscription date calendar",
+                )
+                .expanded(p.dp_input_open),
+            )
             .child(
                 Icon::new(IconKind::Calendar)
                     .size(14.0)
@@ -367,6 +374,10 @@ impl DocsApp {
             .border(1.0, if time_focused { c.accent } else { c.border })
             .rounded(t.radius.md)
             .on_click(eayui_core::Action::from_id(field.click))
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::TextInput, "Time")
+                    .value(p.dp_time_text.as_str()),
+            )
             .children([clock_ic, time_txt])
             .build(arena);
         let dec_btn = Button::new("-15m")
@@ -463,6 +474,13 @@ impl DocsApp {
             .on_click(crate::Msg::Demo(crate::DemoMsg::Dp(
                 crate::DpMsg::NatToggle,
             )))
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    "Toggle natural language calendar",
+                )
+                .expanded(p.dp_nat_open),
+            )
             .child(
                 Icon::new(IconKind::Calendar)
                     .size(14.0)

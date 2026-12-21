@@ -1,7 +1,7 @@
 use crate::BORDER_W;
 use eayui_core::{
-    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_mono,
-    text_semibold,
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div,
+    text, text_mono, text_semibold,
 };
 use std::borrow::Cow;
 
@@ -312,7 +312,15 @@ impl<'a> CurrencyInput<'a> {
                     10.5,
                 ));
             if let Some(base) = self.on_currency_base {
-                p = p.on_click(Action::from_id(base + idx as ActionId));
+                p = p
+                    .on_click(Action::from_id(base + idx as ActionId))
+                    .accessible(
+                        Accessible::new(
+                            AccessRole::Button,
+                            format!("{} ({})", curr.name, curr.code),
+                        )
+                        .selected(sel),
+                    );
             }
             curr_pills.push(p.build(arena));
         }
@@ -357,7 +365,12 @@ impl<'a> CurrencyInput<'a> {
             .cursor(CursorStyle::Text)
             .child(txt);
         if let Some(act) = self.on_focus {
-            field = field.on_click(Action::from_id(act));
+            field = field.on_click(Action::from_id(act)).accessible(
+                Accessible::new(AccessRole::TextInput, self.label.as_ref())
+                    .value(self.raw_amount.as_ref())
+                    .disabled(self.field.disabled)
+                    .invalid(self.field.invalid),
+            );
         }
 
         let input_shell = div()
@@ -409,6 +422,7 @@ impl<'a> CurrencyInput<'a> {
                         .hover_bg(c.hover)
                         .border(BORDER_W, s.border)
                         .on_click(Action::from_id(base + idx as ActionId))
+                        .accessible(Accessible::new(AccessRole::Button, *lbl))
                         .child(text_mono(arena, *lbl, c.text_muted, 10.5))
                         .build(arena),
                 );

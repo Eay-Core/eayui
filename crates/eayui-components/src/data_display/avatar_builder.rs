@@ -325,7 +325,18 @@ impl<'a> Avatar<'a> {
         }
 
         if let Some(act) = self.on_click.filter(|_| interactive) {
-            wrapper = wrapper.on_click(Action::from_id(act));
+            let lbl = if self.name.is_empty() {
+                "Avatar"
+            } else {
+                self.name.as_ref()
+            };
+            wrapper =
+                wrapper
+                    .on_click(Action::from_id(act))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        lbl,
+                    ));
         }
 
         // Badge layer (custom AvatarBadge takes precedence over AvatarStatus dot).

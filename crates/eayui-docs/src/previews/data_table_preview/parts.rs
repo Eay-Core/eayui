@@ -49,6 +49,13 @@ pub(super) fn build_columns_dropdown(
         .border(1.0, c.border)
         .rounded(theme.radius.sm)
         .on_click(crate::Msg::Preview(crate::PreviewMsg::TableColsMenu))
+        .accessible(
+            eayui_core::Accessible::new(
+                eayui_core::AccessRole::Button,
+                format!("Columns ({vis_count}/4)"),
+            )
+            .expanded(state.table_cols_menu_open),
+        )
         .children([label, chevron])
         .build(arena);
 
@@ -109,6 +116,10 @@ pub(super) fn build_columns_dropdown(
                 .rounded(theme.radius.sm)
                 .hover_bg(c.hover)
                 .on_click(crate::Msg::Preview(crate::PreviewMsg::TableColVis(col_id)))
+                .accessible(
+                    eayui_core::Accessible::new(eayui_core::AccessRole::CheckBox, name)
+                        .checked(checked),
+                )
                 .children([check_box, item_lbl])
                 .build(arena);
             menu_items.push(row);
@@ -269,6 +280,14 @@ pub(super) fn build_row_action_cluster(
         .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRowAction(
             row_id,
         )))
+        .accessible(eayui_core::Accessible::new(
+            eayui_core::AccessRole::Button,
+            if is_inspecting {
+                format!("Close details for {}", ORDERS[row_id].id)
+            } else {
+                format!("View {}", ORDERS[row_id].id)
+            },
+        ))
         .children([eye_icon, lbl])
         .build(arena);
 
@@ -290,6 +309,10 @@ pub(super) fn build_row_action_cluster(
         .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRowQuickCopy(
             row_id,
         )))
+        .accessible(eayui_core::Accessible::new(
+            eayui_core::AccessRole::Button,
+            format!("Copy {}", ORDERS[row_id].id),
+        ))
         .child(copy_icon)
         .build(arena);
 

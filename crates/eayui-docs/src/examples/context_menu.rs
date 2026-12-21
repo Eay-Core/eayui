@@ -8,7 +8,9 @@ use crate::previews::{
     CTX_SLOT_SHORTCUTS, CTX_SLOT_SUBMENU, PreviewState,
 };
 use eayui_components::{ContextMenu, ContextMenuEntry, IconKind};
-use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium, text_mono};
+use eayui_core::{
+    AccessRole, Accessible, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
+};
 
 /// Builds a shadcn-style `ContextMenuTrigger` target surface supporting both real right-click
 /// (`on_context_menu`) and single click (`on_click`) for trackpad/touch convenience.
@@ -35,6 +37,7 @@ pub(super) fn trigger_surface(
         .rounded(theme.radius.md)
         .on_context_menu(toggle_act)
         .on_click(toggle_act)
+        .accessible(Accessible::new(AccessRole::Button, label))
         .children([
             text_medium(arena, label, c.text, theme.type_scale.small),
             text(arena, hint, c.text_muted, theme.type_scale.caption),

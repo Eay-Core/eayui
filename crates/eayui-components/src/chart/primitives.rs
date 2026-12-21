@@ -70,7 +70,12 @@ pub fn gpu_arc(
             rounded_caps,
         });
     if let Some(act) = on_click {
-        node = node.on_click(Action::from_id(act));
+        node = node
+            .on_click(Action::from_id(act))
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Button,
+                "Chart slice",
+            ));
     }
     node.build(arena)
 }

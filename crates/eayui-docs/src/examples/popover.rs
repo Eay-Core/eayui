@@ -9,7 +9,7 @@ use eayui_components::{
     Button, ButtonVariant, CodeBlock, ControlSize, Popover, PopoverAlign, PopoverContent,
     PopoverDescription, PopoverDirection, PopoverHeader, PopoverTitle, PopoverTrigger,
 };
-use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium};
+use eayui_core::{AccessRole, Accessible, EayTheme, NodeId, UiArena, div, text, text_medium};
 
 const ANIM_POP_HERO: u64 = 0x504F_0001;
 const ANIM_POP_BASIC: u64 = 0x504F_0002;
@@ -54,6 +54,7 @@ fn dim_input_row(
         )
         .rounded(theme.radius.sm)
         .on_click(on_click)
+        .accessible(Accessible::new(AccessRole::TextInput, label).value(value))
         .children(val_parts)
         .build(arena);
 

@@ -246,6 +246,10 @@ impl<'a> DataTable<'a> {
                 .min_w(0.0)
                 .items_center()
                 .on_drag(Action::from_id(cd.action_id))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Group,
+                    "Reorder table columns",
+                ))
                 .children(data_header_cells)
                 .build(arena);
             header_cells.push(drag_header_strip);
@@ -375,6 +379,13 @@ impl<'a> DataTable<'a> {
                     .bg(row_bg)
                     .hover_bg(s.hover_bg)
                     .border(BORDER_W, row_border)
+                    .accessible(
+                        eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Row,
+                            format!("Row {}", row_idx + 1),
+                        )
+                        .selected(row.selected),
+                    )
                     .children(row_cells);
 
                 if let Some(action) = row.on_click {
@@ -405,6 +416,10 @@ impl<'a> DataTable<'a> {
                 .w(REORDER_COL_W)
                 .z_index(4)
                 .on_drag(Action::from_id(rd.action_id))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Region,
+                    "Reorder table rows",
+                ))
                 .build(arena);
             div()
                 .col()

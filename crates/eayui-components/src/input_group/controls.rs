@@ -4,8 +4,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
-    text_no_wrap,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_medium, text_mono, text_no_wrap,
 };
 
 use crate::{Button, ButtonSize, ButtonVariant, Icon, IconKind};
@@ -89,6 +89,7 @@ pub struct InputGroupButton<'a> {
     rounded_full: bool,
     disabled: bool,
     on_click: Option<ActionId>,
+    a11y_label: Option<Cow<'a, str>>,
 }
 
 impl<'a> InputGroupButton<'a> {
@@ -104,6 +105,7 @@ impl<'a> InputGroupButton<'a> {
             rounded_full: false,
             disabled: false,
             on_click: None,
+            a11y_label: None,
         }
     }
 
@@ -119,7 +121,15 @@ impl<'a> InputGroupButton<'a> {
             rounded_full: false,
             disabled: false,
             on_click: None,
+            a11y_label: None,
         }
+    }
+
+    /// Sets an explicit accessible label (recommended for icon-only buttons).
+    #[must_use]
+    pub fn a11y_label(mut self, label: impl Into<Cow<'a, str>>) -> Self {
+        self.a11y_label = Some(label.into());
+        self
     }
 
     /// Sets button size (`Xs`, `IconXs`, `Sm`, `IconSm`).
@@ -179,11 +189,23 @@ impl<'a> InputGroupButton<'a> {
             InputGroupButtonSize::Sm => ButtonSize::Sm,
             InputGroupButtonSize::IconSm => ButtonSize::IconSm,
         };
+        let fallback_a11y = if self.label.is_empty() && self.a11y_label.is_none() {
+            self.leading_icon
+                .or(self.trailing_icon)
+                .map(|ic| format!("{ic:?}"))
+        } else {
+            None
+        };
         let mut btn = Button::new(self.label)
             .variant(self.variant)
             .size(btn_size)
             .rounded_full(self.rounded_full)
             .disabled(self.disabled);
+        if let Some(lbl) = self.a11y_label {
+            btn = btn.a11y_label(lbl);
+        } else if let Some(lbl) = fallback_a11y {
+            btn = btn.a11y_label(lbl);
+        }
         if let Some(ic) = self.leading_icon {
             btn = btn.leading_icon(ic);
         }
@@ -286,6 +308,12 @@ impl<'a> InputGroupInput<'a> {
             )
         };
         let c = &theme.colors;
+        let a11y_label = if self.placeholder.is_empty() {
+            "Text input".to_string()
+        } else {
+            self.placeholder.to_string()
+        };
+        let a11y_val = self.value.to_string();
         let is_empty = self.value.is_empty();
         let display = if is_empty {
             self.placeholder
@@ -327,7 +355,13 @@ impl<'a> InputGroupInput<'a> {
         {
             row = row.on_click(Action::from_id(act));
         }
-        row.children(kids).build(arena)
+        row.accessible(
+            Accessible::new(AccessRole::TextInput, a11y_label)
+                .value(a11y_val)
+                .disabled(self.disabled),
+        )
+        .children(kids)
+        .build(arena)
     }
 }
 
@@ -442,6 +476,12 @@ impl<'a> InputGroupTextarea<'a> {
             arena.set_auto_field_submit(k, self.submit_on_enter, None);
         }
         let c = &theme.colors;
+        let a11y_label = if self.placeholder.is_empty() {
+            "Text area".to_string()
+        } else {
+            self.placeholder.to_string()
+        };
+        let a11y_val = self.value.to_string();
         let is_empty = self.value.is_empty();
         let display = if is_empty {
             self.placeholder
@@ -493,7 +533,14 @@ impl<'a> InputGroupTextarea<'a> {
         } else {
             body
         };
-        box_el.child(body).build(arena)
+        box_el
+            .accessible(
+                Accessible::new(AccessRole::MultilineTextInput, a11y_label)
+                    .value(a11y_val)
+                    .disabled(self.disabled),
+            )
+            .child(body)
+            .build(arena)
     }
 }
 

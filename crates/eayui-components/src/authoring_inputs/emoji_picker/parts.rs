@@ -1,7 +1,7 @@
 //! Continuation of `emoji_picker.rs` (split to stay under 600 lines).
 
 use super::*;
-use eayui_core::Action;
+use eayui_core::{AccessRole, Accessible, Action};
 
 impl<'a> EmojiPicker<'a> {
     /// Creates a new [`EmojiPicker`].
@@ -139,18 +139,29 @@ impl<'a> EmojiPicker<'a> {
                 11.5,
             ));
         if let Some(act) = self.on_search_click {
-            search = search.on_click(Action::from_id(act));
+            search = search.on_click(Action::from_id(act)).accessible(
+                Accessible::new(AccessRole::TextInput, "Search reactions and symbols")
+                    .value(self.query),
+            );
         }
 
         let tones = [
-            (EmojiTone::Vibrant, c.accent),
-            (EmojiTone::Warm, Rgba::rgba8(245, 158, 11, 255)),
-            (EmojiTone::Ocean, Rgba::rgba8(56, 189, 248, 255)),
-            (EmojiTone::Emerald, Rgba::rgba8(16, 185, 129, 255)),
-            (EmojiTone::Rose, Rgba::rgba8(244, 63, 94, 255)),
+            (EmojiTone::Vibrant, "Vibrant tone", c.accent),
+            (EmojiTone::Warm, "Warm tone", Rgba::rgba8(245, 158, 11, 255)),
+            (
+                EmojiTone::Ocean,
+                "Ocean tone",
+                Rgba::rgba8(56, 189, 248, 255),
+            ),
+            (
+                EmojiTone::Emerald,
+                "Emerald tone",
+                Rgba::rgba8(16, 185, 129, 255),
+            ),
+            (EmojiTone::Rose, "Rose tone", Rgba::rgba8(244, 63, 94, 255)),
         ];
         let mut tone_dots = Vec::new();
-        for (idx, (t, col)) in tones.iter().enumerate() {
+        for (idx, (t, tone_lbl, col)) in tones.iter().enumerate() {
             let sel = *t == self.tone;
             let mut dot = div()
                 .w(16.0)
@@ -160,7 +171,8 @@ impl<'a> EmojiPicker<'a> {
                 .border(
                     if sel { 2.0 } else { BORDER_W },
                     if sel { c.text } else { s.border },
-                );
+                )
+                .accessible(Accessible::new(AccessRole::RadioButton, *tone_lbl).selected(sel));
             if let Some(base) = self.on_tone_base {
                 dot = dot.on_click(Action::from_id(base + idx as ActionId));
             }
@@ -217,6 +229,7 @@ impl<'a> EmojiPicker<'a> {
             if let Some(base) = self.on_category_base {
                 b = b.on_click(Action::from_id(base + idx as ActionId));
             }
+            b = b.accessible(Accessible::new(AccessRole::Tab, *lbl).selected(sel));
             cat_tabs.push(b.build(arena));
         }
 
@@ -234,6 +247,10 @@ impl<'a> EmojiPicker<'a> {
                     .rounded(theme.radius.sm)
                     .bg(col.with_alpha(0.14))
                     .hover_bg(col.with_alpha(0.24))
+                    .accessible(Accessible::new(
+                        AccessRole::Button,
+                        format!("Recent {}", item.label),
+                    ))
                     .child(emoji_mark(arena, theme, item, col, 13.5));
                 if let Some(base) = self.on_pick_base {
                     t = t.on_click(Action::from_id(base + ridx as ActionId));
@@ -263,6 +280,7 @@ impl<'a> EmojiPicker<'a> {
                     if sel { 1.5 } else { BORDER_W },
                     if sel { col } else { s.border.with_alpha(0.55) },
                 )
+                .accessible(Accessible::new(AccessRole::Button, item.label).selected(sel))
                 .child(emoji_mark(arena, theme, item, col, 16.0))
                 .child(text_mono(arena, item.shortcode, c.text_muted, 8.0));
             if let Some(base) = self.on_pick_base {

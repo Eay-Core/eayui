@@ -70,7 +70,14 @@ impl<'a> MarkdownEditor<'a> {
                 .min_w(0.0)
                 .bg(c.canvas)
                 .cursor(CursorStyle::Text)
-                .on_click(Action::from_id(self.on_focus));
+                .on_click(Action::from_id(self.on_focus))
+                .accessible(
+                    eayui_core::Accessible::new(
+                        eayui_core::AccessRole::MultilineTextInput,
+                        self.title.unwrap_or("Markdown source"),
+                    )
+                    .value(value),
+                );
             if let Some((src_scroll, _)) = self.scroll_ids {
                 pane = pane.h_full().min_h(0.0).clip().scroll_y(src_scroll);
             } else {
@@ -192,7 +199,14 @@ impl<'a> MarkdownEditor<'a> {
             .min_w(0.0)
             .bg(c.canvas)
             .cursor(CursorStyle::Text)
-            .on_click(Action::from_id(self.on_focus));
+            .on_click(Action::from_id(self.on_focus))
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::MultilineTextInput,
+                    self.title.unwrap_or("Markdown source"),
+                )
+                .value(value),
+            );
         if let Some((src_scroll, _)) = self.scroll_ids {
             pane = pane.h_full().min_h(0.0).clip().scroll_y(src_scroll);
         } else {

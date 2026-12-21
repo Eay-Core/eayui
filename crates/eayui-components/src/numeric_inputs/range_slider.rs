@@ -4,7 +4,10 @@ use crate::{
     BORDER_W, ControlSize, ControlState, ResolvedSliderStyle, SliderStyle, normalize_slider_ratio,
     resolve_slider_style, step_slider_value,
 };
-use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_mono};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text_medium,
+    text_mono,
+};
 use std::borrow::Cow;
 
 const RANGE_DEFAULT_WIDTH: f32 = 240.0;
@@ -208,6 +211,15 @@ impl<'a> RangeSlider<'a> {
             .row()
             .w(self.width)
             .h(rail_h)
+            .accessible(
+                Accessible::new(
+                    AccessRole::Slider,
+                    self.label.as_deref().unwrap_or("Range slider"),
+                )
+                .value(format_pair(lo, hi))
+                .numeric_range(f64::from(lo), f64::from(self.min), f64::from(self.max))
+                .disabled(self.state.disabled),
+            )
             .children([track, fill, lo_thumb, hi_thumb]);
         if let Some(act) = slide {
             rail = rail.on_drag(Action::from_id(act));

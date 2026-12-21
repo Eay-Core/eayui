@@ -367,6 +367,11 @@ impl DocsApp {
         ])
         .build(arena);
         let act1 = ItemActions::new([Button::new("")
+            .a11y_label(if s.item_avatar_invited[0] {
+                "Invited Evil Rabbit"
+            } else {
+                "Invite Evil Rabbit"
+            })
             .leading_icon(if s.item_avatar_invited[0] {
                 IconKind::Check
             } else {

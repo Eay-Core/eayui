@@ -327,6 +327,14 @@ impl<'a> CodeDiff<'a> {
                     .border(1.0, c.border)
                     .rounded(theme.radius.sm)
                     .on_click(Action::from_id(copy_act))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        if self.copied {
+                            "Copied diff"
+                        } else {
+                            "Copy diff"
+                        },
+                    ))
                     .children([ic, text_no_wrap(arena, lbl)])
                     .build(arena),
             );
@@ -460,6 +468,9 @@ fn mode_tab(
         })
         .hover_bg(c.hover)
         .on_click(Action::from_id(act))
+        .accessible(
+            eayui_core::Accessible::new(eayui_core::AccessRole::Button, label).selected(active),
+        )
         .child(text_no_wrap(arena, lbl))
         .build(arena)
 }

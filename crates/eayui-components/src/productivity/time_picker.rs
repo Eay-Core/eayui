@@ -1,6 +1,9 @@
 //! Standalone [`TimePicker`] (hour / minute, optional 12-hour clock).
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium,
+    text_mono,
+};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -178,11 +181,26 @@ impl TimePicker {
             .build(arena);
 
         let mut kids = vec![
-            pair(arena, theme, self.on_hour_down, self.on_hour_up),
+            pair(
+                arena,
+                theme,
+                self.on_hour_down,
+                self.on_hour_up,
+                "Decrease hour",
+                "Increase hour",
+            ),
             readout,
-            pair(arena, theme, self.on_minute_down, self.on_minute_up),
+            pair(
+                arena,
+                theme,
+                self.on_minute_down,
+                self.on_minute_up,
+                "Decrease minute",
+                "Increase minute",
+            ),
         ];
         if self.h12 {
+            let period_str = if self.hour % 24 < 12 { "AM" } else { "PM" };
             let mut period = div()
                 .row()
                 .items_center()
@@ -192,9 +210,13 @@ impl TimePicker {
                 .bg(theme.colors.surface)
                 .border(BORDER_W, theme.colors.border)
                 .rounded(theme.radius.sm)
+                .accessible(Accessible::new(
+                    AccessRole::Button,
+                    format!("Toggle AM/PM ({period_str})"),
+                ))
                 .child(text_medium(
                     arena,
-                    if self.hour % 24 < 12 { "AM" } else { "PM" },
+                    period_str,
                     theme.colors.text,
                     theme.type_scale.small,
                 ));
@@ -218,15 +240,18 @@ fn pair(
     theme: &EayTheme,
     down: Option<ActionId>,
     up: Option<ActionId>,
+    down_label: &str,
+    up_label: &str,
 ) -> NodeId {
     let c = &theme.colors;
-    let mut btn = |icon: IconKind, act: Option<ActionId>| {
+    let mut btn = |icon: IconKind, label: &str, act: Option<ActionId>| {
         let mut n = div()
             .row()
             .w(24.0)
             .h(16.0)
             .items_center()
             .justify_center()
+            .accessible(Accessible::new(AccessRole::Button, label).disabled(act.is_none()))
             .child(
                 Icon::new(icon)
                     .size(10.0)
@@ -241,8 +266,8 @@ fn pair(
     div()
         .col()
         .children([
-            btn(IconKind::ChevronUp, up),
-            btn(IconKind::ChevronDown, down),
+            btn(IconKind::ChevronUp, up_label, up),
+            btn(IconKind::ChevronDown, down_label, down),
         ])
         .build(arena)
 }

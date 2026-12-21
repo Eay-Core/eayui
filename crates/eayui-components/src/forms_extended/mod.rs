@@ -5,7 +5,7 @@ mod calendar;
 mod combobox;
 mod combobox_popup;
 mod combobox_render;
-mod date_math;
+pub(crate) mod date_math;
 mod date_picker;
 mod field_parts;
 mod field_suite;

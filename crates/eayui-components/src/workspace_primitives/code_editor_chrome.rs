@@ -80,6 +80,13 @@ pub(super) fn build_editor_header(
                     .bg(if is_act { s.bg } else { s.chrome_bg })
                     .hover_bg(if is_act { s.bg } else { c.hover })
                     .on_click(Action::from_id(tab.on_select))
+                    .accessible(
+                        eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Tab,
+                            tab.label.as_ref(),
+                        )
+                        .selected(is_act),
+                    )
                     .children([top_bar, content])
                     .build(arena)
             })
@@ -319,6 +326,10 @@ fn toolbar_chip(
         .border(BORDER_W, c.border)
         .rounded(theme.radius.sm)
         .on_click(Action::from_id(action))
+        .accessible(eayui_core::Accessible::new(
+            eayui_core::AccessRole::Button,
+            label,
+        ))
         .children(kids)
         .build(arena)
 }

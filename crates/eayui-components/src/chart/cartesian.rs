@@ -254,12 +254,24 @@ impl<'a> Chart<'a> {
             let slot_w = (plot_w / n_cats as f32).max(4.0);
             for i in 0..n_cats {
                 let visual_i = if is_rtl { n_cats - 1 - i } else { i };
+                let pt_lbl = if is_multi {
+                    self.categories.get(i).map(|s| s.as_ref())
+                } else {
+                    self.points.get(i).map(|p| p.label.as_ref())
+                }
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("Data point {}", i + 1));
                 let hit = div()
                     .absolute()
                     .inset(Some(0.0), None, None, Some(visual_i as f32 * slot_w))
                     .w(slot_w)
                     .h(plot_h)
                     .on_click(Action::from_id(base + i as u64))
+                    .accessible(
+                        eayui_core::Accessible::new(eayui_core::AccessRole::Button, pt_lbl)
+                            .selected(self.selected == Some(i)),
+                    )
                     .build(arena);
                 layers.push(hit);
             }

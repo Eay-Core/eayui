@@ -38,6 +38,7 @@ pub struct Toggle<'a> {
     icon: Option<IconKind>,
     disabled: bool,
     on_click: Option<ActionId>,
+    a11y_label: Option<Cow<'a, str>>,
     style: ToggleStyle,
 }
 
@@ -53,8 +54,16 @@ impl<'a> Toggle<'a> {
             icon: None,
             disabled: false,
             on_click: None,
+            a11y_label: None,
             style: ToggleStyle::default(),
         }
+    }
+
+    /// Sets an explicit accessible label (recommended for icon-only toggles).
+    #[must_use]
+    pub fn a11y_label(mut self, label: impl Into<Cow<'a, str>>) -> Self {
+        self.a11y_label = Some(label.into());
+        self
     }
 
     /// Sets the visual variant (`Default` or `Outline`).
@@ -105,7 +114,13 @@ impl<'a> Toggle<'a> {
             let seed = ("toggle", &*self.label);
             crate::auto::bool_opt(arena, &mut self.on_click, &mut self.pressed, seed);
         }
-        let a11y_label = self.label.to_string();
+        let a11y_label = self
+            .a11y_label
+            .map(Cow::into_owned)
+            .filter(|s| !s.is_empty())
+            .or_else(|| (!self.label.is_empty()).then(|| self.label.to_string()))
+            .or_else(|| self.icon.map(|ic| format!("{ic:?}")))
+            .unwrap_or_else(|| "Toggle".to_string());
         let c = &theme.colors;
         let (px, py, fs) = match self.size {
             ControlSize::Sm => (theme.space.sm, 4.0, theme.type_scale.caption),

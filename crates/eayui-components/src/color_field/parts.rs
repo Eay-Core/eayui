@@ -58,12 +58,20 @@ pub(super) fn sv_area(
         .rounded(theme.radius.md)
         .bg_linear(90.0, WHITE, color.hue_rgba())
         .on_drag(Action::from_id(action))
+        .accessible(
+            eayui_core::Accessible::new(
+                eayui_core::AccessRole::Slider,
+                "Saturation and brightness",
+            )
+            .value(format!("{:.0}% / {:.0}%", color.s * 100.0, color.v * 100.0)),
+        )
         .children([shade, knob])
         .build(arena)
 }
 
 /// Track wrapper: a `w × THUMB` drag target holding a rounded clipped `track`
 /// and a thumb at `ratio`.
+#[allow(clippy::too_many_arguments)]
 fn track_shell(
     arena: &mut UiArena,
     theme: &EayTheme,
@@ -72,6 +80,7 @@ fn track_shell(
     track: NodeId,
     fill: Rgba,
     action: ActionId,
+    a11y: eayui_core::Accessible,
 ) -> NodeId {
     let rail = div()
         .absolute()
@@ -88,6 +97,7 @@ fn track_shell(
         .h(THUMB)
         .shrink_0()
         .on_drag(Action::from_id(action))
+        .accessible(a11y)
         .children([rail, knob])
         .build(arena)
 }
@@ -125,6 +135,11 @@ pub(super) fn hue_track(
         track,
         color.hue_rgba(),
         action,
+        eayui_core::Accessible::new(eayui_core::AccessRole::Slider, "Hue").numeric_range(
+            f64::from(color.h),
+            0.0,
+            360.0,
+        ),
     )
 }
 
@@ -170,7 +185,20 @@ pub(super) fn alpha_track(
         .build(arena);
     let board = checker(arena, theme, w, TRACK_H);
     let track = div().w(w).h(TRACK_H).children([board, ramp]).build(arena);
-    track_shell(arena, theme, w, color.a, track, color.to_rgba(), action)
+    track_shell(
+        arena,
+        theme,
+        w,
+        color.a,
+        track,
+        color.to_rgba(),
+        action,
+        eayui_core::Accessible::new(eayui_core::AccessRole::Slider, "Alpha").numeric_range(
+            f64::from(color.a * 100.0),
+            0.0,
+            100.0,
+        ),
+    )
 }
 
 /// RGB channel track (`channel`: `0 = r`, `1 = g`, `2 = b`).
@@ -186,8 +214,22 @@ pub(super) fn channel_track(
     let hi = color.with_channel(channel, 1.0).to_rgba().with_alpha(1.0);
     let rgba = color.to_rgba();
     let value = [rgba.r, rgba.g, rgba.b][channel.min(2)];
+    let name = ["Red", "Green", "Blue"][channel.min(2)];
     let track = div().w(w).h(TRACK_H).bg_linear(90.0, lo, hi).build(arena);
-    track_shell(arena, theme, w, value, track, rgba, action)
+    track_shell(
+        arena,
+        theme,
+        w,
+        value,
+        track,
+        rgba,
+        action,
+        eayui_core::Accessible::new(eayui_core::AccessRole::Slider, name).numeric_range(
+            f64::from(value * 255.0),
+            0.0,
+            255.0,
+        ),
+    )
 }
 
 /// Colour chip over a checkerboard so translucency is visible.

@@ -295,6 +295,10 @@ impl<'a> FilterBar<'a> {
             if let Some(act) = self.on_add {
                 add = add.on_click(Action::from_id(act));
             }
+            add = add.accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Button,
+                self.add_label.as_ref(),
+            ));
             left_items.push(add.build(arena));
         }
 
@@ -338,6 +342,10 @@ impl<'a> FilterBar<'a> {
             if let Some(act) = self.on_clear_all {
                 clear = clear.on_click(Action::from_id(act));
             }
+            clear = clear.accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Button,
+                "Clear all",
+            ));
             right_items.push(clear.build(arena));
         }
 
@@ -409,6 +417,13 @@ impl<'a> FilterBar<'a> {
                 if let Some(base) = self.on_preset_base {
                     pill = pill.on_click(Action::from_id(base + idx as ActionId));
                 }
+                pill = pill.accessible(
+                    eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        preset.label.as_ref(),
+                    )
+                    .selected(preset.active),
+                );
                 preset_nodes.push(pill.build(arena));
             }
             stack.push(
@@ -469,9 +484,14 @@ impl<'a> FilterBar<'a> {
                     theme.type_scale.caption,
                 ),
             ]);
+        let chip_desc = format!("{} {} {}", chip.field, chip.operator, chip.value);
         if let Some(base) = self.on_toggle_base {
             body = body.on_click(Action::from_id(base + idx as ActionId));
         }
+        body = body.accessible(
+            eayui_core::Accessible::new(eayui_core::AccessRole::Button, chip_desc.clone())
+                .selected(chip.active),
+        );
 
         let mut kids = vec![body.build(arena)];
         if let Some(base) = self.on_remove_base {
@@ -485,6 +505,10 @@ impl<'a> FilterBar<'a> {
                     .hover_bg(s.bg)
                     .cursor(CursorStyle::Pointer)
                     .on_click(Action::from_id(base + idx as ActionId))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        format!("Remove filter {chip_desc}"),
+                    ))
                     .child(text_medium(
                         arena,
                         "×",

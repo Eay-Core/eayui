@@ -537,7 +537,9 @@ impl<'a> ModalDialog<'a> {
         if interactive {
             scrim = scrim.blocks_pointer();
             if self.dismiss_on_scrim {
-                scrim = scrim.on_click(Action::from_id(self.on_dismiss));
+                scrim = scrim
+                    .accessible(Accessible::new(AccessRole::Button, "Dismiss dialog"))
+                    .on_click(Action::from_id(self.on_dismiss));
             }
         }
 

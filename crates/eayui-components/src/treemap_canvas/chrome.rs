@@ -38,6 +38,13 @@ impl<'a> TreemapCanvas<'a> {
                         .hover_bg(if active { c.accent } else { c.hover })
                         .border(BORDER_W, if active { c.accent } else { c.border })
                         .on_click(Action::from_id(base + idx as ActionId))
+                        .accessible(
+                            eayui_core::Accessible::new(
+                                eayui_core::AccessRole::Button,
+                                format!("Pattern: {}", pat.label()),
+                            )
+                            .selected(active),
+                        )
                         .cursor(CursorStyle::Pointer)
                         .child(text_medium(
                             arena,
@@ -59,6 +66,10 @@ impl<'a> TreemapCanvas<'a> {
                     .hover_bg(c.accent.with_alpha(0.24))
                     .border(BORDER_W, c.accent.with_alpha(0.45))
                     .on_click(Action::from_id(replay_act))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Replay treemap animation",
+                    ))
                     .cursor(CursorStyle::Pointer)
                     .child(text_mono(arena, "Replay", c.accent, 10.0))
                     .build(arena),
@@ -155,6 +166,13 @@ impl<'a> TreemapCanvas<'a> {
             if let Some(action) = item.action_id {
                 chip = chip
                     .on_click(Action::from_id(action))
+                    .accessible(
+                        eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            format!("{} ({pct:.0}%)", item.label),
+                        )
+                        .selected(sel),
+                    )
                     .cursor(CursorStyle::Pointer);
             }
             chips.push(chip.build(arena));

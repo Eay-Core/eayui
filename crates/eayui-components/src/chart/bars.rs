@@ -129,7 +129,17 @@ impl<'a> Chart<'a> {
                     .gap(if dense { 4.0 } else { theme.space.xs })
                     .children(col_items);
                 if let Some(base) = self.on_select_base {
-                    col = col.on_click(Action::from_id(base + idx as u64));
+                    col = col.on_click(Action::from_id(base + idx as u64)).accessible(
+                        eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            if pt.label.is_empty() {
+                                format!("Bar {}", idx + 1)
+                            } else {
+                                pt.label.as_ref().to_string()
+                            },
+                        )
+                        .selected(is_sel),
+                    );
                 }
                 col.build(arena)
             })
@@ -250,7 +260,18 @@ impl<'a> Chart<'a> {
                     col = col.bg(c.accent.with_alpha(0.06)).rounded(theme.radius.sm);
                 }
                 if let Some(base) = self.on_select_base {
-                    col = col.on_click(Action::from_id(base + cat_idx as u64));
+                    let cat_lbl = self
+                        .categories
+                        .get(cat_idx)
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.as_ref().to_string())
+                        .unwrap_or_else(|| format!("Category {}", cat_idx + 1));
+                    col = col
+                        .on_click(Action::from_id(base + cat_idx as u64))
+                        .accessible(
+                            eayui_core::Accessible::new(eayui_core::AccessRole::Button, cat_lbl)
+                                .selected(is_sel),
+                        );
                 }
                 col.build(arena)
             })

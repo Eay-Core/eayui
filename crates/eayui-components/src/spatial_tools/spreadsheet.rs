@@ -182,7 +182,13 @@ impl<'a> Spreadsheet<'a> {
                 11.5,
             ));
         if let Some(act) = self.on_formula_click {
-            fx_input = fx_input.on_click(Action::from_id(act));
+            fx_input = fx_input.on_click(Action::from_id(act)).accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::TextInput,
+                    format!("Formula bar for {active_ref}"),
+                )
+                .value(active_raw),
+            );
         }
 
         let mut quick_chips = Vec::new();
@@ -197,6 +203,10 @@ impl<'a> Spreadsheet<'a> {
                         .hover_bg(c.hover)
                         .border(BORDER_W, s.border)
                         .on_click(Action::from_id(base + idx as ActionId))
+                        .accessible(eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            *lbl,
+                        ))
                         .child(text_mono(arena, *lbl, c.text_muted, 10.0))
                         .build(arena),
                 );
@@ -318,6 +328,8 @@ impl<'a> Spreadsheet<'a> {
                 } else {
                     c.text
                 };
+                let cell_ref = format!("{}{}", col_index_to_label(ci), ri + 1);
+                let cell_val = cell_txt.clone();
                 let text_node = if ri == 0 {
                     text_semibold(arena, cell_txt, txt_col, 11.5)
                 } else if is_num || is_formula {
@@ -352,6 +364,11 @@ impl<'a> Spreadsheet<'a> {
                         },
                     )
                     .cursor(CursorStyle::Text)
+                    .accessible(
+                        eayui_core::Accessible::new(eayui_core::AccessRole::Cell, cell_ref)
+                            .value(cell_val)
+                            .selected(is_active),
+                    )
                     .child(if is_num && ri > 0 {
                         div()
                             .row()
