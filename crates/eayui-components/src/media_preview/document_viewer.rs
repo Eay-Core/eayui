@@ -242,7 +242,11 @@ impl<'a> DocumentViewer<'a> {
         let total = self.pages.len().max(1);
         let page_idx = self.current_page.min(total - 1);
 
-        let btn = |arena: &mut UiArena, lbl: String, active: bool, act: Option<ActionId>| {
+        let btn = |arena: &mut UiArena,
+                   lbl: String,
+                   a11y: String,
+                   active: bool,
+                   act: Option<ActionId>| {
             let mut b = div()
                 .px(7.0)
                 .py(3.0)
@@ -256,11 +260,13 @@ impl<'a> DocumentViewer<'a> {
                     10.5,
                 ));
             if let Some(a) = act {
-                b = b.on_click(Action::from_id(a)).hover_bg(if active {
-                    c.accent_hover
-                } else {
-                    c.hover
-                });
+                b = b
+                    .on_click(Action::from_id(a))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        a11y,
+                    ))
+                    .hover_bg(if active { c.accent_hover } else { c.hover });
             }
             b.build(arena)
         };
@@ -273,6 +279,7 @@ impl<'a> DocumentViewer<'a> {
                 btn(
                     arena,
                     "Pages".to_string(),
+                    "Toggle page thumbnails".to_string(),
                     self.show_thumbnails,
                     self.on_toggle_thumbs,
                 ),
@@ -285,14 +292,26 @@ impl<'a> DocumentViewer<'a> {
             .items_center()
             .gap(4.0)
             .children([
-                btn(arena, "<".to_string(), false, self.on_prev_page),
+                btn(
+                    arena,
+                    "<".to_string(),
+                    "Previous page".to_string(),
+                    false,
+                    self.on_prev_page,
+                ),
                 text_mono(
                     arena,
                     format!("{} / {}", page_idx + 1, total),
                     c.text_secondary,
                     10.5,
                 ),
-                btn(arena, ">".to_string(), false, self.on_next_page),
+                btn(
+                    arena,
+                    ">".to_string(),
+                    "Next page".to_string(),
+                    false,
+                    self.on_next_page,
+                ),
             ])
             .build(arena);
 
@@ -302,12 +321,31 @@ impl<'a> DocumentViewer<'a> {
             .items_center()
             .gap(4.0)
             .children([
-                btn(arena, "-".to_string(), false, self.on_zoom_out),
-                btn(arena, format!("{zoom_pct}%"), false, self.on_zoom_reset),
-                btn(arena, "+".to_string(), false, self.on_zoom_in),
+                btn(
+                    arena,
+                    "-".to_string(),
+                    "Zoom out".to_string(),
+                    false,
+                    self.on_zoom_out,
+                ),
+                btn(
+                    arena,
+                    format!("{zoom_pct}%"),
+                    format!("Reset zoom ({zoom_pct}%)"),
+                    false,
+                    self.on_zoom_reset,
+                ),
+                btn(
+                    arena,
+                    "+".to_string(),
+                    "Zoom in".to_string(),
+                    false,
+                    self.on_zoom_in,
+                ),
                 btn(
                     arena,
                     format!("Rot {}°", self.rotation_deg),
+                    format!("Rotate document ({}°)", self.rotation_deg),
                     self.rotation_deg != 0,
                     self.on_rotate,
                 ),
@@ -487,6 +525,13 @@ impl<'a> DocumentViewer<'a> {
                     if let Some(base) = self.on_select_page_base {
                         card = card
                             .on_click(Action::from_id(base + i as u64))
+                            .accessible(
+                                eayui_core::Accessible::new(
+                                    eayui_core::AccessRole::Button,
+                                    format!("Page {}: {}", i + 1, p.title),
+                                )
+                                .current(active),
+                            )
                             .hover_bg(c.hover);
                     }
                     card.build(arena)
@@ -514,6 +559,10 @@ impl<'a> DocumentViewer<'a> {
             .bg(s.stage_bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Region,
+                self.filename.as_ref(),
+            ))
             .children([
                 toolbar,
                 div().row().w_full().children(split_kids).build(arena),

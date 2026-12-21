@@ -4,8 +4,8 @@
 use super::DockRegion;
 use crate::icons::{Icon, IconKind};
 use eayui_core::{
-    AUTO_ACTION, Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, auto_drag_action, div,
-    text_medium,
+    AUTO_ACTION, AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena,
+    auto_drag_action, div, text_medium,
 };
 
 /// Content descriptor for one collapsible pane inside [`super::DockPanel`].
@@ -141,6 +141,7 @@ pub(super) fn pane_header(
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
                     .border_sides(eayui_core::BorderSides::only(0.0, 0.0, 2.0, 0.0, underline))
+                    .accessible(Accessible::new(AccessRole::Tab, label).selected(active))
                     .on_click(Action::from_id(act))
                     .child(t)
                     .build(arena)
@@ -171,6 +172,7 @@ pub(super) fn pane_header(
                 .rounded(theme.radius.sm)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
+                .accessible(Accessible::new(AccessRole::Button, format!("Close {lbl}")))
                 .on_click(Action::from_id(act))
                 .child(x)
                 .build(arena),

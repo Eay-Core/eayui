@@ -327,7 +327,17 @@ impl<'a> RotaryKnob<'a> {
                 .build(arena),
         );
 
-        let mut dial = div().row().w(d).h(d).children(layers);
+        let a11y_label = self.label.as_deref().unwrap_or("Rotary knob");
+        let mut dial = div().row().w(d).h(d).children(layers).accessible(
+            eayui_core::Accessible::new(eayui_core::AccessRole::Slider, a11y_label)
+                .value(format!("{:.1}", self.value))
+                .numeric_range(
+                    f64::from(self.value),
+                    f64::from(self.min),
+                    f64::from(self.max),
+                )
+                .disabled(self.disabled),
+        );
         if self.disabled {
             dial = dial.opacity(0.45);
         } else {
@@ -354,16 +364,6 @@ impl<'a> RotaryKnob<'a> {
             .col()
             .items_center()
             .gap(theme.space.xs)
-            .accessible(
-                eayui_core::Accessible::new(eayui_core::AccessRole::Slider, "Rotary knob")
-                    .value(format!("{:.1}", self.value))
-                    .numeric_range(
-                        f64::from(self.value),
-                        f64::from(self.min),
-                        f64::from(self.max),
-                    )
-                    .disabled(self.disabled),
-            )
             .children(col_kids)
             .build(arena)
     }

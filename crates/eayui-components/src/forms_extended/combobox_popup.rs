@@ -1,7 +1,8 @@
 //! Dropdown popup list, option rows, and breathing focus caret for [`Combobox`].
 
-use eayui_core::Action;
-use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium};
+use eayui_core::{
+    AccessRole, Accessible, Action, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
+};
 
 use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
 
@@ -156,7 +157,10 @@ fn build_popup_search_bar(
         bar = bar.justify_end();
     }
     if let Some(act) = cb.on_input_click {
-        bar = bar.on_click(Action::from_id(act));
+        bar = bar.on_click(Action::from_id(act)).accessible(
+            Accessible::new(AccessRole::TextInput, cb.placeholder.as_ref())
+                .value(cb.query.as_ref()),
+        );
     }
     bar.build(arena)
 }
@@ -297,8 +301,12 @@ fn build_option_row(
             .hover_bg(c.hover)
             .on_click(Action::from_id(opt.on_select));
     }
-
-    row.build(arena)
+    row.accessible(
+        Accessible::new(AccessRole::ListBoxOption, opt.label.as_ref())
+            .selected(is_sel)
+            .disabled(opt.disabled),
+    )
+    .build(arena)
 }
 
 pub(super) fn build_breathing_caret(arena: &mut UiArena, theme: &EayTheme) -> NodeId {
@@ -311,5 +319,68 @@ pub(super) fn build_breathing_caret(arena: &mut UiArena, theme: &EayTheme) -> No
         .rounded(1.0)
         .opacity(pulse)
         .shrink_0()
+        .build(arena)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn build_popup_trigger(
+    cb: &Combobox<'_>,
+    arena: &mut UiArena,
+    theme: &EayTheme,
+    bg: Rgba,
+    border: Rgba,
+    border_w: f32,
+    radius: f32,
+    is_open: bool,
+    rtl: bool,
+) -> NodeId {
+    let c = &theme.colors;
+    let label_str = cb
+        .selected
+        .and_then(|i| cb.options.get(i))
+        .map(|o| o.label.as_ref())
+        .or(cb.trigger_label.as_deref())
+        .unwrap_or(cb.placeholder.as_ref());
+    let fg = if cb.disabled {
+        c.text_muted
+    } else if cb.selected.is_some() || cb.trigger_label.is_some() {
+        c.text
+    } else {
+        c.text_muted
+    };
+    let chevron = Icon::new(if is_open {
+        IconKind::ChevronUp
+    } else {
+        IconKind::ChevronDown
+    })
+    .size(13.0)
+    .color(c.text_muted)
+    .build(arena, theme);
+    let lbl = text_medium(arena, label_str, fg, theme.type_scale.small);
+    let kids = if rtl { [chevron, lbl] } else { [lbl, chevron] };
+
+    let mut trigger = div()
+        .row()
+        .w(cb.width)
+        .items_center()
+        .justify_between()
+        .px(theme.space.md)
+        .py(theme.space.sm)
+        .bg(bg)
+        .border(border_w, border)
+        .rounded(radius)
+        .children(kids);
+    if !cb.disabled {
+        trigger = trigger.hover_bg(c.hover);
+        if let Some(act) = cb.on_toggle.or(cb.on_input_click) {
+            trigger = trigger.on_click(Action::from_id(act));
+        }
+    }
+    trigger
+        .accessible(
+            Accessible::new(AccessRole::ComboBox, label_str)
+                .expanded(is_open)
+                .disabled(cb.disabled),
+        )
         .build(arena)
 }

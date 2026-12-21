@@ -3,8 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
-    text_no_wrap, text_semibold,
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text,
+    text_medium, text_mono, text_no_wrap, text_semibold,
 };
 use eayui_icons::{Icon, IconKind};
 
@@ -169,7 +169,12 @@ impl<'a> QueryBuilder<'a> {
             .cursor(CursorStyle::Pointer)
             .child(comb_lbl);
         if let Some(act) = self.on_toggle_combinator {
-            comb_pill = comb_pill.on_click(Action::from_id(act));
+            comb_pill = comb_pill
+                .on_click(Action::from_id(act))
+                .accessible(Accessible::new(
+                    AccessRole::Button,
+                    format!("Combinator {}", self.combinator.label()),
+                ));
         }
         let comb_node = comb_pill.build(arena);
 
@@ -214,6 +219,7 @@ impl<'a> QueryBuilder<'a> {
                     .rounded(theme.radius.sm)
                     .cursor(CursorStyle::Pointer)
                     .on_click(Action::from_id(act))
+                    .accessible(Accessible::new(AccessRole::Button, "Add rule"))
                     .children([plus, text_no_wrap(arena, add_raw)])
                     .build(arena),
             );
@@ -232,6 +238,7 @@ impl<'a> QueryBuilder<'a> {
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
                     .on_click(Action::from_id(act))
+                    .accessible(Accessible::new(AccessRole::Button, "Clear rules"))
                     .child(text_no_wrap(arena, clr_raw))
                     .build(arena),
             );
@@ -348,6 +355,7 @@ impl<'a> QueryBuilder<'a> {
                         .rounded(theme.radius.sm)
                         .cursor(CursorStyle::Pointer)
                         .on_click(Action::from_id(act))
+                        .accessible(Accessible::new(AccessRole::Button, "Copy SQL"))
                         .child(text_no_wrap(arena, copy_lbl_raw))
                         .build(arena),
                 );
@@ -433,7 +441,12 @@ impl<'a> QueryBuilder<'a> {
             .cursor(CursorStyle::Pointer)
             .child(dot_inner);
         if let Some(base) = self.on_toggle_rule_base {
-            dot_btn = dot_btn.on_click(Action::from_id(base + idx as ActionId));
+            dot_btn = dot_btn
+                .on_click(Action::from_id(base + idx as ActionId))
+                .accessible(Accessible::new(
+                    AccessRole::Button,
+                    format!("Toggle rule on {}", rule.field),
+                ));
         }
         let dot_node = dot_btn.build(arena);
 
@@ -465,7 +478,12 @@ impl<'a> QueryBuilder<'a> {
             .cursor(CursorStyle::Pointer)
             .child(text_no_wrap(arena, op_raw));
         if let Some(base) = self.on_cycle_op_base {
-            op_chip = op_chip.on_click(Action::from_id(base + idx as ActionId));
+            op_chip = op_chip
+                .on_click(Action::from_id(base + idx as ActionId))
+                .accessible(Accessible::new(
+                    AccessRole::Button,
+                    format!("Operator for {}: {}", rule.field, rule.operator.label()),
+                ));
         }
         let op_node = op_chip.build(arena);
 
@@ -505,6 +523,10 @@ impl<'a> QueryBuilder<'a> {
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
                     .on_click(Action::from_id(base + idx as ActionId))
+                    .accessible(Accessible::new(
+                        AccessRole::Button,
+                        format!("Remove rule on {}", rule.field),
+                    ))
                     .child(x_icon)
                     .build(arena),
             );

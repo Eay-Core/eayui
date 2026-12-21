@@ -63,6 +63,35 @@ pub enum AccessRole {
     Navigation,
     /// Landmark that groups actions such as a toolbar or status bar.
     Toolbar,
+    /// Graphic or chart; pair it with [`Accessible::description`] for a text summary.
+    Image,
+    /// Data table, grid of [`AccessRole::Row`] children.
+    Table,
+    /// Row inside an [`AccessRole::Table`].
+    Row,
+    /// Header cell of a table column (see [`Accessible::sort`]).
+    ColumnHeader,
+    /// Data cell inside an [`AccessRole::Row`].
+    Cell,
+    /// Vertical list of [`AccessRole::ListItem`] children.
+    List,
+    /// Item inside an [`AccessRole::List`].
+    ListItem,
+    /// Determinate or indeterminate progress indicator.
+    Progress,
+    /// Self-contained article, such as a card or chat message.
+    Article,
+    /// Figure with an optional caption, such as a preview or media item.
+    Figure,
+}
+
+/// Sort order of a table column, announced on its [`AccessRole::ColumnHeader`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AccessSort {
+    /// Rows are sorted from smallest to largest.
+    Ascending,
+    /// Rows are sorted from largest to smallest.
+    Descending,
 }
 
 /// Semantic information published to assistive technology for one node.
@@ -101,6 +130,10 @@ pub struct Accessible {
     pub live: bool,
     /// Current item within a set of links, steps, or breadcrumbs.
     pub current: bool,
+    /// Longer text description, such as a chart summary or a card's secondary text.
+    pub description: Option<String>,
+    /// Sort order for a table column header.
+    pub sort: Option<AccessSort>,
 }
 
 impl Accessible {
@@ -122,6 +155,8 @@ impl Accessible {
             modal: false,
             live: false,
             current: false,
+            description: None,
+            sort: None,
         }
     }
 
@@ -201,6 +236,20 @@ impl Accessible {
     #[must_use]
     pub const fn current(mut self, current: bool) -> Self {
         self.current = current;
+        self
+    }
+
+    /// Sets a longer text description announced with the node (chart summaries, captions).
+    #[must_use]
+    pub fn description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// Sets the sort order announced on a table column header.
+    #[must_use]
+    pub const fn sort(mut self, sort: AccessSort) -> Self {
+        self.sort = Some(sort);
         self
     }
 }

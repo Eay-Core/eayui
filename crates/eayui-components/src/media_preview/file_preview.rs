@@ -290,6 +290,10 @@ impl<'a> FilePreview<'a> {
                 .border(BORDER_W, c.border)
                 .hover_bg(c.hover)
                 .on_click(Action::from_id(act))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    lbl,
+                ))
                 .child(text_mono(arena, lbl, c.text, 10.5))
                 .build(arena)
         };

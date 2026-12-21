@@ -356,6 +356,10 @@ pub fn build_media_preview(
                         .on_click(crate::Msg::Demo(crate::DemoMsg::Mp(
                             crate::MpMsg::JsonSearchClear,
                         )))
+                        .accessible(eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            "Clear JSON filter",
+                        ))
                         .child(
                             Icon::new(IconKind::Close)
                                 .size(11.0)
@@ -379,6 +383,13 @@ pub fn build_media_preview(
                 .border(1.0, if field.focused { c.accent } else { c.border })
                 .hover_bg(c.elevated)
                 .on_click(eayui_core::Action::from_id(field.click))
+                .accessible(
+                    eayui_core::Accessible::new(
+                        eayui_core::AccessRole::TextInput,
+                        "Filter JSON keys or values",
+                    )
+                    .value(mp.json_filter.clone()),
+                )
                 .children(search_children)
                 .build(arena);
 

@@ -431,9 +431,18 @@ impl<'a> Attachment<'a> {
             .rounded(s.radius)
             .clip();
         if let Some(trig) = self.trigger {
+            let lbl = trig
+                .label()
+                .or(self.name.as_deref())
+                .filter(|s| !s.is_empty())
+                .unwrap_or("Attachment");
             root = root
                 .hover_bg(s.hover_bg)
-                .on_click(Action::from_id(trig.action()));
+                .on_click(Action::from_id(trig.action()))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    lbl,
+                ));
         }
 
         if self.state.is_loading() {

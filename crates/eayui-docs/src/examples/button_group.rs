@@ -208,12 +208,14 @@ impl DocsApp {
         // 4. Orientation (Vertical & Horizontal)
         let vert_grp = ButtonGroup::new([
             Button::new("")
+                .a11y_label("Increase")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::Plus)
                 .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, t),
             Button::new("")
+                .a11y_label("Decrease")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::Minus)
@@ -225,12 +227,14 @@ impl DocsApp {
         .build(arena, t);
         let horiz_grp = ButtonGroup::new([
             Button::new("")
+                .a11y_label("Increase")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::Plus)
                 .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
                 .build(arena, t),
             Button::new("")
+                .a11y_label("Decrease")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::Minus)
@@ -266,6 +270,7 @@ impl DocsApp {
                 .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t);
             let b3 = Button::new("")
+                .a11y_label(format!("Add {lbl}"))
                 .variant(ButtonVariant::Ghost)
                 .size(ic_sz)
                 .leading_icon(IconKind::Plus)
@@ -321,12 +326,14 @@ impl DocsApp {
         .build(arena, t);
         let arrows_grp = ButtonGroup::new([
             Button::new("")
+                .a11y_label("Previous page")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::ArrowLeft)
                 .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                 .build(arena, t),
             Button::new("")
+                .a11y_label("Next page")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::ArrowRight)
@@ -378,6 +385,7 @@ impl DocsApp {
                 .build(arena, t),
             ButtonGroupSeparator::new().build(arena, t),
             Button::new("")
+                .a11y_label("More options")
                 .variant(ButtonVariant::Secondary)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::Plus)

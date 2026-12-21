@@ -349,6 +349,7 @@ impl<'a> Modal<'a> {
             scrim = scrim
                 .blocks_pointer()
                 .tab_stop(false)
+                .accessible(Accessible::new(AccessRole::Button, "Dismiss dialog"))
                 .on_click(Action::from_id(self.on_dismiss));
         }
 

@@ -1,9 +1,11 @@
 //! Builds the AccessKit tree for a window from its arena (native only).
 
-use crate::element::{AUTO_ACTION, AccessRole, Accessible, ActionId, NodeId as ArenaNode, UiArena};
+use crate::element::{
+    AUTO_ACTION, AccessRole, AccessSort, Accessible, ActionId, NodeId as ArenaNode, UiArena,
+};
 use accesskit::{
-    Action as AkAction, AriaCurrent, Invalid, Live, Node, NodeId, Role, Toggled, TreeId, TreeInfo,
-    TreeUpdate,
+    Action as AkAction, AriaCurrent, Invalid, Live, Node, NodeId, Role, SortDirection, Toggled,
+    TreeId, TreeInfo, TreeUpdate,
 };
 use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
@@ -175,10 +177,29 @@ fn control_node(info: &Accessible, clickable: bool) -> Node {
         AccessRole::Link => Role::Link,
         AccessRole::Navigation => Role::Navigation,
         AccessRole::Toolbar => Role::Toolbar,
+        AccessRole::Image => Role::Image,
+        AccessRole::Table => Role::Table,
+        AccessRole::Row => Role::Row,
+        AccessRole::ColumnHeader => Role::ColumnHeader,
+        AccessRole::Cell => Role::Cell,
+        AccessRole::List => Role::List,
+        AccessRole::ListItem => Role::ListItem,
+        AccessRole::Progress => Role::ProgressIndicator,
+        AccessRole::Article => Role::Article,
+        AccessRole::Figure => Role::Figure,
     };
     let mut node = Node::new(role);
     if !info.label.is_empty() {
         node.set_label(info.label.as_str());
+    }
+    if let Some(description) = &info.description {
+        node.set_description(description.as_str());
+    }
+    if let Some(sort) = info.sort {
+        node.set_sort_direction(match sort {
+            AccessSort::Ascending => SortDirection::Ascending,
+            AccessSort::Descending => SortDirection::Descending,
+        });
     }
     if info.modal {
         node.set_modal();
@@ -237,6 +258,8 @@ fn control_node(info: &Accessible, clickable: bool) -> Node {
                 | AccessRole::MenuItem
                 | AccessRole::TreeItem
                 | AccessRole::Link
+                | AccessRole::ColumnHeader
+                | AccessRole::ListItem
         )
     {
         node.add_action(AkAction::Click);
@@ -262,6 +285,14 @@ const fn is_structural(role: AccessRole) -> bool {
             | AccessRole::TabPanel
             | AccessRole::Navigation
             | AccessRole::Toolbar
+            | AccessRole::Image
+            | AccessRole::Table
+            | AccessRole::Row
+            | AccessRole::Cell
+            | AccessRole::List
+            | AccessRole::Progress
+            | AccessRole::Article
+            | AccessRole::Figure
     )
 }
 
@@ -508,5 +539,61 @@ mod tests {
             .expect("alert published");
         assert_eq!(alert.live(), Some(Live::Polite));
         assert!(!alert.supports_action(AkAction::Focus));
+    }
+
+    #[test]
+    fn table_publishes_rows_headers_sort_state_and_chart_summary() {
+        let mut arena = UiArena::default();
+        let header = div()
+            .on_click(Action::from_id(50))
+            .accessible(
+                Accessible::new(AccessRole::ColumnHeader, "Name").sort(AccessSort::Ascending),
+            )
+            .build(&mut arena);
+        let cell = div()
+            .accessible(Accessible::new(AccessRole::Cell, "Alpha"))
+            .build(&mut arena);
+        let row = div()
+            .accessible(Accessible::new(AccessRole::Row, "Row 1"))
+            .child(cell)
+            .build(&mut arena);
+        let table = div()
+            .accessible(Accessible::new(AccessRole::Table, "Projects"))
+            .child(header)
+            .child(row)
+            .build(&mut arena);
+        let chart = div()
+            .accessible(
+                Accessible::new(AccessRole::Image, "Revenue")
+                    .description("Revenue rose from 10 to 30 over 3 months."),
+            )
+            .build(&mut arena);
+        let root = div().child(table).child(chart).build(&mut arena);
+        arena.root_node = Some(root);
+
+        let update = build_tree(&arena, "A");
+        let find_role = |role: Role| {
+            update
+                .nodes
+                .iter()
+                .find(|(_, n)| n.role() == role)
+                .map(|(id, n)| (*id, n))
+                .unwrap_or_else(|| panic!("{role:?} published"))
+        };
+        let (table_id, table_node) = find_role(Role::Table);
+        let (row_id, row_node) = find_role(Role::Row);
+        let (cell_id, _) = find_role(Role::Cell);
+        assert_eq!(table_node.children().len(), 2);
+        assert!(table_node.children().contains(&row_id));
+        assert_eq!(row_node.children(), &[cell_id]);
+        let (_, header_node) = find_role(Role::ColumnHeader);
+        assert_eq!(header_node.sort_direction(), Some(SortDirection::Ascending));
+        assert!(header_node.supports_action(AkAction::Click));
+        let (_, chart_node) = find_role(Role::Image);
+        assert_eq!(
+            chart_node.description(),
+            Some("Revenue rose from 10 to 30 over 3 months.")
+        );
+        assert_ne!(table_id, row_id);
     }
 }

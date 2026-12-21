@@ -103,6 +103,18 @@ The engine does not yet provide the following. Each is specified in [`FOUNDATION
 | CI runs on Linux only; no GPU pixel tests or benchmarks | Q1, Q2, Q3 |
 | No Android or iOS target | R1 |
 
+### Accessibility limits (A1, A2, #109)
+
+- **Native only.** The AccessKit tree is built only while an assistive technology is listening. Web builds publish no tree until the hidden-DOM work in A1 lands.
+- **Not yet verified with a screen reader.** The tree is checked by unit tests and the catalog gate, but not yet by VoiceOver, NVDA, or Orca.
+- **Full rebuild per frame** while an assistive technology is active. There is no diffing yet.
+- **Actions.** Assistive technology can Focus and Click published controls. `SetValue` is not implemented, so text fields cannot be edited through the tree.
+- **Disabled and read-only** controls publish their state. Disabled controls do not expose a Click action.
+- **Modals.** Only the topmost attached modal dialog is published; background content is hidden from assistive technology. Non-modal overlays stay visible.
+- **Charts** expose a text summary of their first 12 values (or series names). Hover tooltips are not announced.
+- **Catalog gate.** `catalog_previews_label_every_clickable_node` (in `eayui-docs`) checks every catalog preview. It excludes the docs portal's own chrome (sidebar, navbar, table of contents), which is shared by all pages and is not yet labelled.
+- **Keyboard operation** per component is tracked separately in A3.
+
 ---
 
 ## 6. Web DOM Scope

@@ -148,7 +148,17 @@ impl Image {
         if phase != ImagePhase::Loading
             && let Some(act) = self.on_click
         {
-            frame = frame.on_click(Action::from_id(act));
+            let lbl = if self.alt.is_empty() {
+                "Image"
+            } else {
+                self.alt.as_ref()
+            };
+            frame = frame
+                .on_click(Action::from_id(act))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Image,
+                    lbl,
+                ));
         }
 
         let frame_id = frame.build(arena);

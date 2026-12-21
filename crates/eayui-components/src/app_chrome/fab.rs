@@ -225,6 +225,7 @@ impl FloatingActionButton {
                     .bg(c.elevated)
                     .border(BORDER_W, c.border_strong)
                     .hover_bg(c.hover)
+                    .accessible(Accessible::new(AccessRole::Button, &item.label))
                     .on_click(Action::from_id(item.action))
                     .child(
                         Icon::new(item.icon)

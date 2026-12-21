@@ -238,6 +238,11 @@ impl CarouselNavButton {
             .size(14.0)
             .color(if self.disabled { c.text_muted } else { c.text })
             .build(arena, theme);
+        let nav_lbl = match self.icon {
+            IconKind::ChevronUp | IconKind::ArrowLeft | IconKind::ChevronLeft => "Previous slide",
+            IconKind::ChevronDown | IconKind::ArrowRight | IconKind::ChevronRight => "Next slide",
+            _ => "Navigate carousel",
+        };
         let mut btn = div()
             .row()
             .w(32.0)
@@ -251,6 +256,10 @@ impl CarouselNavButton {
             .border(BORDER_W, c.border)
             .rounded(theme.radius.full)
             .opacity(if self.disabled { 0.45 } else { 1.0 })
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::Button, nav_lbl)
+                    .disabled(self.disabled),
+            )
             .child(icon_node);
         if !self.disabled {
             btn = btn

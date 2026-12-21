@@ -438,6 +438,17 @@ fn preview_nav_rail(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState) 
             .justify_center()
             .rounded(t.radius.md)
             .bg(c.accent)
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    if ac.rail_extended {
+                        "Collapse navigation rail"
+                    } else {
+                        "Expand navigation rail"
+                    },
+                )
+                .expanded(ac.rail_extended),
+            )
             .on_click(crate::Msg::Demo(crate::DemoMsg::Ac(
                 crate::AcMsg::RailExtended,
             )))

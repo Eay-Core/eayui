@@ -347,6 +347,7 @@ impl DocsApp {
             .tone(BadgeTone::Accent)
             .build(arena, t);
         let top_right = Button::new("")
+            .a11y_label("Favorite")
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Sm)
             .leading_icon(IconKind::Star)

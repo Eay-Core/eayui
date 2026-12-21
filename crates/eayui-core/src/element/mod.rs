@@ -545,7 +545,7 @@ mod pointer;
 #[cfg(test)]
 mod tests;
 
-pub use accessible::{AccessRole, Accessible};
+pub use accessible::{AccessRole, AccessSort, Accessible};
 pub use arena::UiArena;
 pub use arena_focus::{FocusGroupStep, FocusNav};
 pub use auto_field::{auto_field_action, auto_field_of};

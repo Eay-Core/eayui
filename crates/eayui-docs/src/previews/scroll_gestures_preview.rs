@@ -380,6 +380,7 @@ fn preview_dismissible(arena: &mut UiArena, t: &EayTheme, sg: &ScrollGesturesDem
             ])
             .build(arena);
         let arch_btn = Button::new("")
+            .a11y_label("Archive item")
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::IconXs)
             .leading_icon(IconKind::Check)
@@ -389,6 +390,7 @@ fn preview_dismissible(arena: &mut UiArena, t: &EayTheme, sg: &ScrollGesturesDem
             )))
             .build(arena, t);
         let del_btn = Button::new("")
+            .a11y_label("Delete item")
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::IconXs)
             .leading_icon(IconKind::Close)

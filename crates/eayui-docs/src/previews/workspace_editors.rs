@@ -84,6 +84,7 @@ pub(super) fn build_workspace_editors_preview(
         }
         ComponentId::ButtonGroup => {
             let g_back = ButtonGroup::new([Button::new("")
+                .a11y_label("Back")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .leading_icon(IconKind::ArrowLeft)
@@ -110,6 +111,7 @@ pub(super) fn build_workspace_editors_preview(
                     .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
                     .build(arena, theme),
                 Button::new("")
+                    .a11y_label("More options")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::IconSm)
                     .leading_icon(IconKind::ChevronDown)

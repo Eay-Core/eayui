@@ -1,7 +1,7 @@
 use crate::BORDER_W;
 use eayui_core::{
-    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
-    text_mono, text_semibold,
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div,
+    text, text_medium, text_mono, text_semibold,
 };
 use std::borrow::Cow;
 
@@ -387,11 +387,20 @@ impl<'a> PasswordInput<'a> {
             .cursor(CursorStyle::Text)
             .child(txt);
         if let Some(act) = self.on_focus {
-            field = field.on_click(Action::from_id(act));
+            field = field.on_click(Action::from_id(act)).accessible(
+                Accessible::new(AccessRole::TextInput, self.label.as_ref())
+                    .disabled(self.field.disabled)
+                    .invalid(self.field.invalid),
+            );
         }
 
         let mut actions = Vec::new();
         if let Some(act) = self.on_toggle_reveal {
+            let reveal_lbl = if self.revealed {
+                "Hide password"
+            } else {
+                "Show password"
+            };
             actions.push(
                 div()
                     .px(8.0)
@@ -401,6 +410,9 @@ impl<'a> PasswordInput<'a> {
                     .hover_bg(c.hover)
                     .border(BORDER_W, s.border)
                     .on_click(Action::from_id(act))
+                    .accessible(
+                        Accessible::new(AccessRole::Button, reveal_lbl).checked(self.revealed),
+                    )
                     .child(text_medium(
                         arena,
                         if self.revealed { "Hide" } else { "Show" },
@@ -420,6 +432,10 @@ impl<'a> PasswordInput<'a> {
                     .hover_bg(c.accent.with_alpha(0.22))
                     .border(BORDER_W, c.accent.with_alpha(0.35))
                     .on_click(Action::from_id(act))
+                    .accessible(Accessible::new(
+                        AccessRole::Button,
+                        "Generate strong password",
+                    ))
                     .child(text_medium(arena, "Generate", c.accent, 10.5))
                     .build(arena),
             );

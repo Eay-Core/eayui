@@ -1,12 +1,13 @@
 //! Smooth GPU spring-animated rendering for [`Combobox`] triggers and chips.
 
-use eayui_core::Action;
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
+use eayui_core::{
+    AccessRole, Accessible, Action, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
+};
 
 use crate::{BORDER_W, FOCUS_RING_W, Icon, IconKind, SELECT_Z_INDEX};
 
 use super::combobox::{Combobox, ComboboxDirection, resolve_combobox_style};
-use super::combobox_popup::{build_breathing_caret, build_dropdown_panel};
+use super::combobox_popup::{build_breathing_caret, build_dropdown_panel, build_popup_trigger};
 
 const COMBO_MENU_SALT: u64 = 0x434D_424F_0000_0000;
 const COMBO_BORDER_SALT: u64 = 0x434D_4242_0000_0000;
@@ -92,6 +93,7 @@ pub(super) fn render_combobox(cb: Combobox<'_>, arena: &mut UiArena, theme: &Eay
                 .inset_all(0.0)
                 .z_index(SELECT_Z_INDEX)
                 .on_click(Action::from_id(dismiss))
+                .accessible(Accessible::new(AccessRole::Button, "Dismiss combobox"))
                 .build(arena),
         );
     }
@@ -130,63 +132,6 @@ pub(super) fn render_combobox(cb: Combobox<'_>, arena: &mut UiArena, theme: &Eay
         .gap(theme.space.xs)
         .children(children)
         .build(arena)
-}
-
-#[allow(clippy::too_many_arguments)]
-fn build_popup_trigger(
-    cb: &Combobox<'_>,
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    bg: Rgba,
-    border: Rgba,
-    border_w: f32,
-    radius: f32,
-    is_open: bool,
-    rtl: bool,
-) -> NodeId {
-    let c = &theme.colors;
-    let label_str = cb
-        .selected
-        .and_then(|i| cb.options.get(i))
-        .map(|o| o.label.as_ref())
-        .or(cb.trigger_label.as_deref())
-        .unwrap_or(cb.placeholder.as_ref());
-    let fg = if cb.disabled {
-        c.text_muted
-    } else if cb.selected.is_some() || cb.trigger_label.is_some() {
-        c.text
-    } else {
-        c.text_muted
-    };
-    let chevron = Icon::new(if is_open {
-        IconKind::ChevronUp
-    } else {
-        IconKind::ChevronDown
-    })
-    .size(13.0)
-    .color(c.text_muted)
-    .build(arena, theme);
-    let lbl = text_medium(arena, label_str, fg, theme.type_scale.small);
-    let kids = if rtl { [chevron, lbl] } else { [lbl, chevron] };
-
-    let mut trigger = div()
-        .row()
-        .w(cb.width)
-        .items_center()
-        .justify_between()
-        .px(theme.space.md)
-        .py(theme.space.sm)
-        .bg(bg)
-        .border(border_w, border)
-        .rounded(radius)
-        .children(kids);
-    if !cb.disabled {
-        trigger = trigger.hover_bg(c.hover);
-        if let Some(act) = cb.on_toggle.or(cb.on_input_click) {
-            trigger = trigger.on_click(Action::from_id(act));
-        }
-    }
-    trigger.build(arena)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -287,7 +232,9 @@ fn build_inline_trigger(
             .shrink_0()
             .child(x_icon);
         if let Some(act) = cb.on_clear {
-            btn = btn.on_click(Action::from_id(act));
+            btn = btn
+                .on_click(Action::from_id(act))
+                .accessible(Accessible::new(AccessRole::Button, "Clear selection"));
         }
         Some(btn.build(arena))
     } else {
@@ -318,7 +265,14 @@ fn build_inline_trigger(
     if !cb.disabled {
         chevron_btn = chevron_btn.hover_bg(c.hover);
         if let Some(act) = cb.on_toggle {
-            chevron_btn = chevron_btn.on_click(Action::from_id(act));
+            let lbl = if is_open {
+                "Close options"
+            } else {
+                "Open options"
+            };
+            chevron_btn = chevron_btn
+                .on_click(Action::from_id(act))
+                .accessible(Accessible::new(AccessRole::Button, lbl).expanded(is_open));
         }
     }
     let chevron_node = chevron_btn.build(arena);
@@ -376,7 +330,15 @@ fn build_inline_trigger(
             trigger = trigger.on_click(Action::from_id(act));
         }
     }
-    trigger.build(arena)
+    trigger
+        .accessible(
+            Accessible::new(AccessRole::ComboBox, cb.placeholder.as_ref())
+                .value(cb.query.as_ref())
+                .expanded(is_open)
+                .disabled(cb.disabled)
+                .invalid(cb.invalid || cb.error.is_some()),
+        )
+        .build(arena)
 }
 
 fn build_single_input_area(
@@ -484,7 +446,12 @@ fn build_chips_area(
                 .hover_bg(c.hover)
                 .child(x_ic);
             if let Some(base) = cb.on_remove_chip_base {
-                x_btn = x_btn.on_click(Action::from_id(base + idx as u64));
+                x_btn = x_btn
+                    .on_click(Action::from_id(base + idx as u64))
+                    .accessible(Accessible::new(
+                        AccessRole::Button,
+                        format!("Remove {}", opt.label),
+                    ));
             }
             if rtl {
                 chip_kids.insert(0, x_btn.build(arena));

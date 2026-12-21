@@ -358,19 +358,21 @@ impl<'a> SpotlightTour<'a> {
         let mut dots = Vec::with_capacity(total);
         for i in 0..total {
             let active = i == idx;
+            let dot_bg = match i.cmp(&idx) {
+                std::cmp::Ordering::Equal => s.accent,
+                std::cmp::Ordering::Less => s.accent.with_alpha(0.45),
+                std::cmp::Ordering::Greater => s.border,
+            };
             let mut dot = div()
                 .w(if active { 18.0 } else { 7.0 })
                 .h(7.0)
                 .rounded(3.5)
-                .bg(if active {
-                    s.accent
-                } else if i < idx {
-                    s.accent.with_alpha(0.45)
-                } else {
-                    s.border
-                });
+                .bg(dot_bg);
             if let Some(base) = self.on_step_base {
+                let acc =
+                    Accessible::new(AccessRole::Button, format!("Step {}", i + 1)).current(active);
                 dot = dot
+                    .accessible(acc)
                     .on_click(Action::from_id(base + i as ActionId))
                     .cursor(CursorStyle::Pointer);
             }
@@ -383,6 +385,7 @@ impl<'a> SpotlightTour<'a> {
             .children(dots)
             .build(arena);
 
+        let skip_lbl = text_medium(arena, "Skip tour", s.text_muted, theme.type_scale.caption);
         let mut skip_btn = div()
             .row()
             .px(theme.space.xs)
@@ -390,12 +393,8 @@ impl<'a> SpotlightTour<'a> {
             .rounded(theme.radius.sm)
             .hover_bg(s.subtle_bg)
             .cursor(CursorStyle::Pointer)
-            .child(text_medium(
-                arena,
-                "Skip tour",
-                s.text_muted,
-                theme.type_scale.caption,
-            ));
+            .accessible(Accessible::new(AccessRole::Button, "Skip tour"))
+            .child(skip_lbl);
         if let Some(act) = self.on_skip {
             skip_btn = skip_btn.on_click(Action::from_id(act));
         }
@@ -412,6 +411,7 @@ impl<'a> SpotlightTour<'a> {
                 .border(1.0, s.border)
                 .hover_bg(s.border.with_alpha(0.4))
                 .cursor(CursorStyle::Pointer)
+                .accessible(Accessible::new(AccessRole::Button, "Back"))
                 .child(text_medium(arena, "Back", s.text, theme.type_scale.caption));
             if let Some(act) = self.on_prev {
                 back = back.on_click(Action::from_id(act));
@@ -419,6 +419,7 @@ impl<'a> SpotlightTour<'a> {
             nav_right.push(back.build(arena));
         }
 
+        let next_label = if is_last { "Finish" } else { "Next" };
         let mut next = div()
             .row()
             .items_center()
@@ -429,9 +430,10 @@ impl<'a> SpotlightTour<'a> {
             .bg(s.accent)
             .hover_bg(s.accent.with_alpha(0.88))
             .cursor(CursorStyle::Pointer)
+            .accessible(Accessible::new(AccessRole::Button, next_label))
             .child(text_semibold(
                 arena,
-                if is_last { "Finish" } else { "Next" },
+                next_label,
                 s.on_accent,
                 theme.type_scale.caption,
             ));
@@ -499,6 +501,7 @@ impl<'a> SpotlightTour<'a> {
             .border(1.0, s.border)
             .hover_bg(s.accent.with_alpha(0.14))
             .cursor(CursorStyle::Pointer)
+            .accessible(Accessible::new(AccessRole::Button, "Restart tour"))
             .children([
                 Icon::new(IconKind::RefreshCw)
                     .size(12.0)
@@ -558,6 +561,10 @@ impl<'a> SpotlightTour<'a> {
 mod tests {
     use super::*;
 
+    #[derive(Clone, PartialEq, Eq, Hash, Debug)]
+    struct TestPick(usize);
+    impl eayui_core::Message for TestPick {}
+
     #[test]
     fn resolve_spotlight_tour_style_uses_theme_tokens() {
         let theme = EayTheme::dark();
@@ -590,9 +597,3 @@ mod tests {
         assert_eq!(arena.nodes[done].children.len(), 2);
     }
 }
-
-#[cfg(test)]
-#[derive(Clone, PartialEq, Eq, Hash, Debug)]
-struct TestPick(usize);
-#[cfg(test)]
-impl eayui_core::Message for TestPick {}

@@ -1,5 +1,8 @@
 use crate::{BORDER_W, Button, ButtonSize, ButtonVariant, Icon, IconKind, Spinner};
-use eayui_core::{Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text, text_medium};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text,
+    text_medium,
+};
 
 /// Current lifecycle phase of a [`RefreshIndicator`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -160,6 +163,7 @@ impl RefreshIndicator {
                 .px(theme.space.md)
                 .bg(c.surface)
                 .border(BORDER_W, c.border)
+                .accessible(Accessible::new(AccessRole::Region, "Pull down to refresh"))
                 .on_drag(Action::from_id(pull_act))
                 .children(strip_items)
                 .build(arena);

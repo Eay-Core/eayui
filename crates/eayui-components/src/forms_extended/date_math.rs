@@ -173,6 +173,28 @@ pub fn add_days(
     (year, month, day)
 }
 
+/// Returns the full English weekday name for `0 = Sunday ..= 6 = Saturday`.
+#[must_use]
+pub(crate) const fn weekday_name(weekday: usize) -> &'static str {
+    match weekday {
+        0 => "Sunday",
+        1 => "Monday",
+        2 => "Tuesday",
+        3 => "Wednesday",
+        4 => "Thursday",
+        5 => "Friday",
+        6 => "Saturday",
+        _ => "Day",
+    }
+}
+
+/// Formats `(year, month, day)` with weekday for accessibility (e.g. `"Thursday, December 17, 2026"`).
+#[must_use]
+pub(crate) fn format_full_date(year: i32, month: u32, day: u32) -> String {
+    let wd = weekday_name(weekday_of_day(year, month, day));
+    format!("{wd}, {} {day}, {year}", month_name(month))
+}
+
 /// Formats `(year, month, day)` as a human-readable date string (e.g. `"June 13, 2026"`).
 #[must_use]
 pub fn format_date(year: i32, month: u32, day: u32) -> String {

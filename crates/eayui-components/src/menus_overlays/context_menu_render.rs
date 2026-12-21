@@ -91,6 +91,7 @@ pub(super) fn render_context_menu(
                     .inset_all(0.0)
                     .z_index(SELECT_Z_INDEX)
                     .tab_stop(false)
+                    .accessible(Accessible::new(AccessRole::Button, "Dismiss context menu"))
                     .on_click(Action::from_id(dismiss))
                     .build(arena),
             );

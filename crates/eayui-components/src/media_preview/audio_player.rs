@@ -320,7 +320,9 @@ impl<'a> AudioPlayer<'a> {
             .gap(2.5)
             .children(bars);
         if let Some(act) = self.on_seek_drag {
-            waveform = waveform.on_drag(Action::from_id(act));
+            let info = eayui_core::Accessible::new(eayui_core::AccessRole::Slider, "Seek audio")
+                .numeric_range(self.current_secs as f64, 0.0, self.duration_secs as f64);
+            waveform = waveform.on_drag(Action::from_id(act)).accessible(info);
         }
         let waveform = waveform.build(arena);
 
@@ -330,6 +332,7 @@ impl<'a> AudioPlayer<'a> {
             format_media_time(self.duration_secs)
         );
         let speed_lbl = format_speed(self.speed);
+        let speed_a11y = format!("Playback speed {speed_lbl}");
 
         if self.variant == AudioPlayerVariant::Compact {
             let mut spd = div()
@@ -340,7 +343,13 @@ impl<'a> AudioPlayer<'a> {
                 .border(BORDER_W, c.border)
                 .child(text_mono(arena, speed_lbl, c.text_secondary, 10.5));
             if let Some(act) = self.on_cycle_speed {
-                spd = spd.on_click(Action::from_id(act)).hover_bg(c.hover);
+                spd = spd
+                    .on_click(Action::from_id(act))
+                    .hover_bg(c.hover)
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        speed_a11y,
+                    ));
             }
             let mut root = div()
                 .row()
@@ -425,7 +434,13 @@ impl<'a> AudioPlayer<'a> {
             .border(BORDER_W, c.border)
             .child(text_mono(arena, speed_lbl, c.text, 10.5));
         if let Some(act) = self.on_cycle_speed {
-            spd_btn = spd_btn.on_click(Action::from_id(act)).hover_bg(c.hover);
+            spd_btn = spd_btn
+                .on_click(Action::from_id(act))
+                .hover_bg(c.hover)
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    speed_a11y,
+                ));
         }
         let vol_ratio = if self.muted { 0.0 } else { self.volume };
         let mut mute_btn = div()
@@ -445,7 +460,14 @@ impl<'a> AudioPlayer<'a> {
                 10.0,
             ));
         if let Some(act) = self.on_toggle_mute {
-            mute_btn = mute_btn.on_click(Action::from_id(act)).hover_bg(c.hover);
+            let lbl = if self.muted { "Unmute" } else { "Mute" };
+            mute_btn = mute_btn
+                .on_click(Action::from_id(act))
+                .hover_bg(c.hover)
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    lbl,
+                ));
         }
         let vol_fill = div()
             .w((vol_ratio * 64.0).max(if vol_ratio > 0.0 { 4.0 } else { 0.0 }))
@@ -464,7 +486,9 @@ impl<'a> AudioPlayer<'a> {
                 .build(arena),
         );
         if let Some(act) = self.on_volume_drag {
-            vol_track = vol_track.on_drag(Action::from_id(act));
+            let info = eayui_core::Accessible::new(eayui_core::AccessRole::Slider, "Volume")
+                .numeric_range(vol_ratio as f64, 0.0, 1.0);
+            vol_track = vol_track.on_drag(Action::from_id(act)).accessible(info);
         }
         let right_ctrls = div()
             .row()
@@ -502,91 +526,10 @@ impl<'a> AudioPlayer<'a> {
     }
 }
 
-/// Renders a crisp circular GPU Play/Pause transport button.
-pub(crate) fn build_play_button(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    playing: bool,
-    size: f32,
-    on_click: Option<ActionId>,
-) -> NodeId {
-    let c = &theme.colors;
-    let glyph = if playing {
-        div()
-            .row()
-            .items_center()
-            .justify_center()
-            .gap(3.0)
-            .children([
-                div()
-                    .w(3.0)
-                    .h(11.0)
-                    .rounded(1.0)
-                    .bg(c.on_accent)
-                    .build(arena),
-                div()
-                    .w(3.0)
-                    .h(11.0)
-                    .rounded(1.0)
-                    .bg(c.on_accent)
-                    .build(arena),
-            ])
-            .build(arena)
-    } else {
-        // Stepped crisp geometric play triangle using 3 stacked bars
-        div()
-            .row()
-            .items_center()
-            .pl(2.0)
-            .gap(1.0)
-            .children([
-                div()
-                    .w(2.5)
-                    .h(11.0)
-                    .rounded(0.8)
-                    .bg(c.on_accent)
-                    .build(arena),
-                div()
-                    .w(2.5)
-                    .h(7.5)
-                    .rounded(0.8)
-                    .bg(c.on_accent)
-                    .build(arena),
-                div()
-                    .w(2.5)
-                    .h(4.0)
-                    .rounded(0.8)
-                    .bg(c.on_accent)
-                    .build(arena),
-            ])
-            .build(arena)
-    };
-    let mut btn = div()
-        .row()
-        .w(size)
-        .h(size)
-        .shrink_0()
-        .items_center()
-        .justify_center()
-        .rounded(theme.radius.full)
-        .bg(c.accent)
-        .hover_bg(c.accent_hover)
-        .child(glyph);
-    if let Some(act) = on_click {
-        btn = btn.on_click(Action::from_id(act));
-    }
-    btn.build(arena)
-}
-
-fn format_speed(speed: f32) -> String {
-    if (speed - speed.round()).abs() < 0.01 {
-        format!("{}x", speed.round() as i32)
-    } else {
-        format!("{speed:.2}x")
-            .trim_end_matches('0')
-            .replace(".x", "x")
-    }
-}
+#[path = "audio_player_parts.rs"]
+mod parts;
+pub(crate) use parts::build_play_button;
+use parts::format_speed;
 
 #[cfg(test)]
 #[path = "audio_player_tests.rs"]

@@ -25,6 +25,7 @@ impl DocsApp {
             .build(arena, t);
         let search_wrap = div().w(200.0).child(search_inp).build(arena);
         let search_btn = Button::new("")
+            .a11y_label("Search")
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::IconSm)
             .leading_icon(IconKind::Search)
@@ -43,6 +44,7 @@ impl DocsApp {
 
         // 10. Input Group
         let add_btn = ButtonGroup::new([Button::new("")
+            .a11y_label("Add attachment")
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::IconSm)
             .leading_icon(IconKind::Plus)
@@ -141,6 +143,7 @@ impl DocsApp {
             .build(arena, t);
         let amount_wrap = div().w(120.0).child(amount_in).build(arena);
         let send_pay = Button::new("")
+            .a11y_label("Send payment")
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::IconSm)
             .leading_icon(IconKind::ArrowRight)
@@ -170,6 +173,7 @@ impl DocsApp {
             .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
             .build(arena, t);
         let pop_trig = Button::new("")
+            .a11y_label("More Copilot options")
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::IconSm)
             .leading_icon(IconKind::ChevronDown)
@@ -206,6 +210,7 @@ impl DocsApp {
         // 14. RTL
         let rtl_nav = ButtonGroup::new([
             Button::new("")
+                .a11y_label("Back")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::IconSm)
                 .direction(ButtonDirection::Rtl)

@@ -9,7 +9,9 @@ use crate::previews::{ACT_CB_DESC, PreviewState};
 use eayui_components::{
     Badge, BadgeTone, Checkbox, CheckboxDirection, CheckboxState, ControlSize, Separator,
 };
-use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium, text_mono};
+use eayui_core::{
+    AccessRole, Accessible, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
+};
 
 /// Builds the main shadcn Base-Nova `checkbox-demo` hero preview.
 pub(crate) fn build_checkbox_hero_preview(
@@ -420,6 +422,9 @@ impl DocsApp {
                 .on_click(crate::Msg::Demo(crate::DemoMsg::Cb(
                     crate::CbMsg::TableRow(idx),
                 )))
+                .accessible(
+                    Accessible::new(AccessRole::Row, format!("{name}, {role}")).selected(active),
+                )
                 .children([
                     cb,
                     div()

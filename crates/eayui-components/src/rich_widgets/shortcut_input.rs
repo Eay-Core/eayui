@@ -271,6 +271,14 @@ impl<'a> ShortcutInput<'a> {
                 trigger = trigger.on_click(Action::from_id(act));
             }
         }
+        trigger = trigger.accessible(
+            eayui_core::Accessible::new(
+                eayui_core::AccessRole::TextInput,
+                self.label.as_deref().unwrap_or("Shortcut input"),
+            )
+            .value(format_shortcut_keys(self.keys))
+            .disabled(self.disabled),
+        );
 
         let mut trailing_kids = Vec::new();
         if !self.disabled
@@ -291,6 +299,10 @@ impl<'a> ShortcutInput<'a> {
                     .hover_bg(s.keycap_bg)
                     .cursor(CursorStyle::Pointer)
                     .on_click(Action::from_id(act))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Reset shortcut",
+                    ))
                     .child(icon)
                     .build(arena),
             );
@@ -310,6 +322,10 @@ impl<'a> ShortcutInput<'a> {
                     .hover_bg(s.keycap_bg)
                     .cursor(CursorStyle::Pointer)
                     .on_click(Action::from_id(act))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Clear shortcut",
+                    ))
                     .child(text_medium(
                         arena,
                         "×",

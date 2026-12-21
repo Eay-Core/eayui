@@ -52,7 +52,18 @@ impl<'a> Chart<'a> {
         let wrap = |arena: &mut UiArena, hit: Option<usize>, layers: Vec<NodeId>| {
             let w = div().col().track_bounds(hover_key).children(layers);
             match (slice_base, hit) {
-                (Some(base), Some(i)) => w.on_click(Action::from_id(base + i as ActionId)),
+                (Some(base), Some(i)) => {
+                    let lbl = self
+                        .points
+                        .get(i)
+                        .map(|p| p.label.as_ref())
+                        .unwrap_or("Chart slice");
+                    w.on_click(Action::from_id(base + i as ActionId))
+                        .accessible(eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            lbl,
+                        ))
+                }
                 _ => w,
             }
             .build(arena)

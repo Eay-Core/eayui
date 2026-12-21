@@ -258,6 +258,11 @@ impl<'a> SegmentedControl<'a> {
             if !self.disabled {
                 seg = seg.on_click(Action::from_id(opt.action));
             }
+            seg = seg.accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::Button, opt.label)
+                    .selected(is_active)
+                    .disabled(self.disabled),
+            );
             items.push(seg.build(arena));
         }
 

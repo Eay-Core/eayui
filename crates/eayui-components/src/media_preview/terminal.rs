@@ -339,6 +339,10 @@ impl<'a> Terminal<'a> {
                     .border(BORDER_W, c.border)
                     .hover_bg(c.hover)
                     .on_click(Action::from_id(act))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Clear terminal",
+                    ))
                     .child(text_mono(arena, "Clear", c.text_secondary, 10.0))
                     .build(arena),
             );
@@ -353,6 +357,10 @@ impl<'a> Terminal<'a> {
                     .border(BORDER_W, c.border)
                     .hover_bg(c.hover)
                     .on_click(Action::from_id(act))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Copy terminal output",
+                    ))
                     .child(text_mono(arena, "Copy", c.text_secondary, 10.0))
                     .build(arena),
             );
@@ -489,7 +497,13 @@ impl<'a> Terminal<'a> {
                 .scroll_y(id);
         }
         if let Some(act) = self.on_focus {
-            viewport = viewport.on_click(Action::from_id(act));
+            viewport =
+                viewport
+                    .on_click(Action::from_id(act))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Region,
+                        self.title.as_ref(),
+                    ));
         }
 
         let mut frame_kids = vec![header, viewport.build(arena)];
@@ -510,6 +524,10 @@ impl<'a> Terminal<'a> {
                     if let Some(base) = self.on_quick_cmd_base {
                         chip = chip
                             .on_click(Action::from_id(base + i as u64))
+                            .accessible(eayui_core::Accessible::new(
+                                eayui_core::AccessRole::Button,
+                                format!("Run command: {cmd}"),
+                            ))
                             .hover_bg(c.hover);
                     }
                     chip.build(arena)

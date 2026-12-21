@@ -233,6 +233,10 @@ impl<'a> ImageLightbox<'a> {
                 .border(BORDER_W, Rgba::rgba8(255, 255, 255, 38))
                 .rounded(theme.radius.sm)
                 .on_click(Action::from_id(self.on_close))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    "Close lightbox",
+                ))
                 .child(close_ic)
                 .build(arena),
         );
@@ -297,6 +301,10 @@ impl<'a> ImageLightbox<'a> {
                     .border(BORDER_W, Rgba::rgba8(255, 255, 255, 42))
                     .rounded(theme.radius.full)
                     .on_click(Action::from_id(prev_act))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Previous image",
+                    ))
                     .child(ic)
                     .build(arena),
             );
@@ -329,6 +337,10 @@ impl<'a> ImageLightbox<'a> {
                     .border(BORDER_W, Rgba::rgba8(255, 255, 255, 42))
                     .rounded(theme.radius.full)
                     .on_click(Action::from_id(next_act))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Next image",
+                    ))
                     .child(ic)
                     .build(arena),
             );
@@ -394,6 +406,10 @@ impl<'a> ImageLightbox<'a> {
             .bg(Rgba::rgba8(4, 5, 9, 218))
             .blocks_pointer()
             .on_click(Action::from_id(self.on_close))
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Button,
+                "Dismiss lightbox",
+            ))
             .build(arena);
 
         Some(

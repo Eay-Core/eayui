@@ -240,10 +240,11 @@ impl<'a> ToggleGroup<'a> {
                 if let Some(ic) = item.icon {
                     parts.push(Icon::new(ic).size(13.0).color(fg).build(arena, theme));
                 }
+                let item_label = item.label.into_owned();
                 let raw_lbl = if item.pressed {
-                    text_semibold(arena, item.label, fg, fs)
+                    text_semibold(arena, &item_label, fg, fs)
                 } else {
-                    text_medium(arena, item.label, fg, fs)
+                    text_medium(arena, &item_label, fg, fs)
                 };
                 parts.push(text_no_wrap(arena, raw_lbl));
                 div()
@@ -261,6 +262,9 @@ impl<'a> ToggleGroup<'a> {
                     .hover_bg(c.hover)
                     .rounded(theme.radius.sm)
                     .on_click(Action::from_id(item.on_click))
+                    .accessible(
+                        Accessible::new(AccessRole::Button, item_label).checked(item.pressed),
+                    )
                     .children(parts)
                     .build(arena)
             })

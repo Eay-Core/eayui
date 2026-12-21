@@ -62,6 +62,12 @@ impl<'a> QuestionnaireInput<'a> {
             c.border_strong
         };
 
+        let a11y_label = if self.placeholder.is_empty() {
+            "Answer".to_string()
+        } else {
+            self.placeholder.to_string()
+        };
+        let a11y_val = self.value.to_string();
         let mut parts = Vec::with_capacity(2);
         if self.value.is_empty() && !self.focused {
             parts.push(text(
@@ -98,6 +104,11 @@ impl<'a> QuestionnaireInput<'a> {
             )
             .rounded(theme.radius.lg)
             .on_click(Action::from_id(self.on_click))
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::TextInput, a11y_label)
+                    .value(a11y_val)
+                    .invalid(self.invalid),
+            )
             .children(parts)
             .build(arena)
     }

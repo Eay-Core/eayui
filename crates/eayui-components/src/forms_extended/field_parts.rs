@@ -3,7 +3,9 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium,
+};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -215,6 +217,7 @@ impl<'a> FieldLabel<'a> {
                     c.surface
                 };
                 let border = if selected { c.accent } else { c.border };
+                let card_lbl = first_text_in(arena, child).unwrap_or_else(|| "Choice".to_string());
                 let mut card = div()
                     .col()
                     .w_full()
@@ -222,6 +225,11 @@ impl<'a> FieldLabel<'a> {
                     .bg(bg)
                     .border(BORDER_W, border)
                     .rounded(theme.radius.lg)
+                    .accessible(
+                        Accessible::new(AccessRole::Button, card_lbl)
+                            .selected(selected)
+                            .disabled(disabled),
+                    )
                     .child(child);
                 if disabled {
                     card = card.opacity(0.55);
@@ -234,6 +242,21 @@ impl<'a> FieldLabel<'a> {
             }
         }
     }
+}
+
+fn first_text_in(arena: &UiArena, node: NodeId) -> Option<String> {
+    let n = arena.nodes.get(node)?;
+    if let eayui_core::element::NodeKind::Text { content, .. } = &n.kind
+        && !content.trim().is_empty()
+    {
+        return Some(content.clone());
+    }
+    for &c in &n.children {
+        if let Some(found) = first_text_in(arena, c) {
+            return Some(found);
+        }
+    }
+    None
 }
 
 /// Muted helper description rendered inside a [`super::Field`], [`FieldContent`], or [`super::FieldSet`].

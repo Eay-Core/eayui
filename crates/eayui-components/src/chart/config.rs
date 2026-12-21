@@ -256,7 +256,13 @@ impl<'a> ChartLegend<'a> {
                     .hover_bg(c.hover)
                     .children([swatch, lbl]);
                 if let Some(act) = item.on_toggle {
-                    pill = pill.on_click(Action::from_id(act));
+                    pill = pill.on_click(Action::from_id(act)).accessible(
+                        eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            format!("Toggle series {}", item.label),
+                        )
+                        .checked(!item.hidden),
+                    );
                 }
                 pill.build(arena)
             })

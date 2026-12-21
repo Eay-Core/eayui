@@ -329,6 +329,10 @@ pub(super) fn node_layers(
             None => card,
         }
     };
+    card = card.accessible(
+        eayui_core::Accessible::new(eayui_core::AccessRole::Button, node.title.as_ref())
+            .selected(p.selected),
+    );
     if p.lifted {
         card = card.z_index(3);
     }

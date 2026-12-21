@@ -4,7 +4,8 @@ use crate::forms_extended::{days_in_month, month_name, month_short, weekday_of_d
 use crate::icons::{Icon, IconKind};
 use crate::{Button, ButtonSize, ButtonVariant, Separator};
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium,
+    text_semibold,
 };
 
 /// Quick preset option displayed beside a [`DateRangePicker`].
@@ -150,6 +151,7 @@ impl<'a> DateRangePicker<'a> {
             .justify_between()
             .children([
                 Button::new("‹")
+                    .a11y_label("Previous month")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
                     .on_click(Action::from_id(self.on_prev_month))
@@ -161,6 +163,7 @@ impl<'a> DateRangePicker<'a> {
                     theme.type_scale.small,
                 ),
                 Button::new("›")
+                    .a11y_label("Next month")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
                     .on_click(Action::from_id(self.on_next_month))
@@ -219,6 +222,9 @@ impl<'a> DateRangePicker<'a> {
                         c.surface
                     };
                     let fg = if is_edge { c.on_accent } else { c.text };
+                    let day_lbl = crate::forms_extended::date_math::format_full_date(
+                        self.year, self.month, d,
+                    );
                     let cell = div()
                         .row()
                         .w(34.0)
@@ -229,6 +235,10 @@ impl<'a> DateRangePicker<'a> {
                         .hover_bg(if is_edge { c.accent } else { c.hover })
                         .rounded(if is_edge { theme.radius.sm } else { 2.0 })
                         .on_click(Action::from_id(self.on_day_base + (d - 1) as u64))
+                        .accessible(
+                            Accessible::new(AccessRole::Button, day_lbl)
+                                .selected(is_edge || in_span),
+                        )
                         .child(text_medium(arena, format!("{d}"), fg, 12.0))
                         .build(arena);
                     cells.push(cell);

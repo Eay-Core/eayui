@@ -321,6 +321,10 @@ fn header_bar(
                 .border(BORDER_W, c.border)
                 .rounded(theme.radius.sm)
                 .on_click(Action::from_id(copy_act))
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Button,
+                    if copied { "Copied code" } else { "Copy code" },
+                ))
                 .children([copy_ic, copy_txt])
                 .build(arena),
         );

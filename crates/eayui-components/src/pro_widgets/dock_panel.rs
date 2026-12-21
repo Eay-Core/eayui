@@ -5,8 +5,10 @@ pub use super::dock_panel_parts::DockPane;
 use super::dock_panel_parts::{pane_header, splitter_action};
 use crate::icons::{Icon, IconKind};
 use crate::{Button, ButtonSize, ButtonVariant};
-use eayui_core::Action;
-use eayui_core::{CursorStyle, EayTheme, NodeId, UiArena, div, text, text_semibold};
+use eayui_core::{
+    AccessRole, Accessible, Action, CursorStyle, EayTheme, NodeId, UiArena, div, text,
+    text_semibold,
+};
 
 /// Dockable region identifier for [`DockPanel`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -167,6 +169,7 @@ impl<'a> DockPanel<'a> {
             if let Some(p) = pane {
                 toggles.push(
                     Button::new(if compact { "" } else { p.title })
+                        .a11y_label(p.title)
                         .leading_icon(region.icon())
                         .variant(if p.open {
                             ButtonVariant::Secondary
@@ -314,6 +317,10 @@ impl<'a> DockPanel<'a> {
             .absolute()
             .inset_all(0.0)
             .bg(theme.colors.canvas.with_alpha(0.52))
+            .accessible(Accessible::new(
+                AccessRole::Button,
+                format!("Close {}", p.title),
+            ))
             .on_click(Action::from_id(p.on_toggle))
             .build(arena);
         let w = arena.fit_width(p.size.max(220.0), 24.0);
@@ -396,6 +403,11 @@ impl<'a> DockPanel<'a> {
         .shrink_0()
         .child(hair);
         if self.resizable {
+            let label = match region {
+                DockRegion::Left => "Resize left pane",
+                DockRegion::Right => "Resize right pane",
+                DockRegion::Bottom => "Resize bottom pane",
+            };
             grip = grip
                 .hover_bg(c.accent.with_alpha(0.22))
                 .cursor(if bottom {
@@ -403,6 +415,7 @@ impl<'a> DockPanel<'a> {
                 } else {
                     CursorStyle::ColResize
                 })
+                .accessible(Accessible::new(AccessRole::Slider, label))
                 .on_drag(Action::from_id(act));
         }
         grip.build(arena)

@@ -328,6 +328,7 @@ impl<'a> Timeline<'a> {
                     .children(rail_parts)
                     .build(arena);
 
+                let item_title = item.title.clone();
                 let mut head_left = vec![text_semibold(
                     arena,
                     item.title,
@@ -389,7 +390,14 @@ impl<'a> Timeline<'a> {
                     body_b = body_b
                         .hover_bg(c.elevated.with_alpha(0.6))
                         .cursor(CursorStyle::Pointer)
-                        .on_click(Action::from_id(act));
+                        .on_click(Action::from_id(act))
+                        .accessible(
+                            eayui_core::Accessible::new(
+                                eayui_core::AccessRole::ListItem,
+                                item_title.as_ref(),
+                            )
+                            .current(is_active),
+                        );
                 }
 
                 div()
@@ -465,6 +473,7 @@ impl<'a> Timeline<'a> {
                     .children(axis_parts)
                     .build(arena);
 
+                let item_title = item.title.clone();
                 let mut text_parts = vec![
                     text_mono(
                         arena,
@@ -507,7 +516,14 @@ impl<'a> Timeline<'a> {
                     cell = cell
                         .hover_bg(c.elevated.with_alpha(0.6))
                         .cursor(CursorStyle::Pointer)
-                        .on_click(Action::from_id(act));
+                        .on_click(Action::from_id(act))
+                        .accessible(
+                            eayui_core::Accessible::new(
+                                eayui_core::AccessRole::ListItem,
+                                item_title.as_ref(),
+                            )
+                            .current(is_active),
+                        );
                 }
                 cell.build(arena)
             })

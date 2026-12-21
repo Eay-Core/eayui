@@ -2,6 +2,7 @@
 //! Negative, Horizontal, Active), Line (Smooth, Linear, Step, Dots), Pie, Donut,
 //! Radar, Radial, Wave, and Sparkline visualizations, plus [`ChartTooltip`].
 
+mod a11y;
 mod bars;
 mod bars_extra;
 mod cartesian;
@@ -29,11 +30,11 @@ pub use types::{
     normalize_chart_heights, resolve_chart_style,
 };
 
-use eayui_core::Action;
 use std::borrow::Cow;
 
 use eayui_core::{
-    ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
+    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+    text_semibold,
 };
 
 use crate::BORDER_W;
@@ -383,8 +384,7 @@ impl<'a> Chart<'a> {
         self
     }
 
-    /// Emits the chart into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub(super) fn build_chart(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let mut s = resolve_chart_style(theme, self.style);
         if let Some(p) = self.pattern {
@@ -523,7 +523,12 @@ impl<'a> Chart<'a> {
                             .border(BORDER_W, c.border);
                     }
                     if let Some(act) = ser.on_toggle {
-                        pill = pill.on_click(Action::from_id(act));
+                        let a11y = eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            format!("Toggle series {}", ser.name),
+                        )
+                        .checked(!ser.hidden);
+                        pill = pill.on_click(Action::from_id(act)).accessible(a11y);
                     }
                     pill.build(arena)
                 })

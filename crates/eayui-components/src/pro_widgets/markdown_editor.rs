@@ -332,18 +332,18 @@ impl<'a> MarkdownEditor<'a> {
             }
 
             if show_fmt {
-                let tools: [(&str, IconKind); 8] = [
-                    ("H2", IconKind::Heading2),
-                    ("B", IconKind::Bold),
-                    ("I", IconKind::Italic),
-                    ("Code", IconKind::Code),
-                    ("List", IconKind::List),
-                    ("Task", IconKind::CheckSquare),
-                    ("Quote", IconKind::Quote),
-                    ("Table", IconKind::Table),
+                let tools: [(&str, &str, IconKind); 8] = [
+                    ("H2", "Heading 2", IconKind::Heading2),
+                    ("B", "Bold", IconKind::Bold),
+                    ("I", "Italic", IconKind::Italic),
+                    ("Code", "Code", IconKind::Code),
+                    ("List", "Bullet list", IconKind::List),
+                    ("Task", "Task list", IconKind::CheckSquare),
+                    ("Quote", "Blockquote", IconKind::Quote),
+                    ("Table", "Insert table", IconKind::Table),
                 ];
                 let tool_count = if is_minimal { 5 } else { tools.len() };
-                for (i, &(lbl, icon_kind)) in tools.iter().take(tool_count).enumerate() {
+                for (i, &(lbl, a11y_lbl, icon_kind)) in tools.iter().take(tool_count).enumerate() {
                     // Built-in editing engine: format the selection / caret of this
                     // editor's own field; otherwise the app's insert action.
                     let act = match auto_key {
@@ -376,6 +376,10 @@ impl<'a> MarkdownEditor<'a> {
                         .press_scale(0.96)
                         .cursor(CursorStyle::Pointer)
                         .on_click(Action::from_id(act))
+                        .accessible(eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            a11y_lbl,
+                        ))
                         .children(btn_kids)
                         .build(arena);
                     left_items.push(btn);
@@ -428,6 +432,10 @@ impl<'a> MarkdownEditor<'a> {
                             .hover_bg(if active { c.accent } else { c.hover })
                             .cursor(CursorStyle::Pointer)
                             .on_click(Action::from_id(self.on_mode_base + i as u64))
+                            .accessible(
+                                eayui_core::Accessible::new(eayui_core::AccessRole::Tab, lbl)
+                                    .selected(active),
+                            )
                             .children([
                                 Icon::new(icon_kind)
                                     .size(12.0)
@@ -477,6 +485,10 @@ impl<'a> MarkdownEditor<'a> {
                 .px(if is_minimal { 8.0 } else { 10.0 })
                 .py(if is_minimal { 6.0 } else { 8.0 })
                 .bg(c.elevated)
+                .accessible(eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Toolbar,
+                    "Markdown toolbar",
+                ))
                 .children([left_grp, right_grp])
                 .build(arena);
             parts.push(toolbar);

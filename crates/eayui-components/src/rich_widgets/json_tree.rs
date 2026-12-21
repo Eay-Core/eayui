@@ -400,6 +400,11 @@ impl<'a> JsonTree<'a> {
         let sum_lbl = text_mono(arena, summary, c.text_muted, 11.0);
         kids.push(text_no_wrap(arena, sum_lbl));
 
+        let row_lbl = match key {
+            Some(k) if !k.is_empty() => format!("{k}: {summary}"),
+            _ if !summary.is_empty() => summary.to_string(),
+            _ => "JSON node".to_string(),
+        };
         let mut row = div()
             .row()
             .w_full()
@@ -409,6 +414,10 @@ impl<'a> JsonTree<'a> {
             .py(3.0)
             .rounded(4.0)
             .hover_bg(c.hover)
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::TreeItem, row_lbl)
+                    .expanded(expanded),
+            )
             .children(kids);
         if let Some(base) = self.toggle_base
             && idx < 64
@@ -447,6 +456,10 @@ fn mini_btn(
         .border(1.0, c.border)
         .rounded(theme.radius.sm)
         .on_click(Action::from_id(act))
+        .accessible(eayui_core::Accessible::new(
+            eayui_core::AccessRole::Button,
+            label,
+        ))
         .child(text_no_wrap(arena, lbl))
         .build(arena)
 }

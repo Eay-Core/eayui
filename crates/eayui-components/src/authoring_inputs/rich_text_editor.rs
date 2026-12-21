@@ -1,7 +1,7 @@
 use crate::BORDER_W;
 use eayui_core::{
-    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_bold,
-    text_medium, text_mono, text_semibold,
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div,
+    text, text_bold, text_medium, text_mono, text_semibold,
 };
 
 /// Block formatting style inside a [`RichTextEditor`].
@@ -242,6 +242,7 @@ impl<'a> RichTextEditor<'a> {
             if let Some(base) = self.on_format_base {
                 b = b.on_click(Action::from_id(base + idx as ActionId));
             }
+            b = b.accessible(Accessible::new(AccessRole::Button, *lbl).selected(sel));
             tool_btns.push(b.build(arena));
         }
 
@@ -255,6 +256,7 @@ impl<'a> RichTextEditor<'a> {
                     .hover_bg(c.hover)
                     .border(BORDER_W, if active_bold { c.accent } else { s.border })
                     .on_click(Action::from_id(act))
+                    .accessible(Accessible::new(AccessRole::Button, "Bold").checked(active_bold))
                     .child(text_bold(
                         arena,
                         "B",
@@ -280,6 +282,10 @@ impl<'a> RichTextEditor<'a> {
                     .hover_bg(c.hover)
                     .border(BORDER_W, if self.slash_open { c.accent } else { s.border })
                     .on_click(Action::from_id(act))
+                    .accessible(
+                        Accessible::new(AccessRole::Button, "Insert block")
+                            .expanded(self.slash_open),
+                    )
                     .child(text_mono(
                         arena,
                         "/ Insert",
@@ -303,6 +309,7 @@ impl<'a> RichTextEditor<'a> {
                     .hover_bg(c.accent.with_alpha(0.22))
                     .border(BORDER_W, c.accent.with_alpha(0.35))
                     .on_click(Action::from_id(act))
+                    .accessible(Accessible::new(AccessRole::Button, "Add block"))
                     .child(text_medium(arena, "+ Block", c.accent, 10.5))
                     .build(arena),
             );
@@ -319,6 +326,7 @@ impl<'a> RichTextEditor<'a> {
             .py(8.0)
             .bg(s.bg)
             .border(BORDER_W, s.border)
+            .accessible(Accessible::new(AccessRole::Toolbar, "Formatting toolbar"))
             .child(
                 div()
                     .row()
@@ -356,7 +364,12 @@ impl<'a> RichTextEditor<'a> {
                         10.5,
                     ));
                 if let Some(base) = self.on_format_base {
-                    item = item.on_click(Action::from_id(base + idx as ActionId));
+                    item = item
+                        .on_click(Action::from_id(base + idx as ActionId))
+                        .accessible(Accessible::new(
+                            AccessRole::MenuItem,
+                            format!("Insert {lbl}"),
+                        ));
                 }
                 slash_items.push(item.build(arena));
             }
@@ -458,7 +471,16 @@ impl<'a> RichTextEditor<'a> {
                             text_mono(arena, "", c.on_accent, 10.0)
                         });
                     if let Some(base) = self.on_check_toggle_base {
-                        chk = chk.on_click(Action::from_id(base + idx as ActionId));
+                        let lbl = if block.text.is_empty() {
+                            format!("Checklist item {}", idx + 1)
+                        } else {
+                            block.text.clone()
+                        };
+                        let a11y =
+                            Accessible::new(AccessRole::CheckBox, lbl).checked(block.checked);
+                        chk = chk
+                            .on_click(Action::from_id(base + idx as ActionId))
+                            .accessible(a11y);
                     }
                     div()
                         .row()
@@ -505,7 +527,11 @@ impl<'a> RichTextEditor<'a> {
                 .cursor(CursorStyle::Text)
                 .child(content_node);
             if let Some(base) = self.on_block_click_base {
-                row = row.on_click(Action::from_id(base + idx as ActionId));
+                let lbl = format!("Block {}", idx + 1);
+                let a11y = Accessible::new(AccessRole::MultilineTextInput, lbl).value(&block.text);
+                row = row
+                    .on_click(Action::from_id(base + idx as ActionId))
+                    .accessible(a11y);
             }
             body_children.push(row.build(arena));
         }
@@ -562,8 +588,8 @@ impl<'a> RichTextEditor<'a> {
             .child(toolbar)
             .child(editor_canvas)
             .child(footer)
-            .accessible(eayui_core::Accessible::new(
-                eayui_core::AccessRole::MultilineTextInput,
+            .accessible(Accessible::new(
+                AccessRole::MultilineTextInput,
                 "Rich text editor",
             ))
             .build(arena)

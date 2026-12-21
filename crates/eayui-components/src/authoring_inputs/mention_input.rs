@@ -295,7 +295,14 @@ impl<'a> MentionInput<'a> {
             .cursor(CursorStyle::Text)
             .child(body_txt);
         if let Some(act) = self.on_focus {
-            body = body.on_click(Action::from_id(act));
+            body = body.on_click(Action::from_id(act)).accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::MultilineTextInput,
+                    "Mention input",
+                )
+                .value(self.value.as_ref())
+                .disabled(self.field.disabled),
+            );
         }
 
         let mut toolbar_btns = Vec::new();
@@ -308,6 +315,10 @@ impl<'a> MentionInput<'a> {
                     .bg(c.accent.with_alpha(0.14))
                     .hover_bg(c.accent.with_alpha(0.22))
                     .on_click(Action::from_id(a))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Insert user mention",
+                    ))
                     .child(text_mono(arena, "@ Mention", c.accent, 10.5))
                     .build(arena),
             );
@@ -321,6 +332,10 @@ impl<'a> MentionInput<'a> {
                     .bg(c.success.with_alpha(0.14))
                     .hover_bg(c.success.with_alpha(0.22))
                     .on_click(Action::from_id(a))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Insert channel mention",
+                    ))
                     .child(text_mono(arena, "# Channel", c.success, 10.5))
                     .build(arena),
             );
@@ -335,6 +350,10 @@ impl<'a> MentionInput<'a> {
                     .hover_bg(c.hover)
                     .border(BORDER_W, s.border)
                     .on_click(Action::from_id(a))
+                    .accessible(eayui_core::Accessible::new(
+                        eayui_core::AccessRole::Button,
+                        "Clear",
+                    ))
                     .child(text_medium(arena, "Clear", c.text_muted, 10.5))
                     .build(arena),
             );
@@ -463,7 +482,12 @@ impl<'a> MentionInput<'a> {
                     )
                     .child(text(arena, cand.role.as_ref(), c.text_muted, 10.5));
                 if let Some(base) = self.on_pick_base {
-                    row = row.on_click(Action::from_id(base + idx as ActionId));
+                    row = row
+                        .on_click(Action::from_id(base + idx as ActionId))
+                        .accessible(eayui_core::Accessible::new(
+                            eayui_core::AccessRole::ListBoxOption,
+                            format!("{} ({prefix}{})", cand.display, cand.handle),
+                        ));
                 }
                 popup_rows.push(row.build(arena));
             }

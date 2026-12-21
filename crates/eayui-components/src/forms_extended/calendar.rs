@@ -2,12 +2,13 @@
 //! booked/disabled days, custom cell sizes, week numbers, Persian/Jalali system, and RTL support.
 
 use crate::forms_extended::date_math::{
-    days_in_month, month_name, month_short, persian_days_in_month, persian_month_name,
-    week_of_year, weekday_of_day,
+    days_in_month, format_full_date, month_name, month_short, persian_days_in_month,
+    persian_month_name, week_of_year, weekday_of_day,
 };
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_medium, text_semibold,
 };
 
 /// Layout text direction for [`Calendar`] and [`crate::DatePicker`].
@@ -245,6 +246,7 @@ impl Calendar {
         arena: &mut UiArena,
         theme: &EayTheme,
         icon: IconKind,
+        label: &str,
         action: Option<ActionId>,
     ) -> NodeId {
         let c = &theme.colors;
@@ -262,6 +264,7 @@ impl Calendar {
             .border(BORDER_W, c.border)
             .bg(c.surface)
             .hover_bg(c.hover)
+            .accessible(Accessible::new(AccessRole::Button, label).disabled(action.is_none()))
             .child(glyph);
         if let Some(act) = action {
             btn = btn.on_click(Action::from_id(act));
@@ -298,40 +301,35 @@ impl Calendar {
                         .build(arena, theme),
                 ]);
             if let Some(next_m) = self.on_next_month {
-                month_pill = month_pill.on_click(Action::from_id(next_m));
+                month_pill =
+                    month_pill
+                        .on_click(Action::from_id(next_m))
+                        .accessible(Accessible::new(
+                            AccessRole::Button,
+                            format!("Month: {m_label}"),
+                        ));
             }
-            let year_prev = div()
-                .row()
-                .w(20.0)
-                .h(26.0)
-                .items_center()
-                .justify_center()
-                .hover_bg(c.hover)
-                .rounded(theme.radius.sm)
-                .on_click(Action::from_id(py))
-                .child(
-                    Icon::new(IconKind::ChevronLeft)
-                        .size(10.0)
-                        .color(c.text_muted)
-                        .build(arena, theme),
-                )
-                .build(arena);
-            let year_next = div()
-                .row()
-                .w(20.0)
-                .h(26.0)
-                .items_center()
-                .justify_center()
-                .hover_bg(c.hover)
-                .rounded(theme.radius.sm)
-                .on_click(Action::from_id(ny))
-                .child(
-                    Icon::new(IconKind::ChevronRight)
-                        .size(10.0)
-                        .color(c.text_muted)
-                        .build(arena, theme),
-                )
-                .build(arena);
+            let year_btn = |arena: &mut UiArena, icon: IconKind, lbl: &str, act: ActionId| {
+                div()
+                    .row()
+                    .w(20.0)
+                    .h(26.0)
+                    .items_center()
+                    .justify_center()
+                    .hover_bg(c.hover)
+                    .rounded(theme.radius.sm)
+                    .on_click(Action::from_id(act))
+                    .accessible(Accessible::new(AccessRole::Button, lbl))
+                    .child(
+                        Icon::new(icon)
+                            .size(10.0)
+                            .color(c.text_muted)
+                            .build(arena, theme),
+                    )
+                    .build(arena)
+            };
+            let year_prev = year_btn(arena, IconKind::ChevronLeft, "Previous year", py);
+            let year_next = year_btn(arena, IconKind::ChevronRight, "Next year", ny);
             let year_pill = div()
                 .row()
                 .items_center()
@@ -440,7 +438,19 @@ impl Calendar {
             cell = cell.border(BORDER_W, c.border_strong);
         }
         if !is_booked && let Some(base) = self.on_select_day_base {
-            cell = cell.on_click(Action::from_id(base + u64::from(day - 1)));
+            let day_label = match self.system {
+                CalendarSystem::Gregorian => format_full_date(self.year, self.month, day),
+                CalendarSystem::Persian => {
+                    format!("{} {day}, {}", persian_month_name(self.month), self.year)
+                }
+            };
+            cell = cell
+                .on_click(Action::from_id(base + u64::from(day - 1)))
+                .accessible(
+                    Accessible::new(AccessRole::Button, day_label)
+                        .selected(is_sel)
+                        .current(is_today),
+                );
         }
         cell.build(arena)
     }
@@ -451,8 +461,7 @@ impl Calendar {
         let c = &theme.colors;
         let is_rtl = self.direction == CalendarDirection::Rtl;
         let cell_w = self.cell_size;
-        let has_subs = !self.cell_subtitles.is_empty();
-        let cell_h = if has_subs {
+        let cell_h = if !self.cell_subtitles.is_empty() {
             self.cell_size.max(40.0)
         } else {
             (self.cell_size - 4.0).max(28.0)
@@ -474,26 +483,18 @@ impl Calendar {
             dows.reverse();
         }
 
-        let left_btn = Self::build_nav_btn(
-            arena,
-            theme,
-            IconKind::ChevronLeft,
-            if is_rtl {
-                self.on_next_month
-            } else {
-                self.on_prev_month
-            },
-        );
-        let right_btn = Self::build_nav_btn(
-            arena,
-            theme,
-            IconKind::ChevronRight,
-            if is_rtl {
-                self.on_prev_month
-            } else {
-                self.on_next_month
-            },
-        );
+        let (l_lbl, l_act) = if is_rtl {
+            ("Next month", self.on_next_month)
+        } else {
+            ("Previous month", self.on_prev_month)
+        };
+        let (r_lbl, r_act) = if is_rtl {
+            ("Previous month", self.on_prev_month)
+        } else {
+            ("Next month", self.on_next_month)
+        };
+        let left_btn = Self::build_nav_btn(arena, theme, IconKind::ChevronLeft, l_lbl, l_act);
+        let right_btn = Self::build_nav_btn(arena, theme, IconKind::ChevronRight, r_lbl, r_act);
         let caption = self.build_caption(arena, theme);
         let hdr = div()
             .row()
@@ -590,10 +591,7 @@ impl Calendar {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
-            .accessible(eayui_core::Accessible::new(
-                eayui_core::AccessRole::Group,
-                "Calendar",
-            ))
+            .accessible(Accessible::new(AccessRole::Group, "Calendar"))
             .children(rows)
             .build(arena)
     }

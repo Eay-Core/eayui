@@ -295,7 +295,9 @@ impl<'a> TextArea<'a> {
         let a11y_label = self
             .label
             .as_deref()
-            .unwrap_or(self.placeholder.as_ref())
+            .filter(|s| !s.is_empty())
+            .or_else(|| (!self.placeholder.is_empty()).then_some(self.placeholder.as_ref()))
+            .unwrap_or("Text area")
             .to_owned();
         let a11y_val = self.value.to_string();
         let is_empty = self.value.is_empty();

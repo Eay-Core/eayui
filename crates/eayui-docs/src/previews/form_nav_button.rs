@@ -30,6 +30,7 @@ pub(super) fn button_matrix(arena: &mut UiArena, theme: &EayTheme, state: &Previ
             eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::Primary)),
         );
         let hero_icon = Button::new("")
+            .a11y_label("Continue")
             .variant(ButtonVariant::Outline)
             .size(icon_sz)
             .leading_icon(IconKind::ArrowRight)

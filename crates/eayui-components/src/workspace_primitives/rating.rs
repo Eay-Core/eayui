@@ -1,7 +1,9 @@
-use eayui_core::Action;
 use std::borrow::Cow;
 
-use eayui_core::{ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium,
+    text_mono,
+};
 
 use crate::{ControlSize, Icon, IconKind};
 
@@ -158,7 +160,15 @@ impl<'a> Rating<'a> {
                         cell = cell.on_click(Action::from_id(crate::auto::set(k, idx + 1)));
                     }
                 }
-                cell.build(arena)
+                cell.accessible(
+                    Accessible::new(
+                        AccessRole::Button,
+                        format!("Rate {} out of {}", idx + 1, self.max),
+                    )
+                    .selected(idx + 1 == self.value)
+                    .disabled(self.read_only),
+                )
+                .build(arena)
             })
             .collect();
 

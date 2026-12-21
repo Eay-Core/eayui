@@ -7,7 +7,8 @@ use eayui_components::{
     Magnetic, RevealUnit, RollingNumber, Swap, SwapMotion, TextReveal,
 };
 use eayui_core::{
-    CursorStyle, EayTheme, NodeId, UiArena, auto_step_action, auto_toggle_action, div, text,
+    AccessRole, Accessible, CursorStyle, EayTheme, NodeId, UiArena, auto_step_action,
+    auto_toggle_action, div, text,
 };
 
 const REPLAY_KEY: u64 = 0x4D46_0001;
@@ -79,6 +80,7 @@ pub(crate) fn swap_toggle(
         .hover_bg(c.hover)
         .cursor(CursorStyle::Pointer)
         .press_scale(0.94)
+        .accessible(Accessible::new(AccessRole::Button, "Toggle swap").checked(active))
         .on_click(eayui_core::Action::from_id(auto_toggle_action(key)))
         .child(swap)
         .build(arena)

@@ -149,7 +149,17 @@ impl<'a> Chart<'a> {
                     row = row.bg(c.accent.with_alpha(0.08));
                 }
                 if let Some(base) = self.on_select_base {
-                    row = row.on_click(Action::from_id(base + idx as u64));
+                    row = row.on_click(Action::from_id(base + idx as u64)).accessible(
+                        eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            if pt.label.is_empty() {
+                                format!("Bar {}", idx + 1)
+                            } else {
+                                pt.label.as_ref().to_string()
+                            },
+                        )
+                        .selected(is_sel),
+                    );
                 }
                 row.build(arena)
             })
@@ -269,7 +279,17 @@ impl<'a> Chart<'a> {
                     .items_center()
                     .children([top_slot, bot_slot]);
                 if let Some(base) = self.on_select_base {
-                    col = col.on_click(Action::from_id(base + idx as u64));
+                    col = col.on_click(Action::from_id(base + idx as u64)).accessible(
+                        eayui_core::Accessible::new(
+                            eayui_core::AccessRole::Button,
+                            if pt.label.is_empty() {
+                                format!("Bar {}", idx + 1)
+                            } else {
+                                pt.label.as_ref().to_string()
+                            },
+                        )
+                        .selected(is_sel),
+                    );
                 }
                 col.build(arena)
             })
