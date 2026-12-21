@@ -23,6 +23,7 @@ thiserror.workspace = true
 cosmic-text.workspace = true
 image.workspace = true
 tiny-skia.workspace = true
+resvg.workspace = true
 serde = { workspace = true, optional = true }
 toml = { workspace = true, optional = true }
 

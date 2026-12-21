@@ -35,6 +35,15 @@ pub fn image_id_for_bytes(bytes: &[u8]) -> ImageId {
     ImageId(hash | (1u64 << 62))
 }
 
+/// Deterministic [`ImageId`] for an SVG document rasterised at quantized physical size `(qw, qh)`.
+#[must_use]
+pub fn image_id_for_svg(bytes: &[u8], qw: u32, qh: u32) -> ImageId {
+    let base = image_id_for_bytes(bytes).0;
+    let mut h = base ^ (u64::from(qw) << 32) ^ u64::from(qh);
+    h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    ImageId((h & !(3u64 << 62)) | (3u64 << 61))
+}
+
 /// Caching strategy for [`ImageSource::Network`] and [`ImageSource::CachedNetwork`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ImageCachePolicy {
@@ -107,6 +116,11 @@ pub enum ImageSource {
         /// Encoded image bytes decoded lazily via [`eayui_core::decode_rgba8`].
         bytes: Vec<u8>,
     },
+    /// Raw SVG document bytes (`Image::svg`), rasterised at the display scale factor and cached.
+    Svg {
+        /// UTF-8 SVG document bytes decoded lazily via [`eayui_core::decode_svg_rgba8`].
+        bytes: Vec<u8>,
+    },
     /// Local filesystem path (`Image::file` — native desktop; sandboxed fallback on WASM).
     File {
         /// Filesystem path to an encoded image file.
@@ -144,6 +158,7 @@ impl ImageSource {
             Self::Texture(_) => "GPU",
             Self::Asset { .. } => "ASSET",
             Self::Memory { .. } => "MEMORY",
+            Self::Svg { .. } => "SVG",
             Self::File { .. } => "FILE",
             Self::Network { .. } => "NETWORK",
             Self::CachedNetwork { .. } => "CACHED NET",
@@ -157,7 +172,7 @@ impl ImageSource {
         match self {
             Self::Texture(id) => Some(*id),
             Self::Asset { key } => Some(image_id_for_key("asset", key)),
-            Self::Memory { bytes } => Some(image_id_for_bytes(bytes)),
+            Self::Memory { bytes } | Self::Svg { bytes } => Some(image_id_for_bytes(bytes)),
             Self::File { path } => Some(image_id_for_key("file", path)),
             Self::Network { url, cache_key, .. } => {
                 let k = cache_key.as_deref().unwrap_or(url.as_str());
@@ -178,6 +193,7 @@ impl ImageSource {
             Self::Texture(id) => format!("ImageId(0x{:X})", id.0),
             Self::Asset { key } => key.clone(),
             Self::Memory { bytes } => format!("memory ({} B)", bytes.len()),
+            Self::Svg { bytes } => format!("svg ({} B)", bytes.len()),
             Self::File { path } => path.clone(),
             Self::Network { url, .. } | Self::CachedNetwork { url, .. } => url.clone(),
             Self::Empty => "empty".into(),

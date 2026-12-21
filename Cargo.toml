@@ -11,6 +11,7 @@ members = [
     "examples/minimal",
     "examples/counter",
     "examples/canvas-gauge",
+    "examples/svg-logo",
     "examples/styling",
     "examples/dashboard",
     "examples/financial-dashboard",
@@ -56,6 +57,7 @@ js-sys = "0.3"
 web-sys = { version = "0.3", features = ["Document", "Element", "EventTarget", "HtmlCanvasElement", "Location", "MediaQueryList", "Performance", "Window", "console"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 tiny-skia = "0.11"
+resvg = { version = "0.45", default-features = false }
 arboard = "3.7"
 
 [workspace.lints.clippy]

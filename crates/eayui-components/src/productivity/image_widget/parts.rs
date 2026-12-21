@@ -14,7 +14,8 @@ impl Image {
             ImageShape::Rounded => s.radius,
         };
 
-        let (resolved_id, auto_phase, auto_error) = resolve_source_in_arena(arena, &self.source);
+        let (resolved_id, auto_phase, auto_error) =
+            resolve_source_in_arena(arena, &self.source, self.width, self.height);
         let phase = self.phase.unwrap_or(auto_phase);
         let err = self
             .error
