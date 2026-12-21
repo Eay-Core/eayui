@@ -39,6 +39,7 @@ pub enum LineJoin {
 
 /// Stroke configuration for [`CanvasPainter::stroke_path`](super::super::CanvasPainter::stroke_path).
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct StrokeStyle {
     /// Stroke width in logical pixels (clamped to `>= 0.0`).
     pub width: f32,

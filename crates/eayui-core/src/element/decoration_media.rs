@@ -164,6 +164,7 @@ impl ImageRegistry {
 
 /// Background image decoration rendered with per-corner rounded masking and [`ImageFit`].
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct DecorationImage {
     /// Identifier of a registered texture in [`ImageRegistry`].
     pub id: ImageId,
@@ -194,6 +195,7 @@ impl DecorationImage {
 
 /// Flutter-inspired unified container decoration bundle usable with [`crate::DivBuilder::decoration`].
 #[derive(Debug, Clone, Default, PartialEq)]
+#[non_exhaustive]
 pub struct BoxDecoration {
     /// Optional solid background fill colour.
     pub color: Option<Rgba>,

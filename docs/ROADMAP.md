@@ -101,3 +101,14 @@ Blocks real applications today.
 4. A2, A3, S3, Q2, Q4.
 5. S2, S4, Q5.
 6. R2 as soon as Phase 5 is done; R1 last.
+
+## 1.0 Criteria
+
+1.0 is cut when all of these hold. Until then, minor releases may break the API, and every break is listed under `### Breaking` in `CHANGELOG.md` (see [`CONTRIBUTING.md`](../CONTRIBUTING.md#api-stability)).
+
+- Every Phase 5 item (F1–F5) is done, including manual IME checks on macOS and Windows.
+- The accessibility items (A1–A3) are done, with a manual VoiceOver and NVDA pass.
+- The API stability policy in `CONTRIBUTING.md` is in force, and `cargo semver-checks` runs in the release workflow.
+- No stable surface listed in `CONTRIBUTING.md` has had a breaking change for one full minor cycle.
+- One real application (R2) ships on `eayui`, and its workarounds are closed or folded back into this plan.
+- CI passes on Linux, macOS, and Windows.

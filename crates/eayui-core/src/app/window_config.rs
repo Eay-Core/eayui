@@ -61,6 +61,7 @@ impl WindowIcon {
 /// WebAssembly, desktop-only options (size constraints, decorations, position,
 /// transparency, icon) are ignored.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct WindowConfig {
     /// Optional title override; falls back to [`super::EayApp::title`] when `None`.
     pub title: Option<String>,

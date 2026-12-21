@@ -21,6 +21,8 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -32,6 +34,7 @@ jobs:
       - name: Check formatting
         if: matrix.os == 'ubuntu-latest'
         run: cargo fmt --all -- --check
+
 
       - name: Clippy (all targets & features)
         run: cargo clippy --all-targets --all-features --locked -- -D warnings
@@ -49,9 +52,32 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: cargo check -p eayui-docs --target wasm32-unknown-unknown --locked
 
+  semver:
+    name: Semver check against the previous release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # cargo-semver-checks reads rustdoc JSON, which needs nightly.
+      - uses: dtolnay/rust-toolchain@nightly
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-semver-checks
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check for breaking changes
+        run: |
+          PREV=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -n 1)
+          echo "Baseline: $PREV"
+          cargo semver-checks check-release --workspace --baseline-rev "$PREV"
+
   release:
     name: Publish GitHub Release
-    needs: verify
+    needs: [verify, semver]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
