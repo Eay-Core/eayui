@@ -113,6 +113,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         }
         let file_proxy = proxy.clone();
         super::file_drop::install_web_listeners(file_proxy);
+        self.web_ime = super::web_ime::WebImeHelper::install(proxy.clone());
         wasm_bindgen_futures::spawn_local(async move {
             let res = GpuContext::new_async(window.clone())
                 .await
@@ -207,6 +208,41 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             }
             UserEvent::FileDropped(file, x, y) => {
                 self.with_primary(|s, win| s.apply_file_drop(win, file, x, y));
+            }
+            UserEvent::WebIme(ime) => {
+                self.with_primary(|s, win| s.handle_ime(win, ime));
+            }
+            UserEvent::WebTextInput(text) => {
+                self.with_primary(|s, win| {
+                    if win.arena.auto_field_insert(&text) {
+                        s.flush_auto_field_events(win);
+                        s.reveal_auto_field_caret(win);
+                    } else {
+                        s.app.on_text_input(&text);
+                    }
+                    win.request_redraw();
+                });
+            }
+            UserEvent::WebNamedKey(named, mods) => {
+                self.with_primary(|s, win| {
+                    s.modifiers = mods;
+                    s.handle_named_key(win, named);
+                    s.flush_auto_field_events(win);
+                    s.reveal_auto_field_caret(win);
+                    s.sync_ime(win);
+                    win.request_redraw();
+                });
+            }
+            UserEvent::WebShortcut(ch, mods) => {
+                self.with_primary(|s, win| {
+                    s.modifiers = mods;
+                    let mut buf = [0u8; 4];
+                    s.handle_shortcut(win, ch.encode_utf8(&mut buf));
+                    s.flush_auto_field_events(win);
+                    s.reveal_auto_field_caret(win);
+                    s.sync_ime(win);
+                    win.request_redraw();
+                });
             }
         }
     }

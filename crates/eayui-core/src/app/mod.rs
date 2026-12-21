@@ -12,13 +12,14 @@ mod gpu_effects;
 mod gpu_glass;
 mod handle;
 mod runner;
-#[cfg(not(target_arch = "wasm32"))]
 mod runner_ime;
 mod runner_input;
 #[cfg(target_arch = "wasm32")]
 mod runner_wasm;
 #[cfg(test)]
 mod tests;
+#[cfg(target_arch = "wasm32")]
+mod web_ime;
 mod window_config;
 mod window_state;
 
@@ -74,6 +75,14 @@ enum UserEvent {
     /// Result of an explicit `navigator.clipboard.readText()` on Cmd/Ctrl+V ("" on failure).
     #[cfg(target_arch = "wasm32")]
     ClipboardRead(String),
+    #[cfg(target_arch = "wasm32")]
+    WebIme(winit::event::Ime),
+    #[cfg(target_arch = "wasm32")]
+    WebTextInput(String),
+    #[cfg(target_arch = "wasm32")]
+    WebNamedKey(winit::keyboard::NamedKey, winit::keyboard::ModifiersState),
+    #[cfg(target_arch = "wasm32")]
+    WebShortcut(char, winit::keyboard::ModifiersState),
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -274,6 +283,7 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
         let runner = EayWindowRunner {
             app,
             proxy: Some(proxy),
+            web_ime: None,
             text_engine,
             windows: HashMap::new(),
             modifiers: ModifiersState::default(),
