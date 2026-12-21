@@ -8,7 +8,7 @@ pub use trigger::{TabsList, TabsTrigger};
 
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div};
+use eayui_core::{AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div};
 
 use crate::ControlSize;
 
@@ -159,7 +159,13 @@ impl TabsContent {
 
     /// Emits the tab content wrapper into `arena`.
     pub fn build(self, arena: &mut UiArena) -> NodeId {
-        let mut wrap = div().col().w_full().min_w(0.0).grow(1.0).child(self.child);
+        let mut wrap = div()
+            .col()
+            .w_full()
+            .min_w(0.0)
+            .grow(1.0)
+            .accessible(Accessible::new(AccessRole::TabPanel, "Tab panel"))
+            .child(self.child);
         if let Some((id, active_idx)) = self.anim {
             let key = 0x5441_4243_0000_0000 ^ (id.wrapping_mul(31)) ^ (active_idx as u64 + 1);
             let t = arena.animate_stagger(key, 0.0, 0.22);

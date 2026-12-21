@@ -4,7 +4,10 @@
 
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_semibold};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_semibold,
+};
 
 use crate::BORDER_W;
 
@@ -242,6 +245,7 @@ pub struct Popover {
     animated: bool,
     on_dismiss: Option<ActionId>,
     trap_focus: bool,
+    is_hover_card: bool,
     style: PopoverStyle,
 }
 
@@ -261,6 +265,7 @@ impl Popover {
             animated: true,
             on_dismiss: None,
             trap_focus: true,
+            is_hover_card: false,
             style: PopoverStyle::default(),
         }
     }
@@ -344,6 +349,14 @@ impl Popover {
 
     /// Emits the popover into `arena` with smooth GPU spring entrance and exit.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if !self.is_hover_card {
+            let trigger_acc = arena
+                .accessible(self.trigger)
+                .cloned()
+                .unwrap_or_else(|| Accessible::new(AccessRole::Button, "Popover"))
+                .expanded(self.open);
+            arena.set_accessible(self.trigger, trigger_acc);
+        }
         let key_opt = self.anim_id.or(self.on_dismiss);
         let progress = if self.animated {
             if let Some(key) = key_opt {
@@ -381,6 +394,11 @@ impl Popover {
             PopoverSide::Right => (-8.0 * rem, 0.0),
         };
 
+        let dialog_label = if self.is_hover_card {
+            "Hover card"
+        } else {
+            "Popover"
+        };
         let panel = div()
             .col()
             .w(s.width)
@@ -393,6 +411,7 @@ impl Popover {
             .scale(0.96 + 0.04 * t)
             .translate(dx, dy)
             .z_index(POPOVER_Z_INDEX + 1)
+            .accessible(Accessible::new(AccessRole::Dialog, dialog_label))
             .child(self.content)
             .build(arena);
 
@@ -518,6 +537,7 @@ impl HoverCard {
             .open(self.visible)
             .trap_focus(false)
             .style(self.style);
+        p.is_hover_card = true;
         if let Some(id) = self.anim_id {
             p = p.anim_id(id);
         }

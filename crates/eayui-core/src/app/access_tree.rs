@@ -2,7 +2,8 @@
 
 use crate::element::{AUTO_ACTION, AccessRole, Accessible, ActionId, NodeId as ArenaNode, UiArena};
 use accesskit::{
-    Action as AkAction, Invalid, Node, NodeId, Role, Toggled, TreeId, TreeInfo, TreeUpdate,
+    Action as AkAction, AriaCurrent, Invalid, Live, Node, NodeId, Role, Toggled, TreeId, TreeInfo,
+    TreeUpdate,
 };
 use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
@@ -29,39 +30,36 @@ pub(crate) fn action_of(id: NodeId) -> Option<ActionId> {
 /// Builds a full tree update for the arena's current frame.
 ///
 /// Walks the tree from [`UiArena::root_node`] in paint order, so only attached nodes
-/// are published. Nodes without accessibility metadata are skipped, and a control that
-/// appears twice is published once.
+/// are published. Accessible nodes keep their nesting: a node's published children are
+/// its nearest accessible descendants, so menus expose items and tab lists expose tabs.
+/// Nodes without accessibility metadata are transparent. A control that appears twice
+/// is published once. While a modal dialog is attached, only the topmost one is
+/// published, so content behind it is unreachable.
 pub(crate) fn build_tree(arena: &UiArena, title: &str) -> TreeUpdate {
-    let mut seen = HashSet::new();
-    let mut children = Vec::new();
-    let mut nodes = Vec::new();
-    for (ordinal, index) in attached_nodes(arena).into_iter().enumerate() {
-        let node = &arena.nodes[index];
-        let Some(info) = &node.accessible else {
-            continue;
-        };
-        let action = node.on_click.or(node.on_drag).filter(|&a| a != AUTO_ACTION);
-        let id = match action {
-            Some(a) => node_id(a),
-            None => synthetic_id(info, ordinal),
-        };
-        if !seen.insert(id) {
-            continue;
-        }
-        let clickable = node.on_click.is_some_and(|a| a != AUTO_ACTION);
-        children.push(id);
-        nodes.push((id, control_node(info, clickable)));
-    }
+    let mut builder = TreeBuilder {
+        arena,
+        seen: HashSet::new(),
+        nodes: Vec::new(),
+        ordinal: 0,
+    };
+    let top_level = match topmost_modal(arena) {
+        Some(modal) => builder.walk(modal),
+        None => arena
+            .root_node
+            .map(|root| builder.walk(root))
+            .unwrap_or_default(),
+    };
 
     let mut window = Node::new(Role::Window);
     window.set_label(title);
-    window.set_children(children);
-    nodes.insert(0, (ROOT, window));
+    window.set_children(top_level);
+    let mut nodes = vec![(ROOT, window)];
+    nodes.append(&mut builder.nodes);
 
     let focus = arena
         .keyboard_focus_action
         .map(node_id)
-        .filter(|id| seen.contains(id))
+        .filter(|id| builder.seen.contains(id))
         .unwrap_or(ROOT);
     TreeUpdate {
         nodes,
@@ -69,6 +67,59 @@ pub(crate) fn build_tree(arena: &UiArena, title: &str) -> TreeUpdate {
         tree_id: TreeId::ROOT,
         focus,
     }
+}
+
+/// Accumulates published nodes while walking the arena depth-first.
+struct TreeBuilder<'a> {
+    arena: &'a UiArena,
+    seen: HashSet<NodeId>,
+    nodes: Vec<(NodeId, Node)>,
+    ordinal: usize,
+}
+
+impl TreeBuilder<'_> {
+    /// Publishes the accessible nodes under `index` and returns the ids that should
+    /// become children of the nearest accessible ancestor.
+    fn walk(&mut self, index: ArenaNode) -> Vec<NodeId> {
+        let arena = self.arena;
+        let node = &arena.nodes[index];
+        let Some(info) = &node.accessible else {
+            return node
+                .children
+                .iter()
+                .flat_map(|&child| self.walk(child))
+                .collect();
+        };
+        let action = node.on_click.or(node.on_drag).filter(|&a| a != AUTO_ACTION);
+        let id = match action {
+            Some(a) => node_id(a),
+            None => synthetic_id(info, self.ordinal),
+        };
+        self.ordinal += 1;
+        if !self.seen.insert(id) {
+            return Vec::new();
+        }
+        let clickable = node.on_click.is_some_and(|a| a != AUTO_ACTION);
+        let children: Vec<NodeId> = node
+            .children
+            .iter()
+            .flat_map(|&child| self.walk(child))
+            .collect();
+        let mut published = control_node(info, clickable);
+        published.set_children(children);
+        self.nodes.push((id, published));
+        vec![id]
+    }
+}
+
+/// Topmost attached modal dialog, if any. Later nodes in paint order draw on top.
+fn topmost_modal(arena: &UiArena) -> Option<ArenaNode> {
+    attached_nodes(arena).into_iter().rev().find(|&index| {
+        arena.nodes[index]
+            .accessible
+            .as_ref()
+            .is_some_and(|info| info.modal)
+    })
 }
 
 /// Stable synthetic id for an accessible node without a click or drag action.
@@ -108,10 +159,35 @@ fn control_node(info: &Accessible, clickable: bool) -> Node {
         AccessRole::Group => Role::Group,
         AccessRole::Label => Role::Label,
         AccessRole::Region => Role::Region,
+        AccessRole::Dialog => Role::Dialog,
+        AccessRole::AlertDialog => Role::AlertDialog,
+        AccessRole::Alert => Role::Alert,
+        AccessRole::Status => Role::Status,
+        AccessRole::Tooltip => Role::Tooltip,
+        AccessRole::Menu => Role::Menu,
+        AccessRole::MenuBar => Role::MenuBar,
+        AccessRole::MenuItem => Role::MenuItem,
+        AccessRole::Tab => Role::Tab,
+        AccessRole::TabList => Role::TabList,
+        AccessRole::TabPanel => Role::TabPanel,
+        AccessRole::Tree => Role::Tree,
+        AccessRole::TreeItem => Role::TreeItem,
+        AccessRole::Link => Role::Link,
+        AccessRole::Navigation => Role::Navigation,
+        AccessRole::Toolbar => Role::Toolbar,
     };
     let mut node = Node::new(role);
     if !info.label.is_empty() {
         node.set_label(info.label.as_str());
+    }
+    if info.modal {
+        node.set_modal();
+    }
+    if info.live {
+        node.set_live(Live::Polite);
+    }
+    if info.current {
+        node.set_aria_current(AriaCurrent::True);
     }
     if let Some(value) = &info.value {
         node.set_value(value.as_str());
@@ -144,7 +220,7 @@ fn control_node(info: &Accessible, clickable: bool) -> Node {
     if let Some(max) = info.max_numeric_value {
         node.set_max_numeric_value(max);
     }
-    if !info.disabled && !matches!(info.role, AccessRole::Label | AccessRole::Group) {
+    if !info.disabled && !is_structural(info.role) {
         node.add_action(AkAction::Focus);
     }
     if clickable
@@ -157,11 +233,36 @@ fn control_node(info: &Accessible, clickable: bool) -> Node {
                 | AccessRole::RadioButton
                 | AccessRole::ComboBox
                 | AccessRole::ListBoxOption
+                | AccessRole::Tab
+                | AccessRole::MenuItem
+                | AccessRole::TreeItem
+                | AccessRole::Link
         )
     {
         node.add_action(AkAction::Click);
     }
     node
+}
+
+/// Roles that group or announce content but never take keyboard focus.
+const fn is_structural(role: AccessRole) -> bool {
+    matches!(
+        role,
+        AccessRole::Label
+            | AccessRole::Group
+            | AccessRole::Alert
+            | AccessRole::Status
+            | AccessRole::Tooltip
+            | AccessRole::Dialog
+            | AccessRole::AlertDialog
+            | AccessRole::Menu
+            | AccessRole::MenuBar
+            | AccessRole::Tree
+            | AccessRole::TabList
+            | AccessRole::TabPanel
+            | AccessRole::Navigation
+            | AccessRole::Toolbar
+    )
 }
 
 #[cfg(test)]
@@ -307,5 +408,105 @@ mod tests {
             .build(&mut arena);
         let _ = orphan;
         assert_eq!(build_tree(&arena, "A").nodes.len(), 3);
+    }
+
+    #[test]
+    fn menu_publishes_its_items_as_children() {
+        let mut arena = UiArena::default();
+        let item = div()
+            .on_click(Action::from_id(21))
+            .accessible(Accessible::new(AccessRole::MenuItem, "Copy"))
+            .build(&mut arena);
+        let menu = div()
+            .accessible(Accessible::new(AccessRole::Menu, "Edit"))
+            .child(item)
+            .build(&mut arena);
+        arena.root_node = Some(menu);
+
+        let update = build_tree(&arena, "A");
+        let (menu_id, menu_node) = update
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == Role::Menu)
+            .expect("menu published");
+        assert_eq!(menu_node.children(), &[NodeId(21)]);
+        assert_eq!(update.nodes[0].1.children(), &[*menu_id]);
+        let (_, item_node) = update
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == NodeId(21))
+            .expect("item published");
+        assert_eq!(item_node.role(), Role::MenuItem);
+        assert!(item_node.supports_action(AkAction::Click));
+    }
+
+    #[test]
+    fn modal_dialog_hides_content_behind_it() {
+        let mut arena = sample_arena();
+        let dialog = div()
+            .on_click(Action::from_id(30))
+            .accessible(Accessible::new(AccessRole::AlertDialog, "Delete?").modal(true))
+            .build(&mut arena);
+        let root = arena.root_node.expect("root");
+        arena.nodes[root].children.push(dialog);
+
+        let update = build_tree(&arena, "A");
+        assert!(
+            update
+                .nodes
+                .iter()
+                .all(|(id, _)| *id != NodeId(7) && *id != NodeId(9))
+        );
+        let (_, window) = &update.nodes[0];
+        assert_eq!(window.children(), &[NodeId(30)]);
+        let (_, dialog_node) = update
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == NodeId(30))
+            .expect("dialog published");
+        assert_eq!(dialog_node.role(), Role::AlertDialog);
+        assert!(dialog_node.is_modal());
+    }
+
+    #[test]
+    fn live_current_and_tab_states_are_published() {
+        let mut arena = UiArena::default();
+        let toast = div()
+            .accessible(Accessible::new(AccessRole::Alert, "Saved").live(true))
+            .build(&mut arena);
+        let link = div()
+            .on_click(Action::from_id(40))
+            .accessible(Accessible::new(AccessRole::Link, "Home").current(true))
+            .build(&mut arena);
+        let tab = div()
+            .on_click(Action::from_id(41))
+            .accessible(Accessible::new(AccessRole::Tab, "Billing").selected(true))
+            .build(&mut arena);
+        let root = div().child(toast).child(link).child(tab).build(&mut arena);
+        arena.root_node = Some(root);
+
+        let update = build_tree(&arena, "A");
+        let find = |id: u64| {
+            update
+                .nodes
+                .iter()
+                .find(|(nid, _)| *nid == NodeId(id))
+                .map(|(_, n)| n)
+                .unwrap()
+        };
+        let link_node = find(40);
+        assert_eq!(link_node.role(), Role::Link);
+        assert_eq!(link_node.aria_current(), Some(AriaCurrent::True));
+        assert_eq!(find(41).role(), Role::Tab);
+        assert_eq!(find(41).is_selected(), Some(true));
+        assert!(find(41).supports_action(AkAction::Click));
+        let alert = update
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == Role::Alert)
+            .map(|(_, n)| n)
+            .expect("alert published");
+        assert_eq!(alert.live(), Some(Live::Polite));
+        assert!(!alert.supports_action(AkAction::Focus));
     }
 }

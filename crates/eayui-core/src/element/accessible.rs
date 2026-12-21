@@ -31,6 +31,38 @@ pub enum AccessRole {
     Label,
     /// Landmark or interactive surface region (e.g. dropzone, signature pad).
     Region,
+    /// Dialog or drawer that asks for the user's attention (see [`Accessible::modal`]).
+    Dialog,
+    /// Dialog that requires an explicit response before continuing.
+    AlertDialog,
+    /// Message announced as soon as it appears (banners, toasts).
+    Alert,
+    /// Polite status message, such as a progress or loading indicator.
+    Status,
+    /// Tooltip or hover card describing a control.
+    Tooltip,
+    /// Popup menu holding [`AccessRole::MenuItem`] children.
+    Menu,
+    /// Horizontal menu bar holding menu triggers.
+    MenuBar,
+    /// Command inside a [`AccessRole::Menu`] or [`AccessRole::MenuBar`].
+    MenuItem,
+    /// Tab that selects one [`AccessRole::TabPanel`].
+    Tab,
+    /// Row of [`AccessRole::Tab`] controls.
+    TabList,
+    /// Content shown for the selected [`AccessRole::Tab`].
+    TabPanel,
+    /// Hierarchical tree of [`AccessRole::TreeItem`] nodes.
+    Tree,
+    /// Expandable or selectable node inside an [`AccessRole::Tree`].
+    TreeItem,
+    /// Navigation link that opens another page or section.
+    Link,
+    /// Landmark that wraps site or in-page navigation.
+    Navigation,
+    /// Landmark that groups actions such as a toolbar or status bar.
+    Toolbar,
 }
 
 /// Semantic information published to assistive technology for one node.
@@ -63,6 +95,12 @@ pub struct Accessible {
     pub min_numeric_value: Option<f64>,
     /// Maximum numeric value for range controls.
     pub max_numeric_value: Option<f64>,
+    /// Modal dialogs hide everything outside them from assistive technology.
+    pub modal: bool,
+    /// Live region: assistive technology announces the node when it appears or changes.
+    pub live: bool,
+    /// Current item within a set of links, steps, or breadcrumbs.
+    pub current: bool,
 }
 
 impl Accessible {
@@ -81,6 +119,9 @@ impl Accessible {
             numeric_value: None,
             min_numeric_value: None,
             max_numeric_value: None,
+            modal: false,
+            live: false,
+            current: false,
         }
     }
 
@@ -139,6 +180,27 @@ impl Accessible {
         self.numeric_value = Some(value);
         self.min_numeric_value = Some(min);
         self.max_numeric_value = Some(max);
+        self
+    }
+
+    /// Marks a dialog as modal: content outside it is hidden from assistive technology.
+    #[must_use]
+    pub const fn modal(mut self, modal: bool) -> Self {
+        self.modal = modal;
+        self
+    }
+
+    /// Marks the node as a polite live region announced when it appears.
+    #[must_use]
+    pub const fn live(mut self, live: bool) -> Self {
+        self.live = live;
+        self
+    }
+
+    /// Marks the node as the current item (active link, current step, location).
+    #[must_use]
+    pub const fn current(mut self, current: bool) -> Self {
+        self.current = current;
         self
     }
 }

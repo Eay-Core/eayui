@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text};
+use eayui_core::{AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text};
 
 use super::tooltip_types::{
     TooltipContent, TooltipDirection, TooltipPlacement, TooltipProvider, TooltipStyle,
@@ -236,7 +236,7 @@ impl<'a> Tooltip<'a> {
         });
         let bubble_w = (label_w + kbd_w + s.pad_x * 2.0 + 8.0).clamp(48.0, 320.0);
 
-        let hint_text = text(arena, self.content, s.fg, s.font_size);
+        let hint_text = text(arena, self.content.as_ref(), s.fg, s.font_size);
         let mut pill_children = Vec::with_capacity(2);
         if let Some(sc) = self.shortcut {
             let kbd_fg = s.fg.with_alpha(0.92);
@@ -289,6 +289,7 @@ impl<'a> Tooltip<'a> {
             .rounded(s.radius)
             .box_shadow(theme.shadow.md)
             .z_index(s.z_index)
+            .accessible(Accessible::new(AccessRole::Tooltip, self.content))
             .children(pill_children)
             .build(arena);
 

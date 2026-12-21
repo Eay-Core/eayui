@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium,
+    text_semibold,
 };
 
 use crate::{BORDER_W, Badge, BadgeTone, ControlSize, Icon, IconKind};
@@ -279,6 +280,7 @@ impl<'a> InteractiveTabs<'a> {
         let c = &theme.colors;
         let active_idx = clamp_active_tab(self.active_index, self.items.len());
         let mut active_panel: Option<NodeId> = None;
+        let mut active_label: Option<String> = None;
         let base_key = self
             .anim_id
             .unwrap_or_else(|| self.items.first().map_or(0x4954_4142, |it| it.on_select));
@@ -298,8 +300,10 @@ impl<'a> InteractiveTabs<'a> {
             } else {
                 0.0
             };
+            let item_label = item.label.to_string();
             if is_active {
                 active_panel = item.panel;
+                active_label = Some(item_label.clone());
             }
             let fg = if item.disabled {
                 c.text_muted.with_alpha(0.5)
@@ -345,6 +349,10 @@ impl<'a> InteractiveTabs<'a> {
                     .justify_center()
                     .p(2.0)
                     .rounded(theme.radius.sm)
+                    .accessible(
+                        Accessible::new(AccessRole::Button, format!("Close {item_label}"))
+                            .disabled(item.disabled),
+                    )
                     .child(close_ic);
                 if !item.disabled {
                     close_btn = close_btn
@@ -363,6 +371,9 @@ impl<'a> InteractiveTabs<'a> {
                 .py(s.pad_y)
                 .children(row_parts);
 
+            let tab_a11y = Accessible::new(AccessRole::Tab, item_label)
+                .selected(is_active)
+                .disabled(item.disabled);
             let tab_node = match self.variant {
                 TabVariant::Underline => {
                     let indicator = div()
@@ -376,6 +387,7 @@ impl<'a> InteractiveTabs<'a> {
                         .col()
                         .items_center()
                         .rounded(theme.radius.sm)
+                        .accessible(tab_a11y)
                         .children([tab_row.build(arena), indicator]);
                     if self.full_width {
                         col = col.grow(1.0);
@@ -391,7 +403,7 @@ impl<'a> InteractiveTabs<'a> {
                     if self.full_width {
                         tab_row = tab_row.grow(1.0);
                     }
-                    tab_row = tab_row.rounded(theme.radius.sm);
+                    tab_row = tab_row.rounded(theme.radius.sm).accessible(tab_a11y);
                     if spring > 0.02 {
                         tab_row = tab_row
                             .bg(s.active_bg.with_alpha(spring))
@@ -408,7 +420,7 @@ impl<'a> InteractiveTabs<'a> {
                     if self.full_width {
                         tab_row = tab_row.grow(1.0);
                     }
-                    tab_row = tab_row.rounded(theme.radius.sm);
+                    tab_row = tab_row.rounded(theme.radius.sm).accessible(tab_a11y);
                     if spring > 0.02 {
                         tab_row = tab_row
                             .bg(s.active_bg.with_alpha(0.45 + 0.55 * spring))
@@ -432,6 +444,7 @@ impl<'a> InteractiveTabs<'a> {
             .grow(1.0)
             .items_center()
             .gap(theme.space.xs)
+            .accessible(Accessible::new(AccessRole::TabList, "Tabs"))
             .children(tab_nodes)
             .build(arena);
 
@@ -488,6 +501,10 @@ impl<'a> InteractiveTabs<'a> {
                 .bg(s.panel_bg)
                 .border(BORDER_W, s.border)
                 .rounded(s.radius)
+                .accessible(Accessible::new(
+                    AccessRole::TabPanel,
+                    active_label.as_deref().unwrap_or("Tab panel"),
+                ))
                 .child(panel);
             if self.animated {
                 let p_key =

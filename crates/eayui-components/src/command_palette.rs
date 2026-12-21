@@ -2,8 +2,8 @@
 
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text, text_medium, text_mono,
-    text_no_wrap,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text,
+    text_medium, text_mono, text_no_wrap,
 };
 
 /// Default z-index for the command palette modal overlay.
@@ -208,6 +208,7 @@ impl<'a> CommandPalette<'a> {
             .border(BORDER_W, c.border)
             .rounded(4.0)
             .on_click(Action::from_id(self.on_dismiss))
+            .accessible(Accessible::new(AccessRole::Button, "Close"))
             .child(esc_txt)
             .build(arena);
 
@@ -300,6 +301,9 @@ impl<'a> CommandPalette<'a> {
                     .hover_bg(c.hover.with_alpha(0.7))
                     .rounded(theme.radius.md)
                     .on_click(Action::from_id(item.action_id))
+                    .accessible(
+                        Accessible::new(AccessRole::MenuItem, item.label).selected(is_selected),
+                    )
                     .children([accent_bar, left_col.build(arena)]);
 
                 if let Some(sc) = item.shortcut {
@@ -413,6 +417,7 @@ impl<'a> CommandPalette<'a> {
             .clip()
             .z_index(PALETTE_Z_INDEX + 1)
             .blocks_pointer()
+            .accessible(Accessible::new(AccessRole::Dialog, "Command palette").modal(true))
             .children([
                 search_header,
                 top_divider,

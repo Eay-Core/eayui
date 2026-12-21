@@ -4,8 +4,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    AUTO_ACTION, Action, ActionId, EayTheme, Message, NodeId, Rgba, ScrollId, UiArena, div,
-    text_semibold,
+    AUTO_ACTION, AccessRole, Accessible, Action, ActionId, EayTheme, Message, NodeId, Rgba,
+    ScrollId, UiArena, div, text_semibold,
 };
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize};
@@ -142,6 +142,10 @@ impl<'a> Collapsible<'a> {
             .size(ControlSize::Sm)
             .on_click(Action::from_id(self.on_toggle))
             .build(arena, theme);
+        arena.set_accessible(
+            toggle_btn,
+            Accessible::new(AccessRole::Button, self.title.as_ref()).expanded(self.open),
+        );
         let hdr = div()
             .row()
             .w_full()
@@ -315,7 +319,8 @@ impl Pagination {
     }
 
     fn page_btn(&self, arena: &mut UiArena, theme: &EayTheme, page: usize, cur: usize) -> NodeId {
-        Button::new(page.to_string())
+        let label = page.to_string();
+        let id = Button::new(label.clone())
             .variant(if page == cur {
                 ButtonVariant::Secondary
             } else {
@@ -323,23 +328,31 @@ impl Pagination {
             })
             .size(ControlSize::Sm)
             .on_click(Action::from_id(self.page_action(page)))
-            .build(arena, theme)
+            .build(arena, theme);
+        if page == cur {
+            arena.set_accessible(id, Accessible::new(AccessRole::Button, label).current(true));
+        }
+        id
     }
 
     fn step_btn(
         arena: &mut UiArena,
         theme: &EayTheme,
         label: &str,
+        a11y_label: Option<&str>,
         variant: ButtonVariant,
         disabled: bool,
         action: ActionId,
     ) -> NodeId {
-        Button::new(label.to_string())
+        let mut btn = Button::new(label.to_string())
             .variant(variant)
             .size(ControlSize::Sm)
             .disabled(disabled)
-            .on_click(Action::from_id(action))
-            .build(arena, theme)
+            .on_click(Action::from_id(action));
+        if let Some(a11y) = a11y_label {
+            btn = btn.a11y_label(a11y.to_string());
+        }
+        btn.build(arena, theme)
     }
 
     /// Click action for page `page` (1-based).
@@ -372,6 +385,7 @@ impl Pagination {
                     arena,
                     theme,
                     "<- Previous",
+                    None,
                     ghost,
                     first,
                     self.on_prev,
@@ -399,6 +413,7 @@ impl Pagination {
                     arena,
                     theme,
                     "Next ->",
+                    None,
                     ghost,
                     last,
                     self.on_next,
@@ -410,6 +425,7 @@ impl Pagination {
                     arena,
                     theme,
                     "<",
+                    Some("Previous page"),
                     outline,
                     first,
                     self.on_prev,
@@ -429,6 +445,7 @@ impl Pagination {
                     arena,
                     theme,
                     ">",
+                    Some("Next page"),
                     outline,
                     last,
                     self.on_next,
@@ -446,6 +463,10 @@ impl Pagination {
                             .hover_bg(if on { c.accent } else { c.text_muted })
                             .cursor(eayui_core::CursorStyle::Pointer)
                             .on_click(Action::from_id(self.page_action(page)))
+                            .accessible(
+                                Accessible::new(AccessRole::Button, format!("Page {page}"))
+                                    .current(on),
+                            )
                             .build(arena),
                     );
                 }
@@ -456,6 +477,7 @@ impl Pagination {
             .wrap()
             .items_center()
             .gap(theme.space.xs)
+            .accessible(Accessible::new(AccessRole::Navigation, "Pagination"))
             .children(items)
             .build(arena)
     }

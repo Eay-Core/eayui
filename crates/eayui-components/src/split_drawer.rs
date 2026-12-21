@@ -1,7 +1,9 @@
 //! A slide-over split drawer overlay with backdrop dimming and a scrollable body.
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize};
-use eayui_core::{Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text,
+};
 
 /// Default z-index for the drawer overlay layer.
 pub const DRAWER_Z_INDEX: i32 = 100;
@@ -166,7 +168,10 @@ impl<'a> SplitDrawer<'a> {
         if interactive {
             panel_builder = panel_builder.blocks_pointer();
         }
-        let panel = panel_builder.children([header, body]).build(arena);
+        let panel = panel_builder
+            .accessible(Accessible::new(AccessRole::Dialog, self.title).modal(interactive))
+            .children([header, body])
+            .build(arena);
         if interactive {
             arena.set_focus_trap(panel);
             arena.set_modal_dismiss(Action::from_id(self.on_close));

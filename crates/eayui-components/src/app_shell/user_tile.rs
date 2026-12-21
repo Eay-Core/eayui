@@ -3,8 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_no_wrap,
-    text_semibold,
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div,
+    text, text_no_wrap, text_semibold,
 };
 
 use crate::{Avatar, AvatarShape, AvatarStatus, BORDER_W, ControlSize, Icon, IconKind, IconStyle};
@@ -218,9 +218,14 @@ impl<'a> UserTile<'a> {
             row = row.border(BORDER_W, border_c).box_shadow(theme.shadow.sm);
         }
         if let Some(act) = self.on_click {
+            let mut a11y = Accessible::new(AccessRole::Button, self.name.as_ref());
+            if self.selected {
+                a11y = a11y.selected(true);
+            }
             row = row
                 .on_click(Action::from_id(act))
-                .cursor(CursorStyle::Pointer);
+                .cursor(CursorStyle::Pointer)
+                .accessible(a11y);
         }
 
         if self.compact {

@@ -3,8 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
-    text_semibold,
+    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div,
+    text, text_medium, text_semibold,
 };
 use eayui_icons::{Icon, IconKind};
 
@@ -473,6 +473,7 @@ impl<'a> SpotlightTour<'a> {
             .border(1.0, s.border)
             .rounded(s.radius)
             .clip()
+            .accessible(Accessible::new(AccessRole::Dialog, step.title.as_ref()).modal(true))
             .children(card_kids)
             .build(arena)
     }
@@ -519,6 +520,7 @@ impl<'a> SpotlightTour<'a> {
             .bg(s.bg)
             .border(1.0, s.border)
             .rounded(s.radius)
+            .accessible(Accessible::new(AccessRole::Dialog, "Walkthrough complete").modal(true))
             .children([
                 div()
                     .row()

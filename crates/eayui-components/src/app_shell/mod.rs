@@ -4,7 +4,9 @@
 mod user_tile;
 pub use user_tile::{ResolvedUserTileStyle, UserTile, UserTileStyle, resolve_user_tile_style};
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Responsive, Rgba, UiArena, div};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Responsive, Rgba, UiArena, div,
+};
 
 use crate::{BORDER_W, Icon, IconKind};
 
@@ -147,6 +149,7 @@ impl Navbar {
                 .rounded(theme.radius.sm)
                 .hover_bg(c.hover)
                 .on_click(Action::from_id(toggle_act))
+                .accessible(Accessible::new(AccessRole::Button, "Toggle sidebar"))
                 .child(icon)
                 .build(arena);
             let divider = div().w(1.0).h(16.0).bg(c.border).build(arena);
@@ -188,6 +191,7 @@ impl Navbar {
             .px(s.pad_x)
             .bg(self.bg.unwrap_or(s.bg))
             .border(BORDER_W, s.border)
+            .accessible(Accessible::new(AccessRole::Navigation, "Main navigation"))
             .children(bar_children)
             .build(arena)
     }

@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_weighted,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text,
+    text_weighted,
 };
 
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, DRAWER_Z_INDEX, Icon, IconKind};
@@ -231,6 +232,7 @@ impl<'a> Drawer<'a> {
             .rounded(theme.radius.sm)
             .hover_bg(c.hover)
             .on_click(Action::from_id(self.on_dismiss))
+            .accessible(Accessible::new(AccessRole::Button, "Close"))
             .child(
                 Icon::new(IconKind::Close)
                     .size(13.0)
@@ -293,6 +295,7 @@ impl<'a> Drawer<'a> {
     /// Emits an inline preview drawer card inside a regular layout container.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
+        let title_label = self.title.to_string();
         let max_w = self.max_width;
         let z = self.z_index;
         let sheet_children = self.build_panel_contents(arena, theme);
@@ -307,6 +310,7 @@ impl<'a> Drawer<'a> {
             .rounded(theme.radius.lg)
             .box_shadow(theme.shadow.lg)
             .z_index(z)
+            .accessible(Accessible::new(AccessRole::Dialog, title_label))
             .children(sheet_children)
             .build(arena);
 
@@ -354,6 +358,7 @@ impl<'a> Drawer<'a> {
             arena.animate_spring(anim_id.wrapping_add(0x5A4A_0001), target_h)
         });
 
+        let title_label = self.title.to_string();
         let sheet_children = self.build_panel_contents(arena, theme);
         let sheet_bg = if recede > 0.02 { c.surface } else { c.elevated };
         let mut sheet_b = div()
@@ -366,6 +371,7 @@ impl<'a> Drawer<'a> {
             .box_shadow(theme.shadow.lg)
             .opacity((0.35 + 0.65 * t).clamp(0.0, 1.0))
             .z_index(z + 2)
+            .accessible(Accessible::new(AccessRole::Dialog, title_label).modal(open && is_modal))
             .children(sheet_children);
         if open {
             sheet_b = sheet_b.blocks_pointer();

@@ -10,8 +10,8 @@ pub use rail_tags::{NavRailDestination, NavigationRail, TagInput, add_unique_tag
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
-    text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium,
+    text_no_wrap, text_semibold,
 };
 
 // ---------------------------------------------------------------------------
@@ -185,6 +185,7 @@ impl ExpansionTile {
             .py(10.0)
             .hover_bg(c.hover)
             .on_click(Action::from_id(self.on_toggle))
+            .accessible(Accessible::new(AccessRole::Button, &self.title).expanded(self.expanded))
             .children([left, right])
             .build(arena);
 
@@ -413,6 +414,7 @@ impl BottomNavigationBar {
                 })
                 .hover_bg(c.hover)
                 .on_click(Action::from_id(item.action))
+                .accessible(Accessible::new(AccessRole::Link, &item.label).current(is_active))
                 .children(col_kids)
                 .build(arena);
             tab_nodes.push(tab);
@@ -439,6 +441,8 @@ impl BottomNavigationBar {
         } else {
             bar = bar.w_full();
         }
-        bar.children(tab_nodes).build(arena)
+        bar.accessible(Accessible::new(AccessRole::Navigation, "Bottom navigation"))
+            .children(tab_nodes)
+            .build(arena)
     }
 }

@@ -140,10 +140,7 @@ impl<'a> Chips<'a> {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Status
-// ---------------------------------------------------------------------------
-
 /// Operational health state for [`Status`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum StatusKind {
@@ -186,6 +183,7 @@ impl<'a> Status<'a> {
 
     /// Emits the status pill into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        use eayui_core::{AccessRole, Accessible};
         let c = &theme.colors;
         let dot_col = match self.kind {
             StatusKind::Online => c.success,
@@ -199,15 +197,10 @@ impl<'a> Status<'a> {
         } else {
             1.0
         };
-        let dot = div()
-            .w(8.0)
-            .h(8.0)
-            .bg(dot_col.with_alpha(alpha))
-            .rounded(theme.radius.full)
-            .build(arena);
-        let raw_lbl = text_medium(arena, self.label, c.text, theme.type_scale.caption);
+        let dot = div().w(8.0).h(8.0).bg(dot_col.with_alpha(alpha));
+        let dot = dot.rounded(theme.radius.full).build(arena);
+        let raw_lbl = text_medium(arena, self.label.as_ref(), c.text, theme.type_scale.caption);
         let lbl = text_no_wrap(arena, raw_lbl);
-
         div()
             .row()
             .items_center()
@@ -218,6 +211,7 @@ impl<'a> Status<'a> {
             .bg(c.surface)
             .border(BORDER_W, c.border)
             .rounded(theme.radius.full)
+            .accessible(Accessible::new(AccessRole::Status, self.label).live(true))
             .children([dot, lbl])
             .build(arena)
     }
@@ -255,6 +249,10 @@ impl Toolbar {
             .bg(c.surface)
             .border(BORDER_W, c.border)
             .rounded(theme.radius.md)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Toolbar,
+                "Toolbar",
+            ))
             .children(self.items)
             .build(arena)
     }

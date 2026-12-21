@@ -3,7 +3,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text, text_medium, text_no_wrap,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text,
+    text_medium, text_no_wrap,
 };
 
 use crate::{BORDER_W, ControlSize, Icon, IconKind};
@@ -137,9 +138,9 @@ impl<'a> TabsTrigger<'a> {
         };
 
         let raw_lbl = if self.active {
-            text_medium(arena, self.label, fg, s.font_size)
+            text_medium(arena, self.label.as_ref(), fg, s.font_size)
         } else {
-            text(arena, self.label, fg, s.font_size)
+            text(arena, self.label.as_ref(), fg, s.font_size)
         };
         let lbl = text_no_wrap(arena, raw_lbl);
 
@@ -256,7 +257,13 @@ impl<'a> TabsTrigger<'a> {
                 .on_click(Action::from_id(self.on_click));
         }
 
-        trigger.build(arena)
+        trigger
+            .accessible(
+                Accessible::new(AccessRole::Tab, self.label.as_ref())
+                    .selected(self.active)
+                    .disabled(self.disabled),
+            )
+            .build(arena)
     }
 }
 
@@ -367,7 +374,10 @@ impl TabsList {
                         .h(BORDER_W)
                         .bg(theme.colors.border)
                         .build(arena);
-                    let mut wrap = div().col().children([row, rule]);
+                    let mut wrap = div()
+                        .col()
+                        .accessible(Accessible::new(AccessRole::TabList, "Tabs"))
+                        .children([row, rule]);
                     if self.w_full {
                         wrap = wrap.w_full();
                     }
@@ -376,6 +386,8 @@ impl TabsList {
             }
         }
 
-        list.children(items).build(arena)
+        list.accessible(Accessible::new(AccessRole::TabList, "Tabs"))
+            .children(items)
+            .build(arena)
     }
 }

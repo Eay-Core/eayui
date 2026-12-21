@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    BoxDecoration, Easing, EayTheme, NodeId, Rgba, Spring, UiArena, div, text, text_semibold,
+    AccessRole, Accessible, BoxDecoration, Easing, EayTheme, NodeId, Rgba, Spring, UiArena, div,
+    text, text_semibold,
 };
 
 use crate::{
@@ -139,6 +140,11 @@ impl<'a> AlertBanner<'a> {
             )
             .build(arena);
 
+        let alert_label = if self.title.is_empty() {
+            self.message.to_string()
+        } else {
+            self.title.to_string()
+        };
         let t_node = text_semibold(arena, self.title, s.accent, theme.type_scale.body);
         let m_node = text(
             arena,
@@ -162,6 +168,7 @@ impl<'a> AlertBanner<'a> {
             .bg(s.bg)
             .border(s.border_width, s.border)
             .rounded(s.radius)
+            .accessible(Accessible::new(AccessRole::Alert, alert_label).live(true))
             .children([icon_slot, copy]);
         if let Some(deco) = self.decoration {
             root = root.decoration(deco);
@@ -289,7 +296,9 @@ impl ProgressBar {
                 .bg(s.fill_bg)
                 .rounded(s.radius)
                 .build(arena);
-            track = track.child(fill);
+            track = track
+                .accessible(Accessible::new(AccessRole::Status, "Loading"))
+                .child(fill);
         } else {
             let target = self.ratio.clamp(0.0, 1.0);
             let clamped = self.anim_key.map_or(target, |key| {
@@ -297,6 +306,13 @@ impl ProgressBar {
                     .animate_spring_with(PROGRESS_KEY ^ key, target, Spring::SMOOTH)
                     .clamp(0.0, 1.0)
             });
+            track = track.accessible(
+                Accessible::new(AccessRole::Status, "Progress").numeric_range(
+                    f64::from(clamped),
+                    0.0,
+                    1.0,
+                ),
+            );
             let fill_w = if clamped <= 0.0 {
                 0.0
             } else {

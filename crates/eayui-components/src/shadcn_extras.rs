@@ -5,8 +5,8 @@ use std::borrow::Cow;
 use std::f32::consts::TAU;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
-    text_no_wrap, text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    text_medium, text_mono, text_no_wrap, text_semibold,
 };
 
 use crate::{BORDER_W, ControlSize, Icon, IconKind};
@@ -80,7 +80,12 @@ impl Spinner {
             })
             .collect();
 
-        div().w(s).h(s).children(dots).build(arena)
+        div()
+            .w(s)
+            .h(s)
+            .accessible(Accessible::new(AccessRole::Status, "Loading"))
+            .children(dots)
+            .build(arena)
     }
 }
 

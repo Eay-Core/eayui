@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div};
+use eayui_core::{
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div,
+};
 
 use super::menus::{MenuItem, build_menu_panel};
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
@@ -58,10 +60,12 @@ impl<'a> Menubar<'a> {
         let c = &theme.colors;
         let mut triggers = Vec::with_capacity(self.menus.len());
         let mut active_items = None;
+        let mut active_label = None;
         let mut active_toggle = None;
 
         for (idx, menu) in self.menus.into_iter().enumerate() {
             let is_active = self.active_menu == Some(idx);
+            let label_str = menu.label.to_string();
             let btn = Button::new(menu.label)
                 .variant(if is_active {
                     ButtonVariant::Secondary
@@ -71,9 +75,14 @@ impl<'a> Menubar<'a> {
                 .size(ControlSize::Sm)
                 .on_click(Action::from_id(menu.on_toggle))
                 .build(arena, theme);
+            arena.set_accessible(
+                btn,
+                Accessible::new(AccessRole::MenuItem, label_str.as_str()).expanded(is_active),
+            );
             triggers.push(btn);
             if is_active {
                 active_items = Some(menu.items);
+                active_label = Some(label_str);
                 active_toggle = Some(menu.on_toggle);
             }
         }
@@ -87,11 +96,19 @@ impl<'a> Menubar<'a> {
             .border(BORDER_W, c.border)
             .rounded(theme.radius.md)
             .focus_nav(FocusNav::Horizontal)
+            .accessible(Accessible::new(AccessRole::MenuBar, "Menu bar"))
             .children(triggers)
             .build(arena);
 
         if let Some(items) = active_items {
-            let panel = build_menu_panel(arena, theme, items, 200.0, SELECT_Z_INDEX + 1);
+            let panel = build_menu_panel(
+                arena,
+                theme,
+                items,
+                200.0,
+                SELECT_Z_INDEX + 1,
+                active_label.as_deref().unwrap_or("Menu"),
+            );
             if let Some(toggle) = active_toggle {
                 arena.set_modal_dismiss(Action::from_id(toggle));
             }

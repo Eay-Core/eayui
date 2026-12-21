@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div, text, text_weighted,
+    AccessRole, Accessible, Action, ActionId, BoxDecoration, EayTheme, NodeId, Rgba, UiArena, div,
+    text, text_weighted,
 };
 
 #[cfg(doc)]
@@ -215,6 +216,7 @@ impl<'a> Modal<'a> {
         progress: f32,
         interactive: bool,
     ) -> NodeId {
+        let title_label = self.title.to_string();
         let s = resolve_modal_style(theme, self.style);
         let c = &theme.colors;
         let t = progress.clamp(0.0, 1.0);
@@ -239,6 +241,7 @@ impl<'a> Modal<'a> {
                 .rounded(theme.radius.sm)
                 .hover_bg(c.hover)
                 .on_click(Action::from_id(self.on_dismiss))
+                .accessible(Accessible::new(AccessRole::Button, "Close"))
                 .child(
                     Icon::new(IconKind::Close)
                         .size(13.0)
@@ -306,6 +309,7 @@ impl<'a> Modal<'a> {
             .scale(scale)
             .translate(0.0, lift_y)
             .z_index(s.z_index + 1)
+            .accessible(Accessible::new(AccessRole::Dialog, title_label).modal(interactive))
             .children(dialog_children);
         if interactive {
             dialog_builder = dialog_builder.blocks_pointer();
