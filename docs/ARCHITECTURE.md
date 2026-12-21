@@ -142,3 +142,18 @@ The engine does not yet provide the following. Each is specified in [`FOUNDATION
 **Rejected:** "no DOM at all", with web builds documented as lacking IME and screen-reader support.
 
 This decision allows the helpers; it does not build them. Web composition input is plan item F1 and the web accessibility tree is part of A1 in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
+
+---
+
+## 7. Vector Path Rendering
+
+**Decision (2026-12-21):** arbitrary vector paths on `Canvas` (`VectorPath`, `PathBuilder`, `CanvasPainter::fill_path`, `fill_path_with`, `stroke_path`) use **cached CPU rasterisation via `tiny-skia`** uploaded to `ImageRegistry` and drawn through the existing `ImageInstance` / `image_shader.wgsl` pipeline.
+
+**Reasoning**
+
+- **Anti-aliasing at all scale factors without MSAA.** The `wgpu` surface runs at `1x` sample count (no multisample resolve pass, which keeps backdrop blur and WebGL2 downlevel paths simple). Plain triangle tessellation (`lyon`) produces jagged edges without either 4× MSAA or analytic fringe quads. `tiny-skia` computes exact 8-bit analytic coverage anti-aliasing at any `UiArena::scale_factor`, with in-place demultiplication into straight RGBA8 so `image_shader.wgsl` blends edges without dark fringes.
+- **Zero pipeline or dependency cost.** `tiny-skia 0.11` is already in `Cargo.lock` (via `cosmic-text`) and compiles identically on native and `wasm32-unknown-unknown`. Reusing `ImageInstance` gives clipping (scissor and rounded), inherited opacity, 2D transforms, and exact z-order interleaving with SDF primitives for free.
+- **Contiguous run batching & bounded LRU cache.** Consecutive path ops inside a `Canvas` rasterise into one tight-bounded, pixel-snapped texture keyed by a hash of geometry, paint style, and quantized `scale_factor`. A bounded LRU cache (`256` entries / `64 MiB`) evicts unused textures from both `ImageRegistry` and `GpuEffects`. On `cargo bench -p eayui-core --bench vector_paths` (300 mixed paths on 800×600), steady-state cached frames take ~0.08 ms (1× and 2×) and cold re-rasterisation of all 300 mutated paths takes ~8.8 ms (1×) / ~20.2 ms (2×).
+
+**Rejected (for now):** GPU triangle tessellation (`lyon` + new triangle pipeline). Revisit only if a real application needs hundreds of *per-frame mutating* paths at 2×+ DPI inside the 16 ms budget.
+

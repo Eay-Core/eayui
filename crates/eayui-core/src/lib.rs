@@ -31,14 +31,14 @@ pub use element::{
     AUTO_ACTION, AccessRole, AccessSort, Accessible, Action, ActionId, Align, BorderRadius,
     BorderSides, BorderStyle, BoxDecoration, BoxShadow, BoxStyle, Breakpoint, Canvas,
     CanvasPainter, CursorStyle, DRAG_SLOP, DecorateNode, DecoratedBox, DecorationImage, DivBuilder,
-    DragSession, DropEvent, EdgeInsets, FlexDir, FocusGroupStep, FocusNav, FontFamily, FontWeight,
-    GpuShape, Gradient, GradientStop, GridPlacement, GridTrack, ImageData, ImageDecodeError,
-    ImageFit, ImageId, ImageRegistry, Justify, LiquidGlass, Message, NodeId, Outline, Rect,
-    Responsive, ScrollId, TextEdit, UiArena, UiMount, UiNode, auto_drag_action, auto_field_action,
-    auto_field_of, auto_set_action, auto_step_action, auto_toggle_action, decode_rgba8,
-    decorate_node, div, drag_layout_key, indexed, is_message_id, message_id, step_spring, text,
-    text_bold, text_medium, text_mono, text_no_wrap, text_semibold, text_weighted,
-    text_with_family,
+    DragSession, DropEvent, EdgeInsets, FillRule, FlexDir, FocusGroupStep, FocusNav, FontFamily,
+    FontWeight, GpuShape, Gradient, GradientStop, GridPlacement, GridTrack, ImageData,
+    ImageDecodeError, ImageFit, ImageId, ImageRegistry, Justify, LineCap, LineJoin, LiquidGlass,
+    Message, NodeId, Outline, PathBuilder, Rect, Responsive, ScrollId, StrokeStyle, TextEdit,
+    UiArena, UiMount, UiNode, VectorPath, auto_drag_action, auto_field_action, auto_field_of,
+    auto_set_action, auto_step_action, auto_toggle_action, decode_rgba8, decorate_node, div,
+    drag_layout_key, indexed, is_message_id, message_id, step_spring, text, text_bold, text_medium,
+    text_mono, text_no_wrap, text_semibold, text_weighted, text_with_family,
 };
 pub use error::{EayError, Result};
 pub use motion::{Easing, Spring, Tween};

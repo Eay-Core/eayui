@@ -496,6 +496,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                         logical_viewport_size(size.width, size.height, win.scale_factor);
                     win.arena.viewport_width = logical_w;
                     win.arena.viewport_height = logical_h;
+                    win.arena.scale_factor = win.scale_factor;
 
                     let target_theme = *self.app.theme();
                     let theme = match (win.theme_from, win.theme_target) {

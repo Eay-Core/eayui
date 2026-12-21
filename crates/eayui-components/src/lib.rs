@@ -155,9 +155,9 @@ pub use drag_drop::{
 };
 pub use eayui_core::{
     BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow, Canvas, CanvasPainter,
-    CursorStyle, DecorateNode, DecoratedBox, DecorationImage, Easing, EdgeInsets, Gradient,
-    GradientStop, ImageData, ImageFit, ImageId, ImageRegistry, LiquidGlass, Outline, Spring,
-    decorate_node,
+    CursorStyle, DecorateNode, DecoratedBox, DecorationImage, Easing, EdgeInsets, FillRule,
+    Gradient, GradientStop, ImageData, ImageFit, ImageId, ImageRegistry, LineCap, LineJoin,
+    LiquidGlass, Outline, PathBuilder, Spring, StrokeStyle, VectorPath, decorate_node,
 };
 #[cfg(feature = "macros")]
 pub use eayui_macros::ui;

@@ -10,7 +10,8 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use crate::DocsApp;
 use crate::previews::canvas_preview::{draw_gauge, draw_node_graph, draw_ring, polar};
 use eayui_core::{
-    Canvas, CanvasPainter, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono,
+    Canvas, CanvasPainter, EayTheme, FillRule, LineCap, LineJoin, NodeId, Rgba, StrokeStyle,
+    UiArena, VectorPath, div, text_medium, text_mono,
 };
 
 /// Draws a sparkline with an SLA dashed threshold and a triangle peak marker.
@@ -365,6 +366,71 @@ impl DocsApp {
             ])
             .build(arena);
 
+        // 6. Complex — Arbitrary Vector Paths (Bézier Curves, Arcs & Even-Odd Cutout)
+        let paths_row = div()
+            .row()
+            .wrap()
+            .items_center()
+            .gap(16.0)
+            .children([
+                captioned_canvas(
+                    arena,
+                    t,
+                    "Cubic Bézier Area + Curve",
+                    Canvas::new(240.0, 132.0).paint(|p| {
+                        p.fill_rounded_rect([1.0, 1.0, 238.0, 130.0], 10.0, c.surface);
+                        p.stroke_rounded_rect([1.0, 1.0, 238.0, 130.0], 10.0, 1.0, c.border);
+                        let area = VectorPath::build(|b| {
+                            b.move_to(14.0, 96.0)
+                                .cubic_to(62.0, 20.0, 118.0, 112.0, 168.0, 44.0)
+                                .quad_to(198.0, 16.0, 226.0, 34.0)
+                                .line_to(226.0, 116.0)
+                                .line_to(14.0, 116.0)
+                                .close();
+                        });
+                        let curve = VectorPath::build(|b| {
+                            b.move_to(14.0, 96.0)
+                                .cubic_to(62.0, 20.0, 118.0, 112.0, 168.0, 44.0)
+                                .quad_to(198.0, 16.0, 226.0, 34.0);
+                        });
+                        p.fill_path(&area, c.accent.with_alpha(0.24));
+                        p.stroke_path(
+                            &curve,
+                            &StrokeStyle::new(2.5)
+                                .cap(LineCap::Round)
+                                .join(LineJoin::Round),
+                            c.accent,
+                        );
+                    }),
+                ),
+                captioned_canvas(
+                    arena,
+                    t,
+                    "Even-Odd Cutout & Dashed Arc",
+                    Canvas::new(160.0, 132.0).paint(|p| {
+                        p.fill_rounded_rect([1.0, 1.0, 158.0, 130.0], 10.0, c.surface);
+                        p.stroke_rounded_rect([1.0, 1.0, 158.0, 130.0], 10.0, 1.0, c.border);
+                        let badge = VectorPath::build(|b| {
+                            b.circle(80.0, 66.0, 42.0);
+                            b.circle(80.0, 66.0, 20.0);
+                        });
+                        let orbit = VectorPath::build(|b| {
+                            b.move_to(26.0, 66.0)
+                                .arc_to(54.0, 26.0, -0.35, true, true, 134.0, 66.0);
+                        });
+                        p.fill_path_with(&badge, c.success.with_alpha(0.85), FillRule::EvenOdd);
+                        p.stroke_path(
+                            &orbit,
+                            &StrokeStyle::new(2.0)
+                                .cap(LineCap::Round)
+                                .dash(&[6.0, 4.0], 0.0),
+                            c.warning,
+                        );
+                    }),
+                ),
+            ])
+            .build(arena);
+
         vec![
             self.example_frame(
                 arena,
@@ -395,6 +461,12 @@ impl DocsApp {
                 "5 · Complex — Audio Spectrum Waveform & Pipeline Node Graph",
                 "Composes dozens of primitives per canvas: mirrored spectrum bars with a 0 dB ceiling and playhead beside a gridded directed node graph with feedback loop.",
                 complex_row,
+            ),
+            self.example_frame(
+                arena,
+                "6 · Complex — Arbitrary Vector Paths (Bézier Curves, Arcs & Even-Odd)",
+                "Smooth cubic & quadratic Bézier curves, elliptical arc_to orbits, dashed strokes, and FillRule::EvenOdd cutouts rendered with scale-aware cached anti-aliasing.",
+                paths_row,
             ),
         ]
     }

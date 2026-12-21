@@ -578,7 +578,7 @@ pub use builder::{
     DivBuilder, UiMount, div, text, text_bold, text_medium, text_mono, text_no_wrap, text_semibold,
     text_weighted, text_with_family,
 };
-pub use canvas::Canvas;
+pub use canvas::{Canvas, FillRule, LineCap, LineJoin, PathBuilder, StrokeStyle, VectorPath};
 pub use canvas_paint::CanvasPainter;
 pub use decorate_node::{DecorateNode, DecoratedBox, decorate_node};
 pub use decoration::{
