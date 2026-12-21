@@ -217,22 +217,27 @@ Write clean **Markdown** with `eayui-components` formatting shortcuts.
             .build(arena);
 
         // 3. Editor + Preview (Locked Split Workbench)
-        let split_doc = "\
-# Release v0.16.10
+        let split_doc = format!(
+            "\
+# Release v{version}
 
-Ships **141 GPU widgets** & `1,064` SDF icons.
+Ships **{components} GPU widgets** & `{icons}` SDF icons.
 
 - [x] Standalone `eayui-icons` crate
 - [x] Rich inline `Typeset` preview
 
-> Instant side-by-side authoring.";
+> Instant side-by-side authoring.",
+            version = crate::stats::VERSION,
+            components = crate::stats::COMPONENT_COUNT,
+            icons = crate::stats::thousands(crate::stats::ICON_COUNT),
+        );
         let split_workbench = div()
             .col()
             .w_full()
             .max_w(740.0)
             .child(
                 MarkdownEditor::new(
-                    split_doc,
+                    &split_doc,
                     MarkdownEditorMode::Split,
                     eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
                     eayui_core::indexed(|i| {

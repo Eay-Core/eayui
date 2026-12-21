@@ -82,7 +82,10 @@ impl DocsApp {
 
         let skill_desc = text(
             arena,
-            "Give AI coding agents full mastery of eayui — including the Flutter-style ui! macro DSL, universal BoxDecoration styling, all 141 components, 13 UI blocks, and native + WASM/WebGPU guardrails.",
+            format!(
+                "Give AI coding agents full mastery of eayui — including the Flutter-style ui! macro DSL, universal BoxDecoration styling, all {} components, 13 UI blocks, and native + WASM/WebGPU guardrails.",
+                crate::stats::COMPONENT_COUNT
+            ),
             c.text_muted,
             t.type_scale.body,
         );
@@ -149,7 +152,11 @@ impl DocsApp {
             ),
             (
                 "skills/eayui/references/components.md",
-                "Indexed catalog of all 141 components across 5 categories & 13 blocks",
+                &format!(
+                    "Indexed catalog of all {} components across {} categories & 13 blocks",
+                    crate::stats::COMPONENT_COUNT,
+                    crate::stats::COMPONENT_CATEGORY_COUNT
+                ),
             ),
             (
                 "skills/eayui/references/contributing.md",

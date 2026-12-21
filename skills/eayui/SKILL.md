@@ -20,7 +20,7 @@ WebGL2 fallback) with **zero HTML or CSS rendering and zero WebView**: every pix
 
 - **Declarative `ui!` macro & layout rules** → read `references/ui-macro.md`
 - **`BoxDecoration`, gradients, shadows, glass blur, `DecorateNode`, `DecoratedBox`** → read `references/box-decoration.md`
-- **All 169 documented components (incl. 1,064 rounded-line GPU icons across 47 categories, attachments, authoring inputs, media preview, spatial tools, code editor, AI, visual effects) & 20 blocks** → read `references/components.md`
+- **All <!-- gen:components -->170<!-- /gen:components --> documented components (incl. <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories, attachments, authoring inputs, media preview, spatial tools, code editor, AI, visual effects) & 20 blocks** → read `references/components.md`
 - **Responsive layouts: `Breakpoint`, `Responsive<T>`, `is_compact`, `fit_width`, which components adapt on phones** → read `references/responsive.md`
 - **Adding a component (required pattern)** → read `references/component-cookbook.md`
 - **Motion: easing, tweens, springs, `Presence`, `AnimatedSwitcher`, `AnimateLoop`, FLIP, ambient effects** → read `references/motion.md`
@@ -28,7 +28,7 @@ WebGL2 fallback) with **zero HTML or CSS rendering and zero WebView**: every pix
 
 ## Dependency
 
-Use the umbrella crate: `eayui = "0.20"` (features `components` + `macros` default, optional `theme-file`), then `use eayui::prelude::*;` — it brings `EayApp`, `UiArena`, `EayTheme`, `BoxDecoration`, `div`, `ui!`, and every component. Individual crates (`eayui-core`, `eayui-components`) still work.
+Use the umbrella crate: `eayui = "<!-- gen:version_pin -->0.21<!-- /gen:version_pin -->"` (features `components` + `macros` default, optional `theme-file`), then `use eayui::prelude::*;` — it brings `EayApp`, `UiArena`, `EayTheme`, `BoxDecoration`, `div`, `ui!`, and every component. Individual crates (`eayui-core`, `eayui-components`) still work.
 
 ---
 

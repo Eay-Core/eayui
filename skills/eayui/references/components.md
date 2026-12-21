@@ -1,9 +1,9 @@
-# `eayui-components` Catalog Reference (169 Documented Components & 20 Flagship Blocks)
+# `eayui-components` Catalog Reference (<!-- gen:components -->170<!-- /gen:components --> Documented Components & 20 Flagship Blocks)
 
 All components live in `eayui_components` (most re-exported at the crate root) and follow the Builder + `*Style` pattern or declarative `ui!(arena, theme => ...)`.
 
 ## Icons
-- **GPU SDF rounded-line icons (1,064):** `Icon::new(IconKind::…)` / `Icon::filled(…)` / `Icon::duotone(…)` with `.size`, `.color`, `.secondary_color(Rgba)`, `.secondary_opacity(f32)`, `.gradient(Gradient)` / `.linear_gradient(angle, start, end)`, `.style(IconStyle::{Outline, Fill, Duotone})`, and optional `.stroke_width(f32)`. Rendered via anti-aliased `GpuShape::Line` rounded-cap segments, `GpuShape::Arc` rounded-cap arcs, Bézier curves, `GpuShape::Triangle`, `GpuShape::RoundedStroke`, and soft rounded SDF boxes across 47 `IconCategory` groups (browse interactively with live Two-Tone & Gradient presets at `/icons`).
+- **GPU SDF rounded-line icons (<!-- gen:icons -->1,064<!-- /gen:icons -->):** `Icon::new(IconKind::…)` / `Icon::filled(…)` / `Icon::duotone(…)` with `.size`, `.color`, `.secondary_color(Rgba)`, `.secondary_opacity(f32)`, `.gradient(Gradient)` / `.linear_gradient(angle, start, end)`, `.style(IconStyle::{Outline, Fill, Duotone})`, and optional `.stroke_width(f32)`. Rendered via anti-aliased `GpuShape::Line` rounded-cap segments, `GpuShape::Arc` rounded-cap arcs, Bézier curves, `GpuShape::Triangle`, `GpuShape::RoundedStroke`, and soft rounded SDF boxes across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> `IconCategory` groups (browse interactively with live Two-Tone & Gradient presets at `/icons`).
 
 ## AI Patterns
 - **Agent traces:** `ChainOfThought` (summary + spring `collapsible_box`, vertical rail, `.step(ChainStep)`; step `.open` / `.content` / `.badge` / `.status(ChainStepStatus)`)

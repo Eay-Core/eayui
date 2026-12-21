@@ -5,6 +5,9 @@ use crate::{DocsApp, Msg, PaletteItem};
 use eayui_components::{Button, ButtonVariant, CommandItem, ControlSize, Separator};
 use eayui_core::{NodeId, UiArena, div, text_medium, text_mono, text_no_wrap};
 
+/// Palette detail for the icon gallery entry; built once so the palette can borrow it.
+static ICON_SEARCH_DETAIL: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
 impl DocsApp {
     /// Renders a uniform, line-numbered code block with a header bar and Copy button.
     pub(crate) fn render_code_block(
@@ -262,7 +265,17 @@ impl DocsApp {
         );
         items.push(
             CommandItem::new("Icons Gallery", Msg::Palette(PaletteItem::Extra(5)))
-                .detail("Search 1,064 GPU SDF icons across 47 categories")
+                .detail(
+                    ICON_SEARCH_DETAIL
+                        .get_or_init(|| {
+                            format!(
+                                "Search {} GPU SDF icons across {} categories",
+                                crate::stats::thousands(crate::stats::ICON_COUNT),
+                                crate::stats::ICON_CATEGORY_COUNT
+                            )
+                        })
+                        .as_str(),
+                )
                 .shortcut("/icons"),
         );
         items.push(

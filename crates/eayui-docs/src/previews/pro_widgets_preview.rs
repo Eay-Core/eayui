@@ -196,7 +196,10 @@ pub(super) fn build_pro_widgets_preview(
                     ),
                     text_mono(
                         arena,
-                        "[ok] 141 pure Rust GPU components ready",
+                        format!(
+                            "[ok] {} pure Rust GPU components ready",
+                            crate::stats::COMPONENT_COUNT
+                        ),
                         c.text_muted,
                         11.0,
                     ),

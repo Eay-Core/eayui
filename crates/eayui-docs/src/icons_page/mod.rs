@@ -1,4 +1,4 @@
-//! Dedicated `/icons` gallery page with 47-category sidebar, live HSV customizer, two-tone, gradients, and 3-mode copy.
+//! Dedicated `/icons` gallery page with a category sidebar, live HSV customizer, two-tone, gradients, and 3-mode copy.
 
 mod grid;
 mod paint_state;

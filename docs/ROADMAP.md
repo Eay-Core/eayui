@@ -1,6 +1,6 @@
 # `eayui` — Product Roadmap
 
-Current release: **`v0.21.0`**. Phases 1–4 are shipped. Phases 5–9 are planned; each item is specified in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
+Current release: **`v<!-- gen:version -->0.21.0<!-- /gen:version -->`**. Phases 1–4 are shipped. Phases 5–9 are planned; each item is specified in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
 
 ## Where the Framework Stands
 
@@ -9,7 +9,7 @@ Current release: **`v0.21.0`**. Phases 1–4 are shipped. Phases 5–9 are plann
 | GPU renderer (SDF shapes, text, images, backdrop blur, liquid glass) | Shipped |
 | Flexbox layout, scroll physics, springs, FLIP layout animation | Shipped |
 | Native desktop + WebAssembly runners | Shipped |
-| 169 documented components, 1,064 icons, `ui!` macro, theming | Shipped |
+| <!-- gen:components -->170<!-- /gen:components --> documented components, <!-- gen:icons -->1,064<!-- /gen:icons --> icons, `ui!` macro, theming | Shipped |
 | Keyboard focus (Tab cycle, focus traps, roving groups) | Shipped, coverage not audited |
 | Touch input | Pointer and scroll only |
 | Clipboard | Works, through shell tools on native |
@@ -51,10 +51,10 @@ Current release: **`v0.21.0`**. Phases 1–4 are shipped. Phases 5–9 are plann
 ### Phase 4b: Authoring Surface & Catalog Growth (`v0.10.0` – `v0.20.0`)
 - `eayui` umbrella crate with `prelude`, and the `ui!` declarative macro (`eayui-macros`).
 - Universal `BoxDecoration` (gradients, layered and inset shadows, per-corner radii, dashed borders, backdrop blur, images, transforms), `DecorateNode`, `DecoratedBox`.
-- `eayui-icons`: 1,064 rounded-line SDF icons across 47 categories.
+- `eayui-icons`: <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories.
 - Liquid glass, image pipeline, sixth SDF mode (rounded stroke).
 - Arena-owned auto-state, drag and drop (`Draggable`, `DragTarget`, `on_drop`), responsive `Breakpoint` API, motion system (tweens, `Presence`, `AnimatedSwitcher`, keyframes).
-- Catalog grown to 169 documented components, the `viz` chart gallery, and blocks across 30 categories.
+- Catalog grown to the documented components listed in [`COMPONENTS.md`](COMPONENTS.md), the `viz` chart gallery, and blocks across 30 categories.
 - Six runnable examples and the `cargo xtask` check pipeline.
 
 ---

@@ -303,7 +303,7 @@ impl DocsApp {
         let t = &self.theme;
         let bundle_items = [
             TreemapItem::new("eayui-components", 420.0)
-                .subtitle("141 UI widgets")
+                .subtitle(format!("{} UI widgets", crate::stats::COMPONENT_COUNT))
                 .delta("+3.4%")
                 .tone(TreemapTone::Accent)
                 .on_click(crate::Msg::Preview(crate::PreviewMsg::Treemap(0))),
