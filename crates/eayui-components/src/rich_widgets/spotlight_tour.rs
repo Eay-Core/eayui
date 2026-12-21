@@ -397,6 +397,7 @@ impl<'a> SpotlightTour<'a> {
             .child(skip_lbl);
         if let Some(act) = self.on_skip {
             skip_btn = skip_btn.on_click(Action::from_id(act));
+            arena.set_modal_dismiss(Action::from_id(act));
         }
 
         let mut nav_right = Vec::new();

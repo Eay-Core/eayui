@@ -47,3 +47,4 @@ pub use theme::{
     BaseColor, ColorRole, ColorTokens, Density, EayTheme, EayThemeBuilder, FontTokens, MotionScale,
     NamedTheme, RadiusScale, Rgba, ShadowScale, SpaceScale, ThemeMode, TypeScale,
 };
+pub use winit::keyboard::NamedKey;

@@ -113,7 +113,7 @@ The engine does not yet provide the following. Each is specified in [`FOUNDATION
 - **Modals.** Only the topmost attached modal dialog is published; background content is hidden from assistive technology. Non-modal overlays stay visible.
 - **Charts** expose a text summary of their first 12 values (or series names). Hover tooltips are not announced.
 - **Catalog gate.** `catalog_previews_label_every_clickable_node` (in `eayui-docs`) checks every catalog preview. It excludes the docs portal's own chrome (sidebar, navbar, table of contents), which is shared by all pages and is not yet labelled.
-- **Keyboard operation** per component is tracked separately in A3.
+- **Keyboard operation.** Per-component key coverage (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Arrow*`, `Home`, `End`, `Escape`), focus traps, and focus visibility are documented in [`docs/KEYBOARD_NAVIGATION.md`](KEYBOARD_NAVIGATION.md) and tested in `crates/eayui-components/tests/a11y_keyboard_audit.rs`.
 
 ---
 

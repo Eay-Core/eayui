@@ -2,8 +2,8 @@
 
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, ScrollId, UiArena, div, text,
-    text_medium, text_mono, text_no_wrap,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, ScrollId, UiArena, div,
+    text, text_medium, text_mono, text_no_wrap,
 };
 
 /// Default z-index for the command palette modal overlay.
@@ -343,6 +343,7 @@ impl<'a> CommandPalette<'a> {
             .gap(2.0)
             .p(6.0)
             .h(PALETTE_LIST_MAX_H)
+            .focus_nav(FocusNav::Vertical)
             .children(list_rows);
         if let Some(sid) = self.scroll_id {
             list_builder = list_builder.scroll_y(sid);

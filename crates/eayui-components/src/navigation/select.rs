@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_medium, text_mono,
-    text_no_wrap,
+    Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, ScrollId, UiArena, div, text, text_medium,
+    text_mono, text_no_wrap,
 };
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W, Icon, IconKind, Separator};
@@ -536,11 +536,19 @@ impl<'a> Select<'a> {
                 .translate(0.0, -6.0 * (1.0 - t))
                 .z_index(SELECT_Z_INDEX + 1)
                 .scroll_y(scroll_id)
+                .focus_nav(FocusNav::Vertical)
                 .children(menu_rows);
             if is_open {
                 menu_b = menu_b.blocks_pointer();
             }
-            root_children.push(menu_b.build(arena));
+            let menu_node = menu_b.build(arena);
+            if is_open {
+                arena.set_focus_trap(menu_node);
+                if let Some(dismiss_act) = self.on_dismiss {
+                    arena.set_modal_dismiss(Action::from_id(dismiss_act));
+                }
+            }
+            root_children.push(menu_node);
         }
 
         div().col().gap(6.0).children(root_children).build(arena)
