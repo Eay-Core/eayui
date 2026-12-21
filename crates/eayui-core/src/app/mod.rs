@@ -197,6 +197,15 @@ pub trait EayApp {
         0.26
     }
 
+    /// Whether the engine may skip [`Self::view`] on frames triggered only by
+    /// animation progress (scroll damping, FLIP layout animations, micro-press,
+    /// and node-bound springs) and re-emit from the retained tree.
+    ///
+    /// Return `false` to opt out if your `view` depends on per-frame values.
+    fn allow_animation_only_frames(&self) -> bool {
+        true
+    }
+
     /// Called right before [`Self::view`] each frame with the smoothly interpolated
     /// theme (when the app switches palettes or radius presets).
     fn on_frame(&mut self, _arena: &mut UiArena, _animated_theme: &EayTheme) {}

@@ -56,6 +56,54 @@ pub fn compute_layout(
     Ok(())
 }
 
+/// Re-applies bounds, transforms, opacity, scroll offsets, and FLIP layout
+/// animations onto the retained arena without rebuilding `view()` or re-running
+/// Taffy's layout solver (#119).
+///
+/// # Errors
+/// Returns [`EayError::InvalidRootNode`] if `root` is out of bounds or
+/// [`EayError::Layout`] if `taffy` fails.
+pub fn reemit_retained_layout(arena: &mut UiArena, root: NodeId) -> Result<()> {
+    if arena.nodes.is_empty() {
+        return Ok(());
+    }
+    if root >= arena.nodes.len() {
+        return Err(EayError::InvalidRootNode(root));
+    }
+    arena.apply_retained_animations();
+
+    let retained = std::mem::take(&mut arena.retained_layout);
+    let taffy_nodes = retained.node_ids();
+    let result = if taffy_nodes.len() == arena.nodes.len() {
+        arena.pointer.tracked_rects.clear();
+        arena.layout_anims_begin();
+        apply_bounds(
+            arena,
+            &retained.taffy,
+            &taffy_nodes,
+            root,
+            ApplyCtx {
+                parent_x: 0.0,
+                parent_y: 0.0,
+                active_clip: None,
+                active_rounded_clip: None,
+                inherited_transform: [0.0, 0.0, 1.0, 0.0],
+                inherited_z: 0,
+                inherited_opacity: 1.0,
+                scroll_origin_y: None,
+            },
+        )
+    } else {
+        Err(EayError::InvalidRootNode(root))
+    };
+    arena.retained_layout = retained;
+    result?;
+
+    arena.layout_anims_end();
+    rebuild_paint_order(arena, root);
+    Ok(())
+}
+
 fn layout_pass(
     arena: &mut UiArena,
     retained: &mut RetainedLayout,

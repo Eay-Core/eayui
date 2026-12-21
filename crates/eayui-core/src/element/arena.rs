@@ -72,6 +72,7 @@ pub struct UiArena {
     pub images: ImageRegistry,
     pub(crate) path_cache: super::canvas::path_raster::PathRasterCache,
     pub(crate) retained_layout: crate::layout_retain::RetainedLayout,
+    pub(crate) retained_anim: super::retained_anim::RetainedAnimState,
     /// Keyboard focus keyed by click [`ActionId`] (survives per-frame `clear`).
     pub keyboard_focus_action: Option<ActionId>,
     /// Whether the global keyboard focus ring should be rendered (`:focus-visible`).
@@ -195,6 +196,7 @@ impl Default for UiArena {
             images: ImageRegistry::default(),
             path_cache: super::canvas::path_raster::PathRasterCache::default(),
             retained_layout: crate::layout_retain::RetainedLayout::default(),
+            retained_anim: super::retained_anim::RetainedAnimState::default(),
             keyboard_focus_action: None,
             keyboard_focus_visible: false,
             root_node: None,
@@ -243,6 +245,7 @@ impl UiArena {
         self.auto_field_wraps.clear();
         self.wants_continuous_frame = false;
         self.wants_smooth_frame = false;
+        self.retained_anim.clear();
         self.pointer.begin_frame();
     }
 

@@ -12,6 +12,7 @@ impl UiArena {
     /// Returns the current interpolated value; on the first call for `key` it
     /// initializes immediately to `target` without a startup jump.
     pub fn animate_value(&mut self, key: u64, target: f32) -> f32 {
+        self.retained_anim.read_imperative = true;
         let reduced = self.reduced_motion;
         let entry = self.animated_values.entry(key).or_insert((target, target));
         entry.1 = target;
@@ -27,6 +28,7 @@ impl UiArena {
     /// `initial` and smoothly animates toward `target` (ideal for chart/card
     /// spawn entrance transitions).
     pub fn animate_from(&mut self, key: u64, initial: f32, target: f32) -> f32 {
+        self.retained_anim.read_imperative = true;
         let reduced = self.reduced_motion;
         let entry = self.animated_values.entry(key).or_insert((initial, target));
         entry.1 = target;
@@ -41,6 +43,7 @@ impl UiArena {
     /// Returns the current spring position; on the first call for `key` it
     /// initializes immediately to `target` with zero velocity to avoid a startup jump.
     pub fn animate_spring(&mut self, key: u64, target: f32) -> f32 {
+        self.retained_anim.read_imperative = true;
         let entry = self
             .spring_values
             .entry(key)
@@ -62,6 +65,7 @@ impl UiArena {
     /// Like [`Self::animate_spring`], but on the first call for `key` starts at
     /// `initial` and springs toward `target` (ideal for mount entrance animations).
     pub fn animate_spring_from(&mut self, key: u64, initial: f32, target: f32) -> f32 {
+        self.retained_anim.read_imperative = true;
         let entry = self
             .spring_values
             .entry(key)
@@ -84,6 +88,7 @@ impl UiArena {
         duration_secs: f32,
         easing: Easing,
     ) -> f32 {
+        self.retained_anim.read_imperative = true;
         self.animate_tween_from(key, target, target, duration_secs, easing)
     }
 
@@ -97,6 +102,7 @@ impl UiArena {
         duration_secs: f32,
         easing: Easing,
     ) -> f32 {
+        self.retained_anim.read_imperative = true;
         if self.reduced_motion {
             self.tweens.remove(&key);
             return target;
@@ -191,6 +197,7 @@ impl UiArena {
     /// timestamp, waits `delay_secs`, then advances over `duration_secs` while
     /// requesting continuous frames. Map it through an [`Easing`] for the final curve.
     pub fn stagger_progress(&mut self, key: u64, delay_secs: f32, duration_secs: f32) -> f32 {
+        self.retained_anim.read_imperative = true;
         if self.reduced_motion {
             return 1.0;
         }
