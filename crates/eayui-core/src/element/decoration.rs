@@ -193,6 +193,7 @@ pub enum BorderStyle {
 
 /// Per-side border widths (`top`, `right`, `bottom`, `left`), colour, and stroke pattern.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct BorderSides {
     /// Top border thickness in logical pixels.
     pub top: f32,
@@ -270,6 +271,7 @@ impl BorderSides {
 
 /// Full CSS / Flutter-grade box shadow supporting X/Y offset, blur, spread, layering, and inset mode.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct BoxShadow {
     /// Horizontal offset in logical pixels.
     pub offset_x: f32,
@@ -321,6 +323,7 @@ impl BoxShadow {
 
 /// Outer focus ring / CSS `outline` drawn outside the container's border without affecting layout.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct Outline {
     /// Ring stroke thickness in logical pixels.
     pub width: f32,

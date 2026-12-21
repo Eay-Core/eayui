@@ -68,29 +68,28 @@ impl DocsApp {
         };
 
         let dec = if self.nav.glass {
-            let glass = LiquidGlass {
-                refraction: 18.0,
-                depth: 16.0,
-                outer_refraction: 3.0,
-                outer_depth: 4.5,
-                dispersion: 0.10,
-                blur: if highlight_top { 7.0 } else { 6.0 },
-                saturation: 1.48,
-                light_range: (0.64, 1.0),
-                dark_range: (0.06, 0.46),
-                rim: if highlight_top { 0.92 } else { 0.82 },
-                rim_width: 0.9,
-                rim_base: 0.36,
-                dark_edge: 0.22,
-                inner_glow: if highlight_top { 0.18 } else { 0.14 },
-                inner_shadow: 0.06,
-                tint: Some(if is_dark {
-                    accent_tint.with_alpha(if highlight_top { 0.09 } else { 0.045 })
-                } else {
-                    accent_tint.with_alpha(if highlight_top { 0.06 } else { 0.03 })
-                }),
-                dark: is_dark,
-            };
+            let mut glass = LiquidGlass::REGULAR;
+            glass.refraction = 18.0;
+            glass.depth = 16.0;
+            glass.outer_refraction = 3.0;
+            glass.outer_depth = 4.5;
+            glass.dispersion = 0.10;
+            glass.blur = if highlight_top { 7.0 } else { 6.0 };
+            glass.saturation = 1.48;
+            glass.light_range = (0.64, 1.0);
+            glass.dark_range = (0.06, 0.46);
+            glass.rim = if highlight_top { 0.92 } else { 0.82 };
+            glass.rim_width = 0.9;
+            glass.rim_base = 0.36;
+            glass.dark_edge = 0.22;
+            glass.inner_glow = if highlight_top { 0.18 } else { 0.14 };
+            glass.inner_shadow = 0.06;
+            glass.tint = Some(if is_dark {
+                accent_tint.with_alpha(if highlight_top { 0.09 } else { 0.045 })
+            } else {
+                accent_tint.with_alpha(if highlight_top { 0.06 } else { 0.03 })
+            });
+            glass.dark = is_dark;
             BoxDecoration::new()
                 .border_radius(BorderRadius::circular(t.radius.lg.max(16.0)))
                 .shadow(BoxShadow::new(0.0, 16.0, 36.0, -8.0, drop_col))

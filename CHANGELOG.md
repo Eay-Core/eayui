@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+- **Descriptor structs are `#[non_exhaustive]` (#123).** `WindowConfig`, `BoxDecoration`, `BoxShadow`, `BorderSides`, `Outline`, `DecorationImage`, `StrokeStyle`, and `LiquidGlass` can no longer be built with a struct literal outside `eayui-core`. Start from `Default`, a preset such as `LiquidGlass::REGULAR`, or the builder methods, then set fields. Adding fields to these structs is no longer a breaking change.
+
 ### Added
 - **Docs counts and version generated from code (#122).** `cargo xtask docs` reads the component catalog, icon set, and workspace version from `eayui-docs` (`stats` module, `doc_stats` binary) and rewrites every marked count in the README, CLAUDE.md, AGENTS.md, skills, and architecture/roadmap docs. It also regenerates the catalog in `docs/COMPONENTS.md` and syncs `package.json` and `landing/index.html` to the workspace version. `cargo xtask docs --check` (run by `cargo xtask check` and CI) fails without writing when anything is stale. The docs portal's component, icon, and version strings now come from the same source. Also fixes the stale `package.json` version (0.9.0) and the 169 vs 170 component count, since the catalog includes Canvas.
 - **Accessibility roles for Form Controls (#107).** Expanded `AccessRole` and `Accessible` (`CheckBox`, `Switch`, `RadioButton`, `ComboBox`, `ListBoxOption`, `Slider`, `SpinButton`, `MultilineTextInput`, `Group`, `Label`, `Region`, plus `checked`, `expanded`, `selected`, `invalid`, and numeric range bounds) and `DivBuilder::accessible`. All 43 Form Controls components now emit semantic accessibility metadata, `Button::a11y_label` supports explicit labels for icon-only buttons, and non-clickable accessible nodes (disabled controls, labels, groups) receive stable hashed AccessKit ids.

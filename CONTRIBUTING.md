@@ -61,6 +61,33 @@ npm run lint
 
 Planned engine work is listed in [`docs/ROADMAP.md`](docs/ROADMAP.md) and specified item by item in [`docs/FOUNDATION_PLAN.md`](docs/FOUNDATION_PLAN.md). New components and blocks are paused until Phase 5 (IME, async tasks, window configuration, fonts, clipboard) is complete.
 
+## API Stability
+
+Before 1.0, a `0.x` minor release may break the API. Every break is listed under `### Breaking` in `CHANGELOG.md` and needs a minor version bump. The release workflow runs `cargo semver-checks` against the previous tag, so an unannounced break fails the release. The criteria for 1.0 are in [`docs/ROADMAP.md`](docs/ROADMAP.md#10-criteria).
+
+**Stable surfaces** (changed only in a release with a `### Breaking` entry):
+
+- `EayApp` and its hooks, and the names in `eayui::prelude`
+- `UiArena` builder methods that components use (`div`, `text`, `auto_*`, `decorate`)
+- `EayTheme` and its token structs
+- The `ui!` macro grammar
+- The Builder + `*Style` pattern: `Component::new(...).style(...).build(arena, theme)`
+
+**Unstable** (may change in any release):
+
+- Everything `pub(crate)`
+- Renderer and GPU instance structs (`RectInstance`, `ImageInstance`, `GlyphInstance`, `FrameDrawList`)
+- Retained layout and animation internals (`layout_retain`, `layout_style`, `retained_anim`)
+- `*Resolved*` style structs
+- `eayui-docs`, `eayui-showcase`, and `examples/` (`publish = false`, not a library surface)
+
+**Descriptor structs** are `#[non_exhaustive]`, so adding a field is not a breaking change. Build them from a preset or `Default`, then set fields or use builder methods. Do not use a struct literal:
+`WindowConfig`, `BoxDecoration`, `BoxShadow`, `BorderSides`, `Outline`, `DecorationImage`, `StrokeStyle`, `LiquidGlass`.
+
+Mark a new public descriptor struct `#[non_exhaustive]` when users are expected to construct it.
+
+Component `*Style` structs are not `#[non_exhaustive]`. Always build them with `..Default::default()`, which keeps new fields non-breaking.
+
 ## Cutting a Release
 
 1. Update `[workspace.package].version` in `Cargo.toml` (and `package.json` if needed) and run `cargo check --workspace` to sync `Cargo.lock`.

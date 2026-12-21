@@ -10,6 +10,7 @@ use crate::Rgba;
 /// edge shows the backdrop from further inside (bent, colour-split and lit by
 /// a rim). Start from a preset such as [`LiquidGlass::REGULAR`] and tweak.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct LiquidGlass {
     /// How far the curved edge bends the backdrop towards the middle.
     pub refraction: f32,
