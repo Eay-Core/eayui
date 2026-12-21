@@ -225,6 +225,7 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::VideoPlayer => IconKind::Video,
         ComponentId::Sparkline => IconKind::LineChart,
         ComponentId::CodeDiff => IconKind::GitPullRequest,
+        ComponentId::Canvas => IconKind::Brush,
         ComponentId::JsonTree => IconKind::Braces,
         ComponentId::NavLinks => IconKind::Route,
     }

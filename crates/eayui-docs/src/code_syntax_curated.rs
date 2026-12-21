@@ -6,6 +6,28 @@ use crate::catalog::ComponentId;
 /// macro usage composes multiple widgets or non-`::new` constructors.
 pub(crate) fn curated_ui_example(id: ComponentId) -> Option<&'static str> {
     Some(match id {
+        ComponentId::Canvas => {
+            r#"ui!(arena, theme =>
+    Column(
+        gap: 12.0,
+        items_center,
+        children: [
+            Canvas(
+                160.0,
+                160.0,
+                paint: |p| {
+                    let c = (80.0, 80.0);
+                    p.arc(c, 64.0, 54.0, 0.0, std::f32::consts::TAU, theme.colors.border);
+                    p.arc(c, 64.0, 54.0, -std::f32::consts::FRAC_PI_2, 4.2, theme.colors.accent);
+                    p.dashed_line((20.0, 80.0), (140.0, 80.0), 1.2, 4.0, theme.colors.text_muted);
+                    p.triangle((80.0, 26.0), (74.0, 38.0), (86.0, 38.0), theme.colors.text);
+                },
+            ),
+            Text("Custom GPU Canvas", color: theme.colors.text_muted),
+        ],
+    )
+)"#
+        }
         ComponentId::BoxDecoration => {
             r#"ui!(arena, theme =>
     Column(
