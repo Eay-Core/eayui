@@ -27,6 +27,7 @@ let node: NodeId = ui!(arena, theme => <RootItem>);
 | `Column(...)` | `div().col()...` | Vertical flex container |
 | `Row(...)` | `div().row()...` | Horizontal flex container |
 | `Container(...)` | `div()...` | Generic box container |
+| `Grid(...)` | `div()...` | CSS Grid container (set `grid_cols`, `grid_columns`, or `grid_rows`) |
 | `SizedBox(...)` | `div()...` | Fixed-size box (`w:`, `h:`) |
 | `Text(content, ...)` | `text_with_family(...)` | Optional `color:`, `size:`, `weight: SemiBold`, `family: Mono`, `no_wrap` |
 
@@ -36,6 +37,8 @@ let node: NodeId = ui!(arena, theme => <RootItem>);
 - **Conditional boolean flags:** `w_full: cond` emits `.w_full()` when `true` and omits it when `false` (on div shorthands only).
 - **Single-argument props:** `gap: 12.0`, `p: 16.0`, `px: 12.0`, `py: 8.0`, `w: 320.0`, `h: 180.0`, `grow: 1.0`, `bg: c.surface`, `hover_bg: c.hover`, `rounded: t.radius.md`, `decoration: BoxDecoration::new()...`, `on_click: ACT_ID`.
 - **Multi-argument props (tuple unpacking):** `border: (1.0, c.border)` → `.border(1.0, c.border)`, `translate: (0.0, 4.0)` → `.translate(0.0, 4.0)`.
+
+- **CSS Grid:** `grid_cols: n` (equal `1fr` columns), `grid_columns: [GridTrack::px(240.0), GridTrack::fr(1.0), GridTrack::auto()]`, `grid_rows: [...]`, `column_gap: x`, `row_gap: y`, `col_span: n`, `row_span: n`, `grid_column: GridPlacement::line_span(2, 2)`, `grid_row: GridPlacement::line(2)`.
 
 ## Component Nodes
 

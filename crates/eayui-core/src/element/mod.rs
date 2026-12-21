@@ -300,6 +300,18 @@ pub struct BoxStyle {
     pub focus_nav_activate: bool,
     /// Whether this clickable node participates in `Tab` / `Shift+Tab` traversal (default `true`; set `false` for `tabindex="-1"`).
     pub tab_stop: bool,
+    /// CSS Grid column track definitions (non-empty enables `Display::Grid`).
+    pub grid_template_columns: Vec<GridTrack>,
+    /// CSS Grid row track definitions (non-empty enables `Display::Grid`).
+    pub grid_template_rows: Vec<GridTrack>,
+    /// Optional column gap override (defaults to `gap`).
+    pub grid_column_gap: Option<f32>,
+    /// Optional row gap override (defaults to `gap`).
+    pub grid_row_gap: Option<f32>,
+    /// CSS Grid column placement (`start` line and/or `span`).
+    pub grid_column: GridPlacement,
+    /// CSS Grid row placement (`start` line and/or `span`).
+    pub grid_row: GridPlacement,
 }
 
 impl Default for BoxStyle {
@@ -370,6 +382,12 @@ impl Default for BoxStyle {
             focus_nav: None,
             focus_nav_activate: false,
             tab_stop: true,
+            grid_template_columns: Vec::new(),
+            grid_template_rows: Vec::new(),
+            grid_column_gap: None,
+            grid_row_gap: None,
+            grid_column: GridPlacement::auto(),
+            grid_row: GridPlacement::auto(),
         }
     }
 }
@@ -537,6 +555,7 @@ mod decoration;
 mod decoration_media;
 mod drag;
 mod edit_buffer;
+mod grid;
 mod layout_anim;
 mod liquid_glass;
 mod message;
@@ -566,6 +585,7 @@ pub use decoration_media::{
     decode_rgba8,
 };
 pub use drag::{DRAG_SLOP, DragSession, DropEvent};
+pub use grid::{GridPlacement, GridTrack};
 pub use layout_anim::drag_layout_key;
 pub use liquid_glass::LiquidGlass;
 pub use message::{Action, Message, indexed, is_message_id, message_id};
