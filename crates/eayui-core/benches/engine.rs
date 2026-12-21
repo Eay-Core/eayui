@@ -12,7 +12,7 @@ use std::env;
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
-use eayui_core::layout::compute_layout;
+use eayui_core::layout::{compute_layout, reemit_retained_layout};
 use eayui_core::renderer::{FrameDrawList, collect_instances};
 use eayui_core::text::TextEngine;
 use eayui_core::{NodeId, Rgba, UiArena, div, text};
@@ -164,6 +164,33 @@ fn bench_layout_churn(rows: usize, name: &'static str, iters: usize) -> BenchRes
     summarize(name, samples)
 }
 
+/// Animation-only frame on a 10k-node screen with one running spring: skips `view()`
+/// and re-emits bounds + draw list from the retained tree (#119).
+fn bench_anim_only_10k(iters: usize) -> BenchResult {
+    let mut arena = UiArena::default();
+    let mut text_engine = TextEngine::new();
+    let mut draw_list = FrameDrawList::default();
+
+    let root = build_tree(&mut arena, 2_500);
+    let animated_row = arena.nodes[root].children[0];
+    arena.bind_spring_translate_x(animated_row, 42, 0.0);
+    compute_layout(&mut arena, root, VIEWPORT_W, VIEWPORT_H, &mut text_engine).unwrap();
+    // Kick off the spring toward a new target.
+    arena.bind_spring_translate_x(animated_row, 42, 120.0);
+
+    let mut samples = Vec::with_capacity(iters);
+    for _ in 0..iters {
+        arena.step_animations(0.008);
+        draw_list.clear();
+        let start = Instant::now();
+        reemit_retained_layout(&mut arena, root).unwrap();
+        collect_instances(&arena, root, 1.0, &mut text_engine, &mut draw_list);
+        black_box(draw_list.rects.len());
+        samples.push(start.elapsed());
+    }
+    summarize("anim_only_10k", samples)
+}
+
 fn bench_text_shaping_cold(iters: usize) -> BenchResult {
     let strings = sample_strings();
     let mut samples = Vec::with_capacity(iters);
@@ -246,6 +273,7 @@ fn main() {
     results.extend(bench_tree_stages(2_500, "10k", 9));
     results.extend(bench_tree_stages(25_000, "100k", 3));
     results.push(bench_layout_churn(2_500, "layout_churn_10k", 9));
+    results.push(bench_anim_only_10k(25));
     results.push(bench_text_shaping_cold(5));
     results.push(bench_text_shaping_warm(50));
 

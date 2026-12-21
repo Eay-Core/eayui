@@ -7,6 +7,7 @@ use super::window_config::WindowConfig;
 use crate::element::{ActionId, CursorStyle, Rect, ScrollId, UiArena};
 use crate::renderer::FrameDrawList;
 use crate::theme::EayTheme;
+use std::cell::Cell;
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -73,6 +74,8 @@ pub(super) struct WindowState {
     /// Whether the OS input method is enabled for this window (native only).
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) ime_allowed: bool,
+    /// Set whenever input, actions, resize, or theme changes require a full `view()` rebuild.
+    pub(super) needs_view_rebuild: Cell<bool>,
 }
 
 impl WindowState {
@@ -110,13 +113,61 @@ impl WindowState {
             theme_gen: 0,
             #[cfg(not(target_arch = "wasm32"))]
             ime_allowed: false,
+            needs_view_rebuild: Cell::new(true),
         }
     }
 
-    /// Asks the OS to redraw this window.
+    /// Marks the window as needing a full `view()` rebuild and asks the OS to redraw it.
     pub(super) fn request_redraw(&self) {
+        self.needs_view_rebuild.set(true);
         self.window.request_redraw();
     }
+
+    /// Asks the OS for an animation-only redraw without invalidating the retained view tree.
+    pub(super) fn request_animation_redraw(&self) {
+        self.window.request_redraw();
+    }
+}
+
+/// Resolves the visual theme for this frame, smoothly blending when `target_theme` changes.
+pub(super) fn resolve_frame_theme(
+    arena: &mut UiArena,
+    theme_from: &mut Option<EayTheme>,
+    theme_target: &mut Option<EayTheme>,
+    theme_visual: &mut Option<EayTheme>,
+    theme_gen: &mut u64,
+    target_theme: EayTheme,
+    transition_secs: f32,
+) -> EayTheme {
+    let theme = match (*theme_from, *theme_target) {
+        (Some(mut from), Some(prev_target)) => {
+            if prev_target != target_theme {
+                from = theme_visual.unwrap_or(prev_target);
+                *theme_from = Some(from);
+                *theme_target = Some(target_theme);
+                *theme_gen = theme_gen.wrapping_add(1);
+            }
+            let blend = if *theme_gen == 0 || transition_secs <= 0.001 {
+                1.0
+            } else {
+                arena.animate_tween_from(
+                    0x7468_656D_6500_0000 ^ *theme_gen,
+                    0.0,
+                    1.0,
+                    transition_secs,
+                    crate::motion::Easing::EaseOut,
+                )
+            };
+            from.lerp(&target_theme, blend)
+        }
+        _ => {
+            *theme_from = Some(target_theme);
+            *theme_target = Some(target_theme);
+            target_theme
+        }
+    };
+    *theme_visual = Some(theme);
+    theme
 }
 
 impl<A: EayApp> EayWindowRunner<A> {

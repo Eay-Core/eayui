@@ -563,6 +563,7 @@ mod liquid_glass;
 mod message;
 mod micro;
 mod pointer;
+mod retained_anim;
 #[cfg(test)]
 mod tests;
 

@@ -71,6 +71,7 @@ Measured on macOS (Apple Silicon, release profile, `cargo xtask bench --write-ba
 | `layout_100k` | 100,001 nodes (`compute_layout`, retained) | 39.389 | 103.740 | 118.168 | 3 |
 | `draw_list_100k` | 100,001 nodes (`collect_instances`) | 21.562 | 28.358 | 64.686 | 3 |
 | `layout_churn_10k` | 10,001 nodes, every row style changes per frame | 9.199 | 10.834 | 27.598 | 9 |
+| `anim_only_10k` | 10,001 nodes, 1 running spring, skips `view()` (#119) | 7.081 | 8.214 | 21.244 | 25 |
 | `text_shaping_cold` | 50 paragraphs, fresh `TextEngine` | 9.013 | 8.956 | 27.039 | 5 |
 | `text_shaping_warm` | 50 paragraphs, primed cache | 0.044 | 0.045 | 2.044 | 50 |
 | `virtual_list_scroll` | 100,000-row `VirtualList` frame | 0.282 | 0.285 | 2.283 | 60 |

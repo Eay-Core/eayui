@@ -7,8 +7,7 @@ use super::window_state::WindowKey;
 use super::window_state::WindowState;
 use crate::element::ActionId;
 use crate::error::EayError;
-use crate::layout::compute_layout;
-use crate::motion::Easing;
+use crate::layout::{compute_layout, reemit_retained_layout};
 use crate::renderer::collect_instances;
 use crate::text::TextEngine;
 use std::collections::HashMap;
@@ -107,7 +106,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
     fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: winit::event::StartCause) {
         if let winit::event::StartCause::ResumeTimeReached { .. } = cause {
             event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
-            for win in self.windows.values() {
+            for win in self.windows.values_mut() {
                 win.request_redraw();
             }
         }
@@ -116,13 +115,13 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
             UserEvent::Redraw => {
-                for win in self.windows.values() {
+                for win in self.windows.values_mut() {
                     win.request_redraw();
                 }
             }
             UserEvent::Message(boxed) => {
                 if self.deliver_dispatched_message(boxed) {
-                    for win in self.windows.values() {
+                    for win in self.windows.values_mut() {
                         win.request_redraw();
                     }
                 }
@@ -488,66 +487,66 @@ impl<A: EayApp> EayWindowRunner<A> {
                         .map_or(f32::NAN, |ms| (ms / 1000.0) as f32);
                     let dt = win.pacer.step(elapsed);
                     let animating = win.arena.step_animations(dt);
-                    win.arena.clear();
+                    let target_theme = *self.app.theme();
+                    let theme_changing = win.theme_target != Some(target_theme)
+                        || win.theme_visual != Some(target_theme);
+                    let skip_view = !win.needs_view_rebuild.get()
+                        && !theme_changing
+                        && win.arena.can_skip_view(
+                            self.app.allow_animation_only_frames(),
+                            self.text_engine.atlas_overflowed,
+                        );
                     win.draw_list.clear();
                     self.text_engine.prepare_frame();
 
-                    let (logical_w, logical_h) =
-                        logical_viewport_size(size.width, size.height, win.scale_factor);
-                    win.arena.viewport_width = logical_w;
-                    win.arena.viewport_height = logical_h;
-                    win.arena.scale_factor = win.scale_factor;
+                    let (root, theme) = if skip_view {
+                        let root = win.arena.root_node.expect("checked by can_skip_view");
+                        if let Err(err) = reemit_retained_layout(&mut win.arena, root) {
+                            self.startup_error = Some(err);
+                            event_loop.exit();
+                            return;
+                        }
+                        (root, win.theme_visual.unwrap_or(target_theme))
+                    } else {
+                        win.needs_view_rebuild.set(false);
+                        win.arena.clear();
+                        let (logical_w, logical_h) =
+                            logical_viewport_size(size.width, size.height, win.scale_factor);
+                        win.arena.viewport_width = logical_w;
+                        win.arena.viewport_height = logical_h;
+                        win.arena.scale_factor = win.scale_factor;
 
-                    let target_theme = *self.app.theme();
-                    let theme = match (win.theme_from, win.theme_target) {
-                        (Some(mut from), Some(prev_target)) => {
-                            if prev_target != target_theme {
-                                from = win.theme_visual.unwrap_or(prev_target);
-                                win.theme_from = Some(from);
-                                win.theme_target = Some(target_theme);
-                                win.theme_gen = win.theme_gen.wrapping_add(1);
-                            }
-                            let dur = self.app.theme_transition_secs();
-                            let blend = if win.theme_gen == 0 || dur <= 0.001 {
-                                1.0
-                            } else {
-                                win.arena.animate_tween_from(
-                                    0x7468_656D_6500_0000 ^ win.theme_gen,
-                                    0.0,
-                                    1.0,
-                                    dur,
-                                    Easing::EaseOut,
-                                )
-                            };
-                            from.lerp(&target_theme, blend)
+                        let theme = super::window_state::resolve_frame_theme(
+                            &mut win.arena,
+                            &mut win.theme_from,
+                            &mut win.theme_target,
+                            &mut win.theme_visual,
+                            &mut win.theme_gen,
+                            target_theme,
+                            self.app.theme_transition_secs(),
+                        );
+                        self.text_engine.apply_font_tokens(&theme.font);
+                        win.arena.motion = theme.motion;
+                        win.arena.solid_surface = theme.colors.elevated;
+                        self.app.on_frame(&mut win.arena, &theme);
+                        let root = self.app.view_for_window(win.key, &mut win.arena, &theme);
+                        win.arena.adopt_staged_messages();
+                        if let Err(err) = compute_layout(
+                            &mut win.arena,
+                            root,
+                            logical_w,
+                            logical_h,
+                            &mut self.text_engine,
+                        ) {
+                            self.startup_error = Some(err);
+                            event_loop.exit();
+                            return;
                         }
-                        _ => {
-                            win.theme_from = Some(target_theme);
-                            win.theme_target = Some(target_theme);
-                            target_theme
-                        }
+                        win.arena.apply_keyboard_focus_ring(theme.colors.focus_ring);
+                        #[cfg(not(target_arch = "wasm32"))]
+                        super::access_runner::publish(&mut win.access, &win.arena, &win.window);
+                        (root, theme)
                     };
-                    win.theme_visual = Some(theme);
-                    self.text_engine.apply_font_tokens(&theme.font);
-                    win.arena.motion = theme.motion;
-                    win.arena.solid_surface = theme.colors.elevated;
-                    self.app.on_frame(&mut win.arena, &theme);
-                    let root = self.app.view_for_window(win.key, &mut win.arena, &theme);
-                    win.arena.adopt_staged_messages();
-                    if let Err(err) = compute_layout(
-                        &mut win.arena,
-                        root,
-                        logical_w,
-                        logical_h,
-                        &mut self.text_engine,
-                    ) {
-                        self.startup_error = Some(err);
-                        event_loop.exit();
-                        return;
-                    }
-                    win.arena.apply_keyboard_focus_ring(theme.colors.focus_ring);
-                    #[cfg(not(target_arch = "wasm32"))]
-                    super::access_runner::publish(&mut win.access, &win.arena, &win.window);
                     collect_instances(
                         &win.arena,
                         root,
@@ -571,7 +570,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     win.pacer
                         .set_idle(!full_rate && !win.arena.wants_continuous_frame);
                     if full_rate {
-                        win.request_redraw();
+                        win.request_animation_redraw();
                     } else if win.arena.wants_continuous_frame {
                         // Ambient-only motion (spinners, shimmer) is capped at ~60 fps;
                         // rebuilding the UI at 120 Hz for a spinner pins a core.
