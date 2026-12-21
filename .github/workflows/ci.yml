@@ -11,17 +11,24 @@ env:
 
 jobs:
   check:
-    name: Clippy, Tests & Docs
-    runs-on: ubuntu-latest
+    name: Clippy & Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
-          targets: wasm32-unknown-unknown
+          targets: ${{ matrix.os == 'ubuntu-latest' && 'wasm32-unknown-unknown' || '' }}
+
       - uses: Swatinem/rust-cache@v2
 
       - name: Check formatting
+        if: matrix.os == 'ubuntu-latest'
         run: cargo fmt --all -- --check
 
       - name: Clippy (all targets & features)
@@ -31,11 +38,13 @@ jobs:
         run: cargo test --workspace --all-features --locked
 
       - name: Build documentation
+        if: matrix.os == 'ubuntu-latest'
         env:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --workspace --all-features --no-deps --locked
 
       - name: Check wasm32 target (eayui-core + eayui-docs)
+        if: matrix.os == 'ubuntu-latest'
         run: cargo check -p eayui-docs --target wasm32-unknown-unknown --locked
 
   bench:
