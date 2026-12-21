@@ -42,6 +42,12 @@ fn summarize(name: &'static str, mut samples: Vec<Duration>) -> BenchResult {
 
 /// Builds a realistic UI tree with `1 + rows * 4` nodes (root + rows of badge/label/value).
 fn build_tree(arena: &mut UiArena, rows: usize) -> NodeId {
+    build_tree_h(arena, rows, 32.0)
+}
+
+/// Same tree as [`build_tree`] with a configurable row height; changing it every frame
+/// changes every row's style, which is the fully-churning worst case for retained layout.
+fn build_tree_h(arena: &mut UiArena, rows: usize, row_h: f32) -> NodeId {
     let bg_row = Rgba::rgba8(24, 24, 27, 255);
     let bg_badge = Rgba::rgba8(39, 39, 42, 255);
     let fg = Rgba::rgba8(244, 244, 245, 255);
@@ -59,7 +65,7 @@ fn build_tree(arena: &mut UiArena, rows: usize) -> NodeId {
         );
         let row = div()
             .row()
-            .h(32.0)
+            .h(row_h)
             .gap(8.0)
             .p(4.0)
             .bg(bg_row)
@@ -139,6 +145,23 @@ fn sample_strings() -> Vec<String> {
             )
         })
         .collect()
+}
+
+/// Layout only, with every row's height changing each frame (all styles dirty).
+fn bench_layout_churn(rows: usize, name: &'static str, iters: usize) -> BenchResult {
+    let mut arena = UiArena::default();
+    let mut text_engine = TextEngine::new();
+    let mut samples = Vec::with_capacity(iters);
+    for step in 0..iters {
+        arena.clear();
+        let row_h = 32.0 + (step % 2) as f32;
+        let root = build_tree_h(&mut arena, rows, row_h);
+        let start = Instant::now();
+        compute_layout(&mut arena, root, VIEWPORT_W, VIEWPORT_H, &mut text_engine).unwrap();
+        black_box(root);
+        samples.push(start.elapsed());
+    }
+    summarize(name, samples)
 }
 
 fn bench_text_shaping_cold(iters: usize) -> BenchResult {
@@ -222,6 +245,7 @@ fn main() {
     results.extend(bench_tree_stages(250, "1k", 25));
     results.extend(bench_tree_stages(2_500, "10k", 9));
     results.extend(bench_tree_stages(25_000, "100k", 3));
+    results.push(bench_layout_churn(2_500, "layout_churn_10k", 9));
     results.push(bench_text_shaping_cold(5));
     results.push(bench_text_shaping_warm(50));
 
