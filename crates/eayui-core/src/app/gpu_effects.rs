@@ -169,6 +169,8 @@ impl GpuEffects {
         queue: &wgpu::Queue,
         registry: &ImageRegistry,
     ) {
+        self.images
+            .retain(|id, _| registry.entries.contains_key(id));
         for (&id, data) in &registry.entries {
             if self
                 .images

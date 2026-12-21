@@ -1,6 +1,8 @@
 //! Paint operations recorded by [`Canvas`](super::Canvas) callbacks and emitted as
 //! absolutely positioned GPU shape nodes.
 
+use super::canvas::path_raster::PathDrawOp;
+use super::canvas::{FillRule, StrokeStyle, VectorPath};
 use super::{GpuShape, NodeId, UiArena, div};
 use crate::theme::Rgba;
 
@@ -10,7 +12,7 @@ const SHAPE_PAD: f32 = 1.0;
 
 /// One recorded drawing operation in canvas-local logical coordinates
 /// (origin at the canvas's top-left corner).
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) enum PaintOp {
     /// Pie, donut, or ring segment centred on `center`.
     Arc {
@@ -44,6 +46,8 @@ pub(crate) enum PaintOp {
         stroke: f32,
         color: Rgba,
     },
+    /// Arbitrary filled or stroked vector path rasterised into a cached texture layer.
+    Path(PathDrawOp),
 }
 
 /// Records drawing operations for a [`Canvas`](super::Canvas).
@@ -128,6 +132,33 @@ impl CanvasPainter {
             stroke,
             color,
         });
+    }
+
+    /// Fills an arbitrary [`VectorPath`] using the default [`FillRule::NonZero`] winding rule.
+    pub fn fill_path(&mut self, path: &VectorPath, color: Rgba) {
+        self.fill_path_with(path, color, FillRule::NonZero);
+    }
+
+    /// Fills an arbitrary [`VectorPath`] using the specified [`FillRule`].
+    pub fn fill_path_with(&mut self, path: &VectorPath, color: Rgba, rule: FillRule) {
+        if !path.is_empty() {
+            self.ops.push(PaintOp::Path(PathDrawOp::Fill {
+                path: path.clone(),
+                color,
+                rule,
+            }));
+        }
+    }
+
+    /// Strokes an arbitrary [`VectorPath`] with `stroke` and `color`.
+    pub fn stroke_path(&mut self, path: &VectorPath, stroke: &StrokeStyle, color: Rgba) {
+        if !path.is_empty() && stroke.width > 0.0 {
+            self.ops.push(PaintOp::Path(PathDrawOp::Stroke {
+                path: path.clone(),
+                stroke: stroke.clone(),
+                color,
+            }));
+        }
     }
 }
 
@@ -231,6 +262,7 @@ impl PaintOp {
                 .rounded(radius)
                 .gpu_shape(GpuShape::RoundedStroke { stroke })
                 .build(arena),
+            Self::Path(_) => unreachable!("path ops are flushed by Canvas::build"),
         }
     }
 }

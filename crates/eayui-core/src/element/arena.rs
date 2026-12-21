@@ -50,6 +50,8 @@ pub struct UiArena {
     pub viewport_width: f32,
     /// Current logical viewport height in pixels (populated each frame before `view`).
     pub viewport_height: f32,
+    /// Current display scale factor (`1.0` on standard DPI, `2.0` on Retina/HiDPI).
+    pub scale_factor: f32,
     /// Persistent target vertical scroll offsets keyed by [`ScrollId`].
     pub scroll_offsets: HashMap<ScrollId, f32>,
     /// Smoothly damped visual scroll offsets keyed by [`ScrollId`].
@@ -68,6 +70,7 @@ pub struct UiArena {
     pub chart_tooltips_enabled: bool,
     /// Persistent GPU-synced image registry for [`crate::DecorationImage`] textures.
     pub images: ImageRegistry,
+    pub(crate) path_cache: super::canvas::path_raster::PathRasterCache,
     /// Keyboard focus keyed by click [`ActionId`] (survives per-frame `clear`).
     pub keyboard_focus_action: Option<ActionId>,
     /// Whether the global keyboard focus ring should be rendered (`:focus-visible`).
@@ -179,6 +182,7 @@ impl Default for UiArena {
             files_hovering: false,
             viewport_width: 1280.0,
             viewport_height: 800.0,
+            scale_factor: 1.0,
             scroll_offsets: HashMap::new(),
             visual_scroll_offsets: HashMap::new(),
             scroll_offsets_x: HashMap::new(),
@@ -188,6 +192,7 @@ impl Default for UiArena {
             pointer: PointerTracker::default(),
             chart_tooltips_enabled: true,
             images: ImageRegistry::default(),
+            path_cache: super::canvas::path_raster::PathRasterCache::default(),
             keyboard_focus_action: None,
             keyboard_focus_visible: false,
             root_node: None,

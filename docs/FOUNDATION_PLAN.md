@@ -194,5 +194,5 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 1. ~~**WASM accessibility and IME**~~ **Decided 2026-12-19:** the pillar means "no DOM rendering". Invisible helper elements are allowed for text composition and assistive technology only. See [`ARCHITECTURE.md` section 6](ARCHITECTURE.md#6-web-dom-scope).
 2. ~~**State model (S1)**~~ **Decided 2026-12-19:** typed messages. See [`RFC_STATE_MODEL.md`](RFC_STATE_MODEL.md).
-3. **Path rendering (S4):** tessellation or cached rasterisation.
+3. ~~**Path rendering (S4)**~~ **Decided 2026-12-21:** cached rasterisation via `tiny-skia` into `ImageRegistry`. See [`ARCHITECTURE.md` section 7](ARCHITECTURE.md#7-vector-path-rendering).
 4. **System fonts (F4):** on by default or behind a feature.
