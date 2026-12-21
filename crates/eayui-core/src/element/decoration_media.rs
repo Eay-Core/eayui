@@ -24,6 +24,51 @@ pub fn decode_rgba8(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), ImageDecodeErro
     Ok((w, h, img.into_raw()))
 }
 
+/// Parses an SVG document from `bytes` and rasterises it into tightly packed straight-alpha RGBA8
+/// sized to fit within `target_w` × `target_h` physical pixels while preserving aspect ratio.
+///
+/// Returns [`ImageDecodeError::Decode`] for malformed or zero-sized SVG data without panicking.
+pub fn decode_svg_rgba8(
+    bytes: &[u8],
+    target_w: u32,
+    target_h: u32,
+) -> Result<(u32, u32, Vec<u8>), ImageDecodeError> {
+    let opts = resvg::usvg::Options::default();
+    let tree = resvg::usvg::Tree::from_data(bytes, &opts)
+        .map_err(|e| ImageDecodeError::Decode(e.to_string()))?;
+    let size = tree.size();
+    let svg_w = size.width();
+    let svg_h = size.height();
+    if !svg_w.is_finite() || !svg_h.is_finite() || svg_w <= 0.0 || svg_h <= 0.0 {
+        return Err(ImageDecodeError::Decode(
+            "SVG has invalid dimensions".into(),
+        ));
+    }
+    let tw = target_w.clamp(1, 4096) as f32;
+    let th = target_h.clamp(1, 4096) as f32;
+    let scale = (tw / svg_w).min(th / svg_h);
+    let out_w = (svg_w * scale).round().clamp(1.0, 4096.0) as u32;
+    let out_h = (svg_h * scale).round().clamp(1.0, 4096.0) as u32;
+    let mut pixmap = tiny_skia::Pixmap::new(out_w, out_h)
+        .ok_or_else(|| ImageDecodeError::Decode("SVG pixmap allocation failed".into()))?;
+    let xform = tiny_skia::Transform::from_scale(out_w as f32 / svg_w, out_h as f32 / svg_h);
+    resvg::render(&tree, xform, &mut pixmap.as_mut());
+
+    // `resvg` writes premultiplied RGBA8; demultiply in-place for `image_shader.wgsl`.
+    let mut pixels = pixmap.take();
+    for px in pixels.chunks_exact_mut(4) {
+        let a = px[3];
+        if a > 0 && a < 255 {
+            let a16 = u16::from(a);
+            let half = a16 >> 1;
+            px[0] = ((u16::from(px[0]) * 255 + half) / a16).min(255) as u8;
+            px[1] = ((u16::from(px[1]) * 255 + half) / a16).min(255) as u8;
+            px[2] = ((u16::from(px[2]) * 255 + half) / a16).min(255) as u8;
+        }
+    }
+    Ok((out_w, out_h, pixels))
+}
+
 /// Stable identifier referencing a GPU-uploaded RGBA8 texture in [`ImageRegistry`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ImageId(pub u64);

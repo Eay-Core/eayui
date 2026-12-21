@@ -586,7 +586,7 @@ pub use decoration::{
 };
 pub use decoration_media::{
     BoxDecoration, DecorationImage, ImageData, ImageDecodeError, ImageFit, ImageId, ImageRegistry,
-    decode_rgba8,
+    decode_rgba8, decode_svg_rgba8,
 };
 pub use drag::{DRAG_SLOP, DragSession, DropEvent};
 pub use grid::{GridPlacement, GridTrack};

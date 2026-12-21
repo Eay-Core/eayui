@@ -5,9 +5,11 @@
 use eayui_core::Action;
 use eayui_core::{
     ActionId, BorderRadius, BoxDecoration, DecorationImage, EayTheme, Gradient, ImageFit, ImageId,
-    NodeId, Rgba, UiArena, decode_rgba8, div, text, text_medium, text_mono, text_no_wrap,
+    NodeId, Rgba, UiArena, decode_rgba8, decode_svg_rgba8, div, text, text_medium, text_mono,
+    text_no_wrap,
 };
 
+use super::image_source::image_id_for_svg;
 use crate::{
     BORDER_W, Button, ButtonVariant, CircularProgress, ControlSize, Icon, IconKind, ImageError,
     ImageLoadProgress, ImageLoadingPreset, ImageSource, Skeleton, Spinner,
@@ -73,10 +75,20 @@ pub fn resolve_image_style(theme: &EayTheme, overrides: ImageStyle) -> ResolvedI
     }
 }
 
-/// Resolves an [`ImageSource`] against `arena.images`, lazily decoding `Memory` and native `File` bytes.
+/// Quantizes a physical SVG target dimension into 16-pixel buckets (`16..=4096`)
+/// so minor jitter hits cache while meaningful size or scale-factor changes re-rasterise.
+#[inline]
+fn quantize_svg_dim(px: f32) -> u32 {
+    let steps = (px.max(1.0) / 16.0).ceil() as u32;
+    (steps.max(1) * 16).clamp(16, 4096)
+}
+
+/// Resolves an [`ImageSource`] against `arena.images`, lazily decoding `Memory`, `Svg`, and native `File` bytes.
 pub(super) fn resolve_source_in_arena(
     arena: &mut UiArena,
     source: &ImageSource,
+    display_w: f32,
+    display_h: f32,
 ) -> (Option<ImageId>, ImagePhase, Option<ImageError>) {
     match source {
         ImageSource::Texture(id) => (Some(*id), ImagePhase::Ready, None),
@@ -91,6 +103,26 @@ pub(super) fn resolve_source_in_arena(
                     ImagePhase::Error,
                     Some(ImageError::AssetNotFound(key.clone())),
                 )
+            }
+        }
+        ImageSource::Svg { bytes } => {
+            let scale = arena.scale_factor.clamp(0.5, 4.0);
+            let qw = quantize_svg_dim(display_w * scale);
+            let qh = quantize_svg_dim(display_h * scale);
+            let id = image_id_for_svg(bytes, qw, qh);
+            if arena.images.contains(id) {
+                return (Some(id), ImagePhase::Ready, None);
+            }
+            match decode_svg_rgba8(bytes, qw, qh) {
+                Ok((w, h, px)) => {
+                    arena.images.insert(id, w, h, px);
+                    (Some(id), ImagePhase::Ready, None)
+                }
+                Err(err) => (
+                    Some(id),
+                    ImagePhase::Error,
+                    Some(ImageError::Decode(err.to_string())),
+                ),
             }
         }
         ImageSource::Memory { bytes } => {

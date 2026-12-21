@@ -1,0 +1,16 @@
+[package]
+name = "eayui-svg-logo"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "eayui-svg-logo"
+path = "src/main.rs"
+
+[dependencies]
+eayui-core = { path = "../../crates/eayui-core" }
+eayui-components = { path = "../../crates/eayui-components" }
+
+[lints]
+workspace = true

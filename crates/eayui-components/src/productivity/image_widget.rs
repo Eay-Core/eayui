@@ -153,6 +153,22 @@ impl Image {
         }
     }
 
+    /// Creates a crisp vector image from raw SVG document bytes (`Image::svg`).
+    ///
+    /// Rasterises at the active display scale factor, re-rasterises when the displayed size
+    /// changes meaningfully, caches the result in `UiArena::images`, and shows the standard
+    /// image error state on invalid SVG data without panicking.
+    #[must_use]
+    pub fn svg(bytes: impl Into<Vec<u8>>) -> Self {
+        Self {
+            alt: "SVG image".into(),
+            fit: ImageFit::Contain,
+            ..Self::from_source(ImageSource::Svg {
+                bytes: bytes.into(),
+            })
+        }
+    }
+
     /// Creates an image from a local filesystem path (`Image.file` — native desktop IO).
     #[must_use]
     pub fn file(path: impl Into<String>) -> Self {
