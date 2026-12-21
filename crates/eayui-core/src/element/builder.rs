@@ -1,6 +1,6 @@
 use super::{
-    Action, ActionId, Align, BoxStyle, CursorStyle, FlexDir, FocusNav, FontFamily, FontWeight,
-    GpuShape, Justify, NodeId, NodeKind, Rect, ScrollId, UiArena, UiNode,
+    Accessible, Action, ActionId, Align, BoxStyle, CursorStyle, FlexDir, FocusNav, FontFamily,
+    FontWeight, GpuShape, Justify, NodeId, NodeKind, Rect, ScrollId, UiArena, UiNode,
 };
 use crate::theme::{EayTheme, Rgba};
 
@@ -11,6 +11,7 @@ pub struct DivBuilder {
     on_click: Option<ActionId>,
     on_context_menu: Option<ActionId>,
     on_drag: Option<ActionId>,
+    accessible: Option<Accessible>,
 }
 
 /// Starts building a new Flexbox container [`DivBuilder`].
@@ -21,6 +22,7 @@ pub fn div() -> DivBuilder {
         on_click: None,
         on_context_menu: None,
         on_drag: None,
+        accessible: None,
     }
 }
 
@@ -430,6 +432,12 @@ impl DivBuilder {
         self
     }
 
+    /// Attaches accessibility metadata to this container node.
+    pub fn accessible(mut self, info: Accessible) -> Self {
+        self.accessible = Some(info);
+        self
+    }
+
     /// Allocates the configured container node inside `arena` and returns its [`NodeId`].
     pub fn build(self, arena: &mut UiArena) -> NodeId {
         arena.alloc(UiNode {
@@ -439,7 +447,7 @@ impl DivBuilder {
             on_click: self.on_click,
             on_context_menu: self.on_context_menu,
             on_drag: self.on_drag,
-            accessible: None,
+            accessible: self.accessible,
             computed_bounds: Rect::default(),
             clip_rect: None,
             rounded_clip: None,

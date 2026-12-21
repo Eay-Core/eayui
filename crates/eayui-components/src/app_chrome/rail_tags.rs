@@ -549,7 +549,12 @@ impl<'a> TagInput<'a> {
         } else {
             root = root.w_full();
         }
-        root.children(parts).build(arena)
+        root.accessible(eayui_core::Accessible::new(
+            eayui_core::AccessRole::Group,
+            "Tag input",
+        ))
+        .children(parts)
+        .build(arena)
     }
 }
 

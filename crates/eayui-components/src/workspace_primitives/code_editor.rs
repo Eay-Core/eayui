@@ -451,6 +451,14 @@ impl<'a> CodeEditor<'a> {
             .border(if self.focused { 1.5 } else { BORDER_W }, border_col)
             .rounded(s.radius)
             .clip()
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::MultilineTextInput,
+                    self.filename.as_deref().unwrap_or("Code editor"),
+                )
+                .value(self.source)
+                .disabled(self.read_only),
+            )
             .children(sections)
             .build(arena)
     }

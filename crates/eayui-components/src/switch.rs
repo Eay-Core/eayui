@@ -340,8 +340,17 @@ impl<'a> Switch<'a> {
         let has_desc = self.description.is_some();
 
         // Standalone switch (`<Switch />`)
+        let a11y = eayui_core::Accessible::new(eayui_core::AccessRole::Switch, self.label.as_ref())
+            .checked(self.enabled)
+            .disabled(self.state.disabled)
+            .invalid(self.invalid);
         if !has_label && !has_desc && !self.card {
-            let mut wrap = div().row().shrink_0().items_center().child(track);
+            let mut wrap = div()
+                .row()
+                .shrink_0()
+                .items_center()
+                .child(track)
+                .accessible(a11y);
             if !self.state.disabled
                 && let Some(action) = self.on_click
             {
@@ -433,7 +442,7 @@ impl<'a> Switch<'a> {
             root = root.on_click(Action::from_id(action));
         }
 
-        root.build(arena)
+        root.accessible(a11y).build(arena)
     }
 }
 

@@ -350,6 +350,8 @@ impl<'a> InputPrompt<'a> {
     /// text field: Enter sends (dispatches `on_send`), Shift+Enter adds a newline.
     /// Without [`Self::field_id`] it is uncontrolled, seeded with `value`.
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let a11y_label = self.placeholder.to_string();
+        let a11y_val = self.value.to_string();
         let auto_key = crate::text_input::field_text(
             arena,
             self.field_id,
@@ -466,6 +468,10 @@ impl<'a> InputPrompt<'a> {
             .bg(c.surface)
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.lg)
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::MultilineTextInput, a11y_label)
+                    .value(a11y_val),
+            )
             .children(rows)
             .build(arena)
     }

@@ -436,7 +436,13 @@ impl<'a> InputGroup<'a> {
         } else {
             shell = shell.w_full();
         }
-        shell.build(arena)
+        shell
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::Group, "Input group")
+                    .disabled(self.disabled)
+                    .invalid(self.invalid),
+            )
+            .build(arena)
     }
 }
 

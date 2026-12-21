@@ -131,6 +131,10 @@ impl<'a> Chips<'a> {
             .wrap()
             .items_center()
             .gap(theme.space.xs)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Group,
+                "Chips",
+            ))
             .children(nodes)
             .build(arena)
     }
@@ -336,6 +340,7 @@ impl<'a> MultiSelect<'a> {
             &mut self.open,
             &mut self.on_toggle_open,
         );
+        let a11y_label = self.placeholder.to_string();
         let c = &theme.colors;
         let selected_chips: Vec<NodeId> = self
             .options
@@ -436,6 +441,10 @@ impl<'a> MultiSelect<'a> {
         div()
             .col()
             .gap(4.0)
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::ComboBox, a11y_label)
+                    .expanded(self.open),
+            )
             .children([trigger, dropdown])
             .build(arena)
     }
@@ -514,6 +523,10 @@ impl<'a> Dropzone<'a> {
             .border(BORDER_W, border)
             .rounded(theme.radius.lg)
             .on_click(Action::from_id(self.on_browse))
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Region,
+                self.title.as_ref(),
+            ))
             .children([
                 emblem,
                 text_semibold(arena, self.title, c.text, theme.type_scale.small),

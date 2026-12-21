@@ -429,6 +429,15 @@ impl<'a> Combobox<'a> {
                 Some(|c: char| c != '\n'),
             );
         }
-        render_combobox(self, arena, theme)
+        let a11y = eayui_core::Accessible::new(
+            eayui_core::AccessRole::ComboBox,
+            self.placeholder.as_ref(),
+        )
+        .value(self.query.as_ref())
+        .expanded(self.open)
+        .disabled(self.disabled);
+        let node = render_combobox(self, arena, theme);
+        arena.set_accessible(node, a11y);
+        node
     }
 }

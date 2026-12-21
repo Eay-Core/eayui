@@ -388,7 +388,18 @@ impl<'a> ShortcutInput<'a> {
             ));
         }
 
-        div().col().gap(theme.space.xs).children(stack).build(arena)
+        div()
+            .col()
+            .gap(theme.space.xs)
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::TextInput,
+                    self.label.as_deref().unwrap_or("Shortcut input"),
+                )
+                .disabled(self.disabled),
+            )
+            .children(stack)
+            .build(arena)
     }
 }
 

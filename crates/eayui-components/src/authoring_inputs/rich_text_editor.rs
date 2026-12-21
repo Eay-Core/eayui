@@ -562,6 +562,10 @@ impl<'a> RichTextEditor<'a> {
             .child(toolbar)
             .child(editor_canvas)
             .child(footer)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::MultilineTextInput,
+                "Rich text editor",
+            ))
             .build(arena)
     }
 }

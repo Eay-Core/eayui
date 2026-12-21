@@ -232,8 +232,15 @@ impl<'a> MentionInput<'a> {
                 None,
             );
         }
+        let a11y = eayui_core::Accessible::new(
+            eayui_core::AccessRole::MultilineTextInput,
+            "Mention input",
+        )
+        .value(self.value.as_ref())
+        .disabled(self.field.disabled);
         let field = self.field.clone();
         let root = self.build_inner(arena, theme);
+        arena.set_accessible(root, a11y);
         field.finish(arena, theme, root)
     }
 

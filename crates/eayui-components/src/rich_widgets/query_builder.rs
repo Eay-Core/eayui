@@ -382,7 +382,11 @@ impl<'a> QueryBuilder<'a> {
             Some(w) => root.w_full().max_w(w),
             None => root.w_full(),
         };
-        root.build(arena)
+        root.accessible(eayui_core::Accessible::new(
+            eayui_core::AccessRole::Group,
+            "Query builder",
+        ))
+        .build(arena)
     }
 
     fn build_rule_row(

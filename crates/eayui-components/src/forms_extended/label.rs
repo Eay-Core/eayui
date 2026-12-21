@@ -196,6 +196,7 @@ impl<'a> Label<'a> {
 
     /// Emits the label node into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let a11y_text = self.text.to_string();
         let s = resolve_label_style_ex(theme, self.disabled, self.invalid, self.style);
         let raw_main = text_medium(arena, self.text, s.fg, s.font_size);
         let main = if self.no_wrap {
@@ -251,6 +252,10 @@ impl<'a> Label<'a> {
                 .hover_bg(theme.colors.hover.with_alpha(0.35))
                 .on_click(Action::from_id(action));
         }
-        row.build(arena)
+        row.accessible(
+            eayui_core::Accessible::new(eayui_core::AccessRole::Label, a11y_text)
+                .disabled(self.disabled),
+        )
+        .build(arena)
     }
 }

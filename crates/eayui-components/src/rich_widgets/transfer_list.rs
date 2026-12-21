@@ -336,6 +336,10 @@ impl<'a> TransferList<'a> {
             .w(self.width)
             .items_stretch()
             .gap(theme.space.sm)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Group,
+                "Transfer list",
+            ))
             .children([left_pane, controls, right_pane])
             .build(arena)
     }

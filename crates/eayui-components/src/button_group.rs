@@ -187,6 +187,10 @@ impl<'a> ButtonGroup<'a> {
             .bg(bg)
             .border(border_w, border)
             .rounded(radius)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Group,
+                self.aria_label.as_deref().unwrap_or("Button group"),
+            ))
             .children(children);
         b.build(arena)
     }

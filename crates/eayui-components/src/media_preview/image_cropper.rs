@@ -525,6 +525,10 @@ impl ImageCropper {
             .clip()
             .border(BORDER_W, s.border)
             .rounded(s.radius)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Region,
+                "Image cropper",
+            ))
             .children([stage.build(arena), controls, footer])
             .build(arena)
     }

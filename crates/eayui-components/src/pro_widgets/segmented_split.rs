@@ -279,7 +279,12 @@ impl<'a> SegmentedControl<'a> {
         if self.full_width {
             track = track.w_full();
         }
-        track.build(arena)
+        track
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Group,
+                "Segmented control",
+            ))
+            .build(arena)
     }
 }
 

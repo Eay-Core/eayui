@@ -501,7 +501,11 @@ impl Questionnaire {
                 .border(BORDER_W, s.border)
                 .rounded(s.radius);
         }
-        col.build(arena)
+        col.accessible(eayui_core::Accessible::new(
+            eayui_core::AccessRole::Group,
+            "Questionnaire",
+        ))
+        .build(arena)
     }
 }
 

@@ -429,7 +429,11 @@ impl<'a> FilterBar<'a> {
         } else {
             root = root.w_full();
         }
-        root.build(arena)
+        root.accessible(eayui_core::Accessible::new(
+            eayui_core::AccessRole::Group,
+            "Filter bar",
+        ))
+        .build(arena)
     }
 
     fn build_chip(

@@ -285,6 +285,10 @@ impl<'a> DateRangePicker<'a> {
             .bg(c.surface)
             .border(1.0, c.border_strong)
             .rounded(theme.radius.lg)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::ComboBox,
+                "Date range picker",
+            ))
             .children([summary_bar, body])
             .build(arena)
     }
