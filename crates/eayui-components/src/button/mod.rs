@@ -87,6 +87,7 @@ pub struct Button<'a> {
     style: ButtonStyle,
     decoration: Option<BoxDecoration>,
     on_click: Option<ActionId>,
+    a11y_label: Option<Cow<'a, str>>,
 }
 
 impl<'a> Button<'a> {
@@ -107,7 +108,14 @@ impl<'a> Button<'a> {
             style: ButtonStyle::default(),
             decoration: None,
             on_click: None,
+            a11y_label: None,
         }
+    }
+
+    /// Sets an explicit accessible label for screen readers (useful for icon-only buttons).
+    pub fn a11y_label(mut self, label: impl Into<Cow<'a, str>>) -> Self {
+        self.a11y_label = Some(label.into());
+        self
     }
 
     /// Prepends a leading GPU [`IconKind`] inside the button (`inline-start`).
@@ -341,17 +349,12 @@ impl<'a> Button<'a> {
         }
 
         let node = builder.build(arena);
-        if !effective_state.disabled && self.on_click.is_some() {
-            arena.set_accessible(
-                node,
-                eayui_core::Accessible {
-                    role: eayui_core::AccessRole::Button,
-                    label: self.label.to_string(),
-                    value: None,
-                    disabled: false,
-                },
-            );
-        }
+        let a11y_name = self.a11y_label.as_deref().unwrap_or(self.label.as_ref());
+        arena.set_accessible(
+            node,
+            eayui_core::Accessible::new(eayui_core::AccessRole::Button, a11y_name)
+                .disabled(effective_state.disabled),
+        );
         node
     }
 }

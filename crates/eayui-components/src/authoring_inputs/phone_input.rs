@@ -309,8 +309,13 @@ impl<'a> PhoneInput<'a> {
                 Some(|c: char| c.is_ascii_digit()),
             );
         }
+        let a11y =
+            eayui_core::Accessible::new(eayui_core::AccessRole::TextInput, self.label.as_ref())
+                .value(self.digits.as_ref())
+                .disabled(self.field.disabled);
         let field = self.field.clone();
         let root = self.build_inner(arena, theme);
+        arena.set_accessible(root, a11y);
         field.finish(arena, theme, root)
     }
 

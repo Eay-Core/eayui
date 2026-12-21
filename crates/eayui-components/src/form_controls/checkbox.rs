@@ -348,6 +348,7 @@ impl<'a> Checkbox<'a> {
 
     /// Emits the spring-animated checkbox node tree into `arena`.
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let a11y_label = self.label.as_deref().unwrap_or("").to_owned();
         if !self.state.disabled && crate::auto::is_auto(self.on_click) {
             let initial = self.checked != CheckboxState::Unchecked;
             let mut on = initial;
@@ -564,6 +565,12 @@ impl<'a> Checkbox<'a> {
             root = root.on_click(Action::from_id(action));
         }
 
+        root = root.accessible(
+            eayui_core::Accessible::new(eayui_core::AccessRole::CheckBox, a11y_label)
+                .checked(self.checked == CheckboxState::Checked)
+                .disabled(self.state.disabled)
+                .invalid(self.invalid),
+        );
         root.build(arena)
     }
 }

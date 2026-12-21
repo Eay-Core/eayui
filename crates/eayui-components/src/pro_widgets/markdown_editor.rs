@@ -537,6 +537,14 @@ impl<'a> MarkdownEditor<'a> {
                 )
                 .rounded(theme.radius.lg);
         }
-        root.children(parts).build(arena)
+        root.accessible(
+            eayui_core::Accessible::new(
+                eayui_core::AccessRole::MultilineTextInput,
+                self.title.unwrap_or("Markdown editor"),
+            )
+            .value(self.value),
+        )
+        .children(parts)
+        .build(arena)
     }
 }

@@ -354,6 +354,16 @@ impl<'a> RotaryKnob<'a> {
             .col()
             .items_center()
             .gap(theme.space.xs)
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::Slider, "Rotary knob")
+                    .value(format!("{:.1}", self.value))
+                    .numeric_range(
+                        f64::from(self.value),
+                        f64::from(self.min),
+                        f64::from(self.max),
+                    )
+                    .disabled(self.disabled),
+            )
             .children(col_kids)
             .build(arena)
     }

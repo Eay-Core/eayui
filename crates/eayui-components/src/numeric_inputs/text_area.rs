@@ -292,6 +292,12 @@ impl<'a> TextArea<'a> {
         if let Some(k) = auto_key {
             arena.set_auto_field_submit(k, self.submit_on_enter, None);
         }
+        let a11y_label = self
+            .label
+            .as_deref()
+            .unwrap_or(self.placeholder.as_ref())
+            .to_owned();
+        let a11y_val = self.value.to_string();
         let is_empty = self.value.is_empty();
         let s = resolve_text_area_style(
             theme,
@@ -383,7 +389,14 @@ impl<'a> TextArea<'a> {
             box_builder = box_builder.on_click(Action::from_id(action));
         }
 
-        let field = box_builder.build(arena);
+        let field = box_builder
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::MultilineTextInput, a11y_label)
+                    .value(a11y_val)
+                    .disabled(self.state.disabled)
+                    .invalid(self.invalid),
+            )
+            .build(arena);
         if let Some(k) = auto_key {
             arena.bind_auto_field_scroll(k, field);
         }

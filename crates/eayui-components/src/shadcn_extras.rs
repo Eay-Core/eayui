@@ -270,6 +270,10 @@ impl<'a> ToggleGroup<'a> {
             .bg(c.surface)
             .border(BORDER_W, c.border)
             .rounded(theme.radius.md)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Group,
+                "Toggle group",
+            ))
             .children(children)
             .build(arena)
     }

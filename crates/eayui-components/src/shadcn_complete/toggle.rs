@@ -105,6 +105,7 @@ impl<'a> Toggle<'a> {
             let seed = ("toggle", &*self.label);
             crate::auto::bool_opt(arena, &mut self.on_click, &mut self.pressed, seed);
         }
+        let a11y_label = self.label.to_string();
         let c = &theme.colors;
         let (px, py, fs) = match self.size {
             ControlSize::Sm => (theme.space.sm, 4.0, theme.type_scale.caption),
@@ -165,6 +166,11 @@ impl<'a> Toggle<'a> {
                 node = node.on_click(Action::from_id(act));
             }
         }
-        node.build(arena)
+        node.accessible(
+            eayui_core::Accessible::new(eayui_core::AccessRole::Button, a11y_label)
+                .checked(self.pressed)
+                .disabled(self.disabled),
+        )
+        .build(arena)
     }
 }

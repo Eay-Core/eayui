@@ -381,7 +381,17 @@ impl<'a> Slider<'a> {
             }
         }
 
-        let rail_node = slider_rail.build(arena);
+        let rail_node = slider_rail
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::Slider,
+                    self.label.as_deref().unwrap_or("Slider"),
+                )
+                .value(format!("{snapped:.1}"))
+                .numeric_range(f64::from(snapped), f64::from(self.min), f64::from(self.max))
+                .disabled(self.state.disabled),
+            )
+            .build(arena);
 
         if self.label.is_none() && !self.show_value {
             return rail_node;

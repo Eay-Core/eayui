@@ -225,7 +225,7 @@ impl<'a> DatePicker<'a> {
             .build(arena, theme);
         let label_node = text_medium(
             arena,
-            label,
+            label.as_str(),
             if is_empty { c.text_muted } else { c.text },
             theme.type_scale.small,
         );
@@ -370,7 +370,14 @@ impl<'a> DatePicker<'a> {
             children.push(pop);
         }
 
-        let mut root = div().col().gap(theme.space.xs).children(children);
+        let mut root = div()
+            .col()
+            .gap(theme.space.xs)
+            .children(children)
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::ComboBox, label)
+                    .expanded(self.open),
+            );
         if is_rtl {
             root = root.items_end();
         }

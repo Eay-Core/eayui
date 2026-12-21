@@ -377,6 +377,11 @@ impl<'a> InputOtp<'a> {
         {
             root = root.on_click(Action::from_id(act));
         }
-        root.build(arena)
+        root.accessible(
+            eayui_core::Accessible::new(eayui_core::AccessRole::TextInput, "One-time passcode")
+                .value(self.value.as_ref())
+                .disabled(self.state.disabled),
+        )
+        .build(arena)
     }
 }

@@ -294,6 +294,15 @@ impl<'a> Stepper<'a> {
             .bg(s.bg)
             .border(s.border_width, s.border)
             .rounded(s.radius)
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::SpinButton,
+                    self.label.as_deref().unwrap_or("Stepper"),
+                )
+                .value(self.value.to_string())
+                .numeric_range(self.value as f64, self.min as f64, self.max as f64)
+                .disabled(self.state.disabled),
+            )
             .children([dec_node, val_box, inc_node])
             .build(arena);
 

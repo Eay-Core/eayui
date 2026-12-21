@@ -21,70 +21,7 @@ const SELECT_MENU_MAX_H: f32 = 240.0;
 /// Persistent scroll id base for open option menus.
 const SELECT_MENU_SCROLL: ScrollId = 0x5345_4C45_4354_0001;
 
-/// A single selectable option inside a [`Select`] dropdown menu.
-#[derive(Debug, Clone)]
-pub struct SelectOption<'a> {
-    /// Visible option text.
-    pub label: Cow<'a, str>,
-    /// Optional secondary hint shown beside the option.
-    pub detail: Option<Cow<'a, str>>,
-    /// Optional group heading; consecutive options sharing a group appear together under one label.
-    pub group: Option<Cow<'a, str>>,
-    /// Action dispatched when this option is clicked.
-    pub on_select: ActionId,
-    /// Whether this option is disabled.
-    pub disabled: bool,
-}
-
-impl<'a> SelectOption<'a> {
-    /// Creates an enabled [`SelectOption`].
-    #[must_use]
-    pub fn new(label: impl Into<Cow<'a, str>>, on_select: impl Into<Action>) -> Self {
-        Self {
-            label: label.into(),
-            detail: None,
-            group: None,
-            on_select: on_select.into().id(),
-            disabled: false,
-        }
-    }
-
-    /// Attaches a muted detail hint to the option row.
-    #[must_use]
-    pub fn detail(mut self, detail: impl Into<Cow<'a, str>>) -> Self {
-        self.detail = Some(detail.into());
-        self
-    }
-
-    /// Assigns this option to a named [`Select`] option group (renders a group heading & separator).
-    #[must_use]
-    pub fn group(mut self, group: impl Into<Cow<'a, str>>) -> Self {
-        self.group = Some(group.into());
-        self
-    }
-
-    /// Marks this option as disabled.
-    #[must_use]
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-}
-
-/// Resolves the trigger label for a [`Select`] given `options`, `selected`, and `placeholder`.
-#[must_use]
-pub fn resolve_select_label<'a>(
-    options: &'a [SelectOption<'a>],
-    selected: Option<usize>,
-    placeholder: &'a str,
-) -> (&'a str, bool) {
-    if let Some(idx) = selected
-        && let Some(opt) = options.get(idx)
-    {
-        return (opt.label.as_ref(), false);
-    }
-    (placeholder, true)
-}
+pub use super::select_option::{SelectOption, resolve_select_label};
 
 /// Per-instance style overrides for [`Select`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -376,7 +313,22 @@ impl<'a> Select<'a> {
         {
             trigger = trigger.on_click(Action::from_id(act));
         }
-        let trigger_node = trigger.build(arena);
+        let sel_val = self
+            .selected
+            .and_then(|i| self.options.get(i))
+            .map(|o| o.label.to_string());
+        let trigger_node = trigger
+            .accessible(
+                eayui_core::Accessible::new(
+                    eayui_core::AccessRole::ComboBox,
+                    self.label.as_deref().unwrap_or(self.placeholder.as_ref()),
+                )
+                .maybe_value(sel_val)
+                .expanded(self.open)
+                .disabled(self.state.disabled)
+                .invalid(self.invalid),
+            )
+            .build(arena);
 
         let mut root_children = Vec::new();
         if let Some(lbl) = self.label {

@@ -124,6 +124,7 @@ impl<'a> ColorPicker<'a> {
             .or_else(|| self.swatches.first());
 
         let mut children = Vec::new();
+        let a11y_label = self.label.as_deref().unwrap_or("Color picker").to_owned();
         if let Some(lbl) = self.label {
             children.push(text_medium(arena, lbl, c.text, theme.type_scale.small));
         }
@@ -219,6 +220,13 @@ impl<'a> ColorPicker<'a> {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(theme.radius.md)
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::Group, a11y_label).maybe_value(
+                    self.swatches
+                        .get(self.selected)
+                        .map(|sw| sw.name.to_string()),
+                ),
+            )
             .children(children)
             .build(arena)
     }

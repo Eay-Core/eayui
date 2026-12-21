@@ -3,6 +3,7 @@
 mod accordion;
 mod breadcrumb;
 mod select;
+mod select_option;
 #[cfg(test)]
 mod tests;
 

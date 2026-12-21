@@ -294,6 +294,10 @@ impl Field {
                 .items_center()
                 .justify_between()
                 .gap(self.gap.unwrap_or(theme.space.md))
+                .accessible(
+                    eayui_core::Accessible::new(eayui_core::AccessRole::Group, "Field")
+                        .invalid(self.invalid),
+                )
                 .children(children)
                 .build(arena);
         }
@@ -302,6 +306,10 @@ impl Field {
             .col()
             .w_full()
             .gap(self.gap.unwrap_or(theme.space.xs))
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::Group, "Field")
+                    .invalid(self.invalid),
+            )
             .children(children);
         if self.direction == LabelDirection::Rtl {
             col = col.items_end();

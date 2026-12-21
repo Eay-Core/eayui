@@ -293,6 +293,7 @@ impl<'a> RadioGroup<'a> {
             } else {
                 s.fg
             };
+            let item_label = item.label.to_string();
             let lbl = text_medium(arena, item.label, label_color, s.font_size);
 
             let has_desc = item.description.is_some();
@@ -332,6 +333,11 @@ impl<'a> RadioGroup<'a> {
                     .hover_bg(theme.colors.hover)
                     .on_click(Action::from_id(item.on_select));
             }
+            row = row.accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::RadioButton, item_label)
+                    .selected(is_selected)
+                    .disabled(item_disabled),
+            );
 
             item_nodes.push(row.build(arena));
         }
@@ -347,6 +353,13 @@ impl<'a> RadioGroup<'a> {
                 .focus_nav_activate(true),
         };
 
-        group.gap(s.gap).children(item_nodes).build(arena)
+        group
+            .gap(s.gap)
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::Group, "Radio group")
+                    .disabled(self.state.disabled),
+            )
+            .children(item_nodes)
+            .build(arena)
     }
 }

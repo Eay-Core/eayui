@@ -590,6 +590,10 @@ impl Calendar {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Group,
+                "Calendar",
+            ))
             .children(rows)
             .build(arena)
     }

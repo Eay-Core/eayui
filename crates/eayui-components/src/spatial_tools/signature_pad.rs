@@ -434,6 +434,10 @@ impl<'a> SignaturePad<'a> {
             .child(toolbar)
             .child(canvas.build(arena))
             .child(footer)
+            .accessible(eayui_core::Accessible::new(
+                eayui_core::AccessRole::Region,
+                "Signature pad",
+            ))
             .build(arena)
     }
 }

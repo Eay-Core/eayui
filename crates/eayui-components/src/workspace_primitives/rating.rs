@@ -187,6 +187,12 @@ impl<'a> Rating<'a> {
             .row()
             .items_center()
             .gap(theme.space.sm)
+            .accessible(
+                eayui_core::Accessible::new(eayui_core::AccessRole::Slider, "Rating")
+                    .value(format!("{}/{}", self.value, self.max))
+                    .numeric_range(self.value as f64, 0.0, self.max as f64)
+                    .disabled(self.read_only),
+            )
             .children(parts)
             .build(arena)
     }
