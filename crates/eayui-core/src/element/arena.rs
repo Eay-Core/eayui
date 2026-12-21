@@ -71,6 +71,7 @@ pub struct UiArena {
     /// Persistent GPU-synced image registry for [`crate::DecorationImage`] textures.
     pub images: ImageRegistry,
     pub(crate) path_cache: super::canvas::path_raster::PathRasterCache,
+    pub(crate) retained_layout: crate::layout_retain::RetainedLayout,
     /// Keyboard focus keyed by click [`ActionId`] (survives per-frame `clear`).
     pub keyboard_focus_action: Option<ActionId>,
     /// Whether the global keyboard focus ring should be rendered (`:focus-visible`).
@@ -193,6 +194,7 @@ impl Default for UiArena {
             chart_tooltips_enabled: true,
             images: ImageRegistry::default(),
             path_cache: super::canvas::path_raster::PathRasterCache::default(),
+            retained_layout: crate::layout_retain::RetainedLayout::default(),
             keyboard_focus_action: None,
             keyboard_focus_visible: false,
             root_node: None,

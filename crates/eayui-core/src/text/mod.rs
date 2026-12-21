@@ -95,6 +95,8 @@ pub struct TextEngine {
     pub atlas_overflowed: bool,
     scratch_alpha: Vec<u8>,
     measure_cache: HashMap<MeasureCacheKey, (f32, f32)>,
+    /// Bumped whenever a change alters measurements of existing strings (see `layout_epoch`).
+    layout_epoch: u64,
     shape_cache: HashMap<ShapeCacheKey, Vec<CachedGlyph>>,
     line_height: f32,
     ui_family: FontFamily,
@@ -149,6 +151,7 @@ impl TextEngine {
             atlas_overflowed: false,
             scratch_alpha: Vec::new(),
             measure_cache: HashMap::new(),
+            layout_epoch: 0,
             shape_cache: HashMap::new(),
             line_height: crate::theme::FONT_DEFAULT.line_height,
             ui_family: crate::theme::FONT_DEFAULT.ui_family,
@@ -172,7 +175,14 @@ impl TextEngine {
             self.ui_family = font.ui_family;
             self.measure_cache.clear();
             self.shape_cache.clear();
+            self.layout_epoch = self.layout_epoch.wrapping_add(1);
         }
+    }
+
+    /// Changes whenever measurements of existing text may differ, so retained layout trees
+    /// know to re-measure every text leaf.
+    pub(crate) fn layout_epoch(&self) -> u64 {
+        self.layout_epoch
     }
 
     /// Maps the generic sans tier onto the theme's UI face. Unregistered `Named`
