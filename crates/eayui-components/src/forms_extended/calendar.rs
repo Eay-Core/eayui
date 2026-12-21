@@ -7,7 +7,7 @@ use crate::forms_extended::date_math::{
 };
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text,
     text_medium, text_semibold,
 };
 
@@ -591,6 +591,7 @@ impl Calendar {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
+            .focus_nav(FocusNav::Both)
             .accessible(Accessible::new(AccessRole::Group, "Calendar"))
             .children(rows)
             .build(arena)

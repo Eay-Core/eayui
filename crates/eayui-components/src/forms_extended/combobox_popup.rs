@@ -1,7 +1,8 @@
 //! Dropdown popup list, option rows, and breathing focus caret for [`Combobox`].
 
 use eayui_core::{
-    AccessRole, Accessible, Action, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium,
+    AccessRole, Accessible, Action, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text,
+    text_medium,
 };
 
 use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
@@ -96,6 +97,7 @@ pub(super) fn build_dropdown_panel(
         .rounded(s.radius)
         .box_shadow(theme.shadow.md)
         .z_index(SELECT_Z_INDEX + 1)
+        .focus_nav(FocusNav::Vertical)
         .children(rows)
         .build(arena)
 }

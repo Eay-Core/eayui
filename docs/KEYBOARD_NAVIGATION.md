@@ -1,0 +1,51 @@
+# Keyboard Navigation Audit (`eayui`)
+
+Every interactive component in the `eayui` catalog can be operated without a pointer.
+
+## Global Keyboard Contract (`eayui-core`)
+
+Implemented in `crates/eayui-core/src/element/arena_focus.rs` and `crates/eayui-core/src/app/runner_input.rs`:
+
+- **`Tab` / `Shift+Tab`:** Cycles through clickable nodes with `tab_stop == true` in document DFS pre-order (or within `focus_trap_root` when a modal overlay is open). Always sets `keyboard_focus_visible = true`, scrolls the target into view, and draws the theme-coloured focus ring (`apply_keyboard_focus_ring`).
+- **`Enter` / `Space`:** Activates the focused control's `on_click` action when `keyboard_focus_visible` is true. While a text field owns `text_capture`, `Space` types a space character instead of activating a button.
+- **`Escape`:** Dispatches `modal_dismiss_action` when an overlay registers `arena.set_modal_dismiss(...)`.
+- **`Arrow*` / `Home` / `End`:** Handled by `arena.focus_group_key(...)` whenever an ancestor container sets `.focus_nav(FocusNav::Horizontal | Vertical | Both)`. Groups with `.focus_nav_activate(true)` (tabs, radio groups) automatically activate the newly focused item.
+
+## Per-Component Key Table
+
+All rows below are verified by `crates/eayui-components/tests/a11y_keyboard_audit.rs` and `crates/eayui-core/src/element/arena_focus_tests.rs`.
+
+| Component | `Tab` / `Shift+Tab` | `Enter` / `Space` | `Arrows` | `Home` / `End` | `Escape` | Focus Trap |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Form Controls** (`Button`, `Checkbox`, `Switch`, `Toggle`, `TextInput`, `TextArea`, `PasswordInput`, `NumberInput`, `CurrencyInput`, `PhoneInput`, `PinInput`, `Slider`, `RangeSlider`, `Stepper`, `Rating`, `ColorField`, `DatePicker`, `TimePicker`, `TagInput`, `ShortcutInput`, `FileDropzone`, `Link`) | Focuses control; shows focus ring | Activates / toggles (`Space` types in text fields) | Caret movement in text fields | Start / end of line in text fields | — | No |
+| `Tabs` (`TabsList` + `TabsTrigger`), `InteractiveTabs` | Enters tab list | Activates focused tab | `ArrowLeft` / `ArrowRight` (or `Up`/`Down` when vertical), auto-activates | First / last tab | — | No |
+| `RadioGroup` | Enters group | Selects focused option | `ArrowUp` / `ArrowDown` (or `Left`/`Right` when horizontal), auto-activates | First / last option | — | No |
+| `ToggleGroup` | Enters group | Toggles focused item | `ArrowLeft` / `ArrowRight` | First / last item | — | No |
+| `SegmentedSplit` | Enters group | Activates segment | `ArrowLeft` / `ArrowRight` | First / last segment | — | No |
+| `Menubar` | Enters bar | Opens / toggles menu | `ArrowLeft` / `ArrowRight` | First / last menu | Closes open menu | No |
+| `NavigationMenuList` | Enters nav bar | Activates trigger / link | `ArrowLeft` / `ArrowRight` | First / last item | — | No |
+| `Accordion` | Enters accordion | Expands / collapses section | `ArrowUp` / `ArrowDown` | First / last header | — | No |
+| `TreeView` | Enters tree | Selects / toggles node | `ArrowUp` / `ArrowDown` | First / last visible node | — | No |
+| `DataTable` | Enters table | Activates row / sorts header | `ArrowUp` / `ArrowDown` | First / last row | — | No |
+| `TransferList` | Enters list | Toggles item selection | `ArrowUp` / `ArrowDown` | First / last item | — | No |
+| `Select` (open) | Cycles inside menu | Selects option | `ArrowUp` / `ArrowDown` | First / last option | Dismisses menu | Yes |
+| `Combobox` (open) | Cycles input & options | Selects option | `ArrowUp` / `ArrowDown` | First / last option | — (app-controlled) | No |
+| `Calendar` | Enters calendar | Selects day | `ArrowLeft` / `Right` / `Up` / `Down` | First / last day | — | No |
+| `DropdownMenu` (open) | Cycles inside menu | Activates item | `ArrowUp` / `ArrowDown` | First / last item | Dismisses menu | Yes |
+| `ContextMenu` (open) | Cycles inside menu | Activates item | `ArrowUp` / `ArrowDown` | First / last item | Dismisses menu | Yes |
+| `CommandPalette` | Cycles inside palette | Runs command | `ArrowUp` / `ArrowDown` | First / last command | Dismisses palette | Yes |
+| `Modal`, `ModalDialog`, `AlertDialog` | Cycles inside dialog | Activates focused button | — | — | Dismisses / cancels | Yes |
+| `Drawer` (modal), `Sheet`, `SplitDrawer` | Cycles inside panel | Activates focused control | — | — | Dismisses panel | Yes |
+| `Popover` (open) | Cycles inside popover | Activates focused control | — | — | Dismisses popover | Yes |
+| `ImageLightbox` (open) | Cycles inside lightbox | Activates focused control | — | — | Closes lightbox | Yes |
+| `SpotlightTour` | Cycles tour controls | Activates Next / Back / Skip | — | — | Skips tour (when `on_nav` wired) | No |
+
+## Focus Visibility Guarantee
+
+Whenever focus moves via `focus_next`, `focus_prev`, or `focus_group_key`, `arena.is_keyboard_focus_visible()` is set to `true` and `arena.apply_keyboard_focus_ring(color)` applies a visible `Outline` on the focused node (unless the node already defines an explicit `Outline`). Pointer clicks call `set_pointer_focus_action`, which suppresses the keyboard focus ring until the next keyboard navigation key (matching `:focus-visible`).
+
+## Known Limits
+
+- **Sliders / RangeSlider / RotaryKnob:** `ArrowLeft` / `ArrowRight` value stepping is not yet wired in the builder; pointer drag or app-level `on_key_named` handles fine adjustment.
+- **Combobox `Escape`:** `Combobox` does not currently take an `on_dismiss` callback; apps close it via `on_key_named(NamedKey::Escape, _)`.
+- **TreeView `ArrowLeft` / `ArrowRight`:** Expand/collapse on horizontal arrows is not yet wired; `Enter` / `Space` toggles the focused branch.

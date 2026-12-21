@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use std::f32::consts::TAU;
 
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text,
     text_medium, text_mono, text_no_wrap, text_semibold,
 };
 
@@ -283,6 +283,7 @@ impl<'a> ToggleGroup<'a> {
                 eayui_core::AccessRole::Group,
                 "Toggle group",
             ))
+            .focus_nav(FocusNav::Horizontal)
             .children(children)
             .build(arena)
     }

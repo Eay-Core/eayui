@@ -6,7 +6,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text,
     text_medium, text_no_wrap,
 };
 
@@ -414,6 +414,7 @@ impl NavigationMenuList {
             .wrap()
             .items_center()
             .gap(theme.space.xs)
+            .focus_nav(FocusNav::Horizontal)
             .accessible(Accessible::new(AccessRole::Navigation, "Navigation"))
             .children(kids)
             .build(arena)

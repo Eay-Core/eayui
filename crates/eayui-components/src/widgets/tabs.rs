@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium,
-    text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div,
+    text_medium, text_semibold,
 };
 
 use crate::{BORDER_W, Badge, BadgeTone, ControlSize, Icon, IconKind};
@@ -444,6 +444,8 @@ impl<'a> InteractiveTabs<'a> {
             .grow(1.0)
             .items_center()
             .gap(theme.space.xs)
+            .focus_nav(FocusNav::Horizontal)
+            .focus_nav_activate(true)
             .accessible(Accessible::new(AccessRole::TabList, "Tabs"))
             .children(tab_nodes)
             .build(arena);

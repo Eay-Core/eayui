@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div,
+    text_medium,
 };
 
 use crate::{BORDER_W, Icon, IconKind};
@@ -219,7 +220,11 @@ impl<'a> Accordion<'a> {
             sections.push(section);
         }
 
-        let mut root = div().col().w_full().children(sections);
+        let mut root = div()
+            .col()
+            .w_full()
+            .focus_nav(FocusNav::Vertical)
+            .children(sections);
         if self.style.bg.is_some() {
             root = root.bg(s.bg).rounded(s.radius);
         }
