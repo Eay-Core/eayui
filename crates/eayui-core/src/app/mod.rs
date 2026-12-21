@@ -1,3 +1,7 @@
+#[cfg(not(target_arch = "wasm32"))]
+mod access_runner;
+#[cfg(not(target_arch = "wasm32"))]
+mod access_tree;
 mod deliver;
 mod file_drop;
 mod frame_pacer;
@@ -55,6 +59,8 @@ enum UserEvent {
     },
     #[cfg(not(target_arch = "wasm32"))]
     CloseWindow(WindowKey),
+    #[cfg(not(target_arch = "wasm32"))]
+    Access(accesskit_winit::Event),
     #[cfg(target_arch = "wasm32")]
     FileHover(bool),
     #[cfg(target_arch = "wasm32")]
@@ -68,6 +74,13 @@ enum UserEvent {
     /// Result of an explicit `navigator.clipboard.readText()` on Cmd/Ctrl+V ("" on failure).
     #[cfg(target_arch = "wasm32")]
     ClipboardRead(String),
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl From<accesskit_winit::Event> for UserEvent {
+    fn from(event: accesskit_winit::Event) -> Self {
+        Self::Access(event)
+    }
 }
 
 /// Per-frame UI context passed to application callbacks.
@@ -221,11 +234,13 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
         let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
         event_loop.set_control_flow(ControlFlow::Wait);
         let handle = AppHandle::new(event_loop.create_proxy());
+        let access_proxy = event_loop.create_proxy();
         app.on_start(handle);
         let mut text_engine = TextEngine::new();
         app.register_fonts(&mut FontRegistry::new(&mut text_engine))?;
         let mut runner = EayWindowRunner {
             app,
+            access_proxy,
             text_engine,
             windows: HashMap::new(),
             modifiers: ModifiersState::default(),

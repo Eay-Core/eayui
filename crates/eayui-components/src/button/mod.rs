@@ -340,7 +340,19 @@ impl<'a> Button<'a> {
             builder = builder.decoration(deco);
         }
 
-        builder.build(arena)
+        let node = builder.build(arena);
+        if !effective_state.disabled && self.on_click.is_some() {
+            arena.set_accessible(
+                node,
+                eayui_core::Accessible {
+                    role: eayui_core::AccessRole::Button,
+                    label: self.label.to_string(),
+                    value: None,
+                    disabled: false,
+                },
+            );
+        }
+        node
     }
 }
 

@@ -18,7 +18,6 @@ use std::sync::Arc;
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, MouseButton, TouchPhase, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
-#[cfg(target_arch = "wasm32")]
 use winit::event_loop::EventLoopProxy;
 use winit::keyboard::{Key, ModifiersState};
 use winit::window::WindowId;
@@ -28,6 +27,9 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     #[cfg(target_arch = "wasm32")]
     pub(super) proxy: Option<EventLoopProxy<UserEvent>>,
     /// Shared text shaping and glyph atlas for every window.
+    /// Routes AccessKit requests from the OS back into the event loop.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) access_proxy: EventLoopProxy<UserEvent>,
     pub(super) text_engine: TextEngine,
     /// Per-window state, looked up by the id winit gives each event.
     pub(super) windows: HashMap<WindowId, WindowState>,
@@ -59,26 +61,6 @@ impl<A: EayApp> EayWindowRunner<A> {
     fn hit_test(&self, win: &WindowState, x: f32, y: f32) -> Option<ActionId> {
         win.arena.hit_test(x, y)
     }
-
-    /// Hands a dispatched message to `update`. Returns `false` if its type does not match.
-    pub(super) fn deliver_dispatched_message(
-        &mut self,
-        boxed: Box<dyn std::any::Any + Send>,
-    ) -> bool {
-        match boxed.downcast::<A::Msg>() {
-            Ok(msg) => {
-                self.app.update(*msg);
-                true
-            }
-            Err(_) => {
-                debug_assert!(
-                    false,
-                    "AppHandle::dispatch received a message whose type does not match EayApp::Msg"
-                );
-                false
-            }
-        }
-    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -87,7 +69,12 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         if !self.windows.is_empty() {
             return;
         }
-        let attrs = self.app.window().to_winit_attributes(self.app.title());
+        // Hidden until the AccessKit adapter exists; AccessKit requires that ordering.
+        let attrs = self
+            .app
+            .window()
+            .to_winit_attributes(self.app.title())
+            .with_visible(false);
         let window = match event_loop.create_window(attrs) {
             Ok(win) => Arc::new(win),
             Err(err) => {
@@ -96,6 +83,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 return;
             }
         };
+        let access = super::access_runner::attach(self, event_loop, &window);
+        window.set_visible(true);
         match GpuContext::new(window.clone()) {
             Ok(gpu) => {
                 if let Some(t) = window.theme() {
@@ -104,7 +93,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 let id = window.id();
                 let scale = gpu.scale_factor;
                 let arena = super::arena_for::<A>();
-                let state = WindowState::new(WindowKey::MAIN, window, Some(gpu), scale, arena);
+                let mut state = WindowState::new(WindowKey::MAIN, window, Some(gpu), scale, arena);
+                state.access = Some(access);
                 self.windows.insert(id, state);
             }
             Err(err) => {
@@ -143,6 +133,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             UserEvent::CloseWindow(key) => {
                 self.close_window_by_key(event_loop, key);
             }
+            UserEvent::Access(event) => self.handle_access_event(event),
         }
     }
 
@@ -184,6 +175,10 @@ impl<A: EayApp> EayWindowRunner<A> {
             return;
         }
         self.with_window(id, |s, win| {
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(access) = win.access.as_mut() {
+                access.process_event(&win.window, &event);
+            }
             s.handle_window_event_inner(win, event_loop, event);
             // Clicks, keys and paste can all change built-in field focus / text.
             s.flush_auto_field_events(win);
@@ -550,6 +545,8 @@ impl<A: EayApp> EayWindowRunner<A> {
                         return;
                     }
                     win.arena.apply_keyboard_focus_ring(theme.colors.focus_ring);
+                    #[cfg(not(target_arch = "wasm32"))]
+                    super::access_runner::publish(&mut win.access, &win.arena, &win.window);
                     collect_instances(
                         &win.arena,
                         root,

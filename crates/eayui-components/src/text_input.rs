@@ -320,6 +320,12 @@ impl<'a> TextInput<'a> {
                 None,
             )
         };
+        let access_label = self
+            .label
+            .as_deref()
+            .unwrap_or(&self.placeholder)
+            .to_owned();
+        let access_value = (!self.password).then(|| self.value.to_string());
         let is_empty = self.value.is_empty();
         let mut state = self.state;
         if self.read_only {
@@ -405,6 +411,17 @@ impl<'a> TextInput<'a> {
             field_builder = field_builder.scroll_x(k ^ 0x7E47_1A9B_0000_0000);
         }
         let field = field_builder.build(arena);
+        if !locked {
+            arena.set_accessible(
+                field,
+                eayui_core::Accessible {
+                    role: eayui_core::AccessRole::TextInput,
+                    label: access_label,
+                    value: access_value,
+                    disabled: false,
+                },
+            );
+        }
         if let Some(k) = scroll_key {
             arena.bind_auto_field_scroll(k, field);
         }

@@ -437,6 +437,8 @@ pub struct UiNode {
     pub on_context_menu: Option<ActionId>,
     /// Optional drag action dispatched on pointer press and move with normalized `(x, y)` ratios.
     pub on_drag: Option<ActionId>,
+    /// Accessibility metadata published to assistive technology (see [`Accessible`]).
+    pub accessible: Option<Accessible>,
     /// Computed logical bounds populated by [`crate::layout::compute_layout`].
     pub computed_bounds: Rect,
     /// Intersected logical scissor bounds inherited from clipping ancestors.
@@ -519,6 +521,7 @@ impl Rect {
     }
 }
 
+mod accessible;
 mod arena;
 mod arena_focus;
 mod arena_motion;
@@ -542,6 +545,7 @@ mod pointer;
 #[cfg(test)]
 mod tests;
 
+pub use accessible::{AccessRole, Accessible};
 pub use arena::UiArena;
 pub use arena_focus::{FocusGroupStep, FocusNav};
 pub use auto_field::{auto_field_action, auto_field_of};

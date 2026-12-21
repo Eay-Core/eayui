@@ -58,6 +58,9 @@ pub(super) struct WindowState {
     pub(super) scrollbar_drag: Option<(ScrollId, Rect, f32, f32, f32)>,
     pub(super) touch_scroll: Option<(u64, f32)>,
     pub(super) last_cursor: CursorStyle,
+    /// AccessKit adapter for this window (native only).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) access: Option<accesskit_winit::Adapter>,
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) last_frame: std::time::Instant,
     #[cfg(target_arch = "wasm32")]
@@ -94,6 +97,8 @@ impl WindowState {
             scrollbar_drag: None,
             touch_scroll: None,
             last_cursor: CursorStyle::Default,
+            #[cfg(not(target_arch = "wasm32"))]
+            access: None,
             #[cfg(not(target_arch = "wasm32"))]
             last_frame: std::time::Instant::now(),
             #[cfg(target_arch = "wasm32")]
@@ -140,7 +145,9 @@ impl<A: EayApp> EayWindowRunner<A> {
         key: WindowKey,
         config: WindowConfig,
     ) {
-        let attrs = config.to_winit_attributes(self.app.title());
+        let attrs = config
+            .to_winit_attributes(self.app.title())
+            .with_visible(false);
         let window = match event_loop.create_window(attrs) {
             Ok(win) => Arc::new(win),
             Err(err) => {
@@ -149,12 +156,15 @@ impl<A: EayApp> EayWindowRunner<A> {
                 return;
             }
         };
+        let access = super::access_runner::attach(self, event_loop, &window);
+        window.set_visible(true);
         match GpuContext::new(window.clone()) {
             Ok(gpu) => {
                 let id = window.id();
                 let scale = gpu.scale_factor;
                 let arena = super::arena_for::<A>();
-                let state = WindowState::new(key, window, Some(gpu), scale, arena);
+                let mut state = WindowState::new(key, window, Some(gpu), scale, arena);
+                state.access = Some(access);
                 state.request_redraw();
                 self.windows.insert(id, state);
             }

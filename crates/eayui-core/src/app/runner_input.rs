@@ -119,6 +119,26 @@ pub(super) fn extract_wasm_paste_text(ev: &wasm_bindgen::JsValue) -> String {
 }
 
 impl<A: EayApp> EayWindowRunner<A> {
+    /// Hands a dispatched message to `update`. Returns `false` if its type does not match.
+    pub(super) fn deliver_dispatched_message(
+        &mut self,
+        boxed: Box<dyn std::any::Any + Send>,
+    ) -> bool {
+        match boxed.downcast::<A::Msg>() {
+            Ok(msg) => {
+                self.app.update(*msg);
+                true
+            }
+            Err(_) => {
+                debug_assert!(
+                    false,
+                    "AppHandle::dispatch received a message whose type does not match EayApp::Msg"
+                );
+                false
+            }
+        }
+    }
+
     /// Updates the OS/browser mouse cursor icon if the hovered node's [`CursorStyle`] changed.
     pub(super) fn sync_cursor(&mut self, win: &mut WindowState) {
         let is_dragging = win.drag_target.is_some() || win.scrollbar_drag.is_some();
