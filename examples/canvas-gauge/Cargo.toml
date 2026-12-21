@@ -1,0 +1,17 @@
+[package]
+name = "eayui-canvas-gauge"
+description = "Custom radial gauge drawn with the Canvas paint node (not a built-in component)."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "eayui-canvas-gauge"
+path = "src/main.rs"
+
+[dependencies]
+eayui-core = { path = "../../crates/eayui-core" }
+eayui-components = { path = "../../crates/eayui-components" }
+
+[lints]
+workspace = true

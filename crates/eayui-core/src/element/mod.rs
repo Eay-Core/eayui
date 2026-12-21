@@ -550,6 +550,8 @@ mod auto_state;
 mod breakpoint;
 mod builder;
 mod builder_decoration;
+mod canvas;
+mod canvas_paint;
 mod decorate_node;
 mod decoration;
 mod decoration_media;
@@ -576,6 +578,8 @@ pub use builder::{
     DivBuilder, UiMount, div, text, text_bold, text_medium, text_mono, text_no_wrap, text_semibold,
     text_weighted, text_with_family,
 };
+pub use canvas::Canvas;
+pub use canvas_paint::CanvasPainter;
 pub use decorate_node::{DecorateNode, DecoratedBox, decorate_node};
 pub use decoration::{
     BorderRadius, BorderSides, BorderStyle, BoxShadow, EdgeInsets, Gradient, GradientStop, Outline,

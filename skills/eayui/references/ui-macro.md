@@ -39,6 +39,7 @@ let node: NodeId = ui!(arena, theme => <RootItem>);
 - **Multi-argument props (tuple unpacking):** `border: (1.0, c.border)` → `.border(1.0, c.border)`, `translate: (0.0, 4.0)` → `.translate(0.0, 4.0)`.
 
 - **CSS Grid:** `grid_cols: n` (equal `1fr` columns), `grid_columns: [GridTrack::px(240.0), GridTrack::fr(1.0), GridTrack::auto()]`, `grid_rows: [...]`, `column_gap: x`, `row_gap: y`, `col_span: n`, `row_span: n`, `grid_column: GridPlacement::line_span(2, 2)`, `grid_row: GridPlacement::line(2)`.
+- **Canvas (custom paint):** `Canvas(width, height, paint: |p| { ... })` where `p: &mut CanvasPainter` draws in local coordinates (origin top-left of the canvas). Methods: `arc(center, radius, inner_radius, start_rad, sweep_rad, color)`, `line(from, to, thickness, color)`, `dashed_line(from, to, thickness, dash, color)`, `triangle(a, b, c, color)`, `fill_rounded_rect([x, y, w, h], radius, color)`, `stroke_rounded_rect([x, y, w, h], radius, stroke, color)`. The canvas clips its content and inherits opacity, transforms, and z-order. Builder form: `Canvas::new(w, h).paint(|p| ...).build(arena)`.
 
 ## Component Nodes
 
