@@ -7,8 +7,6 @@ use super::window_state::WindowKey;
 use super::window_state::WindowState;
 use crate::element::ActionId;
 use crate::error::EayError;
-use crate::layout::{compute_layout, reemit_retained_layout};
-use crate::renderer::collect_instances;
 use crate::text::TextEngine;
 use std::collections::HashMap;
 #[cfg(not(target_arch = "wasm32"))]
@@ -36,13 +34,10 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) windows: HashMap<WindowId, WindowState>,
     pub(super) modifiers: ModifiersState,
     pub(super) clipboard_text: String,
+    /// Set whenever an `&mut self` callback runs on `app` during a window event (#180).
+    pub(super) other_windows_dirty: bool,
     pub(super) startup_error: Option<EayError>,
 }
-
-/// Minimum spacing of redraws requested only by [`UiArena::wants_continuous_frame`]
-/// (~60 fps). Kept just under one 60 Hz refresh so every refresh gets a frame.
-#[cfg(not(target_arch = "wasm32"))]
-const AMBIENT_FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_millis(16);
 
 /// Converts a physical cursor position to logical UI coordinates.
 #[inline]
@@ -86,8 +81,11 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         };
         let access = super::access_runner::attach(self, event_loop, &window);
         window.set_visible(true);
-        match GpuContext::new(window.clone()) {
+        let notify = self.device_lost_notify(window.id());
+        match GpuContext::new(window.clone(), Some(notify)) {
             Ok(gpu) => {
+                self.text_engine
+                    .set_max_atlas_size(gpu.max_texture_dimension_2d());
                 if let Some(t) = window.theme() {
                     self.app.on_system_theme(t == winit::window::Theme::Dark);
                 }
@@ -135,6 +133,9 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 self.close_window_by_key(event_loop, key);
             }
             UserEvent::Access(event) => self.handle_access_event(event),
+            UserEvent::DeviceLost(window_id) => {
+                self.with_window(window_id, |s, win| s.recover_lost_device(win, event_loop));
+            }
         }
     }
 
@@ -145,13 +146,19 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
 
 impl<A: EayApp> EayWindowRunner<A> {
     /// Runs `f` on the window `id`, keeping `self` borrowable. Unknown ids are ignored.
+    /// If any `&mut self` callback ran on `app` during `f`, every other open window is
+    /// asked to redraw once `f` returns (#180).
     pub(super) fn with_window(
         &mut self,
         id: WindowId,
         f: impl FnOnce(&mut Self, &mut WindowState),
     ) {
         if let Some(mut win) = self.windows.remove(&id) {
+            self.other_windows_dirty = false;
             f(self, &mut win);
+            if std::mem::take(&mut self.other_windows_dirty) {
+                self.request_redraw_other_windows();
+            }
             self.windows.insert(id, win);
         }
     }
@@ -200,6 +207,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             | WindowEvent::DroppedFile(_) => self.handle_file_event(win, event),
             WindowEvent::ThemeChanged(t) => {
                 self.app.on_system_theme(t == winit::window::Theme::Dark);
+                self.mark_app_mutated();
                 win.request_redraw();
             }
             WindowEvent::ModifiersChanged(new_mods) => {
@@ -250,8 +258,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                     win.arena.update_drag(cx, cy);
                     let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
                     let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
-                    if !win.arena.auto_state_drag(action_id, rx) {
-                        super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry);
+                    if !win.arena.auto_state_drag(action_id, rx)
+                        && super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry)
+                    {
+                        self.mark_app_mutated();
                     }
                     win.request_redraw();
                     return;
@@ -330,8 +340,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                     });
                     let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
                     let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
-                    if !win.arena.auto_state_drag(action_id, rx) {
-                        super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry);
+                    if !win.arena.auto_state_drag(action_id, rx)
+                        && super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry)
+                    {
+                        self.mark_app_mutated();
                     }
                     self.sync_cursor(win);
                     win.request_redraw();
@@ -376,7 +388,9 @@ impl<A: EayApp> EayWindowRunner<A> {
                         win.arena.last_drop = drop;
                     }
                     win.arena.drag = None;
-                    super::deliver::drag_end(&mut self.app, &win.arena, action_id, drop);
+                    if super::deliver::drag_end(&mut self.app, &win.arena, action_id, drop) {
+                        self.mark_app_mutated();
+                    }
                     self.sync_cursor(win);
                     win.request_redraw();
                     return;
@@ -448,6 +462,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                             && !win.arena.auto_field_insert(txt.as_str())
                         {
                             self.app.on_text_input(txt.as_str());
+                            self.mark_app_mutated();
                         }
                     }
                     _ => {}
@@ -457,123 +472,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 win.request_redraw();
             }
             WindowEvent::RedrawRequested => {
-                self.update_auto_field_drag(win);
-                self.sync_ime(win);
-                if let Some(gpu) = &mut win.gpu {
-                    let size = win.window.inner_size();
-                    if size.width == 0 || size.height == 0 {
-                        return;
-                    }
-                    #[cfg(not(target_arch = "wasm32"))]
-                    let elapsed = {
-                        let now = std::time::Instant::now();
-                        let elapsed = now.duration_since(win.last_frame).as_secs_f32();
-                        win.last_frame = now;
-                        elapsed
-                    };
-                    #[cfg(target_arch = "wasm32")]
-                    let elapsed = web_sys::window()
-                        .and_then(|w| w.performance())
-                        .map(|p| p.now())
-                        .and_then(|now| win.last_frame_ms.replace(now).map(|prev| now - prev))
-                        .map_or(f32::NAN, |ms| (ms / 1000.0) as f32);
-                    let dt = win.pacer.step(elapsed);
-                    let animating = win.arena.step_animations(dt);
-                    let target_theme = *self.app.theme();
-                    let theme_changing = win.theme_target != Some(target_theme)
-                        || win.theme_visual != Some(target_theme);
-                    let skip_view = !win.needs_view_rebuild.get()
-                        && !theme_changing
-                        && win.arena.can_skip_view(
-                            self.app.allow_animation_only_frames(),
-                            self.text_engine.atlas_overflowed,
-                        );
-                    win.draw_list.clear();
-                    self.text_engine.prepare_frame();
-
-                    let (root, theme) = if skip_view {
-                        let root = win.arena.root_node.expect("checked by can_skip_view");
-                        if let Err(err) = reemit_retained_layout(&mut win.arena, root) {
-                            self.startup_error = Some(err);
-                            event_loop.exit();
-                            return;
-                        }
-                        (root, win.theme_visual.unwrap_or(target_theme))
-                    } else {
-                        win.needs_view_rebuild.set(false);
-                        win.arena.clear();
-                        let (logical_w, logical_h) =
-                            logical_viewport_size(size.width, size.height, win.scale_factor);
-                        win.arena.viewport_width = logical_w;
-                        win.arena.viewport_height = logical_h;
-                        win.arena.scale_factor = win.scale_factor;
-
-                        let theme = super::window_state::resolve_frame_theme(
-                            &mut win.arena,
-                            &mut win.theme_from,
-                            &mut win.theme_target,
-                            &mut win.theme_visual,
-                            &mut win.theme_gen,
-                            target_theme,
-                            self.app.theme_transition_secs(),
-                        );
-                        self.text_engine.apply_font_tokens(&theme.font);
-                        win.arena.motion = theme.motion;
-                        win.arena.solid_surface = theme.colors.elevated;
-                        self.app.on_frame(&mut win.arena, &theme);
-                        let root = self.app.view_for_window(win.key, &mut win.arena, &theme);
-                        win.arena.adopt_staged_messages();
-                        if let Err(err) = compute_layout(
-                            &mut win.arena,
-                            root,
-                            logical_w,
-                            logical_h,
-                            &mut self.text_engine,
-                        ) {
-                            self.startup_error = Some(err);
-                            event_loop.exit();
-                            return;
-                        }
-                        win.arena.apply_keyboard_focus_ring(theme.colors.focus_ring);
-                        #[cfg(not(target_arch = "wasm32"))]
-                        super::access_runner::publish(&mut win.access, &win.arena, &win.window);
-                        (root, theme)
-                    };
-                    collect_instances(
-                        &win.arena,
-                        root,
-                        win.scale_factor,
-                        &mut self.text_engine,
-                        &mut win.draw_list,
-                    );
-
-                    gpu.render_frame(
-                        theme.colors.canvas.to_wgpu_color(),
-                        &win.draw_list,
-                        &mut self.text_engine.atlas,
-                        &mut self.text_engine.colour_atlas,
-                        &win.arena.images,
-                    );
-                    // `animating` predates `view`, so also ask about targets set this frame.
-                    let full_rate = animating
-                        || win.arena.has_pending_motion()
-                        || win.arena.wants_smooth_frame
-                        || self.text_engine.atlas_overflowed;
-                    win.pacer
-                        .set_idle(!full_rate && !win.arena.wants_continuous_frame);
-                    if full_rate {
-                        win.request_animation_redraw();
-                    } else if win.arena.wants_continuous_frame {
-                        // Ambient-only motion (spinners, shimmer) is capped at ~60 fps;
-                        // rebuilding the UI at 120 Hz for a spinner pins a core.
-                        #[cfg(not(target_arch = "wasm32"))]
-                        event_loop.set_control_flow(winit::event_loop::ControlFlow::WaitUntil(
-                            win.last_frame + AMBIENT_FRAME_INTERVAL,
-                        ));
-                        #[cfg(target_arch = "wasm32")]
-                        win.request_redraw();
-                    }
-                }
+                self.handle_redraw(win, event_loop);
             }
             _ => {}
         }

@@ -7,7 +7,9 @@ mod glyph_raster;
 mod tests;
 
 pub use atlas::{
-    ATLAS_INITIAL_SIZE, COLOUR_ATLAS_INITIAL_SIZE, GlyphAtlas, GlyphEntry, GlyphInstance,
+    ATLAS_DEFAULT_MAX_SIZE, ATLAS_INITIAL_SIZE, AtlasDirtyRect, AtlasSyncState, AtlasUpload,
+    COLOUR_ATLAS_DEFAULT_MAX_SIZE, COLOUR_ATLAS_INITIAL_SIZE, GlyphAtlas, GlyphEntry,
+    GlyphInstance,
 };
 pub use caret::{CaretStop, caret_index_at};
 pub use fonts::FontRegistry;
@@ -64,6 +66,7 @@ struct ShapeCacheKey {
 
 #[derive(Debug, Clone, Copy)]
 struct CachedGlyph {
+    key: cosmic_text::CacheKey,
     rel_x: f32,
     rel_y: f32,
     width: f32,
@@ -93,6 +96,7 @@ pub struct TextEngine {
     pub colour_atlas: GlyphAtlas,
     /// Set to `true` if a glyph could not fit in the atlas during this frame and needs compaction.
     pub atlas_overflowed: bool,
+    consecutive_overflows: u8,
     scratch_alpha: Vec<u8>,
     measure_cache: HashMap<MeasureCacheKey, (f32, f32)>,
     /// Bumped whenever a change alters measurements of existing strings (see `layout_epoch`).
@@ -153,6 +157,7 @@ impl TextEngine {
             atlas: GlyphAtlas::default(),
             colour_atlas: GlyphAtlas::new_colour(COLOUR_ATLAS_INITIAL_SIZE),
             atlas_overflowed: false,
+            consecutive_overflows: 0,
             scratch_alpha: Vec::new(),
             measure_cache: HashMap::new(),
             layout_epoch: 0,
@@ -206,14 +211,38 @@ impl TextEngine {
         }
     }
 
-    /// Compacts the glyph atlas and invalidates shaped glyph UVs if the previous frame overflowed.
+    /// Caps how large the glyph atlases may grow based on the active GPU's texture limit (#182).
+    pub fn set_max_atlas_size(&mut self, max_texture_dim: u32) {
+        self.atlas
+            .set_max_size(max_texture_dim.min(ATLAS_DEFAULT_MAX_SIZE));
+        self.colour_atlas
+            .set_max_size(max_texture_dim.min(COLOUR_ATLAS_DEFAULT_MAX_SIZE));
+    }
+
+    /// True when the previous frame overflowed and another pass should evict/repack (#182).
+    /// Caps consecutive retries so a pathological frame never pins the GPU at 100%.
+    #[must_use]
+    pub(crate) fn needs_overflow_retry(&self) -> bool {
+        self.atlas_overflowed && self.consecutive_overflows < 2
+    }
+
+    /// Compacts the glyph atlas (LRU eviction first, full clear only as fallback) and
+    /// advances the recency clock for the new frame (#182).
     pub fn prepare_frame(&mut self) {
         if self.atlas_overflowed {
-            self.atlas.clear();
-            self.colour_atlas.clear();
+            let evicted = self.atlas.evict_unused() + self.colour_atlas.evict_unused();
+            if evicted == 0 {
+                self.atlas.clear();
+                self.colour_atlas.clear();
+            }
             self.shape_cache.clear();
             self.atlas_overflowed = false;
+            self.consecutive_overflows = self.consecutive_overflows.saturating_add(1);
+        } else {
+            self.consecutive_overflows = 0;
         }
+        self.atlas.advance_frame();
+        self.colour_atlas.advance_frame();
     }
 
     /// Measures single-line logical width and height for `content` at `font_size`.
@@ -362,78 +391,6 @@ impl TextEngine {
         measured
     }
 
-    /// Shapes single-line `content` at logical coordinates `(x, y)` with `scale_factor` and
-    /// appends rasterized `GlyphInstance`s into `out`.
-    #[allow(clippy::too_many_arguments)]
-    pub fn shape_line_into(
-        &mut self,
-        content: &str,
-        x: f32,
-        y: f32,
-        font_size: f32,
-        scale_factor: f32,
-        color: [f32; 4],
-        out: &mut Vec<GlyphInstance>,
-    ) {
-        self.shape_text_into(content, x, y, None, font_size, scale_factor, color, out);
-    }
-
-    /// Shapes `content` at logical coordinates `(x, y)` with optional `max_width` wrapping and
-    /// `scale_factor`, appending rasterized `GlyphInstance`s into `out`.
-    #[allow(clippy::too_many_arguments)]
-    pub fn shape_text_into(
-        &mut self,
-        content: &str,
-        x: f32,
-        y: f32,
-        max_width: Option<f32>,
-        font_size: f32,
-        scale_factor: f32,
-        color: [f32; 4],
-        out: &mut Vec<GlyphInstance>,
-    ) {
-        self.shape_text_weighted_into(
-            content,
-            x,
-            y,
-            max_width,
-            font_size,
-            FontWeight::Regular,
-            scale_factor,
-            color,
-            out,
-        );
-    }
-
-    /// Shapes `content` at logical coordinates `(x, y)` with explicit `weight`, optional
-    /// `max_width` wrapping, and `scale_factor`, appending rasterized `GlyphInstance`s into `out`.
-    #[allow(clippy::too_many_arguments)]
-    pub fn shape_text_weighted_into(
-        &mut self,
-        content: &str,
-        x: f32,
-        y: f32,
-        max_width: Option<f32>,
-        font_size: f32,
-        weight: FontWeight,
-        scale_factor: f32,
-        color: [f32; 4],
-        out: &mut Vec<GlyphInstance>,
-    ) {
-        self.shape_text_styled_into(
-            content,
-            x,
-            y,
-            max_width,
-            font_size,
-            weight,
-            FontFamily::Sans,
-            scale_factor,
-            color,
-            out,
-        );
-    }
-
     /// Shapes `content` with explicit `weight` and `family` into `out`.
     #[allow(clippy::too_many_arguments)]
     pub fn shape_text_styled_into(
@@ -472,6 +429,11 @@ impl TextEngine {
         if let Some(cached) = self.shape_cache.get(&cache_key) {
             out.reserve(cached.len());
             for g in cached {
+                if g.color_glyph {
+                    self.colour_atlas.touch(g.key);
+                } else {
+                    self.atlas.touch(g.key);
+                }
                 self.last_glyph_bytes.push(g.byte);
                 out.push(GlyphInstance {
                     rect: [origin_x + g.rel_x, origin_y + g.rel_y, g.width, g.height],
@@ -487,8 +449,17 @@ impl TextEngine {
         }
 
         let phys_font_size = (font_size * scale).max(1.0);
-        let phys_line_height = (phys_font_size * self.line_height).ceil();
-        let metrics = Metrics::new(phys_font_size, phys_line_height);
+        let (raster_font_size, glyph_scale) = if phys_font_size > glyph_raster::MAX_RASTER_FONT_SIZE
+        {
+            (
+                glyph_raster::MAX_RASTER_FONT_SIZE,
+                phys_font_size / glyph_raster::MAX_RASTER_FONT_SIZE,
+            )
+        } else {
+            (phys_font_size, 1.0)
+        };
+        let phys_line_height = (raster_font_size * self.line_height).ceil();
+        let metrics = Metrics::new(raster_font_size, phys_line_height);
 
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         buffer.set_wrap(
@@ -501,7 +472,7 @@ impl TextEngine {
         );
         buffer.set_size(
             &mut self.font_system,
-            max_width.map(|w| (w * scale).max(1.0)),
+            max_width.map(|w| (w * scale / glyph_scale).max(1.0)),
             None,
         );
         emoji::set_shaped_text(
@@ -512,7 +483,7 @@ impl TextEngine {
         );
         buffer.shape_until_scroll(&mut self.font_system, false);
 
-        let mut cached_glyphs = Vec::new();
+        let mut cached_glyphs: Vec<CachedGlyph> = Vec::new();
         let mut run_overflowed = false;
         for run in buffer.layout_runs() {
             let line_y = run.line_y;
@@ -520,25 +491,40 @@ impl TextEngine {
                 let physical_glyph = glyph.physical((0.0, line_y), 1.0);
                 let key = physical_glyph.cache_key;
 
-                if let Some((entry, color_glyph)) = self.glyph_placement(key) {
-                    let rel_x = (physical_glyph.x + entry.left) as f32;
-                    let rel_y = (physical_glyph.y - entry.top) as f32;
-                    let width = entry.width as f32;
-                    let height = entry.height as f32;
-                    let atlas = if color_glyph {
+                if let Some(placed) = self.glyph_placement(key) {
+                    if let Some(factor) = placed.uv_scale {
+                        glyph_raster::rescale_glyph_uvs(out, placed.color_glyph, factor);
+                        for cg in &mut cached_glyphs {
+                            if cg.color_glyph == placed.color_glyph {
+                                for u in &mut cg.uv_rect {
+                                    *u *= factor;
+                                }
+                            }
+                        }
+                        self.shape_cache.clear();
+                    }
+                    let entry = placed.entry;
+                    let rel_x = (physical_glyph.x + entry.left) as f32 * glyph_scale;
+                    let rel_y = (physical_glyph.y - entry.top) as f32 * glyph_scale;
+                    let (draw_w, draw_h) =
+                        placed.display_size.unwrap_or((entry.width, entry.height));
+                    let width = draw_w as f32 * glyph_scale;
+                    let height = draw_h as f32 * glyph_scale;
+                    let atlas = if placed.color_glyph {
                         &self.colour_atlas
                     } else {
                         &self.atlas
                     };
                     let uv_rect = atlas.uv_rect(entry);
                     cached_glyphs.push(CachedGlyph {
+                        key,
                         rel_x,
                         rel_y,
                         width,
                         height,
                         uv_rect,
                         byte: glyph.start as u32,
-                        color_glyph,
+                        color_glyph: placed.color_glyph,
                     });
                     self.last_glyph_bytes.push(glyph.start as u32);
                     out.push(GlyphInstance {
@@ -548,7 +534,7 @@ impl TextEngine {
                         transform: [0.0, 0.0, 1.0, 0.0],
                         clip_rect: [0.0; 4],
                         clip_radii: [0.0; 4],
-                        color_glyph: f32::from(color_glyph),
+                        color_glyph: f32::from(placed.color_glyph),
                     });
                 } else if self.atlas.lookup(key).is_none()
                     && self.colour_atlas.lookup(key).is_none()

@@ -17,6 +17,7 @@ mod runner;
 mod runner_adjust;
 mod runner_ime;
 mod runner_input;
+mod runner_render;
 mod runner_touch;
 #[cfg(target_arch = "wasm32")]
 mod runner_wasm;
@@ -66,12 +67,20 @@ enum UserEvent {
     CloseWindow(WindowKey),
     #[cfg(not(target_arch = "wasm32"))]
     Access(accesskit_winit::Event),
+    #[cfg(not(target_arch = "wasm32"))]
+    DeviceLost(winit::window::WindowId),
     #[cfg(target_arch = "wasm32")]
     FileHover(bool),
     #[cfg(target_arch = "wasm32")]
     FileDropped(DroppedFile, f32, f32),
     #[cfg(target_arch = "wasm32")]
     GpuReady(Result<(Arc<Window>, GpuContext)>),
+    #[cfg(target_arch = "wasm32")]
+    WebContextLost,
+    #[cfg(target_arch = "wasm32")]
+    WebContextRestored,
+    #[cfg(target_arch = "wasm32")]
+    GpuDeviceLost,
     #[cfg(target_arch = "wasm32")]
     ViewportResized(f64, f64),
     #[cfg(target_arch = "wasm32")]
@@ -272,6 +281,7 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
             windows: HashMap::new(),
             modifiers: ModifiersState::default(),
             clipboard_text: String::new(),
+            other_windows_dirty: false,
             startup_error: None,
         };
         event_loop.run_app(&mut runner)?;
@@ -297,6 +307,7 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
             windows: HashMap::new(),
             modifiers: ModifiersState::default(),
             clipboard_text: String::new(),
+            other_windows_dirty: false,
             startup_error: None,
         };
         event_loop.spawn_app(runner);

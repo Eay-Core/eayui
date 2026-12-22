@@ -1,13 +1,24 @@
-//! GPU textures and bind group for the monochrome and colour glyph atlases.
+//! GPU textures and bind group for the monochrome and colour glyph atlases (#171, #182).
 
-use crate::text::{ATLAS_INITIAL_SIZE, COLOUR_ATLAS_INITIAL_SIZE, GlyphAtlas};
+use crate::text::{
+    ATLAS_INITIAL_SIZE, AtlasDirtyRect, AtlasSyncState, AtlasUpload, COLOUR_ATLAS_INITIAL_SIZE,
+    GlyphAtlas,
+};
 
 /// Monochrome (R8) and colour (RGBA8) glyph textures, sampled together by the text shader.
+///
+/// Each window owns its own [`GlyphTextures`] and tracks the last atlas epoch, revision,
+/// and size it uploaded, so sharing one CPU [`GlyphAtlas`] across windows never drops text
+/// in other windows (#171) and incremental edits only upload modified regions (#182).
 pub(super) struct GlyphTextures {
     mono: wgpu::Texture,
     colour: wgpu::Texture,
+    sampler: wgpu::Sampler,
     layout: wgpu::BindGroupLayout,
     bind_group: wgpu::BindGroup,
+    mono_sync: AtlasSyncState,
+    colour_sync: AtlasSyncState,
+    scratch: Vec<u8>,
 }
 
 impl GlyphTextures {
@@ -26,8 +37,6 @@ impl GlyphTextures {
             COLOUR_ATLAS_INITIAL_SIZE,
             wgpu::TextureFormat::Rgba8Unorm,
         );
-        let mono_view = mono.create_view(&wgpu::TextureViewDescriptor::default());
-        let colour_view = colour.create_view(&wgpu::TextureViewDescriptor::default());
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("eayui_glyph_sampler"),
             mag_filter: wgpu::FilterMode::Linear,
@@ -59,30 +68,25 @@ impl GlyphTextures {
             ],
         });
 
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("eayui_atlas_bg"),
-            layout: &layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&mono_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&sampler),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(&colour_view),
-                },
-            ],
-        });
+        let bind_group = build_bind_group(device, &layout, &mono, &sampler, &colour);
 
         Self {
             mono,
             colour,
+            sampler,
             layout,
             bind_group,
+            mono_sync: AtlasSyncState {
+                epoch: 0,
+                revision: 0,
+                size: ATLAS_INITIAL_SIZE,
+            },
+            colour_sync: AtlasSyncState {
+                epoch: 0,
+                revision: 0,
+                size: COLOUR_ATLAS_INITIAL_SIZE,
+            },
+            scratch: Vec::new(),
         }
     }
 
@@ -96,16 +100,80 @@ impl GlyphTextures {
         &self.bind_group
     }
 
-    /// Uploads whichever CPU atlases changed since the last frame.
+    /// Uploads only the regions (or full/resized texture) that this consumer has not yet seen.
     pub(super) fn upload(
-        &self,
+        &mut self,
+        device: &wgpu::Device,
         queue: &wgpu::Queue,
-        mono: &mut GlyphAtlas,
-        colour: &mut GlyphAtlas,
+        mono: &GlyphAtlas,
+        colour: &GlyphAtlas,
     ) {
-        write_atlas(queue, &self.mono, mono);
-        write_atlas(queue, &self.colour, colour);
+        let mut rebuilt = false;
+        let (mono_plan, mono_next) = mono.plan_upload(self.mono_sync);
+        if matches!(mono_plan, AtlasUpload::Full { resize: true }) {
+            self.mono = atlas_texture(
+                device,
+                "eayui_glyph_atlas",
+                mono.size,
+                wgpu::TextureFormat::R8Unorm,
+            );
+            rebuilt = true;
+        }
+        apply_upload(queue, &self.mono, mono, &mono_plan, &mut self.scratch);
+        self.mono_sync = mono_next;
+
+        let (colour_plan, colour_next) = colour.plan_upload(self.colour_sync);
+        if matches!(colour_plan, AtlasUpload::Full { resize: true }) {
+            self.colour = atlas_texture(
+                device,
+                "eayui_glyph_colour_atlas",
+                colour.size,
+                wgpu::TextureFormat::Rgba8Unorm,
+            );
+            rebuilt = true;
+        }
+        apply_upload(queue, &self.colour, colour, &colour_plan, &mut self.scratch);
+        self.colour_sync = colour_next;
+
+        if rebuilt {
+            self.bind_group = build_bind_group(
+                device,
+                &self.layout,
+                &self.mono,
+                &self.sampler,
+                &self.colour,
+            );
+        }
     }
+}
+
+fn build_bind_group(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    mono: &wgpu::Texture,
+    sampler: &wgpu::Sampler,
+    colour: &wgpu::Texture,
+) -> wgpu::BindGroup {
+    let mono_view = mono.create_view(&wgpu::TextureViewDescriptor::default());
+    let colour_view = colour.create_view(&wgpu::TextureViewDescriptor::default());
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("eayui_atlas_bg"),
+        layout,
+        entries: &[
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: wgpu::BindingResource::TextureView(&mono_view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: wgpu::BindingResource::Sampler(sampler),
+            },
+            wgpu::BindGroupEntry {
+                binding: 2,
+                resource: wgpu::BindingResource::TextureView(&colour_view),
+            },
+        ],
+    })
 }
 
 fn atlas_texture(
@@ -130,28 +198,84 @@ fn atlas_texture(
     })
 }
 
-fn write_atlas(queue: &wgpu::Queue, texture: &wgpu::Texture, atlas: &mut GlyphAtlas) {
-    if !atlas.dirty {
+fn apply_upload(
+    queue: &wgpu::Queue,
+    texture: &wgpu::Texture,
+    atlas: &GlyphAtlas,
+    plan: &AtlasUpload,
+    scratch: &mut Vec<u8>,
+) {
+    match plan {
+        AtlasUpload::UpToDate => {}
+        AtlasUpload::Full { .. } => {
+            queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &atlas.data,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(atlas.size * atlas.channels),
+                    rows_per_image: Some(atlas.size),
+                },
+                wgpu::Extent3d {
+                    width: atlas.size,
+                    height: atlas.size,
+                    depth_or_array_layers: 1,
+                },
+            );
+        }
+        AtlasUpload::Regions(rects) => {
+            for &r in rects {
+                write_region(queue, texture, atlas, r, scratch);
+            }
+        }
+    }
+}
+
+fn write_region(
+    queue: &wgpu::Queue,
+    texture: &wgpu::Texture,
+    atlas: &GlyphAtlas,
+    r: AtlasDirtyRect,
+    scratch: &mut Vec<u8>,
+) {
+    if r.width == 0 || r.height == 0 {
         return;
+    }
+    let channels = atlas.channels as usize;
+    let row_bytes = r.width as usize * channels;
+    let stride = atlas.size as usize * channels;
+    scratch.clear();
+    scratch.reserve(row_bytes * r.height as usize);
+    for row in 0..r.height as usize {
+        let src = (r.y as usize + row) * stride + r.x as usize * channels;
+        scratch.extend_from_slice(&atlas.data[src..src + row_bytes]);
     }
     queue.write_texture(
         wgpu::TexelCopyTextureInfo {
             texture,
             mip_level: 0,
-            origin: wgpu::Origin3d::ZERO,
+            origin: wgpu::Origin3d {
+                x: r.x,
+                y: r.y,
+                z: 0,
+            },
             aspect: wgpu::TextureAspect::All,
         },
-        &atlas.data,
+        scratch,
         wgpu::TexelCopyBufferLayout {
             offset: 0,
-            bytes_per_row: Some(atlas.size * atlas.channels),
-            rows_per_image: Some(atlas.size),
+            bytes_per_row: Some(row_bytes as u32),
+            rows_per_image: Some(r.height),
         },
         wgpu::Extent3d {
-            width: atlas.size,
-            height: atlas.size,
+            width: r.width,
+            height: r.height,
             depth_or_array_layers: 1,
         },
     );
-    atlas.dirty = false;
 }

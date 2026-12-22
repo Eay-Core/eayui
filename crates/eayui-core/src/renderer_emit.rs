@@ -206,7 +206,7 @@ pub(super) fn emit_single_node(
 ) {
     let node = &arena.nodes[node_id];
     let node_opacity = node.effective_opacity;
-    if node_opacity <= 0.001 {
+    if node_opacity <= 0.001 || !super::cull::node_is_visible(arena, node_id) {
         return;
     }
     let bounds = node.computed_bounds;

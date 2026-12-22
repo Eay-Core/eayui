@@ -5,7 +5,9 @@
 use super::EayApp;
 use super::runner::EayWindowRunner;
 use super::window_state::WindowState;
-use crate::element::{AccessRequest, ActionId, adjusted_ratio};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::element::AccessRequest;
+use crate::element::{ActionId, adjusted_ratio};
 use winit::keyboard::NamedKey;
 
 impl<A: EayApp> EayWindowRunner<A> {
@@ -30,11 +32,10 @@ impl<A: EayApp> EayWindowRunner<A> {
 
     /// Delivers `ratio` to `action` exactly like a pointer drag to that position.
     fn apply_adjust(&mut self, win: &mut WindowState, action: ActionId, ratio: f32) {
-        if !win.arena.auto_state_drag(action, ratio) {
-            super::deliver::drag(&mut self.app, &win.arena, action, ratio, 0.5);
-        }
-        for other in self.windows.values() {
-            other.request_redraw();
+        if !win.arena.auto_state_drag(action, ratio)
+            && super::deliver::drag(&mut self.app, &win.arena, action, ratio, 0.5)
+        {
+            self.mark_app_mutated();
         }
         win.request_redraw();
     }
@@ -42,6 +43,7 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// Applies an assistive-technology request that plain focus / click routing does
     /// not cover: focusing or clicking a text field, setting its value, and stepping
     /// sliders and spin buttons. Returns `true` when the request was handled.
+    #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn apply_access_request(
         &mut self,
         win: &mut WindowState,

@@ -8,29 +8,41 @@
 use super::EayApp;
 use crate::element::{ActionId, DragSession, DropEvent, UiArena};
 
-/// Delivers a click, keyboard activation, or right-click.
-pub(super) fn action<A: EayApp>(app: &mut A, arena: &UiArena, action: ActionId) {
+/// Delivers a click, keyboard activation, or right-click. Returns `true` if a message ran.
+pub(super) fn action<A: EayApp>(app: &mut A, arena: &UiArena, action: ActionId) -> bool {
     if let Some(msg) = arena.message_for::<A::Msg>(action) {
         app.update(msg);
+        return true;
     }
+    false
 }
 
 /// Delivers one step of a drag with the pointer ratio inside the node.
-pub(super) fn drag<A: EayApp>(app: &mut A, arena: &UiArena, action: ActionId, rx: f32, ry: f32) {
+/// Returns `true` if a message ran.
+pub(super) fn drag<A: EayApp>(
+    app: &mut A,
+    arena: &UiArena,
+    action: ActionId,
+    rx: f32,
+    ry: f32,
+) -> bool {
     if let Some(msg) = arena.message_for::<A::Msg>(action) {
         app.on_drag(msg, rx, ry);
+        return true;
     }
+    false
 }
 
 /// Delivers the end of a drag: the drop (when there was one), then the drag end.
+/// Returns `true` if a message ran.
 pub(super) fn drag_end<A: EayApp>(
     app: &mut A,
     arena: &UiArena,
     action: ActionId,
     drop: Option<DragSession>,
-) {
+) -> bool {
     let Some(msg) = arena.message_for::<A::Msg>(action) else {
-        return;
+        return false;
     };
     if let Some(session) = drop {
         let target = session.target.and_then(|id| arena.message_for(id));
@@ -41,6 +53,7 @@ pub(super) fn drag_end<A: EayApp>(
         });
     }
     app.on_drag_end(msg);
+    true
 }
 
 #[cfg(test)]
@@ -115,16 +128,16 @@ mod tests {
     fn a_message_goes_to_update() {
         let (mut app, mut arena) = (app(), UiArena::default());
         let save = arena.message(Msg::Save);
-        action(&mut app, &arena, save);
+        assert!(action(&mut app, &arena, save));
         assert_eq!(app.seen, [Seen::Update(Msg::Save)]);
     }
 
     #[test]
     fn an_id_that_is_not_a_message_reaches_nobody() {
         let (mut app, arena) = (app(), UiArena::default());
-        action(&mut app, &arena, 42);
-        drag(&mut app, &arena, 42, 0.5, 0.0);
-        drag_end(&mut app, &arena, 42, Some(session(42, None)));
+        assert!(!action(&mut app, &arena, 42));
+        assert!(!drag(&mut app, &arena, 42, 0.5, 0.0));
+        assert!(!drag_end(&mut app, &arena, 42, Some(session(42, None))));
         assert!(app.seen.is_empty());
     }
 

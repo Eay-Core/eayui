@@ -1,11 +1,14 @@
 //! Multi-window example: opens a secondary Settings window from the Main window,
-//! each with independent size constraints, and closes it without exiting the app.
+//! each with independent size constraints, shared live typing across windows (#180),
+//! and closes it without exiting the app.
 
-use eayui_components::{Button, ButtonVariant, Card, ui};
+use eayui_components::{Button, ButtonVariant, Card, TextInput, ui};
 use eayui_core::{
     AppHandle, EayApp, EayTheme, FontWeight, Message, NodeId, Result, UiArena, WindowConfig,
     WindowKey, run_app,
 };
+
+const NOTE_FIELD: u64 = 1;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Msg {
@@ -21,6 +24,7 @@ struct MultiWindowApp {
     handle: Option<AppHandle>,
     settings_window: Option<WindowKey>,
     count: i32,
+    note: String,
     dark: bool,
     theme: EayTheme,
 }
@@ -31,6 +35,7 @@ impl Default for MultiWindowApp {
             handle: None,
             settings_window: None,
             count: 0,
+            note: "Hello across both windows".to_string(),
             dark: true,
             theme: EayTheme::dark(),
         }
@@ -41,7 +46,7 @@ impl MultiWindowApp {
     fn main_view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let settings_open = self.settings_window.is_some();
         let status = if settings_open {
-            "Settings window is open — try toggling the theme there."
+            "Settings window is open — type in either window to sync live."
         } else {
             "Click Open Settings to launch a second native window."
         };
@@ -69,6 +74,12 @@ impl MultiWindowApp {
                                         weight: FontWeight::SemiBold,
                                         color: theme.colors.accent,
                                     ),
+                                    TextInput(
+                                        self.note.as_str(),
+                                        label: "Shared Note",
+                                        placeholder: "Type here to update Settings window live…",
+                                        field_id: NOTE_FIELD,
+                                    ),
                                     Row(
                                         gap: theme.space.sm,
                                         children: [
@@ -95,6 +106,7 @@ impl MultiWindowApp {
         } else {
             "Switch to Dark Theme"
         };
+        let note_preview = format!("Shared note: {}", self.note);
         ui!(arena, theme =>
             Column(
                 w_full,
@@ -105,16 +117,23 @@ impl MultiWindowApp {
                 bg: theme.colors.canvas,
                 children: [
                     Container(
-                        w: 320.0,
+                        w: 360.0,
                         child: Card(
                             "Settings",
                             child: Column(
                                 gap: theme.space.md,
                                 children: [
                                     Text(
-                                        "Independent size constraints (360×260 to 560×440). Closing this window keeps the main window alive.",
-                                        size: theme.type_scale.small,
-                                        color: theme.colors.text_muted,
+                                        note_preview,
+                                        size: theme.type_scale.body,
+                                        weight: FontWeight::Medium,
+                                        color: theme.colors.text,
+                                    ),
+                                    TextInput(
+                                        self.note.as_str(),
+                                        label: "Edit Shared Note",
+                                        placeholder: "Updates Main window live…",
+                                        field_id: NOTE_FIELD,
                                     ),
                                     Row(
                                         gap: theme.space.sm,
@@ -143,8 +162,8 @@ impl EayApp for MultiWindowApp {
     fn window(&self) -> WindowConfig {
         WindowConfig::new()
             .title("eayui — Main Window")
-            .size(640.0, 440.0)
-            .min_size(480.0, 340.0)
+            .size(640.0, 460.0)
+            .min_size(480.0, 360.0)
     }
 
     fn theme(&self) -> &EayTheme {
@@ -153,6 +172,12 @@ impl EayApp for MultiWindowApp {
 
     fn on_start(&mut self, handle: AppHandle) {
         self.handle = Some(handle);
+    }
+
+    fn on_field_change(&mut self, field: u64, text: &str) {
+        if field == NOTE_FIELD {
+            self.note = text.to_string();
+        }
     }
 
     fn update(&mut self, msg: Msg) {
@@ -165,9 +190,9 @@ impl EayApp for MultiWindowApp {
                 if let Some(handle) = &self.handle {
                     let config = WindowConfig::new()
                         .title("Settings")
-                        .size(400.0, 300.0)
-                        .min_size(360.0, 260.0)
-                        .max_size(560.0, 440.0);
+                        .size(440.0, 340.0)
+                        .min_size(380.0, 300.0)
+                        .max_size(600.0, 480.0);
                     if let Ok(key) = handle.open_window(config) {
                         self.settings_window = Some(key);
                     }

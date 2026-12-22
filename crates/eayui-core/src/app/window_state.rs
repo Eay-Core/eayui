@@ -77,6 +77,16 @@ pub(super) struct WindowState {
     pub(super) ime_allowed: bool,
     /// Set whenever input, actions, resize, or theme changes require a full `view()` rebuild.
     pub(super) needs_view_rebuild: Cell<bool>,
+    /// Consecutive GPU device rebuild attempts after device loss (#181).
+    pub(super) device_recovery_attempts: u8,
+    /// Consecutive swapchain `Lost`/`Outdated` retries (#181).
+    pub(super) surface_retry_count: u8,
+    /// True while a WebGL canvas context is lost and waiting for `webglcontextrestored` (#181).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) context_lost: bool,
+    /// True while an asynchronous Web GPU rebuild is already in flight (#181).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) gpu_rebuilding: bool,
 }
 
 impl WindowState {
@@ -115,6 +125,12 @@ impl WindowState {
             theme_gen: 0,
             ime_allowed: false,
             needs_view_rebuild: Cell::new(true),
+            device_recovery_attempts: 0,
+            surface_retry_count: 0,
+            #[cfg(target_arch = "wasm32")]
+            context_lost: false,
+            #[cfg(target_arch = "wasm32")]
+            gpu_rebuilding: false,
         }
     }
 
@@ -183,6 +199,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 let key = state.key;
                 drop(state);
                 self.app.on_window_closed(key);
+                self.request_redraw_other_windows();
             }
         }
     }
@@ -205,13 +222,17 @@ impl<A: EayApp> EayWindowRunner<A> {
             Err(err) => {
                 eprintln!("eayui: failed to open secondary window: {err}");
                 self.app.on_window_closed(key);
+                self.request_redraw_other_windows();
                 return;
             }
         };
         let access = super::access_runner::attach(self, event_loop, &window);
         window.set_visible(true);
-        match GpuContext::new(window.clone()) {
+        let notify = self.device_lost_notify(window.id());
+        match GpuContext::new(window.clone(), Some(notify)) {
             Ok(gpu) => {
+                self.text_engine
+                    .set_max_atlas_size(gpu.max_texture_dimension_2d());
                 let id = window.id();
                 let scale = gpu.scale_factor;
                 let arena = super::arena_for::<A>();
@@ -223,6 +244,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             Err(err) => {
                 eprintln!("eayui: failed to create GPU context for secondary window: {err}");
                 self.app.on_window_closed(key);
+                self.request_redraw_other_windows();
             }
         }
     }
@@ -242,6 +264,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             // Removing drops `WindowState` and its `GpuContext`, releasing GPU resources.
             self.windows.remove(&id);
             self.app.on_window_closed(key);
+            self.request_redraw_other_windows();
         }
     }
 }

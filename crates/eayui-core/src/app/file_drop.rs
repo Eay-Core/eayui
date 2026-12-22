@@ -108,6 +108,7 @@ impl<A: EayApp> EayWindowRunner<A> {
     ) {
         win.arena.files_hovering = false;
         self.app.on_file_drop(file, (x, y));
+        self.mark_app_mutated();
         win.request_redraw();
     }
 }
