@@ -180,7 +180,8 @@ fn attach_input_and_key_listeners(
             if ch == 'v' {
                 return;
             }
-            if matches!(ch, 'a' | 'c' | 'x' | 'z' | 'y') {
+            let devtools = cfg!(feature = "devtools") && ch == 'i' && mods.shift_key();
+            if devtools || matches!(ch, 'a' | 'c' | 'x' | 'z' | 'y') {
                 ev.prevent_default();
                 let _ = p.send_event(UserEvent::WebShortcut(ch, mods));
                 return;
@@ -227,6 +228,8 @@ fn named_key_from_str(key: &str) -> Option<NamedKey> {
         "End" => Some(NamedKey::End),
         "PageUp" => Some(NamedKey::PageUp),
         "PageDown" => Some(NamedKey::PageDown),
+        #[cfg(feature = "devtools")]
+        "F12" => Some(NamedKey::F12),
         _ => None,
     }
 }

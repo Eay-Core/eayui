@@ -5,11 +5,16 @@
 //! same window, in another one, or outside the process.
 
 mod frame;
+mod overlay;
+#[cfg(test)]
+mod overlay_tests;
 #[cfg(test)]
 mod tests;
 
 pub(crate) use frame::FrameRecorder;
+pub(crate) use overlay::Overlay;
 
+use crate::element::transform::{inverse_transform_point, transform_point};
 use crate::element::{AccessRole, BoxStyle, NodeId, NodeKind, Rect, UiArena};
 
 /// Longest text excerpt kept per node, in characters.
@@ -124,6 +129,49 @@ impl InspectNode {
     }
 }
 
+impl InspectNode {
+    /// Smallest upright rectangle around the node as drawn, including its transform.
+    #[must_use]
+    pub fn screen_bounds(&self) -> Rect {
+        let b = self.border_box;
+        let corners = [
+            (b.x, b.y),
+            (b.x + b.width, b.y),
+            (b.x, b.y + b.height),
+            (b.x + b.width, b.y + b.height),
+        ]
+        .map(|(x, y)| transform_point(self.transform, x, y));
+        let min = corners
+            .iter()
+            .fold((f32::MAX, f32::MAX), |m, c| (m.0.min(c.0), m.1.min(c.1)));
+        let max = corners
+            .iter()
+            .fold((f32::MIN, f32::MIN), |m, c| (m.0.max(c.0), m.1.max(c.1)));
+        Rect {
+            x: min.0,
+            y: min.1,
+            width: max.0 - min.0,
+            height: max.1 - min.1,
+        }
+    }
+
+    /// The part of [`Self::screen_bounds`] that clipping ancestors leave visible.
+    #[must_use]
+    pub fn visible_bounds(&self) -> Rect {
+        let bounds = self.screen_bounds();
+        self.clip_rect
+            .map_or(bounds, |clip| bounds.intersect(&clip))
+    }
+
+    /// The clip rectangle, when it hides some of the node.
+    #[must_use]
+    pub fn hidden_by(&self) -> Option<Rect> {
+        let (all, seen) = (self.screen_bounds(), self.visible_bounds());
+        let hidden = all.width - seen.width > 0.5 || all.height - seen.height > 0.5;
+        self.clip_rect.filter(|_| hidden)
+    }
+}
+
 /// Everything known about one drawn frame.
 #[derive(Debug, Clone, Default)]
 #[non_exhaustive]
@@ -185,6 +233,18 @@ impl InspectSnapshot {
                 ..FrameStats::default()
             },
         }
+    }
+
+    /// The topmost visible node at a point of the window.
+    #[must_use]
+    pub fn node_at(&self, x: f32, y: f32) -> Option<NodeId> {
+        self.paint_order.iter().copied().rev().find(|&id| {
+            let node = &self.nodes[id];
+            node.opacity > 0.0
+                && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+                && inverse_transform_point(node.transform, x, y)
+                    .is_some_and(|(x, y)| node.border_box.contains(x, y))
+        })
     }
 }
 

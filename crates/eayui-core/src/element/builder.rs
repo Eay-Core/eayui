@@ -9,7 +9,7 @@ mod align;
 
 /// Fluent builder for constructing a Flexbox [`UiNode`] container.
 pub struct DivBuilder {
-    pub(super) style: BoxStyle,
+    pub(crate) style: BoxStyle,
     children: Vec<NodeId>,
     on_click: Option<ActionId>,
     on_context_menu: Option<ActionId>,

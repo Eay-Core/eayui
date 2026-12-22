@@ -97,6 +97,11 @@ impl FrameRecorder {
         self.mark = now_ms();
     }
 
+    /// Leaves out the time since [`Self::emit_done`], spent on the developer overlay.
+    pub(crate) fn skip_overlay(&mut self) {
+        self.mark = now_ms();
+    }
+
     /// The GPU has the frame.
     pub(crate) fn submitted(&mut self, arena: &mut UiArena) {
         self.stats.gpu_submit_ms = self.lap();

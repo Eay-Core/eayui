@@ -297,8 +297,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             &mut win.draw_list,
         );
         #[cfg(feature = "devtools")]
-        win.recorder
-            .emit_done(&mut win.arena, &win.draw_list, &self.text_engine);
+        self.emit_devtools(win);
 
         let clear_color = theme.colors.canvas.to_wgpu_color();
         let outcome = {
