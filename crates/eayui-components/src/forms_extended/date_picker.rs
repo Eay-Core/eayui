@@ -1,6 +1,6 @@
 //! [`DatePicker`] trigger button composed with a z-layered [`Calendar`] popover and optional presets.
 
-use crate::forms_extended::calendar::{Calendar, CalendarDirection};
+use crate::forms_extended::calendar::{Calendar, CalendarDate, CalendarDirection, FirstDayOfWeek};
 use crate::forms_extended::date_math::{format_date, format_date_short};
 use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
 use eayui_core::{
@@ -60,6 +60,12 @@ pub struct DatePicker<'a> {
     on_prev_year: Option<ActionId>,
     on_next_year: Option<ActionId>,
     on_select_day_base: Option<ActionId>,
+    min_date: Option<CalendarDate>,
+    max_date: Option<CalendarDate>,
+    disabled: Option<fn(CalendarDate) -> bool>,
+    first_dow: Option<FirstDayOfWeek>,
+    iso_weeks: bool,
+    today_date: Option<CalendarDate>,
 }
 
 impl<'a> DatePicker<'a> {
@@ -85,6 +91,12 @@ impl<'a> DatePicker<'a> {
             on_prev_year: None,
             on_next_year: None,
             on_select_day_base: None,
+            min_date: None,
+            max_date: None,
+            disabled: None,
+            first_dow: None,
+            iso_weeks: false,
+            today_date: None,
         }
     }
 
@@ -106,6 +118,48 @@ impl<'a> DatePicker<'a> {
     #[must_use]
     pub fn today(mut self, day: Option<u32>) -> Self {
         self.today = day;
+        self
+    }
+
+    /// Highlights `date` as today while its month is shown; prefer over [`DatePicker::today`].
+    #[must_use]
+    pub fn today_date(mut self, date: Option<CalendarDate>) -> Self {
+        self.today_date = date;
+        self
+    }
+
+    /// Earliest selectable date; earlier days are disabled.
+    #[must_use]
+    pub fn min_date(mut self, date: Option<CalendarDate>) -> Self {
+        self.min_date = date;
+        self
+    }
+
+    /// Latest selectable date; later days are disabled.
+    #[must_use]
+    pub fn max_date(mut self, date: Option<CalendarDate>) -> Self {
+        self.max_date = date;
+        self
+    }
+
+    /// Disables every day for which `rule` returns `true` (e.g. weekends).
+    #[must_use]
+    pub fn disabled_when(mut self, rule: fn(CalendarDate) -> bool) -> Self {
+        self.disabled = Some(rule);
+        self
+    }
+
+    /// Sets the first column of the week grid; `None` keeps the locale default.
+    #[must_use]
+    pub fn first_day_of_week(mut self, first: Option<FirstDayOfWeek>) -> Self {
+        self.first_dow = first;
+        self
+    }
+
+    /// Numbers weeks by ISO 8601 instead of the US rule.
+    #[must_use]
+    pub fn iso_week_numbers(mut self, iso: bool) -> Self {
+        self.iso_weeks = iso;
         self
     }
 
@@ -291,7 +345,15 @@ impl<'a> DatePicker<'a> {
                 .selected_day(self.selected_day)
                 .selected_range(self.selected_range)
                 .today(self.today)
-                .direction(self.direction);
+                .direction(self.direction)
+                .min_date(self.min_date)
+                .max_date(self.max_date)
+                .first_day_of_week(self.first_dow)
+                .iso_week_numbers(self.iso_weeks)
+                .today_date(self.today_date);
+            if let Some(rule) = self.disabled {
+                cal = cal.disabled_when(rule);
+            }
             if let (Some(p), Some(n)) = (self.on_prev_month, self.on_next_month) {
                 cal = cal.on_navigate(Action::from_id(p), Action::from_id(n));
             }

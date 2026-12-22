@@ -1,8 +1,11 @@
 //! Month [`Calendar`] grid with weekday alignment, range selection, dropdown captions,
 //! booked/disabled days, custom cell sizes, week numbers, Persian/Jalali system, and RTL support.
 
+#[path = "calendar_rules.rs"]
+mod rules;
 #[path = "calendar_style.rs"]
 mod style;
+pub use rules::{CalendarDate, FirstDayOfWeek, iso_week_of};
 pub use style::{
     CalendarDirection, CalendarStyle, CalendarSystem, ResolvedCalendarStyle, resolve_calendar_style,
 };
@@ -37,6 +40,7 @@ pub struct Calendar {
     on_next_year: Option<ActionId>,
     on_select_day_base: Option<ActionId>,
     style: CalendarStyle,
+    rules: rules::CalendarRules,
 }
 
 impl Calendar {
@@ -62,6 +66,7 @@ impl Calendar {
             on_next_year: None,
             on_select_day_base: None,
             style: CalendarStyle::default(),
+            rules: rules::CalendarRules::default(),
         }
     }
 
@@ -317,13 +322,13 @@ impl Calendar {
         is_tab_stop: bool,
     ) -> NodeId {
         let c = &theme.colors;
-        let is_booked = self.booked_days.contains(&day);
+        let is_booked = self.is_blocked(day);
         let is_range_edge = self
             .selected_range
             .is_some_and(|(a, b)| day == a || day == b);
         let is_in_range = self.selected_range.is_some_and(|(a, b)| day > a && day < b);
         let is_sel = !is_booked && (self.selected_day == Some(day) || is_range_edge);
-        let is_today = self.today == Some(day);
+        let is_today = self.is_today(day);
         let subtitle = self
             .cell_subtitles
             .iter()
@@ -409,7 +414,7 @@ impl Calendar {
             (self.cell_size - 4.0).max(28.0)
         };
 
-        let (total_days, start_wd, mut dows) = if self.system == CalendarSystem::Persian {
+        let (total_days, raw_start, base_dows) = if self.system == CalendarSystem::Persian {
             (
                 persian_days_in_month(self.year, self.month),
                 persian_weekday_of_day(self.year, self.month, 1),
@@ -422,6 +427,7 @@ impl Calendar {
                 ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
             )
         };
+        let (start_wd, mut dows) = self.week_layout(raw_start, base_dows);
         if is_rtl {
             dows.reverse();
         }
@@ -485,15 +491,7 @@ impl Calendar {
 
         let total_slots = start_wd + total_days as usize;
         let num_weeks = total_slots.div_ceil(7);
-        let valid = |d: u32| (1..=total_days).contains(&d) && !self.booked_days.contains(&d);
-        let tab_stop_day = self
-            .on_select_day_base
-            .zip(arena.focused_action())
-            .and_then(|(b, a)| a.checked_sub(b).map(|off| off as u32 + 1))
-            .filter(|&d| valid(d))
-            .or_else(|| self.selected_day.filter(|&d| valid(d)))
-            .or_else(|| self.today.filter(|&d| valid(d)))
-            .unwrap_or_else(|| (1..=total_days).find(|&d| valid(d)).unwrap_or(1));
+        let tab_stop_day = self.tab_stop_day(arena.focused_action(), total_days);
 
         let mut rows = Vec::with_capacity(4);
         rows.push(hdr);
@@ -503,11 +501,7 @@ impl Calendar {
         for week_idx in 0..num_weeks {
             let mut week = Vec::with_capacity(8);
             let sample_day = (week_idx * 7).saturating_sub(start_wd).max(1) as u32;
-            let wk_num = if self.system == CalendarSystem::Persian {
-                persian_week_of_year(self.year, self.month, sample_day.min(total_days))
-            } else {
-                week_of_year(self.year, self.month, sample_day.min(total_days))
-            };
+            let wk_num = self.week_number_for(sample_day.min(total_days));
             let wk_cell = div()
                 .row()
                 .w(26.0)
