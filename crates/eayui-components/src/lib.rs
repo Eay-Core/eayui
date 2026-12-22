@@ -96,15 +96,16 @@ pub use attachment::{
 pub use authoring_inputs::{
     CURRENCIES, CurrencyInput, CurrencyInputStyle, CurrencySpec, EMOJI_CATALOG, EmojiCategory,
     EmojiItem, EmojiPicker, EmojiPickerStyle, EmojiTone, MentionCandidate, MentionInput,
-    MentionInputStyle, MentionKind, PHONE_COUNTRIES, PasswordAnalysis, PasswordInput,
-    PasswordInputStyle, PasswordStrength, PhoneCountry, PhoneInput, PhoneInputStyle,
+    MentionInputStyle, MentionKind, PHONE_COUNTRIES, PasswordAnalysis, PasswordGeneratorConfig,
+    PasswordInput, PasswordInputStyle, PasswordStrength, PhoneCountry, PhoneInput, PhoneInputStyle,
     ResolvedCurrencyInputStyle, ResolvedEmojiPickerStyle, ResolvedMentionInputStyle,
     ResolvedPasswordInputStyle, ResolvedPhoneInputStyle, ResolvedRichTextEditorStyle, RichBlock,
     RichBlockKind, RichTextEditor, RichTextEditorStyle, active_mention_query, analyze_password,
     extract_mentions, filter_emoji_catalog, format_currency_amount, format_phone_digits,
-    generate_strong_password, is_valid_phone, resolve_currency_input_style,
-    resolve_emoji_picker_style, resolve_mention_input_style, resolve_password_input_style,
-    resolve_phone_input_style, resolve_rich_text_editor_style,
+    generate_password, generate_strong_password, generate_strong_password_for_tests,
+    is_valid_phone, resolve_currency_input_style, resolve_emoji_picker_style,
+    resolve_mention_input_style, resolve_password_input_style, resolve_phone_input_style,
+    resolve_rich_text_editor_style,
 };
 pub use button::{
     Button, ButtonDirection, ButtonIconPosition, ButtonSize, ButtonStyle, ButtonVariant,
@@ -135,9 +136,9 @@ pub use data_display::{
     AvatarGroup, AvatarGroupCount, AvatarImage, AvatarShape, AvatarSize, AvatarStatus, AvatarStyle,
     ColumnAlign, DataTable, DataTableStyle, ResolvedAvatarStyle, ResolvedDataTableStyle,
     ResolvedSkeletonStyle, Skeleton, SkeletonShape, SkeletonStyle, SortDirection, TableCell,
-    TableColumn, TableDirection, TableRow, avatar_initials, compare_cell_values, paginate_slice,
-    resolve_avatar_style, resolve_column_widths, resolve_data_table_style, resolve_skeleton_style,
-    sort_table_rows,
+    TableColumn, TableDirection, TableRow, avatar_initials, compare_cell_values,
+    data_table_column_width, paginate_slice, resolve_avatar_style, resolve_column_widths,
+    resolve_data_table_style, resolve_skeleton_style, set_data_table_column_width, sort_table_rows,
 };
 pub use device_mockup::{DeviceFinish, DeviceKind, DeviceMockup, DeviceTilt};
 pub use display::{
@@ -183,11 +184,12 @@ pub use forms_extended::{
     FieldSeparator, FieldSet, FieldTitle, FormField, FormFieldStyle, InputOtp, InputOtpStyle,
     Label, LabelDirection, LabelStyle, ResolvedCalendarStyle, ResolvedComboboxStyle,
     ResolvedFormFieldStyle, ResolvedInputOtpStyle, ResolvedLabelStyle, add_days, days_in_month,
-    filter_combobox_options, format_date, format_date_short, format_iso_date, month_name,
-    month_short, otp_slot_chars, parse_natural_date, persian_days_in_month, persian_month_name,
-    resolve_calendar_style, resolve_combobox_style, resolve_form_field_style,
-    resolve_input_otp_style, resolve_label_style, resolve_label_style_ex, week_of_year,
-    weekday_of_day,
+    filter_combobox_options, format_date, format_date_short, format_iso_date, gregorian_to_jalali,
+    is_persian_leap_year, jalali_to_gregorian, month_name, month_short, otp_slot_chars,
+    parse_natural_date, persian_days_in_month, persian_month_name, persian_week_of_year,
+    persian_weekday_of_day, resolve_calendar_style, resolve_combobox_style,
+    resolve_form_field_style, resolve_input_otp_style, resolve_label_style, resolve_label_style_ex,
+    week_of_year, weekday_of_day,
 };
 pub use icons::{Icon, IconCategory, IconKind, IconStyle};
 pub use input_group::{
@@ -299,13 +301,14 @@ pub use questionnaire::{
     ResolvedQuestionnaireStyle, resolve_questionnaire_style,
 };
 pub use rich_widgets::{
-    FilterBar, FilterBarStyle, FilterChip, FilterPreset, JsonNode, JsonTree, QueryBuilder,
-    QueryCombinator, QueryOperator, QueryRule, ResolvedFilterBarStyle, ResolvedRotaryKnobStyle,
-    ResolvedShortcutInputStyle, ResolvedSparklineStyle, ResolvedSpotlightTourStyle,
-    ResolvedTransferListStyle, RotaryKnob, RotaryKnobSize, RotaryKnobStyle, RotaryKnobTone,
-    ShortcutInput, ShortcutInputStyle, Sparkline, SparklineStyle, SparklineTone, SparklineVariant,
-    SpotlightTour, SpotlightTourStyle, TourStep, TransferItem, TransferList, TransferListStyle,
-    format_query_sql, format_shortcut_keys, resolve_filter_bar_style, resolve_rotary_knob_style,
+    FilterBar, FilterBarStyle, FilterChip, FilterPreset, JsonNode, JsonTree, ParameterizedQuery,
+    QueryBuilder, QueryCombinator, QueryOperator, QueryRule, ResolvedFilterBarStyle,
+    ResolvedRotaryKnobStyle, ResolvedShortcutInputStyle, ResolvedSparklineStyle,
+    ResolvedSpotlightTourStyle, ResolvedTransferListStyle, RotaryKnob, RotaryKnobSize,
+    RotaryKnobStyle, RotaryKnobTone, ShortcutInput, ShortcutInputStyle, Sparkline, SparklineStyle,
+    SparklineTone, SparklineVariant, SpotlightTour, SpotlightTourStyle, TourStep, TransferItem,
+    TransferList, TransferListStyle, format_query_parameterized, format_query_sql,
+    format_shortcut_keys, resolve_filter_bar_style, resolve_rotary_knob_style,
     resolve_shortcut_input_style, resolve_sparkline_style, resolve_spotlight_tour_style,
     resolve_transfer_list_style, rotary_value_from_drag, sparkline_delta,
 };

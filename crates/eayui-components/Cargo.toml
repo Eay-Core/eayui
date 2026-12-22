@@ -22,6 +22,12 @@ eayui-icons = { path = "../eayui-icons", version = "0.21.0" }
 eayui-macros = { path = "../eayui-macros", version = "0.21.0", optional = true }
 unicode-segmentation.workspace = true
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+getrandom = "0.4"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen.workspace = true
+
 [lints]
 workspace = true
 

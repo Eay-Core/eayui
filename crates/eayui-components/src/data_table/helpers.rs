@@ -13,71 +13,10 @@ use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind};
 #[path = "helpers_pagination.rs"]
 mod pagination;
 pub(super) use pagination::build_pagination_footer;
-
-/// Resolves live/persisted drag-resized column width for resizable columns.
-pub(super) fn resolve_col_width(
-    arena: &mut UiArena,
-    col_idx: usize,
-    col: &TableColumn<'_>,
-    is_rtl: bool,
-) -> (Option<f32>, Option<(ActionId, bool)>) {
-    if !col.resizable {
-        return (col.width, None);
-    }
-    let mut h: u64 = 0x4454_4352_9E37_79B9 ^ (col_idx as u64);
-    for b in col.header.as_bytes() {
-        h = h.wrapping_mul(0x100_0000_01B3) ^ u64::from(*b);
-    }
-    let lo = col.min_width.max(48.0);
-    let hi = col.max_width.max(lo);
-    let base = col.width.unwrap_or(160.0).clamp(lo, hi);
-    let w_key = h ^ 0x1111;
-    let l_key = h ^ 0x2222;
-    let act = 0x4454_C010_0000_0000 ^ (h & 0xFFFF_FFFF);
-    let committed = arena.auto_f32(w_key, base).clamp(lo, hi);
-    if let Some(drag) = arena.drag.filter(|d| d.source == act) {
-        let (dx, _) = drag.delta();
-        let live = (committed + if is_rtl { -dx } else { dx }).clamp(lo, hi);
-        arena.set_auto_f32(l_key, live);
-        return (Some(live), Some((act, true)));
-    }
-    if let Some(live) = arena.take_auto_f32(l_key) {
-        let clamped = live.clamp(lo, hi);
-        arena.set_auto_f32(w_key, clamped);
-        return (Some(clamped), Some((act, false)));
-    }
-    (Some(committed), Some((act, false)))
-}
-
-/// Computes spring-interpolated row background and border for selection & drag feedback.
-pub(super) fn resolve_row_surface(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    s: ResolvedDataTableStyle,
-    row_idx: usize,
-    selected: bool,
-    striped: bool,
-    is_dragging: bool,
-) -> (Rgba, Rgba) {
-    let c = &theme.colors;
-    let base = if striped && row_idx % 2 == 1 {
-        s.stripe_bg
-    } else {
-        s.bg
-    };
-    if is_dragging {
-        return (c.accent.with_alpha(0.16), c.accent);
-    }
-    let sel_t = arena
-        .animate_spring(
-            0x4454_5257_0000_0000 ^ (row_idx as u64),
-            if selected { 1.0 } else { 0.0 },
-        )
-        .clamp(0.0, 1.0);
-    let bg = base.lerp(c.accent.with_alpha(0.11), sel_t);
-    let border = s.border.lerp(c.accent.with_alpha(0.42), sel_t);
-    (bg, border)
-}
+#[path = "helpers_state.rs"]
+mod state;
+pub use state::{data_table_column_width, set_data_table_column_width};
+pub(super) use state::{resolve_col_width, resolve_row_surface, row_identity_key};
 
 /// Builds a pure GPU 2x3 dot grip handle (zero font glyph dependencies).
 fn build_grip_dots(arena: &mut UiArena, color: Rgba, compact: bool) -> NodeId {

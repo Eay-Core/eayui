@@ -266,6 +266,9 @@ impl<A: EayApp> EayWindowRunner<A> {
                 if let Some(action) = win.arena.modal_dismiss_action {
                     self.dispatch_action(win, action);
                     consumed = true;
+                } else if win.arena.has_open_tooltip {
+                    win.arena.dismiss_tooltips();
+                    consumed = true;
                 }
             }
             NamedKey::ArrowUp

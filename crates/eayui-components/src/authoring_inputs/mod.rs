@@ -9,6 +9,7 @@
 mod currency_input;
 mod emoji_picker;
 mod mention_input;
+mod password_gen;
 mod password_input;
 mod phone_input;
 mod rich_text_editor;
@@ -25,10 +26,13 @@ pub use mention_input::{
     MentionCandidate, MentionInput, MentionInputStyle, MentionKind, ResolvedMentionInputStyle,
     active_mention_query, extract_mentions, resolve_mention_input_style,
 };
+pub use password_gen::{
+    PasswordGeneratorConfig, generate_password, generate_strong_password,
+    generate_strong_password_for_tests,
+};
 pub use password_input::{
     PasswordAnalysis, PasswordInput, PasswordInputStyle, PasswordStrength,
-    ResolvedPasswordInputStyle, analyze_password, generate_strong_password,
-    resolve_password_input_style,
+    ResolvedPasswordInputStyle, analyze_password, resolve_password_input_style,
 };
 pub use phone_input::{
     PHONE_COUNTRIES, PhoneCountry, PhoneInput, PhoneInputStyle, ResolvedPhoneInputStyle,

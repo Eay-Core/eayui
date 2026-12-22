@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    BoxDecoration, EayTheme, GpuShape, NodeId, Rgba, UiArena, div, text_bold, text_medium,
+    Align, BoxDecoration, EayTheme, GpuShape, NodeId, Rgba, UiArena, div, text_bold, text_medium,
     text_no_wrap,
 };
 
@@ -127,6 +127,7 @@ pub struct Badge<'a> {
     tone: BadgeTone,
     variant: BadgeVariant,
     style: BadgeStyle,
+    align_self: Option<Align>,
     decoration: Option<BoxDecoration>,
 }
 
@@ -139,6 +140,7 @@ impl<'a> Badge<'a> {
             tone: BadgeTone::Neutral,
             variant: BadgeVariant::Solid,
             style: BadgeStyle::default(),
+            align_self: None,
             decoration: None,
         }
     }
@@ -171,6 +173,20 @@ impl<'a> Badge<'a> {
         self
     }
 
+    /// Overrides cross-axis self-alignment (badges default to content width in columns).
+    #[must_use]
+    pub const fn align_self(mut self, align: Align) -> Self {
+        self.align_self = Some(align);
+        self
+    }
+
+    /// When `true`, stretches the badge across its parent's cross axis (`Align::Stretch`).
+    #[must_use]
+    pub const fn stretch(mut self, stretch: bool) -> Self {
+        self.align_self = if stretch { Some(Align::Stretch) } else { None };
+        self
+    }
+
     /// Emits the badge into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_badge_style(theme, self.tone, self.variant, self.style);
@@ -178,6 +194,7 @@ impl<'a> Badge<'a> {
         let txt = text_no_wrap(arena, raw_txt);
         let mut root = div()
             .row()
+            .no_implicit_stretch()
             .items_center()
             .justify_center()
             .shrink_0()
@@ -187,6 +204,9 @@ impl<'a> Badge<'a> {
             .border(BORDER_W, s.border)
             .rounded(s.radius)
             .child(txt);
+        if let Some(align) = self.align_self {
+            root = root.align_self(align);
+        }
         if let Some(deco) = self.decoration {
             root = root.decoration(deco);
         }

@@ -4,6 +4,9 @@ use super::{
 };
 use crate::theme::{EayTheme, Rgba};
 
+#[path = "builder_align.rs"]
+mod align;
+
 /// Fluent builder for constructing a Flexbox [`UiNode`] container.
 pub struct DivBuilder {
     pub(super) style: BoxStyle,
@@ -138,30 +141,6 @@ impl DivBuilder {
     /// Stretches height to `100%` of the parent container.
     pub fn h_full(mut self) -> Self {
         self.style.height_full = true;
-        self
-    }
-
-    /// Centers children along the cross axis (`align-items: center`).
-    pub fn items_center(mut self) -> Self {
-        self.style.align_items = Some(Align::Center);
-        self
-    }
-
-    /// Aligns children to the start of the cross axis (`align-items: flex-start`).
-    pub fn items_start(mut self) -> Self {
-        self.style.align_items = Some(Align::Start);
-        self
-    }
-
-    /// Aligns children to the end of the cross axis (`align-items: flex-end`).
-    pub fn items_end(mut self) -> Self {
-        self.style.align_items = Some(Align::End);
-        self
-    }
-
-    /// Stretches children along the cross axis (`align-items: stretch`).
-    pub fn items_stretch(mut self) -> Self {
-        self.style.align_items = Some(Align::Stretch);
         self
     }
 

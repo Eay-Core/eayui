@@ -3,6 +3,37 @@
 use super::*;
 
 impl<'a> DataTable<'a> {
+    /// Sets a stable identifier for this table's column-width, scroll, and animation state (#207).
+    ///
+    /// When omitted, a unique per-frame default ID is assigned automatically so two identical
+    /// tables never share column widths or resize handles.
+    #[must_use]
+    pub const fn id(mut self, id: u64) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// Sets an explicit [`ScrollId`] for horizontal scrolling when columns exceed viewport width.
+    #[must_use]
+    pub const fn scroll_x(mut self, scroll_id: ScrollId) -> Self {
+        self.scroll_x_id = Some(scroll_id);
+        self
+    }
+
+    /// Pins the first visible column to the leading edge while middle columns scroll horizontally (#206).
+    #[must_use]
+    pub const fn pin_first_column(mut self, pin: bool) -> Self {
+        self.pin_first_column = pin;
+        self
+    }
+
+    /// Pins the last visible column to the trailing edge while middle columns scroll horizontally (#206).
+    #[must_use]
+    pub const fn pin_last_column(mut self, pin: bool) -> Self {
+        self.pin_last_column = pin;
+        self
+    }
+
     /// Enables checkbox selection with explicit `indeterminate` header state.
     #[must_use]
     pub fn selectable_indeterminate(

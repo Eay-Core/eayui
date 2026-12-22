@@ -1,5 +1,30 @@
-use super::{NodeId, UiArena, div, spring_at_rest, step_spring};
+use super::{NodeId, UiArena, div};
 use crate::motion::{Easing, Spring, Tween};
+
+pub(crate) const SPRING_REST_DELTA: f32 = 0.001;
+pub(crate) const SPRING_REST_SPEED: f32 = 0.01;
+
+pub(crate) fn spring_at_rest(value: f32, velocity: f32, target: f32) -> bool {
+    (target - value).abs() <= SPRING_REST_DELTA && velocity.abs() <= SPRING_REST_SPEED
+}
+
+/// Advances a damped spring `(value, velocity)` toward `target` over `dt` seconds.
+#[must_use]
+pub fn step_spring(
+    value: f32,
+    velocity: f32,
+    target: f32,
+    stiffness: f32,
+    damping: f32,
+    dt: f32,
+) -> (f32, f32) {
+    let (next_val, next_vel) = Spring::new(stiffness, damping).step(value, velocity, target, dt);
+    if spring_at_rest(next_val, next_vel, target) {
+        (target, 0.0)
+    } else {
+        (next_val, next_vel)
+    }
+}
 
 /// Distance below which an [`UiArena::animate_value`] has arrived.
 const VALUE_REST_DELTA: f32 = 0.001;

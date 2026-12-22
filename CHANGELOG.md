@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Breaking
+- **`generate_strong_password()` now draws from the OS / Web CSPRNG and no longer takes a `seed` (#205).** Previously it used a deterministic LCG with fixed character-class positions; apps that generated user credentials with the old seeded function should rotate/regenerate those passwords. Added `PasswordGeneratorConfig`, `generate_password(&PasswordGeneratorConfig)`, and `generate_strong_password_for_tests(seed)` for deterministic tests.
 - **`Ctrl/Cmd+K` no longer aliases to `NamedKey::F1` (#174).** Previously `eayui-core` translated `Ctrl/Cmd+K` into `on_key_named(NamedKey::F1, mods)`. Migrate to `EayApp::on_key_char("k", mods)` or `arena.on_shortcut(Shortcut::primary('k'), Msg::OpenPalette)`.
 - **Descriptor structs are `#[non_exhaustive]` (#123).** `WindowConfig`, `BoxDecoration`, `BoxShadow`, `BorderSides`, `Outline`, `DecorationImage`, `StrokeStyle`, and `LiquidGlass` can no longer be built with a struct literal outside `eayui-core`. Start from `Default`, a preset such as `LiquidGlass::REGULAR`, or the builder methods, then set fields. Adding fields to these structs is no longer a breaking change.
 

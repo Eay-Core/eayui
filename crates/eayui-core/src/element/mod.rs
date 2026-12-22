@@ -1,28 +1,6 @@
 use crate::theme::Rgba;
 pub(crate) mod transform;
-pub(crate) const SPRING_REST_DELTA: f32 = 0.001;
-pub(crate) const SPRING_REST_SPEED: f32 = 0.01;
-pub(crate) fn spring_at_rest(value: f32, velocity: f32, target: f32) -> bool {
-    (target - value).abs() <= SPRING_REST_DELTA && velocity.abs() <= SPRING_REST_SPEED
-}
-/// Advances a damped spring `(value, velocity)` toward `target` over `dt` seconds.
-#[must_use]
-pub fn step_spring(
-    value: f32,
-    velocity: f32,
-    target: f32,
-    stiffness: f32,
-    damping: f32,
-    dt: f32,
-) -> (f32, f32) {
-    let (next_val, next_vel) =
-        crate::motion::Spring::new(stiffness, damping).step(value, velocity, target, dt);
-    if spring_at_rest(next_val, next_vel, target) {
-        (target, 0.0)
-    } else {
-        (next_val, next_vel)
-    }
-}
+pub use arena_motion::step_spring;
 
 /// Index of a node inside [`UiArena::nodes`].
 pub type NodeId = usize;
@@ -202,8 +180,12 @@ pub struct BoxStyle {
     pub width_full: bool,
     /// When `true`, stretches height to `100%` of parent (`percent(1.0)`).
     pub height_full: bool,
-    /// Optional cross-axis alignment (`align-items`).
+    /// Optional cross-axis alignment (`align-items`) and per-item override (`align-self`).
     pub align_items: Option<Align>,
+    /// Optional per-item cross-axis self-alignment (`align-self`).
+    pub align_self: Option<Align>,
+    /// Opts out of implicit `Column` stretch when parent `align_items` is `None` (#208).
+    pub no_implicit_stretch: bool,
     /// Optional main-axis distribution (`justify-content`).
     pub justify_content: Option<Justify>,
     /// Flex-grow factor when inside a parent container.
@@ -334,6 +316,8 @@ impl Default for BoxStyle {
             width_full: false,
             height_full: false,
             align_items: None,
+            align_self: None,
+            no_implicit_stretch: false,
             justify_content: None,
             flex_grow: 0.0,
             flex_shrink: None,

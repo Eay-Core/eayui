@@ -21,9 +21,10 @@ pub use combobox::{
     filter_combobox_options, resolve_combobox_style,
 };
 pub use date_math::{
-    add_days, days_in_month, format_date, format_date_short, format_iso_date, month_name,
-    month_short, parse_natural_date, persian_days_in_month, persian_month_name, week_of_year,
-    weekday_of_day,
+    add_days, days_in_month, format_date, format_date_short, format_iso_date, gregorian_to_jalali,
+    is_persian_leap_year, jalali_to_gregorian, month_name, month_short, parse_natural_date,
+    persian_days_in_month, persian_month_name, persian_week_of_year, persian_weekday_of_day,
+    week_of_year, weekday_of_day,
 };
 pub use date_picker::{DatePicker, DatePreset};
 pub use field_parts::{FieldContent, FieldDescription, FieldError, FieldLabel, FieldTitle};

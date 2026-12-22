@@ -60,6 +60,22 @@ pub(crate) fn non_shrinking_children(arena: &UiArena) -> Vec<bool> {
     flags
 }
 
+/// Marks each node that is a direct child of a `Column` whose `align_items` is unset
+/// (`None`, which Taffy implicitly stretches).
+pub(crate) fn implicit_col_stretch_children(arena: &UiArena) -> Vec<bool> {
+    let mut flags = vec![false; arena.nodes.len()];
+    for node in &arena.nodes {
+        if node.style.direction == FlexDir::Column && node.style.align_items.is_none() {
+            for &child in &node.children {
+                if child < flags.len() {
+                    flags[child] = true;
+                }
+            }
+        }
+    }
+    flags
+}
+
 /// Builds the Taffy style for arena node `idx`. The root takes the viewport size
 /// when it has no explicit size.
 pub(crate) fn node_style(
@@ -69,6 +85,7 @@ pub(crate) fn node_style(
     viewport_width: f32,
     viewport_height: f32,
     non_shrinking: bool,
+    implicit_col_stretch: bool,
 ) -> Style {
     let size = if idx == root {
         Size {
@@ -137,6 +154,18 @@ pub(crate) fn node_style(
         Align::End => AlignItems::FlexEnd,
         Align::Stretch => AlignItems::Stretch,
     });
+    let align_self = node
+        .style
+        .align_self
+        .or_else(|| {
+            (node.style.no_implicit_stretch && implicit_col_stretch).then_some(Align::Start)
+        })
+        .map(|a| match a {
+            Align::Start => AlignItems::FlexStart,
+            Align::Center => AlignItems::Center,
+            Align::End => AlignItems::FlexEnd,
+            Align::Stretch => AlignItems::Stretch,
+        });
     let justify_content = node.style.justify_content.map(|j| match j {
         Justify::Start => JustifyContent::FlexStart,
         Justify::Center => JustifyContent::Center,
@@ -183,6 +212,7 @@ pub(crate) fn node_style(
             FlexWrap::NoWrap
         },
         align_items,
+        align_self,
         justify_content,
         gap: Size {
             width: length(node.style.grid_column_gap.unwrap_or(node.style.gap)),

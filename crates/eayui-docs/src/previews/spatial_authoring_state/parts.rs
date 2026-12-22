@@ -152,7 +152,7 @@ impl DocsApp {
             ACT_SA_PW_REVEAL => sa.pw_revealed = !sa.pw_revealed,
             ACT_SA_PW_GEN => {
                 sa.pw_seed = sa.pw_seed.wrapping_add(13);
-                sa.pw_value = generate_strong_password(sa.pw_seed);
+                sa.pw_value = generate_strong_password();
                 sa.pw_revealed = true;
             }
             ACT_SA_PHONE_FOCUS => {
