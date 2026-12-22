@@ -117,19 +117,33 @@ fn missing_glyphs(fs: &mut FontSystem, text: &str) -> usize {
         .count()
 }
 
+/// Every script an installed font covers must draw without missing glyphs (#104). CI sets
+/// `EAYUI_EXPECT_CJK_FONTS` so that a machine without such fonts fails instead of passing empty.
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn native_engine_system_fonts_never_add_missing_cjk_glyphs() {
-    // Bundled fonts are Latin, Arabic, and symbols only. System fonts (loaded on
-    // native) must not leave more CJK glyphs unrendered than the bundled set alone.
-    let sample = "日本語 中文字 한국어";
-    let mut bundled = FontSystem::new_with_locale_and_db("en-US".to_string(), bundled_font_db());
+fn cjk_text_uses_the_installed_fonts() {
     let mut engine = TextEngine::new();
-    let with_system = missing_glyphs(&mut engine.font_system, sample);
-    let without_system = missing_glyphs(&mut bundled, sample);
-    assert!(
-        with_system <= without_system,
-        "system fonts left {with_system} missing glyphs, bundled-only left {without_system}"
-    );
+    let fs = &mut engine.font_system;
+    let faces: Vec<_> = fs.db().faces().map(|face| face.id).collect();
+    for (language, sample) in [
+        ("Japanese", "日本語のテキスト"),
+        ("Chinese", "中文字简体繁體"),
+        ("Korean", "한국어텍스트"),
+    ] {
+        let covered = faces.iter().any(|&id| {
+            fs.get_font(id).is_some_and(|font| {
+                let mut chars = sample.chars();
+                chars.all(|c| font.rustybuzz().glyph_index(c).is_some())
+            })
+        });
+        if covered {
+            assert_eq!(missing_glyphs(fs, sample), 0, "{language}: {sample}");
+        } else {
+            let expected = std::env::var_os("EAYUI_EXPECT_CJK_FONTS").is_some();
+            assert!(!expected, "no installed font covers {language}");
+            eprintln!("skipped {language}: no installed font covers it");
+        }
+    }
 }
 
 #[test]
