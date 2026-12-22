@@ -152,7 +152,34 @@ fn layout_pass(
 
             let no_wrap = nodes_ref[*node_idx].style.no_wrap;
             let text_layout = nodes_ref[*node_idx].style.text_layout;
-            let (tw, th) = if no_wrap {
+            let (tw, th) = if let Some(spans) = &nodes_ref[*node_idx].style.rich_spans {
+                let width_constraint = if no_wrap {
+                    None
+                } else {
+                    known_dimensions.width.or(match available_space.width {
+                        AvailableSpace::Definite(w) => Some(w),
+                        AvailableSpace::MinContent | AvailableSpace::MaxContent => None,
+                    })
+                };
+                match (width_constraint, text_layout.max_lines) {
+                    (Some(width), Some(lines)) => {
+                        let cut = text_engine.fit_rich_to_lines(
+                            spans,
+                            *font_size,
+                            width,
+                            lines,
+                            text_layout,
+                        );
+                        text_engine.measure_rich_text(&cut, *font_size, Some(width), text_layout)
+                    }
+                    _ => text_engine.measure_rich_text(
+                        spans,
+                        *font_size,
+                        width_constraint,
+                        text_layout,
+                    ),
+                }
+            } else if no_wrap {
                 text_engine.measure_text_with_style(
                     content,
                     *font_size,

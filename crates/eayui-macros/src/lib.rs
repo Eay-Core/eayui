@@ -55,10 +55,11 @@ use proc_macro::TokenStream;
 ///   centres its child, `Padding(insets, child:)` takes a number or `EdgeInsets`, and
 ///   `Spacer(flex:)` is an empty growing box. They are recognised only as bare names, so a
 ///   type with the same name still works through a path, e.g. `my_ui::Padding(..)`.
-///   `Text(content, color:, size:, weight:, family:, align:, max_lines:, italic, underline, strikethrough, letter_spacing:, no_wrap)` defaults to
+///   `Text(content, color:, size:, weight:, family:, align:, max_lines:, italic, underline, strikethrough, letter_spacing:, selectable, no_wrap)` defaults to
 ///   `theme.colors.text`, `theme.type_scale.body`, `FontWeight::Regular` and
 ///   `FontFamily::Sans`; `weight: SemiBold` / `family: Mono` are short for
-///   `FontWeight::SemiBold` / `FontFamily::Mono`.
+///   `FontWeight::SemiBold` / `FontFamily::Mono`. `Rich(spans, ..)` takes an iterator of
+///   `TextSpan`s for mixed per-span styles and clickable links.
 /// - Expansion refers to `::eayui_core`, so the calling crate must depend on `eayui-core`.
 #[proc_macro]
 pub fn ui(input: TokenStream) -> TokenStream {

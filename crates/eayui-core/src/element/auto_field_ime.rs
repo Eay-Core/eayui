@@ -57,6 +57,9 @@ impl UiArena {
         let Some(key) = self.auto_field_focus else {
             return false;
         };
+        if self.auto_fields.get(&key).is_some_and(|f| f.read_only) {
+            return false;
+        }
         if text.is_empty() {
             self.auto_field_preedit = None;
             return true;

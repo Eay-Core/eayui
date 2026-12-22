@@ -57,6 +57,8 @@ pub(crate) struct AutoField {
     code: bool,
     /// Masked password field: blocks copy/cut and treats the value as one word (#179).
     pub(crate) masked: bool,
+    /// Read-only selectable static text: allows selection and copy, blocks edits and IME (#255).
+    pub(crate) read_only: bool,
     /// Optional visible-character (grapheme cluster) limit (#216).
     pub(crate) max_graphemes: Option<usize>,
 }
@@ -73,6 +75,9 @@ impl AutoField {
 
     /// Applies a text edit, recording an undo step unless it continues a run of `kind`.
     fn edit(&mut self, kind: EditKind, f: impl FnOnce(&mut EditBuffer)) {
+        if self.read_only {
+            return;
+        }
         self.goal_x = None;
         let before = self.buf.clone();
         f(&mut self.buf);

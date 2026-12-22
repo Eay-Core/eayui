@@ -4,6 +4,7 @@ mod emoji;
 mod fonts;
 mod glyph_raster;
 mod line_fit;
+pub(crate) mod rich;
 mod shaping;
 #[cfg(test)]
 mod tests;
@@ -16,6 +17,7 @@ pub use atlas::{
 pub use caret::{CaretStop, caret_index_at};
 pub use fonts::FontRegistry;
 pub use line_fit::{TextAlign, TextLayout};
+pub use rich::TextSpan;
 
 use crate::element::{FontFamily, FontWeight};
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, SwashCache, Weight, Wrap};

@@ -363,8 +363,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                     win.auto_field_drag = Some(key);
                 }
                 win.arena.active_node = hit.map(|(n, _)| n);
-                win.arena.active_action = hit.and_then(|(_, a)| a);
-                if win.arena.active_node.is_some() {
+                win.arena.active_action = hit.and_then(|(_, a)| a).or_else(|| {
+                    crate::text::rich::hit_test_rich_link(&win.arena, &mut self.text_engine, cx, cy)
+                });
+                if win.arena.active_node.is_some() || win.arena.active_action.is_some() {
                     win.request_redraw();
                 }
             }
@@ -418,7 +420,16 @@ impl<A: EayApp> EayWindowRunner<A> {
                 let repeated = pressed.is_some_and(|a| win.arena.repeat_fired_for(a));
                 win.arena.clear_repeat_hold();
                 win.arena.active_node = None;
-                let hit = self.hit_test(win, win.cursor_pos.0, win.cursor_pos.1);
+                let hit = self
+                    .hit_test(win, win.cursor_pos.0, win.cursor_pos.1)
+                    .or_else(|| {
+                        crate::text::rich::hit_test_rich_link(
+                            &win.arena,
+                            &mut self.text_engine,
+                            win.cursor_pos.0,
+                            win.cursor_pos.1,
+                        )
+                    });
                 if let Some(action) = super::runner_touch::should_activate_release(pressed, hit) {
                     if !repeated && !win.arena.auto_field_click(Some(action)) {
                         win.arena.set_pointer_focus_action(Some(action));
