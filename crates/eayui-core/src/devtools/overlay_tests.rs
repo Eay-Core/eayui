@@ -158,7 +158,7 @@ fn pick_highlights_the_hovered_node_and_a_click_keeps_it() {
     let (mut overlay, frame) = opened(&mut app);
     let badge_only = draw(&mut overlay, &frame, &mut app).rects.len();
     let (x, y) = button(&overlay, 1);
-    assert!(overlay.pressed(Some(&frame), x, y) && overlay.picking());
+    assert!(overlay.pressed(Some(&frame), x, y) && overlay.owns_pointer(10.0));
     assert!(
         overlay.released() && !overlay.released(),
         "one release per press"
@@ -179,13 +179,14 @@ fn pick_highlights_the_hovered_node_and_a_click_keeps_it() {
         overlay.pressed(Some(&frame), 50.0, 40.0),
         "the click does not reach the app"
     );
-    assert!(!overlay.picking());
-    assert_eq!(
-        draw(&mut overlay, &frame, &mut app).rects.len(),
-        badge_only + 5
-    );
+    assert!(overlay.released() && !overlay.owns_pointer(10.0));
+    // The click also opened the tree on that node, so there is more to draw now.
+    let pinned = draw(&mut overlay, &frame, &mut app).rects.len();
+    assert!(pinned > badge_only + 5);
+    assert_eq!(overlay.selection(), Some(app.row));
     assert!(overlay.key(NamedKey::Escape));
-    assert_eq!(draw(&mut overlay, &frame, &mut app).rects.len(), badge_only);
+    assert_eq!(overlay.selection(), None);
+    assert!(draw(&mut overlay, &frame, &mut app).rects.len() < pinned);
     assert!(
         !overlay.key(NamedKey::Escape),
         "nothing left to close; the app gets Escape"

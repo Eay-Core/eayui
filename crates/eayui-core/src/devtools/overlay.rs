@@ -3,6 +3,7 @@
 //! The overlay is its own small tree in its own arena. It is laid out and emitted after the
 //! app's frame, so the app's layout, hit-testing, focus and counters never see it.
 
+use super::panel::Panel;
 use super::{InspectNode, InspectSnapshot};
 use crate::element::{
     Align, BorderStyle, BoxStyle, FontFamily, FontWeight, NodeId, Rect, UiArena, div, text_mono,
@@ -18,10 +19,11 @@ use winit::keyboard::NamedKey;
 /// Click ids inside the overlay's own arena.
 const PICK: u64 = 1;
 const OUTLINES: u64 = 2;
+const TREE: u64 = 3;
 
 const FONT_SIZE: f32 = 11.0;
 /// Space between the badge or label and what it must not touch.
-const EDGE: f32 = 8.0;
+pub(super) const EDGE: f32 = 8.0;
 
 /// Overlay state of one window.
 #[derive(Default)]
@@ -29,8 +31,11 @@ pub(crate) struct Overlay {
     open: bool,
     picking: bool,
     outlines: bool,
-    /// Node under the pointer while picking, or the one last clicked.
+    /// Node under the pointer while picking, or the one last clicked here or in the tree.
+    /// shortcut: ids are positions in the tree, so the selection moves to another node when
+    /// nodes are added before it; give nodes a stable identity if that gets in the way.
     selected: Option<NodeId>,
+    panel: Option<Panel>,
     /// A press on the overlay was handled here, so its release must not reach the app.
     pressed: bool,
     arena: UiArena,
@@ -40,6 +45,12 @@ impl Overlay {
     /// F12 opens and closes the overlay; Escape ends picking, then drops the selection.
     /// Returns `true` when the key was meant for the overlay.
     pub(crate) fn key(&mut self, key: NamedKey) -> bool {
+        if key != NamedKey::F12
+            && let Some(panel) = &mut self.panel
+            && panel.key(key, &mut self.selected)
+        {
+            return true;
+        }
         match key {
             NamedKey::F12 => self.toggle(),
             NamedKey::Escape if self.open && (self.picking || self.selected.is_some()) => {
@@ -60,9 +71,41 @@ impl Overlay {
         };
     }
 
-    /// Whether pointer movement belongs to the overlay (the app must not show hover states).
-    pub(crate) fn picking(&self) -> bool {
-        self.picking
+    /// Whether the pointer at `(x, y)` belongs to the overlay (the app must not show hover states).
+    pub(crate) fn owns_pointer(&self, x: f32) -> bool {
+        self.picking || self.pressed || self.over_panel(x)
+    }
+
+    fn over_panel(&self, x: f32) -> bool {
+        self.panel.as_ref().is_some_and(|p| p.covers(x))
+    }
+
+    /// Whether the pointer at `x` can resize the panel.
+    pub(crate) fn on_grip(&self, x: f32) -> bool {
+        self.panel.as_ref().is_some_and(|p| p.on_grip(x))
+    }
+
+    /// Whether typed characters go to the search box.
+    pub(crate) fn wants_text(&self) -> bool {
+        self.panel.as_ref().is_some_and(Panel::wants_text)
+    }
+
+    /// Adds typed characters to the search. Returns `false` when they are meant for the app.
+    pub(crate) fn typed(&mut self, text: &str) -> bool {
+        let wanted = self.wants_text();
+        if let Some(panel) = self.panel.as_mut().filter(|_| wanted) {
+            panel.typed(text);
+        }
+        wanted
+    }
+
+    /// Scrolls the panel. Returns `false` when the pointer is over the app.
+    pub(crate) fn wheel(&mut self, x: f32, y: f32, dy: f32) -> bool {
+        let over = self.over_panel(x);
+        if let Some(panel) = self.panel.as_mut().filter(|_| over) {
+            panel.wheel(y, dy);
+        }
+        over
     }
 
     /// Tracks the node under the pointer while picking. Returns `true` if it changed.
@@ -72,12 +115,17 @@ impl Overlay {
         x: f32,
         y: f32,
     ) -> bool {
+        let over_panel = self.over_panel(x);
+        let panel_changed = self.panel.as_mut().is_some_and(|p| p.pointer_moved(x, y));
         if !self.picking {
-            return false;
+            return panel_changed;
         }
-        let over_badge = self.arena.hit_test(x, y).is_some();
-        let hit = frame.filter(|_| !over_badge).and_then(|f| f.node_at(x, y));
-        std::mem::replace(&mut self.selected, hit) != hit
+        let over_overlay = over_panel || self.arena.hit_test(x, y).is_some();
+        let hit = frame
+            .filter(|_| !over_overlay)
+            .and_then(|f| f.node_at(x, y));
+        let picked = std::mem::replace(&mut self.selected, hit) != hit;
+        picked || panel_changed
     }
 
     /// Handles a press at `(x, y)`. Returns `true` when the app must not see it.
@@ -85,7 +133,25 @@ impl Overlay {
         if !self.open {
             return false;
         }
+        if self.over_panel(x) {
+            if let Some(row) = self.panel.as_mut().and_then(|p| p.pressed(x, y)) {
+                self.selected = Some(row);
+                self.picking = false;
+            }
+            self.pressed = true;
+            return true;
+        }
+        if let Some(panel) = &mut self.panel {
+            panel.leave();
+        }
         match self.arena.hit_test(x, y) {
+            Some(TREE) => {
+                self.panel = match self.panel.take() {
+                    Some(_) => None,
+                    None => Some(Panel::default()),
+                };
+                self.show_selected();
+            }
             Some(PICK) => {
                 self.picking = !self.picking;
                 self.selected = None;
@@ -95,11 +161,19 @@ impl Overlay {
                 // Keep the clicked node highlighted and give the pointer back to the app.
                 self.pointer_moved(frame, x, y);
                 self.picking = false;
+                self.panel.get_or_insert_default();
+                self.show_selected();
             }
             _ => return false,
         }
         self.pressed = true;
         true
+    }
+
+    fn show_selected(&mut self) {
+        if let (Some(panel), Some(id)) = (&mut self.panel, self.selected) {
+            panel.show(id);
+        }
     }
 
     /// Whether the current press started on the overlay.
@@ -109,7 +183,15 @@ impl Overlay {
 
     /// Handles a release. Returns `true` when the matching press was handled by the overlay.
     pub(crate) fn released(&mut self) -> bool {
+        if let Some(panel) = &mut self.panel {
+            panel.released();
+        }
         std::mem::take(&mut self.pressed)
+    }
+
+    #[cfg(test)]
+    pub(super) fn selection(&self) -> Option<NodeId> {
+        self.selected
     }
 
     #[cfg(test)]
@@ -147,11 +229,21 @@ impl Overlay {
             }
         }
         // Node ids belong to one frame; the tree may have shrunk since the pointer moved.
-        if let Some(node) = self.selected.and_then(|id| frame.nodes.get(id)) {
+        self.selected = self.selected.filter(|id| *id < frame.nodes.len());
+        let panel = self.panel.as_mut().map(|p| {
+            let node = p.draw(&mut self.arena, frame, self.selected, &theme);
+            (node, p.width())
+        });
+        let free_width = width - panel.map_or(0.0, |(_, w)| w);
+        let row = self.panel.as_ref().and_then(|p| p.hovered);
+        if let Some(id) = row.or(self.selected)
+            && let Some(node) = frame.nodes.get(id)
+        {
             self.box_model(node, &theme, &mut layers);
-            layers.push(self.label(node, self.selected.unwrap_or(0), frame, &theme, text));
+            layers.push(self.label(node, id, frame, free_width, &theme, text));
         }
-        layers.push(self.badge(frame, &theme));
+        layers.push(self.badge(frame, width - free_width, &theme));
+        layers.extend(panel.map(|(node, _)| node));
         let root = div()
             .w(width)
             .h(height)
@@ -205,7 +297,7 @@ impl Overlay {
         let clip = node.clip_rect;
         if margin.iter().any(|v| *v > 0.0) {
             layers.extend(self.shape(node, node.margin_box(), clip, |s| {
-                ring(s, margin, c.warning)
+                ring(s, margin, c.warning);
             }));
         }
         layers.extend(self.shape(node, node.content_box(), clip, |s| {
@@ -237,6 +329,7 @@ impl Overlay {
         node: &InspectNode,
         id: NodeId,
         frame: &InspectSnapshot,
+        free_width: f32,
         theme: &EayTheme,
         text: &mut TextEngine,
     ) -> NodeId {
@@ -287,7 +380,7 @@ impl Overlay {
         } else {
             seen.y - EDGE - height
         };
-        let left = seen.x.min(frame.viewport.0 - width - EDGE).max(EDGE);
+        let left = seen.x.min(free_width - width - EDGE).max(EDGE);
         let lines: Vec<NodeId> = lines
             .iter()
             .map(|(t, color)| self.line(t, *color))
@@ -298,8 +391,8 @@ impl Overlay {
             .build(&mut self.arena)
     }
 
-    /// Frame timings, counts and the overlay's two switches, in the bottom right corner.
-    fn badge(&mut self, frame: &InspectSnapshot, theme: &EayTheme) -> NodeId {
+    /// Frame timings, counts and the overlay's switches, in the bottom right corner of the app.
+    fn badge(&mut self, frame: &InspectSnapshot, right: f32, theme: &EayTheme) -> NodeId {
         let (s, c) = (&frame.stats, &theme.colors);
         let layout = if s.reused_layout { "reused" } else { "full" };
         let lines = [
@@ -326,6 +419,7 @@ impl Overlay {
         let switches = [
             ("Pick", PICK, self.picking),
             ("Outlines", OUTLINES, self.outlines),
+            ("Tree", TREE, self.panel.is_some()),
         ];
         let switches = switches.map(|(name, id, on)| {
             let (bg, fg) = if on {
@@ -353,19 +447,24 @@ impl Overlay {
                 .build(&mut self.arena),
         );
         panel(theme)
-            .inset(None, Some(EDGE), Some(EDGE), None)
+            .inset(None, Some(right + EDGE), Some(EDGE), None)
             .children(rows)
             .build(&mut self.arena)
     }
 
     fn line(&mut self, content: &str, color: Rgba) -> NodeId {
-        let node = text_mono(&mut self.arena, content, color, FONT_SIZE);
-        text_no_wrap(&mut self.arena, node)
+        line(&mut self.arena, content, color)
     }
 }
 
+/// One line of small monospace text.
+pub(super) fn line(arena: &mut UiArena, content: &str, color: Rgba) -> NodeId {
+    let node = text_mono(arena, content, color, FONT_SIZE);
+    text_no_wrap(arena, node)
+}
+
 /// An empty box at `area`, relative to its parent.
-fn placed(area: Rect) -> crate::DivBuilder {
+pub(super) fn placed(area: Rect) -> crate::DivBuilder {
     div()
         .absolute()
         .inset(Some(area.y), None, None, Some(area.x))

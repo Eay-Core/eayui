@@ -2,8 +2,11 @@
 
 use super::EayApp;
 use super::runner::{EayWindowRunner, physical_to_logical};
+use super::runner_input::cursor_style_to_winit;
 use super::window_state::WindowState;
-use winit::event::{ElementState, MouseButton, TouchPhase, WindowEvent};
+use crate::element::CursorStyle;
+use winit::event::{ElementState, MouseButton, MouseScrollDelta, TouchPhase, WindowEvent};
+use winit::keyboard::{Key, NamedKey};
 
 impl<A: EayApp> EayWindowRunner<A> {
     /// Stores the frame's snapshot, then draws the overlay on top of it.
@@ -27,16 +30,54 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// Gives the overlay a pointer or touch event. Returns `true` when the app must not see it.
     pub(super) fn devtools_event(&mut self, win: &mut WindowState, event: &WindowEvent) -> bool {
         let consumed = match event {
-            WindowEvent::CursorMoved { position, .. } if win.overlay.picking() => {
-                win.cursor_pos = physical_to_logical(position.x, position.y, win.scale_factor);
-                let (x, y) = win.cursor_pos;
+            WindowEvent::CursorMoved { position, .. } => {
+                let (x, y) = physical_to_logical(position.x, position.y, win.scale_factor);
                 if win
                     .overlay
                     .pointer_moved(win.arena.inspect_snapshot(), x, y)
                 {
                     win.request_redraw();
                 }
+                if !win.overlay.owns_pointer(x) {
+                    return false;
+                }
+                win.cursor_pos = (x, y);
+                // The app sees the pointer leave, so nothing under the overlay stays hovered.
+                win.arena.pointer.pos = None;
+                win.arena.hovered_action = None;
+                if win.arena.hovered_node.take().is_some() {
+                    win.request_redraw();
+                }
+                let cursor = if win.overlay.on_grip(x) {
+                    CursorStyle::ColResize
+                } else {
+                    CursorStyle::Default
+                };
+                if win.last_cursor != cursor {
+                    win.last_cursor = cursor;
+                    win.window.set_cursor(cursor_style_to_winit(cursor));
+                }
                 return true;
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let (x, y) = win.cursor_pos;
+                let dy = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => y * 42.0,
+                    MouseScrollDelta::PixelDelta(pos) => pos.y as f32 / win.scale_factor.max(0.1),
+                };
+                win.overlay.wheel(x, y, dy)
+            }
+            WindowEvent::KeyboardInput { event, .. }
+                if event.state == ElementState::Pressed
+                    && win.overlay.wants_text()
+                    && !crate::is_primary_modifier(self.modifiers) =>
+            {
+                match (&event.logical_key, &event.text) {
+                    (Key::Character(_) | Key::Named(NamedKey::Space), Some(text)) => {
+                        win.overlay.typed(text)
+                    }
+                    _ => false,
+                }
             }
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
@@ -57,7 +98,16 @@ impl<A: EayApp> EayWindowRunner<A> {
                         physical_to_logical(touch.location.x, touch.location.y, win.scale_factor);
                     win.overlay.pressed(win.arena.inspect_snapshot(), x, y)
                 }
-                TouchPhase::Moved => win.overlay.holds_press(),
+                TouchPhase::Moved => {
+                    let (x, y) =
+                        physical_to_logical(touch.location.x, touch.location.y, win.scale_factor);
+                    let held = win.overlay.holds_press();
+                    if held {
+                        win.overlay
+                            .pointer_moved(win.arena.inspect_snapshot(), x, y);
+                    }
+                    held
+                }
                 TouchPhase::Ended | TouchPhase::Cancelled => win.overlay.released(),
             },
             _ => false,

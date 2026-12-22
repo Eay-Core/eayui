@@ -8,8 +8,13 @@ mod frame;
 mod overlay;
 #[cfg(test)]
 mod overlay_tests;
+mod panel;
+#[cfg(test)]
+mod panel_tests;
+mod properties;
 #[cfg(test)]
 mod tests;
+mod tree;
 
 pub(crate) use frame::FrameRecorder;
 pub(crate) use overlay::Overlay;
@@ -99,6 +104,8 @@ pub struct InspectNode {
     pub scroll: (f32, f32),
     /// Largest scroll offset `(x, y)`.
     pub max_scroll: (f32, f32),
+    /// Whether the node reacts to clicks, right-clicks or drags.
+    pub interactive: bool,
     /// Accessibility role and label.
     pub access: Option<(AccessRole, String)>,
 }
@@ -184,6 +191,12 @@ pub struct InspectSnapshot {
     pub nodes: Vec<InspectNode>,
     /// Mounted nodes from back to front.
     pub paint_order: Vec<NodeId>,
+    /// Node with the pointer over it, when it reacts to that.
+    pub hovered: Option<NodeId>,
+    /// Node being pressed.
+    pub active: Option<NodeId>,
+    /// Node with keyboard focus.
+    pub focused: Option<NodeId>,
     /// Timings and draw counts. Empty when captured outside the runner.
     pub stats: FrameStats,
 }
@@ -213,6 +226,9 @@ impl InspectSnapshot {
                 transform: n.effective_transform,
                 scroll: (n.scroll_offset_x, n.scroll_offset_y),
                 max_scroll: (n.max_scroll_x, n.max_scroll_y),
+                interactive: n.on_click.is_some()
+                    || n.on_context_menu.is_some()
+                    || n.on_drag.is_some(),
                 access: n.accessible.as_ref().map(|a| (a.role, a.label.clone())),
             })
             .collect();
@@ -228,6 +244,11 @@ impl InspectSnapshot {
             viewport: (arena.viewport_width, arena.viewport_height),
             nodes,
             paint_order: arena.paint_order.clone(),
+            hovered: arena.hovered_node,
+            active: arena.active_node,
+            focused: arena
+                .keyboard_focus_action
+                .and_then(|id| arena.nodes.iter().position(|n| n.on_click == Some(id))),
             stats: FrameStats {
                 nodes: arena.nodes.len(),
                 ..FrameStats::default()
