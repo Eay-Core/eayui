@@ -5,7 +5,7 @@ mod access_tree;
 mod deliver;
 mod file_drop;
 mod frame_pacer;
-mod gpu;
+pub(crate) mod gpu;
 mod gpu_backdrop;
 mod gpu_backdrop_parts;
 mod gpu_effects;

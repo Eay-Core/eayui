@@ -151,7 +151,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 ### Q2. GPU pixel regression tests
 
-- **Today:** `snapshot.rs` hashes draw-list geometry (`draw_list_fingerprint`). It catches layout changes but not shader, blending, blur, or glass regressions.
+- **Status: Done (#121).** `eayui_core::headless::HeadlessRenderer` renders offscreen through the real `GpuContext` WGSL pipelines and reads back RGBA8. `crates/eayui-components/tests/pixel_regression.rs` compares 20 scenes against committed PNGs under a small tolerance, `cargo xtask pixel-refs` regenerates them, and CI uploads `target/pixel-diffs/` on failure (using Mesa lavapipe on Linux).
 - **Build:** render to an offscreen texture, read it back, and compare with committed PNGs under a small tolerance. Use a software adapter in CI (lavapipe on Linux, WARP on Windows). Start with about 20 scenes: one per SDF mode, text, image, backdrop blur, liquid glass, and a few full components in both themes.
 - **Done when:** changing a shader constant fails CI with a diff image attached.
 

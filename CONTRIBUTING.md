@@ -49,6 +49,7 @@ Pre-commit runs `cargo xtask pre-commit` (fmt + 600 LOC + token lint). Clippy/te
 ```bash
 cargo xtask check          # fmt + clippy + tests + 600 LOC + token lint
 cargo xtask check --full   # also rustdoc (-D warnings) + wasm32 check
+cargo xtask pixel-refs     # regenerate GPU pixel regression reference PNGs
 ```
 
 CI still runs the full matrix; `--full` matches it locally. For WASM bundle / LOC-only:
