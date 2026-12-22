@@ -271,6 +271,8 @@ impl<A: EayApp> EayWindowRunner<A> {
             win.arena.adopt_staged_messages();
             #[cfg(feature = "devtools")]
             win.recorder.view_done();
+            #[cfg(feature = "dev-state")]
+            self.dev_state.save(&self.app);
             if let Err(err) = compute_layout(
                 &mut win.arena,
                 root,

@@ -27,6 +27,8 @@ arabic-font = ["eayui-core/arabic-font", "eayui-components?/arabic-font"]
 devtools = ["eayui-core/devtools", "eayui-components?/devtools"]
 # Uses the installed fonts on native for text the bundled fonts lack. No effect on the web.
 system-fonts = ["eayui-core/system-fonts", "eayui-components?/system-fonts"]
+# Keeps the app's state across restarts (see `EayApp::save_state`). For development only.
+dev-state = ["eayui-core/dev-state"]
 
 [dependencies]
 eayui-core = { path = "../eayui-core", version = "0.21.1", default-features = false }
