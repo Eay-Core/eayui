@@ -31,6 +31,25 @@ let node: NodeId = ui!(arena, theme => <RootItem>);
 | `SizedBox(...)` | `div()...` | Fixed-size box (`w:`, `h:`) |
 | `Text(content, ...)` | `text_with_family(...)` | Optional `color:`, `size:`, `weight: SemiBold`, `family: Mono`, `no_wrap` |
 
+### Layout Shorthands (#227)
+
+| Shorthand | Expands to | Notes |
+|---|---|---|
+| `Expanded(child: ..., flex: 2.0)` | `div().col().items_stretch().grow(flex).basis_0().min_w(0.0).min_h(0.0)` | `flex` defaults to `1.0`. The child fills the box on both axes. Long `no_wrap` text does not push siblings out. |
+| `Center(child: ...)` | `div().w_full().h_full().items_center().justify_center()` | Fills the parent and centres its child |
+| `Padding(16.0, child: ...)` | `div().padding(EdgeInsets::from(..))` | Accepts a number (all sides) or an `EdgeInsets` |
+| `Spacer(flex: 2.0)` | `div().grow(flex).basis_0().min_w(0.0).min_h(0.0)` | Empty box that takes the free space. `flex` defaults to `1.0`. |
+
+```rust
+Row(children: [
+    Expanded(child: Text("Title", no_wrap)),
+    Spacer(),
+    Container(w: 80.0, h: 32.0),
+])
+```
+
+These names are recognised only as bare identifiers. To use your own type with one of them, refer to it through a path, e.g. `my_ui::Padding(..)`, or import it under another name. `Expanded` and `Spacer` take `flex:`. None of the four accepts `children:`; use `child:`.
+
 ### Shorthand Flags & Props on `Column` / `Row` / `Container` / `SizedBox`
 
 - **Bare flags (no value):** `w_full`, `h_full`, `wrap`, `items_center`, `items_start`, `items_end`, `justify_center`, `justify_between`, `justify_end`, `shrink_0`, `basis_0`, `clip`, `absolute`.

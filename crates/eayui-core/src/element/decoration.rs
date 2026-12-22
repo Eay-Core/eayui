@@ -13,6 +13,13 @@ pub struct EdgeInsets {
     pub left: f32,
 }
 
+impl From<f32> for EdgeInsets {
+    /// Uniform inset on all four sides, the same as [`EdgeInsets::all`].
+    fn from(value: f32) -> Self {
+        Self::all(value)
+    }
+}
+
 impl EdgeInsets {
     /// Zero insets on all four sides.
     pub const ZERO: Self = Self {
