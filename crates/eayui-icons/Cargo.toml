@@ -12,7 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
-eayui-core = { path = "../eayui-core", version = "0.21.0" }
+eayui-core = { path = "../eayui-core", version = "0.21.1" }
 
 [lints]
 workspace = true

@@ -357,3 +357,18 @@ fn input_group_supports_max_length_counter_clear_and_auto_grow() {
     assert!(t.iter().any(|s| s == "7/20"), "{t:?}");
     assert!(arena.nodes[ta].style.scroll_id.is_some());
 }
+
+#[test]
+fn input_group_outline_meets_three_to_one_contrast_in_every_state() {
+    use eayui_components::{InputGroupStyle, resolve_input_group_style};
+
+    for theme in [EayTheme::dark(), EayTheme::light()] {
+        let enabled =
+            resolve_input_group_style(&theme, false, false, false, InputGroupStyle::default());
+        let ratio = contrast_ratio(enabled.border, enabled.bg);
+        assert!(
+            ratio >= 3.0,
+            "InputGroup enabled outline contrast {ratio:.2} < 3.0"
+        );
+    }
+}

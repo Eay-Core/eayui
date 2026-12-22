@@ -88,13 +88,13 @@ pub fn resolve_input_group_style(
         .bg
         .unwrap_or(if disabled { c.surface } else { c.canvas });
     let (border, border_width) = if disabled {
-        (overrides.border.unwrap_or(c.border), BORDER_W)
+        (overrides.border.unwrap_or(c.input_border), BORDER_W)
     } else if invalid {
         (c.danger, if focused { FOCUS_RING_W } else { BORDER_W })
     } else if focused {
         (c.focus_ring, FOCUS_RING_W)
     } else {
-        (overrides.border.unwrap_or(c.border_strong), BORDER_W)
+        (overrides.border.unwrap_or(c.input_border), BORDER_W)
     };
     ResolvedInputGroupStyle {
         bg,
