@@ -60,6 +60,21 @@ impl EayApp for CounterApp {
         &self.theme
     }
 
+    // Kept across restarts by `cargo xtask dev eayui-counter`.
+    fn save_state(&self) -> Option<String> {
+        Some(format!("{} {}", self.count, self.dark))
+    }
+
+    fn restore_state(&mut self, state: &str) {
+        let mut parts = state.split(' ');
+        if let Some(count) = parts.next().and_then(|p| p.parse().ok()) {
+            self.count = count;
+        }
+        if parts.next().and_then(|p| p.parse().ok()) == Some(!self.dark) {
+            self.update(Msg::ToggleTheme);
+        }
+    }
+
     fn update(&mut self, msg: Msg) {
         match msg {
             Msg::Increment => self.count += 1,
@@ -186,4 +201,23 @@ fn counter_icon() -> Option<WindowIcon> {
         }
     }
     WindowIcon::from_rgba(rgba, w, h)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn state_survives_a_restart_and_unknown_state_is_ignored() {
+        let mut app = CounterApp::new();
+        app.count = -4;
+        app.update(Msg::ToggleTheme);
+        let mut next = CounterApp::new();
+        next.restore_state(&app.save_state().expect("state"));
+        assert_eq!((next.count, next.dark), (-4, false));
+        // Written by an older version that kept only the count, then by something else.
+        next.restore_state("12");
+        next.restore_state("not a state");
+        assert_eq!((next.count, next.dark), (12, false));
+    }
 }

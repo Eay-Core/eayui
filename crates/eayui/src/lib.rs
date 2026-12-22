@@ -55,6 +55,7 @@
 //! - `components` *(default)*: includes the full `eayui-components` widget & viz library.
 //! - `macros` *(default)*: re-exports the Flutter-style `ui!` macro.
 //! - `devtools`: records an `InspectSnapshot` of every frame (timings, draw counts, node tree).
+//! - `dev-state`: keeps the app's state across restarts during development.
 //! - `theme-file`: enables TOML theme loading via `EayTheme::from_toml_str`.
 
 #![deny(missing_docs)]

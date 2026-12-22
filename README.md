@@ -134,6 +134,21 @@ Press `F12` or `Cmd/Ctrl+Shift+I` in the running app, on desktop or web. A badge
 
 Widgets built with `ui!` are named automatically. To try it: `cargo run -p eayui-showcase --features devtools`. In builder code, use `div().debug_label("Sidebar")`. To read the data yourself, use `arena.inspect_snapshot()`.
 
+### Keeping State While You Edit
+
+Return your state as text and read it back, and it survives restarts during development:
+
+```rust
+fn save_state(&self) -> Option<String> { Some(self.count.to_string()) }
+fn restore_state(&mut self, state: &str) { self.count = state.parse().unwrap_or(self.count); }
+```
+
+- **In this repository:** `cargo xtask dev eayui-counter` runs the app, rebuilds when a file changes, and restarts it with its state once the build succeeds.
+- **In your own project:** build with the `dev-state` feature and set `EAYUI_STATE_FILE` to a file path. Any tool that rebuilds and restarts will do, for example `cargo watch -x "run --features eayui/dev-state"`.
+- **On the web:** with `dev-state`, reloading the page keeps the state for that tab.
+
+Scroll positions, focus and text in uncontrolled fields are not kept. Leave the feature out of release builds.
+
 ### Testing an App
 
 Drive any `EayApp` in plain `cargo test` (no window or GPU needed) with `eayui_core::TestHarness`:

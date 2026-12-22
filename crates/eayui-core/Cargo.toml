@@ -27,6 +27,8 @@ devtools = []
 # Korean) and emoji. Costs about 15 ms at startup, or 250 ms while the font files are not in the
 # disk cache yet (macOS). Without it, such text shows missing glyphs. No effect on the web.
 system-fonts = []
+# Keeps the app's state across restarts (see `EayApp::save_state`). For development only.
+dev-state = []
 
 [dependencies]
 winit.workspace = true
