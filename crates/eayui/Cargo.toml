@@ -12,7 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 
 [features]
-default = ["components", "macros", "color-emoji", "arabic-font"]
+default = ["components", "macros", "color-emoji", "arabic-font", "system-fonts"]
 # Re-exports the full `eayui-components` widget & chart library.
 components = ["dep:eayui-components"]
 # Re-exports the Flutter-style `ui!` declarative widget macro.
@@ -23,6 +23,8 @@ theme-file = ["eayui-core/theme-file"]
 color-emoji = ["eayui-core/color-emoji", "eayui-components?/color-emoji"]
 # Embeds the Arabic font on every target. Turn off with `default-features = false`.
 arabic-font = ["eayui-core/arabic-font", "eayui-components?/arabic-font"]
+# Uses the installed fonts on native for text the bundled fonts lack. No effect on the web.
+system-fonts = ["eayui-core/system-fonts", "eayui-components?/system-fonts"]
 
 [dependencies]
 eayui-core = { path = "../eayui-core", version = "0.21.1", default-features = false }

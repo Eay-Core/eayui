@@ -12,7 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 
 [features]
-default = ["color-emoji", "arabic-font"]
+default = ["color-emoji", "arabic-font", "system-fonts"]
 # Enables TOML theme loading via `EayTheme::from_toml_str`.
 theme-file = ["dep:serde", "dep:toml"]
 # Embeds Noto Color Emoji (about 11 MB) in web builds. Native builds use system emoji
@@ -21,6 +21,10 @@ color-emoji = []
 # Embeds Noto Sans Arabic (about 0.5 MB) on every target for right-to-left text.
 # Without it, native builds fall back to system fonts and web builds show missing glyphs.
 arabic-font = []
+# Loads the installed fonts on native, for scripts the bundled fonts lack (Chinese, Japanese,
+# Korean) and emoji. Costs about 15 ms at startup, or 250 ms while the font files are not in the
+# disk cache yet (macOS). Without it, such text shows missing glyphs. No effect on the web.
+system-fonts = []
 
 [dependencies]
 winit.workspace = true

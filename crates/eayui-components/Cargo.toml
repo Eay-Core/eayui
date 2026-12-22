@@ -12,13 +12,15 @@ keywords.workspace = true
 categories.workspace = true
 
 [features]
-default = ["macros", "color-emoji", "arabic-font"]
+default = ["macros", "color-emoji", "arabic-font", "system-fonts"]
 # Re-exports the `ui!` declarative widget macro.
 macros = ["dep:eayui-macros"]
 # Forwards to `eayui-core`: embed the colour emoji font on the web (about 11 MB).
 color-emoji = ["eayui-core/color-emoji"]
 # Forwards to `eayui-core`: embed the Arabic font on every target.
 arabic-font = ["eayui-core/arabic-font"]
+# Forwards to `eayui-core`: use the installed fonts on native.
+system-fonts = ["eayui-core/system-fonts"]
 
 [dependencies]
 eayui-core = { path = "../eayui-core", version = "0.21.1", default-features = false }
