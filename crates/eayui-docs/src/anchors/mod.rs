@@ -129,6 +129,10 @@ pub(crate) const ANCHOR_SKELETON_FORM: u64 = 0xA150_0004;
 pub(crate) const ANCHOR_SKELETON_TABLE: u64 = 0xA150_0005;
 pub(crate) const ANCHOR_SKELETON_RTL: u64 = 0xA150_0006;
 
+pub(crate) const ANCHOR_DESCRIPTION_LAYOUT: u64 = 0xA220_0001;
+pub(crate) const ANCHOR_DESCRIPTION_SPAN: u64 = 0xA220_0002;
+pub(crate) const ANCHOR_DESCRIPTION_BESIDE: u64 = 0xA220_0003;
+
 pub(crate) const ANCHOR_DT_STICKY: u64 = 0xA160_0001;
 pub(crate) const ANCHOR_DT_REORDER: u64 = 0xA160_0002;
 pub(crate) const ANCHOR_DT_VISIBILITY: u64 = 0xA160_0003;

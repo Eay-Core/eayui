@@ -28,6 +28,7 @@ mod data_table;
 mod date_picker;
 mod date_picker_rtl;
 mod decoration;
+mod description_list;
 mod dialog;
 mod display_more;
 mod drawer;
@@ -148,6 +149,7 @@ impl DocsApp {
             ComponentId::Separator => self.examples_separator(arena),
             ComponentId::Sheet => self.examples_sheet(arena),
             ComponentId::Skeleton => self.examples_skeleton(arena),
+            ComponentId::DescriptionList => self.examples_description_list(arena),
             ComponentId::Sidebar => self.examples_sidebar(arena),
             ComponentId::Slider => self.examples_slider(arena),
             ComponentId::Sonner => self.examples_sonner(arena),

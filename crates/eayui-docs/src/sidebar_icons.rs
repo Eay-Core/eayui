@@ -214,6 +214,7 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::ProgressBar => IconKind::TrendingUp,
         ComponentId::QrCode => IconKind::QrCode,
         ComponentId::Skeleton => IconKind::Scan,
+        ComponentId::DescriptionList => IconKind::ReceiptText,
         ComponentId::Spreadsheet => IconKind::Table,
         ComponentId::StatTile => IconKind::ChartColumnIncreasing,
         ComponentId::Table => IconKind::Grid2x2,

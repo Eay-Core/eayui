@@ -330,6 +330,53 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         ],
     },
     ComponentDoc {
+        id: ComponentId::DescriptionList,
+        slug: "description-list",
+        name: "DescriptionList",
+        category: Category::DataDisplay,
+        summary: "Read-only label and value pairs for detail pages such as orders or profiles, in one to four columns that drop to one on compact windows.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{DescriptionItem, DescriptionList};",
+        code_example: "DescriptionList::new([\n    DescriptionItem::new(\"Order\", \"#1042\"),\n    DescriptionItem::missing(\"Phone\"),\n    DescriptionItem::new(\"Address\", \"1 Main St\").span(2),\n])\n.columns(2)\n.build(arena, theme)",
+        props: &[
+            (
+                "new",
+                "items",
+                "Build from DescriptionItem rows; each item is label + text, missing(label), or node(label, NodeId)",
+            ),
+            (
+                "columns",
+                "usize",
+                "Grid column count from 1 to 4 (default 2); the list uses one column when arena.is_compact()",
+            ),
+            (
+                "span",
+                "DescriptionItem",
+                "Make one item span several columns (clamped to the column count)",
+            ),
+            (
+                "placeholder",
+                "Cow<str>",
+                "Text shown for items without a value (default an em dash)",
+            ),
+            (
+                "labels_beside",
+                "bool",
+                "Put labels in a fixed-width column beside values instead of above them",
+            ),
+            (
+                "bordered / compact",
+                "bool",
+                "Outline and row separators; smaller type and padding",
+            ),
+            (
+                "style",
+                "DescriptionListStyle",
+                "Override label, value, border colour and corner radius",
+            ),
+        ],
+    },
+    ComponentDoc {
         id: ComponentId::StatTile,
         slug: "stat-tile",
         name: "StatTile",
