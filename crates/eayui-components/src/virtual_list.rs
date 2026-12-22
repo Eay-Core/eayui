@@ -2,8 +2,7 @@
 
 use crate::BORDER_W;
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, CursorStyle, EayTheme, NodeId, ScrollId, UiArena,
-    div, text,
+    AccessRole, Accessible, Action, CursorStyle, EayTheme, NodeId, ScrollId, UiArena, div, text,
 };
 use std::ops::Range;
 
@@ -103,7 +102,7 @@ pub struct VirtualList<F> {
     scroll_id: ScrollId,
     render_row: F,
     selected: Option<usize>,
-    on_row_click_base: Option<ActionId>,
+    on_row_click: Option<Box<dyn Fn(usize) -> Action>>,
     empty_text: String,
 }
 
@@ -128,7 +127,7 @@ where
             scroll_id,
             render_row,
             selected: None,
-            on_row_click_base: None,
+            on_row_click: None,
             empty_text: "No items".into(),
         }
     }
@@ -151,12 +150,12 @@ where
         self
     }
 
-    /// Makes rows clickable (with hover feedback): row `i` dispatches `base + i`.
+    /// Makes rows clickable (with hover feedback), emitting `make(index)` on click.
     pub fn on_row_click<M: eayui_core::Message>(
         mut self,
         make: impl Fn(usize) -> M + 'static,
     ) -> Self {
-        self.on_row_click_base = Some(eayui_core::indexed(make));
+        self.on_row_click = Some(Box::new(move |idx| Action::from(make(idx))));
         self
     }
 
@@ -188,10 +187,19 @@ where
             )
         };
         let (a, b) = (window_at(target.min(visual)), window_at(target.max(visual)));
-        let range = a.visible_range.start..b.visible_range.end.max(a.visible_range.end);
         let stride = (self.row_height.max(1.0) + self.row_gap).max(1.0);
-
-        let mut children = Vec::with_capacity(range.len() + 2);
+        // Merge overlapping/adjacent windows for smooth short scrolls; keep them
+        // separate with a middle spacer on long jumps so row count stays O(viewport).
+        let (first_range, second_range) = if a.visible_range.end >= b.visible_range.start {
+            (
+                a.visible_range.start..b.visible_range.end.max(a.visible_range.end),
+                None,
+            )
+        } else {
+            (a.visible_range, Some(b.visible_range))
+        };
+        let total_rows = first_range.len() + second_range.as_ref().map_or(0, Range::len);
+        let mut children = Vec::with_capacity(total_rows + 3);
         if self.total_items == 0 {
             let msg = text(
                 arena,
@@ -210,46 +218,67 @@ where
                     .build(arena),
             );
         }
-        if range.start > 0 {
-            children.push(div().h(range.start as f32 * stride).shrink_0().build(arena));
-        }
-        for idx in range.clone() {
-            let row = (self.render_row)(arena, theme, idx);
-            let mut cell = div()
-                .row()
-                .w_full()
-                .h(self.row_height)
-                .shrink_0()
-                .clip()
-                .rounded(theme.radius.sm)
-                .child(row);
-            if self.selected == Some(idx) {
-                cell = cell
-                    .bg(c.accent.with_alpha(0.16))
-                    .border(BORDER_W, c.accent.with_alpha(0.5));
+        let mut push_rows = |arena: &mut UiArena, range: Range<usize>, out: &mut Vec<NodeId>| {
+            for idx in range {
+                let row = (self.render_row)(arena, theme, idx);
+                let mut cell = div()
+                    .row()
+                    .w_full()
+                    .h(self.row_height)
+                    .shrink_0()
+                    .clip()
+                    .rounded(theme.radius.sm)
+                    .child(row);
+                if self.selected == Some(idx) {
+                    cell = cell
+                        .bg(c.accent.with_alpha(0.16))
+                        .border(BORDER_W, c.accent.with_alpha(0.5));
+                }
+                if let Some(ref make) = self.on_row_click {
+                    cell = cell
+                        .hover_bg(c.hover)
+                        .cursor(CursorStyle::Pointer)
+                        .accessible(
+                            Accessible::new(AccessRole::ListItem, format!("Row {}", idx + 1))
+                                .selected(self.selected == Some(idx)),
+                        )
+                        .on_click(make(idx));
+                }
+                let cell = cell.build(arena);
+                out.push(
+                    div()
+                        .col()
+                        .w_full()
+                        .h(stride)
+                        .shrink_0()
+                        .child(cell)
+                        .build(arena),
+                );
             }
-            if let Some(base) = self.on_row_click_base {
-                cell = cell
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .accessible(
-                        Accessible::new(AccessRole::ListItem, format!("Row {}", idx + 1))
-                            .selected(self.selected == Some(idx)),
-                    )
-                    .on_click(Action::from_id(base + idx as ActionId));
-            }
-            let cell = cell.build(arena);
+        };
+        if first_range.start > 0 {
             children.push(
                 div()
-                    .col()
-                    .w_full()
-                    .h(stride)
+                    .h(first_range.start as f32 * stride)
                     .shrink_0()
-                    .child(cell)
                     .build(arena),
             );
         }
-        let rest = self.total_items.saturating_sub(range.end);
+        let last_end = if let Some(second) = second_range {
+            let gap_rows = second.start.saturating_sub(first_range.end);
+            push_rows(arena, first_range, &mut children);
+            if gap_rows > 0 {
+                children.push(div().h(gap_rows as f32 * stride).shrink_0().build(arena));
+            }
+            let end = second.end;
+            push_rows(arena, second, &mut children);
+            end
+        } else {
+            let end = first_range.end;
+            push_rows(arena, first_range, &mut children);
+            end
+        };
+        let rest = self.total_items.saturating_sub(last_end);
         if rest > 0 {
             children.push(div().h(rest as f32 * stride).shrink_0().build(arena));
         }
@@ -312,5 +341,65 @@ mod tests {
         assert_eq!(arena.scroll_offset(5), 468.0, "already visible: no jump");
         virtual_reveal(&mut arena, 5, 2, 28.0, 4.0, 200.0);
         assert_eq!(arena.scroll_offset(5), 64.0);
+    }
+
+    #[test]
+    fn long_jump_across_one_million_rows_keeps_node_count_bounded() {
+        let mut arena = UiArena::default();
+        let theme = EayTheme::default();
+        // Seed visual_scroll_offset at 0.0, then jump straight to row 200_000.
+        arena.set_scroll_offset(77, 0.0);
+        arena.step_animations(0.016);
+        virtual_reveal(&mut arena, 77, 200_000, 28.0, 4.0, 200.0);
+        assert_eq!(arena.visual_scroll_offset(77), 0.0);
+        assert!(arena.scroll_offset(77) > 6_000_000.0);
+
+        let mut built_indices = Vec::new();
+        let _list = VirtualList::new(1_000_000, 28.0, 200.0, 77, |a, t, idx| {
+            built_indices.push(idx);
+            text(a, format!("Row #{idx}"), t.colors.text, t.type_scale.small)
+        })
+        .build(&mut arena, &theme);
+
+        // Both the visual window (near 0) and the target window (near 200_000) are built,
+        // with zero rows materialized in between.
+        assert!(built_indices.contains(&0), "visual window must be present");
+        assert!(
+            built_indices.contains(&200_000),
+            "target window must be present"
+        );
+        assert!(
+            arena.nodes.len() < 120,
+            "long jump must keep node count O(viewport), got {}",
+            arena.nodes.len()
+        );
+    }
+
+    #[test]
+    fn on_row_click_handles_indices_past_20_bits() {
+        #[derive(Clone, Debug, PartialEq, Eq, Hash)]
+        struct PickRow(usize);
+        impl eayui_core::Message for PickRow {}
+
+        let mut arena = UiArena::default();
+        let theme = EayTheme::default();
+        let total = 2_000_000;
+        let target_row = 1_500_000;
+        virtual_reveal(&mut arena, 99, target_row, 28.0, 4.0, 200.0);
+
+        let _list = VirtualList::new(total, 28.0, 200.0, 99, |a, t, idx| {
+            text(a, format!("Row #{idx}"), t.colors.text, t.type_scale.small)
+        })
+        .on_row_click(PickRow)
+        .build(&mut arena, &theme);
+
+        let expected_id = Action::from(PickRow(target_row)).id();
+        let wrapped_id = Action::from(PickRow(target_row - (1 << 20))).id();
+        assert_ne!(expected_id, wrapped_id);
+        let matched = arena.nodes.iter().any(|n| n.on_click == Some(expected_id));
+        assert!(
+            matched,
+            "row click past 1_048_576 must resolve to exact row"
+        );
     }
 }

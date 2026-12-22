@@ -43,16 +43,10 @@ struct VOut {
 };
 
 fn xform(p: vec2<f32>) -> vec2<f32> {
-    let s = g.transform.z;
-    let r = g.transform.w;
-    if (abs(s - 1.0) < 0.0001 && abs(r) < 0.0001) {
-        return p;
-    }
-    let pivot = g.transform.xy * globals.scale_factor;
-    let d = (p - pivot) * s;
-    let c = cos(r);
-    let sn = sin(r);
-    return pivot + vec2<f32>(d.x * c - d.y * sn, d.x * sn + d.y * c);
+    let a = g.transform.x;
+    let b = g.transform.y;
+    let t = g.transform.zw * globals.scale_factor;
+    return vec2<f32>(a * p.x - b * p.y, b * p.x + a * p.y) + t;
 }
 
 @vertex
@@ -130,13 +124,14 @@ fn sample_bg(p: vec2<f32>) -> vec3<f32> {
 
 // Element space to screen space for directions (the element's own rotation).
 fn to_screen(v: vec2<f32>) -> vec2<f32> {
-    let r = g.transform.w;
-    if (abs(r) < 0.0001) {
+    let ab = g.transform.xy;
+    let s = length(ab);
+    if (s < 0.0001) {
         return v;
     }
-    let c = cos(r);
-    let s = sin(r);
-    return vec2<f32>(v.x * c - v.y * s, v.x * s + v.y * c);
+    let c = ab.x / s;
+    let sn = ab.y / s;
+    return vec2<f32>(v.x * c - v.y * sn, v.x * sn + v.y * c);
 }
 
 @fragment
@@ -162,7 +157,7 @@ fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
 
     let half = min(half_box.x, half_box.y);
     let depth = max(-d, 0.0);
-    let xs = g.transform.z;
+    let xs = length(g.transform.xy);
     // The outline normal as it points on screen: a rotated element bends the
     // backdrop along its turned edge and is still lit from the top of the screen.
     let n_screen = to_screen(n);

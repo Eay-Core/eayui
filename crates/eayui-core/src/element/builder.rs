@@ -333,6 +333,13 @@ impl DivBuilder {
     }
 
     /// Sets the relative stacking `z_index` for this container and its descendants.
+    ///
+    /// Values add to the inherited `effective_z` of any stacking ancestor (and
+    /// never drop a descendant below a positive stacking ancestor), so small
+    /// internal offsets inside a modal or drawer stay above the overlay. To lift
+    /// floating surfaces (menus, popovers, tooltips) above every other layer,
+    /// pass a high offset (e.g. `SELECT_Z_INDEX` / `TOOLTIP_Z_INDEX`) on the
+    /// overlay container itself.
     pub fn z_index(mut self, z: i32) -> Self {
         self.style.z_index = z;
         self
@@ -451,7 +458,7 @@ impl DivBuilder {
             computed_bounds: Rect::default(),
             clip_rect: None,
             rounded_clip: None,
-            effective_transform: [0.0, 0.0, 1.0, 0.0],
+            effective_transform: super::transform::TRANSFORM_IDENTITY,
             effective_z: 0,
             effective_opacity: 1.0,
             scroll_offset_y: 0.0,
@@ -542,7 +549,7 @@ pub fn text_with_family(
         computed_bounds: Rect::default(),
         clip_rect: None,
         rounded_clip: None,
-        effective_transform: [0.0, 0.0, 1.0, 0.0],
+        effective_transform: super::transform::TRANSFORM_IDENTITY,
         effective_z: 0,
         effective_opacity: 1.0,
         scroll_offset_y: 0.0,

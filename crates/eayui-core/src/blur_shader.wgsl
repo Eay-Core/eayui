@@ -123,15 +123,13 @@ fn vs_frost(@builtin(vertex_index) vid: u32) -> VertexOutput {
     let local_pos = draw_origin + corner * draw_size;
     var pixel_pos = local_pos;
 
-    let x_scale = blur.transform.z;
-    let x_rot = blur.transform.w;
-    if (abs(x_scale - 1.0) > 0.0001 || abs(x_rot) > 0.0001) {
-        let pivot = blur.transform.xy * scale;
-        let d = (pixel_pos - pivot) * x_scale;
-        let c = cos(x_rot);
-        let s = sin(x_rot);
-        pixel_pos = pivot + vec2<f32>(d.x * c - d.y * s, d.x * s + d.y * c);
-    }
+    let xa = blur.transform.x;
+    let xb = blur.transform.y;
+    let xt = blur.transform.zw * scale;
+    pixel_pos = vec2<f32>(
+        xa * pixel_pos.x - xb * pixel_pos.y,
+        xb * pixel_pos.x + xa * pixel_pos.y
+    ) + xt;
 
     var out: VertexOutput;
     out.clip_pos = vec4<f32>(

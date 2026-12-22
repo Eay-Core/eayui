@@ -89,7 +89,7 @@ pub fn reemit_retained_layout(arena: &mut UiArena, root: NodeId) -> Result<()> {
                 parent_y: 0.0,
                 active_clip: None,
                 active_rounded_clip: None,
-                inherited_transform: [0.0, 0.0, 1.0, 0.0],
+                inherited_transform: crate::element::transform::TRANSFORM_IDENTITY,
                 inherited_z: 0,
                 inherited_opacity: 1.0,
                 scroll_origin_y: None,
@@ -185,7 +185,7 @@ fn layout_pass(
             parent_y: 0.0,
             active_clip: None,
             active_rounded_clip: None,
-            inherited_transform: [0.0, 0.0, 1.0, 0.0],
+            inherited_transform: crate::element::transform::TRANSFORM_IDENTITY,
             inherited_z: 0,
             inherited_opacity: 1.0,
             scroll_origin_y: None,
@@ -218,10 +218,11 @@ fn apply_bounds(
     let (abs_x, abs_y) = arena.flip(node_id, abs_x, abs_y, ctx.scroll_origin_y);
     let abs_y = abs_y + arena.micro_lift(node_id);
 
-    let effective_z = if arena.nodes[node_id].style.z_index != 0 {
-        arena.nodes[node_id].style.z_index
+    let own_z = arena.nodes[node_id].style.z_index;
+    let effective_z = if ctx.inherited_z > 0 {
+        ctx.inherited_z.saturating_add(own_z.max(0))
     } else {
-        ctx.inherited_z
+        ctx.inherited_z.saturating_add(own_z)
     };
     let effective_opacity =
         (ctx.inherited_opacity * arena.nodes[node_id].style.opacity).clamp(0.0, 1.0);
@@ -238,12 +239,9 @@ fn apply_bounds(
     let effective_transform = if has_own_xform {
         let cx = bounds.x + bounds.width * 0.5;
         let cy = bounds.y + bounds.height * 0.5;
-        [
-            cx,
-            cy,
-            ctx.inherited_transform[2] * own_scale,
-            ctx.inherited_transform[3] + own_rot_rad,
-        ]
+        let local =
+            crate::element::transform::transform_around_pivot(cx, cy, own_scale, own_rot_rad);
+        crate::element::transform::compose_transform(ctx.inherited_transform, local)
     } else {
         ctx.inherited_transform
     };

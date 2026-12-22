@@ -494,8 +494,7 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
-            if !node.computed_bounds.contains(x, y)
-                || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            if !node.contains_point(x, y) || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
             {
                 continue;
             }
@@ -520,8 +519,7 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
-            if !node.computed_bounds.contains(x, y)
-                || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            if !node.contains_point(x, y) || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
             {
                 continue;
             }
@@ -550,8 +548,7 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
-            if !node.computed_bounds.contains(x, y)
-                || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            if !node.contains_point(x, y) || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
             {
                 continue;
             }
@@ -576,8 +573,7 @@ impl UiArena {
             let Some(node) = self.nodes.get(id) else {
                 continue;
             };
-            if !node.computed_bounds.contains(x, y)
-                || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            if !node.contains_point(x, y) || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
             {
                 continue;
             }

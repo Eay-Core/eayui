@@ -327,7 +327,7 @@ fn emit_scrollbar(arena: &UiArena, node_id: NodeId, draw_list: &mut FrameDrawLis
         params: [0.0; 4],
         radii: [radius; 4],
         border_widths: [0.0; 4],
-        transform: [0.0, 0.0, 1.0, 0.0],
+        transform: crate::element::transform::TRANSFORM_IDENTITY,
         clip_rect: [0.0; 4],
         clip_radii: [0.0; 4],
         grad_color1: [0.0; 4],

@@ -47,24 +47,22 @@ pub(crate) fn blur_sigma(radius: f32, scale: f32) -> f32 {
 }
 
 /// Box of `rect` (`[x, y, w, h]`) grown by `pad`, after `transform`
-/// (`[pivot_x, pivot_y, scale, rotate_rad]`).
+/// (`[a, b, tx, ty]`).
 pub(crate) fn transformed_aabb(rect: [f32; 4], transform: [f32; 4], pad: f32) -> Aabb {
     let (x0, y0) = (rect[0] - pad, rect[1] - pad);
     let (x1, y1) = (rect[0] + rect[2] + pad, rect[1] + rect[3] + pad);
-    let [px, py, s, r] = transform;
-    if (s - 1.0).abs() < 1e-4 && r.abs() < 1e-4 {
+    let [a, b, tx, ty] = transform;
+    if (a - 1.0).abs() < 1e-4 && b.abs() < 1e-4 && tx.abs() < 1e-4 && ty.abs() < 1e-4 {
         return [x0, y0, x1, y1];
     }
-    let (sin, cos) = r.sin_cos();
     let mut out = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
     for (x, y) in [(x0, y0), (x1, y0), (x0, y1), (x1, y1)] {
-        let (dx, dy) = ((x - px) * s, (y - py) * s);
-        let (tx, ty) = (px + dx * cos - dy * sin, py + dx * sin + dy * cos);
+        let (px, py) = crate::element::transform::transform_point(transform, x, y);
         out = [
-            out[0].min(tx),
-            out[1].min(ty),
-            out[2].max(tx),
-            out[3].max(ty),
+            out[0].min(px),
+            out[1].min(py),
+            out[2].max(px),
+            out[3].max(py),
         ];
     }
     out
@@ -509,14 +507,27 @@ mod tests {
     fn transformed_aabb_should_follow_scale_and_rotation() {
         let rect = [10.0, 20.0, 40.0, 20.0];
         assert_eq!(
-            transformed_aabb(rect, [0.0, 0.0, 1.0, 0.0], 2.0),
+            transformed_aabb(rect, crate::element::transform::TRANSFORM_IDENTITY, 2.0),
             [8.0, 18.0, 52.0, 42.0]
         );
         // A quarter turn about the centre swaps width and height.
-        let turned = transformed_aabb(rect, [30.0, 30.0, 1.0, std::f32::consts::FRAC_PI_2], 0.0);
+        let turned = transformed_aabb(
+            rect,
+            crate::element::transform::transform_around_pivot(
+                30.0,
+                30.0,
+                1.0,
+                std::f32::consts::FRAC_PI_2,
+            ),
+            0.0,
+        );
         let want = [20.0, 10.0, 40.0, 50.0];
         assert!(turned.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-3));
-        let doubled = transformed_aabb(rect, [30.0, 30.0, 2.0, 0.0], 0.0);
+        let doubled = transformed_aabb(
+            rect,
+            crate::element::transform::transform_around_pivot(30.0, 30.0, 2.0, 0.0),
+            0.0,
+        );
         assert_eq!(doubled, [-10.0, 10.0, 70.0, 50.0]);
     }
 }
