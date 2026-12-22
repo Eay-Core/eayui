@@ -571,7 +571,7 @@ pub use auto_state::{
 pub use breakpoint::{Breakpoint, Responsive};
 pub use builder::{
     DivBuilder, UiMount, div, text, text_bold, text_layout, text_medium, text_mono, text_no_wrap,
-    text_semibold, text_weighted, text_with_family,
+    text_semibold, text_style, text_weighted, text_with_family,
 };
 pub use canvas::{Canvas, FillRule, LineCap, LineJoin, PathBuilder, StrokeStyle, VectorPath};
 pub use canvas_paint::CanvasPainter;

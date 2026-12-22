@@ -29,15 +29,18 @@ let node: NodeId = ui!(arena, theme => <RootItem>);
 | `Container(...)` | `div()...` | Generic box container |
 | `Grid(...)` | `div()...` | CSS Grid container (set `grid_cols`, `grid_columns`, or `grid_rows`) |
 | `SizedBox(...)` | `div()...` | Fixed-size box (`w:`, `h:`) |
-| `Text(content, ...)` | `text_with_family(...)` | Optional `color:`, `size:`, `weight: SemiBold`, `family: Mono`, `align: Center`, `max_lines: 2`, `no_wrap` |
+| `Text(content, ...)` | `text_with_family(...)` | Optional `color:`, `size:`, `weight: SemiBold`, `family: Mono`, `align: Center`, `max_lines: 2`, `italic`, `underline`, `strikethrough`, `letter_spacing: 0.5`, `no_wrap` |
 
-### Text Alignment & Line Limit (#189)
+### Text Alignment, Decorations & Line Limit (#189, #253)
 
-`Text(.., align: .., max_lines: ..)` lowers to `text_layout(arena, node, TextAlign, Option<u32>)`.
+`Text(.., align:, max_lines:, italic, underline, strikethrough, letter_spacing:)` lowers to `text_style(arena, node, TextLayout { .. })`.
 
 - `align:` takes `Start` (default), `Center`, `End` or `Justify`. `Start` and `End` follow the paragraph direction, so Arabic `Start` sits on the right. `Justify` stretches every wrapped line except the last. Alignment needs a box width: a text node in a `Column` stretches to its width, but a text node in a `Row` shrinks to its content, so it has nothing to align within.
 - `max_lines: n` cuts the text to `n` lines at the box width and ends the last visible line with `…`. The node's height is the cut height.
-- Not yet supported: italic, underline or strikethrough, letter spacing, mixed-style paragraphs with links, and selectable static text (tracked in follow-up issues of #189).
+- `italic` uses a registered italic face, or falls back to a synthetic 14° slant when none is registered.
+- `underline` and `strikethrough` draw per-line horizontal bars matching the text colour.
+- `letter_spacing: px` adds extra logical spacing between consecutive glyphs and updates measured widths.
+- Not yet supported: mixed-style paragraphs with links (#254) and selectable static text (#255).
 
 ### Layout Shorthands (#227)
 
