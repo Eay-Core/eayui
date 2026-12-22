@@ -1,11 +1,11 @@
 //! Date rules for [`super::Calendar`] and [`super::DatePicker`] (#212): the shared
-//! [`CalendarDate`], minimum and maximum dates, a disabled-day rule, the first day of
-//! the week, ISO week numbers, and a month-aware "today".
+//! [`CalendarDate`], cross-month ranges, hover preview, minimum and maximum dates,
+//! a disabled-day rule, the first day of the week, ISO week numbers, and a month-aware "today".
 
 use super::{ActionId, Calendar, CalendarSystem};
 use crate::forms_extended::date_math::{
-    add_days, days_in_month, jalali_to_gregorian, persian_week_of_year, week_of_year,
-    weekday_of_day,
+    add_days, days_in_month, format_date_short, jalali_to_gregorian, persian_week_of_year,
+    week_of_year, weekday_of_day,
 };
 
 /// A Gregorian calendar date. Ranges and rules are built from these.
@@ -28,6 +28,54 @@ impl CalendarDate {
         let month = month.clamp(1, 12);
         let day = day.clamp(1, days_in_month(year, month));
         Self { year, month, day }
+    }
+}
+
+/// Returns `(year, month)` for the month immediately following `(year, month)`.
+#[must_use]
+pub const fn next_month(year: i32, month: u32) -> (i32, u32) {
+    if month >= 12 {
+        (year + 1, 1)
+    } else {
+        (year, month + 1)
+    }
+}
+
+/// Returns `(year, month)` for the month immediately preceding `(year, month)`.
+#[must_use]
+pub const fn prev_month(year: i32, month: u32) -> (i32, u32) {
+    if month <= 1 {
+        (year - 1, 12)
+    } else {
+        (year, month - 1)
+    }
+}
+
+/// Formats a start/end [`CalendarDate`] pair (including ranges that span months or years).
+#[must_use]
+pub fn format_calendar_date_range(
+    start: Option<CalendarDate>,
+    end: Option<CalendarDate>,
+) -> String {
+    match (start, end) {
+        (Some(a), Some(b)) => {
+            let (lo, hi) = if a <= b { (a, b) } else { (b, a) };
+            let lo_s = format_date_short(lo.year, lo.month, lo.day);
+            let hi_s = format_date_short(hi.year, hi.month, hi.day);
+            if lo.year == hi.year {
+                format!("{lo_s} – {hi_s}, {}", hi.year)
+            } else {
+                format!("{lo_s}, {} – {hi_s}, {}", lo.year, hi.year)
+            }
+        }
+        (Some(a), None) => {
+            format!(
+                "{}, {} – Select end date",
+                format_date_short(a.year, a.month, a.day),
+                a.year
+            )
+        }
+        _ => "Select date range".to_string(),
     }
 }
 
@@ -58,7 +106,8 @@ fn day_of_year(year: i32, month: u32, day: u32) -> u32 {
     (1..month).map(|m| days_in_month(year, m)).sum::<u32>() + day
 }
 
-/// Rule state stored on a [`Calendar`]; the fields are read by `calendar.rs`.
+/// Rule and cross-month range state stored on a [`Calendar`]; read by `calendar.rs` and
+/// `calendar_menus.rs`.
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct CalendarRules {
     pub(super) min: Option<CalendarDate>,
@@ -67,9 +116,91 @@ pub(super) struct CalendarRules {
     pub(super) first_dow: Option<FirstDayOfWeek>,
     pub(super) iso_weeks: bool,
     pub(super) today: Option<CalendarDate>,
+    pub(super) selected_date: Option<CalendarDate>,
+    pub(super) selected_date_range: Option<(CalendarDate, CalendarDate)>,
+    pub(super) range_start: Option<CalendarDate>,
+    pub(super) hover_date: Option<CalendarDate>,
+    pub(super) on_select_month_base: Option<ActionId>,
+    pub(super) on_select_year_base: Option<ActionId>,
+    pub(super) year_range: Option<(i32, i32)>,
 }
 
 impl Calendar {
+    /// Selects a full [`CalendarDate`], highlighting it only while its month is displayed.
+    #[must_use]
+    pub fn selected_date(mut self, date: Option<CalendarDate>) -> Self {
+        self.rules.selected_date = date;
+        self
+    }
+
+    /// Highlights a `(start, end)` [`CalendarDate`] range that may span months or years (#212).
+    #[must_use]
+    pub fn selected_date_range(mut self, range: Option<(CalendarDate, CalendarDate)>) -> Self {
+        self.rules.selected_date_range = range;
+        self
+    }
+
+    /// Sets the anchor start date of an in-progress range selection so hovering any day
+    /// previews the candidate range (#212).
+    #[must_use]
+    pub fn range_start(mut self, start: Option<CalendarDate>) -> Self {
+        self.rules.range_start = start;
+        self
+    }
+
+    /// Explicitly sets the hovered [`CalendarDate`] for range preview (e.g. from a sibling
+    /// month in a two-month view). When `None`, the calendar derives it from `arena.hovered_action`.
+    #[must_use]
+    pub fn hover_date(mut self, date: Option<CalendarDate>) -> Self {
+        self.rules.hover_date = date;
+        self
+    }
+
+    /// Wires a real 12-month dropdown menu on the caption; clicking month `1..=12` dispatches
+    /// `make(month_index)` (`0..12`).
+    #[must_use]
+    pub fn on_select_month<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.rules.on_select_month_base = Some(eayui_core::indexed(make));
+        self
+    }
+
+    pub(crate) fn on_select_month_indexed(mut self, base: ActionId) -> Self {
+        self.rules.on_select_month_base = Some(base);
+        self
+    }
+
+    /// Wires a real year dropdown list on the caption; clicking a year dispatches
+    /// `make(offset)` where `offset = (year - start_year) as usize`.
+    #[must_use]
+    pub fn on_select_year<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.rules.on_select_year_base = Some(eayui_core::indexed(make));
+        self
+    }
+
+    pub(crate) fn on_select_year_indexed(mut self, base: ActionId) -> Self {
+        self.rules.on_select_year_base = Some(base);
+        self
+    }
+
+    /// Sets the inclusive `(start_year, end_year)` shown in the year dropdown list.
+    /// Defaults to `(year - 6, year + 6)`.
+    #[must_use]
+    pub fn year_range(mut self, start_year: i32, end_year: i32) -> Self {
+        let (lo, hi) = if start_year <= end_year {
+            (start_year, end_year)
+        } else {
+            (end_year, start_year)
+        };
+        self.rules.year_range = Some((lo, hi));
+        self
+    }
+
     /// Earliest selectable date. Days before it are disabled (#212).
     #[must_use]
     pub fn min_date(mut self, date: Option<CalendarDate>) -> Self {
@@ -115,7 +246,7 @@ impl Calendar {
     }
 
     /// Gregorian date shown for `day` of the displayed month.
-    fn gregorian_of(&self, day: u32) -> CalendarDate {
+    pub(super) fn gregorian_of(&self, day: u32) -> CalendarDate {
         match self.system {
             CalendarSystem::Gregorian => CalendarDate {
                 year: self.year,
@@ -127,6 +258,68 @@ impl Calendar {
                 CalendarDate { year, month, day }
             }
         }
+    }
+
+    /// Resolves the hovered [`CalendarDate`] from an explicit override or `arena.hovered_action`.
+    pub(super) fn resolve_hover(
+        &self,
+        hovered_action: Option<ActionId>,
+        total_days: u32,
+    ) -> Option<CalendarDate> {
+        if self.rules.hover_date.is_some() {
+            return self.rules.hover_date;
+        }
+        let base = self.on_select_day_base?;
+        let act = hovered_action?;
+        let off = act.checked_sub(base)?;
+        let day = u32::try_from(off).ok()? + 1;
+        if (1..=total_days).contains(&day) && !self.is_blocked(day) {
+            Some(self.gregorian_of(day))
+        } else {
+            None
+        }
+    }
+
+    /// Returns `(is_selected_edge, is_in_range, is_hover_preview)` for `day`.
+    pub(super) fn day_selection_state(
+        &self,
+        day: u32,
+        hovered: Option<CalendarDate>,
+    ) -> (bool, bool, bool) {
+        let d = self.gregorian_of(day);
+        if let Some((a, b)) = self.rules.selected_date_range {
+            let (lo, hi) = if a <= b { (a, b) } else { (b, a) };
+            let is_edge = d == lo || d == hi;
+            let in_range = d > lo && d < hi;
+            return (is_edge, in_range, false);
+        }
+        if let Some(start) = self.rules.range_start {
+            if let Some(h) = hovered {
+                let (lo, hi) = if start <= h { (start, h) } else { (h, start) };
+                let is_edge = d == start;
+                let in_preview = (d >= lo && d <= hi) && !is_edge;
+                return (is_edge, false, in_preview);
+            }
+            return (d == start, false, false);
+        }
+        if let Some(sel) = self.rules.selected_date {
+            return (d == sel, false, false);
+        }
+        let is_sel = self.selected_day == Some(day)
+            || self
+                .selected_range
+                .is_some_and(|(a, b)| day == a || day == b);
+        let is_in_range = self
+            .selected_range
+            .is_some_and(|(a, b)| day > a.min(b) && day < a.max(b));
+        (is_sel, is_in_range, false)
+    }
+
+    /// Effective inclusive year range for the year dropdown list.
+    pub(super) fn effective_year_range(&self) -> (i32, i32) {
+        self.rules
+            .year_range
+            .unwrap_or((self.year - 6, self.year + 6))
     }
 
     /// Whether `day` is booked, outside `min..=max`, or matched by the disabled rule.
@@ -193,6 +386,13 @@ impl Calendar {
             .and_then(|(base, act)| act.checked_sub(base))
             .map(|off| off as u32 + 1)
             .filter(|&d| valid(d))
+            .or_else(|| {
+                self.rules
+                    .selected_date
+                    .filter(|sd| sd.year == self.year && sd.month == self.month)
+                    .map(|sd| sd.day)
+                    .filter(|&d| valid(d))
+            })
             .or_else(|| self.selected_day.filter(|&d| valid(d)))
             .or_else(|| (1..=total_days).find(|&d| self.is_today(d) && valid(d)))
             .or_else(|| (1..=total_days).find(|&d| valid(d)))

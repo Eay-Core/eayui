@@ -7,6 +7,8 @@ mod combobox_popup;
 mod combobox_render;
 pub(crate) mod date_math;
 mod date_picker;
+mod date_time_picker;
+mod date_time_value;
 mod field_parts;
 mod field_suite;
 mod fields;
@@ -14,7 +16,8 @@ mod label;
 
 pub use calendar::{
     Calendar, CalendarDate, CalendarDirection, CalendarStyle, CalendarSystem, FirstDayOfWeek,
-    ResolvedCalendarStyle, iso_week_of, resolve_calendar_style,
+    ResolvedCalendarStyle, format_calendar_date_range, iso_week_of, next_month, prev_month,
+    resolve_calendar_style,
 };
 pub use combobox::{
     Combobox, ComboboxDirection, ComboboxOption, ComboboxStyle, ResolvedComboboxStyle,
@@ -27,6 +30,8 @@ pub use date_math::{
     week_of_year, weekday_of_day,
 };
 pub use date_picker::{DatePicker, DatePreset};
+pub use date_time_picker::DateTimePicker;
+pub use date_time_value::{DateTimeValue, format_clock, parse_date_time, time_slots};
 pub use field_parts::{FieldContent, FieldDescription, FieldError, FieldLabel, FieldTitle};
 pub use field_suite::{
     Field, FieldGroup, FieldLegend, FieldLegendVariant, FieldOrientation, FieldSeparator, FieldSet,
