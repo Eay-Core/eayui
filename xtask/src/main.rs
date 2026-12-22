@@ -7,6 +7,7 @@
 //! cargo xtask bench --check  # run benchmarks and check against baseline
 //! cargo xtask docs           # regenerate counts, version and catalog in docs
 //! cargo xtask docs --check   # fail (no writes) when generated docs are stale
+//! cargo xtask pixel-refs     # regenerate GPU pixel regression reference PNGs
 //! cargo xtask lint-tokens    # theme-token hardcode scan (core UI dirs)
 //! cargo xtask pre-commit     # fast gate: fmt + 600 LOC + tokens
 //! cargo xtask install-hooks  # git config core.hooksPath .githooks
@@ -45,6 +46,23 @@ fn main() -> ExitCode {
         "docs" => dispatch("docs", || {
             let check = rest.iter().any(|a| a == "--check");
             docs::run_docs(&workspace_root()?, check)
+        }),
+        "pixel-refs" => dispatch("pixel-refs", || {
+            let root = workspace_root()?;
+            step(
+                "pixel-refs",
+                Command::new("cargo")
+                    .current_dir(&root)
+                    .env("EAYUI_UPDATE_PIXEL_REFS", "1")
+                    .args([
+                        "test",
+                        "-p",
+                        "eayui-components",
+                        "--test",
+                        "pixel_regression",
+                        "--locked",
+                    ]),
+            )
         }),
         "lint-tokens" => dispatch("lint-tokens", || {
             lint_tokens(&workspace_root()?)?;

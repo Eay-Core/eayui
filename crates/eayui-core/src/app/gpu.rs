@@ -14,11 +14,11 @@ mod text_atlas;
 
 use text_atlas::GlyphTextures;
 
-pub(super) struct GpuContext {
-    surface: wgpu::Surface<'static>,
-    device: wgpu::Device,
-    queue: wgpu::Queue,
-    config: wgpu::SurfaceConfiguration,
+pub(crate) struct GpuContext {
+    surface: Option<wgpu::Surface<'static>>,
+    pub(crate) device: wgpu::Device,
+    pub(crate) queue: wgpu::Queue,
+    pub(crate) config: wgpu::SurfaceConfiguration,
     pub(super) scale_factor: f32,
     pipeline: wgpu::RenderPipeline,
     text_pipeline: wgpu::RenderPipeline,
@@ -170,7 +170,79 @@ impl GpuContext {
             desired_maximum_frame_latency: 2,
         };
         surface.configure(&device, &config);
+        Ok(Self::build_context(
+            Some(surface),
+            device,
+            queue,
+            config,
+            scale_factor,
+        ))
+    }
 
+    /// Creates a headless GPU context without a window surface, targeting `Rgba8Unorm`.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn new_headless(width: u32, height: u32, scale_factor: f32) -> Result<Self> {
+        pollster::block_on(async move {
+            let instance = wgpu::Instance::default();
+            let force_fallback = std::env::var("EAYUI_FORCE_FALLBACK_ADAPTER")
+                .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+            let mut adapter = instance
+                .request_adapter(&wgpu::RequestAdapterOptions {
+                    power_preference: wgpu::PowerPreference::HighPerformance,
+                    compatible_surface: None,
+                    force_fallback_adapter: force_fallback,
+                })
+                .await;
+            if adapter.is_none() && !force_fallback {
+                adapter = instance
+                    .request_adapter(&wgpu::RequestAdapterOptions {
+                        power_preference: wgpu::PowerPreference::LowPower,
+                        compatible_surface: None,
+                        force_fallback_adapter: true,
+                    })
+                    .await;
+            }
+            let adapter = adapter.ok_or(EayError::NoGpuAdapter)?;
+            let (device, queue) = adapter
+                .request_device(
+                    &wgpu::DeviceDescriptor {
+                        label: Some("eayui_headless_device"),
+                        required_features: wgpu::Features::empty(),
+                        required_limits: wgpu::Limits::default(),
+                        memory_hints: wgpu::MemoryHints::default(),
+                    },
+                    None,
+                )
+                .await?;
+            let max_dim = device.limits().max_texture_dimension_2d.max(1);
+            let config = wgpu::SurfaceConfiguration {
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                width: width.clamp(1, max_dim),
+                height: height.clamp(1, max_dim),
+                present_mode: wgpu::PresentMode::Fifo,
+                alpha_mode: wgpu::CompositeAlphaMode::Opaque,
+                view_formats: vec![],
+                desired_maximum_frame_latency: 1,
+            };
+            Ok(Self::build_context(
+                None,
+                device,
+                queue,
+                config,
+                scale_factor.max(0.1),
+            ))
+        })
+    }
+
+    fn build_context(
+        surface: Option<wgpu::Surface<'static>>,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        config: wgpu::SurfaceConfiguration,
+        scale_factor: f32,
+    ) -> Self {
+        let format = config.format;
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("eayui_sdf_shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("../shader.wgsl").into()),
@@ -296,7 +368,7 @@ impl GpuContext {
 
         let effects = GpuEffects::new(&device, format, &bind_group_layout);
 
-        Ok(Self {
+        Self {
             surface,
             device,
             queue,
@@ -308,7 +380,7 @@ impl GpuContext {
             globals_buffer,
             globals_bind_group,
             effects,
-        })
+        }
     }
 
     fn write_globals(&self) {
@@ -332,7 +404,9 @@ impl GpuContext {
             }
             self.config.width = next_w;
             self.config.height = next_h;
-            self.surface.configure(&self.device, &self.config);
+            if let Some(surface) = &self.surface {
+                surface.configure(&self.device, &self.config);
+            }
             self.write_globals();
         }
     }
@@ -345,16 +419,13 @@ impl GpuContext {
         colour_atlas: &mut GlyphAtlas,
         image_registry: &ImageRegistry,
     ) {
-        self.glyphs.upload(&self.queue, atlas, colour_atlas);
-        if !draw_list.images.is_empty() {
-            self.effects
-                .sync_images(&self.device, &self.queue, image_registry);
-        }
-
-        let frame = match self.surface.get_current_texture() {
+        let Some(surface) = &self.surface else {
+            return;
+        };
+        let frame = match surface.get_current_texture() {
             Ok(frame) => frame,
             Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
-                self.surface.configure(&self.device, &self.config);
+                surface.configure(&self.device, &self.config);
                 return;
             }
             Err(_) => return,
@@ -364,10 +435,40 @@ impl GpuContext {
         if fb_width == 0 || fb_height == 0 {
             return;
         }
-
         let surface_view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
+        self.render_into_view(
+            &surface_view,
+            fb_width,
+            fb_height,
+            clear_color,
+            draw_list,
+            atlas,
+            colour_atlas,
+            image_registry,
+        );
+        frame.present();
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn render_into_view(
+        &mut self,
+        surface_view: &wgpu::TextureView,
+        fb_width: u32,
+        fb_height: u32,
+        clear_color: wgpu::Color,
+        draw_list: &FrameDrawList,
+        atlas: &mut GlyphAtlas,
+        colour_atlas: &mut GlyphAtlas,
+        image_registry: &ImageRegistry,
+    ) {
+        self.glyphs.upload(&self.queue, atlas, colour_atlas);
+        if !draw_list.images.is_empty() {
+            self.effects
+                .sync_images(&self.device, &self.queue, image_registry);
+        }
+
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
@@ -420,7 +521,7 @@ impl GpuContext {
             let cmds = &draw_list.commands;
             self.replay_slice(
                 &mut encoder,
-                &surface_view,
+                surface_view,
                 clear,
                 draw_list,
                 cmds,
@@ -429,7 +530,6 @@ impl GpuContext {
                 fb,
             );
             self.queue.submit(Some(encoder.finish()));
-            frame.present();
             return;
         };
         let format = self.config.format;
@@ -484,9 +584,8 @@ impl GpuContext {
             );
         }
         self.effects
-            .blit_scene_to_surface(&mut encoder, &self.globals_bind_group, &surface_view);
+            .blit_scene_to_surface(&mut encoder, &self.globals_bind_group, surface_view);
 
         self.queue.submit(Some(encoder.finish()));
-        frame.present();
     }
 }

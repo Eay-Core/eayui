@@ -27,6 +27,10 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: Install software Vulkan adapter (lavapipe) for headless GPU tests
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+
       - name: Check formatting
         if: matrix.os == 'ubuntu-latest'
         run: cargo fmt --all -- --check
@@ -40,6 +44,14 @@ jobs:
 
       - name: Test workspace (all features)
         run: cargo test --workspace --all-features --locked
+
+      - name: Upload pixel regression diffs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pixel-diffs-${{ matrix.os }}
+          path: target/pixel-diffs/
+          if-no-files-found: ignore
 
       - name: Build documentation
         if: matrix.os == 'ubuntu-latest'

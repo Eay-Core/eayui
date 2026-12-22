@@ -8,6 +8,9 @@ pub mod app;
 pub mod element;
 /// Typed error hierarchy (`EayError`) and `Result` alias.
 pub mod error;
+/// Headless offscreen GPU renderer and pixel-diff utilities for regression tests.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod headless;
 /// Taffy Flexbox layout integration and text intrinsic sizing.
 pub mod layout;
 mod layout_retain;
