@@ -305,6 +305,12 @@ impl<A: EayApp> EayWindowRunner<A> {
                 ..
             } => {
                 let (cx, cy) = win.cursor_pos;
+                if self.modifiers.control_key()
+                    && let Some(ctx_action) = win.arena.hit_test_context_menu(cx, cy)
+                {
+                    win.right_press_action = Some(ctx_action);
+                    return;
+                }
                 if let Some((scroll_id, track, thumb, max_scroll_y)) =
                     win.arena.hit_test_scrollbar(cx, cy)
                 {
@@ -367,6 +373,19 @@ impl<A: EayApp> EayWindowRunner<A> {
                 button: MouseButton::Left,
                 ..
             } => {
+                if let Some(pressed) = win.right_press_action.take() {
+                    let hit = win
+                        .arena
+                        .hit_test_context_menu(win.cursor_pos.0, win.cursor_pos.1);
+                    if let Some(action) =
+                        super::runner_touch::should_activate_release(Some(pressed), hit)
+                    {
+                        win.arena.context_menu_anchor = Some(win.cursor_pos);
+                        self.dispatch_action(win, action);
+                        win.request_redraw();
+                    }
+                    return;
+                }
                 if win.auto_field_drag.take().is_some() {
                     // Selection drag ends wherever the pointer is; never a click elsewhere.
                     win.arena.active_node = None;
@@ -429,7 +448,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     .hit_test_context_menu(win.cursor_pos.0, win.cursor_pos.1);
                 if let Some(action) = super::runner_touch::should_activate_release(pressed, hit) {
                     win.arena.context_menu_anchor = Some(win.cursor_pos);
-                    self.deliver_action(win, action);
+                    self.dispatch_action(win, action);
                     win.request_redraw();
                 }
             }

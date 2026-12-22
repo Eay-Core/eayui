@@ -240,6 +240,7 @@ pub fn build_window_dismiss_scrim(
         .tab_stop(false)
         .accessible(Accessible::new(AccessRole::Button, "Dismiss overlay"))
         .on_click(Action::from_id(dismiss))
+        .on_context_menu(Action::from_id(dismiss))
         .build(arena)
 }
 

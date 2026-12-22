@@ -423,6 +423,9 @@ impl UiArena {
                 }
             }
         } else if depth < self.focus_trap_stack.len() {
+            if depth == 0 {
+                self.context_menu_anchor = None;
+            }
             let mut restored = None;
             while self.focus_trap_stack.len() > depth {
                 restored = self.focus_trap_stack.pop().flatten();

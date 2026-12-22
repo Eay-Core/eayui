@@ -34,8 +34,12 @@ pub(super) fn render_context_menu(
         0.0
     };
 
-    let anchor_key =
-        crate::overlays::overlay_anchor_key(0x4354_5841_0000_0000, anim_base ^ (cm.surface as u64));
+    let key_seed = if anim_base != 0 {
+        anim_base
+    } else {
+        cm.surface as u64
+    };
+    let anchor_key = crate::overlays::overlay_anchor_key(0x4354_5841_0000_0000, key_seed);
     if !cm.open && pop <= 0.02 {
         return div()
             .col()
@@ -67,7 +71,7 @@ pub(super) fn render_context_menu(
     );
     let panel = div()
         .col()
-        .opacity(t)
+        .opacity(if cm.open { t.max(0.05) } else { t })
         .scale(0.94 + 0.06 * t)
         .translate(dx, dy)
         .blocks_pointer()
@@ -84,16 +88,6 @@ pub(super) fn render_context_menu(
     use crate::overlays::AnchorPlacement as AP;
     let placement = if let Some((px, py)) = arena.context_menu_anchor {
         AP::AtPoint(px, py)
-    } else if let Some(act) = arena.focused_action()
-        && let Some(n) = arena
-            .nodes
-            .iter()
-            .find(|n| n.on_click == Some(act) || n.on_context_menu == Some(act))
-    {
-        AP::AtPoint(
-            n.computed_bounds.x,
-            n.computed_bounds.y + n.computed_bounds.height + 4.0,
-        )
     } else {
         match (physical_side, cm.align) {
             (ContextMenuSide::Top, ContextMenuAlign::End) => AP::TopEnd,
