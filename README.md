@@ -116,6 +116,22 @@ fn on_start(&mut self, handle: AppHandle) {
 
 `AppHandle::load_font(family, bytes)` does the same with bytes you already have, on every target. The files are in `crates/eayui-core/assets`.
 
+### Developer Tools
+
+Turn on the `devtools` feature while developing, and leave it out of release builds:
+
+```toml
+eayui = { version = "0.21", features = ["devtools"] }
+```
+
+Press `F12` or `Cmd/Ctrl+Shift+I` in the running app, on desktop or web. A badge shows the frame rate, where the frame time goes, and how much was drawn.
+
+- **Pick** highlights the widget under the pointer: margin (yellow), padding (green), content (blue), with its name, source line and size. Click to keep it highlighted; `Esc` clears it. A dashed frame shows what clips a partly hidden widget.
+- **Outlines** draws a frame around every node.
+- **Tree** opens a panel with every node and the properties of the selected one. Picking a widget selects it there, and pointing at a row highlights it in the app. Search by name, file, text or node number. Drag the panel's left edge to resize it.
+
+Widgets built with `ui!` are named automatically. To try it: `cargo run -p eayui-showcase --features devtools`. In builder code, use `div().debug_label("Sidebar")`. To read the data yourself, use `arena.inspect_snapshot()`.
+
 ### Testing an App
 
 Drive any `EayApp` in plain `cargo test` (no window or GPU needed) with `eayui_core::TestHarness`:

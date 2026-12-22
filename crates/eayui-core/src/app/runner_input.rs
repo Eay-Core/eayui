@@ -200,6 +200,10 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// Named-key routing: auto text fields first, then paging / focus / activation,
     /// then the app's `on_key_named`.
     pub(super) fn handle_named_key(&mut self, win: &mut WindowState, named: NamedKey) {
+        #[cfg(feature = "devtools")]
+        if win.overlay.key(named) {
+            return;
+        }
         let m = self.modifiers;
         let word = m.alt_key() || m.control_key();
         let vertical = match named {
@@ -462,6 +466,10 @@ impl<A: EayApp> EayWindowRunner<A> {
     ) {
         let key = crate::shortcut_ascii_key(ch, physical);
         let primary = crate::is_primary_modifier(self.modifiers);
+        #[cfg(feature = "devtools")]
+        if primary && self.modifiers.shift_key() && key == Some('i') {
+            return win.overlay.toggle();
+        }
 
         // 1. Built-in text field shortcuts keep priority while a field is focused.
         if primary && let Some(k) = key {

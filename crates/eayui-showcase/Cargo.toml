@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 publish = false
 
+[features]
+# F12 opens the inspector: `cargo run -p eayui-showcase --features devtools`.
+devtools = ["eayui-components/devtools"]
+
 [dependencies]
 eayui-core = { path = "../eayui-core" }
 eayui-components = { path = "../eayui-components" }

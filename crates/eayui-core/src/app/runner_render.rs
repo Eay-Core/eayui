@@ -234,6 +234,8 @@ impl<A: EayApp> EayWindowRunner<A> {
             );
         win.draw_list.clear();
         self.text_engine.prepare_frame();
+        #[cfg(feature = "devtools")]
+        win.recorder.begin(elapsed);
 
         let (root, theme) = if skip_view {
             let root = win.arena.root_node.expect("checked by can_skip_view");
@@ -267,6 +269,8 @@ impl<A: EayApp> EayWindowRunner<A> {
             self.app.on_frame(&mut win.arena, &theme);
             let root = self.app.view_for_window(win.key, &mut win.arena, &theme);
             win.arena.adopt_staged_messages();
+            #[cfg(feature = "devtools")]
+            win.recorder.view_done();
             if let Err(err) = compute_layout(
                 &mut win.arena,
                 root,
@@ -283,6 +287,8 @@ impl<A: EayApp> EayWindowRunner<A> {
             super::access_runner::publish(&mut win.access, &win.arena, &win.window);
             (root, theme)
         };
+        #[cfg(feature = "devtools")]
+        win.recorder.layout_done(skip_view);
         collect_instances(
             &win.arena,
             root,
@@ -290,6 +296,8 @@ impl<A: EayApp> EayWindowRunner<A> {
             &mut self.text_engine,
             &mut win.draw_list,
         );
+        #[cfg(feature = "devtools")]
+        self.emit_devtools(win);
 
         let clear_color = theme.colors.canvas.to_wgpu_color();
         let outcome = {
@@ -317,6 +325,9 @@ impl<A: EayApp> EayWindowRunner<A> {
                 first
             }
         };
+
+        #[cfg(feature = "devtools")]
+        win.recorder.submitted(&mut win.arena);
 
         match outcome {
             RenderOutcome::Presented => {

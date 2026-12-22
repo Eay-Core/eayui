@@ -9,12 +9,14 @@ mod align;
 
 /// Fluent builder for constructing a Flexbox [`UiNode`] container.
 pub struct DivBuilder {
-    pub(super) style: BoxStyle,
+    pub(crate) style: BoxStyle,
     children: Vec<NodeId>,
     on_click: Option<ActionId>,
     on_context_menu: Option<ActionId>,
     on_drag: Option<ActionId>,
     accessible: Option<Accessible>,
+    #[cfg(feature = "devtools")]
+    pub(super) debug: Option<crate::devtools::DebugTag>,
 }
 
 /// Starts building a new Flexbox container [`DivBuilder`].
@@ -26,6 +28,8 @@ pub fn div() -> DivBuilder {
         on_context_menu: None,
         on_drag: None,
         accessible: None,
+        #[cfg(feature = "devtools")]
+        debug: None,
     }
 }
 
@@ -434,6 +438,8 @@ impl DivBuilder {
             on_context_menu: self.on_context_menu,
             on_drag: self.on_drag,
             accessible: self.accessible,
+            #[cfg(feature = "devtools")]
+            debug: self.debug,
             computed_bounds: Rect::default(),
             clip_rect: None,
             rounded_clip: None,
@@ -525,6 +531,8 @@ pub fn text_with_family(
         on_context_menu: None,
         on_drag: None,
         accessible: None,
+        #[cfg(feature = "devtools")]
+        debug: None,
         computed_bounds: Rect::default(),
         clip_rect: None,
         rounded_clip: None,
