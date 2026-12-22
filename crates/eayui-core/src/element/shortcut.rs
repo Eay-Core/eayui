@@ -60,14 +60,20 @@ impl Shortcut {
 }
 
 /// Returns `true` when the platform's primary shortcut modifier is held
-/// (`Cmd` without `Ctrl` on macOS; `Ctrl` without `Cmd` elsewhere).
+/// (`Cmd` without `Ctrl` on macOS; `Ctrl` without `Cmd` on other native OSes;
+/// either `Cmd` or `Ctrl` exclusively on WebAssembly so macOS and Windows/Linux
+/// browsers both work).
 #[must_use]
 pub fn is_primary_modifier(mods: ModifiersState) -> bool {
     #[cfg(target_os = "macos")]
     {
         mods.super_key() && !mods.control_key()
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_arch = "wasm32")]
+    {
+        mods.super_key() ^ mods.control_key()
+    }
+    #[cfg(all(not(target_os = "macos"), not(target_arch = "wasm32")))]
     {
         mods.control_key() && !mods.super_key()
     }
