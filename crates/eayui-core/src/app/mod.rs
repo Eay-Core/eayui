@@ -5,6 +5,8 @@ mod access_tree;
 #[cfg(not(target_arch = "wasm32"))]
 mod access_tree_edit;
 mod deliver;
+#[cfg(feature = "dev-state")]
+mod dev_state;
 mod file_dialog;
 mod file_drop;
 mod frame_pacer;
@@ -146,6 +148,19 @@ pub trait EayApp {
     /// [`AppHandle`] for waking the UI or dispatching messages from background work.
     fn on_start(&mut self, _handle: AppHandle) {}
 
+    /// The state to keep when the app restarts during development, as text of your choice.
+    ///
+    /// Used only with the `dev-state` feature, by `cargo xtask dev` and by page reloads on the
+    /// web. Called after each frame, so keep it cheap. `None` saves nothing.
+    fn save_state(&self) -> Option<String> {
+        None
+    }
+
+    /// Restores what [`Self::save_state`] returned, once, before [`Self::on_start`].
+    ///
+    /// The text may come from an older version of the code: ignore what cannot be read.
+    fn restore_state(&mut self, _state: &str) {}
+
     /// Called once before the first frame to register app font files.
     ///
     /// Use [`FontRegistry::register`] with bytes from `include_bytes!` (or a file
@@ -279,6 +294,12 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
     {
         let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
         event_loop.set_control_flow(ControlFlow::Wait);
+        #[cfg(feature = "dev-state")]
+        let dev_state = {
+            let mut state = dev_state::DevState::open();
+            state.restore(&mut app);
+            state
+        };
         let handle = AppHandle::new(event_loop.create_proxy());
         let access_proxy = event_loop.create_proxy();
         app.on_start(handle);
@@ -292,6 +313,8 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
             modifiers: ModifiersState::default(),
             clipboard_text: String::new(),
             other_windows_dirty: false,
+            #[cfg(feature = "dev-state")]
+            dev_state,
             startup_error: None,
         };
         event_loop.run_app(&mut runner)?;
@@ -306,6 +329,12 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
         let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
         event_loop.set_control_flow(ControlFlow::Wait);
         let proxy = event_loop.create_proxy();
+        #[cfg(feature = "dev-state")]
+        let dev_state = {
+            let mut state = dev_state::DevState::open();
+            state.restore(&mut app);
+            state
+        };
         app.on_start(AppHandle::new(proxy.clone()));
         let mut text_engine = TextEngine::new();
         app.register_fonts(&mut FontRegistry::new(&mut text_engine))?;
@@ -318,6 +347,8 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
             modifiers: ModifiersState::default(),
             clipboard_text: String::new(),
             other_windows_dirty: false,
+            #[cfg(feature = "dev-state")]
+            dev_state,
             startup_error: None,
         };
         event_loop.spawn_app(runner);

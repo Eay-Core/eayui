@@ -37,6 +37,8 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     /// Set whenever an `&mut self` callback runs on `app` during a window event (#180).
     pub(super) other_windows_dirty: bool,
     pub(super) startup_error: Option<EayError>,
+    #[cfg(feature = "dev-state")]
+    pub(super) dev_state: super::dev_state::DevState,
 }
 
 /// Converts a physical cursor position to logical UI coordinates.

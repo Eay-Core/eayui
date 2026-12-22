@@ -21,6 +21,8 @@ color-emoji = []
 # Embeds Noto Sans Arabic (about 0.5 MB) on every target for right-to-left text.
 # Without it, native builds fall back to system fonts and web builds show missing glyphs.
 arabic-font = []
+# Keeps the app's state across restarts (see `EayApp::save_state`). For development only.
+dev-state = []
 
 [dependencies]
 winit.workspace = true

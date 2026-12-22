@@ -116,6 +116,21 @@ fn on_start(&mut self, handle: AppHandle) {
 
 `AppHandle::load_font(family, bytes)` does the same with bytes you already have, on every target. The files are in `crates/eayui-core/assets`.
 
+### Keeping State While You Edit
+
+Return your state as text and read it back, and it survives restarts during development:
+
+```rust
+fn save_state(&self) -> Option<String> { Some(self.count.to_string()) }
+fn restore_state(&mut self, state: &str) { self.count = state.parse().unwrap_or(self.count); }
+```
+
+- **In this repository:** `cargo xtask dev eayui-counter` runs the app, rebuilds when a file changes, and restarts it with its state once the build succeeds.
+- **In your own project:** build with the `dev-state` feature and set `EAYUI_STATE_FILE` to a file path. Any tool that rebuilds and restarts will do, for example `cargo watch -x "run --features eayui/dev-state"`.
+- **On the web:** with `dev-state`, reloading the page keeps the state for that tab.
+
+Scroll positions, focus and text in uncontrolled fields are not kept. Leave the feature out of release builds.
+
 ### Testing an App
 
 Drive any `EayApp` in plain `cargo test` (no window or GPU needed) with `eayui_core::TestHarness`:

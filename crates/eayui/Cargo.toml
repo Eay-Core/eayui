@@ -23,6 +23,8 @@ theme-file = ["eayui-core/theme-file"]
 color-emoji = ["eayui-core/color-emoji", "eayui-components?/color-emoji"]
 # Embeds the Arabic font on every target. Turn off with `default-features = false`.
 arabic-font = ["eayui-core/arabic-font", "eayui-components?/arabic-font"]
+# Keeps the app's state across restarts (see `EayApp::save_state`). For development only.
+dev-state = ["eayui-core/dev-state"]
 
 [dependencies]
 eayui-core = { path = "../eayui-core", version = "0.21.1", default-features = false }
