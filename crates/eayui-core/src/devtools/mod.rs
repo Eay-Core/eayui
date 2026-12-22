@@ -1,6 +1,6 @@
 //! Inspection data for developer tools (`devtools` feature, off by default).
 //!
-//! Every frame the runner stores an [`InspectSnapshot`]: how long the frame took, what it drew,
+//! Every frame the runner stores an [`InspectSnapshot`](crate::devtools::InspectSnapshot): how long the frame took, what it drew,
 //! and a copy of each node's layout and style. It is plain data, so a viewer can live in the
 //! same window, in another one, or outside the process.
 
