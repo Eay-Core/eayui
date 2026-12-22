@@ -19,6 +19,8 @@ macros = ["dep:eayui-macros"]
 color-emoji = ["eayui-core/color-emoji"]
 # Forwards to `eayui-core`: embed the Arabic font on every target.
 arabic-font = ["eayui-core/arabic-font"]
+# Forwards to `eayui-core` and tags nodes built by `ui!` with their widget name and source line.
+devtools = ["eayui-core/devtools", "eayui-macros?/devtools"]
 
 [dependencies]
 eayui-core = { path = "../eayui-core", version = "0.21.1", default-features = false }

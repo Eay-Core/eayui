@@ -55,6 +55,8 @@ pub(super) struct WindowState {
     pub(super) gpu: Option<GpuContext>,
     pub(super) arena: UiArena,
     pub(super) draw_list: FrameDrawList,
+    #[cfg(feature = "devtools")]
+    pub(super) recorder: crate::devtools::FrameRecorder,
     pub(super) cursor_pos: (f32, f32),
     pub(super) scale_factor: f32,
     pub(super) drag_target: Option<(ActionId, Rect)>,
@@ -109,6 +111,8 @@ impl WindowState {
             gpu,
             arena,
             draw_list: FrameDrawList::default(),
+            #[cfg(feature = "devtools")]
+            recorder: Default::default(),
             cursor_pos: (0.0, 0.0),
             scale_factor,
             drag_target: None,

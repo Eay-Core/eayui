@@ -85,6 +85,32 @@ impl Ctx<'_> {
     }
 
     fn widget(&self, w: &Widget) -> Result<TokenStream> {
+        let node = self.lower_widget(w)?;
+        Ok(if cfg!(feature = "devtools") {
+            self.tagged(w, node)
+        } else {
+            node
+        })
+    }
+
+    /// Names the node after its widget. `line!()` would give the line of the whole `ui!` call,
+    /// so the widget's own line comes from its span.
+    fn tagged(&self, w: &Widget, node: TokenStream) -> TokenStream {
+        let arena = self.arena;
+        let name = w
+            .path
+            .segments
+            .last()
+            .map_or_else(String::new, |s| s.ident.to_string());
+        let line = w.path.span().unwrap().line() as u32;
+        quote! {{
+            let __eay_tagged = #node;
+            ::eayui_core::debug_tag(#arena, __eay_tagged, #name, ::core::file!(), #line);
+            __eay_tagged
+        }}
+    }
+
+    fn lower_widget(&self, w: &Widget) -> Result<TokenStream> {
         let name = w.path.segments.last().map(|s| s.ident.to_string());
         let name = name.as_deref().unwrap_or_default();
         let builtin = w.path.get_ident().is_some();

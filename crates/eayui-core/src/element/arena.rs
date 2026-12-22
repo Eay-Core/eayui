@@ -156,6 +156,8 @@ pub struct UiArena {
     pub solid_surface: crate::theme::Rgba,
     /// Global time multiplier for motion (`1.0` = normal, `0.25` = slow motion).
     pub motion_time_scale: f32,
+    #[cfg(feature = "devtools")]
+    pub(crate) inspect: Option<Box<crate::devtools::InspectSnapshot>>,
 }
 
 impl UiArena {

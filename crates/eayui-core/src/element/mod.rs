@@ -446,6 +446,9 @@ pub struct UiNode {
     pub on_drag: Option<ActionId>,
     /// Accessibility metadata published to assistive technology (see [`Accessible`]).
     pub accessible: Option<Accessible>,
+    /// Widget name and source position for developer tools.
+    #[cfg(feature = "devtools")]
+    pub debug: Option<crate::devtools::DebugTag>,
     /// Computed logical bounds populated by [`crate::layout::compute_layout`].
     pub computed_bounds: Rect,
     /// Intersected logical scissor bounds inherited from clipping ancestors.
@@ -543,6 +546,7 @@ mod builder;
 mod builder_decoration;
 mod canvas;
 mod canvas_paint;
+mod debug_tag;
 mod decorate_node;
 mod decoration;
 mod decoration_media;
@@ -578,6 +582,7 @@ pub use builder::{
 };
 pub use canvas::{Canvas, FillRule, LineCap, LineJoin, PathBuilder, StrokeStyle, VectorPath};
 pub use canvas_paint::CanvasPainter;
+pub use debug_tag::debug_tag;
 pub use decorate_node::{DecorateNode, DecoratedBox, decorate_node};
 pub use decoration::{
     BorderRadius, BorderSides, BorderStyle, BoxShadow, EdgeInsets, Gradient, GradientStop, Outline,

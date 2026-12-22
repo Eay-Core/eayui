@@ -23,6 +23,8 @@ theme-file = ["eayui-core/theme-file"]
 color-emoji = ["eayui-core/color-emoji", "eayui-components?/color-emoji"]
 # Embeds the Arabic font on every target. Turn off with `default-features = false`.
 arabic-font = ["eayui-core/arabic-font", "eayui-components?/arabic-font"]
+# Developer tools: per-frame `InspectSnapshot` and `ui!` source tags. Leave it off in release builds.
+devtools = ["eayui-core/devtools", "eayui-components?/devtools"]
 
 [dependencies]
 eayui-core = { path = "../eayui-core", version = "0.21.1", default-features = false }

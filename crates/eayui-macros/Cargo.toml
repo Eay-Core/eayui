@@ -14,6 +14,10 @@ categories.workspace = true
 [lib]
 proc-macro = true
 
+[features]
+# Makes `ui!` tag every node with its widget name and source line (see `eayui-core/devtools`).
+devtools = []
+
 [dependencies]
 proc-macro2 = "1"
 quote = "1"

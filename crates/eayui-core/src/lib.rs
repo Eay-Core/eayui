@@ -4,6 +4,9 @@
 
 /// Window lifecycle, wgpu surface/pipeline management, and pointer/keyboard event loop.
 pub mod app;
+/// Per-frame inspection data for developer tools.
+#[cfg(feature = "devtools")]
+pub mod devtools;
 /// Arena-allocated UI element tree, Flexbox builders, and hit-testing.
 pub mod element;
 /// Typed error hierarchy (`EayError`) and `Result` alias.
@@ -34,6 +37,8 @@ pub use app::{
     FileDialogRequest, FileDialogResult, FileFilter, InputEvent, InputOutcome, PointerButton,
     TestHarness, TouchPhaseKind, UiContext, WindowConfig, WindowIcon, WindowKey, run_app, spawn,
 };
+#[doc(hidden)]
+pub use element::debug_tag;
 pub use element::{
     AUTO_ACTION, AccessRequest, AccessRole, AccessSort, Accessible, Action, ActionId, AdjustSpec,
     Align, BorderRadius, BorderSides, BorderStyle, BoxDecoration, BoxShadow, BoxStyle, Breakpoint,
