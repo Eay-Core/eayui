@@ -11,6 +11,23 @@ use crate::element::{ActionId, adjusted_ratio};
 use winit::keyboard::NamedKey;
 
 impl<A: EayApp> EayWindowRunner<A> {
+    /// Routes arrow / `Home` / `End` / `PageUp` / `PageDown` through any matching [`FocusNav`] group.
+    pub(super) fn route_focus_group_key(
+        &mut self,
+        win: &mut WindowState,
+        key: NamedKey,
+        shift: bool,
+    ) -> bool {
+        match win.arena.focus_group_key_mod(key, shift) {
+            crate::element::FocusGroupStep::Unhandled => false,
+            crate::element::FocusGroupStep::Moved(_) => true,
+            crate::element::FocusGroupStep::MovedAndActivate(action) => {
+                self.dispatch_action(win, action);
+                true
+            }
+        }
+    }
+
     /// Moves the focused adjustable control's value for `key`; `false` when the
     /// focused control is not adjustable or `key` does not adjust it.
     pub(super) fn adjust_focused_key(&mut self, win: &mut WindowState, key: NamedKey) -> bool {

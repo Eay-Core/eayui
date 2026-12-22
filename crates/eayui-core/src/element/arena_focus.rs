@@ -16,6 +16,10 @@ const FOCUS_OUTLINE_ALPHA: f32 = 0.65;
 /// Breathing margin (logical px) kept around a control scrolled into view by keyboard focus.
 const REVEAL_MARGIN: f32 = 12.0;
 
+#[path = "arena_focus_grid.rs"]
+mod grid;
+pub use grid::FocusGridSpec;
+
 /// Arrow-key roving focus behavior for a composite container widget.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FocusNav {
@@ -25,6 +29,9 @@ pub enum FocusNav {
     Vertical,
     /// All four arrow keys (+ `Home` / `End`) cycle focus among clickable descendants.
     Both,
+    /// 2D grid with `cols` columns: `Left`/`Right` step by 1, `Up`/`Down` step by `cols`,
+    /// `Home`/`End` jump to row start/end, and `PageUp`/`PageDown` (+ `Shift`) fire grid page actions.
+    Grid(usize),
 }
 
 impl FocusNav {
@@ -33,13 +40,14 @@ impl FocusNav {
             (self, key),
             (_, NamedKey::Home | NamedKey::End)
                 | (
-                    Self::Horizontal | Self::Both,
+                    Self::Horizontal | Self::Both | Self::Grid(_),
                     NamedKey::ArrowLeft | NamedKey::ArrowRight
                 )
                 | (
-                    Self::Vertical | Self::Both,
+                    Self::Vertical | Self::Both | Self::Grid(_),
                     NamedKey::ArrowUp | NamedKey::ArrowDown
                 )
+                | (Self::Grid(_), NamedKey::PageUp | NamedKey::PageDown)
         )
     }
 }
@@ -161,6 +169,10 @@ impl UiArena {
     /// Routes an arrow / `Home` / `End` key when the focused node (or active focus trap)
     /// belongs to a matching [`FocusNav`] container.
     pub fn focus_group_key(&mut self, key: NamedKey) -> FocusGroupStep {
+        self.focus_group_key_inner(key, false)
+    }
+
+    pub(super) fn focus_group_key_inner(&mut self, key: NamedKey, shift: bool) -> FocusGroupStep {
         if !matches!(
             key,
             NamedKey::ArrowUp
@@ -169,6 +181,8 @@ impl UiArena {
                 | NamedKey::ArrowRight
                 | NamedKey::Home
                 | NamedKey::End
+                | NamedKey::PageUp
+                | NamedKey::PageDown
         ) {
             return FocusGroupStep::Unhandled;
         }
@@ -215,14 +229,25 @@ impl UiArena {
         });
 
         let len = items.len();
-        let next_idx = match key {
-            NamedKey::Home => 0,
-            NamedKey::End => len - 1,
-            NamedKey::ArrowRight | NamedKey::ArrowDown => current_idx.map_or(0, |i| (i + 1) % len),
-            NamedKey::ArrowLeft | NamedKey::ArrowUp => {
-                current_idx.map_or(len - 1, |i| if i == 0 { len - 1 } else { i - 1 })
+        let next_idx = if let Some(FocusNav::Grid(cols)) = self.nodes[group_id].style.focus_nav {
+            let spec = self.focus_grids.get(&group_id).copied().unwrap_or_default();
+            match grid::grid_step(key, shift, cols, len, current_idx, spec) {
+                grid::GridStep::Index(idx) => idx,
+                grid::GridStep::Page(act) => return FocusGroupStep::MovedAndActivate(act),
+                grid::GridStep::Unhandled => return FocusGroupStep::Unhandled,
             }
-            _ => return FocusGroupStep::Unhandled,
+        } else {
+            match key {
+                NamedKey::Home => 0,
+                NamedKey::End => len - 1,
+                NamedKey::ArrowRight | NamedKey::ArrowDown => {
+                    current_idx.map_or(0, |i| (i + 1) % len)
+                }
+                NamedKey::ArrowLeft | NamedKey::ArrowUp => {
+                    current_idx.map_or(len - 1, |i| if i == 0 { len - 1 } else { i - 1 })
+                }
+                _ => return FocusGroupStep::Unhandled,
+            }
         };
 
         let target_node = items[next_idx];
