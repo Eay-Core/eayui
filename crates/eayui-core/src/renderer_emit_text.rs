@@ -81,24 +81,39 @@ pub(super) fn emit_text_edit(
     }
 }
 
-/// Visual-line spans `(x0, x1, stop)` covering char stops `lo..hi`, one per line.
+/// Visual-line spans `(x0, x1, stop)` covering char stops `lo..hi`.
+///
+/// Each selected character covers the box between its two stops, whichever side is
+/// left, so right-to-left text highlights correctly. Boxes on the same visual line
+/// that touch merge into one span; a mixed LTR/RTL selection yields one span per
+/// visually contiguous piece (#177).
 fn line_spans(
     stops: &[crate::text::CaretStop],
     lo: usize,
     hi: usize,
 ) -> Vec<(f32, f32, crate::text::CaretStop)> {
-    let mut spans = Vec::new();
-    let mut i = lo;
-    while i < hi {
-        // Extend over stops on the same visual line.
-        let line_top = stops[i].top;
-        let mut j = i;
-        while j < hi && stops[j + 1].top == line_top {
-            j += 1;
+    // (line index by top, left, right, stop)
+    let mut boxes: Vec<(f32, f32, f32, crate::text::CaretStop)> = (lo..hi)
+        .filter(|&i| i + 1 < stops.len() && stops[i].top == stops[i + 1].top)
+        .map(|i| {
+            let (a, b) = (stops[i].x, stops[i + 1].x);
+            (stops[i].top, a.min(b), a.max(b), stops[i])
+        })
+        .collect();
+    boxes.sort_by(|p, q| p.0.total_cmp(&q.0).then(p.1.total_cmp(&q.1)));
+    let mut spans: Vec<(f32, f32, crate::text::CaretStop)> = Vec::new();
+    let mut line = f32::NAN;
+    for (top, left, right, stop) in boxes {
+        match spans.last_mut() {
+            Some((_, x1, _)) if top == line && left <= *x1 + 0.5 => *x1 = x1.max(right),
+            _ => {
+                spans.push((left, right, stop));
+                line = top;
+            }
         }
-        let x0 = stops[i].x;
-        spans.push((x0, stops[j].x.max(x0 + 3.0), stops[i]));
-        i = j + 1;
+    }
+    for (x0, x1, _) in &mut spans {
+        *x1 = x1.max(*x0 + 3.0);
     }
     spans
 }

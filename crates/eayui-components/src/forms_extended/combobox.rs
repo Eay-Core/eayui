@@ -436,6 +436,13 @@ impl<'a> Combobox<'a> {
         .value(self.query.as_ref())
         .expanded(self.open)
         .disabled(self.disabled);
+        // Escape closes an open popup without app key handling (#191).
+        if self.open
+            && !self.disabled
+            && let Some(dismiss) = self.on_dismiss.or(self.on_toggle)
+        {
+            arena.set_modal_dismiss(Action::from_id(dismiss));
+        }
         let node = render_combobox(self, arena, theme);
         arena.set_accessible(node, a11y);
         node

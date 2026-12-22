@@ -265,6 +265,31 @@ fn bench_text_shaping_warm(iters: usize) -> BenchResult {
     summarize("text_shaping_warm", samples)
 }
 
+/// Caret lookup while typing in a 2,000-line field: one line changes per sample, so
+/// the per-line caret cache reshapes only that line (#183).
+fn bench_caret_typing_2k_lines(iters: usize) -> BenchResult {
+    let mut te = TextEngine::new();
+    let mut lines: Vec<String> = (0..2_000)
+        .map(|i| format!("let value_{i} = compute(item_{i}, offset_{i});"))
+        .collect();
+    let mut samples = Vec::with_capacity(iters);
+    for _ in 0..iters {
+        lines[1_000].push('x');
+        let content = lines.join("\n");
+        let start = Instant::now();
+        let stops = te.caret_stops(
+            black_box(&content),
+            13.0,
+            eayui_core::FontWeight::Regular,
+            eayui_core::FontFamily::Mono,
+            None,
+        );
+        black_box(stops.len());
+        samples.push(start.elapsed());
+    }
+    summarize("caret_typing_2k_lines", samples)
+}
+
 fn main() {
     let json_mode = env::args().any(|a| a == "--json");
 
@@ -276,6 +301,7 @@ fn main() {
     results.push(bench_anim_only_10k(25));
     results.push(bench_text_shaping_cold(5));
     results.push(bench_text_shaping_warm(50));
+    results.push(bench_caret_typing_2k_lines(20));
 
     if json_mode {
         for r in &results {

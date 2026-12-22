@@ -14,7 +14,7 @@ impl CodeEditorBuffer {
         }
         self.prepare_move(extend);
         if self.cursor_col > 0 {
-            self.cursor_col -= 1;
+            self.cursor_col = self.prev_col(self.cursor_line, self.cursor_col);
         } else if self.cursor_line > 0 {
             self.cursor_line -= 1;
             self.cursor_col = self.line_char_len(self.cursor_line);
@@ -38,7 +38,7 @@ impl CodeEditorBuffer {
         self.prepare_move(extend);
         let max_col = self.line_char_len(self.cursor_line);
         if self.cursor_col < max_col {
-            self.cursor_col += 1;
+            self.cursor_col = self.next_col(self.cursor_line, self.cursor_col);
         } else if self.cursor_line + 1 < self.line_count() {
             self.cursor_line += 1;
             self.cursor_col = 0;
@@ -113,7 +113,7 @@ impl CodeEditorBuffer {
         self.prepare_move(extend);
         if self.cursor_line > 0 {
             self.cursor_line -= 1;
-            self.cursor_col = self.cursor_col.min(self.line_char_len(self.cursor_line));
+            self.cursor_col = self.snap_col(self.cursor_line, self.cursor_col);
         }
     }
 
@@ -128,7 +128,7 @@ impl CodeEditorBuffer {
         self.prepare_move(extend);
         if self.cursor_line + 1 < self.line_count() {
             self.cursor_line += 1;
-            self.cursor_col = self.cursor_col.min(self.line_char_len(self.cursor_line));
+            self.cursor_col = self.snap_col(self.cursor_line, self.cursor_col);
         }
     }
 
@@ -199,6 +199,28 @@ mod tests {
         buf.insert_str("let x = 1;");
         buf.insert_tab(true);
         assert_eq!(buf.source, "fn main() {\nlet x = 1;");
+    }
+
+    #[test]
+    fn editing_and_navigation_keep_grapheme_clusters_whole() {
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";
+        let mut buf = CodeEditorBuffer::new(format!("a{family}b")).with_cursor(0, 1 + 5);
+        buf.backspace();
+        assert_eq!(buf.source, "ab", "backspace removes the ZWJ sequence");
+
+        let mut buf = CodeEditorBuffer::new("e\u{301}x").with_cursor(0, 0);
+        buf.delete_forward();
+        assert_eq!(buf.source, "x", "forward delete removes letter + accent");
+
+        let mut buf = CodeEditorBuffer::new("\u{1F1EE}\u{1F1E9}z").with_cursor(0, 0);
+        buf.move_right();
+        assert_eq!(buf.cursor_col, 2, "Right skips the whole flag");
+        buf.move_left();
+        assert_eq!(buf.cursor_col, 0);
+
+        let mut buf = CodeEditorBuffer::new("ab\ne\u{301}xy").with_cursor(0, 1);
+        buf.move_down();
+        assert_ne!(buf.cursor_col, 1, "Down never lands inside a cluster");
     }
 
     #[test]

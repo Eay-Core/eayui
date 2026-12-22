@@ -21,6 +21,7 @@ taffy.workspace = true
 bytemuck.workspace = true
 thiserror.workspace = true
 cosmic-text.workspace = true
+unicode-segmentation.workspace = true
 image.workspace = true
 tiny-skia.workspace = true
 resvg.workspace = true

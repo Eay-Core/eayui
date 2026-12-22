@@ -52,10 +52,27 @@ impl<A: EayApp> EayWindowRunner<A> {
         let Some(action) = action_of(request.target_node) else {
             return;
         };
+        let mapped = match (&request.action, &request.data) {
+            (AkAction::Focus, _) => Some(crate::AccessRequest::Focus),
+            (AkAction::Click, _) => Some(crate::AccessRequest::Click),
+            (AkAction::SetValue, Some(accesskit::ActionData::Value(v))) => {
+                Some(crate::AccessRequest::SetValue(v.to_string()))
+            }
+            (AkAction::Increment, _) => Some(crate::AccessRequest::Step(true)),
+            (AkAction::Decrement, _) => Some(crate::AccessRequest::Step(false)),
+            _ => None,
+        };
+        if let Some(req) = mapped
+            && self.apply_access_request(win, action, &req)
+        {
+            win.request_redraw();
+            return;
+        }
         match request.action {
             AkAction::Focus => {
                 win.arena.keyboard_focus_action = Some(action);
                 win.arena.keyboard_focus_visible = true;
+                win.arena.reveal_focused_node();
             }
             AkAction::Click => self.dispatch_action(win, action),
             _ => return,

@@ -167,6 +167,7 @@ pub struct Slider<'a> {
     on_click: Option<ActionId>,
     on_change: Option<ActionId>,
     glass: bool,
+    rtl: bool,
     style: SliderStyle,
 }
 
@@ -187,8 +188,16 @@ impl<'a> Slider<'a> {
             on_click: None,
             on_change: None,
             glass: false,
+            rtl: false,
             style: SliderStyle::default(),
         }
+    }
+
+    /// Right-to-left track: the minimum sits at the right edge and `ArrowLeft` raises the value.
+    #[must_use]
+    pub const fn rtl(mut self, rtl: bool) -> Self {
+        self.rtl = rtl;
+        self
     }
 
     /// Sets an optional quantization step (e.g. `5.0` or `0.1`).
@@ -379,6 +388,20 @@ impl<'a> Slider<'a> {
             } else if let Some(action) = self.on_click {
                 slider_rail = slider_rail.on_click(Action::from_id(action));
             }
+        }
+
+        if let Some(act) = interactive_act.filter(|_| !self.state.disabled) {
+            let span = (self.max - self.min).max(f32::EPSILON);
+            let step = self.step.filter(|s| *s > 0.0).map_or(0.01, |s| s / span);
+            arena.bind_adjust(
+                act,
+                eayui_core::AdjustSpec {
+                    ratio: raw_ratio,
+                    step,
+                    page: (step * 10.0).min(1.0),
+                    rtl: self.rtl,
+                },
+            );
         }
 
         let rail_node = slider_rail

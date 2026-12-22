@@ -55,6 +55,12 @@ pub enum FocusGroupStep {
     MovedAndActivate(ActionId),
 }
 
+/// Action that puts `node` in the Tab order: its click action, or its drag action
+/// for adjustable controls such as sliders and knobs (#191).
+fn focus_action(node: &super::UiNode) -> Option<ActionId> {
+    node.on_click.or(node.on_drag)
+}
+
 impl UiArena {
     /// Rebuilds [`Self::focus_order`] from clickable nodes with `tab_stop == true`.
     ///
@@ -68,7 +74,7 @@ impl UiArena {
             self.collect_focusable(root, true, &mut seen, &mut out);
         } else {
             for (id, n) in self.nodes.iter().enumerate() {
-                if let Some(act) = n.on_click
+                if let Some(act) = focus_action(n)
                     && n.style.tab_stop
                     && n.effective_opacity > 0.01
                     && seen.insert(act)
@@ -83,7 +89,7 @@ impl UiArena {
             && !self
                 .focus_order
                 .iter()
-                .any(|&id| self.nodes[id].on_click == Some(act))
+                .any(|&id| focus_action(&self.nodes[id]) == Some(act))
             && !self.is_action_in_scope(act)
         {
             self.keyboard_focus_action = None;
@@ -192,7 +198,7 @@ impl UiArena {
         let current_idx = self.keyboard_focus_action.and_then(|act| {
             items
                 .iter()
-                .position(|&id| self.nodes[id].on_click == Some(act))
+                .position(|&id| focus_action(&self.nodes[id]) == Some(act))
         });
 
         let len = items.len();
@@ -207,7 +213,7 @@ impl UiArena {
         };
 
         let target_node = items[next_idx];
-        let Some(act) = self.nodes[target_node].on_click else {
+        let Some(act) = focus_action(&self.nodes[target_node]) else {
             return FocusGroupStep::Unhandled;
         };
         let activate = self.nodes[group_id].style.focus_nav_activate;
@@ -355,13 +361,13 @@ impl UiArena {
                 let already_inside = self.keyboard_focus_action.is_some_and(|act| {
                     trapped
                         .iter()
-                        .any(|&id| self.nodes[id].on_click == Some(act))
+                        .any(|&id| focus_action(&self.nodes[id]) == Some(act))
                 });
                 if !already_inside {
                     if let Some(key) = self.auto_field_focus
-                        && trapped
-                            .iter()
-                            .any(|&id| self.nodes[id].on_click == Some(auto_field_action(key)))
+                        && trapped.iter().any(|&id| {
+                            focus_action(&self.nodes[id]) == Some(auto_field_action(key))
+                        })
                     {
                         self.keyboard_focus_action = Some(auto_field_action(key));
                     } else if self.keyboard_focus_visible
@@ -382,7 +388,7 @@ impl UiArena {
                 if self
                     .focus_order
                     .iter()
-                    .any(|&id| self.nodes[id].on_click == Some(prev_act))
+                    .any(|&id| focus_action(&self.nodes[id]) == Some(prev_act))
                 {
                     self.keyboard_focus_action = Some(prev_act);
                     self.keyboard_focus_visible = prev_vis;
@@ -394,7 +400,7 @@ impl UiArena {
     }
 
     fn set_focus_to_node(&mut self, node_id: NodeId, visible: bool) {
-        let act = self.nodes.get(node_id).and_then(|n| n.on_click);
+        let act = self.nodes.get(node_id).and_then(focus_action);
         self.keyboard_focus_action = act;
         self.keyboard_focus_visible = visible && act.is_some();
         if let Some(key) = act.and_then(auto_field_of)
@@ -420,7 +426,7 @@ impl UiArena {
         if node.effective_opacity <= 0.01 {
             return;
         }
-        if let Some(act) = node.on_click
+        if let Some(act) = focus_action(node)
             && (!respect_tab_stop || node.style.tab_stop)
             && seen.insert(act)
         {
@@ -468,7 +474,7 @@ impl UiArena {
         if let Some(&id) = self
             .focus_order
             .iter()
-            .find(|&&id| self.nodes.get(id).and_then(|n| n.on_click) == Some(act))
+            .find(|&&id| self.nodes.get(id).and_then(focus_action) == Some(act))
         {
             return Some(id);
         }
@@ -480,26 +486,27 @@ impl UiArena {
             self.collect_focusable(root, false, &mut seen, &mut all);
             return all
                 .into_iter()
-                .find(|&id| self.nodes[id].on_click == Some(act));
+                .find(|&id| focus_action(&self.nodes[id]) == Some(act));
         }
-        (0..self.nodes.len()).find(|&id| self.nodes[id].on_click == Some(act))
+        (0..self.nodes.len()).find(|&id| focus_action(&self.nodes[id]) == Some(act))
     }
 
     fn is_action_in_scope(&self, act: ActionId) -> bool {
         let Some(root) = self.focus_trap_root.or(self.root_node) else {
-            return self.nodes.iter().any(|n| n.on_click == Some(act));
+            return self.nodes.iter().any(|n| focus_action(n) == Some(act));
         };
         let mut seen = HashSet::new();
         let mut all = Vec::new();
         self.collect_focusable(root, false, &mut seen, &mut all);
-        all.iter().any(|&id| self.nodes[id].on_click == Some(act))
+        all.iter()
+            .any(|&id| focus_action(&self.nodes[id]) == Some(act))
     }
 
     fn focus_index(&self) -> Option<usize> {
         let act = self.keyboard_focus_action?;
         self.focus_order
             .iter()
-            .position(|&id| self.nodes.get(id).and_then(|n| n.on_click) == Some(act))
+            .position(|&id| self.nodes.get(id).and_then(focus_action) == Some(act))
     }
 }
 

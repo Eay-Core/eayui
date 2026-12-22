@@ -28,6 +28,8 @@ const WRAP_TAG: ActionId = 0xA0F5 << 48;
 const MULTI_CLICK_SECS: f32 = 0.4;
 /// Undo steps kept per field.
 const UNDO_LIMIT: usize = 100;
+/// Total text bytes kept across a field's undo steps (at least one step is kept).
+const UNDO_BYTE_CAP: usize = 4 * 1024 * 1024;
 
 /// Kind of the last edit, so runs of typing / deleting undo as one step.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -89,6 +91,12 @@ impl AutoField {
                 self.undo.remove(0);
             }
             self.undo.push(before);
+            // Memory cap: each step copies the whole text, so long fields keep fewer steps.
+            while self.undo.len() > 1
+                && self.undo.iter().map(|b| b.text.len()).sum::<usize>() > UNDO_BYTE_CAP
+            {
+                self.undo.remove(0);
+            }
         }
         self.redo.clear();
         self.last = kind;
@@ -389,11 +397,19 @@ impl UiArena {
         self.auto_field_focus
     }
 
-    /// Caps auto field `key` at `max` characters (e.g. OTP slots).
+    /// Caps auto field `key` at `max` characters (e.g. OTP slots). The cut never
+    /// splits a grapheme cluster: a cluster crossing the limit is dropped whole (#178).
     pub fn truncate_auto_field(&mut self, key: u64, max: usize) {
         if let Some(field) = self.auto_fields.get_mut(&key)
-            && let Some((cut, _)) = field.buf.text.char_indices().nth(max)
+            && field.buf.len() > max
         {
+            let keep = field.buf.snap_floor(max);
+            let cut = field
+                .buf
+                .text
+                .char_indices()
+                .nth(keep)
+                .map_or(field.buf.text.len(), |(b, _)| b);
             field.buf.text.truncate(cut);
             field.buf.clamp();
         }

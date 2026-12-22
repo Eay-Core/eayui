@@ -61,6 +61,7 @@ impl TextEngine {
         }
         self.measure_cache.clear();
         self.shape_cache.clear();
+        self.clear_caret_caches();
         self.layout_epoch = self.layout_epoch.wrapping_add(1);
         Ok(())
     }

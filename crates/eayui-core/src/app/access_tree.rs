@@ -11,8 +11,6 @@ use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-/// AccessKit id of the window root. Action ids never reach `u64::MAX`, because that
-/// value is the reserved [`AUTO_ACTION`] sentinel.
 pub(crate) const ROOT: NodeId = NodeId(u64::MAX);
 
 /// High-bit tag for stable hashed ids of non-clickable accessible nodes (e.g. labels,
@@ -31,12 +29,9 @@ pub(crate) fn action_of(id: NodeId) -> Option<ActionId> {
 
 /// Builds a full tree update for the arena's current frame.
 ///
-/// Walks the tree from [`UiArena::root_node`] in paint order, so only attached nodes
-/// are published. Accessible nodes keep their nesting: a node's published children are
-/// its nearest accessible descendants, so menus expose items and tab lists expose tabs.
-/// Nodes without accessibility metadata are transparent. A control that appears twice
-/// is published once. While a modal dialog is attached, only the topmost one is
-/// published, so content behind it is unreachable.
+/// Walks the tree from [`UiArena::root_node`] in paint order. Accessible nodes keep
+/// their nesting (children are the nearest accessible descendants) and nodes without
+/// metadata are transparent. While a modal is attached only the topmost one is published.
 pub(crate) fn build_tree(arena: &UiArena, title: &str) -> TreeUpdate {
     let mut builder = TreeBuilder {
         arena,
@@ -92,7 +87,11 @@ impl TreeBuilder<'_> {
                 .flat_map(|&child| self.walk(child))
                 .collect();
         };
-        let action = node.on_click.or(node.on_drag).filter(|&a| a != AUTO_ACTION);
+        let action = node
+            .on_click
+            .or(node.on_drag)
+            .or_else(|| super::access_tree_edit::spin_publish_action(arena, index, info.role))
+            .filter(|&a| a != AUTO_ACTION);
         let id = match action {
             Some(a) => node_id(a),
             None => synthetic_id(info, self.ordinal),
@@ -244,6 +243,7 @@ fn control_node(info: &Accessible, clickable: bool) -> Node {
     if !info.disabled && !is_structural(info.role) {
         node.add_action(AkAction::Focus);
     }
+    super::access_tree_edit::add_edit_actions(&mut node, info);
     if clickable
         && !info.disabled
         && matches!(
@@ -343,7 +343,8 @@ mod tests {
         assert_eq!(email.role(), Role::TextInput);
         assert_eq!(email.value(), Some("a@b.c"));
         assert_eq!(email.invalid(), Some(Invalid::True));
-        assert!(!email.supports_action(AkAction::Click));
+        assert!(email.supports_action(AkAction::Click));
+        assert!(email.supports_action(AkAction::SetValue));
     }
 
     #[test]
