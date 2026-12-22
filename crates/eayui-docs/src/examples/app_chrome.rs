@@ -343,9 +343,7 @@ impl DocsApp {
             &static_tags,
             "keyboard",
             crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::TagFocus)),
-            eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::TagRemove(i)))
-            }),
+            |i| crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::TagRemove(i))),
         )
         .focused(true)
         .max_tags(5)

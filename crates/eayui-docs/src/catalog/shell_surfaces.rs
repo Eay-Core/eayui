@@ -110,7 +110,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Standalone or built-in series legend with ChartLegend::from_config and interactive click toggles",
             ),
             (
-                "active_index / selected / on_select_base",
+                "active_index / selected / on_select",
                 "Option<usize> / ActionId",
                 "Highlights active bar border, explodes active Donut slice, and enables accessible selection",
             ),

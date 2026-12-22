@@ -84,18 +84,18 @@ pub struct ColorPicker<'a> {
 }
 
 impl<'a> ColorPicker<'a> {
-    /// Creates a new [`ColorPicker`] with `swatches`, active `selected` index, and `on_select_base`.
+    /// Creates a new [`ColorPicker`] with `swatches`, active `selected` index, and `on_select`.
     #[must_use]
-    pub fn new(
+    pub fn new<M: eayui_core::Message>(
         swatches: impl IntoIterator<Item = ColorSwatch<'a>>,
         selected: usize,
-        on_select_base: ActionId,
+        on_select: impl Fn(usize) -> M + 'static,
     ) -> Self {
         Self {
             swatches: swatches.into_iter().collect(),
             selected,
             label: None,
-            on_select_base,
+            on_select_base: eayui_core::indexed(on_select),
             style: ColorPickerStyle::default(),
         }
     }

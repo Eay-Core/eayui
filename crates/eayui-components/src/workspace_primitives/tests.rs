@@ -79,7 +79,7 @@ fn code_block_tree_view_steps_timeline_rating_color_picker_and_meter_should_buil
             ColorSwatch::new("Emerald", Rgba::hex(0x10B981)),
         ],
         0,
-        40,
+        TestPick,
     )
     .label("Accent")
     .build(&mut arena, &t);

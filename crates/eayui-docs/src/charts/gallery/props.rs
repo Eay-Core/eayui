@@ -268,7 +268,7 @@ pub(super) fn props(g: G) -> Vec<[&'static str; 4]> {
                 "Hover tooltip; defaults to arena.chart_tooltips_enabled.",
             ],
             [
-                "selected / on_select_base",
+                "selected / on_select",
                 "usize / ActionId",
                 "None",
                 "Click-select a point; emits base + index.",

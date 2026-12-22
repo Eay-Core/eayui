@@ -534,9 +534,7 @@ fn preview_tag_input(arena: &mut UiArena, t: &EayTheme, ac: &AppChromeDemoState)
         &ac.tag_items,
         &ac.tag_draft,
         crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::TagFocus)),
-        eayui_core::indexed(|i| {
-            crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::TagRemove(i)))
-        }),
+        |i| crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::TagRemove(i))),
     )
     .field_id(crate::fields_bridge::fid(crate::FocusedField::TagInput))
     .focused(ac.tag_focused)

@@ -507,9 +507,13 @@ mod tests {
         let (strip, body) = auto.resolve_tabs(&mut arena, (7, DockRegion::Bottom));
         assert_eq!((strip.len(), body), (2, a));
         assert!(strip[0].2 && !strip[1].2);
-        let controlled = auto.active_tab(1, 900);
+        #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+        struct TabPick(usize);
+        impl eayui_core::Message for TabPick {}
+        let controlled = auto.active_tab(1, TabPick);
         let (strip, body) = controlled.resolve_tabs(&mut arena, (7, DockRegion::Bottom));
-        assert_eq!((body, strip[0].1, strip[1].2), (b, 900, true));
+        assert_eq!((body, strip[1].2), (b, true));
+        assert_ne!(strip[0].1, strip[1].1);
     }
 
     #[test]

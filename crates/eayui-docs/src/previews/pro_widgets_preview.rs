@@ -239,12 +239,8 @@ pub(super) fn build_pro_widgets_preview(
                 &p.md_source,
                 p.md_mode,
                 crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::MdFocus)),
-                eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdMode(i)))
-                }),
-                eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
-                }),
+                |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdMode(i))),
+                |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i))),
             )
             .field_id(crate::fields::FIELD_MD_EDITOR)
             .variant(p.md_variant)
@@ -325,9 +321,7 @@ pub(super) fn build_pro_widgets_preview(
             let picker = DateRangePicker::new(
                 p.dr_year,
                 p.dr_month,
-                eayui_core::indexed(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i)))
-                }),
+                |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i))),
                 crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
                 crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
             )

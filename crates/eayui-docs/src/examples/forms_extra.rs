@@ -20,7 +20,7 @@ impl DocsApp {
                 ColorSwatch::new("Amber", Rgba::hex(0xF59E0B)),
             ],
             self.preview.color.selected,
-            eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::Color(i))),
+            |i| crate::Msg::Preview(crate::PreviewMsg::Color(i)),
         )
         .label("Brand Accent Palette")
         .build(arena, t);
@@ -35,7 +35,7 @@ impl DocsApp {
                 ColorSwatch::new("Paper", Rgba::hex(0xFAFAFA)),
             ],
             self.preview.color.selected,
-            eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::Color(i))),
+            |i| crate::Msg::Preview(crate::PreviewMsg::Color(i)),
         )
         .label("Monochrome Surface Scale")
         .build(arena, t);

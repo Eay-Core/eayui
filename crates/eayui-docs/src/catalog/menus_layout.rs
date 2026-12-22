@@ -230,7 +230,11 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "ActionId",
                 "Step backward / forward actions",
             ),
-            ("on_page_base", "ActionId", "Dispatches base + (page - 1)"),
+            (
+                "on_page",
+                "impl Fn(usize) -> M",
+                "Delivers page index (0-based)",
+            ),
             (
                 "variant",
                 "PaginationVariant",

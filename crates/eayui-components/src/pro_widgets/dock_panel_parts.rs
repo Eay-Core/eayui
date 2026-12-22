@@ -62,11 +62,15 @@ impl<'a> DockPane<'a> {
         self
     }
 
-    /// Controls the active tab: tab `i` dispatches `on_tab_base + i`.
+    /// Controls the active tab: tab `i` delivers `on_tab(i)`.
     #[must_use]
-    pub const fn active_tab(mut self, index: usize, on_tab_base: ActionId) -> Self {
+    pub fn active_tab<M: eayui_core::Message>(
+        mut self,
+        index: usize,
+        on_tab: impl Fn(usize) -> M + 'static,
+    ) -> Self {
         self.active_tab = index;
-        self.on_tab_base = on_tab_base;
+        self.on_tab_base = eayui_core::indexed(on_tab);
         self
     }
 

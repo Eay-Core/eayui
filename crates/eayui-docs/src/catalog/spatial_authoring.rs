@@ -185,7 +185,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Displays the inline `/` slash command bar.",
             ),
             (
-                "on_check_toggle_base",
+                "on_check_toggle",
                 "ActionId",
                 "Toggles interactive checklist block completion.",
             ),
@@ -295,12 +295,12 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Active index into `CURRENCIES` (USD, IDR, EUR, JPY, GBP, SGD).",
             ),
             (
-                "on_currency_base",
+                "on_currency",
                 "ActionId",
                 "Base action ID for switching active currency pills.",
             ),
             (
-                "on_quick_base",
+                "on_quick",
                 "ActionId",
                 "Quick increment chips (`+100`, `+1,000`, `x2`, `Clear`).",
             ),

@@ -409,7 +409,7 @@ impl DocsApp {
             .children([
                 text(
                     arena,
-                    "Every Chart bar, line column, pie slice, and legend item exposes interactive action IDs (.on_select_base) and high-contrast numeric readouts for keyboard and pointer accessibility.",
+                    "Every Chart bar, line column, pie slice, and legend item exposes interactive message callbacks (.on_select) and high-contrast numeric readouts for keyboard and pointer accessibility.",
                     c.text_secondary,
                     t.type_scale.small,
                 ),

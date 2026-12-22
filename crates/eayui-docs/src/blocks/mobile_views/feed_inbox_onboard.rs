@@ -426,11 +426,11 @@ impl DocsApp {
             crate::Msg::Block(crate::BlockMsg::Explorer(
                 crate::block_msg::ExplorerBlockMsg::BlocksOnboardFab,
             )),
-            eayui_core::indexed(|i| {
+            |i| {
                 crate::Msg::Block(crate::BlockMsg::Explorer(
                     crate::block_msg::ExplorerBlockMsg::BlocksOnboardTagRmBase(i),
                 ))
-            }),
+            },
         )
         .max_tags(6)
         .suggestions(sugs)

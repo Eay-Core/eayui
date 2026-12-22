@@ -307,13 +307,13 @@ pub struct TagInput<'a> {
 }
 
 impl<'a> TagInput<'a> {
-    /// Creates a [`TagInput`] bound to `tags`, live `draft`, focus click, and remove base action.
+    /// Creates a [`TagInput`] bound to `tags`, live `draft`, focus click, and remove message constructor.
     #[must_use]
-    pub fn new(
+    pub fn new<M: eayui_core::Message>(
         tags: &'a [String],
         draft: &'a str,
         on_focus: impl Into<Action>,
-        on_remove_base: ActionId,
+        on_remove: impl Fn(usize) -> M + 'static,
     ) -> Self {
         Self {
             tags,
@@ -322,7 +322,7 @@ impl<'a> TagInput<'a> {
             focused: false,
             max_tags: 8,
             on_focus: on_focus.into().id(),
-            on_remove_base,
+            on_remove_base: eayui_core::indexed(on_remove),
             suggestions: Vec::new(),
             width: None,
             field_id: None,
