@@ -124,6 +124,7 @@ pub struct UiArena {
     pub(crate) spins: std::collections::HashMap<ActionId, super::adjust::SpinBinding>,
     pub(crate) repeat_actions: std::collections::HashSet<ActionId>,
     pub(crate) repeat_hold: (Option<ActionId>, f32, u32),
+    pub(crate) focus_grids: std::collections::HashMap<NodeId, super::arena_focus::FocusGridSpec>,
     pub(crate) auto_bools: HashMap<u64, bool>,
     pub(crate) auto_ints: HashMap<u64, (i64, i64, i64)>,
     pub(crate) auto_ratios: HashMap<u64, f32>,
@@ -220,6 +221,7 @@ impl Default for UiArena {
             spins: std::collections::HashMap::new(),
             repeat_actions: std::collections::HashSet::new(),
             repeat_hold: (None, 0.0, 0),
+            focus_grids: std::collections::HashMap::new(),
             text_capture: false,
             auto_fields: HashMap::new(),
             auto_field_seen: HashMap::new(),
@@ -257,6 +259,7 @@ impl UiArena {
         self.adjusts.clear();
         self.spins.clear();
         self.repeat_actions.clear();
+        self.focus_grids.clear();
         super::message::clear_staged_messages();
         self.text_capture = false;
         self.auto_field_seen.clear();

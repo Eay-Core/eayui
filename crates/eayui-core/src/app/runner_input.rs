@@ -212,7 +212,8 @@ impl<A: EayApp> EayWindowRunner<A> {
             || win
                 .arena
                 .auto_field_key_named(named, m.shift_key(), word, m.super_key())
-            || (!m.shift_key() && self.adjust_focused_key(win, named));
+            || (!m.shift_key() && self.adjust_focused_key(win, named))
+            || self.route_focus_group_key(win, named, m.shift_key());
         match named {
             _ if consumed => {}
             NamedKey::PageDown => {
@@ -271,21 +272,6 @@ impl<A: EayApp> EayWindowRunner<A> {
                     consumed = true;
                 }
             }
-            NamedKey::ArrowUp
-            | NamedKey::ArrowDown
-            | NamedKey::ArrowLeft
-            | NamedKey::ArrowRight
-            | NamedKey::Home
-            | NamedKey::End => match win.arena.focus_group_key(named) {
-                crate::element::FocusGroupStep::Unhandled => {}
-                crate::element::FocusGroupStep::Moved(_) => {
-                    consumed = true;
-                }
-                crate::element::FocusGroupStep::MovedAndActivate(action) => {
-                    self.dispatch_action(win, action);
-                    consumed = true;
-                }
-            },
             _ => {}
         }
         if !consumed {

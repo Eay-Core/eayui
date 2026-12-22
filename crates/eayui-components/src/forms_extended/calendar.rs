@@ -10,8 +10,8 @@ pub use style::{
 use crate::forms_extended::date_math::*;
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text,
-    text_medium, text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusGridSpec, FocusNav, NodeId, UiArena,
+    div, text, text_medium, text_semibold,
 };
 
 /// Interactive month calendar grid with previous/next navigation, range highlighting,
@@ -314,6 +314,7 @@ impl Calendar {
         day: u32,
         cell_w: f32,
         cell_h: f32,
+        is_tab_stop: bool,
     ) -> NodeId {
         let c = &theme.colors;
         let is_booked = self.booked_days.contains(&day);
@@ -386,6 +387,7 @@ impl Calendar {
             };
             cell = cell
                 .on_click(Action::from_id(base + u64::from(day - 1)))
+                .tab_stop(is_tab_stop)
                 .accessible(
                     Accessible::new(AccessRole::Button, day_label)
                         .selected(is_sel)
@@ -483,10 +485,21 @@ impl Calendar {
 
         let total_slots = start_wd + total_days as usize;
         let num_weeks = total_slots.div_ceil(7);
-        let mut rows = Vec::with_capacity(num_weeks + 3);
+        let valid = |d: u32| (1..=total_days).contains(&d) && !self.booked_days.contains(&d);
+        let tab_stop_day = self
+            .on_select_day_base
+            .zip(arena.focused_action())
+            .and_then(|(b, a)| a.checked_sub(b).map(|off| off as u32 + 1))
+            .filter(|&d| valid(d))
+            .or_else(|| self.selected_day.filter(|&d| valid(d)))
+            .or_else(|| self.today.filter(|&d| valid(d)))
+            .unwrap_or_else(|| (1..=total_days).find(|&d| valid(d)).unwrap_or(1));
+
+        let mut rows = Vec::with_capacity(4);
         rows.push(hdr);
         rows.push(dow_row);
 
+        let mut week_rows = Vec::with_capacity(num_weeks);
         for week_idx in 0..num_weeks {
             let mut week = Vec::with_capacity(8);
             let sample_day = (week_idx * 7).saturating_sub(start_wd).max(1) as u32;
@@ -511,7 +524,15 @@ impl Calendar {
                 let slot = week_idx * 7 + logical_col;
                 if slot >= start_wd && slot < start_wd + total_days as usize {
                     let day = (slot - start_wd + 1) as u32;
-                    week.push(self.build_day_cell(arena, theme, &s, day, cell_w, cell_h));
+                    week.push(self.build_day_cell(
+                        arena,
+                        theme,
+                        &s,
+                        day,
+                        cell_w,
+                        cell_h,
+                        day == tab_stop_day,
+                    ));
                 } else {
                     week.push(div().w(cell_w).h(cell_h).build(arena));
                 }
@@ -519,8 +540,27 @@ impl Calendar {
             if self.show_week_numbers && is_rtl {
                 week.push(wk_cell);
             }
-            rows.push(div().row().gap(2.0).children(week).build(arena));
+            week_rows.push(div().row().gap(2.0).children(week).build(arena));
         }
+
+        let grid_node = div()
+            .col()
+            .gap(theme.space.xs)
+            .focus_nav(FocusNav::Grid(7))
+            .children(week_rows)
+            .build(arena);
+        arena.bind_focus_grid(
+            grid_node,
+            FocusGridSpec {
+                leading_offset: start_wd,
+                on_prev_page: self.on_prev_month,
+                on_next_page: self.on_next_month,
+                on_prev_major: self.on_prev_year,
+                on_next_major: self.on_next_year,
+                rtl: is_rtl,
+            },
+        );
+        rows.push(grid_node);
 
         if let Some(tz) = &self.time_zone {
             let tz_txt = text(arena, format!("Timezone: {tz}"), c.text_muted, 10.5);
@@ -542,7 +582,6 @@ impl Calendar {
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
-            .focus_nav(FocusNav::Both)
             .accessible(Accessible::new(AccessRole::Group, "Calendar"))
             .children(rows)
             .build(arena)

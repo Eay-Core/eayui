@@ -9,7 +9,7 @@ Implemented in `crates/eayui-core/src/element/arena_focus.rs` and `crates/eayui-
 - **`Tab` / `Shift+Tab`:** Cycles through clickable nodes with `tab_stop == true` in document DFS pre-order (or within `focus_trap_root` when a modal overlay is open). Always sets `keyboard_focus_visible = true`, scrolls the target into view, and draws the theme-coloured focus ring (`apply_keyboard_focus_ring`).
 - **`Enter` / `Space`:** Activates the focused control's `on_click` action when `keyboard_focus_visible` is true. While a text field owns `text_capture`, `Space` types a space character instead of activating a button.
 - **`Escape`:** Dispatches `modal_dismiss_action` when an overlay registers `arena.set_modal_dismiss(...)`.
-- **`Arrow*` / `Home` / `End`:** Handled by `arena.focus_group_key(...)` whenever an ancestor container sets `.focus_nav(FocusNav::Horizontal | Vertical | Both)`. Groups with `.focus_nav_activate(true)` (tabs, radio groups) automatically activate the newly focused item.
+- **`Arrow*` / `Home` / `End` / `PageUp` / `PageDown`:** Handled by `arena.focus_group_key_mod(...)` whenever an ancestor container sets `.focus_nav(FocusNav::Horizontal | Vertical | Both | Grid(cols))`. Groups with `.focus_nav_activate(true)` (tabs, radio groups) automatically activate the newly focused item. `FocusNav::Grid(cols)` moves 1 column on `Left`/`Right`, `cols` items on `Up`/`Down`, jumps to row start/end on `Home`/`End`, and fires optional boundary/page actions (`FocusGridSpec`) on edge overflow or `PageUp`/`PageDown` (`+ Shift` for major page).
 
 ## Per-Component Key Table
 
@@ -30,7 +30,7 @@ All rows below are verified by `crates/eayui-components/tests/a11y_keyboard_audi
 | `TransferList` | Enters list | Toggles item selection | `ArrowUp` / `ArrowDown` | First / last item | — | No |
 | `Select` (open) | Cycles inside menu | Selects option | `ArrowUp` / `ArrowDown` | First / last option | Dismisses menu | Yes |
 | `Combobox` (open) | Cycles input & options | Selects option | `ArrowUp` / `ArrowDown` | First / last option | — (app-controlled) | No |
-| `Calendar` | Enters calendar | Selects day | `ArrowLeft` / `Right` / `Up` / `Down` | First / last day | — | No |
+| `Calendar` | Single Tab stop on day grid (selected day or today); header buttons separate | Selects day | `Left`/`Right` ±1 day, `Up`/`Down` ±1 week; `PageUp`/`PageDown` month (`+ Shift` year); past edge opens prev/next month | Start / end of week | — | No |
 | `DropdownMenu` (open) | Cycles inside menu | Activates item | `ArrowUp` / `ArrowDown` | First / last item | Dismisses menu | Yes |
 | `ContextMenu` (open) | Cycles inside menu | Activates item | `ArrowUp` / `ArrowDown` | First / last item | Dismisses menu | Yes |
 | `CommandPalette` | Cycles inside palette | Runs command | `ArrowUp` / `ArrowDown` | First / last command | Dismisses palette | Yes |
