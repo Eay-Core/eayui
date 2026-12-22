@@ -105,6 +105,22 @@ eayui = { version = "0.21", default-features = false, features = ["components", 
 
 `examples/minimal` opts out, and its release `.wasm` is about 9 MB (about 2.3 MB gzip) against 20 MB with the defaults. Loading the emoji font after the first frame is not supported yet.
 
+### Testing an App
+
+Drive any `EayApp` in plain `cargo test` (no window or GPU needed) with `eayui_core::TestHarness`:
+
+```rust
+use eayui_core::{AccessRole, TestHarness};
+
+let mut h = TestHarness::new(MyApp::default());
+assert!(h.click("Save"));
+h.type_text("hello");
+h.advance(0.5);
+assert!(h.find_by_role_and_label(AccessRole::Status, "Saved").is_some());
+```
+
+`TestHarness` runs real Flexbox layout, hit-testing, press/release matching, touch gestures, keyboard shortcuts, and multi-window dirty tracking (`open_window` / `window_dirty`).
+
 ---
 
 ## Customizing Themes

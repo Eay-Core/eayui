@@ -39,6 +39,11 @@ impl WindowKey {
         static NEXT_ID: AtomicU64 = AtomicU64::new(1);
         Self(NEXT_ID.fetch_add(1, Ordering::Relaxed))
     }
+
+    /// Creates a window key from a raw id (used by [`super::TestHarness`]).
+    pub(super) const fn from_raw(id: u64) -> Self {
+        Self(id)
+    }
 }
 
 /// Everything the runner keeps for one OS window: its surface, UI tree, input,
