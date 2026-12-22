@@ -98,13 +98,26 @@ impl UiArena {
     }
 
     /// Pins `Tab` cycling to clickable descendants of `root` (e.g. a modal, drawer, or menu).
+    ///
+    /// Multiple nested traps may be registered in the same frame; the arena reconciles them
+    /// orders them outermost-to-innermost so the innermost layer owns Tab and Esc and restores
+    /// focus to the enclosing trap when it closes (#201).
     pub fn set_focus_trap(&mut self, root: NodeId) {
+        if !self.frame_focus_traps.iter().any(|&(r, _)| r == root) {
+            self.frame_focus_traps.push((root, None));
+        }
         self.focus_trap_root = Some(root);
     }
 
     /// Registers the `Escape` dismiss action while an overlay owns the keyboard.
     pub fn set_modal_dismiss(&mut self, action: impl Into<super::Action>) {
-        self.modal_dismiss_action = Some(action.into().id());
+        let id = action.into().id();
+        if let Some((_, dismiss)) = self.frame_focus_traps.last_mut()
+            && dismiss.is_none()
+        {
+            *dismiss = Some(id);
+        }
+        self.modal_dismiss_action = Some(id);
     }
 
     /// Marks that a focused text field owns `Space` / character input this frame.
@@ -346,14 +359,42 @@ impl UiArena {
     }
 
     fn reconcile_focus_trap(&mut self) {
-        if let Some(trap_root) = self.focus_trap_root {
-            if !self.focus_trap_was_active {
-                self.focus_trap_was_active = true;
-                let prev = self
-                    .keyboard_focus_action
-                    .map(|a| (a, self.keyboard_focus_visible));
-                self.focus_trap_restore = prev;
+        // Order traps outermost → innermost: an ancestor always precedes its
+        // descendant; unrelated overlays order by `effective_z`.
+        if self.frame_focus_traps.len() > 1 {
+            let mut traps = std::mem::take(&mut self.frame_focus_traps);
+            traps.sort_by(|&(a, _), &(b, _)| {
+                let mut path = Vec::new();
+                if self.find_node_path(a, b, &mut path) {
+                    return std::cmp::Ordering::Less;
+                }
+                path.clear();
+                if self.find_node_path(b, a, &mut path) {
+                    return std::cmp::Ordering::Greater;
+                }
+                let za = self.nodes.get(a).map_or(0, |n| n.effective_z);
+                let zb = self.nodes.get(b).map_or(0, |n| n.effective_z);
+                za.cmp(&zb)
+            });
+            self.frame_focus_traps = traps;
+        }
+        if let Some(&(innermost, _)) = self.frame_focus_traps.last() {
+            self.focus_trap_root = Some(innermost);
+            if let Some(dismiss) = self.frame_focus_traps.iter().rev().find_map(|&(_, d)| d) {
+                self.modal_dismiss_action = Some(dismiss);
+            }
+        }
 
+        let depth = self.frame_focus_traps.len();
+        if depth > self.focus_trap_stack.len() {
+            let prev = self
+                .keyboard_focus_action
+                .map(|a| (a, self.keyboard_focus_visible));
+            self.focus_trap_stack.push(prev);
+            while self.focus_trap_stack.len() < depth {
+                self.focus_trap_stack.push(None);
+            }
+            if let Some(trap_root) = self.focus_trap_root {
                 let mut seen = HashSet::new();
                 let mut trapped = Vec::new();
                 self.collect_focusable(trap_root, true, &mut seen, &mut trapped);
@@ -381,10 +422,16 @@ impl UiArena {
                     }
                 }
             }
-        } else if self.focus_trap_was_active {
-            self.focus_trap_was_active = false;
-            if let Some((prev_act, prev_vis)) = self.focus_trap_restore.take() {
-                self.rebuild_focus_order();
+        } else if depth < self.focus_trap_stack.len() {
+            if depth == 0 {
+                self.context_menu_anchor = None;
+            }
+            let mut restored = None;
+            while self.focus_trap_stack.len() > depth {
+                restored = self.focus_trap_stack.pop().flatten();
+            }
+            self.rebuild_focus_order();
+            if let Some((prev_act, prev_vis)) = restored {
                 if self
                     .focus_order
                     .iter()
@@ -394,6 +441,10 @@ impl UiArena {
                     self.keyboard_focus_visible = prev_vis;
                     self.auto_field_focus =
                         auto_field_of(prev_act).filter(|k| self.auto_fields.contains_key(k));
+                } else if depth > 0
+                    && let Some(&first) = self.focus_order.first()
+                {
+                    self.set_focus_to_node(first, prev_vis);
                 }
             }
         }

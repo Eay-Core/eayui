@@ -1,16 +1,11 @@
 use crate::theme::Rgba;
 pub(crate) mod transform;
 pub(crate) const SPRING_REST_DELTA: f32 = 0.001;
-/// Speed (units per second) below which a spring counts as arrived.
 pub(crate) const SPRING_REST_SPEED: f32 = 0.01;
-
-/// `true` once a spring at `value` moving at `velocity` has settled on `target`.
 pub(crate) fn spring_at_rest(value: f32, velocity: f32, target: f32) -> bool {
     (target - value).abs() <= SPRING_REST_DELTA && velocity.abs() <= SPRING_REST_SPEED
 }
-
-/// Advances a damped spring `(value, velocity)` toward `target` over `dt` seconds
-/// (see [`crate::Spring::step`]) and lands exactly on `target` once it has settled.
+/// Advances a damped spring `(value, velocity)` toward `target` over `dt` seconds.
 #[must_use]
 pub fn step_spring(
     value: f32,
@@ -193,6 +188,8 @@ pub struct BoxStyle {
     pub min_width: Option<f32>,
     /// Optional maximum height in logical pixels.
     pub max_height: Option<f32>,
+    /// Optional maximum height as a percentage of parent (`0.0..=100.0`).
+    pub max_height_percent: Option<f32>,
     /// Optional minimum height in logical pixels.
     pub min_height: Option<f32>,
     /// Optional persistent key for recording this container's natural content height.
@@ -329,6 +326,7 @@ impl Default for BoxStyle {
             max_width: None,
             min_width: None,
             max_height: None,
+            max_height_percent: None,
             min_height: None,
             measure_key: None,
             anchor_key: None,

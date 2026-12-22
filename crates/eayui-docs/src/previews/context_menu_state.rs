@@ -29,33 +29,33 @@ pub const CTX_SLOT_SIDES: usize = 9;
 /// RTL example slot.
 pub const CTX_SLOT_RTL: usize = 10;
 
-/// Base action ID to toggle a context menu slot open/closed (`4600..4611`).
-pub const ACT_CTX_TOGGLE_BASE: ActionId = 4600;
-/// Base action ID to dismiss a context menu slot (`4620..4631`).
-pub const ACT_CTX_DISMISS_BASE: ActionId = 4620;
-/// Base action ID to toggle the nested submenu of a slot (`4640..4651`).
-pub const ACT_CTX_SUB_TOGGLE_BASE: ActionId = 4640;
-/// Base action ID for leaf menu item selections (`4660..4695`).
-pub const ACT_CTX_ITEM_BASE: ActionId = 4660;
+/// Base action ID to toggle a context menu slot open/closed (`4640..4651`).
+pub const ACT_CTX_TOGGLE_BASE: ActionId = 4640;
+/// Base action ID to dismiss a context menu slot (`4655..4666`).
+pub const ACT_CTX_DISMISS_BASE: ActionId = 4655;
+/// Base action ID to toggle the nested submenu of a slot (`4670..4681`).
+pub const ACT_CTX_SUB_TOGGLE_BASE: ActionId = 4670;
+/// Base action ID for leaf menu item selections (`4685..4709`).
+pub const ACT_CTX_ITEM_BASE: ActionId = 4685;
 
 /// Hero demo checkbox toggles.
-pub const ACT_CTX_DEMO_CHECK_BOOKMARKS: ActionId = 4700;
+pub const ACT_CTX_DEMO_CHECK_BOOKMARKS: ActionId = 4720;
 /// Hero demo second checkbox toggle.
-pub const ACT_CTX_DEMO_CHECK_URLS: ActionId = 4701;
-/// Hero demo radio options (`4705..4707`).
-pub const ACT_CTX_DEMO_RADIO_BASE: ActionId = 4705;
+pub const ACT_CTX_DEMO_CHECK_URLS: ActionId = 4721;
+/// Hero demo radio options (`4725..4727`).
+pub const ACT_CTX_DEMO_RADIO_BASE: ActionId = 4725;
 
-/// Checkboxes example toggles (`4710..4713`).
-pub const ACT_CTX_CHECK_BASE: ActionId = 4710;
-/// Radio example options (`4720..4723`).
-pub const ACT_CTX_RADIO_BASE: ActionId = 4720;
+/// Checkboxes example toggles (`4730..4733`).
+pub const ACT_CTX_CHECK_BASE: ActionId = 4730;
+/// Radio example options (`4735..4738`).
+pub const ACT_CTX_RADIO_BASE: ActionId = 4735;
 
-/// Sides example: main menu side selector (`4730..4735`).
-pub const ACT_CTX_SIDE_BASE: ActionId = 4730;
-/// Sides example: cross-axis alignment selector (`4740..4743`).
-pub const ACT_CTX_ALIGN_BASE: ActionId = 4740;
-/// Sides example: submenu side selector (`4750..4754`).
-pub const ACT_CTX_SUB_SIDE_BASE: ActionId = 4750;
+/// Sides example: main menu side selector (`4740..4745`).
+pub const ACT_CTX_SIDE_BASE: ActionId = 4740;
+/// Sides example: cross-axis alignment selector (`4750..4753`).
+pub const ACT_CTX_ALIGN_BASE: ActionId = 4750;
+/// Sides example: submenu side selector (`4755..4759`).
+pub const ACT_CTX_SUB_SIDE_BASE: ActionId = 4755;
 
 /// Interactive state for all `/docs/components/context-menu` demos.
 #[derive(Debug, Clone)]

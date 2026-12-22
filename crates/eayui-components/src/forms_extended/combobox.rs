@@ -173,6 +173,7 @@ pub struct Combobox<'a> {
     pub(super) leading_addon: Option<Cow<'a, str>>,
     pub(super) direction: ComboboxDirection,
     pub(super) width: f32,
+    pub(super) max_height: f32,
     pub(super) anim_id: Option<u64>,
     pub(super) on_toggle: Option<ActionId>,
     pub(super) on_input_click: Option<ActionId>,
@@ -214,6 +215,7 @@ impl<'a> Combobox<'a> {
             leading_addon: None,
             direction: ComboboxDirection::Ltr,
             width: 260.0,
+            max_height: 260.0,
             anim_id: None,
             on_toggle: None,
             on_input_click: None,
@@ -269,6 +271,13 @@ impl<'a> Combobox<'a> {
     #[must_use]
     pub fn trigger_label(mut self, label: impl Into<Cow<'a, str>>) -> Self {
         self.trigger_label = Some(label.into());
+        self
+    }
+
+    /// Sets the dropdown list maximum height in logical pixels (defaults to `260.0`).
+    #[must_use]
+    pub fn max_height(mut self, max_height: f32) -> Self {
+        self.max_height = max_height.max(64.0);
         self
     }
 

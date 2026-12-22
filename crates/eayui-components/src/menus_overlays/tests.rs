@@ -24,10 +24,8 @@ fn popover_should_hide_panel_when_closed_and_show_with_z_index_when_open() {
     let t = EayTheme::dark();
     let trig = Button::new("Open").build(&mut arena, &t);
     let body = text(&mut arena, "Content", t.colors.text, t.type_scale.small);
-    assert_eq!(
-        Popover::new(trig, body).open(false).build(&mut arena, &t),
-        trig
-    );
+    let closed = Popover::new(trig, body).open(false).build(&mut arena, &t);
+    assert_eq!(arena.nodes[closed].children, vec![trig]);
     let open = Popover::new(trig, body).open(true).build(&mut arena, &t);
     assert_eq!(arena.nodes[open].children.len(), 2);
     let panel = arena.nodes[open].children[1];
@@ -55,7 +53,7 @@ fn context_menu_should_support_rich_entries_submenus_sides_and_rtl() {
     )
     .open(false)
     .build(&mut arena, &t);
-    assert_eq!(closed, surface);
+    assert_eq!(arena.nodes[closed].children, vec![surface]);
 
     let rich = ContextMenu::rich(
         surface,

@@ -34,8 +34,18 @@ pub(super) fn render_context_menu(
         0.0
     };
 
+    let key_seed = if anim_base != 0 {
+        anim_base
+    } else {
+        cm.surface as u64
+    };
+    let anchor_key = crate::overlays::overlay_anchor_key(0x4354_5841_0000_0000, key_seed);
     if !cm.open && pop <= 0.02 {
-        return cm.surface;
+        return div()
+            .col()
+            .track_bounds(anchor_key)
+            .child(cm.surface)
+            .build(arena);
     }
 
     let t = pop.clamp(0.0, 1.0);
@@ -47,6 +57,7 @@ pub(super) fn render_context_menu(
         _ => (0.0, -6.0 * rem),
     };
 
+    let entry_count = cm.entries.len();
     let raw_panel = build_context_panel(
         arena,
         theme,
@@ -60,61 +71,51 @@ pub(super) fn render_context_menu(
     );
     let panel = div()
         .col()
-        .opacity(t)
+        .opacity(if cm.open { t.max(0.05) } else { t })
         .scale(0.94 + 0.06 * t)
         .translate(dx, dy)
-        .z_index(SELECT_Z_INDEX + 1)
+        .blocks_pointer()
         .child(raw_panel)
         .build(arena);
-
-    let mut children = Vec::with_capacity(3);
-    let rtl = dir == ContextMenuDirection::Rtl;
-
-    match physical_side {
-        ContextMenuSide::Top | ContextMenuSide::Left => {
-            children.push(panel);
-            children.push(cm.surface);
-        }
-        _ => {
-            children.push(cm.surface);
-            children.push(panel);
-        }
-    }
 
     if cm.open {
         arena.set_focus_trap(panel);
         if let Some(dismiss) = cm.on_dismiss {
             arena.set_modal_dismiss(Action::from_id(dismiss));
-            children.push(
-                div()
-                    .absolute()
-                    .inset_all(0.0)
-                    .z_index(SELECT_Z_INDEX)
-                    .tab_stop(false)
-                    .accessible(Accessible::new(AccessRole::Button, "Dismiss context menu"))
-                    .on_click(Action::from_id(dismiss))
-                    .build(arena),
-            );
         }
     }
 
-    let horizontal = matches!(
-        physical_side,
-        ContextMenuSide::Left | ContextMenuSide::Right
-    );
-    let mut container = if horizontal { div().row() } else { div().col() }.gap(theme.space.xs);
-    container = match (cm.align, rtl, horizontal) {
-        (ContextMenuAlign::Center, _, _) => container.items_center(),
-        (ContextMenuAlign::End, false, _) | (ContextMenuAlign::Start, true, false) => {
-            container.items_end()
+    use crate::overlays::AnchorPlacement as AP;
+    let placement = if let Some((px, py)) = arena.context_menu_anchor {
+        AP::AtPoint(px, py)
+    } else {
+        match (physical_side, cm.align) {
+            (ContextMenuSide::Top, ContextMenuAlign::End) => AP::TopEnd,
+            (ContextMenuSide::Top, ContextMenuAlign::Center) => AP::TopCenter,
+            (ContextMenuSide::Top, _) => AP::TopStart,
+            (ContextMenuSide::Left, _) => AP::LeftCenter,
+            (ContextMenuSide::Right, _) => AP::RightCenter,
+            (_, ContextMenuAlign::End) => AP::BottomEnd,
+            (_, ContextMenuAlign::Center) => AP::BottomCenter,
+            _ => AP::BottomStart,
         }
-        (ContextMenuAlign::Start, false, _)
-        | (ContextMenuAlign::End, true, false)
-        | (ContextMenuAlign::Start, true, true) => container.items_start(),
-        (ContextMenuAlign::End, true, true) => container.items_end(),
     };
 
-    container.children(children).build(arena)
+    let est_h = ((entry_count as f32) * 30.0 + 16.0).min(280.0);
+    crate::overlays::wrap_anchored_overlay(
+        arena,
+        cm.surface,
+        Some(panel),
+        crate::overlays::AnchoredOverlay {
+            anchor_key,
+            placement,
+            est_panel_size: (cm.width, est_h),
+            gap: theme.space.xs,
+            fallback_trigger_h: 36.0,
+            z_index: SELECT_Z_INDEX,
+            on_dismiss: if cm.open { cm.on_dismiss } else { None },
+        },
+    )
 }
 
 #[allow(clippy::too_many_arguments)]

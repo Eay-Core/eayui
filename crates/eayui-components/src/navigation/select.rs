@@ -376,18 +376,26 @@ impl<'a> Select<'a> {
         }
 
         let menu_key = 0x5345_4C4D_0000_0000 ^ self.on_toggle.or(self.on_dismiss).unwrap_or(0);
+        let anchor_key = crate::overlays::overlay_anchor_key(0x5345_4C41_0000_0000, menu_key);
         let pop = arena.animate_spring(menu_key, if is_open { 1.0 } else { 0.0 });
         if is_open || pop > 0.02 {
-            let t = pop.clamp(0.0, 1.0);
+            let t = if is_open {
+                pop.clamp(0.05, 1.0)
+            } else {
+                pop.clamp(0.0, 1.0)
+            };
+            let tr = arena
+                .pointer
+                .tracked_rects
+                .get(&anchor_key)
+                .map(|(r, _)| *r);
             if is_open && let Some(dismiss_act) = self.on_dismiss {
-                let scrim = div()
-                    .absolute()
-                    .inset_all(0.0)
-                    .z_index(SELECT_Z_INDEX)
-                    .tab_stop(false)
-                    .on_click(Action::from_id(dismiss_act))
-                    .build(arena);
-                root_children.push(scrim);
+                root_children.push(crate::overlays::build_window_dismiss_scrim(
+                    arena,
+                    tr,
+                    SELECT_Z_INDEX,
+                    dismiss_act,
+                ));
             }
 
             let menu_pad = theme.space.xs;
@@ -512,16 +520,44 @@ impl<'a> Select<'a> {
             }
 
             let trigger_top: f32 = if has_label { 24.0 } else { 0.0 };
-            let menu_top = if self.align_item_with_trigger {
+            let fallback_h = if self.align_item_with_trigger {
                 (trigger_top - 4.0).max(0.0)
             } else {
-                trigger_top + s.min_h + 4.0
+                trigger_top + s.min_h
             };
-            let scroll_id = SELECT_MENU_SCROLL ^ self.on_toggle.unwrap_or(0);
+            let row_count = menu_rows.len();
+            let est_h = ((row_count as f32) * (s.min_h.min(34.0) + 2.0) + menu_pad * 2.0)
+                .min(self.max_menu_height);
+            let scroll_id = SELECT_MENU_SCROLL
+                ^ self
+                    .on_toggle
+                    .or(self.on_dismiss)
+                    .unwrap_or(row_count as u64);
+            // #198: when opening with a selected option below the fold, scroll it into view.
+            if is_open
+                && let Some(sel_idx) = self.selected
+                && arena.scroll_offset(scroll_id) == 0.0
+            {
+                let row_stride = s.min_h.min(34.0) + 2.0;
+                let target_y = (sel_idx as f32) * row_stride;
+                if target_y + row_stride > self.max_menu_height {
+                    let next = (target_y - self.max_menu_height * 0.5 + row_stride * 0.5).max(0.0);
+                    arena.set_scroll_offset(scroll_id, next);
+                }
+            }
+            let (left, top) = crate::overlays::compute_anchored_offset(
+                tr,
+                (arena.viewport_width, arena.viewport_height),
+                crate::overlays::AnchorPlacement::BottomStart,
+                (self.width, est_h),
+                4.0,
+                fallback_h,
+            );
 
             let mut menu_b = div()
                 .absolute()
-                .inset(Some(menu_top), None, None, Some(0.0))
+                .escape_clip()
+                .inset(Some(top), None, None, Some(left))
                 .col()
                 .w(self.width)
                 .max_h(self.max_menu_height)
@@ -551,6 +587,11 @@ impl<'a> Select<'a> {
             root_children.push(menu_node);
         }
 
-        div().col().gap(6.0).children(root_children).build(arena)
+        div()
+            .col()
+            .gap(6.0)
+            .track_bounds(anchor_key)
+            .children(root_children)
+            .build(arena)
     }
 }

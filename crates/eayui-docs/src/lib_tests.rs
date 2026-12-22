@@ -507,3 +507,71 @@ fn all_rendered_actions_are_typed_messages() {
         legacy.len()
     );
 }
+
+#[test]
+fn context_menu_right_click_end_to_end() {
+    use eayui_core::{layout::compute_layout, text::TextEngine};
+
+    let mut app = DocsApp::new(Route::ComponentDetail(
+        crate::catalog::ComponentId::ContextMenu,
+    ));
+    let mut arena = UiArena::default();
+    let mut te = TextEngine::new();
+    arena.viewport_width = 1920.0;
+    arena.viewport_height = 1080.0;
+    let theme = app.theme;
+
+    let root = app.view(&mut arena, &theme);
+    compute_layout(&mut arena, root, 1920.0, 1080.0, &mut te).unwrap();
+
+    let (trigger_act, b) = arena
+        .nodes
+        .iter()
+        .find_map(|n| Some((n.on_context_menu?, n.computed_bounds)))
+        .expect("context menu demo has a right-clickable trigger surface");
+    let cx = b.x + b.width * 0.65;
+    let cy = b.y + b.height * 0.6;
+    assert_eq!(arena.hit_test_context_menu(cx, cy), Some(trigger_act));
+
+    let msg = arena
+        .message_for::<crate::Msg>(trigger_act)
+        .expect("trigger carries typed Msg");
+    arena.context_menu_anchor = Some((cx, cy));
+    app.update(msg);
+    assert!(
+        app.preview.ctx_demo.open[0],
+        "right-click must toggle slot 0 open (not collide with Combobox IDs)"
+    );
+
+    arena.step_animations(0.016);
+    arena.clear();
+    let root2 = app.view(&mut arena, &theme);
+    compute_layout(&mut arena, root2, 1920.0, 1080.0, &mut te).unwrap();
+    let menu_bounds = arena
+        .nodes
+        .iter()
+        .find(|n| {
+            n.accessible
+                .as_ref()
+                .is_some_and(|a| a.label == "Context menu")
+        })
+        .expect("ContextMenu panel renders when opened")
+        .computed_bounds;
+    assert!(
+        (menu_bounds.x - cx).abs() < 12.0 && (menu_bounds.y - cy).abs() < 12.0,
+        "menu {menu_bounds:?} should open near right-click anchor ({cx}, {cy})"
+    );
+
+    // Right-clicking outside the panel dismisses via the full-window scrim.
+    let dismiss_act = arena
+        .hit_test_context_menu(40.0, 40.0)
+        .expect("dismiss scrim handles outside right-click");
+    let dismiss_msg = arena
+        .message_for::<crate::Msg>(dismiss_act)
+        .expect("dismiss scrim carries typed Msg");
+    app.update(dismiss_msg);
+    assert!(
+        !app.preview.ctx_demo.open[0],
+        "outside right-click must dismiss the open ContextMenu"
+    );
+}

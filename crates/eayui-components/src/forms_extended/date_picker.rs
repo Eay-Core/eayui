@@ -281,19 +281,12 @@ impl<'a> DatePicker<'a> {
         }
         let trigger = trigger_b.build(arena);
 
-        let mut children = vec![trigger];
-        if self.open {
-            if let Some(dismiss) = self.on_dismiss {
-                children.push(
-                    div()
-                        .absolute()
-                        .inset_all(0.0)
-                        .z_index(SELECT_Z_INDEX)
-                        .on_click(Action::from_id(dismiss))
-                        .accessible(Accessible::new(AccessRole::Button, "Dismiss date picker"))
-                        .build(arena),
-                );
-            }
+        let has_presets = !self.presets.is_empty();
+        let anchor_key = crate::overlays::overlay_anchor_key(
+            0x4441_5445_0000_0000,
+            self.on_toggle.or(self.on_dismiss).unwrap_or(0),
+        );
+        let pop_opt = if self.open {
             let mut cal = Calendar::new(self.year, self.month)
                 .selected_day(self.selected_day)
                 .selected_range(self.selected_range)
@@ -373,20 +366,41 @@ impl<'a> DatePicker<'a> {
             let pop = div()
                 .col()
                 .box_shadow(theme.shadow.md)
-                .z_index(SELECT_Z_INDEX + 1)
+                .blocks_pointer()
                 .child(pop_inner)
                 .build(arena);
-            children.push(pop);
-        }
+            arena.set_focus_trap(pop);
+            if let Some(dismiss) = self.on_dismiss.or(self.on_toggle) {
+                arena.set_modal_dismiss(Action::from_id(dismiss));
+            }
+            Some(pop)
+        } else {
+            None
+        };
 
-        let mut root = div()
-            .col()
-            .gap(theme.space.xs)
-            .children(children)
-            .accessible(
-                eayui_core::Accessible::new(eayui_core::AccessRole::ComboBox, label)
-                    .expanded(self.open),
-            );
+        let est_w = if has_presets { 400.0 } else { 268.0 };
+        let anchored = crate::overlays::wrap_anchored_overlay(
+            arena,
+            trigger,
+            pop_opt,
+            crate::overlays::AnchoredOverlay {
+                anchor_key,
+                placement: crate::overlays::AnchorPlacement::BottomStart,
+                est_panel_size: (est_w, 290.0),
+                gap: theme.space.xs,
+                fallback_trigger_h: 36.0,
+                z_index: SELECT_Z_INDEX,
+                on_dismiss: if self.open {
+                    self.on_dismiss.or(self.on_toggle)
+                } else {
+                    None
+                },
+            },
+        );
+        let mut root = div().col().child(anchored).accessible(
+            eayui_core::Accessible::new(eayui_core::AccessRole::ComboBox, label)
+                .expanded(self.open),
+        );
         if is_rtl {
             root = root.items_end();
         }

@@ -186,9 +186,24 @@ impl<'a> AlertDialog<'a> {
             .children([cancel_btn, confirm_btn])
             .build(arena);
 
+        let body_scroll = div()
+            .col()
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .scroll_y(self.on_cancel ^ 0x414C_5254_444C_4753)
+            .child(text(
+                arena,
+                self.description,
+                c.text_muted,
+                theme.type_scale.small,
+            ))
+            .build(arena);
+
         let mut dialog_b = div()
             .col()
             .w(arena.fit_width(s.width, 16.0))
+            .max_h_percent(100.0)
             .gap(theme.space.md)
             .p(theme.space.lg)
             .bg(s.bg)
@@ -198,23 +213,21 @@ impl<'a> AlertDialog<'a> {
             .opacity(t)
             .scale(scale)
             .translate(0.0, lift_y)
-            .z_index(MODAL_Z_INDEX + 1)
             .accessible(Accessible::new(AccessRole::AlertDialog, title_label).modal(interactive))
             .children([
-                text_weighted(
-                    arena,
-                    self.title,
-                    c.text,
-                    theme.type_scale.heading,
-                    theme.font.heading_weight,
-                ),
-                text(
-                    arena,
-                    self.description,
-                    c.text_muted,
-                    theme.type_scale.small,
-                ),
-                footer,
+                div()
+                    .w_full()
+                    .shrink_0()
+                    .child(text_weighted(
+                        arena,
+                        self.title,
+                        c.text,
+                        theme.type_scale.heading,
+                        theme.font.heading_weight,
+                    ))
+                    .build(arena),
+                body_scroll,
+                div().w_full().shrink_0().child(footer).build(arena),
             ]);
         if interactive {
             dialog_b = dialog_b.blocks_pointer();
@@ -235,7 +248,7 @@ impl<'a> AlertDialog<'a> {
             .justify_center()
             .px(theme.space.xl)
             .py(theme.space.lg)
-            .z_index(MODAL_Z_INDEX + 1)
+            .z_index(1)
             .child(dialog)
             .build(arena);
 
@@ -244,8 +257,7 @@ impl<'a> AlertDialog<'a> {
             .inset_all(0.0)
             .w_full()
             .h_full()
-            .bg(c.canvas.with_alpha(0.62 * t))
-            .z_index(MODAL_Z_INDEX);
+            .bg(c.canvas.with_alpha(0.62 * t));
         if interactive {
             scrim = scrim.blocks_pointer().tab_stop(false);
         }

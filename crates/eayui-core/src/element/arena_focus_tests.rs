@@ -229,3 +229,74 @@ fn reveal_focused_node_scrolls_ancestor_viewport() {
     assert_eq!(arena.focused_action(), Some(77));
     assert!(arena.scroll_offset(9001) >= 100.0);
 }
+
+#[test]
+fn nested_focus_traps_restore_trigger_and_dismiss_innermost_first() {
+    let mut arena = UiArena::default();
+
+    // Frame 1: Modal open with trigger (1) focused.
+    let trigger = div().on_click(Action::from_id(1)).build(&mut arena);
+    let save_btn = div().on_click(Action::from_id(2)).build(&mut arena);
+    let modal = div().children([trigger, save_btn]).build(&mut arena);
+    arena.root_node = Some(modal);
+    arena.set_focus_trap(modal);
+    arena.set_modal_dismiss(Action::from_id(900));
+    arena.set_keyboard_focus_action(Some(1));
+    arena.set_keyboard_focus_visible(true);
+    arena.apply_keyboard_focus_ring(crate::Rgba::hex(0xFF_FF_FF));
+    assert_eq!(arena.focused_action(), Some(1));
+    assert_eq!(arena.modal_dismiss_action, Some(900));
+
+    // Frame 2: Select popup opens inside Modal (built bottom-up: popup registers before modal).
+    arena.clear();
+    let trigger = div().on_click(Action::from_id(1)).build(&mut arena);
+    let opt = div().on_click(Action::from_id(100)).build(&mut arena);
+    let popup = div().child(opt).build(&mut arena);
+    arena.set_focus_trap(popup);
+    arena.set_modal_dismiss(Action::from_id(901));
+    let save_btn = div().on_click(Action::from_id(2)).build(&mut arena);
+    let modal = div().children([trigger, popup, save_btn]).build(&mut arena);
+    arena.root_node = Some(modal);
+    arena.set_focus_trap(modal);
+    arena.set_modal_dismiss(Action::from_id(900));
+    arena.apply_keyboard_focus_ring(crate::Rgba::hex(0xFF_FF_FF));
+    assert_eq!(arena.focus_trap_root, Some(popup));
+    assert_eq!(arena.modal_dismiss_action, Some(901));
+    assert_eq!(arena.focused_action(), Some(100));
+
+    // Frame 3: Popup closes; focus returns to trigger (1) inside Modal, Esc reverts to 900.
+    arena.clear();
+    let trigger = div().on_click(Action::from_id(1)).build(&mut arena);
+    let save_btn = div().on_click(Action::from_id(2)).build(&mut arena);
+    let modal = div().children([trigger, save_btn]).build(&mut arena);
+    arena.root_node = Some(modal);
+    arena.set_focus_trap(modal);
+    arena.set_modal_dismiss(Action::from_id(900));
+    arena.apply_keyboard_focus_ring(crate::Rgba::hex(0xFF_FF_FF));
+    assert_eq!(arena.focus_trap_root, Some(modal));
+    assert_eq!(arena.modal_dismiss_action, Some(900));
+    assert_eq!(arena.focused_action(), Some(1));
+
+    // Frame 4: Open popup again, then close it while trigger (1) is gone -> falls back to save_btn (2).
+    arena.clear();
+    let trigger = div().on_click(Action::from_id(1)).build(&mut arena);
+    let opt = div().on_click(Action::from_id(100)).build(&mut arena);
+    let popup = div().child(opt).build(&mut arena);
+    arena.set_focus_trap(popup);
+    arena.set_modal_dismiss(Action::from_id(901));
+    let save_btn = div().on_click(Action::from_id(2)).build(&mut arena);
+    let modal = div().children([trigger, popup, save_btn]).build(&mut arena);
+    arena.root_node = Some(modal);
+    arena.set_focus_trap(modal);
+    arena.set_modal_dismiss(Action::from_id(900));
+    arena.apply_keyboard_focus_ring(crate::Rgba::hex(0xFF_FF_FF));
+
+    arena.clear();
+    let save_btn = div().on_click(Action::from_id(2)).build(&mut arena);
+    let modal = div().child(save_btn).build(&mut arena);
+    arena.root_node = Some(modal);
+    arena.set_focus_trap(modal);
+    arena.set_modal_dismiss(Action::from_id(900));
+    arena.apply_keyboard_focus_ring(crate::Rgba::hex(0xFF_FF_FF));
+    assert_eq!(arena.focused_action(), Some(2));
+}

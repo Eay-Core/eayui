@@ -361,4 +361,10 @@ impl DivBuilder {
         }
         self
     }
+
+    /// Sets the maximum height as a percentage (`0.0..=100.0`) of the parent.
+    pub fn max_h_percent(mut self, pct: f32) -> Self {
+        self.style.max_height_percent = Some(pct);
+        self
+    }
 }

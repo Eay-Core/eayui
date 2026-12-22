@@ -30,15 +30,15 @@ pub const ACT_CB_TABLE_ROW_BASE: ActionId = 4216;
 pub const ACT_CB_RTL_BASE: ActionId = 4222;
 
 // ---------------------------------------------------------------------------
-// Combobox action IDs (4300..4599)
+// Combobox action IDs (4300..4639)
 // ---------------------------------------------------------------------------
 
 /// Per-instance action stride (30 IDs reserved per combobox slot).
 pub const COMBO_SLOT_STRIDE: ActionId = 30;
-/// Base action ID for all combobox slots (`0..11`).
+/// Base action ID for all combobox slots (`0..11`, spanning `4300..4630`).
 pub const ACT_COMBO_BASE: ActionId = 4300;
-/// Quick-filter preset action IDs for the Auto Highlight example (`4580..4584`).
-pub const ACT_COMBO_AUTOHI_PRESET_BASE: ActionId = 4580;
+/// Quick-filter preset action IDs for the Auto Highlight example (`4630..4634`).
+pub const ACT_COMBO_AUTOHI_PRESET_BASE: ActionId = 4630;
 
 /// Returns the toggle/focus action ID for combobox `slot`.
 #[must_use]

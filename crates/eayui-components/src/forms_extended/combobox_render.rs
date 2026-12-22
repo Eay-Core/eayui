@@ -84,39 +84,53 @@ pub(super) fn render_combobox(cb: Combobox<'_>, arena: &mut UiArena, theme: &Eay
         )
     };
 
-    let mut children = vec![trigger_node];
-
-    if is_open && let Some(dismiss) = cb.on_dismiss {
-        children.push(
-            div()
-                .absolute()
-                .inset_all(0.0)
-                .z_index(SELECT_Z_INDEX)
-                .on_click(Action::from_id(dismiss))
-                .accessible(Accessible::new(AccessRole::Button, "Dismiss combobox"))
-                .build(arena),
-        );
-    }
-
-    if has_anim {
+    let anchor_key = crate::overlays::overlay_anchor_key(
+        0x434D_4241_0000_0000,
+        anim_base ^ cb.on_toggle.or(cb.on_dismiss).unwrap_or(0),
+    );
+    let panel_opt = if has_anim {
         let menu_key = COMBO_MENU_SALT ^ anim_base;
-        if let Some(animated_menu) = arena.collapsible_box(menu_key, is_open, |arena| {
+        arena.collapsible_box(menu_key, is_open, |arena| {
             build_dropdown_panel(&cb, arena, theme, s, is_focused, rtl, anim_base, has_anim)
-        }) {
-            let wrapped = div()
-                .col()
-                .w(cb.width)
-                .z_index(SELECT_Z_INDEX + 1)
-                .child(animated_menu)
-                .build(arena);
-            children.push(wrapped);
-        }
+        })
     } else if is_open {
-        let panel =
-            build_dropdown_panel(&cb, arena, theme, s, is_focused, rtl, anim_base, has_anim);
-        children.push(panel);
+        Some(build_dropdown_panel(
+            &cb, arena, theme, s, is_focused, rtl, anim_base, has_anim,
+        ))
+    } else {
+        None
+    };
+
+    if is_open {
+        if let Some(p) = panel_opt {
+            arena.set_focus_trap(p);
+        }
+        if let Some(dismiss) = cb.on_dismiss.or(cb.on_toggle) {
+            arena.set_modal_dismiss(Action::from_id(dismiss));
+        }
     }
 
+    let est_h = ((cb.options.len() as f32) * 32.0 + 12.0).min(cb.max_height);
+    let anchored = crate::overlays::wrap_anchored_overlay(
+        arena,
+        trigger_node,
+        panel_opt,
+        crate::overlays::AnchoredOverlay {
+            anchor_key,
+            placement: crate::overlays::AnchorPlacement::BottomStart,
+            est_panel_size: (cb.width, est_h),
+            gap: theme.space.xs,
+            fallback_trigger_h: 36.0,
+            z_index: SELECT_Z_INDEX,
+            on_dismiss: if is_open {
+                cb.on_dismiss.or(cb.on_toggle)
+            } else {
+                None
+            },
+        },
+    );
+
+    let mut children = vec![anchored];
     if let Some(err) = cb.error {
         let mut err_row = div().row().w(cb.width).py(1.0);
         if rtl {

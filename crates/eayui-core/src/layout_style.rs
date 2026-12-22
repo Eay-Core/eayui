@@ -103,7 +103,13 @@ pub(crate) fn node_style(
     };
     let max_size = Size {
         width: node.style.max_width.map(length).unwrap_or(auto()),
-        height: node.style.max_height.map(length).unwrap_or(auto()),
+        height: if let Some(mh) = node.style.max_height {
+            length(mh)
+        } else if let Some(p) = node.style.max_height_percent {
+            percent(p / 100.0)
+        } else {
+            auto()
+        },
     };
     let min_size = Size {
         width: if let Some(mw) = node.style.min_width {

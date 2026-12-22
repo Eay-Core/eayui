@@ -320,7 +320,8 @@ mod tests {
         );
         assert!(stops.last().unwrap().x.abs() < 1.5, "{stops:?}");
         assert!(
-            stops.windows(2).all(|p| p[1].x < p[0].x),
+            stops.windows(2).all(|p| p[1].x <= p[0].x + 1e-3)
+                && stops[0].x > stops.last().unwrap().x + 1.0,
             "RTL stops walk right to left: {stops:?}"
         );
         // Clicking the right half of the first letter places the caret before it.

@@ -98,7 +98,8 @@ mod tests {
         .auto_highlight(true)
         .on_toggle(eayui_core::Action::from_id(13))
         .build(&mut arena, &t);
-        assert!(arena.nodes[multi].children.len() >= 2);
+        let anchored = arena.nodes[multi].children[0];
+        assert!(arena.nodes[anchored].children.len() >= 2);
 
         let dis = Combobox::new(
             [ComboboxOption::new(
@@ -129,7 +130,8 @@ mod tests {
         .direction(ComboboxDirection::Rtl)
         .on_toggle(eayui_core::Action::from_id(41))
         .build(&mut arena, &t);
-        assert!(arena.nodes[rtl_popup].children.len() >= 2);
+        let rtl_anchored = arena.nodes[rtl_popup].children[0];
+        assert!(arena.nodes[rtl_anchored].children.len() >= 2);
     }
 
     #[test]

@@ -266,27 +266,38 @@ impl<'a> Modal<'a> {
         let header = div()
             .col()
             .w_full()
+            .shrink_0()
             .gap(theme.space.xs)
             .children(header_items)
             .build(arena);
 
+        let body_scroll_id = self.on_dismiss ^ 0x4D4F_4441_4C5F_5343;
         let mut dialog_children = vec![header];
         if !self.body.is_empty() {
             let body_col = div()
                 .col()
                 .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .scroll_y(body_scroll_id)
                 .gap(theme.space.sm)
                 .children(self.body)
                 .build(arena);
             dialog_children.push(body_col);
         }
         if !self.footer.is_empty() {
-            let footer_sep = div().w_full().h(BORDER_W).bg(c.border).build(arena);
+            let footer_sep = div()
+                .w_full()
+                .h(BORDER_W)
+                .shrink_0()
+                .bg(c.border)
+                .build(arena);
             let mut footer_items = vec![div().grow(1.0).build(arena)];
             footer_items.extend(self.footer);
             let footer_row = div()
                 .row()
                 .w_full()
+                .shrink_0()
                 .items_center()
                 .gap(theme.space.sm)
                 .children(footer_items)
@@ -301,6 +312,7 @@ impl<'a> Modal<'a> {
             .gap(theme.space.md)
             .p(s.padding)
             .w(arena.fit_width(s.width, 16.0))
+            .max_h_percent(100.0)
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
@@ -421,5 +433,57 @@ mod tests {
             assert!(pos > modal_pos, "descendant {id} must paint after modal");
             stack.extend_from_slice(&arena.nodes[id].children);
         }
+    }
+
+    #[test]
+    fn modal_with_tall_body_keeps_close_and_footer_inside_viewport_and_scrolls() {
+        let mut arena = UiArena::default();
+        let theme = EayTheme::default();
+        let mut text_engine = TextEngine::new();
+
+        let tall_body = div().w_full().h(1200.0).shrink_0().build(&mut arena);
+        let save_btn = div()
+            .w(80.0)
+            .h(32.0)
+            .on_click(Action::from_id(777))
+            .build(&mut arena);
+        let modal = Modal::new("Long Form", Action::from_id(501))
+            .child(tall_body)
+            .footer_action(save_btn)
+            .build(&mut arena, &theme);
+        let root = div().w(800.0).h(600.0).child(modal).build(&mut arena);
+
+        compute_layout(&mut arena, root, 800.0, 600.0, &mut text_engine).expect("layout");
+
+        let save_b = arena.nodes[save_btn].computed_bounds;
+        assert!(
+            save_b.y >= 0.0 && save_b.y + save_b.height <= 600.0,
+            "Save button must stay inside 600px viewport, got {:?}",
+            save_b
+        );
+        // Close button carries on_dismiss (501) inside the dialog header.
+        let close_b = arena
+            .nodes
+            .iter()
+            .find(|n| {
+                n.on_click == Some(501)
+                    && n.computed_bounds.width < 100.0
+                    && n.computed_bounds.height < 100.0
+            })
+            .expect("close button")
+            .computed_bounds;
+        assert!(
+            close_b.y >= 0.0 && close_b.y + close_b.height <= 600.0,
+            "Close button must stay inside 600px viewport, got {:?}",
+            close_b
+        );
+        // Body scroll container must have positive max_scroll_y.
+        assert!(
+            arena
+                .nodes
+                .iter()
+                .any(|n| n.style.scroll_id.is_some() && n.max_scroll_y > 500.0),
+            "tall modal body must scroll"
+        );
     }
 }

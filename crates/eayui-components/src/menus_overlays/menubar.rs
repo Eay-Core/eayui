@@ -59,13 +59,11 @@ impl<'a> Menubar<'a> {
         crate::auto::menubar(arena, &mut self.menus, &mut self.active_menu);
         let c = &theme.colors;
         let mut triggers = Vec::with_capacity(self.menus.len());
-        let mut active_items = None;
-        let mut active_label = None;
-        let mut active_toggle = None;
 
         for (idx, menu) in self.menus.into_iter().enumerate() {
             let is_active = self.active_menu == Some(idx);
             let label_str = menu.label.to_string();
+            let toggle = menu.on_toggle;
             let btn = Button::new(menu.label)
                 .variant(if is_active {
                     ButtonVariant::Secondary
@@ -73,21 +71,50 @@ impl<'a> Menubar<'a> {
                     ButtonVariant::Ghost
                 })
                 .size(ControlSize::Sm)
-                .on_click(Action::from_id(menu.on_toggle))
+                .on_click(Action::from_id(toggle))
                 .build(arena, theme);
             arena.set_accessible(
                 btn,
                 Accessible::new(AccessRole::MenuItem, label_str.as_str()).expanded(is_active),
             );
-            triggers.push(btn);
-            if is_active {
-                active_items = Some(menu.items);
-                active_label = Some(label_str);
-                active_toggle = Some(menu.on_toggle);
-            }
+
+            let item_count = menu.items.len();
+            let panel_opt = if is_active {
+                let panel = build_menu_panel(
+                    arena,
+                    theme,
+                    menu.items,
+                    200.0,
+                    SELECT_Z_INDEX + 1,
+                    label_str.as_str(),
+                );
+                arena.set_focus_trap(panel);
+                arena.set_modal_dismiss(Action::from_id(toggle));
+                Some(panel)
+            } else {
+                None
+            };
+            let anchor_key =
+                crate::overlays::overlay_anchor_key(0x4D4E_4252_0000_0000, toggle ^ (idx as u64));
+            let est_h = ((item_count as f32) * 32.0 + 12.0).min(280.0);
+            let anchored = crate::overlays::wrap_anchored_overlay(
+                arena,
+                btn,
+                panel_opt,
+                crate::overlays::AnchoredOverlay {
+                    anchor_key,
+                    placement: crate::overlays::AnchorPlacement::BottomStart,
+                    est_panel_size: (200.0, est_h),
+                    gap: theme.space.xs,
+                    fallback_trigger_h: 30.0,
+                    z_index: SELECT_Z_INDEX,
+                    on_dismiss: if is_active { Some(toggle) } else { None },
+                },
+            );
+            triggers.push(anchored);
         }
 
-        let bar = div()
+        div()
             .row()
             .items_center()
             .gap(theme.space.xs)
@@ -98,26 +125,6 @@ impl<'a> Menubar<'a> {
             .focus_nav(FocusNav::Horizontal)
             .accessible(Accessible::new(AccessRole::MenuBar, "Menu bar"))
             .children(triggers)
-            .build(arena);
-
-        if let Some(items) = active_items {
-            let panel = build_menu_panel(
-                arena,
-                theme,
-                items,
-                200.0,
-                SELECT_Z_INDEX + 1,
-                active_label.as_deref().unwrap_or("Menu"),
-            );
-            if let Some(toggle) = active_toggle {
-                arena.set_modal_dismiss(Action::from_id(toggle));
-            }
-            return div()
-                .col()
-                .gap(theme.space.xs)
-                .children([bar, panel])
-                .build(arena);
-        }
-        bar
+            .build(arena)
     }
 }
