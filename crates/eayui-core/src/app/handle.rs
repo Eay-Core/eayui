@@ -26,6 +26,11 @@ impl AppHandle {
         Self { proxy }
     }
 
+    /// Queues `event` for the UI thread; ignored if the event loop has already exited.
+    pub(super) fn send(&self, event: UserEvent) {
+        let _ = self.proxy.send_event(event);
+    }
+
     /// Wakes the event loop and requests a redraw of the active window.
     ///
     /// Safe to call from any thread. Silently ignored if the event loop has

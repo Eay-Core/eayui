@@ -101,6 +101,32 @@ mod tests {
     }
 
     #[test]
+    fn a_font_registered_late_replaces_text_that_was_already_measured_and_shaped() {
+        let mut engine = TextEngine::new();
+        let (sample, late) = ("iiii WWWW", FontFamily::Named("JetBrains Mono"));
+        let shape = |engine: &mut TextEngine| {
+            let mut out = Vec::new();
+            let weight = FontWeight::Regular;
+            engine.shape_text_styled_into(
+                sample, 0.0, 0.0, None, 16.0, weight, late, 1.0, [1.0; 4], &mut out,
+            );
+            out.last().expect("glyphs").rect[0]
+        };
+        let (width_before, last_before) = (width(&mut engine, sample, late), shape(&mut engine));
+        let epoch = engine.layout_epoch();
+        engine
+            .register_font("JetBrains Mono", JETBRAINS_MONO.to_vec())
+            .expect("bundled font data should register");
+        assert_ne!(
+            epoch,
+            engine.layout_epoch(),
+            "retained layouts must re-measure"
+        );
+        assert!((width(&mut engine, sample, late) - width_before).abs() > 1.0);
+        assert!((shape(&mut engine) - last_before).abs() > 1.0);
+    }
+
+    #[test]
     fn unknown_family_falls_back_to_default_sans() {
         let mut engine = TextEngine::new();
         let sample = "Falls back predictably";

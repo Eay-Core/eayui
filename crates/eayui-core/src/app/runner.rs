@@ -119,6 +119,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                     win.request_redraw();
                 }
             }
+            UserEvent::LoadFont(family, data) => self.load_font(family, data),
             UserEvent::Message(boxed) => {
                 if self.deliver_dispatched_message(boxed) {
                     for win in self.windows.values_mut() {

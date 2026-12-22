@@ -17,6 +17,7 @@ mod handle;
 mod harness;
 mod input_state;
 mod input_state_keys;
+mod late_font;
 mod runner;
 mod runner_adjust;
 mod runner_ime;
@@ -65,6 +66,7 @@ pub(super) use runner::{logical_viewport_size, physical_to_logical};
 enum UserEvent {
     Redraw,
     Message(Box<dyn std::any::Any + Send>),
+    LoadFont(&'static str, Vec<u8>),
     #[cfg(not(target_arch = "wasm32"))]
     OpenWindow {
         key: WindowKey,
@@ -149,6 +151,7 @@ pub trait EayApp {
     /// Use [`FontRegistry::register`] with bytes from `include_bytes!` (or a file
     /// read on native), then select the family with [`crate::FontFamily::Named`] or
     /// [`crate::FontTokens::ui_family`]. Returning an error stops the app from starting.
+    /// Large fonts can follow later with [`AppHandle::load_font`].
     fn register_fonts(&self, _fonts: &mut FontRegistry<'_>) -> Result<()> {
         Ok(())
     }
