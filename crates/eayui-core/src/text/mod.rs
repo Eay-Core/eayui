@@ -122,6 +122,9 @@ pub struct TextEngine {
     last_glyph_bytes: Vec<u32>,
     /// Family names registered through [`FontRegistry::register`].
     custom_families: Vec<&'static str>,
+    /// Shaping cache `(hits, misses)` since [`Self::prepare_frame`].
+    #[cfg(feature = "devtools")]
+    pub(crate) shape_lookups: (u32, u32),
 }
 
 impl Default for TextEngine {
@@ -179,6 +182,8 @@ impl TextEngine {
             ui_family: crate::theme::FONT_DEFAULT.ui_family,
             last_glyph_bytes: Vec::new(),
             custom_families: Vec::new(),
+            #[cfg(feature = "devtools")]
+            shape_lookups: (0, 0),
         }
     }
 
@@ -240,6 +245,10 @@ impl TextEngine {
     /// Compacts the glyph atlas (LRU eviction first, full clear only as fallback) and
     /// advances the recency clock for the new frame (#182).
     pub fn prepare_frame(&mut self) {
+        #[cfg(feature = "devtools")]
+        {
+            self.shape_lookups = (0, 0);
+        }
         if self.atlas_overflowed {
             let evicted = self.atlas.evict_unused() + self.colour_atlas.evict_unused();
             if evicted == 0 {

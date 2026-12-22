@@ -21,6 +21,8 @@ color-emoji = []
 # Embeds Noto Sans Arabic (about 0.5 MB) on every target for right-to-left text.
 # Without it, native builds fall back to system fonts and web builds show missing glyphs.
 arabic-font = []
+# Records an `InspectSnapshot` of every frame for developer tools. Leave it off in release builds.
+devtools = []
 
 [dependencies]
 winit.workspace = true

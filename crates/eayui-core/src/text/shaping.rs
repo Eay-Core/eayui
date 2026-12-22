@@ -197,6 +197,10 @@ impl TextEngine {
         };
 
         if let Some(cached) = self.shape_cache.get(&cache_key) {
+            #[cfg(feature = "devtools")]
+            {
+                self.shape_lookups.0 += 1;
+            }
             out.reserve(cached.len());
             for g in cached {
                 if g.color_glyph {
@@ -216,6 +220,10 @@ impl TextEngine {
                 });
             }
             return;
+        }
+        #[cfg(feature = "devtools")]
+        {
+            self.shape_lookups.1 += 1;
         }
 
         let phys_font_size = (font_size * scale).max(1.0);

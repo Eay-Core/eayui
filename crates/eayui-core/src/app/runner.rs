@@ -200,6 +200,10 @@ impl<A: EayApp> EayWindowRunner<A> {
         event_loop: &ActiveEventLoop,
         event: WindowEvent,
     ) {
+        #[cfg(feature = "devtools")]
+        if self.devtools_event(win, &event) {
+            return;
+        }
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             #[cfg(not(target_arch = "wasm32"))]

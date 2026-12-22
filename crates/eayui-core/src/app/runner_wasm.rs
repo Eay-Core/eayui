@@ -271,6 +271,10 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             }
             UserEvent::WebTextInput(text) => {
                 self.with_primary(|s, win| {
+                    #[cfg(feature = "devtools")]
+                    if win.overlay.typed(&text) {
+                        return win.request_redraw();
+                    }
                     if win.arena.auto_field_insert(&text) {
                         s.flush_auto_field_events(win);
                         s.reveal_auto_field_caret(win);

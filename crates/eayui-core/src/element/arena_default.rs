@@ -20,6 +20,8 @@ impl Default for UiArena {
             prefers_reduced_transparency: false,
             solid_surface: crate::theme::Rgba::rgba8(32, 32, 36, 255),
             motion_time_scale: 1.0,
+            #[cfg(feature = "devtools")]
+            inspect: None,
             nodes: Vec::new(),
             paint_order: Vec::new(),
             hovered_action: None,
