@@ -91,6 +91,12 @@ pub struct UiArena {
     pub(crate) frame_focus_traps: Vec<(NodeId, Option<ActionId>)>,
     /// Escape dismisses this action while a modal (or similar) is open.
     pub modal_dismiss_action: Option<ActionId>,
+    /// True while any tooltip rendered open this frame so `Escape` can dismiss it without moving focus.
+    pub has_open_tooltip: bool,
+    /// Monotonic counter incremented when `Escape` dismisses open tooltips (#209).
+    pub tooltip_escape_gen: u64,
+    /// Per-frame monotonic counter for generating unique default widget scope IDs (#207).
+    pub(crate) auto_id_seq: u64,
     /// Logical `(x, y)` of the latest right-click that opened a context menu (#199).
     pub context_menu_anchor: Option<(f32, f32)>,
     /// This frame's typed messages by id (see [`Self::message`]).
@@ -201,6 +207,9 @@ impl Default for UiArena {
             focus_trap_stack: Vec::new(),
             frame_focus_traps: Vec::new(),
             modal_dismiss_action: None,
+            has_open_tooltip: false,
+            tooltip_escape_gen: 0,
+            auto_id_seq: 0,
             context_menu_anchor: None,
             messages: super::message::MessageTable::new(),
             expected_message: None,
@@ -237,6 +246,8 @@ impl UiArena {
         self.focus_trap_root = None;
         self.frame_focus_traps.clear();
         self.modal_dismiss_action = None;
+        self.has_open_tooltip = false;
+        self.auto_id_seq = 0;
         self.messages.clear();
         self.shortcuts.clear();
         self.adjusts.clear();
@@ -557,31 +568,6 @@ impl UiArena {
                 continue;
             }
             if let Some(action) = node.on_click {
-                return Some(action);
-            }
-            if node.style.blocks_pointer {
-                return None;
-            }
-        }
-        None
-    }
-
-    /// Returns the topmost right-clickable (`on_context_menu`) [`ActionId`] under `(x, y)`.
-    pub fn hit_test_context_menu(&self, x: f32, y: f32) -> Option<ActionId> {
-        let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
-            Box::new((0..self.nodes.len()).rev())
-        } else {
-            Box::new(self.paint_order.iter().copied().rev())
-        };
-        for id in iter {
-            let Some(node) = self.nodes.get(id) else {
-                continue;
-            };
-            if !node.contains_point(x, y) || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
-            {
-                continue;
-            }
-            if let Some(action) = node.on_context_menu {
                 return Some(action);
             }
             if node.style.blocks_pointer {

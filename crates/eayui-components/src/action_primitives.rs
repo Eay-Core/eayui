@@ -4,12 +4,12 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium,
-    text_no_wrap, text_semibold,
+    AccessRole, Accessible, Action, ActionId, Align, EayTheme, NodeId, UiArena, div, text,
+    text_medium, text_no_wrap,
 };
 
 pub use crate::button_group::ButtonGroup;
-use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind, SELECT_Z_INDEX};
+use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
 
 // ---------------------------------------------------------------------------
 // Chips
@@ -59,6 +59,7 @@ impl<'a> ChipItem<'a> {
 #[derive(Debug, Clone)]
 pub struct Chips<'a> {
     items: Vec<ChipItem<'a>>,
+    align_self: Option<Align>,
 }
 
 impl<'a> Chips<'a> {
@@ -67,7 +68,21 @@ impl<'a> Chips<'a> {
     pub fn new(items: impl IntoIterator<Item = ChipItem<'a>>) -> Self {
         Self {
             items: items.into_iter().collect(),
+            align_self: None,
         }
+    }
+
+    /// Overrides cross-axis self-alignment (chips default to content width in columns).
+    #[must_use]
+    pub const fn align_self(mut self, align: Align) -> Self {
+        self.align_self = Some(align);
+        self
+    }
+    /// When `true`, stretches the chips row across its parent's cross axis (`Align::Stretch`).
+    #[must_use]
+    pub const fn stretch(mut self, stretch: bool) -> Self {
+        self.align_self = if stretch { Some(Align::Stretch) } else { None };
+        self
     }
 
     /// Emits the chips row into `arena`.
@@ -134,14 +149,18 @@ impl<'a> Chips<'a> {
             })
             .collect();
 
-        div()
+        let mut root = div()
             .row()
             .wrap()
+            .no_implicit_stretch()
             .items_center()
             .gap(theme.space.xs)
             .accessible(Accessible::new(AccessRole::Group, "Chips"))
-            .children(nodes)
-            .build(arena)
+            .children(nodes);
+        if let Some(align) = self.align_self {
+            root = root.align_self(align);
+        }
+        root.build(arena)
     }
 }
 
@@ -166,6 +185,7 @@ pub struct Status<'a> {
     label: Cow<'a, str>,
     kind: StatusKind,
     pulse: bool,
+    align_self: Option<Align>,
 }
 
 impl<'a> Status<'a> {
@@ -176,6 +196,7 @@ impl<'a> Status<'a> {
             label: label.into(),
             kind,
             pulse: matches!(kind, StatusKind::Online | StatusKind::Building),
+            align_self: None,
         }
     }
 
@@ -183,6 +204,19 @@ impl<'a> Status<'a> {
     #[must_use]
     pub fn pulse(mut self, pulse: bool) -> Self {
         self.pulse = pulse;
+        self
+    }
+
+    /// Overrides cross-axis self-alignment (status pills default to content width in columns).
+    #[must_use]
+    pub const fn align_self(mut self, align: Align) -> Self {
+        self.align_self = Some(align);
+        self
+    }
+    /// When `true`, stretches the status pill across its parent's cross axis (`Align::Stretch`).
+    #[must_use]
+    pub const fn stretch(mut self, stretch: bool) -> Self {
+        self.align_self = if stretch { Some(Align::Stretch) } else { None };
         self
     }
 
@@ -205,8 +239,9 @@ impl<'a> Status<'a> {
         let dot = dot.rounded(theme.radius.full).build(arena);
         let raw_lbl = text_medium(arena, self.label.as_ref(), c.text, theme.type_scale.caption);
         let lbl = text_no_wrap(arena, raw_lbl);
-        div()
+        let mut root = div()
             .row()
+            .no_implicit_stretch()
             .items_center()
             .shrink_0()
             .gap(6.0)
@@ -216,8 +251,11 @@ impl<'a> Status<'a> {
             .border(BORDER_W, c.border)
             .rounded(theme.radius.full)
             .accessible(Accessible::new(AccessRole::Status, self.label).live(true))
-            .children([dot, lbl])
-            .build(arena)
+            .children([dot, lbl]);
+        if let Some(align) = self.align_self {
+            root = root.align_self(align);
+        }
+        root.build(arena)
     }
 }
 
@@ -489,84 +527,9 @@ impl<'a> MultiSelect<'a> {
 // ---------------------------------------------------------------------------
 
 /// File upload drop target card with icon emblem, hint text, and browse CTA button.
-#[derive(Debug, Clone)]
-pub struct Dropzone<'a> {
-    title: Cow<'a, str>,
-    subtitle: Cow<'a, str>,
-    on_browse: ActionId,
-}
-
-impl<'a> Dropzone<'a> {
-    /// Creates a new [`Dropzone`] card.
-    #[must_use]
-    pub fn new(title: impl Into<Cow<'a, str>>, on_browse: impl Into<Action>) -> Self {
-        Self {
-            title: title.into(),
-            subtitle: Cow::Borrowed("PNG, JPG, WGSL, or JSON up to 25 MB"),
-            on_browse: on_browse.into().id(),
-        }
-    }
-
-    /// Sets the supported-formats hint below `title`.
-    #[must_use]
-    pub fn subtitle(mut self, subtitle: impl Into<Cow<'a, str>>) -> Self {
-        self.subtitle = subtitle.into();
-        self
-    }
-
-    /// Emits the dropzone card into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let c = &theme.colors;
-        let emblem = div()
-            .row()
-            .w(40.0)
-            .h(40.0)
-            .items_center()
-            .justify_center()
-            .bg(c.elevated)
-            .border(BORDER_W, c.border)
-            .rounded(theme.radius.full)
-            .child(
-                Icon::new(IconKind::Plus)
-                    .size(16.0)
-                    .color(c.text_secondary)
-                    .build(arena, theme),
-            )
-            .build(arena);
-        let btn = Button::new("Browse Files")
-            .variant(ButtonVariant::Outline)
-            .size(ControlSize::Sm)
-            .on_click(Action::from_id(self.on_browse))
-            .build(arena, theme);
-
-        // Highlight while files dragged from the OS hover over the window.
-        let (bg, border) = if arena.files_hovering {
-            (c.accent.with_alpha(0.08), c.accent)
-        } else {
-            (c.surface, c.border_strong)
-        };
-        div()
-            .col()
-            .w_full()
-            .items_center()
-            .justify_center()
-            .gap(theme.space.xs)
-            .p(theme.space.xl)
-            .bg(bg)
-            .hover_bg(c.elevated)
-            .border(BORDER_W, border)
-            .rounded(theme.radius.lg)
-            .on_click(Action::from_id(self.on_browse))
-            .accessible(Accessible::new(AccessRole::Region, self.title.as_ref()))
-            .children([
-                emblem,
-                text_semibold(arena, self.title, c.text, theme.type_scale.small),
-                text(arena, self.subtitle, c.text_muted, theme.type_scale.caption),
-                btn,
-            ])
-            .build(arena)
-    }
-}
+#[path = "action_dropzone.rs"]
+mod dropzone;
+pub use dropzone::Dropzone;
 
 #[cfg(test)]
 #[path = "action_primitives_tests.rs"]

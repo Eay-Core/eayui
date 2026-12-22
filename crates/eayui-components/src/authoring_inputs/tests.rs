@@ -73,14 +73,46 @@ fn password_strength_ladder() {
 }
 
 #[test]
-fn generated_password_is_strong_and_deterministic() {
-    for seed in [0, 1, 42, u64::MAX] {
-        let pw = generate_strong_password(seed);
+fn generated_password_uses_csprng_and_shuffles_classes() {
+    let mut seen = std::collections::HashSet::new();
+    let mut first_classes = std::collections::HashSet::new();
+    for _ in 0..32 {
+        let pw = generate_strong_password();
         assert_eq!(pw.chars().count(), 16);
         assert_eq!(analyze_password(&pw).strength, PasswordStrength::Strong);
-        assert_eq!(pw, generate_strong_password(seed));
+        assert!(
+            seen.insert(pw.clone()),
+            "CSPRNG collision on 16-char password"
+        );
+        let first = pw.chars().next().unwrap();
+        let cls = if first.is_ascii_uppercase() {
+            0
+        } else if first.is_ascii_lowercase() {
+            1
+        } else if first.is_ascii_digit() {
+            2
+        } else {
+            3
+        };
+        first_classes.insert(cls);
     }
-    assert_ne!(generate_strong_password(1), generate_strong_password(2));
+    // Shuffling places different character classes at position 0.
+    assert!(first_classes.len() >= 2);
+
+    // Configurable generator respects length and character class flags.
+    let custom = generate_password(&PasswordGeneratorConfig::new().length(24).symbols(false));
+    assert_eq!(custom.chars().count(), 24);
+    assert!(custom.chars().all(|c| c.is_ascii_alphanumeric()));
+
+    // Test-only deterministic helper stays reproducible for snapshot tests.
+    assert_eq!(
+        generate_strong_password_for_tests(42),
+        generate_strong_password_for_tests(42)
+    );
+    assert_ne!(
+        generate_strong_password_for_tests(1),
+        generate_strong_password_for_tests(2)
+    );
 }
 
 #[test]

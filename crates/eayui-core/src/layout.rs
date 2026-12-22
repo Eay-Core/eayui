@@ -7,7 +7,9 @@ mod scroll;
 use crate::element::{BorderRadius, NodeId, NodeKind, Rect, UiArena};
 use crate::error::{EayError, Result};
 use crate::layout_retain::RetainedLayout;
-use crate::layout_style::{node_style, non_shrinking_children, root_available};
+use crate::layout_style::{
+    implicit_col_stretch_children, node_style, non_shrinking_children, root_available,
+};
 use crate::text::TextEngine;
 use taffy::prelude::{AvailableSpace, Size, TaffyTree};
 
@@ -115,6 +117,7 @@ fn layout_pass(
     viewport_height: f32,
     text_engine: &mut TextEngine,
 ) -> Result<()> {
+    let implicit_col_stretch = implicit_col_stretch_children(arena);
     retained.sync(arena, text_engine.layout_epoch(), |idx| {
         node_style(
             &arena.nodes[idx],
@@ -123,6 +126,7 @@ fn layout_pass(
             viewport_width,
             viewport_height,
             non_shrinking[idx],
+            implicit_col_stretch[idx],
         )
     })?;
     let taffy_nodes = retained.node_ids();

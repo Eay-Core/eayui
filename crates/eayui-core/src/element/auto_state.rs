@@ -128,6 +128,55 @@ impl UiArena {
         self.auto_floats.remove(&key)
     }
 
+    /// Reads persisted float `key` without inserting a default.
+    #[must_use]
+    pub fn peek_auto_f32(&self, key: u64) -> Option<f32> {
+        self.auto_floats.get(&key).copied()
+    }
+
+    /// Dismisses any currently open tooltip without changing keyboard focus (#209).
+    pub fn dismiss_tooltips(&mut self) {
+        self.tooltip_escape_gen = self.tooltip_escape_gen.wrapping_add(1);
+    }
+
+    /// Returns the tooltip Escape dismissal generation counter.
+    #[must_use]
+    pub fn tooltip_escape_generation(&self) -> u64 {
+        self.tooltip_escape_gen
+    }
+
+    /// Generates a deterministic per-frame unique scope identifier mixed with `salt`.
+    pub fn next_auto_id(&mut self, salt: u64) -> u64 {
+        self.auto_id_seq = self.auto_id_seq.wrapping_add(1);
+        salt.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            ^ self.auto_id_seq.wrapping_mul(0xBF58_476D_1CE4_E5B9)
+    }
+
+    /// Returns the topmost right-clickable (`on_context_menu`) [`ActionId`] under `(x, y)`.
+    pub fn hit_test_context_menu(&self, x: f32, y: f32) -> Option<ActionId> {
+        let iter: Box<dyn Iterator<Item = super::NodeId>> = if self.paint_order.is_empty() {
+            Box::new((0..self.nodes.len()).rev())
+        } else {
+            Box::new(self.paint_order.iter().copied().rev())
+        };
+        for id in iter {
+            let Some(node) = self.nodes.get(id) else {
+                continue;
+            };
+            if !node.contains_point(x, y) || !node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+            {
+                continue;
+            }
+            if let Some(action) = node.on_context_menu {
+                return Some(action);
+            }
+            if node.style.blocks_pointer {
+                return None;
+            }
+        }
+        None
+    }
+
     /// Applies a toggle / set / step auto action; `false` for any other action.
     pub fn auto_state_action(&mut self, action: ActionId) -> bool {
         let (tag, key, payload) = unpack(action);

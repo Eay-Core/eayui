@@ -4,24 +4,32 @@ use eayui_core::{Action, CursorStyle, EayTheme, FocusNav, NodeId, ScrollId, UiAr
 
 use super::helpers::{
     build_action_header_cell, build_action_row_cell, build_body_cell, build_checkbox_cell,
-    build_header_cell, build_pagination_footer, build_reorder_header_cell, build_reorder_row_cell,
-    resolve_col_width, resolve_row_surface,
+    build_header_cell, build_reorder_header_cell, build_reorder_row_cell, resolve_col_width,
+    resolve_row_surface, row_identity_key,
 };
 use super::model::{
     ACTION_COL_W, ACTION_NODE_COL_W, ColDragConfig, DataTableStyle, PaginationConfig,
-    REORDER_COL_W, RowDragConfig, SelectionConfig, SortDirection, StickyScrollConfig, TableColumn,
-    TableDirection, TableRow, paginate_slice, resolve_data_table_style, sort_table_rows,
+    REORDER_COL_W, RowDragConfig, SELECT_COL_W, SelectionConfig, SortDirection, StickyScrollConfig,
+    TableColumn, TableDirection, TableRow, paginate_slice, resolve_data_table_style,
+    sort_table_rows,
 };
 use crate::BORDER_W;
 
+#[path = "table_pinned.rs"]
+mod pinned;
 #[path = "table_setters.rs"]
 mod setters;
 
 /// Structured table with sortable/hideable columns, drag-and-drop row & column reordering,
 /// live filtering, row selection (with indeterminate header checkbox), row actions,
-/// sticky headers & fixed-height scrolling, RTL layout mirroring, and pagination.
+/// sticky headers & fixed-height scrolling, horizontal scrolling & pinned columns,
+/// RTL layout mirroring, and pagination.
 #[derive(Debug, Clone)]
 pub struct DataTable<'a> {
+    id: Option<u64>,
+    scroll_x_id: Option<ScrollId>,
+    pin_first_column: bool,
+    pin_last_column: bool,
     columns: Vec<TableColumn<'a>>,
     rows: Vec<TableRow<'a>>,
     striped: bool,
@@ -49,6 +57,10 @@ impl<'a> DataTable<'a> {
         rows: impl IntoIterator<Item = TableRow<'a>>,
     ) -> Self {
         Self {
+            id: None,
+            scroll_x_id: None,
+            pin_first_column: false,
+            pin_last_column: false,
             columns: columns.into_iter().collect(),
             rows: rows.into_iter().collect(),
             striped: true,
@@ -212,12 +224,77 @@ impl<'a> DataTable<'a> {
             ));
         }
 
+        let table_id = self
+            .id
+            .unwrap_or_else(|| arena.next_auto_id(0x4454_4944_0000_0001));
+        let h_scroll_id = self
+            .scroll_x_id
+            .unwrap_or(0x4454_5800_0000_0000 ^ (table_id & 0xFFFF_FFFF));
+
         let resolved_cols: Vec<_> = self
             .columns
             .iter()
             .enumerate()
-            .map(|(i, col)| resolve_col_width(arena, i, col, is_rtl))
+            .map(|(i, col)| resolve_col_width(arena, table_id, i, col, is_rtl))
             .collect();
+
+        // Pinned first/last column layout when requested and >= 2 visible columns.
+        if (self.pin_first_column || self.pin_last_column)
+            && visible_col_indices.len() >= 2
+            && !visible_rows.is_empty()
+        {
+            let ctx = pinned::PinnedBuildCtx {
+                table_id,
+                columns: &self.columns,
+                resolved_cols: &resolved_cols,
+                visible_rows: &visible_rows,
+                s,
+                sort: self.sort,
+                selection: self.selection,
+                sticky_scroll: self.sticky_scroll,
+                h_scroll_id,
+                striped: self.striped,
+                is_rtl,
+                has_row_reorder,
+                has_row_actions,
+                action_col_w,
+                active_drag_row,
+                active_drag_col,
+                col_drag_enabled: self.col_drag.is_some(),
+            };
+            let pinned_content = pinned::build_pinned_table(
+                arena,
+                theme,
+                &ctx,
+                &visible_col_indices,
+                self.pin_first_column,
+                self.pin_last_column,
+            );
+            let table_box = div()
+                .col()
+                .w_full()
+                .bg(s.bg)
+                .border(BORDER_W, s.border)
+                .rounded(s.radius)
+                .clip()
+                .child(pinned_content)
+                .build(arena);
+            return pinned::wrap_table_chrome(
+                arena,
+                theme,
+                table_box,
+                self.toolbar,
+                self.footer_extra,
+                self.pagination,
+                self.selection.is_some(),
+                selected_count,
+                filtered_total,
+                page_start,
+                page_end,
+                clamped_page,
+                total_pages,
+            );
+        }
 
         let mut data_header_cells: Vec<NodeId> = Vec::with_capacity(visible_col_indices.len());
         for (visual_col, &col_idx) in visible_col_indices.iter().enumerate() {
@@ -301,11 +378,13 @@ impl<'a> DataTable<'a> {
         } else {
             for (row_idx, row) in visible_rows.into_iter().enumerate() {
                 let is_dragging_row = active_drag_row == Some(row_idx);
+                let row_key = row_identity_key(table_id, &row);
                 let (row_bg, row_border) = resolve_row_surface(
                     arena,
                     theme,
                     s,
                     row_idx,
+                    row_key,
                     row.selected,
                     self.striped,
                     is_dragging_row,
@@ -430,29 +509,61 @@ impl<'a> DataTable<'a> {
             rows_col
         };
 
+        // Compute minimum content width from fixed/resizable columns so wide tables overflow
+        // cleanly inside the horizontal scroll viewport while keeping header and body aligned (#206).
+        let any_fixed_col = visible_col_indices
+            .iter()
+            .any(|&idx| resolved_cols[idx].0.is_some());
+        let min_content_w = if any_fixed_col {
+            let mut w = 0.0f32;
+            if has_row_reorder {
+                w += REORDER_COL_W;
+            }
+            if self.selection.is_some() {
+                w += SELECT_COL_W;
+            }
+            if has_row_actions {
+                w += action_col_w;
+            }
+            for &idx in &visible_col_indices {
+                w += resolved_cols[idx].0.unwrap_or(120.0);
+            }
+            w
+        } else {
+            0.0
+        };
+        if min_content_w > 0.0 {
+            arena.nodes[header_row].style.min_width = Some(min_content_w);
+            arena.nodes[body_section].style.min_width = Some(min_content_w);
+        }
+
         // 6. Assemble table frame (sticky header + scrollable body vs full fixed scroll vs standard)
         let table_children = match self.sticky_scroll {
             Some(cfg) if cfg.sticky_header => {
-                let scroll_body = div()
+                let mut scroll_body_b = div()
                     .col()
                     .w_full()
                     .h(cfg.max_height)
                     .min_h(0.0)
                     .scroll_y(cfg.scroll_id)
-                    .child(body_section)
-                    .build(arena);
-                vec![header_row, scroll_body]
+                    .child(body_section);
+                if min_content_w > 0.0 {
+                    scroll_body_b = scroll_body_b.min_w(min_content_w);
+                }
+                vec![header_row, scroll_body_b.build(arena)]
             }
             Some(cfg) => {
-                let scroll_all = div()
+                let mut scroll_all_b = div()
                     .col()
                     .w_full()
                     .h(cfg.max_height)
                     .min_h(0.0)
                     .scroll_y(cfg.scroll_id)
-                    .children([header_row, body_section])
-                    .build(arena);
-                vec![scroll_all]
+                    .children([header_row, body_section]);
+                if min_content_w > 0.0 {
+                    scroll_all_b = scroll_all_b.min_w(min_content_w);
+                }
+                vec![scroll_all_b.build(arena)]
             }
             None => vec![header_row, body_section],
         };
@@ -464,41 +575,24 @@ impl<'a> DataTable<'a> {
             .border(BORDER_W, s.border)
             .rounded(s.radius)
             .clip()
+            .scroll_x(h_scroll_id)
             .children(table_children)
             .build(arena);
 
-        if self.toolbar.is_none() && self.pagination.is_none() && self.footer_extra.is_none() {
-            return table_box;
-        }
-
-        let mut outer_children = Vec::with_capacity(4);
-        if let Some(tb) = self.toolbar {
-            outer_children.push(tb);
-        }
-        outer_children.push(table_box);
-        if let Some(extra) = self.footer_extra {
-            outer_children.push(extra);
-        }
-        if let Some(pg) = self.pagination {
-            outer_children.push(build_pagination_footer(
-                arena,
-                theme,
-                pg,
-                self.selection.is_some(),
-                selected_count,
-                filtered_total,
-                page_start,
-                page_end,
-                clamped_page,
-                total_pages,
-            ));
-        }
-
-        div()
-            .col()
-            .w_full()
-            .gap(theme.space.sm)
-            .children(outer_children)
-            .build(arena)
+        pinned::wrap_table_chrome(
+            arena,
+            theme,
+            table_box,
+            self.toolbar,
+            self.footer_extra,
+            self.pagination,
+            self.selection.is_some(),
+            selected_count,
+            filtered_total,
+            page_start,
+            page_end,
+            clamped_page,
+            total_pages,
+        )
     }
 }

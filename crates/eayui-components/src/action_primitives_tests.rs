@@ -1,4 +1,5 @@
 use super::*;
+use crate::Button;
 
 #[test]
 fn action_primitives_should_build_cleanly() {

@@ -1,78 +1,18 @@
 //! Month [`Calendar`] grid with weekday alignment, range selection, dropdown captions,
 //! booked/disabled days, custom cell sizes, week numbers, Persian/Jalali system, and RTL support.
 
-use crate::forms_extended::date_math::{
-    days_in_month, format_full_date, month_name, month_short, persian_days_in_month,
-    persian_month_name, week_of_year, weekday_of_day,
+#[path = "calendar_style.rs"]
+mod style;
+pub use style::{
+    CalendarDirection, CalendarStyle, CalendarSystem, ResolvedCalendarStyle, resolve_calendar_style,
 };
+
+use crate::forms_extended::date_math::*;
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div, text,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text,
     text_medium, text_semibold,
 };
-
-/// Layout text direction for [`Calendar`] and [`crate::DatePicker`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum CalendarDirection {
-    /// Standard left-to-right calendar layout.
-    #[default]
-    Ltr,
-    /// Right-to-left mirrored header, weekdays, and day cells.
-    Rtl,
-}
-
-/// Calendar system rendered by [`Calendar`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum CalendarSystem {
-    /// Standard Gregorian calendar (`January..December`, `Su..Sa`).
-    #[default]
-    Gregorian,
-    /// Persian / Jalali solar calendar (`Farvardin..Esfand`, Saturday-first week).
-    Persian,
-}
-
-/// Per-instance style overrides for [`Calendar`].
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct CalendarStyle {
-    /// Override card surface colour.
-    pub bg: Option<Rgba>,
-    /// Override border colour.
-    pub border: Option<Rgba>,
-    /// Override selected day pill fill colour.
-    pub selected_bg: Option<Rgba>,
-    /// Override selected day text colour.
-    pub selected_fg: Option<Rgba>,
-    /// Override corner radius.
-    pub radius: Option<f32>,
-}
-
-/// Fully resolved visual properties for [`Calendar`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ResolvedCalendarStyle {
-    /// Card surface colour.
-    pub bg: Rgba,
-    /// Border colour.
-    pub border: Rgba,
-    /// Selected day fill colour.
-    pub selected_bg: Rgba,
-    /// Selected day text colour.
-    pub selected_fg: Rgba,
-    /// Corner radius in logical pixels.
-    pub radius: f32,
-}
-
-/// Pure style-resolution function for [`Calendar`].
-#[must_use]
-pub fn resolve_calendar_style(theme: &EayTheme, overrides: CalendarStyle) -> ResolvedCalendarStyle {
-    let c = &theme.colors;
-    ResolvedCalendarStyle {
-        bg: overrides.bg.unwrap_or(c.surface),
-        border: overrides.border.unwrap_or(c.border),
-        selected_bg: overrides.selected_bg.unwrap_or(c.accent),
-        selected_fg: overrides.selected_fg.unwrap_or(c.on_accent),
-        radius: overrides.radius.unwrap_or(theme.radius.lg),
-    }
-}
 
 /// Interactive month calendar grid with previous/next navigation, range highlighting,
 /// dropdown year/month captions, booked/disabled dates, week numbers, custom cell sizes,
@@ -467,31 +407,37 @@ impl Calendar {
             (self.cell_size - 4.0).max(28.0)
         };
 
-        let (total_days, start_wd, mut dows) = match self.system {
-            CalendarSystem::Gregorian => (
+        let (total_days, start_wd, mut dows) = if self.system == CalendarSystem::Persian {
+            (
+                persian_days_in_month(self.year, self.month),
+                persian_weekday_of_day(self.year, self.month, 1),
+                ["Sh", "Ye", "Do", "Se", "Ch", "Pa", "Jo"],
+            )
+        } else {
+            (
                 days_in_month(self.year, self.month),
                 weekday_of_day(self.year, self.month, 1),
                 ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
-            ),
-            CalendarSystem::Persian => (
-                persian_days_in_month(self.year, self.month),
-                ((self.year + self.month as i32 * 2) as usize) % 7,
-                ["Sh", "Ye", "Do", "Se", "Ch", "Pa", "Jo"],
-            ),
+            )
         };
         if is_rtl {
             dows.reverse();
         }
 
-        let (l_lbl, l_act) = if is_rtl {
-            ("Next month", self.on_next_month)
+        let (l_lbl, l_act, r_lbl, r_act) = if is_rtl {
+            (
+                "Next month",
+                self.on_next_month,
+                "Previous month",
+                self.on_prev_month,
+            )
         } else {
-            ("Previous month", self.on_prev_month)
-        };
-        let (r_lbl, r_act) = if is_rtl {
-            ("Previous month", self.on_prev_month)
-        } else {
-            ("Next month", self.on_next_month)
+            (
+                "Previous month",
+                self.on_prev_month,
+                "Next month",
+                self.on_next_month,
+            )
         };
         let left_btn = Self::build_nav_btn(arena, theme, IconKind::ChevronLeft, l_lbl, l_act);
         let right_btn = Self::build_nav_btn(arena, theme, IconKind::ChevronRight, r_lbl, r_act);
@@ -544,7 +490,11 @@ impl Calendar {
         for week_idx in 0..num_weeks {
             let mut week = Vec::with_capacity(8);
             let sample_day = (week_idx * 7).saturating_sub(start_wd).max(1) as u32;
-            let wk_num = week_of_year(self.year, self.month, sample_day.min(total_days));
+            let wk_num = if self.system == CalendarSystem::Persian {
+                persian_week_of_year(self.year, self.month, sample_day.min(total_days))
+            } else {
+                week_of_year(self.year, self.month, sample_day.min(total_days))
+            };
             let wk_cell = div()
                 .row()
                 .w(26.0)
@@ -573,13 +523,14 @@ impl Calendar {
         }
 
         if let Some(tz) = &self.time_zone {
+            let tz_txt = text(arena, format!("Timezone: {tz}"), c.text_muted, 10.5);
             rows.push(
                 div()
                     .row()
                     .w_full()
                     .justify_center()
                     .py(2.0)
-                    .child(text(arena, format!("Timezone: {tz}"), c.text_muted, 10.5))
+                    .child(tz_txt)
                     .build(arena),
             );
         }

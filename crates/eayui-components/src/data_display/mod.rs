@@ -10,8 +10,9 @@ mod tests;
 
 pub use crate::data_table::{
     ColumnAlign, DataTable, DataTableStyle, ResolvedDataTableStyle, SortDirection, TableCell,
-    TableColumn, TableDirection, TableRow, compare_cell_values, paginate_slice,
-    resolve_column_widths, resolve_data_table_style, sort_table_rows,
+    TableColumn, TableDirection, TableRow, compare_cell_values, data_table_column_width,
+    paginate_slice, resolve_column_widths, resolve_data_table_style, set_data_table_column_width,
+    sort_table_rows,
 };
 pub use avatar::{
     AvatarBadge, AvatarDirection, AvatarFallback, AvatarImage, AvatarShape, AvatarSize,

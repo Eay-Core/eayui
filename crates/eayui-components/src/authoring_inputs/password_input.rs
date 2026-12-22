@@ -108,32 +108,6 @@ pub fn analyze_password(pw: &str) -> PasswordAnalysis {
     }
 }
 
-/// Deterministically generates a strong 16-character password from `seed`.
-#[must_use]
-pub fn generate_strong_password(seed: u64) -> String {
-    const UPPER: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ";
-    const LOWER: &[u8] = b"abcdefghijkmnopqrstuvwxyz";
-    const DIGIT: &[u8] = b"23456789";
-    const SYM: &[u8] = b"!@#$%^&*-_+=";
-    const ALL: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_+=";
-    let mut state = seed
-        .wrapping_mul(6364136223846793005)
-        .wrapping_add(1442695040888963407);
-    let mut next = || {
-        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
-        (state >> 33) as usize
-    };
-    let mut out = Vec::with_capacity(16);
-    out.push(UPPER[next() % UPPER.len()] as char);
-    out.push(LOWER[next() % LOWER.len()] as char);
-    out.push(DIGIT[next() % DIGIT.len()] as char);
-    out.push(SYM[next() % SYM.len()] as char);
-    for _ in 0..12 {
-        out.push(ALL[next() % ALL.len()] as char);
-    }
-    out.into_iter().collect()
-}
-
 /// Visual overrides for [`PasswordInput`].
 #[derive(Debug, Clone, Copy, Default)]
 pub struct PasswordInputStyle {

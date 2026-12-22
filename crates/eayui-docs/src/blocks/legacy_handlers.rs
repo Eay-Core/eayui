@@ -79,9 +79,7 @@ impl DocsApp {
                 b.auth_submitted = Some("Connected with GitHub OAuth (@eay-core).");
             }
             ACT_BLOCKS_AUTH_GEN_PW => {
-                b.auth_pw = eayui_components::generate_strong_password(
-                    0xE470 ^ (b.settings_saved_count as u64) ^ (b.auth_pw.len() as u64),
-                );
+                b.auth_pw = eayui_components::generate_strong_password();
                 b.auth_show_pw = true;
             }
             ACT_BLOCKS_AUTH_PHONE_COUNTRY => {

@@ -8,6 +8,7 @@ mod table;
 #[cfg(test)]
 mod tests;
 
+pub use helpers::{data_table_column_width, set_data_table_column_width};
 pub use model::{
     ColumnAlign, DataTableStyle, ResolvedDataTableStyle, SortDirection, TableCell, TableColumn,
     TableDirection, TableRow, compare_cell_values, paginate_slice, resolve_column_widths,

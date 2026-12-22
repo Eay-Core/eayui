@@ -17,7 +17,10 @@ pub use filter_bar::{
 };
 pub use json_tree::{JsonNode, JsonTree};
 pub use query_builder::QueryBuilder;
-pub use query_builder_model::{QueryCombinator, QueryOperator, QueryRule, format_query_sql};
+pub use query_builder_model::{
+    ParameterizedQuery, QueryCombinator, QueryOperator, QueryRule, format_query_parameterized,
+    format_query_sql,
+};
 pub use rotary_knob::{
     ResolvedRotaryKnobStyle, RotaryKnob, RotaryKnobSize, RotaryKnobStyle, RotaryKnobTone,
     resolve_rotary_knob_style, rotary_value_from_drag,

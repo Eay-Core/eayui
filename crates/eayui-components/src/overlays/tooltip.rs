@@ -8,6 +8,100 @@ use super::tooltip_types::{
 };
 use crate::BORDER_W;
 
+const TOOLTIP_KEY_MASK: u64 = 0x544F_4F4C_5449_5000;
+const TOOLTIP_LAST_CLOSE_KEY: u64 = 0x544F_4F4C_434C_4F53;
+const VIEWPORT_MARGIN: f32 = 8.0;
+const MAX_TOOLTIP_WIDTH: f32 = 280.0;
+
+fn subtree_matches_action(arena: &UiArena, root: NodeId, target: ActionId) -> bool {
+    let mut stack = vec![root];
+    while let Some(id) = stack.pop() {
+        let Some(node) = arena.nodes.get(id) else {
+            continue;
+        };
+        if node.on_click == Some(target) {
+            return true;
+        }
+        stack.extend_from_slice(&node.children);
+    }
+    false
+}
+
+fn flip_and_shift(
+    preferred: TooltipPlacement,
+    trigger: Option<(f32, f32, f32, f32)>,
+    bubble: Option<(f32, f32, f32, f32)>,
+    viewport: (f32, f32),
+    side_offset: f32,
+) -> (TooltipPlacement, f32, f32) {
+    let (vw, vh) = viewport;
+    let Some((tx, ty, tw, th)) = trigger else {
+        return (preferred, 0.0, 0.0);
+    };
+    if vw <= 1.0 || vh <= 1.0 {
+        return (preferred, 0.0, 0.0);
+    }
+    let (bw, bh) = bubble.map_or((120.0, 32.0), |(_, _, w, h)| (w.max(1.0), h.max(1.0)));
+
+    let side = match preferred {
+        TooltipPlacement::Top => {
+            let space_above = ty - VIEWPORT_MARGIN;
+            let space_below = vh - (ty + th) - VIEWPORT_MARGIN;
+            if space_above < bh + side_offset && space_below > space_above {
+                TooltipPlacement::Bottom
+            } else {
+                TooltipPlacement::Top
+            }
+        }
+        TooltipPlacement::Bottom => {
+            let space_below = vh - (ty + th) - VIEWPORT_MARGIN;
+            let space_above = ty - VIEWPORT_MARGIN;
+            if space_below < bh + side_offset && space_above > space_below {
+                TooltipPlacement::Top
+            } else {
+                TooltipPlacement::Bottom
+            }
+        }
+        TooltipPlacement::Left => {
+            let space_left = tx - VIEWPORT_MARGIN;
+            let space_right = vw - (tx + tw) - VIEWPORT_MARGIN;
+            if space_left < bw + side_offset && space_right > space_left {
+                TooltipPlacement::Right
+            } else {
+                TooltipPlacement::Left
+            }
+        }
+        TooltipPlacement::Right => {
+            let space_right = vw - (tx + tw) - VIEWPORT_MARGIN;
+            let space_left = tx - VIEWPORT_MARGIN;
+            if space_right < bw + side_offset && space_left > space_right {
+                TooltipPlacement::Left
+            } else {
+                TooltipPlacement::Right
+            }
+        }
+    };
+
+    let (shift_x, shift_y) = match side {
+        TooltipPlacement::Top | TooltipPlacement::Bottom => {
+            let natural_left = tx + (tw - bw) * 0.5;
+            let min_left = VIEWPORT_MARGIN;
+            let max_left = (vw - VIEWPORT_MARGIN - bw).max(min_left);
+            let clamped_left = natural_left.clamp(min_left, max_left);
+            (clamped_left - natural_left, 0.0)
+        }
+        TooltipPlacement::Left | TooltipPlacement::Right => {
+            let natural_top = ty + (th - bh) * 0.5;
+            let min_top = VIEWPORT_MARGIN;
+            let max_top = (vh - VIEWPORT_MARGIN - bh).max(min_top);
+            let clamped_top = natural_top.clamp(min_top, max_top);
+            (0.0, clamped_top - natural_top)
+        }
+    };
+
+    (side, shift_x, shift_y)
+}
+
 /// Z-layered, zero-layout-shift GPU spring-animated floating tooltip anchored to a trigger.
 #[derive(Debug, Clone)]
 pub struct Tooltip<'a> {
@@ -174,18 +268,82 @@ impl<'a> Tooltip<'a> {
     /// Emits the trigger and optional zero-layout-shift GPU spring tooltip into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let hover_act = self.hover_action;
-        let hovered = hover_act.is_some_and(|act| arena.is_hovered(Action::from_id(act)));
-        let is_open = !self.disabled && (self.visible || hovered);
+        let hovered = hover_act.is_some_and(|act| arena.is_hovered(Action::from_id(act)))
+            || arena
+                .hovered_action
+                .is_some_and(|h| subtree_matches_action(arena, self.trigger, h));
+        let focused = hover_act.is_some_and(|act| arena.focused_action() == Some(act))
+            || arena
+                .focused_action()
+                .is_some_and(|f| subtree_matches_action(arena, self.trigger, f));
+
+        let state_key = self.id.or(hover_act).unwrap_or(self.trigger as u64) ^ TOOLTIP_KEY_MASK;
+        let start_key = state_key ^ 0x101;
+        let was_open_key = state_key ^ 0x102;
+        let esc_gen_key = state_key ^ 0x103;
+        let dismissed_key = state_key ^ 0x104;
+        let trigger_bounds_key = state_key ^ 0x201;
+        let bubble_bounds_key = state_key ^ 0x202;
+
+        let now = arena.elapsed_secs;
+        let esc_gen = arena.tooltip_escape_generation() as f32;
+        let prev_esc_gen = arena.auto_f32(esc_gen_key, esc_gen);
+        let was_open = arena.auto_f32(was_open_key, 0.0) > 0.5;
+        let mut dismissed = arena.auto_f32(dismissed_key, 0.0) > 0.5;
+        if was_open && (esc_gen - prev_esc_gen).abs() > 0.5 {
+            dismissed = true;
+            arena.set_auto_f32(dismissed_key, 1.0);
+        }
+        arena.set_auto_f32(esc_gen_key, esc_gen);
+
+        let raw_active = !self.disabled && (hovered || focused);
+        let delay_elapsed = if !raw_active {
+            if was_open {
+                arena.set_auto_f32(TOOLTIP_LAST_CLOSE_KEY, now);
+            }
+            arena.set_auto_f32(start_key, -1.0);
+            arena.set_auto_f32(dismissed_key, 0.0);
+            false
+        } else if dismissed {
+            false
+        } else if focused {
+            true
+        } else {
+            let delay_secs = (self.provider.delay_duration as f32) / 1000.0;
+            let skip_secs = (self.provider.skip_delay_duration as f32) / 1000.0;
+            let last_close = arena.auto_f32(TOOLTIP_LAST_CLOSE_KEY, -1000.0);
+            let in_skip_window = last_close >= 0.0 && (now - last_close) <= skip_secs;
+            let mut hover_start = arena.auto_f32(start_key, -1.0);
+            if hover_start < 0.0 {
+                hover_start = now;
+                arena.set_auto_f32(start_key, hover_start);
+            }
+            if in_skip_window || delay_secs <= 0.0 || (now - hover_start) >= delay_secs {
+                true
+            } else {
+                arena.wants_continuous_frame = true;
+                false
+            }
+        };
+
+        let is_open = !self.disabled && (self.visible || (raw_active && delay_elapsed));
+        arena.set_auto_f32(was_open_key, if is_open { 1.0 } else { 0.0 });
+        if is_open {
+            arena.has_open_tooltip = true;
+        }
 
         // Static non-hover hidden tooltip returns trigger directly (zero overhead & test compat).
-        if hover_act.is_none() && !is_open {
+        if hover_act.is_none() && !is_open && !raw_active {
             return self.trigger;
         }
 
         // Compute smooth spring progress when hover-driven or explicitly keyed.
-        let progress = if let Some(key) = self
+        let progress = if self.visible && !raw_active && self.id.is_none() && hover_act.is_none() {
+            1.0
+        } else if let Some(key) = self
             .id
-            .or_else(|| hover_act.map(|a| a ^ 0x544F_4F4C_5449_5000))
+            .or_else(|| hover_act.map(|a| a ^ TOOLTIP_KEY_MASK))
+            .or(focused.then_some(state_key))
         {
             let target = if is_open { 1.0 } else { 0.0 };
             arena.animate_spring(key, target)
@@ -196,24 +354,27 @@ impl<'a> Tooltip<'a> {
         };
 
         let direction = self.direction.unwrap_or(self.provider.direction);
-        let side = self.placement.resolve(direction);
+        let preferred_side = self.placement.resolve(direction);
         let side_offset = self
             .side_offset
             .unwrap_or(self.provider.side_offset)
             .max(2.0);
         let show_arrow = self.arrow.unwrap_or(self.provider.arrow);
 
-        // Wrap trigger in a hover-sensor inline span when hover_action is wired so disabled
-        // child buttons still receive pointer hover cleanly.
         let trigger_label = if self.content.is_empty() {
             "Tooltip trigger".to_string()
         } else {
             self.content.as_ref().to_string()
         };
         let wrap_trigger = |arena: &mut UiArena, extra: Option<NodeId>| {
-            let mut root = div().row().items_center().justify_center();
+            let mut root = div()
+                .row()
+                .items_center()
+                .justify_center()
+                .track_bounds(trigger_bounds_key);
             if let Some(act) = hover_act {
                 root = root
+                    .tab_stop(false)
                     .accessible(Accessible::new(AccessRole::Group, trigger_label.as_str()))
                     .on_click(Action::from_id(act));
             }
@@ -233,15 +394,24 @@ impl<'a> Tooltip<'a> {
         let s = resolve_tooltip_style(theme, self.style);
         let c = &theme.colors;
         let clamped = progress.clamp(0.0, 1.0);
+        let viewport = (arena.viewport_width, arena.viewport_height);
+        let max_bubble_w = if viewport.0 > 64.0 {
+            (viewport.0 - VIEWPORT_MARGIN * 2.0).min(MAX_TOOLTIP_WIDTH)
+        } else {
+            MAX_TOOLTIP_WIDTH
+        };
 
-        // Estimate crisp single-line bubble width so zero-extent absolute anchor never causes
-        // premature cosmic-text wrapping.
-        let char_w = s.font_size * 0.58;
-        let label_w = (self.content.chars().count() as f32 * char_w).max(24.0);
-        let kbd_w = self.shortcut.as_ref().map_or(0.0, |sc| {
-            (sc.chars().count() as f32 * (s.font_size * 0.56)) + 16.0 + 6.0
-        });
-        let bubble_w = (label_w + kbd_w + s.pad_x * 2.0 + 8.0).clamp(48.0, 320.0);
+        let (side, shift_x, shift_y) = flip_and_shift(
+            preferred_side,
+            arena
+                .tracked_bounds(trigger_bounds_key)
+                .map(|r| (r.x, r.y, r.width, r.height)),
+            arena
+                .tracked_bounds(bubble_bounds_key)
+                .map(|r| (r.x, r.y, r.width, r.height)),
+            viewport,
+            side_offset,
+        );
 
         let hint_text = text(arena, self.content.as_ref(), s.fg, s.font_size);
         let mut pill_children = Vec::with_capacity(2);
@@ -272,22 +442,21 @@ impl<'a> Tooltip<'a> {
             pill_children.push(hint_text);
         }
 
-        // Smooth directional glide toward resting position as spring settles to 1.0.
         let travel = (1.0 - clamped) * 6.0;
         let (dx, dy) = match side {
-            TooltipPlacement::Top => (0.0, travel),
-            TooltipPlacement::Bottom => (0.0, -travel),
-            TooltipPlacement::Left => (travel, 0.0),
-            TooltipPlacement::Right => (-travel, 0.0),
+            TooltipPlacement::Top => (shift_x, travel + shift_y),
+            TooltipPlacement::Bottom => (shift_x, -travel + shift_y),
+            TooltipPlacement::Left => (travel + shift_x, shift_y),
+            TooltipPlacement::Right => (-travel + shift_x, shift_y),
         };
 
+        // Bubble width comes directly from Taffy + cosmic-text measurement, wrapping at max_bubble_w.
         let bubble_pill = div()
             .row()
             .items_center()
             .justify_center()
             .gap(6.0)
-            .w(bubble_w)
-            .min_w(bubble_w)
+            .max_w(max_bubble_w)
             .shrink_0()
             .px(s.pad_x)
             .py(s.pad_y)
@@ -296,6 +465,7 @@ impl<'a> Tooltip<'a> {
             .rounded(s.radius)
             .box_shadow(theme.shadow.md)
             .z_index(s.z_index)
+            .track_bounds(bubble_bounds_key)
             .accessible(Accessible::new(AccessRole::Tooltip, self.content))
             .children(pill_children)
             .build(arena);
@@ -362,14 +532,20 @@ impl<'a> Tooltip<'a> {
             }
         };
 
-        // Zero-layout-shift absolute anchor positioned cleanly on the target side.
+        // Give the zero-layout-shift anchor enough room so cosmic-text measures full natural
+        // width without premature wrapping while still staying centered on the trigger.
         let anchor = match side {
             TooltipPlacement::Top => div()
                 .col()
                 .items_center()
                 .justify_end()
                 .absolute()
-                .inset(Some(-side_offset), Some(0.0), None, Some(0.0))
+                .inset(
+                    Some(-side_offset),
+                    Some(-max_bubble_w),
+                    None,
+                    Some(-max_bubble_w),
+                )
                 .h(0.0)
                 .opacity(clamped)
                 .translate(dx, dy)
@@ -381,7 +557,12 @@ impl<'a> Tooltip<'a> {
                 .items_center()
                 .justify_start()
                 .absolute()
-                .inset(None, Some(0.0), Some(-side_offset), Some(0.0))
+                .inset(
+                    None,
+                    Some(-max_bubble_w),
+                    Some(-side_offset),
+                    Some(-max_bubble_w),
+                )
                 .h(0.0)
                 .opacity(clamped)
                 .translate(dx, dy)

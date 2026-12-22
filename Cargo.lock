@@ -800,7 +800,9 @@ dependencies = [
  "eayui-core",
  "eayui-icons",
  "eayui-macros",
+ "getrandom",
  "unicode-segmentation",
+ "wasm-bindgen",
 ]
 
 [[package]]

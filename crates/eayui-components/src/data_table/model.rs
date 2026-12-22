@@ -254,6 +254,8 @@ impl<'a> From<Cow<'a, str>> for TableCell<'a> {
 /// A single data row inside a [`DataTable`].
 #[derive(Debug, Clone)]
 pub struct TableRow<'a> {
+    /// Optional stable row identity used to key row selection animations across sorting/pagination.
+    pub id: Option<u64>,
     /// Cells (plain text or rich widget subtrees) corresponding to each [`TableColumn`].
     pub cells: Vec<TableCell<'a>>,
     /// Optional action dispatched when this row is clicked.
@@ -279,6 +281,7 @@ impl<'a> TableRow<'a> {
         C: Into<TableCell<'a>>,
     {
         Self {
+            id: None,
             cells: cells.into_iter().map(Into::into).collect(),
             on_click: None,
             selected: false,
@@ -287,6 +290,14 @@ impl<'a> TableRow<'a> {
             on_action: None,
             action_node: None,
         }
+    }
+
+    /// Assigns a stable identity to this row so selection animations follow the row across
+    /// sorting, filtering, and pagination (#207).
+    #[must_use]
+    pub const fn id(mut self, id: u64) -> Self {
+        self.id = Some(id);
+        self
     }
 
     /// Attaches a click action ID to this row.
