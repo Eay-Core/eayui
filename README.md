@@ -65,6 +65,7 @@ use eayui::prelude::*;
 - [GPU Shader & Rendering Pipeline](docs/GPU_PIPELINE.md)
 - [`ui!` Macro DSL](docs/MACRO_DSL_PLAN.md)
 - [Product Roadmap](docs/ROADMAP.md) and [Foundation Plan](docs/FOUNDATION_PLAN.md)
+- [Hot reload study](docs/HOT_RELOAD.md)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [AI Agent Skill](skills/eayui/SKILL.md)
 
 ---
