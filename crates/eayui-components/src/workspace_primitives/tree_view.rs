@@ -1,11 +1,25 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, UiArena, div,
-    text_medium, text_semibold,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, ScrollId, UiArena,
+    div,
 };
 
-use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
+use crate::{BORDER_W, IconKind};
+
+#[path = "tree_view_rows.rs"]
+mod rows;
+
+/// Checked state of a checkable [`TreeNode`]. Branches derive it from their children (#217).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeCheckState {
+    /// Nothing below (or at) this node is checked.
+    Unchecked,
+    /// Some, but not all, checkable descendants are checked.
+    Indeterminate,
+    /// Every checkable descendant (or the leaf itself) is checked.
+    Checked,
+}
 
 /// A single node inside a collapsible [`TreeView`] hierarchy.
 #[derive(Debug, Clone)]
@@ -16,14 +30,25 @@ pub struct TreeNode<'a> {
     pub icon: Option<IconKind>,
     /// Optional trailing badge text (e.g. `"rs"`, `"3"`).
     pub badge: Option<Cow<'a, str>>,
-    /// Whether this node is currently selected/active.
+    /// Whether this node is currently selected/active (for checkable leaves: checked).
     pub selected: bool,
-    /// Whether child nodes are expanded (only meaningful when `children` is non-empty).
+    /// Whether child nodes are expanded (only meaningful for branches).
     pub expanded: bool,
-    /// Action dispatched when this row is clicked.
+    /// Action dispatched when this row is clicked (selects the node; toggles a branch when no
+    /// separate [`TreeNode::on_toggle`] is set).
     pub on_click: ActionId,
     /// Nested child nodes.
     pub children: Vec<TreeNode<'a>>,
+    /// Branch whose children arrive on demand (see [`TreeNode::lazy_branch`]).
+    pub(crate) expandable: bool,
+    /// Shows a loading row under an expanded branch.
+    pub(crate) loading: bool,
+    /// Separate expand/collapse action for the chevron.
+    pub(crate) on_toggle: Option<ActionId>,
+    /// Checkbox action; presence makes the node checkable.
+    pub(crate) on_check: Option<ActionId>,
+    /// Rename action bound to `F2` while the row has keyboard focus.
+    pub(crate) on_rename: Option<ActionId>,
 }
 
 impl<'a> TreeNode<'a> {
@@ -38,6 +63,11 @@ impl<'a> TreeNode<'a> {
             expanded: false,
             on_click: on_click.into().id(),
             children: Vec::new(),
+            expandable: false,
+            loading: false,
+            on_toggle: None,
+            on_check: None,
+            on_rename: None,
         }
     }
 
@@ -50,13 +80,25 @@ impl<'a> TreeNode<'a> {
         children: impl IntoIterator<Item = TreeNode<'a>>,
     ) -> Self {
         Self {
-            label: label.into(),
-            icon: None,
-            badge: None,
-            selected: false,
             expanded,
-            on_click: on_click.into().id(),
             children: children.into_iter().collect(),
+            ..Self::leaf(label, on_click)
+        }
+    }
+
+    /// Creates a branch whose children are loaded when it is expanded (#217).
+    ///
+    /// The branch shows an expand chevron even with no children yet. Supply the children on
+    /// the next frame, and use [`TreeNode::loading`] to show a "Loading…" row meanwhile.
+    #[must_use]
+    pub fn lazy_branch(
+        label: impl Into<Cow<'a, str>>,
+        expanded: bool,
+        on_click: impl Into<Action>,
+    ) -> Self {
+        Self {
+            expandable: true,
+            ..Self::branch(label, expanded, on_click, std::iter::empty())
         }
     }
 
@@ -74,11 +116,67 @@ impl<'a> TreeNode<'a> {
         self
     }
 
-    /// Marks this node as selected.
+    /// Marks this node as selected (for checkable leaves, marks it checked).
     #[must_use]
     pub fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
         self
+    }
+
+    /// Gives the expand/collapse chevron its own action, so clicking the label selects while
+    /// clicking the chevron toggles (#217).
+    #[must_use]
+    pub fn on_toggle(mut self, action: impl Into<Action>) -> Self {
+        self.on_toggle = Some(action.into().id());
+        self
+    }
+
+    /// Shows a "Loading…" row under this branch while its children are being fetched (#217).
+    #[must_use]
+    pub const fn loading(mut self, loading: bool) -> Self {
+        self.loading = loading;
+        self
+    }
+
+    /// Adds a checkbox that dispatches `on_check`. Branch checkboxes reflect their children
+    /// through [`TreeNode::check_state`] (#217).
+    #[must_use]
+    pub fn checkable(mut self, on_check: impl Into<Action>) -> Self {
+        self.on_check = Some(on_check.into().id());
+        self
+    }
+
+    /// Binds `F2` to `action` while this row has keyboard focus (rename, #217).
+    #[must_use]
+    pub fn on_rename(mut self, action: impl Into<Action>) -> Self {
+        self.on_rename = Some(action.into().id());
+        self
+    }
+
+    /// Whether this node can expand: it has children or is a [`TreeNode::lazy_branch`].
+    #[must_use]
+    pub(crate) fn is_branch(&self) -> bool {
+        self.expandable || !self.children.is_empty()
+    }
+
+    /// Checked state: leaves use [`TreeNode::selected`]; branches summarise their children.
+    #[must_use]
+    pub fn check_state(&self) -> TreeCheckState {
+        if self.children.is_empty() {
+            return if self.selected {
+                TreeCheckState::Checked
+            } else {
+                TreeCheckState::Unchecked
+            };
+        }
+        let states: Vec<TreeCheckState> = self.children.iter().map(Self::check_state).collect();
+        if states.iter().all(|s| *s == TreeCheckState::Checked) {
+            TreeCheckState::Checked
+        } else if states.iter().all(|s| *s == TreeCheckState::Unchecked) {
+            TreeCheckState::Unchecked
+        } else {
+            TreeCheckState::Indeterminate
+        }
     }
 }
 
@@ -124,11 +222,16 @@ pub fn resolve_tree_view_style(
 }
 
 /// Collapsible hierarchical [`TreeView`] explorer with depth indentation,
-/// folder chevrons, GPU icons, and row selection.
+/// folder chevrons, GPU icons, row selection, checkboxes, and keyboard navigation.
+///
+/// Keyboard: `↓`/`↑` move, `→` expands a collapsed branch or enters its first child, `←`
+/// collapses an expanded branch or returns to the parent, `Enter` activates, `F2` renames,
+/// and typing a letter jumps to the next matching row.
 #[derive(Debug, Clone)]
 pub struct TreeView<'a> {
     nodes: Vec<TreeNode<'a>>,
     style: TreeViewStyle,
+    window: Option<(f32, ScrollId)>,
 }
 
 impl<'a> TreeView<'a> {
@@ -138,6 +241,7 @@ impl<'a> TreeView<'a> {
         Self {
             nodes: nodes.into_iter().collect(),
             style: TreeViewStyle::default(),
+            window: None,
         }
     }
 
@@ -148,138 +252,41 @@ impl<'a> TreeView<'a> {
         self
     }
 
+    /// Scrolls the tree inside a fixed `height` and builds only the rows in view (#217).
+    ///
+    /// Rows get a fixed height, so rich row content is clipped to it. Without this, every
+    /// visible row is built and the tree grows with its content.
+    #[must_use]
+    pub const fn fixed_height(mut self, height: f32, scroll_id: ScrollId) -> Self {
+        self.window = Some((height, scroll_id));
+        self
+    }
+
     /// Emits the flattened interactive tree rows into `arena`.
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         crate::auto::tree(arena, &mut self.nodes);
         let s = resolve_tree_view_style(theme, self.style);
-        let mut rows = Vec::new();
-        for node in &self.nodes {
-            emit_tree_node(arena, theme, node, 0, &s, &mut rows);
-        }
-        div()
+        let mut root = div()
             .col()
             .w_full()
-            .gap(2.0)
             .p(theme.space.xs)
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(theme.radius.md)
             .focus_nav(FocusNav::Vertical)
-            .accessible(Accessible::new(AccessRole::Tree, "Tree view"))
-            .children(rows)
-            .build(arena)
-    }
-}
-
-fn emit_tree_node(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    node: &TreeNode<'_>,
-    depth: usize,
-    style: &ResolvedTreeViewStyle,
-    out: &mut Vec<NodeId>,
-) {
-    let c = &theme.colors;
-    let is_branch = !node.children.is_empty();
-    let fg = if node.selected {
-        c.text
-    } else {
-        c.text_secondary
-    };
-
-    let mut parts = Vec::new();
-    if depth > 0 {
-        parts.push(div().w(depth as f32 * style.indent).h(1.0).build(arena));
-    }
-
-    if is_branch {
-        let chev = if node.expanded {
-            IconKind::ChevronDown
-        } else {
-            IconKind::ChevronRight
+            .accessible(Accessible::new(AccessRole::Tree, "Tree view"));
+        let children = match self.window {
+            None => {
+                root = root.gap(2.0);
+                let mut out = Vec::new();
+                rows::emit_siblings(arena, theme, &self.nodes, 0, None, &s, &mut out);
+                out
+            }
+            Some((height, scroll_id)) => {
+                root = root.h(height).min_h(0.0).scroll_y(scroll_id);
+                rows::emit_windowed(arena, theme, &self.nodes, &s, height, scroll_id)
+            }
         };
-        parts.push(
-            Icon::new(chev)
-                .size(11.0)
-                .color(c.text_muted)
-                .build(arena, theme),
-        );
-    } else {
-        parts.push(div().w(11.0).h(11.0).build(arena));
-    }
-
-    let icon_kind = node.icon.unwrap_or(if is_branch {
-        IconKind::Folder
-    } else {
-        IconKind::File
-    });
-    parts.push(
-        Icon::new(icon_kind)
-            .size(13.0)
-            .color(if node.selected {
-                c.accent
-            } else {
-                c.text_muted
-            })
-            .build(arena, theme),
-    );
-
-    let lbl = if node.selected {
-        text_semibold(arena, node.label.as_ref(), fg, theme.type_scale.small)
-    } else {
-        text_medium(arena, node.label.as_ref(), fg, theme.type_scale.small)
-    };
-    parts.push(div().row().grow(1.0).child(lbl).build(arena));
-
-    if let Some(ref badge) = node.badge {
-        parts.push(
-            Badge::new(badge.as_ref())
-                .tone(BadgeTone::Neutral)
-                .build(arena, theme),
-        );
-    }
-
-    let mut a11y =
-        Accessible::new(AccessRole::TreeItem, node.label.as_ref()).selected(node.selected);
-    if is_branch {
-        a11y = a11y.expanded(node.expanded);
-    }
-    let mut row = div()
-        .row()
-        .w_full()
-        .items_center()
-        .gap(6.0)
-        .px(theme.space.sm)
-        .py(5.0)
-        .rounded(theme.radius.sm)
-        .hover_bg(c.hover)
-        .on_click(Action::from_id(node.on_click))
-        .accessible(a11y)
-        .children(parts);
-
-    if node.selected {
-        row = row.bg(style.active_bg).border(BORDER_W, c.border);
-    }
-    out.push(row.build(arena));
-
-    if is_branch
-        && let Some(branch_box) = arena.collapsible_box(
-            0x72EE_0000_0000_0000 ^ node.on_click,
-            node.expanded,
-            |arena| {
-                let mut child_rows = Vec::new();
-                for child in &node.children {
-                    emit_tree_node(arena, theme, child, depth + 1, style, &mut child_rows);
-                }
-                div()
-                    .col()
-                    .w_full()
-                    .gap(2.0)
-                    .children(child_rows)
-                    .build(arena)
-            },
-        )
-    {
-        out.push(branch_box);
+        root.children(children).build(arena)
     }
 }

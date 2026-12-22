@@ -4,16 +4,17 @@ use eayui_core::{Action, CursorStyle, EayTheme, FocusNav, NodeId, ScrollId, UiAr
 
 use super::helpers::{
     build_action_header_cell, build_action_row_cell, build_body_cell, build_checkbox_cell,
-    build_header_cell, build_reorder_header_cell, build_reorder_row_cell, resolve_col_width,
-    resolve_row_surface, row_identity_key,
+    build_header_cell, build_reorder_header_cell, build_reorder_row_cell, min_content_width,
+    resolve_col_width, resolve_row_surface, row_identity_key,
 };
 use super::model::{
     ACTION_COL_W, ACTION_NODE_COL_W, ColDragConfig, DataTableStyle, PaginationConfig,
-    REORDER_COL_W, RowDragConfig, SELECT_COL_W, SelectionConfig, SortDirection, StickyScrollConfig,
-    TableColumn, TableDirection, TableRow, paginate_slice, resolve_data_table_style,
-    sort_table_rows,
+    REORDER_COL_W, RowDragConfig, SelectionConfig, SortDirection, StickyScrollConfig, TableColumn,
+    TableDirection, TableRow, resolve_data_table_style,
 };
+use super::table_virtual::{self, IndexedRows, Page, PageSource};
 use crate::BORDER_W;
+use crate::virtual_rows::spacer;
 
 #[path = "table_pinned.rs"]
 mod pinned;
@@ -32,6 +33,9 @@ pub struct DataTable<'a> {
     pin_last_column: bool,
     columns: Vec<TableColumn<'a>>,
     rows: Vec<TableRow<'a>>,
+    indexed: Option<IndexedRows<'a>>,
+    selected_hint: Option<usize>,
+    loading: bool,
     striped: bool,
     compact: bool,
     empty_message: Cow<'a, str>,
@@ -63,6 +67,9 @@ impl<'a> DataTable<'a> {
             pin_last_column: false,
             columns: columns.into_iter().collect(),
             rows: rows.into_iter().collect(),
+            indexed: None,
+            selected_hint: None,
+            loading: false,
             striped: true,
             compact: false,
             empty_message: Cow::Borrowed("No records found."),
@@ -148,40 +155,35 @@ impl<'a> DataTable<'a> {
             visible_col_indices.reverse();
         }
 
-        // 1. Filter rows
-        let mut rows = self.rows;
-        if let Some(ref q) = self.filter_query {
-            let needle = q.trim().to_lowercase();
-            if !needle.is_empty() {
-                rows.retain(|row| {
-                    row.cells
-                        .iter()
-                        .any(|cell| cell.as_sort_key().to_lowercase().contains(&needle))
-                });
-            }
-        }
-
-        // 2. Sort rows
-        if let Some((col_idx, dir)) = self.sort {
-            sort_table_rows(&mut rows, col_idx, dir);
-        }
-
-        let filtered_total = rows.len();
-        let selected_count = rows.iter().filter(|r| r.selected).count();
-
-        // 3. Paginate rows
-        let (page_start, page_end, total_pages, clamped_page) = if let Some(pg) = self.pagination {
-            let (st, en, tp) = paginate_slice(filtered_total, pg.page, pg.page_size);
-            (st, en, tp, pg.page.clamp(1, tp))
-        } else {
-            (0, filtered_total, 1, 1)
-        };
-
-        let visible_rows: Vec<TableRow<'a>> = rows
-            .into_iter()
-            .skip(page_start)
-            .take(page_end.saturating_sub(page_start))
-            .collect();
+        // 1–3. Filter, sort, paginate, and window the rows (only visible rows are built, #213).
+        let pinned_on =
+            (self.pin_first_column || self.pin_last_column) && visible_col_indices.len() >= 2;
+        let row_h = table_virtual::virtual_row_height(s.cell_pad_y, theme.type_scale.small);
+        let window = self
+            .sticky_scroll
+            .filter(|_| !pinned_on)
+            .map(|cfg| table_virtual::window_for(arena, &cfg, row_h));
+        let Page {
+            rows: visible_rows,
+            first_index,
+            filtered_total,
+            selected_count,
+            page_start,
+            page_end,
+            total_pages,
+            clamped_page,
+            top_pad,
+            bottom_pad,
+            row_h,
+        } = table_virtual::prepare_page(PageSource {
+            rows: self.rows,
+            indexed: self.indexed.as_ref(),
+            filter: self.filter_query.as_deref(),
+            sort: self.sort,
+            pagination: self.pagination,
+            window,
+            selected_hint: self.selected_hint,
+        });
 
         let has_row_reorder = self.row_drag.is_some();
         let has_custom_actions = visible_rows.iter().any(|r| r.action_node.is_some());
@@ -360,12 +362,12 @@ impl<'a> DataTable<'a> {
         let mut body_rows: Vec<NodeId> = Vec::with_capacity(visible_rows.len().max(1));
         let has_rows = !visible_rows.is_empty();
         if !has_rows {
-            let empty_txt = text(
-                arena,
-                self.empty_message,
-                c.text_muted,
-                theme.type_scale.small,
-            );
+            let message = if self.loading {
+                Cow::Borrowed("Loading rows…")
+            } else {
+                self.empty_message
+            };
+            let empty_txt = text(arena, message, c.text_muted, theme.type_scale.small);
             body_rows.push(
                 div()
                     .row()
@@ -376,14 +378,23 @@ impl<'a> DataTable<'a> {
                     .build(arena),
             );
         } else {
+            if top_pad > 0.0 {
+                body_rows.push(spacer(arena, top_pad));
+            }
             for (row_idx, row) in visible_rows.into_iter().enumerate() {
+                let abs_idx = first_index + row_idx;
                 let is_dragging_row = active_drag_row == Some(row_idx);
                 let row_key = row_identity_key(table_id, &row);
+                let row_label = table_virtual::row_label(abs_idx, &row);
+                let select_act = row.on_select;
+                if let (Some(plain), Some(range)) = (row.on_select, row.on_select_range) {
+                    arena.bind_shift_alternate(plain, range);
+                }
                 let (row_bg, row_border) = resolve_row_surface(
                     arena,
                     theme,
                     s,
-                    row_idx,
+                    abs_idx,
                     row_key,
                     row.selected,
                     self.striped,
@@ -402,7 +413,7 @@ impl<'a> DataTable<'a> {
                             s,
                             row.selected,
                             false,
-                            None,
+                            select_act,
                         ));
                     }
                 };
@@ -459,13 +470,13 @@ impl<'a> DataTable<'a> {
                     .hover_bg(s.hover_bg)
                     .border(BORDER_W, row_border)
                     .accessible(
-                        eayui_core::Accessible::new(
-                            eayui_core::AccessRole::Row,
-                            format!("Row {}", row_idx + 1),
-                        )
-                        .selected(row.selected),
+                        eayui_core::Accessible::new(eayui_core::AccessRole::Row, row_label)
+                            .selected(row.selected),
                     )
                     .children(row_cells);
+                if let Some(h) = row_h {
+                    row_builder = row_builder.h(h).clip();
+                }
 
                 if let Some(action) = row.on_click {
                     row_builder = row_builder
@@ -473,6 +484,9 @@ impl<'a> DataTable<'a> {
                         .on_click(Action::from_id(action));
                 }
                 body_rows.push(row_builder.build(arena));
+            }
+            if bottom_pad > 0.0 {
+                body_rows.push(spacer(arena, bottom_pad));
             }
         }
 
@@ -511,27 +525,13 @@ impl<'a> DataTable<'a> {
 
         // Compute minimum content width from fixed/resizable columns so wide tables overflow
         // cleanly inside the horizontal scroll viewport while keeping header and body aligned (#206).
-        let any_fixed_col = visible_col_indices
-            .iter()
-            .any(|&idx| resolved_cols[idx].0.is_some());
-        let min_content_w = if any_fixed_col {
-            let mut w = 0.0f32;
-            if has_row_reorder {
-                w += REORDER_COL_W;
-            }
-            if self.selection.is_some() {
-                w += SELECT_COL_W;
-            }
-            if has_row_actions {
-                w += action_col_w;
-            }
-            for &idx in &visible_col_indices {
-                w += resolved_cols[idx].0.unwrap_or(120.0);
-            }
-            w
-        } else {
-            0.0
-        };
+        let min_content_w = min_content_width(
+            &visible_col_indices,
+            &resolved_cols,
+            has_row_reorder,
+            self.selection.is_some(),
+            has_row_actions.then_some(action_col_w),
+        );
         if min_content_w > 0.0 {
             arena.nodes[header_row].style.min_width = Some(min_content_w);
             arena.nodes[body_section].style.min_width = Some(min_content_w);

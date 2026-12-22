@@ -556,7 +556,7 @@ pub use adjust::{
     adjusted_ratio,
 };
 pub use arena::UiArena;
-pub use arena_focus::{FocusGridSpec, FocusGroupStep, FocusNav};
+pub use arena_focus::{FocusGridSpec, FocusGroupStep, FocusNav, KeyBinding};
 pub use auto_field::{auto_field_action, auto_field_of};
 pub use auto_state::{
     AUTO_ACTION, auto_drag_action, auto_set_action, auto_step_action, auto_toggle_action,

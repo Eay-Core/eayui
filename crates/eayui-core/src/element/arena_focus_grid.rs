@@ -5,6 +5,32 @@ use winit::keyboard::NamedKey;
 
 use super::{ActionId, FocusGroupStep, NodeId, UiArena};
 
+/// What a focused action's key binding does (#217).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyBinding {
+    /// Dispatches an action (submenu open, Backspace chip removal, TreeView rename).
+    Dispatch(ActionId),
+    /// Moves keyboard focus to another action (TreeView parent / first child).
+    Focus(ActionId),
+}
+
+/// Per-focused-action key bindings and Shift-click alternates held by [`UiArena`].
+#[derive(Debug, Default)]
+pub(crate) struct KeyBindings {
+    /// `(focused action, key)` → binding.
+    pub(crate) keys: std::collections::HashMap<(ActionId, NamedKey), KeyBinding>,
+    /// Plain action → action fired while Shift is held.
+    pub(crate) shift: std::collections::HashMap<ActionId, ActionId>,
+}
+
+impl KeyBindings {
+    /// Removes every binding (start of a frame).
+    pub(crate) fn clear(&mut self) {
+        self.keys.clear();
+        self.shift.clear();
+    }
+}
+
 /// Optional grid-boundary and paging actions for a [`super::FocusNav::Grid`] container (#211).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct FocusGridSpec {
@@ -143,7 +169,7 @@ impl UiArena {
     }
 
     /// Binds `key` to dispatch `fire_action` while `focused_action` has keyboard focus
-    /// (used for submenu Right/Left, MultiSelect Backspace, and TreeView expand/collapse).
+    /// (used for submenu Right/Left and MultiSelect Backspace).
     pub fn bind_focus_key(
         &mut self,
         focused_action: ActionId,
@@ -151,14 +177,82 @@ impl UiArena {
         fire_action: ActionId,
     ) {
         self.focus_key_bindings
-            .insert((focused_action, key), fire_action);
+            .keys
+            .insert((focused_action, key), KeyBinding::Dispatch(fire_action));
     }
 
-    /// Returns the bound action for `key` on the currently focused node, if any.
+    /// Binds `key` to move keyboard focus to `target` while `focused_action` has focus
+    /// (TreeView Right into children and Left to the parent row, #217).
+    pub fn bind_focus_key_focus(
+        &mut self,
+        focused_action: ActionId,
+        key: NamedKey,
+        target: ActionId,
+    ) {
+        self.focus_key_bindings
+            .keys
+            .insert((focused_action, key), KeyBinding::Focus(target));
+    }
+
+    /// Returns the binding for `key` on the currently focused node, if any.
     #[must_use]
-    pub fn focus_key_action(&self, key: NamedKey) -> Option<ActionId> {
+    pub fn focus_key_binding(&self, key: NamedKey) -> Option<KeyBinding> {
         let act = self.keyboard_focus_action?;
-        self.focus_key_bindings.get(&(act, key)).copied()
+        self.focus_key_bindings.keys.get(&(act, key)).copied()
+    }
+
+    /// Makes `shifted` fire instead of `plain` while Shift is held when `plain` is activated
+    /// (Shift-click range selection, #213). The app receives the shifted message.
+    pub fn bind_shift_alternate(&mut self, plain: ActionId, shifted: ActionId) {
+        self.focus_key_bindings.shift.insert(plain, shifted);
+    }
+
+    /// Returns the Shift alternate of `action` when `shift` is held, otherwise `action`.
+    #[must_use]
+    pub fn shift_alternate(&self, action: ActionId, shift: bool) -> ActionId {
+        if shift {
+            self.focus_key_bindings
+                .shift
+                .get(&action)
+                .copied()
+                .unwrap_or(action)
+        } else {
+            action
+        }
+    }
+
+    /// Nearest [`super::FocusNav`] container that holds the focused node, else the focus trap,
+    /// else the root. Typeahead searches this scope (#217).
+    fn typeahead_scope(&self) -> Option<NodeId> {
+        if let (Some(root), Some(focused)) = (self.root_node, self.focused_node_in_scope()) {
+            let mut path = Vec::new();
+            if self.path_to(root, focused, &mut path)
+                && let Some(&nav) = path
+                    .iter()
+                    .rev()
+                    .find(|&&n| self.nodes[n].style.focus_nav.is_some())
+            {
+                return Some(nav);
+            }
+        }
+        self.focus_trap_root.or(self.root_node)
+    }
+
+    /// Fills `path` with the ids from `cur` down to `target`; `false` when `target` is not below `cur`.
+    fn path_to(&self, cur: NodeId, target: NodeId, path: &mut Vec<NodeId>) -> bool {
+        path.push(cur);
+        if cur == target {
+            return true;
+        }
+        if let Some(node) = self.nodes.get(cur) {
+            for &child in &node.children {
+                if self.path_to(child, target, path) {
+                    return true;
+                }
+            }
+        }
+        path.pop();
+        false
     }
 
     /// Jumps keyboard focus inside an active focus trap (e.g. an open menu) to the next
@@ -167,10 +261,10 @@ impl UiArena {
         if !ch.is_alphanumeric() {
             return None;
         }
-        let trap = self.focus_trap_root?;
+        let scope = self.typeahead_scope()?;
         let mut seen = std::collections::HashSet::new();
         let mut items = Vec::new();
-        self.collect_focusable(trap, false, &mut seen, &mut items);
+        self.collect_focusable(scope, false, &mut seen, &mut items);
         if items.is_empty() {
             return None;
         }

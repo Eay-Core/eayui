@@ -5,6 +5,7 @@
 mod helpers;
 mod model;
 mod table;
+mod table_virtual;
 #[cfg(test)]
 mod tests;
 

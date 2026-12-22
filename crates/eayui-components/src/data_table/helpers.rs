@@ -502,3 +502,30 @@ pub(super) fn build_body_cell(
         ColumnAlign::Right => cell.items_end().child(content_node).build(arena),
     }
 }
+
+/// Minimum scrollable content width for tables with at least one fixed or resizable column (#206).
+///
+/// Returns `0.0` when every visible column is flexible, so the table fills its container.
+pub(super) fn min_content_width<T>(
+    visible_cols: &[usize],
+    resolved: &[(Option<f32>, T)],
+    has_reorder: bool,
+    has_select: bool,
+    action_w: Option<f32>,
+) -> f32 {
+    if !visible_cols.iter().any(|&idx| resolved[idx].0.is_some()) {
+        return 0.0;
+    }
+    let mut w = 0.0f32;
+    if has_reorder {
+        w += REORDER_COL_W;
+    }
+    if has_select {
+        w += SELECT_COL_W;
+    }
+    w += action_w.unwrap_or(0.0);
+    for &idx in visible_cols {
+        w += resolved[idx].0.unwrap_or(120.0);
+    }
+    w
+}

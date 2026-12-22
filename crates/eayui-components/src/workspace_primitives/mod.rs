@@ -55,5 +55,6 @@ pub use timeline::{
     TimelineRailStyle, TimelineStatus, TimelineStyle, resolve_timeline_style,
 };
 pub use tree_view::{
-    ResolvedTreeViewStyle, TreeNode, TreeView, TreeViewStyle, resolve_tree_view_style,
+    ResolvedTreeViewStyle, TreeCheckState, TreeNode, TreeView, TreeViewStyle,
+    resolve_tree_view_style,
 };

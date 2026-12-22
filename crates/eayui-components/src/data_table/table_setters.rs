@@ -3,6 +3,39 @@
 use super::*;
 
 impl<'a> DataTable<'a> {
+    /// Creates a table whose rows come from `make(i)` for `i` in `0..count` (#213).
+    ///
+    /// `make` runs only for rows inside the current window (see [`DataTable::fixed_height`]), so
+    /// very large tables stay cheap. Filtering and sorting do not apply to indexed rows; report
+    /// the selection total with [`DataTable::selected_count`].
+    #[must_use]
+    pub fn indexed(
+        columns: impl IntoIterator<Item = TableColumn<'a>>,
+        count: usize,
+        make: impl Fn(usize) -> TableRow<'a> + 'a,
+    ) -> Self {
+        let mut table = Self::new(columns, std::iter::empty::<TableRow<'a>>());
+        table.indexed = Some(IndexedRows {
+            count,
+            make: std::rc::Rc::new(make),
+        });
+        table
+    }
+
+    /// Shows a loading row instead of the empty message while rows are arriving (#213).
+    #[must_use]
+    pub const fn loading(mut self, loading: bool) -> Self {
+        self.loading = loading;
+        self
+    }
+
+    /// Sets the selected-row total for an [`DataTable::indexed`] table, whose rows are not all built.
+    #[must_use]
+    pub const fn selected_count(mut self, count: usize) -> Self {
+        self.selected_hint = Some(count);
+        self
+    }
+
     /// Sets a stable identifier for this table's column-width, scroll, and animation state (#207).
     ///
     /// When omitted, a unique per-frame default ID is assigned automatically so two identical

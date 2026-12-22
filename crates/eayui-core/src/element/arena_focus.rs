@@ -19,6 +19,8 @@ const REVEAL_MARGIN: f32 = 12.0;
 #[path = "arena_focus_grid.rs"]
 mod grid;
 pub use grid::FocusGridSpec;
+pub use grid::KeyBinding;
+pub(crate) use grid::KeyBindings;
 
 /// Arrow-key roving focus behavior for a composite container widget.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -545,7 +547,7 @@ impl UiArena {
         None
     }
 
-    fn focused_node_in_scope(&self) -> Option<NodeId> {
+    pub(super) fn focused_node_in_scope(&self) -> Option<NodeId> {
         let act = self.keyboard_focus_action?;
         if let Some(&id) = self
             .focus_order

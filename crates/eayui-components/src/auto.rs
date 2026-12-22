@@ -202,7 +202,7 @@ pub(crate) fn tree(arena: &mut UiArena, nodes: &mut [crate::TreeNode<'_>]) {
     }
     fn first_selected(nodes: &[crate::TreeNode<'_>], next: &mut i64) -> Option<i64> {
         for n in nodes {
-            if n.children.is_empty() {
+            if !n.is_branch() {
                 *next += 1;
                 if n.selected {
                     return Some(*next);
@@ -221,7 +221,7 @@ pub(crate) fn tree(arena: &mut UiArena, nodes: &mut [crate::TreeNode<'_>]) {
         next: &mut i64,
     ) {
         for n in nodes {
-            if n.children.is_empty() {
+            if !n.is_branch() {
                 *next += 1;
                 n.selected = *next == sel;
                 n.on_click = set(k, *next as usize);
