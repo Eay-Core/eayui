@@ -428,6 +428,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     .arena
                     .hit_test_context_menu(win.cursor_pos.0, win.cursor_pos.1);
                 if let Some(action) = super::runner_touch::should_activate_release(pressed, hit) {
+                    win.arena.context_menu_anchor = Some(win.cursor_pos);
                     self.deliver_action(win, action);
                     win.request_redraw();
                 }

@@ -435,6 +435,7 @@ impl<'a> ModalDialog<'a> {
         let header = div()
             .row()
             .w_full()
+            .shrink_0()
             .items_center()
             .justify_between()
             .gap(theme.space.sm)
@@ -443,22 +444,29 @@ impl<'a> ModalDialog<'a> {
 
         let mut dialog_children = vec![header];
         if !self.body.is_empty() {
-            dialog_children.push(div().w_full().h(1.0).bg(c.border).build(arena));
-            let mut body_col = div().col().w_full().gap(theme.space.sm).children(self.body);
+            dialog_children.push(div().w_full().h(1.0).shrink_0().bg(c.border).build(arena));
+            let body_scroll_id = self
+                .scroll_id
+                .unwrap_or(self.on_dismiss ^ 0x4D44_4C44_4C47_5343);
+            let mut body_col = div()
+                .col()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .scroll_y(body_scroll_id)
+                .gap(theme.space.sm)
+                .children(self.body);
             if is_rtl {
                 body_col = body_col.items_end();
             }
-            if let Some(sid) = self.scroll_id {
-                body_col = body_col.scroll_y(sid);
-            }
             if let Some(max_h) = self.max_body_height {
-                body_col = body_col.h(max_h).min_h(0.0);
+                body_col = body_col.max_h(max_h);
             }
             dialog_children.push(body_col.build(arena));
         }
 
         if self.footer_left.is_some() || !self.footer_actions.is_empty() {
-            dialog_children.push(div().w_full().h(1.0).bg(c.border).build(arena));
+            dialog_children.push(div().w_full().h(1.0).shrink_0().bg(c.border).build(arena));
             let left_slot = self
                 .footer_left
                 .unwrap_or_else(|| div().grow(1.0).build(arena));
@@ -480,6 +488,7 @@ impl<'a> ModalDialog<'a> {
             let footer = div()
                 .row()
                 .w_full()
+                .shrink_0()
                 .items_center()
                 .justify_between()
                 .gap(theme.space.sm)
@@ -494,6 +503,7 @@ impl<'a> ModalDialog<'a> {
             .gap(theme.space.md)
             .p(s.padding)
             .w(arena.fit_width(s.width, 16.0))
+            .max_h_percent(100.0)
             .bg(s.bg)
             .border(BORDER_W, s.border)
             .rounded(s.radius)
@@ -501,7 +511,6 @@ impl<'a> ModalDialog<'a> {
             .opacity(t)
             .scale(scale)
             .translate(0.0, lift_y)
-            .z_index(s.z_index + 1)
             .accessible(Accessible::new(AccessRole::Dialog, title_label).modal(interactive))
             .children(dialog_children);
         if interactive {
@@ -523,7 +532,7 @@ impl<'a> ModalDialog<'a> {
             .justify_center()
             .px(theme.space.xl)
             .py(theme.space.lg)
-            .z_index(s.z_index + 1)
+            .z_index(1)
             .child(dialog_card)
             .build(arena);
 
@@ -532,8 +541,7 @@ impl<'a> ModalDialog<'a> {
             .inset_all(0.0)
             .w_full()
             .h_full()
-            .bg(s.scrim_bg.with_alpha(s.scrim_bg.a * t))
-            .z_index(s.z_index);
+            .bg(s.scrim_bg.with_alpha(s.scrim_bg.a * t));
         if interactive {
             scrim = scrim.blocks_pointer();
             if self.dismiss_on_scrim {

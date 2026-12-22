@@ -373,8 +373,25 @@ impl Popover {
             0.0
         };
 
+        let anchor_key = crate::overlays::overlay_anchor_key(
+            0x504F_5041_0000_0000,
+            key_opt.unwrap_or(self.trigger as u64),
+        );
         if !self.open && progress <= 0.015 {
-            return self.trigger;
+            return crate::overlays::wrap_anchored_overlay(
+                arena,
+                self.trigger,
+                None,
+                crate::overlays::AnchoredOverlay {
+                    anchor_key,
+                    placement: crate::overlays::AnchorPlacement::BottomStart,
+                    est_panel_size: (240.0, 140.0),
+                    gap: self.side_offset,
+                    fallback_trigger_h: 36.0,
+                    z_index: POPOVER_Z_INDEX,
+                    on_dismiss: None,
+                },
+            );
         }
 
         let s = resolve_popover_style(theme, self.style);
@@ -410,28 +427,17 @@ impl Popover {
             .opacity(t)
             .scale(0.96 + 0.04 * t)
             .translate(dx, dy)
-            .z_index(POPOVER_Z_INDEX + 1)
+            .blocks_pointer()
             .accessible(Accessible::new(AccessRole::Dialog, dialog_label))
             .child(self.content)
             .build(arena);
 
-        let mut children = Vec::with_capacity(3);
         if self.open {
             if self.trap_focus {
                 arena.set_focus_trap(panel);
             }
             if let Some(dismiss) = self.on_dismiss {
                 arena.set_modal_dismiss(Action::from_id(dismiss));
-                children.push(
-                    div()
-                        .absolute()
-                        .inset_all(0.0)
-                        .z_index(POPOVER_Z_INDEX)
-                        .tab_stop(false)
-                        .accessible(Accessible::new(AccessRole::Button, "Dismiss popover"))
-                        .on_click(Action::from_id(dismiss))
-                        .build(arena),
-                );
             }
         }
 
@@ -440,51 +446,35 @@ impl Popover {
             (PopoverAlign::End, true) => PopoverAlign::Start,
             (a, _) => a,
         };
+        let placement = match (effective_side, visual_align) {
+            (PopoverSide::Top, PopoverAlign::Start) => crate::overlays::AnchorPlacement::TopStart,
+            (PopoverSide::Top, PopoverAlign::Center) => crate::overlays::AnchorPlacement::TopCenter,
+            (PopoverSide::Top, PopoverAlign::End) => crate::overlays::AnchorPlacement::TopEnd,
+            (PopoverSide::Bottom, PopoverAlign::Start) => {
+                crate::overlays::AnchorPlacement::BottomStart
+            }
+            (PopoverSide::Bottom, PopoverAlign::Center) => {
+                crate::overlays::AnchorPlacement::BottomCenter
+            }
+            (PopoverSide::Bottom, PopoverAlign::End) => crate::overlays::AnchorPlacement::BottomEnd,
+            (PopoverSide::Left, _) => crate::overlays::AnchorPlacement::LeftCenter,
+            (PopoverSide::Right, _) => crate::overlays::AnchorPlacement::RightCenter,
+        };
 
-        match effective_side {
-            PopoverSide::Top => {
-                children.push(panel);
-                children.push(self.trigger);
-                let mut col = div().col().gap(self.side_offset).children(children);
-                col = match visual_align {
-                    PopoverAlign::Start => col.items_start(),
-                    PopoverAlign::Center => col.items_center(),
-                    PopoverAlign::End => col.items_end(),
-                };
-                col.build(arena)
-            }
-            PopoverSide::Bottom => {
-                children.push(self.trigger);
-                children.push(panel);
-                let mut col = div().col().gap(self.side_offset).children(children);
-                col = match visual_align {
-                    PopoverAlign::Start => col.items_start(),
-                    PopoverAlign::Center => col.items_center(),
-                    PopoverAlign::End => col.items_end(),
-                };
-                col.build(arena)
-            }
-            PopoverSide::Left => {
-                children.push(panel);
-                children.push(self.trigger);
-                div()
-                    .row()
-                    .items_center()
-                    .gap(self.side_offset)
-                    .children(children)
-                    .build(arena)
-            }
-            PopoverSide::Right => {
-                children.push(self.trigger);
-                children.push(panel);
-                div()
-                    .row()
-                    .items_center()
-                    .gap(self.side_offset)
-                    .children(children)
-                    .build(arena)
-            }
-        }
+        crate::overlays::wrap_anchored_overlay(
+            arena,
+            self.trigger,
+            Some(panel),
+            crate::overlays::AnchoredOverlay {
+                anchor_key,
+                placement,
+                est_panel_size: (s.width, 160.0),
+                gap: self.side_offset,
+                fallback_trigger_h: 36.0,
+                z_index: POPOVER_Z_INDEX,
+                on_dismiss: if self.open { self.on_dismiss } else { None },
+            },
+        )
     }
 }
 

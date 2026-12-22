@@ -5,7 +5,7 @@ use eayui_core::{
     text_medium,
 };
 
-use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
+use crate::{BORDER_W, Icon, IconKind};
 
 use super::combobox::{Combobox, ComboboxOption, ResolvedComboboxStyle, filter_combobox_options};
 
@@ -24,7 +24,8 @@ pub(super) fn build_dropdown_panel(
 ) -> NodeId {
     let c = &theme.colors;
     let filtered = filter_combobox_options(&cb.options, cb.query.as_ref());
-    let mut rows = Vec::with_capacity(filtered.len() + 6);
+    let scroll_id = 0x434D_4253_0000_0000 ^ anim_base ^ (cb.on_toggle.unwrap_or(0));
+    let mut rows = Vec::with_capacity(filtered.len().min(64) + 6);
 
     if cb.popup {
         rows.push(build_popup_search_bar(cb, arena, theme, is_focused, rtl));
@@ -50,53 +51,92 @@ pub(super) fn build_dropdown_panel(
         } else {
             cb.highlighted.filter(|&i| i < filtered.len())
         };
+        let has_groups = filtered.iter().any(|(_, o)| o.group.is_some());
+        const ROW_H: f32 = 30.0;
+        const ROW_GAP: f32 = 2.0;
 
-        let mut last_group: Option<&str> = None;
-        for (vis_idx, (orig_idx, opt)) in filtered.into_iter().enumerate() {
-            if let Some(grp) = opt.group.as_deref()
-                && last_group != Some(grp)
-            {
-                if last_group.is_some() {
-                    let rule = div().w_full().h(1.0).bg(c.border).build(arena);
-                    rows.push(div().col().w_full().py(3.0).child(rule).build(arena));
-                }
-                let mut grp_hdr = div().row().w_full().px(theme.space.sm).py(3.0);
-                if rtl {
-                    grp_hdr = grp_hdr.justify_end();
-                }
-                grp_hdr = grp_hdr.child(text_medium(
-                    arena,
-                    grp,
-                    c.text_muted,
-                    theme.type_scale.caption,
-                ));
-                rows.push(grp_hdr.build(arena));
-                last_group = Some(grp);
+        // #198: virtualize large ungrouped lists (e.g. 10,000 options) so only visible rows build.
+        if !has_groups && filtered.len() > 64 {
+            if let Some(hi) = auto_hi {
+                crate::virtual_reveal(arena, scroll_id, hi, ROW_H, ROW_GAP, cb.max_height);
             }
+            let scroll_y = arena.scroll_offset(scroll_id);
+            let win = crate::compute_virtual_window(
+                filtered.len(),
+                ROW_H,
+                ROW_GAP,
+                cb.max_height,
+                scroll_y,
+                3,
+            );
+            if win.top_spacer_h > 0.0 {
+                rows.push(div().h(win.top_spacer_h).shrink_0().build(arena));
+            }
+            for vis_idx in win.visible_range {
+                let (orig_idx, opt) = filtered[vis_idx];
+                let is_sel = if cb.multiple {
+                    cb.selected_indices.contains(&orig_idx)
+                } else {
+                    cb.selected == Some(orig_idx)
+                };
+                let is_hi = auto_hi == Some(vis_idx);
+                rows.push(build_option_row(
+                    arena, theme, s, opt, orig_idx, is_sel, is_hi, rtl, anim_base, has_anim,
+                ));
+            }
+            if win.bottom_spacer_h > 0.0 {
+                rows.push(div().h(win.bottom_spacer_h).shrink_0().build(arena));
+            }
+        } else {
+            let mut last_group: Option<&str> = None;
+            for (vis_idx, (orig_idx, opt)) in filtered.into_iter().enumerate() {
+                if let Some(grp) = opt.group.as_deref()
+                    && last_group != Some(grp)
+                {
+                    if last_group.is_some() {
+                        let rule = div().w_full().h(1.0).bg(c.border).build(arena);
+                        rows.push(div().col().w_full().py(3.0).child(rule).build(arena));
+                    }
+                    let mut grp_hdr = div().row().w_full().px(theme.space.sm).py(3.0);
+                    if rtl {
+                        grp_hdr = grp_hdr.justify_end();
+                    }
+                    grp_hdr = grp_hdr.child(text_medium(
+                        arena,
+                        grp,
+                        c.text_muted,
+                        theme.type_scale.caption,
+                    ));
+                    rows.push(grp_hdr.build(arena));
+                    last_group = Some(grp);
+                }
 
-            let is_sel = if cb.multiple {
-                cb.selected_indices.contains(&orig_idx)
-            } else {
-                cb.selected == Some(orig_idx)
-            };
-            let is_hi = auto_hi == Some(vis_idx);
+                let is_sel = if cb.multiple {
+                    cb.selected_indices.contains(&orig_idx)
+                } else {
+                    cb.selected == Some(orig_idx)
+                };
+                let is_hi = auto_hi == Some(vis_idx);
 
-            rows.push(build_option_row(
-                arena, theme, s, opt, orig_idx, is_sel, is_hi, rtl, anim_base, has_anim,
-            ));
+                rows.push(build_option_row(
+                    arena, theme, s, opt, orig_idx, is_sel, is_hi, rtl, anim_base, has_anim,
+                ));
+            }
         }
     }
 
     div()
         .col()
         .w(cb.width)
+        .max_h(cb.max_height)
+        .scroll_y(scroll_id)
         .gap(2.0)
         .p(theme.space.xs)
         .bg(s.bg)
         .border(BORDER_W, c.border_strong)
         .rounded(s.radius)
         .box_shadow(theme.shadow.md)
-        .z_index(SELECT_Z_INDEX + 1)
+        .blocks_pointer()
         .focus_nav(FocusNav::Vertical)
         .children(rows)
         .build(arena)

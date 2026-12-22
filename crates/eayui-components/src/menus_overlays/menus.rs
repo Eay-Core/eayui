@@ -98,16 +98,19 @@ pub(super) fn build_menu_panel(
         rows.push(row.build(arena));
     }
 
+    let scroll_id = 0x4D45_4E55_5343_0000 ^ (z_index as u64) ^ (rows.len() as u64).wrapping_mul(31);
     div()
         .col()
         .w(width)
+        .max_h(280.0)
+        .scroll_y(scroll_id)
         .gap(2.0)
         .p(theme.space.xs)
         .bg(c.elevated)
         .border(BORDER_W, c.border_strong)
         .rounded(theme.radius.md)
         .box_shadow(theme.shadow.md)
-        .z_index(z_index)
+        .blocks_pointer()
         .focus_nav(FocusNav::Vertical)
         .accessible(Accessible::new(AccessRole::Menu, label))
         .children(rows)
@@ -210,26 +213,12 @@ impl<'a> DropdownMenu<'a> {
             .unwrap_or_else(|| Accessible::new(AccessRole::Button, menu_label.as_str()))
             .expanded(self.open);
         arena.set_accessible(trigger, trigger_acc);
-        let mut children = vec![trigger];
         let key = 0x4452_4F50_0000_0000 ^ self.on_toggle.or(self.on_dismiss).unwrap_or(0);
+        let anchor_key = crate::overlays::overlay_anchor_key(0x4452_4F41_0000_0000, key);
         let pop = arena.animate_spring(key, if self.open { 1.0 } else { 0.0 });
-        if self.open || pop > 0.02 {
+        let item_count = self.items.len();
+        let panel_opt = if self.open || pop > 0.02 {
             let t = pop.clamp(0.0, 1.0);
-            if self.open
-                && let Some(dismiss) = self.on_dismiss
-            {
-                children.push(
-                    div()
-                        .absolute()
-                        .inset_all(0.0)
-                        .z_index(SELECT_Z_INDEX)
-                        .tab_stop(false)
-                        .accessible(Accessible::new(AccessRole::Button, "Dismiss menu"))
-                        .on_click(Action::from_id(dismiss))
-                        .build(arena),
-                );
-                arena.set_modal_dismiss(Action::from_id(dismiss));
-            }
             let panel = build_menu_panel(
                 arena,
                 theme,
@@ -240,21 +229,36 @@ impl<'a> DropdownMenu<'a> {
             );
             if self.open {
                 arena.set_focus_trap(panel);
+                if let Some(dismiss) = self.on_dismiss {
+                    arena.set_modal_dismiss(Action::from_id(dismiss));
+                }
             }
-            let animated_panel = div()
-                .col()
-                .opacity(t)
-                .scale(0.95 + 0.05 * t)
-                .translate(0.0, -6.0 * (1.0 - t))
-                .z_index(SELECT_Z_INDEX + 1)
-                .child(panel)
-                .build(arena);
-            children.push(animated_panel);
-        }
-        div()
-            .col()
-            .gap(theme.space.xs)
-            .children(children)
-            .build(arena)
+            Some(
+                div()
+                    .col()
+                    .opacity(t)
+                    .scale(0.95 + 0.05 * t)
+                    .translate(0.0, -6.0 * (1.0 - t))
+                    .child(panel)
+                    .build(arena),
+            )
+        } else {
+            None
+        };
+        let est_h = ((item_count as f32) * 32.0 + 12.0).min(280.0);
+        crate::overlays::wrap_anchored_overlay(
+            arena,
+            trigger,
+            panel_opt,
+            crate::overlays::AnchoredOverlay {
+                anchor_key,
+                placement: crate::overlays::AnchorPlacement::BottomStart,
+                est_panel_size: (self.width, est_h),
+                gap: theme.space.xs,
+                fallback_trigger_h: 32.0,
+                z_index: SELECT_Z_INDEX,
+                on_dismiss: if self.open { self.on_dismiss } else { None },
+            },
+        )
     }
 }

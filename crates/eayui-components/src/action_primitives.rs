@@ -298,6 +298,7 @@ pub struct MultiSelect<'a> {
     open: bool,
     on_toggle_open: ActionId,
     width: f32,
+    max_height: f32,
 }
 
 impl<'a> MultiSelect<'a> {
@@ -314,6 +315,7 @@ impl<'a> MultiSelect<'a> {
             open,
             on_toggle_open: on_toggle_open.into().id(),
             width: 300.0,
+            max_height: 240.0,
         }
     }
 
@@ -328,6 +330,13 @@ impl<'a> MultiSelect<'a> {
     #[must_use]
     pub fn width(mut self, width: f32) -> Self {
         self.width = width.max(160.0);
+        self
+    }
+
+    /// Sets the maximum dropdown list height in logical pixels (defaults to `240.0`).
+    #[must_use]
+    pub fn max_height(mut self, max_height: f32) -> Self {
+        self.max_height = max_height.max(64.0);
         self
     }
 
@@ -389,67 +398,89 @@ impl<'a> MultiSelect<'a> {
             .border(BORDER_W, c.border_strong)
             .rounded(theme.radius.md)
             .on_click(Action::from_id(self.on_toggle_open))
-            .accessible(
-                Accessible::new(AccessRole::ComboBox, a11y_label.clone()).expanded(self.open),
-            )
+            .accessible(Accessible::new(AccessRole::ComboBox, a11y_label).expanded(self.open))
             .children([trigger_left, chev])
             .build(arena);
 
-        if !self.open {
-            return trigger;
-        }
+        let anchor_key =
+            crate::overlays::overlay_anchor_key(0x4D53_4541_0000_0000, self.on_toggle_open);
+        let opt_count = self.options.len();
+        let panel_opt = if self.open {
+            let scroll_id = 0x4D53_454C_0000_0000 ^ self.on_toggle_open;
+            let menu_items: Vec<NodeId> = self
+                .options
+                .into_iter()
+                .map(|o| {
+                    let mark = if o.selected {
+                        Icon::new(IconKind::Check)
+                            .size(12.0)
+                            .color(c.accent)
+                            .build(arena, theme)
+                    } else {
+                        div().w(12.0).h(12.0).build(arena)
+                    };
+                    let opt_label = o.label.into_owned();
+                    let lbl = text(arena, &opt_label, c.text, theme.type_scale.small);
+                    div()
+                        .row()
+                        .w_full()
+                        .items_center()
+                        .gap(theme.space.sm)
+                        .px(theme.space.sm)
+                        .py(6.0)
+                        .hover_bg(c.hover)
+                        .rounded(theme.radius.sm)
+                        .on_click(Action::from_id(o.on_toggle))
+                        .accessible(
+                            Accessible::new(AccessRole::ListBoxOption, opt_label)
+                                .selected(o.selected),
+                        )
+                        .children([mark, lbl])
+                        .build(arena)
+                })
+                .collect();
 
-        let menu_items: Vec<NodeId> = self
-            .options
-            .into_iter()
-            .map(|o| {
-                let mark = if o.selected {
-                    Icon::new(IconKind::Check)
-                        .size(12.0)
-                        .color(c.accent)
-                        .build(arena, theme)
+            let dropdown = div()
+                .col()
+                .w(self.width)
+                .max_h(self.max_height)
+                .scroll_y(scroll_id)
+                .gap(2.0)
+                .p(4.0)
+                .bg(c.surface)
+                .border(BORDER_W, c.border_strong)
+                .rounded(theme.radius.md)
+                .box_shadow(theme.shadow.md)
+                .blocks_pointer()
+                .focus_nav(eayui_core::FocusNav::Vertical)
+                .children(menu_items)
+                .build(arena);
+            arena.set_focus_trap(dropdown);
+            arena.set_modal_dismiss(Action::from_id(self.on_toggle_open));
+            Some(dropdown)
+        } else {
+            None
+        };
+
+        let est_h = ((opt_count as f32) * 32.0 + 12.0).min(self.max_height);
+        crate::overlays::wrap_anchored_overlay(
+            arena,
+            trigger,
+            panel_opt,
+            crate::overlays::AnchoredOverlay {
+                anchor_key,
+                placement: crate::overlays::AnchorPlacement::BottomStart,
+                est_panel_size: (self.width, est_h),
+                gap: 4.0,
+                fallback_trigger_h: 34.0,
+                z_index: SELECT_Z_INDEX,
+                on_dismiss: if self.open {
+                    Some(self.on_toggle_open)
                 } else {
-                    div().w(12.0).h(12.0).build(arena)
-                };
-                let opt_label = o.label.into_owned();
-                let lbl = text(arena, &opt_label, c.text, theme.type_scale.small);
-                div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .gap(theme.space.sm)
-                    .px(theme.space.sm)
-                    .py(6.0)
-                    .hover_bg(c.hover)
-                    .rounded(theme.radius.sm)
-                    .on_click(Action::from_id(o.on_toggle))
-                    .accessible(
-                        Accessible::new(AccessRole::ListBoxOption, opt_label).selected(o.selected),
-                    )
-                    .children([mark, lbl])
-                    .build(arena)
-            })
-            .collect();
-
-        let dropdown = div()
-            .col()
-            .w(self.width)
-            .gap(2.0)
-            .p(4.0)
-            .bg(c.surface)
-            .border(BORDER_W, c.border_strong)
-            .rounded(theme.radius.md)
-            .box_shadow(theme.shadow.md)
-            .z_index(SELECT_Z_INDEX)
-            .children(menu_items)
-            .build(arena);
-
-        div()
-            .col()
-            .gap(4.0)
-            .accessible(Accessible::new(AccessRole::ComboBox, a11y_label).expanded(self.open))
-            .children([trigger, dropdown])
-            .build(arena)
+                    None
+                },
+            },
+        )
     }
 }
 
@@ -538,63 +569,5 @@ impl<'a> Dropzone<'a> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn action_primitives_should_build_cleanly() {
-        let mut arena = UiArena::default();
-        let t = EayTheme::dark();
-
-        let b1 = Button::new("Left").build(&mut arena, &t);
-        let b2 = Button::new("Right").build(&mut arena, &t);
-        let bg = ButtonGroup::new([b1, b2]).build(&mut arena, &t);
-        assert_eq!(arena.nodes[bg].children.len(), 3);
-
-        let chips = Chips::new([
-            ChipItem::new("Rust", true)
-                .on_click(Action::from_id(1))
-                .on_remove(Action::from_id(2)),
-            ChipItem::new("WGPU", false).on_click(Action::from_id(3)),
-        ])
-        .build(&mut arena, &t);
-        assert_eq!(arena.nodes[chips].children.len(), 2);
-
-        let st = Status::new("All systems operational", StatusKind::Online).build(&mut arena, &t);
-        assert!(arena.wants_continuous_frame);
-        assert_eq!(arena.nodes[st].children.len(), 2);
-
-        let tb = Toolbar::new([st]).build(&mut arena, &t);
-        assert_eq!(arena.nodes[tb].children.len(), 1);
-
-        let ms = MultiSelect::new(
-            [
-                MultiSelectOption::new("Metal", true, Action::from_id(4)),
-                MultiSelectOption::new("Vulkan", false, Action::from_id(5)),
-            ],
-            true,
-            Action::from_id(6),
-        )
-        .build(&mut arena, &t);
-        assert_eq!(arena.nodes[ms].children.len(), 2);
-
-        let dz = Dropzone::new("Drop assets here", Action::from_id(7)).build(&mut arena, &t);
-        assert_eq!(arena.nodes[dz].children.len(), 4);
-    }
-
-    #[test]
-    fn dropzone_highlights_while_files_hover() {
-        let t = EayTheme::dark();
-        let mut idle = UiArena::default();
-        let idle_dz = Dropzone::new("Drop here", Action::from_id(7)).build(&mut idle, &t);
-
-        let mut hovering = UiArena::default();
-        hovering.files_hovering = true;
-        let hover_dz = Dropzone::new("Drop here", Action::from_id(7)).build(&mut hovering, &t);
-
-        assert_ne!(
-            idle.nodes[idle_dz].style.bg,
-            hovering.nodes[hover_dz].style.bg
-        );
-    }
-}
+#[path = "action_primitives_tests.rs"]
+mod tests;

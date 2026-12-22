@@ -85,12 +85,14 @@ pub struct UiArena {
     pub focus_order: Vec<NodeId>,
     /// When set, Tab cycles only among clickable descendants of this root (modal focus trap).
     pub focus_trap_root: Option<NodeId>,
-    /// Whether a focus trap was active on the previous frame (for open/close transitions).
-    pub(crate) focus_trap_was_active: bool,
-    /// Saved `(action, keyboard_focus_visible)` to restore when the active focus trap closes.
-    pub(crate) focus_trap_restore: Option<(ActionId, bool)>,
+    /// Stack of saved `(action, visible)` focus states for nested focus traps (#201).
+    pub(crate) focus_trap_stack: Vec<Option<(ActionId, bool)>>,
+    /// Focus traps registered this frame as `(root, optional_dismiss_action)`.
+    pub(crate) frame_focus_traps: Vec<(NodeId, Option<ActionId>)>,
     /// Escape dismisses this action while a modal (or similar) is open.
     pub modal_dismiss_action: Option<ActionId>,
+    /// Logical `(x, y)` of the latest right-click that opened a context menu (#199).
+    pub context_menu_anchor: Option<(f32, f32)>,
     /// This frame's typed messages by id (see [`Self::message`]).
     pub(crate) messages: super::message::MessageTable,
     pub(crate) expected_message: Option<super::message::ExpectedMessage>,
@@ -196,9 +198,10 @@ impl Default for UiArena {
             root_node: None,
             focus_order: Vec::new(),
             focus_trap_root: None,
-            focus_trap_was_active: false,
-            focus_trap_restore: None,
+            focus_trap_stack: Vec::new(),
+            frame_focus_traps: Vec::new(),
             modal_dismiss_action: None,
+            context_menu_anchor: None,
             messages: super::message::MessageTable::new(),
             expected_message: None,
             shortcuts: Vec::new(),
@@ -232,6 +235,7 @@ impl UiArena {
         self.root_node = None;
         self.focus_order.clear();
         self.focus_trap_root = None;
+        self.frame_focus_traps.clear();
         self.modal_dismiss_action = None;
         self.messages.clear();
         self.shortcuts.clear();
