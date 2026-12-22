@@ -75,6 +75,26 @@ pub enum AccessRequest {
     Step(bool),
 }
 
+/// Click actions registered for a spin button (`ArrowUp`/`ArrowDown` and `PageUp`/`PageDown`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpinBinding {
+    /// Single-step decrement action (`ArrowDown` / AccessKit Decrement).
+    pub decrement: ActionId,
+    /// Single-step increment action (`ArrowUp` / AccessKit Increment).
+    pub increment: ActionId,
+    /// Optional large-step decrement action (`PageDown`). When `None`, `decrement` repeats `page_steps` times.
+    pub page_decrement: Option<ActionId>,
+    /// Optional large-step increment action (`PageUp`). When `None`, `increment` repeats `page_steps` times.
+    pub page_increment: Option<ActionId>,
+    /// Number of single steps for `PageUp`/`PageDown` when no explicit page action is set.
+    pub page_steps: u8,
+}
+
+/// Delay in seconds before a held repeat button begins repeating.
+pub const REPEAT_INITIAL_DELAY_SECS: f32 = 0.40;
+/// Interval in seconds between repeated activations while a repeat button is held.
+pub const REPEAT_INTERVAL_SECS: f32 = 0.06;
+
 impl UiArena {
     /// Registers drag `action` as adjustable this frame (sliders, range thumbs, knobs).
     pub fn bind_adjust(&mut self, action: ActionId, spec: AdjustSpec) {
@@ -87,16 +107,82 @@ impl UiArena {
         self.adjusts.get(&action).copied()
     }
 
-    /// Registers a spin button: `action` is the id assistive technology sees, and
-    /// `decrement` / `increment` are the click actions of its two buttons.
+    /// Registers a spin button: `action` is the id assistive technology and keyboard
+    /// focus see, and `decrement` / `increment` are the click actions of its two buttons.
     pub fn bind_spin(&mut self, action: ActionId, decrement: ActionId, increment: ActionId) {
-        self.spins.insert(action, (decrement, increment));
+        self.spins.insert(
+            action,
+            SpinBinding {
+                decrement,
+                increment,
+                page_decrement: None,
+                page_increment: None,
+                page_steps: 10,
+            },
+        );
+    }
+
+    /// Registers a spin button with explicit page-step actions or repeat count.
+    pub fn bind_spin_page(&mut self, action: ActionId, binding: SpinBinding) {
+        self.spins.insert(action, binding);
     }
 
     /// `(decrement, increment)` actions of the spin button published as `action`.
     #[must_use]
     pub fn spin_actions(&self, action: ActionId) -> Option<(ActionId, ActionId)> {
+        self.spins.get(&action).map(|b| (b.decrement, b.increment))
+    }
+
+    /// Full [`SpinBinding`] registered for `action` this frame.
+    #[must_use]
+    pub fn spin_binding(&self, action: ActionId) -> Option<SpinBinding> {
         self.spins.get(&action).copied()
+    }
+
+    /// Marks `action` as a hold-to-repeat button this frame (e.g. spin `-` / `+` buttons).
+    pub fn bind_repeat(&mut self, action: ActionId) {
+        self.repeat_actions.insert(action);
+    }
+
+    /// Advances the pointer hold-repeat timer by `dt` seconds and returns `Some(action)`
+    /// whenever a held repeat button fires a step.
+    pub fn step_repeat(&mut self, dt: f32) -> Option<ActionId> {
+        let Some(act) = self.active_action else {
+            self.repeat_hold = (None, 0.0, 0);
+            return None;
+        };
+        if !self.repeat_actions.contains(&act) {
+            self.repeat_hold = (None, 0.0, 0);
+            return None;
+        }
+        self.wants_continuous_frame = true;
+        if self.repeat_hold.0 != Some(act) {
+            self.repeat_hold = (Some(act), 0.0, 0);
+        }
+        self.repeat_hold.1 += dt.max(0.0);
+        let threshold = if self.repeat_hold.2 == 0 {
+            REPEAT_INITIAL_DELAY_SECS
+        } else {
+            REPEAT_INTERVAL_SECS
+        };
+        if self.repeat_hold.1 >= threshold {
+            self.repeat_hold.1 -= threshold;
+            self.repeat_hold.2 = self.repeat_hold.2.saturating_add(1);
+            Some(act)
+        } else {
+            None
+        }
+    }
+
+    /// Whether `action` already fired at least one repeat step during the current hold.
+    #[must_use]
+    pub fn repeat_fired_for(&self, action: ActionId) -> bool {
+        self.repeat_hold.0 == Some(action) && self.repeat_hold.2 > 0
+    }
+
+    /// Resets hold-to-repeat tracking (called on pointer release).
+    pub fn clear_repeat_hold(&mut self) {
+        self.repeat_hold = (None, 0.0, 0);
     }
 }
 

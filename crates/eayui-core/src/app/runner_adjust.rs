@@ -14,6 +14,51 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// Moves the focused adjustable control's value for `key`; `false` when the
     /// focused control is not adjustable or `key` does not adjust it.
     pub(super) fn adjust_focused_key(&mut self, win: &mut WindowState, key: NamedKey) -> bool {
+        let spin_action = win
+            .arena
+            .auto_field_focus
+            .map(crate::auto_field_action)
+            .or_else(|| {
+                win.arena
+                    .is_keyboard_focus_visible()
+                    .then_some(win.arena.keyboard_focus_action)
+                    .flatten()
+            });
+        if let Some(action) = spin_action
+            && let Some(binding) = win.arena.spin_binding(action)
+        {
+            match key {
+                NamedKey::ArrowUp => {
+                    self.dispatch_action(win, binding.increment);
+                    return true;
+                }
+                NamedKey::ArrowDown => {
+                    self.dispatch_action(win, binding.decrement);
+                    return true;
+                }
+                NamedKey::PageUp => {
+                    if let Some(page_act) = binding.page_increment {
+                        self.dispatch_action(win, page_act);
+                    } else {
+                        for _ in 0..binding.page_steps.max(1) {
+                            self.dispatch_action(win, binding.increment);
+                        }
+                    }
+                    return true;
+                }
+                NamedKey::PageDown => {
+                    if let Some(page_act) = binding.page_decrement {
+                        self.dispatch_action(win, page_act);
+                    } else {
+                        for _ in 0..binding.page_steps.max(1) {
+                            self.dispatch_action(win, binding.decrement);
+                        }
+                    }
+                    return true;
+                }
+                _ => {}
+            }
+        }
         if !win.arena.is_keyboard_focus_visible() {
             return false;
         }

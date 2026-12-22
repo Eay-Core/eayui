@@ -40,10 +40,10 @@ pub use image_widget::{
     Image, ImagePhase, ImageShape, ImageStyle, ResolvedImageStyle, resolve_image_style,
 };
 pub use number_input::{
-    NumberInput, NumberInputStyle, ResolvedNumberInputStyle, clamp_number, format_number,
-    parse_number, resolve_number_input_style,
+    NumberInput, NumberInputStyle, NumberSeparators, ResolvedNumberInputStyle, clamp_number,
+    format_number, format_number_with, parse_number, parse_number_with, resolve_number_input_style,
 };
 pub use time_picker::{
-    ResolvedTimePickerStyle, TimePicker, TimePickerStyle, format_time, resolve_time_picker_style,
-    step_clock,
+    ResolvedTimePickerStyle, TimePicker, TimePickerStyle, format_time, parse_time,
+    resolve_time_picker_style, snap_minute, step_clock,
 };
