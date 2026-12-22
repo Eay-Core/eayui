@@ -52,6 +52,7 @@ impl_ui_mount!(themed:
     TreeView<'_>, TreemapCanvas<'_>, Typeset, UserTile<'_>,
 );
 
+impl_ui_mount!(themed: DescriptionList<'_>);
 impl_ui_mount!(themed: AnimatedNumber, Marquee<'_>, Typewriter);
 
 impl_ui_mount!(themed: AnimatedIcon, BentoGrid, GlassPanel, BorderBeam, Countdown, DeviceMockup, GlowCard, IconDock<'_>, OrbitingCircles, PatternBackground, PulseRings, WordRotate<'_>);

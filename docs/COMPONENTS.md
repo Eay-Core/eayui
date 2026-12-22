@@ -1,6 +1,6 @@
-# `eayui` — Component Catalog (<!-- gen:components -->170<!-- /gen:components --> Documented Components)
+# `eayui` — Component Catalog (<!-- gen:components -->171<!-- /gen:components --> Documented Components)
 
-This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->170<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
+This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->171<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
 
 **Generated file.** Everything between the `gen:catalog` markers below is written by `cargo xtask docs` from the catalog in code. Do not edit it by hand. To add a component, add its `ComponentDoc` entry in `crates/eayui-docs/src/catalog/`, then run `cargo xtask docs`. `cargo xtask check` fails until the catalog is regenerated.
 
@@ -20,9 +20,9 @@ Related references:
 | Layout & Views | 21 |
 | Navigation | 19 |
 | Overlays & Feedback | 20 |
-| Data & Display | 42 |
+| Data & Display | 43 |
 | Effects & Motion | 20 |
-| **Total** | **170** |
+| **Total** | **171** |
 
 ---
 
@@ -154,7 +154,7 @@ Related references:
 | `EmojiPicker` | Categorized, searchable GPU symbol & reaction picker with recent strip, colour tone swatches, and shortcode preview. |
 | `SpotlightTour` | Multi-step interactive onboarding walkthrough and coachmark card with linear progress bar, target anchor tag, clickable dots, and completion summary. |
 
-## Data & Display (42)
+## Data & Display (43)
 
 | Component | Description |
 | :--- | :--- |
@@ -165,6 +165,7 @@ Related references:
 | `DataTable` | Powerful pure-Rust datagrid with drag-and-drop row & column reordering, sorting, filtering, pagination & page sizes, Columns visibility dropdown, sticky headers, row actions, indeterminate selection, and RTL. |
 | `ProgressBar` | Linear progress indicator clamped to 0.0..=1.0 with minimum visible fill. |
 | `Skeleton` | Use to show an animated GPU pulse placeholder while content is loading, with circle, line, pill, full-width, phase-staggered, and RTL presets. |
+| `DescriptionList` | Read-only label and value pairs for detail pages such as orders or profiles, in one to four columns that drop to one on compact windows. |
 | `StatTile` | KPI metric tile pairing a muted label with a large value and optional status badge. |
 | `TreemapCanvas` | GPU squarified treemap with hatched/cross/dot patterns, staggered entrance animation, legend, and live inspector. |
 | `Carousel` | Smooth 120 FPS spring-animated carousel with swipe/drag scrubbing, multi-item basis sizing, custom spacing, vertical orientation, autoplay, RTL, and CarouselApi. |

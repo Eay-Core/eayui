@@ -88,6 +88,15 @@ impl DocsApp {
                 ("RTL", ANCHOR_SKELETON_RTL),
                 ("API Reference", ANCHOR_COMP_API),
             ],
+            Route::ComponentDetail(ComponentId::DescriptionList) => vec![
+                ("Preview", ANCHOR_COMP_PREVIEW),
+                ("Installation", ANCHOR_COMP_INSTALL),
+                ("Usage", ANCHOR_COMP_USAGE),
+                ("Layout", ANCHOR_DESCRIPTION_LAYOUT),
+                ("Spans & placeholder", ANCHOR_DESCRIPTION_SPAN),
+                ("Beside & bordered", ANCHOR_DESCRIPTION_BESIDE),
+                ("API Reference", ANCHOR_COMP_API),
+            ],
             Route::ComponentDetail(ComponentId::DataTable) => vec![
                 ("Preview", ANCHOR_COMP_PREVIEW),
                 ("Installation", ANCHOR_COMP_INSTALL),

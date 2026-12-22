@@ -259,6 +259,11 @@ pub(super) const DOCS: &[ComponentDoc] = &[
             ),
             ("tone", "ToastTone", "Info, Success, Warning, Danger"),
             (
+                "ToastManager",
+                "struct",
+                "Queue, position (six anchors), timeout and hover/focus pause, visible limit, update, and exit animation; render with view() above dialogs",
+            ),
+            (
                 "on_dismiss",
                 "Option<ActionId>",
                 "Optional dismiss button action",

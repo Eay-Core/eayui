@@ -8,18 +8,18 @@ use eayui_components::{
     Chart, ChartFillPattern, ChartKind, ChartPoint, ChartSeries, ChatMarker, ChatMessage, ChatRole,
     Checkbox, CheckboxState, ChipItem, Chips, CodeBlock, Collapsible, ColorPicker, ColorSwatch,
     ColumnAlign, Combobox, ComboboxOption, ContextMenu, ControlSize, ControlState, DataTable,
-    DatePicker, DialogSize, DialogTone, Drawer, DropdownMenu, Dropzone, Empty, FormField,
-    HoverCard, Icon, IconKind, InputGroup, InputOtp, InputPrompt, InteractiveTabItem,
-    InteractiveTabs, Kbd, Label, LayoutGrid, MenuItem, Menubar, MenubarMenu, Meter, MeterTone,
-    MultiSelect, MultiSelectOption, NavMenuItem, Navbar, NavigationMenu, Pagination, Popover,
-    ProgressBar, RadioGroup, RadioItem, RadioOrientation, Rating, Resizable, ScrollArea, Select,
-    SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem, SidebarSubItem,
-    Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status, StatusKind,
-    StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table, TableColumn,
-    TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus, Toast, ToastTone,
-    Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip, TooltipContent,
-    TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas, TreemapItem, TreemapTone,
-    Typeset, TypesetPreset, UserTile, VirtualList,
+    DatePicker, DescriptionItem, DescriptionList, DialogSize, DialogTone, Drawer, DropdownMenu,
+    Dropzone, Empty, FormField, HoverCard, Icon, IconKind, InputGroup, InputOtp, InputPrompt,
+    InteractiveTabItem, InteractiveTabs, Kbd, Label, LayoutGrid, MenuItem, Menubar, MenubarMenu,
+    Meter, MeterTone, MultiSelect, MultiSelectOption, NavMenuItem, Navbar, NavigationMenu,
+    Pagination, Popover, ProgressBar, RadioGroup, RadioItem, RadioOrientation, Rating, Resizable,
+    ScrollArea, Select, SelectOption, Separator, SheetSide, Sidebar, SidebarGroup, SidebarItem,
+    SidebarSubItem, Skeleton, Slider, Sonner, SonnerItem, SortDirection, Spinner, StatTile, Status,
+    StatusKind, StepItem, StepStatus, Stepper, Steps, StepsOrientation, Switch, TabVariant, Table,
+    TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
+    Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
+    TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas,
+    TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_bold, text_medium,
@@ -356,6 +356,15 @@ pub(super) fn build_avatar_display_preview(
         ComponentId::DataTable => {
             super::data_table_preview::build_data_table_preview(arena, theme, state, stage_w)
         }
+        ComponentId::DescriptionList => DescriptionList::new([
+            DescriptionItem::new("Order", "#1042"),
+            DescriptionItem::new("Customer", "Ada Lovelace"),
+            DescriptionItem::missing("Phone"),
+            DescriptionItem::new("Address", "1 Main St, Springfield").span(2),
+        ])
+        .columns(2)
+        .bordered(true)
+        .build(arena, theme),
         ComponentId::ProgressBar => {
             let p1 = ProgressBar::new(bar_w, 0.25).build(arena, theme);
             let p2 = ProgressBar::new(bar_w, 0.68).build(arena, theme);

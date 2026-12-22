@@ -5,9 +5,7 @@ use eayui_core::{
     UiArena, div, text, text_semibold,
 };
 
-use crate::{
-    BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind, TINT_BANNER, TINT_BANNER_BORDER,
-};
+use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind, TINT_BANNER_BORDER};
 
 /// Semantic severity tone for [`Toast`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -74,9 +72,8 @@ pub fn resolve_toast_style(
     let accent = overrides.accent.unwrap_or(base_accent);
 
     ResolvedToastStyle {
-        bg: overrides
-            .bg
-            .unwrap_or_else(|| accent.with_alpha(TINT_BANNER)),
+        // Solid surface so floating toasts stay readable over page content.
+        bg: overrides.bg.unwrap_or(c.elevated),
         border: overrides
             .border
             .unwrap_or_else(|| accent.with_alpha(TINT_BANNER_BORDER)),
@@ -248,6 +245,13 @@ impl<'a> Toast<'a> {
             )
             .build(arena);
 
+        // Errors interrupt the screen reader at once (`alert`); other tones are
+        // announced politely (`status`).
+        let role = if self.tone == ToastTone::Danger {
+            AccessRole::Alert
+        } else {
+            AccessRole::Status
+        };
         let alert_label = if self.title.is_empty() {
             self.message.to_string()
         } else {
@@ -309,7 +313,7 @@ impl<'a> Toast<'a> {
             .opacity(t)
             .scale(0.96 + 0.04 * progress)
             .translate(0.0, (1.0 - progress) * 14.0)
-            .accessible(Accessible::new(AccessRole::Alert, alert_label).live(true))
+            .accessible(Accessible::new(role, alert_label).live(true))
             .children(row_children);
 
         if let Some(w) = self.width {

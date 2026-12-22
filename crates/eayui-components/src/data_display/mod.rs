@@ -1,9 +1,10 @@
 //! Data and display components: [`Avatar`], [`AvatarGroup`], [`AvatarDetailPopup`],
-//! [`Skeleton`], and [`DataTable`].
+//! [`Skeleton`], [`DescriptionList`], and [`DataTable`].
 
 mod avatar;
 mod avatar_builder;
 mod avatar_group;
+mod description_list;
 mod skeleton;
 #[cfg(test)]
 mod tests;
@@ -20,6 +21,10 @@ pub use avatar::{
 };
 pub use avatar_builder::Avatar;
 pub use avatar_group::{AVATAR_POPUP_Z_INDEX, AvatarDetailPopup, AvatarGroup, AvatarGroupCount};
+pub use description_list::{
+    DESCRIPTION_MAX_COLUMNS, DescriptionItem, DescriptionList, DescriptionListStyle,
+    DescriptionValue, ResolvedDescriptionListStyle, resolve_description_list_style,
+};
 pub use skeleton::{
     ResolvedSkeletonStyle, Skeleton, SkeletonShape, SkeletonStyle, resolve_skeleton_style,
 };
