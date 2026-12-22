@@ -62,21 +62,8 @@ impl<A: EayApp> EayWindowRunner<A> {
             (AkAction::Decrement, _) => Some(crate::AccessRequest::Step(false)),
             _ => None,
         };
-        if let Some(req) = mapped
-            && self.apply_access_request(win, action, &req)
-        {
-            win.request_redraw();
-            return;
+        if let Some(request) = mapped {
+            self.handle_access(win, action, &request);
         }
-        match request.action {
-            AkAction::Focus => {
-                win.arena.keyboard_focus_action = Some(action);
-                win.arena.keyboard_focus_visible = true;
-                win.arena.reveal_focused_node();
-            }
-            AkAction::Click => self.dispatch_action(win, action),
-            _ => return,
-        }
-        win.request_redraw();
     }
 }

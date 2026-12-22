@@ -11,6 +11,20 @@ use winit::event_loop::ActiveEventLoop;
 use winit::platform::web::{WindowAttributesExtWebSys, WindowExtWebSys};
 use winit::window::{Window, WindowId};
 
+impl<A: EayApp> EayWindowRunner<A> {
+    /// Updates the screen-reader tree, and describes a focused text field on the input helper
+    /// that has DOM focus in its place.
+    pub(super) fn publish_web_access(&mut self, win: &WindowState) {
+        let Some(access) = &mut self.web_access else {
+            return;
+        };
+        access.publish(&win.arena);
+        if let Some(ime) = &mut self.web_ime {
+            ime.describe(access.focused());
+        }
+    }
+}
+
 fn read_web_viewport(win: &web_sys::Window) -> (f64, f64) {
     let vw = win
         .inner_width()
@@ -115,6 +129,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         super::file_drop::install_web_listeners(file_proxy);
         self.web_ime = super::web_ime::WebImeHelper::install(proxy.clone());
         if let Some(canvas_el) = window.canvas() {
+            self.web_access =
+                super::web_access::WebAccess::install(canvas_el.clone().into(), proxy.clone());
             let lost_proxy = proxy.clone();
             let on_lost = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(
                 move |ev: web_sys::Event| {
@@ -265,6 +281,14 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             }
             UserEvent::FileDropped(file, x, y) => {
                 self.with_primary(|s, win| s.apply_file_drop(win, file, x, y));
+            }
+            UserEvent::WebAccess(id, request) => {
+                if let Some(action) = super::access_tree::action_of(id) {
+                    self.with_primary(|s, win| {
+                        s.handle_access(win, action, &request);
+                        s.flush_auto_field_events(win);
+                    });
+                }
             }
             UserEvent::WebIme(ime) => {
                 self.with_primary(|s, win| s.handle_ime(win, ime));

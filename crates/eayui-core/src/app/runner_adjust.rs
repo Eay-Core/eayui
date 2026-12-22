@@ -5,9 +5,7 @@
 use super::EayApp;
 use super::runner::EayWindowRunner;
 use super::window_state::WindowState;
-#[cfg(not(target_arch = "wasm32"))]
-use crate::element::AccessRequest;
-use crate::element::{ActionId, KeyBinding, adjusted_ratio};
+use crate::element::{AccessRequest, ActionId, KeyBinding, adjusted_ratio};
 use winit::keyboard::NamedKey;
 
 impl<A: EayApp> EayWindowRunner<A> {
@@ -129,11 +127,41 @@ impl<A: EayApp> EayWindowRunner<A> {
         win.request_redraw();
     }
 
+    /// Runs an assistive-technology request through the same paths as keyboard input.
+    pub(super) fn handle_access(
+        &mut self,
+        win: &mut WindowState,
+        action: ActionId,
+        request: &AccessRequest,
+    ) {
+        if !self.apply_access_request(win, action, request) {
+            if matches!(request, AccessRequest::Focus | AccessRequest::Click) {
+                // Leave a built-in text field, or typing would still go there.
+                win.arena.auto_field_click(Some(action));
+                self.flush_auto_field_events(win);
+            }
+            match request {
+                AccessRequest::Focus => {
+                    win.arena.keyboard_focus_action = Some(action);
+                    win.arena.keyboard_focus_visible = true;
+                    win.arena.reveal_focused_node();
+                }
+                AccessRequest::Click => {
+                    // Like a pointer click, which also moves focus to the control.
+                    win.arena.keyboard_focus_action = Some(action);
+                    win.arena.keyboard_focus_visible = true;
+                    self.dispatch_action(win, action);
+                }
+                AccessRequest::SetValue(_) | AccessRequest::Step(_) => return,
+            }
+        }
+        win.request_redraw();
+    }
+
     /// Applies an assistive-technology request that plain focus / click routing does
     /// not cover: focusing or clicking a text field, setting its value, and stepping
     /// sliders and spin buttons. Returns `true` when the request was handled.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn apply_access_request(
+    fn apply_access_request(
         &mut self,
         win: &mut WindowState,
         action: ActionId,

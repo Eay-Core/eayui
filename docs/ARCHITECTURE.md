@@ -141,7 +141,9 @@ The engine does not yet provide the following. Each is specified in [`FOUNDATION
 
 **Rejected:** "no DOM at all", with web builds documented as lacking IME and screen-reader support.
 
-This decision allows the helpers; it does not build them. Web composition input is plan item F1 and the web accessibility tree is part of A1 in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
+**Built:** `web_ime.rs` is the hidden text element. `web_access.rs` is the hidden tree: fallback content inside the `<canvas>`, which browsers expose to assistive technology and never draw or hit-test. Both platforms build the same AccessKit tree (`access_tree.rs`); native windows hand it to `accesskit_winit`, and the web writes the differences to the DOM (`access_dom.rs`). Element ids come from actions, so a control keeps its element between frames. While a built-in text field is focused, the text element carries that field's name and value.
+
+**Limit:** fallback content has no position on screen. Moving through controls one by one works, but exploring by touch does not find a control by where it is drawn.
 
 ---
 
