@@ -120,6 +120,20 @@ fn picking_respects_scroll_clipping_and_rotation() {
 }
 
 #[test]
+fn inner_nodes_are_reported_with_the_widget_they_belong_to() {
+    let mut arena = UiArena::default();
+    let label = div().build(&mut arena);
+    let wrap = div().child(label).build(&mut arena);
+    let button = div().debug_label("Button").child(wrap).build(&mut arena);
+    let root = div().child(button).build(&mut arena);
+    let frame = InspectSnapshot::capture(&arena);
+    let owner = |id| frame.widget_of(id).map(|(id, tag)| (id, tag.name));
+    assert_eq!(owner(label), Some((button, "Button")));
+    assert_eq!(owner(button), Some((button, "Button")));
+    assert_eq!((owner(root), owner(99)), (None, None));
+}
+
+#[test]
 fn a_closed_overlay_draws_nothing_and_takes_no_input() {
     let mut app = app();
     let frame = InspectSnapshot::capture(&app.arena);

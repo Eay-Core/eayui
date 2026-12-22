@@ -235,6 +235,21 @@ impl InspectSnapshot {
         }
     }
 
+    /// The named widget `id` belongs to: itself, or its closest ancestor with a name. Widgets
+    /// build inner nodes (a button's text, a card's rows) that have no name of their own.
+    #[must_use]
+    pub fn widget_of(&self, id: NodeId) -> Option<(NodeId, DebugTag)> {
+        let mut at = Some(id);
+        while let Some(id) = at {
+            let node = self.nodes.get(id)?;
+            if let Some(tag) = node.tag {
+                return Some((id, tag));
+            }
+            at = node.parent;
+        }
+        None
+    }
+
     /// The topmost visible node at a point of the window.
     #[must_use]
     pub fn node_at(&self, x: f32, y: f32) -> Option<NodeId> {

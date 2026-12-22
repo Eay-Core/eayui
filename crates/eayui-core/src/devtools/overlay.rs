@@ -241,11 +241,14 @@ impl Overlay {
         text: &mut TextEngine,
     ) -> NodeId {
         let b = node.border_box;
-        let name = node
-            .tag
-            .map_or_else(|| format!("Node {id}"), |t| t.name.to_string());
+        let widget = frame.widget_of(id);
+        let name = match widget {
+            Some((owner, tag)) if owner == id => tag.name.to_string(),
+            Some((_, tag)) => format!("Node {id} in {}", tag.name),
+            None => format!("Node {id}"),
+        };
         let mut lines = vec![(name, theme.colors.text)];
-        if let Some(tag) = node.tag {
+        if let Some((_, tag)) = widget {
             lines.push((
                 format!("{}:{}", tag.file, tag.line),
                 theme.colors.text_secondary,
