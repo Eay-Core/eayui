@@ -1,14 +1,24 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div, text,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NamedKey, NodeId, UiArena, div, text_medium,
 };
 
-use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
+use super::context_menu::{ContextMenuAlign, ContextMenuDirection, ContextMenuEntry};
+use super::context_menu_render::build_context_panel;
+use crate::{BORDER_W, Icon, IconKind, SELECT_Z_INDEX};
 #[cfg(doc)]
 use crate::{ContextMenu, Menubar};
 
+/// Shared menu entry type used by [`DropdownMenu`], [`ContextMenu`], and [`Menubar`] (#215).
+///
+/// Alias for [`ContextMenuEntry`]; supports icons, shortcuts, separators, section labels,
+/// checkboxes, radio items, and nested submenus. Existing [`MenuItem`] values convert via `Into`.
+pub type MenuEntry<'a> = ContextMenuEntry<'a>;
+
 /// A single actionable item in [`DropdownMenu`], [`ContextMenu`], or [`Menubar`].
+///
+/// Kept for backwards compatibility; converts into [`MenuEntry`] (`ContextMenuEntry`) via `From`.
 #[derive(Debug, Clone)]
 pub struct MenuItem<'a> {
     /// Visible label.
@@ -58,91 +68,110 @@ impl<'a> MenuItem<'a> {
     }
 }
 
-pub(super) fn build_menu_panel(
+/// Binds Right-arrow (open) and Left-arrow (close) focus keys for a submenu (#215).
+pub(super) fn bind_submenu_keys(
     arena: &mut UiArena,
-    theme: &EayTheme,
-    items: Vec<MenuItem<'_>>,
-    width: f32,
-    z_index: i32,
-    label: &str,
-) -> NodeId {
-    let c = &theme.colors;
-    let mut rows = Vec::with_capacity(items.len());
-    for item in items {
-        let fg = if item.disabled {
-            c.text_muted
-        } else if item.destructive {
-            c.danger
-        } else {
-            c.text
-        };
-        let mut row_children = vec![text(arena, item.label.as_ref(), fg, theme.type_scale.small)];
-        if let Some(sc) = item.shortcut {
-            row_children.push(div().grow(1.0).build(arena));
-            row_children.push(text(arena, sc, c.text_muted, theme.type_scale.caption));
+    toggle: ActionId,
+    open: bool,
+    items: &[ContextMenuEntry<'_>],
+) {
+    if open {
+        arena.bind_focus_key(toggle, NamedKey::ArrowLeft, toggle);
+        for entry in items {
+            if let Some(act) = entry_action(entry) {
+                arena.bind_focus_key(act, NamedKey::ArrowLeft, toggle);
+            }
         }
-        let mut row = div()
-            .row()
-            .w_full()
-            .items_center()
-            .px(theme.space.sm)
-            .py(theme.space.xs)
-            .rounded(theme.radius.sm)
-            .accessible(Accessible::new(AccessRole::MenuItem, item.label).disabled(item.disabled))
-            .children(row_children);
-        if !item.disabled {
-            row = row
-                .hover_bg(c.hover)
-                .on_click(Action::from_id(item.on_click));
-        }
-        rows.push(row.build(arena));
+    } else {
+        arena.bind_focus_key(toggle, NamedKey::ArrowRight, toggle);
     }
-
-    let scroll_id = 0x4D45_4E55_5343_0000 ^ (z_index as u64) ^ (rows.len() as u64).wrapping_mul(31);
-    div()
-        .col()
-        .w(width)
-        .max_h(280.0)
-        .scroll_y(scroll_id)
-        .gap(2.0)
-        .p(theme.space.xs)
-        .bg(c.elevated)
-        .border(BORDER_W, c.border_strong)
-        .rounded(theme.radius.md)
-        .box_shadow(theme.shadow.md)
-        .blocks_pointer()
-        .focus_nav(FocusNav::Vertical)
-        .accessible(Accessible::new(AccessRole::Menu, label))
-        .children(rows)
-        .build(arena)
 }
 
-/// Trigger button + z-layered floating menu of [`MenuItem`]s with scrim dismissal.
+fn entry_action(entry: &ContextMenuEntry<'_>) -> Option<ActionId> {
+    match entry {
+        ContextMenuEntry::Item(it) if !it.disabled => Some(it.on_click),
+        ContextMenuEntry::Checkbox {
+            disabled: false,
+            on_click,
+            ..
+        }
+        | ContextMenuEntry::Radio {
+            disabled: false,
+            on_click,
+            ..
+        } => Some(*on_click),
+        ContextMenuEntry::Sub {
+            disabled: false,
+            on_toggle,
+            ..
+        } => Some(*on_toggle),
+        _ => None,
+    }
+}
+
+fn entry_action_mut<'a>(entry: &'a mut ContextMenuEntry<'_>) -> Option<&'a mut ActionId> {
+    match entry {
+        ContextMenuEntry::Item(it) => Some(&mut it.on_click),
+        ContextMenuEntry::Checkbox { on_click, .. } | ContextMenuEntry::Radio { on_click, .. } => {
+            Some(on_click)
+        }
+        _ => None,
+    }
+}
+
+/// Trigger (default chevron button or any custom [`NodeId`]) + z-layered floating menu of
+/// [`MenuEntry`] (`ContextMenuEntry`) items with icons, separators, groups, checkboxes,
+/// radios, submenus, start/end alignment, typeahead, and scrim dismissal (#215).
 #[derive(Debug, Clone)]
 pub struct DropdownMenu<'a> {
     trigger_label: Cow<'a, str>,
-    items: Vec<MenuItem<'a>>,
+    custom_trigger: Option<NodeId>,
+    items: Vec<MenuEntry<'a>>,
     open: bool,
     width: f32,
+    align: ContextMenuAlign,
+    direction: ContextMenuDirection,
     on_toggle: Option<ActionId>,
     on_dismiss: Option<ActionId>,
 }
 
 impl<'a> DropdownMenu<'a> {
-    /// Creates a new [`DropdownMenu`].
+    /// Creates a new [`DropdownMenu`] with a default chevron trigger button.
+    ///
+    /// Accepts [`MenuEntry`] (`ContextMenuEntry`) or legacy [`MenuItem`] values.
     #[must_use]
-    pub fn new(
+    pub fn new<E: Into<MenuEntry<'a>>>(
         trigger_label: impl Into<Cow<'a, str>>,
-        items: impl IntoIterator<Item = MenuItem<'a>>,
+        items: impl IntoIterator<Item = E>,
     ) -> Self {
         Self {
             trigger_label: trigger_label.into(),
-            items: items.into_iter().collect(),
+            custom_trigger: None,
+            items: items.into_iter().map(Into::into).collect(),
             open: false,
             width: 210.0,
+            align: ContextMenuAlign::Start,
+            direction: ContextMenuDirection::Ltr,
             on_toggle: None,
             on_dismiss: None,
         }
+    }
+
+    /// Creates a [`DropdownMenu`] using any pre-built [`NodeId`] as its trigger (#215).
+    #[must_use]
+    pub fn with_trigger<E: Into<MenuEntry<'a>>>(
+        trigger: NodeId,
+        menu_label: impl Into<Cow<'a, str>>,
+        items: impl IntoIterator<Item = E>,
+    ) -> Self {
+        Self::new(menu_label, items).trigger(trigger)
+    }
+
+    /// Replaces the default chevron trigger button with any custom [`NodeId`] (#215).
+    #[must_use]
+    pub const fn trigger(mut self, node: NodeId) -> Self {
+        self.custom_trigger = Some(node);
+        self
     }
 
     /// Controls whether the menu is open.
@@ -156,6 +185,20 @@ impl<'a> DropdownMenu<'a> {
     #[must_use]
     pub fn width(mut self, width: f32) -> Self {
         self.width = width.max(140.0);
+        self
+    }
+
+    /// Aligns the popup to the start (`BottomStart`) or end (`BottomEnd`) of the trigger (#215).
+    #[must_use]
+    pub const fn align(mut self, align: ContextMenuAlign) -> Self {
+        self.align = align;
+        self
+    }
+
+    /// Sets text and layout direction (`Ltr` or `Rtl`).
+    #[must_use]
+    pub const fn direction(mut self, direction: ContextMenuDirection) -> Self {
+        self.direction = direction;
         self
     }
 
@@ -181,10 +224,12 @@ impl<'a> DropdownMenu<'a> {
                 && self
                     .items
                     .iter()
-                    .all(|it| crate::auto::is_auto(Some(it.on_click)));
+                    .filter_map(entry_action)
+                    .all(|a| crate::auto::is_auto(Some(a)));
             if all_items_auto {
                 let mut sel = None;
-                let item_actions = self.items.iter_mut().map(|it| &mut it.on_click).collect();
+                let item_actions: Vec<&mut ActionId> =
+                    self.items.iter_mut().filter_map(entry_action_mut).collect();
                 crate::auto::select_popup(
                     arena,
                     &mut self.on_toggle,
@@ -200,32 +245,60 @@ impl<'a> DropdownMenu<'a> {
             }
         }
         let menu_label = self.trigger_label.to_string();
-        let mut btn = Button::new(self.trigger_label)
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm);
-        if let Some(a) = self.on_toggle {
-            btn = btn.on_click(Action::from_id(a));
-        }
-        let trigger = btn.build(arena, theme);
+        let trigger = if let Some(custom) = self.custom_trigger {
+            custom
+        } else {
+            let c = &theme.colors;
+            let chev = Icon::new(if self.open {
+                IconKind::ChevronUp
+            } else {
+                IconKind::ChevronDown
+            })
+            .size(12.0)
+            .color(c.text_muted)
+            .build(arena, theme);
+            let mut btn = div()
+                .row()
+                .h(30.0)
+                .px(10.0)
+                .items_center()
+                .gap(6.0)
+                .bg(c.elevated)
+                .hover_bg(c.hover)
+                .border(BORDER_W, c.border_strong)
+                .rounded(theme.radius.md)
+                .children([
+                    text_medium(arena, self.trigger_label, c.text, theme.type_scale.small),
+                    chev,
+                ]);
+            if let Some(a) = self.on_toggle {
+                btn = btn.on_click(Action::from_id(a));
+            }
+            btn.build(arena)
+        };
         let trigger_acc = arena
             .accessible(trigger)
             .cloned()
             .unwrap_or_else(|| Accessible::new(AccessRole::Button, menu_label.as_str()))
             .expanded(self.open);
         arena.set_accessible(trigger, trigger_acc);
+
         let key = 0x4452_4F50_0000_0000 ^ self.on_toggle.or(self.on_dismiss).unwrap_or(0);
         let anchor_key = crate::overlays::overlay_anchor_key(0x4452_4F41_0000_0000, key);
         let pop = arena.animate_spring(key, if self.open { 1.0 } else { 0.0 });
         let item_count = self.items.len();
         let panel_opt = if self.open || pop > 0.02 {
             let t = pop.clamp(0.0, 1.0);
-            let panel = build_menu_panel(
+            let panel = build_context_panel(
                 arena,
                 theme,
-                self.items,
+                &self.items,
+                &menu_label,
                 self.width,
                 SELECT_Z_INDEX + 1,
-                &menu_label,
+                self.direction,
+                key,
+                true,
             );
             if self.open {
                 arena.set_focus_trap(panel);
@@ -239,11 +312,18 @@ impl<'a> DropdownMenu<'a> {
                     .opacity(t)
                     .scale(0.95 + 0.05 * t)
                     .translate(0.0, -6.0 * (1.0 - t))
+                    .blocks_pointer()
                     .child(panel)
                     .build(arena),
             )
         } else {
             None
+        };
+        let placement = match self.align {
+            ContextMenuAlign::End => crate::overlays::AnchorPlacement::BottomEnd,
+            ContextMenuAlign::Start | ContextMenuAlign::Center => {
+                crate::overlays::AnchorPlacement::BottomStart
+            }
         };
         let est_h = ((item_count as f32) * 32.0 + 12.0).min(280.0);
         crate::overlays::wrap_anchored_overlay(
@@ -252,7 +332,7 @@ impl<'a> DropdownMenu<'a> {
             panel_opt,
             crate::overlays::AnchoredOverlay {
                 anchor_key,
-                placement: crate::overlays::AnchorPlacement::BottomStart,
+                placement,
                 est_panel_size: (self.width, est_h),
                 gap: theme.space.xs,
                 fallback_trigger_h: 32.0,

@@ -241,13 +241,14 @@ pub use media_preview::{
 };
 pub use menus_overlays::{
     AlertDialog, AlertDialogStyle, ContextMenu, ContextMenuAlign, ContextMenuDirection,
-    ContextMenuEntry, ContextMenuItem, ContextMenuSide, DropdownMenu, HoverCard, MenuItem, Menubar,
-    MenubarMenu, NavIndicator, NavLink, NavLinks, NavMenuItem, NavMenuOpen, NavigationMenu,
-    NavigationMenuContent, NavigationMenuDirection, NavigationMenuItem, NavigationMenuLink,
-    NavigationMenuList, NavigationMenuStyle, NavigationMenuTrigger, POPOVER_Z_INDEX, Popover,
-    PopoverAlign, PopoverContent, PopoverDescription, PopoverDirection, PopoverHeader, PopoverSide,
-    PopoverStyle, PopoverTitle, PopoverTrigger, ResolvedAlertDialogStyle, ResolvedPopoverStyle,
-    navigation_menu_trigger_style, resolve_alert_dialog_style, resolve_popover_style,
+    ContextMenuEntry, ContextMenuItem, ContextMenuSide, DropdownMenu, HoverCard, MenuEntry,
+    MenuItem, Menubar, MenubarMenu, NavIndicator, NavLink, NavLinks, NavMenuItem, NavMenuOpen,
+    NavigationMenu, NavigationMenuContent, NavigationMenuDirection, NavigationMenuItem,
+    NavigationMenuLink, NavigationMenuList, NavigationMenuStyle, NavigationMenuTrigger,
+    POPOVER_Z_INDEX, Popover, PopoverAlign, PopoverContent, PopoverDescription, PopoverDirection,
+    PopoverHeader, PopoverSide, PopoverStyle, PopoverTitle, PopoverTrigger,
+    ResolvedAlertDialogStyle, ResolvedPopoverStyle, navigation_menu_trigger_style,
+    resolve_alert_dialog_style, resolve_popover_style,
 };
 pub use motion::{AnimateLoop, AnimatedSwitcher, LoopPreset, Presence};
 pub use motion_text::{AnimatedNumber, Marquee, Typewriter};

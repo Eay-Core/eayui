@@ -4,7 +4,9 @@ use eayui_core::{
     AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, UiArena, div,
 };
 
-use super::menus::{MenuItem, build_menu_panel};
+use super::context_menu::ContextMenuDirection;
+use super::context_menu_render::build_context_panel;
+use super::menus::MenuEntry;
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, SELECT_Z_INDEX};
 
 /// A top-level menu inside a [`Menubar`].
@@ -14,22 +16,22 @@ pub struct MenubarMenu<'a> {
     pub label: Cow<'a, str>,
     /// Action dispatched to toggle this menu.
     pub on_toggle: ActionId,
-    /// Items rendered when this menu is active.
-    pub items: Vec<MenuItem<'a>>,
+    /// Items rendered when this menu is active (shared [`MenuEntry`] / `ContextMenuEntry`).
+    pub items: Vec<MenuEntry<'a>>,
 }
 
 impl<'a> MenubarMenu<'a> {
-    /// Creates a new [`MenubarMenu`].
+    /// Creates a new [`MenubarMenu`]; accepts [`MenuEntry`] (`ContextMenuEntry`) or [`super::MenuItem`].
     #[must_use]
-    pub fn new(
+    pub fn new<E: Into<MenuEntry<'a>>>(
         label: impl Into<Cow<'a, str>>,
         on_toggle: impl Into<Action>,
-        items: impl IntoIterator<Item = MenuItem<'a>>,
+        items: impl IntoIterator<Item = E>,
     ) -> Self {
         Self {
             label: label.into(),
             on_toggle: on_toggle.into().id(),
-            items: items.into_iter().collect(),
+            items: items.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -80,13 +82,16 @@ impl<'a> Menubar<'a> {
 
             let item_count = menu.items.len();
             let panel_opt = if is_active {
-                let panel = build_menu_panel(
+                let panel = build_context_panel(
                     arena,
                     theme,
-                    menu.items,
+                    &menu.items,
+                    label_str.as_str(),
                     200.0,
                     SELECT_Z_INDEX + 1,
-                    label_str.as_str(),
+                    ContextMenuDirection::Ltr,
+                    toggle ^ (idx as u64),
+                    false,
                 );
                 arena.set_focus_trap(panel);
                 arena.set_modal_dismiss(Action::from_id(toggle));

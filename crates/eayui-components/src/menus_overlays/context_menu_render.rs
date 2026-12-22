@@ -119,7 +119,7 @@ pub(super) fn render_context_menu(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn build_context_panel(
+pub(super) fn build_context_panel(
     arena: &mut UiArena,
     theme: &EayTheme,
     entries: &[ContextMenuEntry<'_>],
@@ -228,6 +228,9 @@ fn build_context_panel(
                 align,
                 items,
             } => {
+                if !*disabled {
+                    super::menus::bind_submenu_keys(arena, *on_toggle, *open, items);
+                }
                 rows.push(build_sub_row(
                     arena,
                     theme,

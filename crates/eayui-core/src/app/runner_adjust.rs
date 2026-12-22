@@ -18,6 +18,10 @@ impl<A: EayApp> EayWindowRunner<A> {
         key: NamedKey,
         shift: bool,
     ) -> bool {
+        if let Some(act) = win.arena.focus_key_action(key) {
+            self.dispatch_action(win, act);
+            return true;
+        }
         match win.arena.focus_group_key_mod(key, shift) {
             crate::element::FocusGroupStep::Unhandled => false,
             crate::element::FocusGroupStep::Moved(_) => true,
@@ -26,6 +30,21 @@ impl<A: EayApp> EayWindowRunner<A> {
                 true
             }
         }
+    }
+
+    /// Typeahead jump inside an open focus-trapped menu when no text field is focused (#215).
+    pub(super) fn route_typeahead_char(&mut self, win: &mut WindowState, ch: &str) -> bool {
+        if crate::is_primary_modifier(self.modifiers)
+            || self.modifiers.alt_key()
+            || win.arena.focused_auto_field().is_some()
+        {
+            return false;
+        }
+        let mut it = ch.chars();
+        let (Some(c), None) = (it.next(), it.next()) else {
+            return false;
+        };
+        win.arena.focus_group_typeahead(c).is_some()
     }
 
     /// Moves the focused adjustable control's value for `key`; `false` when the

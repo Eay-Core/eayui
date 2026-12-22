@@ -143,8 +143,8 @@ fn horizontal_roving_groups_move_on_left_right_home_end() {
     let mut arena = UiArena::default();
     let mb = Menubar::new(
         [
-            MenubarMenu::new("File", Action::from_id(400), []),
-            MenubarMenu::new("Edit", Action::from_id(401), []),
+            MenubarMenu::new("File", Action::from_id(400), std::iter::empty::<MenuItem>()),
+            MenubarMenu::new("Edit", Action::from_id(401), std::iter::empty::<MenuItem>()),
         ],
         None,
     )

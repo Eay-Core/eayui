@@ -494,6 +494,9 @@ impl<A: EayApp> EayWindowRunner<A> {
             self.dispatch_action(win, action);
             return;
         }
+        if self.route_typeahead_char(win, ch) {
+            return;
+        }
 
         // 3. Built-in clipboard / undo hooks on `EayApp`.
         if primary && let Some(k) = key {

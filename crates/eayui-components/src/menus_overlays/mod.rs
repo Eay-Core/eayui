@@ -20,7 +20,7 @@ pub use context_menu::{
     ContextMenuSide,
 };
 pub use menubar::{Menubar, MenubarMenu};
-pub use menus::{DropdownMenu, MenuItem};
+pub use menus::{DropdownMenu, MenuEntry, MenuItem};
 pub use nav_links::{NavIndicator, NavLink, NavLinks};
 pub use navigation_menu::{
     NavMenuItem, NavMenuOpen, NavigationMenu, NavigationMenuContent, NavigationMenuDirection,
