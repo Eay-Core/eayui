@@ -28,6 +28,8 @@ pub struct RangeSlider<'a> {
     on_change_low: Option<ActionId>,
     on_change_high: Option<ActionId>,
     on_slide: Option<ActionId>,
+    auto_keys: Option<(u64, u64)>,
+    rtl: bool,
     style: SliderStyle,
 }
 
@@ -49,8 +51,17 @@ impl<'a> RangeSlider<'a> {
             on_change_low: None,
             on_change_high: None,
             on_slide: None,
+            auto_keys: None,
+            rtl: false,
             style: SliderStyle::default(),
         }
+    }
+
+    /// Right-to-left track: the minimum sits at the right edge and `ArrowLeft` raises a thumb.
+    #[must_use]
+    pub const fn rtl(mut self, rtl: bool) -> Self {
+        self.rtl = rtl;
+        self
     }
 
     /// Sets an optional quantization step.
@@ -153,6 +164,7 @@ impl<'a> RangeSlider<'a> {
         self.low = self.min + lo.min(hi) * span;
         self.high = self.min + hi.max(lo) * span;
         self.on_slide = Some(eayui_core::auto_drag_action(k_drag));
+        self.auto_keys = Some((k_lo, k_hi));
     }
 
     /// Emits the dual-thumb range into `arena`.
@@ -199,8 +211,50 @@ impl<'a> RangeSlider<'a> {
             .rounded(theme.radius.full)
             .build(arena);
 
-        let lo_thumb = thumb_node(arena, theme, &s, thumb_top, lo_left);
-        let hi_thumb = thumb_node(arena, theme, &s, thumb_top, hi_left);
+        // Each thumb is its own Tab stop and adjustable control (#191).
+        let span = (self.max - self.min).max(f32::EPSILON);
+        let step = self.step.filter(|v| *v > 0.0).map_or(0.01, |v| v / span);
+        let thumb_actions = if self.state.disabled {
+            (None, None)
+        } else if let Some((k_lo, k_hi)) = self.auto_keys {
+            (
+                Some(eayui_core::auto_drag_action(k_lo)),
+                Some(eayui_core::auto_drag_action(k_hi)),
+            )
+        } else {
+            (self.on_change_low, self.on_change_high)
+        };
+        for (act, r) in [(thumb_actions.0, lo_r), (thumb_actions.1, hi_r)] {
+            if let Some(act) = act {
+                arena.bind_adjust(
+                    act,
+                    eayui_core::AdjustSpec {
+                        ratio: r,
+                        step,
+                        page: (step * 10.0).min(1.0),
+                        rtl: self.rtl,
+                    },
+                );
+            }
+        }
+        let lo_thumb = thumb_node(
+            arena,
+            theme,
+            &s,
+            thumb_top,
+            lo_left,
+            thumb_actions.0,
+            "Minimum",
+        );
+        let hi_thumb = thumb_node(
+            arena,
+            theme,
+            &s,
+            thumb_top,
+            hi_left,
+            thumb_actions.1,
+            "Maximum",
+        );
 
         let slide = if self.state.disabled {
             None
@@ -266,8 +320,10 @@ fn thumb_node(
     s: &ResolvedSliderStyle,
     top: f32,
     left: f32,
+    action: Option<ActionId>,
+    label: &str,
 ) -> NodeId {
-    div()
+    let mut thumb = div()
         .absolute()
         .inset(Some(top), None, None, Some(left))
         .w(s.thumb_width)
@@ -276,7 +332,11 @@ fn thumb_node(
         .border(s.thumb_border_width, s.thumb_border)
         .rounded(theme.radius.full)
         .box_shadow(theme.shadow.sm)
-        .build(arena)
+        .accessible(Accessible::new(AccessRole::Slider, label).disabled(action.is_none()));
+    if let Some(act) = action {
+        thumb = thumb.on_drag(Action::from_id(act));
+    }
+    thumb.build(arena)
 }
 
 /// `true` when `ratio` is closer to `high` than to `low` on `[min, max]`.

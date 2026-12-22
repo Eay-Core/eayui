@@ -212,7 +212,8 @@ impl<A: EayApp> EayWindowRunner<A> {
         let mut consumed = vertical
             || win
                 .arena
-                .auto_field_key_named(named, m.shift_key(), word, m.super_key());
+                .auto_field_key_named(named, m.shift_key(), word, m.super_key())
+            || (!m.shift_key() && self.adjust_focused_key(win, named));
         match named {
             _ if consumed => {}
             NamedKey::PageDown => {

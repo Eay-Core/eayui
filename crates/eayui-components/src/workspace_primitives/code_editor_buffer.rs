@@ -71,15 +71,52 @@ impl CodeEditorBuffer {
             .map_or(0, |l| l.chars().count())
     }
 
-    /// Ensures `(cursor_line, cursor_col)` and any selection anchor point to valid coordinates.
+    /// Ensures `(cursor_line, cursor_col)` and any selection anchor point to valid
+    /// coordinates on grapheme cluster boundaries (#178).
     pub fn clamp_cursor(&mut self) {
         let count = self.line_count();
         self.cursor_line = self.cursor_line.min(count.saturating_sub(1));
-        self.cursor_col = self.cursor_col.min(self.line_char_len(self.cursor_line));
+        self.cursor_col = self.snap_col(self.cursor_line, self.cursor_col);
         if let Some((al, ac)) = self.selection_anchor {
             let l = al.min(count.saturating_sub(1));
-            let c = ac.min(self.line_char_len(l));
-            self.selection_anchor = Some((l, c));
+            self.selection_anchor = Some((l, self.snap_col(l, ac)));
+        }
+    }
+
+    /// Column of the grapheme boundary at or before `col` on `line` (clamped to the line).
+    pub(crate) fn snap_col(&self, line: usize, col: usize) -> usize {
+        use unicode_segmentation::UnicodeSegmentation;
+        let text = self.source.split('\n').nth(line).unwrap_or("");
+        let col = col.min(text.chars().count());
+        let mut chars = 0usize;
+        for g in text.graphemes(true) {
+            let next = chars + g.chars().count();
+            if col < next {
+                return chars;
+            }
+            chars = next;
+        }
+        chars
+    }
+
+    /// Column of the first grapheme boundary after `col` on `line`.
+    pub(crate) fn next_col(&self, line: usize, col: usize) -> usize {
+        let start = self.snap_col(line, col);
+        let len = self.line_char_len(line);
+        let mut c = start + 1;
+        while c < len && self.snap_col(line, c) == start {
+            c += 1;
+        }
+        c.min(len)
+    }
+
+    /// Column of the last grapheme boundary before `col` on `line`.
+    pub(crate) fn prev_col(&self, line: usize, col: usize) -> usize {
+        let col = col.min(self.line_char_len(line));
+        if col == 0 {
+            0
+        } else {
+            self.snap_col(line, col - 1)
         }
     }
 
@@ -327,7 +364,7 @@ impl CodeEditorBuffer {
         }
     }
 
-    /// Deletes the active selection, or one character before the cursor.
+    /// Deletes the active selection, or the grapheme cluster before the cursor (#178).
     pub fn backspace(&mut self) {
         self.clamp_cursor();
         if self.delete_selection() {
@@ -337,26 +374,33 @@ impl CodeEditorBuffer {
         if pos == 0 {
             return;
         }
-        let Some(ch) = self.source[..pos].chars().next_back() else {
-            return;
+        let at_line_start = self.cursor_col == 0;
+        let prev_col = if at_line_start {
+            None
+        } else {
+            Some(self.prev_col(self.cursor_line, self.cursor_col))
+        };
+        let start = match prev_col {
+            Some(col) => self.byte_offset_at(self.cursor_line, col),
+            None => pos - '\n'.len_utf8(),
         };
         self.push_undo();
-        let prev_len = if ch == '\n' && self.cursor_line > 0 {
+        let prev_len = if at_line_start && self.cursor_line > 0 {
             Some(self.line_char_len(self.cursor_line - 1))
         } else {
             None
         };
-        self.source.drain(pos - ch.len_utf8()..pos);
+        self.source.drain(start..pos);
         if let Some(prev_col) = prev_len {
             self.cursor_line -= 1;
             self.cursor_col = prev_col;
-        } else {
-            self.cursor_col = self.cursor_col.saturating_sub(1);
+        } else if let Some(col) = prev_col {
+            self.cursor_col = col;
         }
         self.dirty = true;
     }
 
-    /// Deletes the active selection, or one character at the cursor (forward delete).
+    /// Deletes the active selection, or the grapheme cluster at the cursor (#178).
     pub fn delete_forward(&mut self) {
         self.clamp_cursor();
         if self.delete_selection() {
@@ -366,11 +410,17 @@ impl CodeEditorBuffer {
         if pos >= self.source.len() {
             return;
         }
-        if let Some(ch) = self.source[pos..].chars().next() {
-            self.push_undo();
-            self.source.drain(pos..pos + ch.len_utf8());
-            self.dirty = true;
-        }
+        let end = if self.cursor_col >= self.line_char_len(self.cursor_line) {
+            pos + '\n'.len_utf8()
+        } else {
+            self.byte_offset_at(
+                self.cursor_line,
+                self.next_col(self.cursor_line, self.cursor_col),
+            )
+        };
+        self.push_undo();
+        self.source.drain(pos..end.min(self.source.len()));
+        self.dirty = true;
     }
 
     fn snapshot(&self) -> BufferSnapshot {

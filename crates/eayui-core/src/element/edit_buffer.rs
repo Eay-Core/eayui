@@ -1,5 +1,10 @@
 //! Text + caret + selection editing model behind uncontrolled text fields.
-//! Positions are char indices; `anchor == caret` means no selection.
+//! Positions are char indices; `anchor == caret` means no selection. Caret steps,
+//! Backspace, Delete and pointer placement move by grapheme cluster (#178), so a
+//! ZWJ emoji, a flag, a skin-tone sequence or a letter plus combining marks is
+//! always treated as one character.
+
+use unicode_segmentation::UnicodeSegmentation;
 
 /// Editable string with a caret and a selection anchor.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -52,11 +57,56 @@ impl EditBuffer {
         })
     }
 
-    /// Re-clamps caret/anchor after the text changed underneath.
+    /// Re-clamps caret/anchor after the text changed underneath, snapping both to
+    /// grapheme cluster boundaries.
     pub(crate) fn clamp(&mut self) {
         let n = self.len();
-        self.caret = self.caret.min(n);
-        self.anchor = self.anchor.min(n);
+        self.caret = self.snap_floor(self.caret.min(n));
+        self.anchor = self.snap_floor(self.anchor.min(n));
+    }
+
+    /// Char index where the grapheme cluster containing char `i` starts (`i` itself
+    /// when it is already a boundary or past the end).
+    pub(crate) fn snap_floor(&self, i: usize) -> usize {
+        let mut chars = 0usize;
+        for g in self.text.graphemes(true) {
+            let next = chars + g.chars().count();
+            if i < next {
+                return chars;
+            }
+            chars = next;
+        }
+        chars
+    }
+
+    /// Grapheme boundary nearest to char index `i` (ties go to the earlier one).
+    pub(crate) fn snap_nearest(&self, i: usize) -> usize {
+        let lo = self.snap_floor(i);
+        if lo == i {
+            return lo;
+        }
+        let hi = self.next_boundary(lo);
+        if i - lo <= hi - i { lo } else { hi }
+    }
+
+    /// First grapheme boundary strictly after char index `i` (or the text length).
+    fn next_boundary(&self, i: usize) -> usize {
+        let mut chars = 0usize;
+        for g in self.text.graphemes(true) {
+            chars += g.chars().count();
+            if chars > i {
+                return chars;
+            }
+        }
+        chars
+    }
+
+    /// Last grapheme boundary strictly before char index `i` (or `0`).
+    fn prev_boundary(&self, i: usize) -> usize {
+        if i == 0 {
+            return 0;
+        }
+        self.snap_floor(i - 1)
     }
 
     fn delete_range(&mut self, lo: usize, hi: usize) {
@@ -184,53 +234,62 @@ impl EditBuffer {
         (self.caret, self.anchor) = (shift(self.caret), shift(self.anchor));
     }
 
-    /// Backspace: deletes the selection, else the previous char (or word).
+    /// Backspace: deletes the selection, else the previous grapheme cluster (or word).
     pub(crate) fn backspace(&mut self, word: bool) {
         if let Some((lo, hi)) = self.selection() {
             return self.delete_range(lo, hi);
         }
+        let caret = self.snap_floor(self.caret);
         let lo = if word {
-            self.word_left(self.caret)
+            self.snap_floor(self.word_left(caret))
         } else {
-            self.caret.saturating_sub(1)
+            self.prev_boundary(caret)
         };
-        self.delete_range(lo, self.caret);
+        self.delete_range(lo, caret);
     }
 
-    /// Delete: deletes the selection, else the next char (or word).
+    /// Delete: deletes the selection, else the next grapheme cluster (or word).
     pub(crate) fn delete(&mut self, word: bool) {
         if let Some((lo, hi)) = self.selection() {
             return self.delete_range(lo, hi);
         }
+        let caret = self.snap_floor(self.caret);
         let hi = if word {
-            self.word_right(self.caret)
+            self.next_boundary_or_same(self.word_right(caret))
         } else {
-            (self.caret + 1).min(self.len())
+            self.next_boundary(caret)
         };
-        let caret = self.caret;
         self.delete_range(caret, hi);
     }
 
-    /// Moves the caret to `i`; `extend` keeps the anchor (Shift / drag).
+    /// `i` when it is a grapheme boundary, else the next boundary after it.
+    fn next_boundary_or_same(&self, i: usize) -> usize {
+        let lo = self.snap_floor(i);
+        if lo == i { i } else { self.next_boundary(lo) }
+    }
+
+    /// Moves the caret to the grapheme boundary nearest `i`; `extend` keeps the
+    /// anchor (Shift / drag).
     pub(crate) fn move_to(&mut self, i: usize, extend: bool) {
-        self.caret = i.min(self.len());
+        self.caret = self.snap_nearest(i.min(self.len()));
         if !extend {
             self.anchor = self.caret;
         }
     }
 
-    /// Left/Right: collapses a selection first, else steps by char, word or line.
+    /// Left/Right: collapses a selection first, else steps by grapheme, word or line.
     pub(crate) fn step(&mut self, forward: bool, extend: bool, word: bool, line: bool) {
         if !extend && let Some((lo, hi)) = self.selection() {
             return self.move_to(if forward { hi } else { lo }, false);
         }
+        let caret = self.snap_floor(self.caret);
         let i = match (forward, word, line) {
-            (false, _, true) => self.line_start(self.caret),
-            (true, _, true) => self.line_end(self.caret),
-            (false, true, _) => self.word_left(self.caret),
-            (true, true, _) => self.word_right(self.caret),
-            (false, false, _) => self.caret.saturating_sub(1),
-            (true, false, _) => self.caret + 1,
+            (false, _, true) => self.line_start(caret),
+            (true, _, true) => self.line_end(caret),
+            (false, true, _) => self.snap_floor(self.word_left(caret)),
+            (true, true, _) => self.next_boundary_or_same(self.word_right(caret)),
+            (false, false, _) => self.prev_boundary(caret),
+            (true, false, _) => self.next_boundary(caret),
         };
         self.move_to(i, extend);
     }
@@ -263,7 +322,7 @@ impl EditBuffer {
             let prev = self.line_start(ls - 1);
             prev + col.min(ls - 1 - prev)
         };
-        self.move_to(target, extend);
+        self.move_to(self.snap_floor(target), extend);
     }
 
     /// Wraps the selection in `before` / `after` (keeping the inner text selected), or
@@ -305,8 +364,9 @@ impl EditBuffer {
         } else if i < c.len() {
             hi = i + 1;
         }
-        self.anchor = lo;
-        self.caret = hi;
+        // Never split a grapheme cluster at either edge of the selection.
+        self.anchor = self.snap_floor(lo);
+        self.caret = self.next_boundary_or_same(hi);
     }
 }
 
@@ -383,6 +443,59 @@ longer",
             "cd
 xy"
         );
+    }
+
+    #[test]
+    fn editing_moves_by_whole_grapheme_clusters() {
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";
+        let flag = "\u{1F1EE}\u{1F1E9}";
+        let toned = "\u{1F44D}\u{1F3FD}";
+        let accented = "e\u{301}";
+        for cluster in [family, flag, toned, accented] {
+            let text = format!("a{cluster}b");
+            let n = cluster.chars().count();
+
+            let mut b = EditBuffer::new(&text);
+            b.move_to(1 + n, false);
+            b.backspace(false);
+            assert_eq!(
+                b.text, "ab",
+                "backspace removes the whole cluster {cluster:?}"
+            );
+
+            let mut b = EditBuffer::new(&text);
+            b.move_to(1, false);
+            b.delete(false);
+            assert_eq!(b.text, "ab", "delete removes the whole cluster {cluster:?}");
+
+            let mut b = EditBuffer::new(&text);
+            b.move_to(1, false);
+            b.step(true, false, false, false);
+            assert_eq!(b.caret, 1 + n, "Right skips the whole cluster");
+            b.step(false, false, false, false);
+            assert_eq!(b.caret, 1, "Left skips the whole cluster");
+
+            // A click inside the cluster lands on its nearest edge, never inside.
+            let mut b = EditBuffer::new(&text);
+            b.move_to(2, false);
+            assert!(
+                b.caret == 1 || b.caret == 1 + n,
+                "caret {} inside cluster",
+                b.caret
+            );
+            assert_eq!(b.snap_floor(2), 1);
+        }
+    }
+
+    #[test]
+    fn word_selection_and_vertical_moves_keep_clusters_whole() {
+        let mut b = EditBuffer::new("go \u{1F44D}\u{1F3FD}!");
+        b.select_word(4);
+        assert_eq!(b.selected_text(), "\u{1F44D}\u{1F3FD}");
+        let mut b = EditBuffer::new("e\u{301}x\nab");
+        b.move_to(5, false); // after 'a'
+        b.vertical(false, false);
+        assert_ne!(b.caret, 1, "Up never lands between e and its accent");
     }
 
     #[test]

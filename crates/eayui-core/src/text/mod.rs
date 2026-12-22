@@ -98,6 +98,10 @@ pub struct TextEngine {
     /// Bumped whenever a change alters measurements of existing strings (see `layout_epoch`).
     layout_epoch: u64,
     shape_cache: HashMap<ShapeCacheKey, Vec<CachedGlyph>>,
+    /// Caret stops per hard line, so editing one line reshapes only that line (#183).
+    caret_line_cache: HashMap<caret::CaretLineKey, caret::LineStops>,
+    /// Whole-text caret stops, so an idle focused field does no shaping work (#183).
+    caret_text_cache: HashMap<caret::CaretTextKey, Vec<caret::CaretStop>>,
     line_height: f32,
     ui_family: FontFamily,
     /// Source byte offset of each glyph appended by the last `shape_text_styled_into`.
@@ -153,6 +157,8 @@ impl TextEngine {
             measure_cache: HashMap::new(),
             layout_epoch: 0,
             shape_cache: HashMap::new(),
+            caret_line_cache: HashMap::new(),
+            caret_text_cache: HashMap::new(),
             line_height: crate::theme::FONT_DEFAULT.line_height,
             ui_family: crate::theme::FONT_DEFAULT.ui_family,
             last_glyph_bytes: Vec::new(),
@@ -175,6 +181,7 @@ impl TextEngine {
             self.ui_family = font.ui_family;
             self.measure_cache.clear();
             self.shape_cache.clear();
+            self.clear_caret_caches();
             self.layout_epoch = self.layout_epoch.wrapping_add(1);
         }
     }

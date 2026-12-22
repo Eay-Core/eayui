@@ -240,7 +240,19 @@ impl<'a> RotaryKnob<'a> {
     }
 
     /// Emits the rotary knob into `arena`.
-    pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+    pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if !self.disabled
+            && crate::auto::is_auto(self.on_drag)
+            && crate::auto::is_auto(self.on_click)
+        {
+            // Uncontrolled: the value lives in the arena (#191).
+            let span = (self.max - self.min).max(f32::EPSILON);
+            let mut r = ((self.value - self.min) / span).clamp(0.0, 1.0);
+            let seed = ("rotary-knob", self.min.to_bits(), self.max.to_bits());
+            self.on_drag = Some(crate::auto::ratio(arena, &mut r, seed));
+            self.on_click = None;
+            self.value = self.min + r * span;
+        }
         let s = resolve_rotary_knob_style(theme, self.tone, self.style);
         let clamped = if self.value.is_finite() {
             self.value.clamp(self.min, self.max)
@@ -328,6 +340,17 @@ impl<'a> RotaryKnob<'a> {
         );
 
         let a11y_label = self.label.as_deref().unwrap_or("Rotary knob");
+        if let Some(act) = self.on_drag.filter(|_| !self.disabled) {
+            arena.bind_adjust(
+                act,
+                eayui_core::AdjustSpec {
+                    ratio: norm,
+                    step: 0.01,
+                    page: 0.1,
+                    rtl: false,
+                },
+            );
+        }
         let mut dial = div().row().w(d).h(d).children(layers).accessible(
             eayui_core::Accessible::new(eayui_core::AccessRole::Slider, a11y_label)
                 .value(format!("{:.1}", self.value))

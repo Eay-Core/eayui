@@ -800,6 +800,7 @@ dependencies = [
  "eayui-core",
  "eayui-icons",
  "eayui-macros",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -820,6 +821,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tiny-skia",
  "toml",
+ "unicode-segmentation",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

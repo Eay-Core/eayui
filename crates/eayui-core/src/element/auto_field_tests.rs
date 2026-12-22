@@ -318,3 +318,63 @@ fn line_endings_from_windows_and_lone_cr_are_normalised() {
     assert_eq!(arena.auto_fields[&8].buf.text, "ab1\n2\n3\ncd\nef");
     assert!(!arena.auto_fields[&8].buf.text.contains('\r'));
 }
+
+#[test]
+fn truncate_never_splits_a_grapheme_cluster() {
+    let mut arena = UiArena::default();
+    // "ab" + thumbs-up with a skin tone (2 chars): a limit of 3 falls inside the cluster.
+    arena.auto_field(9, "ab\u{1F44D}\u{1F3FD}", None);
+    arena.truncate_auto_field(9, 3);
+    assert_eq!(arena.auto_fields[&9].buf.text, "ab");
+    arena.auto_field(10, "e\u{301}fg", None);
+    arena.truncate_auto_field(10, 1);
+    assert_eq!(
+        arena.auto_fields[&10].buf.text, "",
+        "the accent stays with its letter"
+    );
+    arena.auto_field(11, "abcdef", None);
+    arena.truncate_auto_field(11, 4);
+    assert_eq!(arena.auto_fields[&11].buf.text, "abcd");
+}
+
+#[test]
+fn assistive_focus_and_set_value_drive_the_same_field_paths() {
+    let mut arena = UiArena::default();
+    arena.auto_field(12, "abc", None);
+    let action = auto_field_action(12);
+    // Focus / Click request on the field: it receives typing and reports focus.
+    assert!(arena.auto_field_click(Some(action)));
+    arena.keyboard_focus_action = Some(action);
+    assert_eq!(arena.focused_auto_field(), Some(12));
+    let (_, focused, _) = arena
+        .take_auto_field_focus_change()
+        .expect("focus reported");
+    assert_eq!(focused, Some(12));
+    // SetValue request: the whole text is replaced and the change is reported.
+    let len = arena.auto_field_state(12).unwrap().0.chars().count();
+    assert!(arena.auto_field_replace(12, 0, len, "typed by screen reader"));
+    assert_eq!(
+        arena.take_auto_field_changes(),
+        vec![(12, "typed by screen reader".to_string())]
+    );
+}
+
+#[test]
+fn adjustable_and_spin_registries_reset_every_frame() {
+    use super::super::AdjustSpec;
+    let mut arena = UiArena::default();
+    arena.bind_adjust(
+        40,
+        AdjustSpec {
+            ratio: 0.5,
+            step: 0.1,
+            page: 0.3,
+            rtl: false,
+        },
+    );
+    arena.bind_spin(41, 42, 43);
+    assert!(arena.adjust_spec(40).is_some());
+    assert_eq!(arena.spin_actions(41), Some((42, 43)));
+    arena.clear();
+    assert!(arena.adjust_spec(40).is_none() && arena.spin_actions(41).is_none());
+}

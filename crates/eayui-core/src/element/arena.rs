@@ -110,6 +110,10 @@ pub struct UiArena {
     pub(crate) auto_field_blink: (u64, usize, usize, f32),
     pub(crate) auto_field_last_press: super::auto_field::LastPress,
     pub(crate) shortcuts: Vec<(super::Shortcut, ActionId)>,
+    /// This frame's keyboard / assistive-tech adjustable controls (`UiArena::bind_adjust`).
+    pub(crate) adjusts: std::collections::HashMap<ActionId, super::adjust::AdjustSpec>,
+    /// This frame's spin buttons: published action -> `(decrement, increment)` actions.
+    pub(crate) spins: std::collections::HashMap<ActionId, (ActionId, ActionId)>,
     pub(crate) auto_bools: HashMap<u64, bool>,
     pub(crate) auto_ints: HashMap<u64, (i64, i64, i64)>,
     pub(crate) auto_ratios: HashMap<u64, f32>,
@@ -123,24 +127,17 @@ pub struct UiArena {
     pub(crate) layout_anims: HashMap<u64, super::layout_anim::LayoutAnim>,
     pub(crate) layout_seeds: HashMap<u64, (f32, f32)>,
     pub(crate) node_press_progress: HashMap<NodeId, f32>,
-    /// Skip non-essential motion: tweens, springs, staggers and layout animations
-    /// jump to their end value (ambient loops such as spinners keep running).
-    ///
-    /// Starts as [`Self::prefers_reduced_motion`]; apps may override it in `view`.
+    /// Skip non-essential motion (starts as [`Self::prefers_reduced_motion`]).
     pub reduced_motion: bool,
     /// The platform's reduce-motion preference (web: `prefers-reduced-motion`, read at startup).
     pub prefers_reduced_motion: bool,
-    /// Draw frosted and [`crate::LiquidGlass`] surfaces as opaque fills of
-    /// [`Self::solid_surface`], for people who find see-through surfaces hard to read.
-    ///
-    /// Starts as [`Self::prefers_reduced_transparency`]; apps may override it in `view`.
+    /// Draw frosted and glass surfaces opaque (starts as [`Self::prefers_reduced_transparency`]).
     pub reduced_transparency: bool,
     /// The platform's preference (web: `prefers-reduced-transparency`, read at startup).
     pub prefers_reduced_transparency: bool,
     /// Fill used by [`Self::reduced_transparency`]; runners copy `theme.colors.elevated` here.
     pub solid_surface: crate::theme::Rgba,
-    /// Global time multiplier for springs, tweens, layout animations, and staggers
-    /// (`1.0` = normal, `0.25` = 4× slow motion for animation inspection).
+    /// Global time multiplier for motion (`1.0` = normal, `0.25` = slow motion).
     pub motion_time_scale: f32,
 }
 
@@ -205,6 +202,8 @@ impl Default for UiArena {
             messages: super::message::MessageTable::new(),
             expected_message: None,
             shortcuts: Vec::new(),
+            adjusts: std::collections::HashMap::new(),
+            spins: std::collections::HashMap::new(),
             text_capture: false,
             auto_fields: HashMap::new(),
             auto_field_seen: HashMap::new(),
@@ -236,6 +235,8 @@ impl UiArena {
         self.modal_dismiss_action = None;
         self.messages.clear();
         self.shortcuts.clear();
+        self.adjusts.clear();
+        self.spins.clear();
         super::message::clear_staged_messages();
         self.text_capture = false;
         self.auto_field_seen.clear();

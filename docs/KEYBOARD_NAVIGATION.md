@@ -55,6 +55,26 @@ Built-in text-field shortcuts (`A`, `C`, `X`, `V`, `Z`, `Y` with the platform pr
 
 ## Known Limits
 
-- **Sliders / RangeSlider / RotaryKnob:** `ArrowLeft` / `ArrowRight` value stepping is not yet wired in the builder; pointer drag or app-level `on_key_named` handles fine adjustment.
-- **Combobox `Escape`:** `Combobox` does not currently take an `on_dismiss` callback; apps close it via `on_key_named(NamedKey::Escape, _)`.
+- **TreeView `ArrowLeft` / `ArrowRight`:** Expand/collapse on horizontal arrows is not yet wired; `Enter` / `Space` toggles the focused branch.
+
+## Sliders, Range Sliders and Knobs
+
+`Slider`, `RangeSlider` and `RotaryKnob` are Tab stops. While one is focused:
+
+| Key | Effect |
+| :--- | :--- |
+| `ArrowRight` / `ArrowUp` | One step up (`ArrowLeft` in RTL) |
+| `ArrowLeft` / `ArrowDown` | One step down (`ArrowRight` in RTL) |
+| `PageUp` / `PageDown` | Ten steps up / down |
+| `Home` / `End` | Minimum / maximum |
+
+Each `RangeSlider` thumb is focused separately. The step is the component's `step` (1% of the range when none is set). Works with app-owned `on_change` / `on_drag` actions and with built-in state.
+
+## Right-to-Left Text
+
+In right-to-left text the caret starts at the right edge and moves left as characters are added. `ArrowLeft` and `ArrowRight` move by logical character order: `ArrowRight` advances to the next character, which sits further left in an RTL run.
+
+## Combobox Escape
+
+An open `Combobox` registers its `on_dismiss` action (or `on_toggle` when no dismiss action is set) as the Escape action, so Escape closes the popup without app key handling.
 - **TreeView `ArrowLeft` / `ArrowRight`:** Expand/collapse on horizontal arrows is not yet wired; `Enter` / `Space` toggles the focused branch.

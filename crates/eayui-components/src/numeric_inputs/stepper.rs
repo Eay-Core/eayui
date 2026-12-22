@@ -292,6 +292,12 @@ impl<'a> Stepper<'a> {
             .accessible(Accessible::new(AccessRole::Button, "Increment").disabled(!can_inc))
             .build(arena);
 
+        if let (Some(dec), Some(inc)) = (self.on_decrement, self.on_increment)
+            && !self.state.disabled
+        {
+            // Assistive technology steps the spin button through its two buttons (#185).
+            arena.bind_spin(inc, dec, inc);
+        }
         let control = div()
             .row()
             .items_center()
