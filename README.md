@@ -92,6 +92,7 @@ npm run dev
 cargo xtask check          # fmt + clippy + tests + 600 LOC + token lint
 cargo xtask check --full   # also rustdoc + wasm32 (CI parity)
 cargo xtask wasm-size      # minimal web example stays under its 10 MB .wasm limit
+node scripts/a11y-web-test.mjs   # its screen-reader tree in headless Chrome (after wasm-size)
 ```
 
 ### Smaller Web Builds
