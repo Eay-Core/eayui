@@ -349,6 +349,9 @@ impl<'a> TextInput<'a> {
         arena.nodes[txt_node].style.no_wrap = true;
         // Uncontrolled + non-empty: the core paints caret & selection on the text itself.
         let bound = auto_key.filter(|_| !is_empty);
+        if let Some(k) = auto_key {
+            arena.set_auto_field_masked(k, self.password);
+        }
         if let Some(k) = bound {
             bind_text(arena, theme, k, txt_node);
         }

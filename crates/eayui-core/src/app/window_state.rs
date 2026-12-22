@@ -57,7 +57,9 @@ pub(super) struct WindowState {
     pub(super) auto_field_drag: Option<u64>,
     /// `(scroll_id, track, thumb_h, max_scroll_y, grab_offset_y)`.
     pub(super) scrollbar_drag: Option<(ScrollId, Rect, f32, f32, f32)>,
-    pub(super) touch_scroll: Option<(u64, f32)>,
+    pub(super) touch: Option<super::runner_touch::TouchState>,
+    /// Context-menu action hit on right-mouse press, checked on release (#172).
+    pub(super) right_press_action: Option<ActionId>,
     pub(super) last_cursor: CursorStyle,
     /// AccessKit adapter for this window (native only).
     #[cfg(not(target_arch = "wasm32"))]
@@ -97,7 +99,8 @@ impl WindowState {
             drag_target: None,
             auto_field_drag: None,
             scrollbar_drag: None,
-            touch_scroll: None,
+            touch: None,
+            right_press_action: None,
             last_cursor: CursorStyle::Default,
             #[cfg(not(target_arch = "wasm32"))]
             access: None,

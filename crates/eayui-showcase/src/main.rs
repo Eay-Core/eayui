@@ -191,15 +191,15 @@ impl EayApp for ShowcaseApp {
         }
     }
 
-    fn on_key_named(&mut self, key: NamedKey, modifiers: ModifiersState) {
+    fn on_key_char(&mut self, key: &str, modifiers: ModifiersState) {
         let cmd_or_ctrl = modifiers.super_key() || modifiers.control_key();
-        // `eayui-core` maps Cmd+K / Ctrl+K to NamedKey::F1 with modifier state preserved.
-        if cmd_or_ctrl && key == NamedKey::F1 {
+        if cmd_or_ctrl && key == "k" {
             self.palette_open = !self.palette_open;
             self.palette_selected = 0;
-            return;
         }
+    }
 
+    fn on_key_named(&mut self, key: NamedKey, _modifiers: ModifiersState) {
         if self.palette_open {
             let items = self.command_items();
             let filtered = filter_commands(&items, &self.palette_query);

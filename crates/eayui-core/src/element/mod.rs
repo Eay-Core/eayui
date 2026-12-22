@@ -564,6 +564,7 @@ mod message;
 mod micro;
 mod pointer;
 mod retained_anim;
+mod shortcut;
 #[cfg(test)]
 mod tests;
 
@@ -595,3 +596,4 @@ pub use layout_anim::drag_layout_key;
 pub use liquid_glass::LiquidGlass;
 pub use message::{Action, Message, indexed, is_message_id, message_id};
 pub use pointer::PointerTracker;
+pub use shortcut::{Shortcut, is_primary_modifier, shortcut_ascii_key};

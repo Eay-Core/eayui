@@ -14,6 +14,7 @@ mod handle;
 mod runner;
 mod runner_ime;
 mod runner_input;
+mod runner_touch;
 #[cfg(target_arch = "wasm32")]
 mod runner_wasm;
 #[cfg(test)]
@@ -159,6 +160,11 @@ pub trait EayApp {
 
     /// Dispatched on named key presses (arrows, Enter, Escape, shortcuts).
     fn on_key_named(&mut self, _key: NamedKey, _modifiers: ModifiersState) {}
+
+    /// Dispatched for character key shortcuts (e.g. `Ctrl+S`, `Cmd+K`, `Ctrl+Shift+P`)
+    /// not consumed by a focused text field or [`UiArena::on_shortcut`] (#174).
+    /// `key` is the lowercase ASCII key (with physical-key fallback for non-Latin layouts).
+    fn on_key_char(&mut self, _key: &str, _modifiers: ModifiersState) {}
 
     /// Dispatched on `Cmd/Ctrl + A` to select all text in the active input/editor.
     fn on_select_all(&mut self) {}

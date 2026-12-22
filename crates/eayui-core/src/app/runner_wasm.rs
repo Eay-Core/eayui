@@ -237,7 +237,13 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 self.with_primary(|s, win| {
                     s.modifiers = mods;
                     let mut buf = [0u8; 4];
-                    s.handle_shortcut(win, ch.encode_utf8(&mut buf));
+                    s.handle_shortcut(
+                        win,
+                        ch.encode_utf8(&mut buf),
+                        winit::keyboard::PhysicalKey::Unidentified(
+                            winit::keyboard::NativeKeyCode::Unidentified,
+                        ),
+                    );
                     s.flush_auto_field_events(win);
                     s.reveal_auto_field_caret(win);
                     s.sync_ime(win);

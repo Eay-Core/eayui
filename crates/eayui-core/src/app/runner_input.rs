@@ -456,45 +456,88 @@ impl<A: EayApp> EayWindowRunner<A> {
         win.arena.auto_field_home_end(&stops, end, shift)
     }
 
-    pub(super) fn handle_shortcut(&mut self, win: &mut WindowState, ch: &str) {
-        // Select all / copy / cut inside a focused uncontrolled text field.
-        let lower = ch.to_ascii_lowercase();
-        if lower == "a" && win.arena.auto_field_select_all() {
-            return;
+    pub(super) fn handle_shortcut(
+        &mut self,
+        win: &mut WindowState,
+        ch: &str,
+        physical: winit::keyboard::PhysicalKey,
+    ) {
+        let key = crate::shortcut_ascii_key(ch, physical);
+        let primary = crate::is_primary_modifier(self.modifiers);
+
+        // 1. Built-in text field shortcuts keep priority while a field is focused.
+        if primary && let Some(k) = key {
+            if k == 'a' && win.arena.auto_field_select_all() {
+                return;
+            }
+            if (k == 'c' || k == 'x')
+                && let Some(text) = win.arena.auto_field_copy(k == 'x')
+            {
+                if !text.is_empty() {
+                    self.clipboard_text = text.clone();
+                    write_system_clipboard(&text);
+                }
+                return;
+            }
+            if k == 'v' && win.arena.focused_auto_field().is_some() {
+                self.paste_system_clipboard(win);
+                return;
+            }
+            if (k == 'z' || k == 'y')
+                && win
+                    .arena
+                    .auto_field_undo(k == 'y' || self.modifiers.shift_key())
+            {
+                return;
+            }
         }
-        if (lower == "c" || lower == "x")
-            && let Some(text) = win.arena.auto_field_copy(lower == "x")
+
+        // 2. App-declared typed shortcuts (`UiArena::on_shortcut`).
+        if let Some(k) = key
+            && let Some(action) = win.arena.match_shortcut(k, self.modifiers)
         {
-            if !text.is_empty() {
-                self.clipboard_text = text.clone();
-                write_system_clipboard(&text);
-            }
+            self.dispatch_action(win, action);
             return;
         }
-        if lower == "z" || lower == "y" {
-            let redo = lower == "y" || self.modifiers.shift_key();
-            if !win.arena.auto_field_undo(redo) {
-                self.app.on_undo(redo);
+
+        // 3. Built-in clipboard / undo hooks on `EayApp`.
+        if primary && let Some(k) = key {
+            match k {
+                'a' => {
+                    self.app.on_select_all();
+                    return;
+                }
+                'c' => {
+                    if let Some(copied) = self.app.on_copy() {
+                        self.clipboard_text = copied.clone();
+                        write_system_clipboard(&copied);
+                    }
+                    return;
+                }
+                'x' => {
+                    if let Some(cut) = self.app.on_cut() {
+                        self.clipboard_text = cut.clone();
+                        write_system_clipboard(&cut);
+                    }
+                    return;
+                }
+                'v' => {
+                    self.paste_system_clipboard(win);
+                    return;
+                }
+                'z' | 'y' => {
+                    let redo = k == 'y' || self.modifiers.shift_key();
+                    self.app.on_undo(redo);
+                    return;
+                }
+                _ => {}
             }
-            return;
         }
-        if ch.eq_ignore_ascii_case("k") {
-            self.app.on_key_named(NamedKey::F1, self.modifiers);
-        } else if ch.eq_ignore_ascii_case("a") {
-            self.app.on_select_all();
-        } else if ch.eq_ignore_ascii_case("c") {
-            if let Some(copied) = self.app.on_copy() {
-                self.clipboard_text = copied.clone();
-                write_system_clipboard(&copied);
-            }
-        } else if ch.eq_ignore_ascii_case("x") {
-            if let Some(cut) = self.app.on_cut() {
-                self.clipboard_text = cut.clone();
-                write_system_clipboard(&cut);
-            }
-        } else if ch.eq_ignore_ascii_case("v") {
-            self.paste_system_clipboard(win);
-        }
+
+        // 4. Fall through to the app so no shortcut (`Ctrl+S`, `Ctrl+F`, `Cmd+K`, ...) is swallowed.
+        let mut buf = [0u8; 4];
+        let eff = key.map_or(ch, |k| k.encode_utf8(&mut buf));
+        self.app.on_key_char(eff, self.modifiers);
     }
 
     /// Pastes the OS/browser clipboard into the focused field, falling back to

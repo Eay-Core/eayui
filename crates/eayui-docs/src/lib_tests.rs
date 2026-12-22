@@ -287,7 +287,7 @@ fn palette_search_types_immediately_and_lets_go_when_closed() {
     let theme = EayTheme::dark();
     let mut arena = UiArena::default();
     let mut app = DocsApp::default();
-    app.on_key_named(NamedKey::F1, ModifiersState::SUPER); // Cmd+K
+    app.on_key_char("k", ModifiersState::SUPER); // Cmd+K
     assert!(app.palette_open);
     app.view(&mut arena, &theme);
     assert_eq!(
