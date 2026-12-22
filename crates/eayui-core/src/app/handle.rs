@@ -43,6 +43,29 @@ impl AppHandle {
         let _ = self.proxy.send_event(UserEvent::Message(Box::new(msg)));
     }
 
+    /// Opens a native or browser file dialog without blocking the window and
+    /// delivers the [`super::FileDialogResult`] back to `EayApp::update` via `map`.
+    pub fn open_file_dialog<M: Message + Send>(
+        &self,
+        req: super::FileDialogRequest,
+        map: impl FnOnce(super::FileDialogResult) -> M + Send + 'static,
+    ) {
+        let handle = self.clone();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            std::thread::spawn(move || {
+                let result = super::file_dialog::run_native_dialog(req);
+                handle.dispatch(map(result));
+            });
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            super::file_dialog::run_web_dialog(req, move |result| {
+                handle.dispatch(map(result));
+            });
+        }
+    }
+
     /// Requests a new native OS window with `config` and returns its [`WindowKey`].
     ///
     /// The window is created on the UI thread on the next event-loop turn, and

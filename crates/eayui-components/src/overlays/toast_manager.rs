@@ -378,7 +378,10 @@ impl ToastManager {
             .absolute()
             .inset(top, Some(0.0), bottom, Some(0.0))
             .z_index(TOAST_Z_INDEX)
-            .accessible(Accessible::new(AccessRole::Region, "Notifications"))
+            .accessible(Accessible::new(
+                AccessRole::Region,
+                arena.locale.strings.notifications.as_ref(),
+            ))
             .child(row);
         Some(layer.build(arena))
     }

@@ -5,6 +5,7 @@ mod access_tree;
 #[cfg(not(target_arch = "wasm32"))]
 mod access_tree_edit;
 mod deliver;
+mod file_dialog;
 mod file_drop;
 mod frame_pacer;
 pub(crate) mod gpu;
@@ -28,6 +29,7 @@ mod web_ime;
 mod window_config;
 mod window_state;
 
+pub use file_dialog::{FileDialogKind, FileDialogRequest, FileDialogResult, FileFilter};
 pub use file_drop::DroppedFile;
 #[cfg(target_arch = "wasm32")]
 pub use handle::spawn_local;

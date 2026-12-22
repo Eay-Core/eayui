@@ -312,7 +312,7 @@ pub use multi_select::{MultiSelect, MultiSelectOption};
 /// File upload drop target card with icon emblem, hint text, and browse CTA button.
 #[path = "action_dropzone.rs"]
 mod dropzone;
-pub use dropzone::Dropzone;
+pub use dropzone::{Dropzone, DropzoneFile, DropzoneLimits};
 
 #[cfg(test)]
 #[path = "action_primitives_tests.rs"]
