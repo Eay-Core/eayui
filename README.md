@@ -98,11 +98,11 @@ node scripts/a11y-web-test.mjs   # its screen-reader tree in headless Chrome (af
 
 ### Smaller Web Builds
 
-The web build embeds its fonts. Colour emoji (about 11 MB, web only) and Arabic (about 0.5 MB) are feature flags on `eayui` and `eayui-core`, and both are on by default. For the smallest build, turn them off and add back the ones your app needs:
+The web build embeds its fonts. On desktop, text the bundled fonts lack (Chinese, Japanese, Korean, emoji) uses the installed fonts through the `system-fonts` feature, which is on by default and has no effect on the web: register a font there. Colour emoji (about 11 MB, web only) and Arabic (about 0.5 MB) are feature flags on `eayui` and `eayui-core`, and both are on by default. For the smallest build, turn them off and add back the ones your app needs:
 
 ```toml
-eayui = { version = "0.21", default-features = false, features = ["components", "macros"] }
-# eayui = { ..., features = ["components", "macros", "arabic-font"] }
+eayui = { version = "0.21", default-features = false, features = ["components", "macros", "system-fonts"] }
+# eayui = { ..., features = ["components", "macros", "system-fonts", "arabic-font"] }
 ```
 
 `examples/minimal` opts out, and its release `.wasm` is about 9 MB (about 2.3 MB gzip) against 20 MB with the defaults.
