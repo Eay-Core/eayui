@@ -124,6 +124,10 @@ impl GpuContext {
             let mut l =
                 wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter_limits.clone());
             l.max_inter_stage_shader_components = adapter_limits.max_inter_stage_shader_components;
+            // Every pass draws to one target; some WebGL devices offer fewer than the default 8.
+            l.max_color_attachments = l
+                .max_color_attachments
+                .min(adapter_limits.max_color_attachments);
             l
         };
 
