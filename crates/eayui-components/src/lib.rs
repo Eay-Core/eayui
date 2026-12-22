@@ -29,6 +29,7 @@ pub mod drag_drop;
 pub mod effects;
 mod field_state;
 pub mod form_controls;
+pub mod form_state;
 pub mod forms_extended;
 pub use eayui_icons as icons;
 /// Smooth rounded-corner GPU SDF icons (`eayui-icons`).
@@ -72,7 +73,8 @@ pub mod widgets;
 pub mod workspace_primitives;
 
 pub use action_primitives::{
-    ChipItem, Chips, Dropzone, MultiSelect, MultiSelectOption, Status, StatusKind, Toolbar,
+    ChipItem, Chips, Dropzone, DropzoneFile, DropzoneLimits, MultiSelect, MultiSelectOption,
+    Status, StatusKind, Toolbar,
 };
 pub use ai::{
     ChainOfThought, ChainOfThoughtStyle, ChainStep, ChainStepStatus, ResolvedChainOfThoughtStyle,
@@ -182,6 +184,7 @@ pub use form_controls::{
     resolve_checkbox_style, resolve_checkbox_style_ex, resolve_radio_group_style,
     resolve_separator_style,
 };
+pub use form_state::{CrossFieldRule, FieldState, Form, FormRule, FormState};
 pub use forms_extended::{
     Calendar, CalendarDate, CalendarDirection, CalendarStyle, CalendarSystem, Combobox,
     ComboboxDirection, ComboboxOption, ComboboxStyle, DatePicker, DatePreset, DateTimePicker,

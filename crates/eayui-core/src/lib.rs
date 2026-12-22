@@ -15,6 +15,8 @@ pub mod headless;
 pub mod layout;
 mod layout_retain;
 mod layout_style;
+/// Monochrome design tokens, WCAG contrast helpers, and theme builders.
+pub mod locale;
 /// Easing curves, spring presets, and tweens for motion & transitions.
 pub mod motion;
 /// Instanced SDF rectangle and glyph draw-list collection.
@@ -23,14 +25,14 @@ pub mod renderer;
 pub mod snapshot;
 /// `cosmic-text` glyph shaping and `R8Unorm` shelf-packed GPU texture atlas.
 pub mod text;
-/// Monochrome design tokens, WCAG contrast helpers, and theme builders.
 pub mod theme;
 
 #[cfg(target_arch = "wasm32")]
 pub use app::spawn_local;
 pub use app::{
-    AppHandle, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DroppedFile, EayApp, UiContext,
-    WindowConfig, WindowIcon, WindowKey, run_app, spawn,
+    AppHandle, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DroppedFile, EayApp, FileDialogKind,
+    FileDialogRequest, FileDialogResult, FileFilter, UiContext, WindowConfig, WindowIcon,
+    WindowKey, run_app, spawn,
 };
 pub use element::{
     AUTO_ACTION, AccessRequest, AccessRole, AccessSort, Accessible, Action, ActionId, AdjustSpec,
@@ -48,6 +50,7 @@ pub use element::{
     text_mono, text_no_wrap, text_semibold, text_weighted, text_with_family,
 };
 pub use error::{EayError, Result};
+pub use locale::{DateOrder, Locale, UiDirection, UiStrings};
 pub use motion::{Easing, Spring, Tween};
 pub use snapshot::draw_list_fingerprint;
 pub use text::FontRegistry;

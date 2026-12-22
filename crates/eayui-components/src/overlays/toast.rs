@@ -288,7 +288,10 @@ impl<'a> Toast<'a> {
                 .rounded(theme.radius.sm)
                 .hover_bg(theme.colors.hover)
                 .cursor(CursorStyle::Pointer)
-                .accessible(Accessible::new(AccessRole::Button, "Dismiss"))
+                .accessible(Accessible::new(
+                    AccessRole::Button,
+                    arena.locale.strings.dismiss.as_ref(),
+                ))
                 .child(
                     Icon::new(IconKind::Close)
                         .size(12.0)

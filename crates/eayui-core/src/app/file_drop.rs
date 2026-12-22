@@ -52,8 +52,9 @@ impl DroppedFile {
         }
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
-    fn from_path(path: PathBuf) -> Self {
+    /// Creates a [`DroppedFile`] from a filesystem path.
+    #[must_use]
+    pub fn from_path_raw(path: PathBuf) -> Self {
         let name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -65,13 +66,45 @@ impl DroppedFile {
         }
     }
 
-    #[cfg(target_arch = "wasm32")]
-    fn from_bytes(name: String, bytes: Vec<u8>) -> Self {
+    /// Creates a [`DroppedFile`] from an in-memory buffer and filename.
+    #[must_use]
+    pub fn from_bytes_raw(name: impl Into<String>, bytes: Vec<u8>) -> Self {
         Self {
-            name,
+            name: name.into(),
             path: None,
             bytes: Some(bytes),
         }
+    }
+
+    /// File size in bytes when known (in-memory length or native file metadata).
+    #[must_use]
+    pub fn size_bytes(&self) -> Option<u64> {
+        if let Some(bytes) = &self.bytes {
+            return Some(bytes.len() as u64);
+        }
+        self.path
+            .as_deref()
+            .and_then(|p| std::fs::metadata(p).ok())
+            .map(|m| m.len())
+    }
+
+    /// Lowercase file extension without the leading dot, if present.
+    #[must_use]
+    pub fn extension(&self) -> Option<String> {
+        Path::new(&self.name)
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(str::to_ascii_lowercase)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn from_path(path: PathBuf) -> Self {
+        Self::from_path_raw(path)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn from_bytes(name: String, bytes: Vec<u8>) -> Self {
+        Self::from_bytes_raw(name, bytes)
     }
 }
 

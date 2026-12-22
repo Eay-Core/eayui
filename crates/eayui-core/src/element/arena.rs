@@ -2,7 +2,7 @@ use super::{ActionId, ImageRegistry, NodeId, PointerTracker, Rect, ScrollId, UiN
 use crate::motion::{Spring, Tween};
 use std::collections::HashMap;
 
-/// Flat per-frame arena storing all [`UiNode`]s, z-sorted paint order, and persistent scroll state.
+/// Flat per-frame UI node arena, paint order, and persistent state.
 pub struct UiArena {
     /// Allocated UI nodes for the current frame.
     pub nodes: Vec<UiNode>,
@@ -140,6 +140,8 @@ pub struct UiArena {
     pub(crate) layout_anims: HashMap<u64, super::layout_anim::LayoutAnim>,
     pub(crate) layout_seeds: HashMap<u64, (f32, f32)>,
     pub(crate) node_press_progress: HashMap<NodeId, f32>,
+    /// App-wide locale (strings, date/number format, RTL).
+    pub locale: crate::Locale,
     /// Skip non-essential motion (starts as [`Self::prefers_reduced_motion`]).
     pub reduced_motion: bool,
     /// The platform's reduce-motion preference (web: `prefers-reduced-motion`, read at startup).
@@ -163,6 +165,7 @@ impl Default for UiArena {
             layout_anims: HashMap::new(),
             layout_seeds: HashMap::new(),
             node_press_progress: HashMap::new(),
+            locale: crate::Locale::en(),
             reduced_motion: false,
             prefers_reduced_motion: false,
             reduced_transparency: false,
@@ -471,8 +474,7 @@ impl UiArena {
         ScrollOutcome::PassThrough
     }
 
-    /// Applies a vertical scroll `delta_y` to the topmost scrollable container under `(x, y)`
-    /// that can still scroll in that direction (stopping at any `blocks_pointer` barrier).
+    /// Applies a vertical scroll `delta_y` to the topmost scrollable container under `(x, y)`.
     pub fn scroll_by(&mut self, x: f32, y: f32, delta_y: f32) -> bool {
         matches!(
             self.scroll_by_outcome(x, y, delta_y),
