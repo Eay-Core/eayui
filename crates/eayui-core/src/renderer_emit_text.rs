@@ -1,10 +1,78 @@
 //! Text-node paint helpers: per-range glyph colours and the editable caret /
 //! selection overlay.
 
+use std::borrow::Cow;
+
 use super::{FrameDrawList, RectInstance};
-use crate::element::Rect;
-use crate::text::GlyphInstance;
+use crate::element::{NodeKind, Rect, UiNode};
+use crate::text::{GlyphInstance, TextEngine};
 use crate::theme::Rgba;
+
+/// Paints one `Text` node's glyphs: cut to `text_layout.max_lines` with an ellipsis, aligned
+/// per `text_layout.align`, recoloured by `text_runs`, and with the caret overlay for editable
+/// text.
+pub(super) fn emit_text_glyphs(
+    text_engine: &mut TextEngine,
+    draw_list: &mut FrameDrawList,
+    node: &UiNode,
+    scale_factor: f32,
+) {
+    let NodeKind::Text {
+        content,
+        color,
+        font_size,
+        weight,
+        family,
+    } = &node.kind
+    else {
+        return;
+    };
+    let bounds = node.computed_bounds;
+    let node_opacity = node.effective_opacity;
+    let start = draw_list.glyphs.len();
+    // Fully transparent text (layout-only shadows) emits no glyphs.
+    let invisible = color.a <= 0.0 && node.style.text_runs.is_none();
+    let max_width = if node.style.no_wrap {
+        None
+    } else {
+        (bounds.width > 0.0).then_some(bounds.width + 1.0)
+    };
+    let layout = node.style.text_layout;
+    let shown = match (layout.max_lines, max_width) {
+        (Some(lines), Some(width)) if !invisible => {
+            text_engine.fit_to_lines(content, *font_size, *weight, *family, width, lines)
+        }
+        _ => Cow::Borrowed(content.as_str()),
+    };
+    text_engine.shape_text_aligned_into(
+        if invisible { "" } else { &shown },
+        bounds.x,
+        bounds.y,
+        max_width,
+        *font_size,
+        *weight,
+        *family,
+        scale_factor,
+        layout.align,
+        color.with_alpha(color.a * node_opacity).to_array(),
+        &mut draw_list.glyphs,
+    );
+    if let Some(runs) = &node.style.text_runs {
+        let glyphs = &mut draw_list.glyphs[start..];
+        recolor_runs(glyphs, text_engine.last_glyph_bytes(), runs, node_opacity);
+    }
+    if let Some(edit) = node.style.text_edit {
+        let stops = text_engine.caret_stops(content, *font_size, *weight, *family, max_width);
+        emit_text_edit(
+            draw_list,
+            node.clip_rect,
+            bounds,
+            &stops,
+            edit,
+            node_opacity,
+        );
+    }
+}
 
 /// Recolours `glyphs` (with source byte offsets `bytes`) from `runs`, sorted
 /// `(end byte, colour)` ranges; glyphs past the last run keep their colour.

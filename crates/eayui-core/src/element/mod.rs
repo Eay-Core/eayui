@@ -1,3 +1,4 @@
+use crate::text::TextLayout;
 use crate::theme::Rgba;
 pub(crate) mod transform;
 pub use arena_motion::step_spring;
@@ -147,6 +148,8 @@ pub struct BoxStyle {
     pub flex_wrap: bool,
     /// When `true` on a text node, prevents line wrapping (`white-space: nowrap`).
     pub no_wrap: bool,
+    /// Horizontal alignment and line limit of a text node (see [`TextLayout`]).
+    pub text_layout: TextLayout,
     /// Spacing between adjacent children in logical pixels.
     pub gap: f32,
     /// Left and right inner padding in logical pixels (kept in sync with `padding`).
@@ -299,6 +302,7 @@ impl Default for BoxStyle {
             direction: FlexDir::Column,
             flex_wrap: false,
             no_wrap: false,
+            text_layout: TextLayout::default(),
             gap: 0.0,
             padding_x: 0.0,
             padding_y: 0.0,
@@ -566,8 +570,8 @@ pub use auto_state::{
 };
 pub use breakpoint::{Breakpoint, Responsive};
 pub use builder::{
-    DivBuilder, UiMount, div, text, text_bold, text_medium, text_mono, text_no_wrap, text_semibold,
-    text_weighted, text_with_family,
+    DivBuilder, UiMount, div, text, text_bold, text_layout, text_medium, text_mono, text_no_wrap,
+    text_semibold, text_weighted, text_with_family,
 };
 pub use canvas::{Canvas, FillRule, LineCap, LineJoin, PathBuilder, StrokeStyle, VectorPath};
 pub use canvas_paint::CanvasPainter;

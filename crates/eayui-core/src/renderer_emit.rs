@@ -1,4 +1,4 @@
-use super::emit_text::{emit_text_edit, recolor_runs};
+use super::emit_text::emit_text_glyphs;
 use super::{FrameDrawList, ImageDrawItem, ImageInstance, RectInstance};
 use crate::element::{
     BorderRadius, BorderStyle, BoxShadow, GpuShape, Gradient, ImageFit, NodeId, NodeKind, Rect,
@@ -533,49 +533,9 @@ pub(super) fn emit_single_node(
     }
 
     // 5. Shaped Text Glyphs (with inherited transform and rounded clip)
-    if let NodeKind::Text {
-        content,
-        color,
-        font_size,
-        weight,
-        family,
-    } = &node.kind
-    {
+    if matches!(node.kind, NodeKind::Text { .. }) {
         let start = draw_list.glyphs.len() as u32;
-        // Fully transparent text (layout-only shadows) emits no glyphs.
-        let invisible = color.a <= 0.0 && node.style.text_runs.is_none();
-        let max_width = if node.style.no_wrap {
-            None
-        } else {
-            (bounds.width > 0.0).then_some(bounds.width + 1.0)
-        };
-        text_engine.shape_text_styled_into(
-            if invisible { "" } else { content },
-            bounds.x,
-            bounds.y,
-            max_width,
-            *font_size,
-            *weight,
-            *family,
-            scale_factor,
-            color.with_alpha(color.a * node_opacity).to_array(),
-            &mut draw_list.glyphs,
-        );
-        if let Some(runs) = &node.style.text_runs {
-            let glyphs = &mut draw_list.glyphs[start as usize..];
-            recolor_runs(glyphs, text_engine.last_glyph_bytes(), runs, node_opacity);
-        }
-        if let Some(edit) = node.style.text_edit {
-            let stops = text_engine.caret_stops(content, *font_size, *weight, *family, max_width);
-            emit_text_edit(
-                draw_list,
-                node.clip_rect,
-                bounds,
-                &stops,
-                edit,
-                node_opacity,
-            );
-        }
+        emit_text_glyphs(text_engine, draw_list, node, scale_factor);
         let end = draw_list.glyphs.len() as u32;
         let has_xform = (xform[2] - 1.0).abs() > 1e-4 || xform[3].abs() > 1e-4;
         if has_xform || node.rounded_clip.is_some() {

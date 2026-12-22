@@ -29,7 +29,15 @@ let node: NodeId = ui!(arena, theme => <RootItem>);
 | `Container(...)` | `div()...` | Generic box container |
 | `Grid(...)` | `div()...` | CSS Grid container (set `grid_cols`, `grid_columns`, or `grid_rows`) |
 | `SizedBox(...)` | `div()...` | Fixed-size box (`w:`, `h:`) |
-| `Text(content, ...)` | `text_with_family(...)` | Optional `color:`, `size:`, `weight: SemiBold`, `family: Mono`, `no_wrap` |
+| `Text(content, ...)` | `text_with_family(...)` | Optional `color:`, `size:`, `weight: SemiBold`, `family: Mono`, `align: Center`, `max_lines: 2`, `no_wrap` |
+
+### Text Alignment & Line Limit (#189)
+
+`Text(.., align: .., max_lines: ..)` lowers to `text_layout(arena, node, TextAlign, Option<u32>)`.
+
+- `align:` takes `Start` (default), `Center`, `End` or `Justify`. `Start` and `End` follow the paragraph direction, so Arabic `Start` sits on the right. `Justify` stretches every wrapped line except the last. Alignment needs a box width: a text node in a `Column` stretches to its width, but a text node in a `Row` shrinks to its content, so it has nothing to align within.
+- `max_lines: n` cuts the text to `n` lines at the box width and ends the last visible line with `…`. The node's height is the cut height.
+- Not yet supported: italic, underline or strikethrough, letter spacing, mixed-style paragraphs with links, and selectable static text (tracked in follow-up issues of #189).
 
 ### Layout Shorthands (#227)
 

@@ -162,13 +162,30 @@ fn layout_pass(
                     AvailableSpace::Definite(w) => Some(w),
                     AvailableSpace::MinContent | AvailableSpace::MaxContent => None,
                 });
-                text_engine.measure_text_styled(
-                    content,
-                    *font_size,
-                    *weight,
-                    *family,
+                // A `max_lines` limit measures the cut text, so the height matches what paints.
+                match (
                     width_constraint,
-                )
+                    nodes_ref[*node_idx].style.text_layout.max_lines,
+                ) {
+                    (Some(width), Some(lines)) => {
+                        let shown = text_engine
+                            .fit_to_lines(content, *font_size, *weight, *family, width, lines);
+                        text_engine.measure_text_styled(
+                            &shown,
+                            *font_size,
+                            *weight,
+                            *family,
+                            Some(width),
+                        )
+                    }
+                    _ => text_engine.measure_text_styled(
+                        content,
+                        *font_size,
+                        *weight,
+                        *family,
+                        width_constraint,
+                    ),
+                }
             };
             Size {
                 width: known_dimensions.width.unwrap_or(tw),
