@@ -285,6 +285,8 @@ impl<A: EayApp> EayWindowRunner<A> {
             win.arena.apply_keyboard_focus_ring(theme.colors.focus_ring);
             #[cfg(not(target_arch = "wasm32"))]
             super::access_runner::publish(&mut win.access, &win.arena, &win.window);
+            #[cfg(target_arch = "wasm32")]
+            self.publish_web_access(win);
             (root, theme)
         };
         #[cfg(feature = "devtools")]

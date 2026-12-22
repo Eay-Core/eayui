@@ -1,8 +1,8 @@
+#[cfg(any(target_arch = "wasm32", test))]
+mod access_dom;
 #[cfg(not(target_arch = "wasm32"))]
 mod access_runner;
-#[cfg(not(target_arch = "wasm32"))]
 mod access_tree;
-#[cfg(not(target_arch = "wasm32"))]
 mod access_tree_edit;
 mod deliver;
 mod file_dialog;
@@ -30,6 +30,8 @@ mod runner_touch;
 mod runner_wasm;
 #[cfg(test)]
 mod tests;
+#[cfg(target_arch = "wasm32")]
+mod web_access;
 #[cfg(target_arch = "wasm32")]
 mod web_ime;
 mod window_config;
@@ -99,6 +101,9 @@ enum UserEvent {
     /// Result of an explicit `navigator.clipboard.readText()` on Cmd/Ctrl+V ("" on failure).
     #[cfg(target_arch = "wasm32")]
     ClipboardRead(String),
+    /// A screen reader activated or focused a mirrored control.
+    #[cfg(target_arch = "wasm32")]
+    WebAccess(accesskit::NodeId, crate::AccessRequest),
     #[cfg(target_arch = "wasm32")]
     WebIme(winit::event::Ime),
     #[cfg(target_arch = "wasm32")]
@@ -315,6 +320,7 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
             app,
             proxy: Some(proxy),
             web_ime: None,
+            web_access: None,
             text_engine,
             windows: HashMap::new(),
             modifiers: ModifiersState::default(),

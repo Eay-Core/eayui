@@ -26,6 +26,8 @@ resize:none;overflow:hidden;z-index:-1;";
 pub(super) struct WebImeHelper {
     el: HtmlTextAreaElement,
     focused: bool,
+    /// Field last written by [`Self::describe`].
+    described: Option<super::access_dom::Element>,
 }
 
 impl WebImeHelper {
@@ -48,7 +50,11 @@ impl WebImeHelper {
         attach_composition_listeners(&el, &proxy, &composing);
         attach_input_and_key_listeners(&el, &proxy, &composing);
 
-        Some(Self { el, focused: false })
+        Some(Self {
+            el,
+            focused: false,
+            described: None,
+        })
     }
 
     /// Focuses the helper while an `eayui` text field is focused, or blurs it and
@@ -65,6 +71,30 @@ impl WebImeHelper {
             let _ = self.el.blur();
             refocus_canvas();
         }
+    }
+
+    /// Lets a screen reader present the helper as the text field it types into. The typed text
+    /// is drawn on the canvas and the helper is always empty, so the current value goes into
+    /// the description.
+    pub(super) fn describe(&mut self, field: Option<&super::access_dom::Element>) {
+        let field = field.filter(|_| self.focused);
+        if field == self.described.as_ref() {
+            return;
+        }
+        self.described = field.cloned();
+        let Some(field) = field else {
+            let _ = self.el.set_attribute("aria-hidden", "true");
+            return;
+        };
+        let _ = self.el.remove_attribute("aria-hidden");
+        for name in ["aria-label", "aria-invalid", "aria-multiline"] {
+            match field.attrs.get(name) {
+                Some(value) => self.el.set_attribute(name, value),
+                None => self.el.remove_attribute(name),
+            }
+            .unwrap_or_default();
+        }
+        let _ = self.el.set_attribute("aria-description", &field.text);
     }
 
     /// Positions the hidden element at the logical CSS caret rect so the browser's

@@ -90,7 +90,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
   - Add semantic fields to `UiNode`: role, label, value, and state flags (checked, expanded, disabled, selected).
   - After layout, build an `accesskit::TreeUpdate` from the arena and push it through `accesskit_winit`. Handle incoming action requests (focus, click, set value) by mapping them to the existing focus and `ActionId` paths.
   - Stable node identity: the arena is rebuilt every frame, so accessibility ids must come from `ActionId` / `layout_key`, not from `NodeId`.
-  - WASM: AccessKit has no web backend, so the runner mirrors the same role/label/value/state into a hidden DOM tree (allowed by [`ARCHITECTURE.md` section 6](ARCHITECTURE.md#6-web-dom-scope)). Build it after the native path is proven.
+  - WASM: AccessKit has no web backend, so the runner mirrors the same role/label/value/state into a hidden DOM tree (allowed by [`ARCHITECTURE.md` section 6](ARCHITECTURE.md#6-web-dom-scope)). Done (`#190`): `web_access.rs`, tested in Chrome by `scripts/a11y-web-test.mjs`; a pass with NVDA and VoiceOver is still open.
 - **Done when:** VoiceOver and NVDA can read and operate the `examples/minimal` account form.
 
 ### A2. Roles and labels on every component

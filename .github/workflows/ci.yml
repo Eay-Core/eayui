@@ -67,6 +67,13 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: cargo xtask wasm-size
 
+      - name: Screen-reader tree works in a browser
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          WBG_VER=$(awk '/^name = "wasm-bindgen"/{getline; gsub(/"/, "", $3); print $3; exit}' Cargo.lock)
+          cargo install wasm-bindgen-cli --version "${WBG_VER}" --locked
+          node scripts/a11y-web-test.mjs
+
   bench:
     name: Benchmarks
     runs-on: ubuntu-latest

@@ -25,6 +25,8 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) proxy: Option<EventLoopProxy<UserEvent>>,
     #[cfg(target_arch = "wasm32")]
     pub(super) web_ime: Option<super::web_ime::WebImeHelper>,
+    #[cfg(target_arch = "wasm32")]
+    pub(super) web_access: Option<super::web_access::WebAccess>,
     /// Shared text shaping and glyph atlas for every window.
     /// Routes AccessKit requests from the OS back into the event loop.
     #[cfg(not(target_arch = "wasm32"))]
