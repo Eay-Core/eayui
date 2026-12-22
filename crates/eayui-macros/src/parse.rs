@@ -54,6 +54,8 @@ pub enum Item {
     For {
         pat: Box<Pat>,
         iter: Box<Expr>,
+        /// Optional `key expr` clause: each item's body runs in `arena.scope(expr, ..)`.
+        key: Option<Box<Expr>>,
         body: Vec<Item>,
     },
     Match {
@@ -293,8 +295,20 @@ impl Parse for Item {
             let pat = Box::new(input.call(Pat::parse_multi_with_leading_vert)?);
             input.parse::<Token![in]>()?;
             let iter = Box::new(input.call(Expr::parse_without_eager_brace)?);
+            let is_key = input.peek(syn::Ident) && input.fork().parse::<syn::Ident>()? == "key";
+            let key = if is_key {
+                input.parse::<syn::Ident>()?;
+                Some(Box::new(input.call(Expr::parse_without_eager_brace)?))
+            } else {
+                None
+            };
             let body = parse_block(input)?;
-            Ok(Self::For { pat, iter, body })
+            Ok(Self::For {
+                pat,
+                iter,
+                key,
+                body,
+            })
         } else if input.peek(Token![match]) {
             input.parse::<Token![match]>()?;
             let expr = Box::new(input.call(Expr::parse_without_eager_brace)?);

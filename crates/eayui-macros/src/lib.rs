@@ -40,6 +40,10 @@ use proc_macro::TokenStream;
 /// - `child: Node` → `.child(..)`, `children: [..]` → `.children(..)`. Children may use
 ///   `if` / `if let` / `else if` / `else`, `match` (arms: `pat => item,` or
 ///   `pat => { items }`), `for` blocks and `let pat = expr;` statements.
+/// - `for item in items key item.id { .. }` runs each item's body inside
+///   `arena.scope(item.id, ..)`, so uncontrolled state inside a row follows that row
+///   through reorder and removal (see `UiArena::scope`). Keep the arena as a plain
+///   identifier when a body needs `let` statements that use it.
 /// - The root and `child:` may also be an `if` / `else` or `match` whose every branch
 ///   yields exactly one widget, e.g. `child: if open { A() } else { B() }`.
 /// - Any other expression in a node position (e.g. a `NodeId`, a `div()`, or a builder

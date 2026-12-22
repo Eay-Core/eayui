@@ -120,9 +120,9 @@ impl Default for TextEngine {
     }
 }
 
-/// Fonts compiled into every build: Inter (UI), JetBrains Mono (code, symbols,
-/// box drawing) and Noto Sans Arabic (RTL). WASM also gets Noto Color Emoji, since
-/// browsers provide no system fonts.
+/// Fonts compiled into every build: Inter (UI) and JetBrains Mono (code, symbols,
+/// box drawing). Noto Sans Arabic (RTL) comes with the `arabic-font` feature, and
+/// WASM gets Noto Color Emoji with `color-emoji`, since browsers provide no system fonts.
 pub(crate) fn bundled_font_db() -> cosmic_text::fontdb::Database {
     let mut db = cosmic_text::fontdb::Database::new();
     db.load_font_data(include_bytes!("../../assets/Inter-Regular.ttf").to_vec());
@@ -131,9 +131,10 @@ pub(crate) fn bundled_font_db() -> cosmic_text::fontdb::Database {
     db.load_font_data(include_bytes!("../../assets/Inter-Bold.ttf").to_vec());
     db.load_font_data(include_bytes!("../../assets/JetBrainsMono-Regular.ttf").to_vec());
     // Fallback for Arabic (RTL demos); symbols & box drawing come from JetBrains Mono.
+    #[cfg(feature = "arabic-font")]
     db.load_font_data(include_bytes!("../../assets/NotoSansArabic-Regular.ttf").to_vec());
     // WASM has no system emoji font; emoji runs are routed here by `emoji.rs`.
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(all(target_arch = "wasm32", feature = "color-emoji"))]
     db.load_font_data(include_bytes!("../../assets/NotoColorEmoji.ttf").to_vec());
     db
 }

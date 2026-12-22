@@ -12,16 +12,20 @@ keywords.workspace = true
 categories.workspace = true
 
 [features]
-default = ["components", "macros"]
+default = ["components", "macros", "color-emoji", "arabic-font"]
 # Re-exports the full `eayui-components` widget & chart library.
 components = ["dep:eayui-components"]
 # Re-exports the Flutter-style `ui!` declarative widget macro.
 macros = ["components", "eayui-components?/macros"]
 # Enables TOML theme loading via `EayTheme::from_toml_str`.
 theme-file = ["eayui-core/theme-file"]
+# Embeds the colour emoji font in web builds (about 11 MB). Turn off with `default-features = false`.
+color-emoji = ["eayui-core/color-emoji", "eayui-components?/color-emoji"]
+# Embeds the Arabic font on every target. Turn off with `default-features = false`.
+arabic-font = ["eayui-core/arabic-font", "eayui-components?/arabic-font"]
 
 [dependencies]
-eayui-core = { path = "../eayui-core", version = "0.21.1" }
+eayui-core = { path = "../eayui-core", version = "0.21.1", default-features = false }
 eayui-icons = { path = "../eayui-icons", version = "0.21.1" }
 eayui-components = { path = "../eayui-components", version = "0.21.1", default-features = false, optional = true }
 

@@ -144,6 +144,7 @@ impl UiArena {
     /// (e.g. a hash of its label, placeholder and initial value). Repeated seeds
     /// get distinct keys by occurrence order.
     pub fn auto_field_key(&mut self, seed: u64) -> u64 {
+        let seed = self.scoped_seed(seed);
         let n = self.auto_field_seen.entry(seed).or_insert(0);
         *n += 1;
         (seed ^ u64::from(*n).wrapping_mul(0x9E37_79B9_7F4A_7C15)) & !AUTO_FIELD_MASK
@@ -159,6 +160,7 @@ impl UiArena {
         initial: &str,
         accept: Option<fn(char) -> bool>,
     ) -> (String, bool) {
+        self.touch_state(key);
         let field = self
             .auto_fields
             .entry(key)

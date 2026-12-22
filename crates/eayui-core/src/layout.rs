@@ -304,6 +304,7 @@ fn apply_bounds(
             .max(layout.content_size.height)
             .max(1.0);
         arena.measured_heights.insert(measure_key, natural_h);
+        arena.touch_state(measure_key);
     }
 
     if let Some(anchor_key) = arena.nodes[node_id].style.anchor_key {
@@ -312,6 +313,7 @@ fn apply_bounds(
             None => abs_y.max(0.0),
         };
         arena.anchor_positions.insert(anchor_key, rel_y);
+        arena.touch_state(anchor_key);
     }
 
     arena.nodes[node_id].scroll_offset_y = scroll_offset_y;

@@ -91,7 +91,19 @@ npm run dev
 ```bash
 cargo xtask check          # fmt + clippy + tests + 600 LOC + token lint
 cargo xtask check --full   # also rustdoc + wasm32 (CI parity)
+cargo xtask wasm-size      # minimal web example stays under its 10 MB .wasm limit
 ```
+
+### Smaller Web Builds
+
+The web build embeds its fonts. Colour emoji (about 11 MB, web only) and Arabic (about 0.5 MB) are feature flags on `eayui` and `eayui-core`, and both are on by default. For the smallest build, turn them off and add back the ones your app needs:
+
+```toml
+eayui = { version = "0.21", default-features = false, features = ["components", "macros"] }
+# eayui = { ..., features = ["components", "macros", "arabic-font"] }
+```
+
+`examples/minimal` opts out, and its release `.wasm` is about 9 MB (about 2.3 MB gzip) against 20 MB with the defaults. Loading the emoji font after the first frame is not supported yet.
 
 ---
 

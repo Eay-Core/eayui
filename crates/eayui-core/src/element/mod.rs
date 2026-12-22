@@ -1,6 +1,7 @@
 use crate::theme::Rgba;
 pub(crate) mod transform;
 pub use arena_motion::step_spring;
+pub use state_scope::WIDGET_STATE_IDLE_SECS;
 
 /// Index of a node inside [`UiArena::nodes`].
 pub type NodeId = usize;
@@ -523,6 +524,7 @@ impl Rect {
 mod accessible;
 mod adjust;
 mod arena;
+mod arena_default;
 mod arena_focus;
 mod arena_motion;
 mod arena_scroll;
@@ -547,6 +549,7 @@ mod micro;
 mod pointer;
 mod retained_anim;
 mod shortcut;
+mod state_scope;
 #[cfg(test)]
 mod tests;
 

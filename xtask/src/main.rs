@@ -7,6 +7,7 @@
 //! cargo xtask bench --check  # run benchmarks and check against baseline
 //! cargo xtask docs           # regenerate counts, version and catalog in docs
 //! cargo xtask docs --check   # fail (no writes) when generated docs are stale
+//! cargo xtask wasm-size     # build the minimal web example and enforce its size limit
 //! cargo xtask pixel-refs     # regenerate GPU pixel regression reference PNGs
 //! cargo xtask lint-tokens    # theme-token hardcode scan (core UI dirs)
 //! cargo xtask pre-commit     # fast gate: fmt + 600 LOC + tokens
@@ -15,6 +16,7 @@
 
 mod bench;
 mod docs;
+mod wasm_size;
 
 use std::env;
 use std::fs;
@@ -68,12 +70,13 @@ fn main() -> ExitCode {
             lint_tokens(&workspace_root()?)?;
             Ok(())
         }),
+        "wasm-size" => dispatch("wasm-size", || wasm_size::run_wasm_size(&workspace_root()?)),
         "pre-commit" => dispatch("pre-commit", run_pre_commit),
         "install-hooks" => dispatch("install-hooks", install_hooks),
         other => {
             eprintln!("unknown xtask command: {other}");
             eprintln!(
-                "usage: cargo xtask <check [--full]|bench [--check|--write-baseline]|docs [--check]|lint-tokens|pre-commit|install-hooks>"
+                "usage: cargo xtask <check [--full]|bench [--check|--write-baseline]|docs [--check]|wasm-size|lint-tokens|pre-commit|install-hooks>"
             );
             ExitCode::FAILURE
         }

@@ -281,9 +281,43 @@ impl Ctx<'_> {
                     };
                     quote!(if #cond { #then } #els)
                 }
-                Item::For { pat, iter, body } => {
+                Item::For {
+                    pat,
+                    iter,
+                    key: None,
+                    body,
+                } => {
                     let body = self.items(body)?;
                     quote!(for #pat in #iter { #body })
+                }
+                Item::For {
+                    pat,
+                    iter,
+                    key: Some(key),
+                    body,
+                } => {
+                    // The closure takes the arena as a parameter so the body never borrows
+                    // the outer arena twice. A plain `arena` identifier keeps its name, so
+                    // `let` statements in the body can use it too.
+                    let arena = self.arena;
+                    let param: Ident = match arena {
+                        Expr::Path(p) if p.qself.is_none() => match p.path.get_ident() {
+                            Some(ident) => ident.clone(),
+                            None => Ident::new("__eay_scope_arena", Span::mixed_site()),
+                        },
+                        _ => Ident::new("__eay_scope_arena", Span::mixed_site()),
+                    };
+                    let scoped_arena: Expr = syn::parse_quote!(#param);
+                    let inner = Ctx {
+                        arena: &scoped_arena,
+                        theme: self.theme,
+                    };
+                    let body = inner.items(body)?;
+                    quote!(for #pat in #iter {
+                        (#arena).scope(#key, |#param: &mut ::eayui_core::UiArena| {
+                            #body
+                        });
+                    })
                 }
                 Item::Match { expr, arms } => {
                     let arms = arms
