@@ -29,18 +29,20 @@ let node: NodeId = ui!(arena, theme => <RootItem>);
 | `Container(...)` | `div()...` | Generic box container |
 | `Grid(...)` | `div()...` | CSS Grid container (set `grid_cols`, `grid_columns`, or `grid_rows`) |
 | `SizedBox(...)` | `div()...` | Fixed-size box (`w:`, `h:`) |
-| `Text(content, ...)` | `text_with_family(...)` | Optional `color:`, `size:`, `weight: SemiBold`, `family: Mono`, `align: Center`, `max_lines: 2`, `italic`, `underline`, `strikethrough`, `letter_spacing: 0.5`, `no_wrap` |
+| `Text(content, ...)` | `text_with_family(...)` | Optional `color:`, `size:`, `weight: SemiBold`, `family: Mono`, `align: Center`, `max_lines: 2`, `italic`, `underline`, `strikethrough`, `letter_spacing: 0.5`, `selectable`, `no_wrap` |
+| `Rich(spans, ...)` | `rich_text(...)` | Mixed-style `TextSpan` paragraph with optional per-span colour, weight, family, size, italic, underline, strikethrough, and `on_click` links |
 
-### Text Alignment, Decorations & Line Limit (#189, #253)
+### Text Alignment, Decorations, Rich Spans & Selectable Text (#189, #253, #254, #255)
 
-`Text(.., align:, max_lines:, italic, underline, strikethrough, letter_spacing:)` lowers to `text_style(arena, node, TextLayout { .. })`.
+`Text(.., align:, max_lines:, italic, underline, strikethrough, letter_spacing:, selectable)` lowers to `text_style` and `text_selectable`. `Rich([TextSpan::new(..), TextSpan::link(..)], ..)` lowers to `rich_text`.
 
 - `align:` takes `Start` (default), `Center`, `End` or `Justify`. `Start` and `End` follow the paragraph direction, so Arabic `Start` sits on the right. `Justify` stretches every wrapped line except the last. Alignment needs a box width: a text node in a `Column` stretches to its width, but a text node in a `Row` shrinks to its content, so it has nothing to align within.
-- `max_lines: n` cuts the text to `n` lines at the box width and ends the last visible line with `…`. The node's height is the cut height.
+- `max_lines: n` cuts the text (or rich spans) to `n` lines at the box width and ends the last visible line with `…`. The node's height is the cut height.
 - `italic` uses a registered italic face, or falls back to a synthetic 14° slant when none is registered.
-- `underline` and `strikethrough` draw per-line horizontal bars matching the text colour.
+- `underline` and `strikethrough` draw per-line horizontal bars matching the text (or span) colour.
 - `letter_spacing: px` adds extra logical spacing between consecutive glyphs and updates measured widths.
-- Not yet supported: mixed-style paragraphs with links (#254) and selectable static text (#255).
+- `selectable` makes static text selectable with drag, double-click word selection, `Cmd/Ctrl+A`, and `Cmd/Ctrl+C` copy, without allowing edits or showing a caret.
+- `Rich([TextSpan::new("Read "), TextSpan::link("docs", theme.colors.accent, Msg::OpenDocs)])` supports mixed styles and clickable link spans across wrapped lines.
 
 ### Layout Shorthands (#227)
 

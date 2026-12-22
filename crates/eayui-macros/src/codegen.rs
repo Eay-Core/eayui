@@ -89,7 +89,10 @@ impl Ctx<'_> {
         let name = name.as_deref().unwrap_or_default();
         let builtin = w.path.get_ident().is_some();
         if builtin && name == "Text" {
-            return self.text(w);
+            return self.text(w, false);
+        }
+        if builtin && name == "Rich" {
+            return self.text(w, true);
         }
         if builtin && layout::LAYOUT_SHORTHANDS.contains(&name) {
             return self.layout_shorthand(w, name);
@@ -192,18 +195,18 @@ impl Ctx<'_> {
         })
     }
 
-    /// `Text(content, color:, size:, weight:, family:, align:, max_lines:, no_wrap)` with theme defaults for
-    /// omitted props.
-    fn text(&self, w: &Widget) -> Result<TokenStream> {
+    /// `Text(content, ..)` or `Rich(spans, ..)` with theme defaults for omitted props.
+    fn text(&self, w: &Widget, is_rich: bool) -> Result<TokenStream> {
+        let label = if is_rich { "Rich" } else { "Text" };
         let span = w.path.span();
         let [Arg::Expr(content)] = w.positional.as_slice() else {
             return Err(Error::new(
                 span,
-                "`Text` takes exactly one positional (non-widget) argument",
+                format!("`{label}` takes exactly one positional (non-widget) argument"),
             ));
         };
         if w.child.is_some() || w.children.is_some() {
-            return Err(Error::new(span, "`Text` cannot have children"));
+            return Err(Error::new(span, format!("`{label}` cannot have children")));
         }
         let theme = self.theme;
         let mut color = quote!((#theme).colors.text);
@@ -217,6 +220,7 @@ impl Ctx<'_> {
         let mut underline = None;
         let mut strikethrough = None;
         let mut letter_spacing = None;
+        let mut selectable = None;
         for Prop { key, value } in &w.props {
             if key == "no_wrap" {
                 no_wrap = match value {
@@ -230,7 +234,7 @@ impl Ctx<'_> {
             }
             if matches!(
                 key.to_string().as_str(),
-                "italic" | "underline" | "strikethrough"
+                "italic" | "underline" | "strikethrough" | "selectable"
             ) {
                 let flag = match value {
                     None => quote!(true),
@@ -245,12 +249,16 @@ impl Ctx<'_> {
                 match key.to_string().as_str() {
                     "italic" => italic = Some(flag),
                     "underline" => underline = Some(flag),
-                    _ => strikethrough = Some(flag),
+                    "strikethrough" => strikethrough = Some(flag),
+                    _ => selectable = Some(flag),
                 }
                 continue;
             }
             let Some(Arg::Expr(value)) = value else {
-                return Err(Error::new(key.span(), "`Text` props need a plain value"));
+                return Err(Error::new(
+                    key.span(),
+                    format!("`{label}` props need a plain value"),
+                ));
             };
             if key == "align" {
                 align = Some(enum_or_expr(value, "TextAlign"));
@@ -264,15 +272,17 @@ impl Ctx<'_> {
                 letter_spacing = Some(quote!(#value));
                 continue;
             }
-            let slot = match key.to_string().as_str() {
-                "color" => &mut color,
-                "size" => &mut size,
-                "weight" => &mut weight,
-                "family" => &mut family,
+            let slot = match (is_rich, key.to_string().as_str()) {
+                (_, "color") => &mut color,
+                (_, "size") => &mut size,
+                (false, "weight") => &mut weight,
+                (false, "family") => &mut family,
                 _ => {
                     return Err(Error::new(
                         key.span(),
-                        "unknown `Text` prop (expected `color`, `size`, `weight`, `family`, `align`, `max_lines`, `italic`, `underline`, `strikethrough`, `letter_spacing` or `no_wrap`)",
+                        format!(
+                            "unknown `{label}` prop (expected `color`, `size`, `weight`, `family`, `align`, `max_lines`, `italic`, `underline`, `strikethrough`, `letter_spacing`, `selectable` or `no_wrap`)"
+                        ),
                     ));
                 }
             };
@@ -290,9 +300,13 @@ impl Ctx<'_> {
             };
         }
         let arena = self.arena;
-        let text = quote!(::eayui_core::text_with_family(
-            #arena, #content, #color, #size, #weight, #family
-        ));
+        let text = if is_rich {
+            quote!(::eayui_core::rich_text(#arena, #content, #color, #size))
+        } else {
+            quote!(::eayui_core::text_with_family(
+                #arena, #content, #color, #size, #weight, #family
+            ))
+        };
         // Each step takes the previous node as a `NodeId`, so bind it first; passing `arena`
         // twice in one call would borrow it mutably twice.
         let mut stmts = quote!(let __eay_text = #text;);
@@ -324,6 +338,19 @@ impl Ctx<'_> {
                     letter_spacing: #letter_spacing,
                 }
             );));
+        }
+        if let Some(sel) = selectable {
+            stmts.extend(quote!(
+                let __eay_text = if #sel {
+                    ::eayui_core::text_selectable(
+                        #arena,
+                        __eay_text,
+                        (#theme).colors.accent.with_alpha(0.28),
+                    )
+                } else {
+                    __eay_text
+                };
+            ));
         }
         Ok(quote!({
             #stmts
