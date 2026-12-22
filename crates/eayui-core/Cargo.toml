@@ -12,7 +12,15 @@ keywords.workspace = true
 categories.workspace = true
 
 [features]
+default = ["color-emoji", "arabic-font"]
+# Enables TOML theme loading via `EayTheme::from_toml_str`.
 theme-file = ["dep:serde", "dep:toml"]
+# Embeds Noto Color Emoji (about 11 MB) in web builds. Native builds use system emoji
+# fonts and ignore this flag. Without it, emoji on the web render as missing glyphs.
+color-emoji = []
+# Embeds Noto Sans Arabic (about 0.5 MB) on every target for right-to-left text.
+# Without it, native builds fall back to system fonts and web builds show missing glyphs.
+arabic-font = []
 
 [dependencies]
 winit.workspace = true

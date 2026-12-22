@@ -59,6 +59,7 @@ impl UiArena {
     /// Stable 32-bit key for the next uncontrolled widget built from `seed` this
     /// frame; repeated seeds get distinct keys by occurrence order.
     pub fn auto_state_key(&mut self, seed: u64) -> u64 {
+        let seed = self.scoped_seed(seed);
         let n = self.auto_field_seen.entry(seed ^ 0x5157).or_insert(0);
         *n += 1;
         let mixed = seed ^ u64::from(*n).wrapping_mul(0x9E37_79B9_7F4A_7C15);
@@ -67,11 +68,13 @@ impl UiArena {
 
     /// Bool state for `key`, seeded with `initial` on first sight.
     pub fn auto_bool(&mut self, key: u64, initial: bool) -> bool {
+        self.touch_state(key & KEY_MASK);
         *self.auto_bools.entry(key & KEY_MASK).or_insert(initial)
     }
 
     /// Integer state for `key` (seeded with `initial`), kept within `min..=max`.
     pub fn auto_int(&mut self, key: u64, initial: i64, min: i64, max: i64) -> i64 {
+        self.touch_state(key & KEY_MASK);
         let (min, max) = (min.min(max), max.max(min));
         let slot = self
             .auto_ints
@@ -85,6 +88,7 @@ impl UiArena {
 
     /// Overwrites integer `key` (clamped to the range of its last [`Self::auto_int`] read).
     pub fn set_auto_int(&mut self, key: u64, value: i64) {
+        self.touch_state(key & KEY_MASK);
         let slot = self
             .auto_ints
             .entry(key & KEY_MASK)
@@ -94,6 +98,7 @@ impl UiArena {
 
     /// Ratio state `0..=1` for `key`, seeded with `initial`.
     pub fn auto_ratio(&mut self, key: u64, initial: f32) -> f32 {
+        self.touch_state(key & KEY_MASK);
         *self
             .auto_ratios
             .entry(key & KEY_MASK)
@@ -108,6 +113,7 @@ impl UiArena {
 
     /// Overwrites ratio state `key`.
     pub fn set_auto_ratio(&mut self, key: u64, ratio: f32) {
+        self.touch_state(key & KEY_MASK);
         self.auto_ratios
             .insert(key & KEY_MASK, ratio.clamp(0.0, 1.0));
     }
@@ -180,6 +186,10 @@ impl UiArena {
     /// Applies a toggle / set / step auto action; `false` for any other action.
     pub fn auto_state_action(&mut self, action: ActionId) -> bool {
         let (tag, key, payload) = unpack(action);
+        if !matches!(tag, TAG_TOGGLE | TAG_SET | TAG_STEP) {
+            return false;
+        }
+        self.touch_state(key);
         match tag {
             TAG_TOGGLE => {
                 let v = self.auto_bools.entry(key).or_insert(false);
@@ -205,6 +215,7 @@ impl UiArena {
         if tag != TAG_DRAG {
             return false;
         }
+        self.touch_state(key);
         self.auto_ratios.insert(key, rx.clamp(0.0, 1.0));
         true
     }

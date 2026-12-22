@@ -9,9 +9,11 @@ publish = false
 name = "eayui-minimal"
 path = "src/main.rs"
 
+# Smallest web build: no bundled colour emoji (about 11 MB) or Arabic font. Add the
+# `color-emoji` / `arabic-font` features back when the app shows those scripts.
 [dependencies]
-eayui-core = { path = "../../crates/eayui-core" }
-eayui-components = { path = "../../crates/eayui-components" }
+eayui-core = { path = "../../crates/eayui-core", default-features = false }
+eayui-components = { path = "../../crates/eayui-components", default-features = false, features = ["macros"] }
 winit.workspace = true
 
 [lints]

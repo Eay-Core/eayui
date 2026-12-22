@@ -97,6 +97,7 @@ ui!(arena, theme =>
 ```
 
 - `if` without `else`, `for`, and `let` are valid inside `children: [...]`.
+- Give a list row its own identity with `for item in items key item.id { .. }`. Each row's body runs inside `arena.scope(item.id, ..)`, so uncontrolled state (toggles, steppers, text fields) follows the row through reorder and removal. Without `key`, state follows the row's position.
 - Root position or `child:` allows `if/else` or `match` only when every branch produces a single widget.
 
 ## Mixing Plain Rust Expressions & Non-`::new` Constructors

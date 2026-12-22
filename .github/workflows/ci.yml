@@ -63,6 +63,10 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: cargo check -p eayui-docs --target wasm32-unknown-unknown --locked
 
+      - name: Minimal web build stays under its size limit
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo xtask wasm-size
+
   bench:
     name: Benchmarks
     runs-on: ubuntu-latest
