@@ -112,7 +112,7 @@ pub fn resolve_text_area_style(
     } else if state.focused && !state.disabled {
         (c.focus_ring, FOCUS_RING_W)
     } else {
-        (c.border, BORDER_W)
+        (c.input_border, BORDER_W)
     };
 
     let pad_y = overrides.pad_y.unwrap_or(default_py);
@@ -141,6 +141,8 @@ pub struct TextArea<'a> {
     label: Option<Cow<'a, str>>,
     hint: Option<Cow<'a, str>>,
     min_rows: usize,
+    max_rows: Option<usize>,
+    auto_grow: bool,
     width: Option<f32>,
     size: ControlSize,
     state: ControlState,
@@ -149,6 +151,7 @@ pub struct TextArea<'a> {
     field_id: Option<u64>,
     submit_on_enter: bool,
     style: TextAreaStyle,
+    extras: crate::text_field_extras::TextFieldExtras,
 }
 
 impl<'a> TextArea<'a> {
@@ -161,6 +164,8 @@ impl<'a> TextArea<'a> {
             label: None,
             hint: None,
             min_rows: 3,
+            max_rows: None,
+            auto_grow: false,
             width: None,
             size: ControlSize::Md,
             state: ControlState::default(),
@@ -169,7 +174,51 @@ impl<'a> TextArea<'a> {
             field_id: None,
             submit_on_enter: false,
             style: TextAreaStyle::default(),
+            extras: crate::text_field_extras::TextFieldExtras::default(),
         }
+    }
+
+    /// Grows the text area vertically with its line count up to `max_rows` (then scrolls) (#216).
+    #[must_use]
+    pub const fn auto_grow(mut self, auto_grow: bool) -> Self {
+        self.auto_grow = auto_grow;
+        self
+    }
+
+    /// Caps the auto-grown row count (default unlimited when `auto_grow` is `true`, #216).
+    #[must_use]
+    pub fn max_rows(mut self, rows: usize) -> Self {
+        self.max_rows = Some(rows.max(1));
+        self
+    }
+
+    /// Limits typing, paste, and IME input to `max` visible characters (grapheme clusters) (#216).
+    #[must_use]
+    pub const fn max_length(mut self, max: usize) -> Self {
+        self.extras.max_length = Some(max);
+        self
+    }
+
+    /// Shows a grapheme-aware character counter below the text area (#216).
+    #[must_use]
+    pub const fn show_counter(mut self, show: bool) -> Self {
+        self.extras.show_counter = show;
+        self
+    }
+
+    /// Shows a 24×24 px clear button when non-empty that clears the field and returns focus (#216).
+    #[must_use]
+    pub const fn clearable(mut self, clearable: bool) -> Self {
+        self.extras.clearable = clearable;
+        self
+    }
+
+    /// Shows a 24×24 px clear button wired to a custom `action` when non-empty (#216).
+    #[must_use]
+    pub fn on_clear(mut self, action: impl Into<Action>) -> Self {
+        self.extras.clearable = true;
+        self.extras.on_clear = Some(action.into().id());
+        self
     }
 
     /// Sets the placeholder text shown when `value` is empty.
@@ -301,13 +350,25 @@ impl<'a> TextArea<'a> {
             .to_owned();
         let a11y_val = self.value.to_string();
         let is_empty = self.value.is_empty();
+        let clear_action =
+            self.extras
+                .apply_and_clear_action(arena, auto_key, is_empty, self.state.disabled);
+        let effective_rows = if self.auto_grow {
+            let lines = a11y_val.split('\n').count().max(self.min_rows);
+            match self.max_rows {
+                Some(m) => lines.min(m.max(self.min_rows)),
+                None => lines,
+            }
+        } else {
+            self.min_rows
+        };
         let s = resolve_text_area_style(
             theme,
             self.size,
             self.state,
             self.invalid,
             is_empty,
-            self.min_rows,
+            effective_rows,
             self.style,
         );
 
@@ -360,6 +421,22 @@ impl<'a> TextArea<'a> {
             txt_node
         };
 
+        let content_node = if let Some(act) = clear_action {
+            let btn =
+                crate::text_field_extras::build_clear_button(arena, theme, act, "Clear text area");
+            div()
+                .row()
+                .w_full()
+                .min_w(0.0)
+                .items_start()
+                .justify_between()
+                .gap(4.0)
+                .children([content_node, btn])
+                .build(arena)
+        } else {
+            content_node
+        };
+
         // Fixed height: overflowing text scrolls (wheel / trackpad, and the caret is kept in view).
         let scroll_id = match auto_key {
             Some(k) => k ^ 0x7E47_A2EA_0000_0000,
@@ -394,7 +471,7 @@ impl<'a> TextArea<'a> {
         let field = box_builder
             .accessible(
                 eayui_core::Accessible::new(eayui_core::AccessRole::MultilineTextInput, a11y_label)
-                    .value(a11y_val)
+                    .value(a11y_val.clone())
                     .disabled(self.state.disabled)
                     .invalid(self.invalid),
             )
@@ -406,7 +483,15 @@ impl<'a> TextArea<'a> {
             arena.set_text_capture(true);
         }
 
-        if self.label.is_none() && self.hint.is_none() {
+        let footer = crate::text_field_extras::build_footer_row(
+            arena,
+            theme,
+            self.hint.as_deref(),
+            self.invalid,
+            &a11y_val,
+            self.extras,
+        );
+        if self.label.is_none() && footer.is_none() {
             return field;
         }
 
@@ -423,13 +508,8 @@ impl<'a> TextArea<'a> {
             ));
         }
         wrapper = wrapper.child(field);
-        if let Some(h) = self.hint {
-            let hint_color = if self.invalid {
-                theme.colors.danger
-            } else {
-                theme.colors.text_muted
-            };
-            wrapper = wrapper.child(text(arena, h, hint_color, theme.type_scale.caption));
+        if let Some(f) = footer {
+            wrapper = wrapper.child(f);
         }
         wrapper.build(arena)
     }

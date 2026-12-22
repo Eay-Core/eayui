@@ -128,7 +128,7 @@ pub fn resolve_radio_group_style(
         if state.disabled {
             (c.surface, c.border, c.border, c.text_muted, c.text_muted)
         } else {
-            (c.elevated, c.accent, c.border_strong, c.accent, c.text)
+            (c.elevated, c.accent, c.input_border, c.accent, c.text)
         };
 
     let border_width = if state.focused && !state.disabled {

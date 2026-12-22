@@ -504,7 +504,7 @@ fn pair(
         let mut n = div()
             .row()
             .w(24.0)
-            .h(16.0)
+            .h(24.0)
             .items_center()
             .justify_center()
             .accessible(Accessible::new(AccessRole::Button, label).disabled(act.is_none()))

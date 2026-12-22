@@ -184,7 +184,7 @@ pub fn resolve_checkbox_style_ex(
     } else if active && !state.disabled {
         (c.accent, BORDER_W)
     } else {
-        (c.border_strong, BORDER_W)
+        (c.input_border, BORDER_W)
     };
 
     ResolvedCheckboxStyle {
@@ -560,7 +560,12 @@ impl<'a> Checkbox<'a> {
                 root = root.children([box_slot, txt]);
             }
             (_, None) => {
-                root = root.child(box_slot);
+                root = root
+                    .min_w(24.0)
+                    .min_h(24.0)
+                    .justify_center()
+                    .items_center()
+                    .child(box_slot);
             }
         }
 
