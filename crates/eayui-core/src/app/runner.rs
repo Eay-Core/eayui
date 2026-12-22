@@ -25,6 +25,8 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) app: A,
     #[cfg(target_arch = "wasm32")]
     pub(super) proxy: Option<EventLoopProxy<UserEvent>>,
+    #[cfg(target_arch = "wasm32")]
+    pub(super) web_ime: Option<super::web_ime::WebImeHelper>,
     /// Shared text shaping and glyph atlas for every window.
     /// Routes AccessKit requests from the OS back into the event loop.
     #[cfg(not(target_arch = "wasm32"))]
@@ -465,7 +467,6 @@ impl<A: EayApp> EayWindowRunner<A> {
             }
             WindowEvent::RedrawRequested => {
                 self.update_auto_field_drag(win);
-                #[cfg(not(target_arch = "wasm32"))]
                 self.sync_ime(win);
                 if let Some(gpu) = &mut win.gpu {
                     let size = win.window.inner_size();

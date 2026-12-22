@@ -133,7 +133,6 @@ impl UiArena {
     }
 
     /// Caret index of auto field `key` as drawn, counting an active composition.
-    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn auto_field_display_caret(&self, key: u64) -> Option<usize> {
         self.auto_field_preedit_view(key)
             .map(|v| v.caret)

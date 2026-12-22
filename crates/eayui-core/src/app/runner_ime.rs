@@ -1,10 +1,11 @@
-//! Native IME integration: the OS input method is enabled only while a text field has
-//! focus, its composing text goes to the focused field, and the candidate window is
-//! placed at the caret.
+//! IME integration (native + WebAssembly): the input method is enabled only while a
+//! text field has focus, its composing text goes to the focused field, and the candidate
+//! window is placed at the caret.
 
 use super::EayApp;
 use super::runner::EayWindowRunner;
 use super::window_state::WindowState;
+#[cfg(not(target_arch = "wasm32"))]
 use winit::dpi::{LogicalPosition, LogicalSize};
 use winit::event::Ime;
 
@@ -40,7 +41,12 @@ impl<A: EayApp> EayWindowRunner<A> {
         let focused = win.arena.focused_auto_field();
         let allowed = focused.is_some();
         if allowed != win.ime_allowed {
+            #[cfg(not(target_arch = "wasm32"))]
             win.window.set_ime_allowed(allowed);
+            #[cfg(target_arch = "wasm32")]
+            if let Some(helper) = self.web_ime.as_mut() {
+                helper.set_focused(allowed);
+            }
             win.ime_allowed = allowed;
         }
         let Some(key) = focused else {
@@ -53,10 +59,16 @@ impl<A: EayApp> EayWindowRunner<A> {
             let Some(stop) = stops.get(caret.min(stops.len().saturating_sub(1))) else {
                 return;
             };
-            win.window.set_ime_cursor_area(
-                LogicalPosition::new(f64::from(origin_x + stop.x), f64::from(origin_y + stop.top)),
-                LogicalSize::new(1.0, f64::from(stop.height)),
-            );
+            let x = f64::from(origin_x + stop.x);
+            let y = f64::from(origin_y + stop.top);
+            let h = f64::from(stop.height);
+            #[cfg(not(target_arch = "wasm32"))]
+            win.window
+                .set_ime_cursor_area(LogicalPosition::new(x, y), LogicalSize::new(1.0, h));
+            #[cfg(target_arch = "wasm32")]
+            if let Some(helper) = self.web_ime.as_ref() {
+                helper.set_caret_rect(x, y, h);
+            }
         }
     }
 }

@@ -368,7 +368,6 @@ impl<A: EayApp> EayWindowRunner<A> {
                 self.dispatch_action(win, action);
             }
         }
-        #[cfg(not(target_arch = "wasm32"))]
         self.sync_ime(win);
     }
 
