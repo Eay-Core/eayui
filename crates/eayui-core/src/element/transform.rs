@@ -1,0 +1,75 @@
+//! 2D similarity transforms (`[a, b, tx, ty]`) for nested scale/rotation
+//! composition, conservative AABB projection, and inverse hit-testing (#176).
+//!
+//! Each node stores a composed 2D similarity matrix:
+//! `x' = a * x - b * y + tx`
+//! `y' = b * x + a * y + ty`
+//! where `a = s * cos(theta)` and `b = s * sin(theta)`.
+
+use super::UiNode;
+
+/// Identity 2D similarity transform (`a = 1, b = 0, tx = 0, ty = 0`).
+pub(crate) const TRANSFORM_IDENTITY: [f32; 4] = [1.0, 0.0, 0.0, 0.0];
+
+/// Builds a 2D similarity transform rotating by `rot_rad` and scaling by `scale`
+/// around `(pivot_x, pivot_y)`.
+#[inline]
+pub(crate) fn transform_around_pivot(
+    pivot_x: f32,
+    pivot_y: f32,
+    scale: f32,
+    rot_rad: f32,
+) -> [f32; 4] {
+    let (sin, cos) = rot_rad.sin_cos();
+    let a = scale * cos;
+    let b = scale * sin;
+    let tx = pivot_x - (a * pivot_x - b * pivot_y);
+    let ty = pivot_y - (b * pivot_x + a * pivot_y);
+    [a, b, tx, ty]
+}
+
+/// Composes `parent` followed by `local` (`p' = parent(local(p))`).
+#[inline]
+pub(crate) fn compose_transform(parent: [f32; 4], local: [f32; 4]) -> [f32; 4] {
+    let [pa, pb, ptx, pty] = parent;
+    let [la, lb, ltx, lty] = local;
+    [
+        pa * la - pb * lb,
+        pa * lb + pb * la,
+        pa * ltx - pb * lty + ptx,
+        pb * ltx + pa * lty + pty,
+    ]
+}
+
+/// Applies `transform` (`[a, b, tx, ty]`) to `(x, y)`.
+#[inline]
+pub(crate) fn transform_point(transform: [f32; 4], x: f32, y: f32) -> (f32, f32) {
+    let [a, b, tx, ty] = transform;
+    (a * x - b * y + tx, b * x + a * y + ty)
+}
+
+/// Applies the inverse of `transform` (`[a, b, tx, ty]`) to screen-space `(x, y)`.
+/// Returns `None` when the transform is degenerate (`scale == 0`).
+#[inline]
+pub(crate) fn inverse_transform_point(transform: [f32; 4], x: f32, y: f32) -> Option<(f32, f32)> {
+    let [a, b, tx, ty] = transform;
+    let det = a * a + b * b;
+    if det < 1e-8 {
+        return None;
+    }
+    let dx = x - tx;
+    let dy = y - ty;
+    Some(((a * dx + b * dy) / det, (-b * dx + a * dy) / det))
+}
+
+impl UiNode {
+    /// Returns `true` when screen-space `(x, y)` maps into this node's layout
+    /// `computed_bounds` through the inverse of `effective_transform`.
+    #[inline]
+    pub(crate) fn contains_point(&self, x: f32, y: f32) -> bool {
+        let Some((lx, ly)) = inverse_transform_point(self.effective_transform, x, y) else {
+            return false;
+        };
+        self.computed_bounds.contains(lx, ly)
+    }
+}

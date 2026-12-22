@@ -141,3 +141,119 @@ fn overlay_z_index_should_paint_last_and_win_hit_test() {
     assert!(overlay_pos > base_pos);
     assert_eq!(arena.hit_test(50.0, 50.0), Some(99));
 }
+
+#[test]
+fn child_z_index_inside_overlay_stays_above_overlay_and_remains_clickable() {
+    let mut arena = UiArena::default();
+    let mut text_engine = TextEngine::new();
+
+    let low_sibling = div()
+        .absolute()
+        .inset_all(0.0)
+        .w(80.0)
+        .h(80.0)
+        .z_index(1)
+        .on_click(Action::from_id(11))
+        .build(&mut arena);
+    let high_sibling = div()
+        .absolute()
+        .inset_all(0.0)
+        .w(80.0)
+        .h(80.0)
+        .z_index(2)
+        .on_click(Action::from_id(22))
+        .build(&mut arena);
+    let modal = div()
+        .w(200.0)
+        .h(200.0)
+        .z_index(100)
+        .blocks_pointer()
+        .children([low_sibling, high_sibling])
+        .build(&mut arena);
+    let root = div().w(400.0).h(400.0).child(modal).build(&mut arena);
+
+    compute_layout(&mut arena, root, 400.0, 400.0, &mut text_engine).expect("layout succeeds");
+
+    let pos = |id| {
+        arena
+            .paint_order
+            .iter()
+            .position(|&n| n == id)
+            .expect("node in paint_order")
+    };
+    assert!(pos(modal) < pos(low_sibling));
+    assert!(pos(low_sibling) < pos(high_sibling));
+    assert_eq!(arena.nodes[low_sibling].effective_z, 101);
+    assert_eq!(arena.nodes[high_sibling].effective_z, 102);
+    assert_eq!(arena.hit_test(20.0, 20.0), Some(22));
+}
+
+#[test]
+fn nested_scale_and_rotation_compose_and_hit_test_through_inverse() {
+    let mut arena = UiArena::default();
+    let mut text_engine = TextEngine::new();
+
+    // Exact audit case from #176: two 20px boxes in a 400px row with scale(0.5).
+    let plain_child = div().w(20.0).h(20.0).build(&mut arena);
+    let scaled_child = div().w(20.0).h(20.0).scale(1.02).build(&mut arena);
+    let row = div()
+        .row()
+        .w(400.0)
+        .h(100.0)
+        .scale(0.5)
+        .children([plain_child, scaled_child])
+        .build(&mut arena);
+    let root = div().w(400.0).h(100.0).child(row).build(&mut arena);
+
+    compute_layout(&mut arena, root, 400.0, 100.0, &mut text_engine).expect("layout succeeds");
+
+    let drawn_center_x = |id: usize| {
+        let b = arena.nodes[id].computed_bounds;
+        let (cx, _) = crate::element::transform::transform_point(
+            arena.nodes[id].effective_transform,
+            b.x + b.width * 0.5,
+            b.y + b.height * 0.5,
+        );
+        cx
+    };
+    assert!((drawn_center_x(plain_child) - 105.0).abs() < 1e-3);
+    assert!((drawn_center_x(scaled_child) - 115.0).abs() < 1e-3);
+
+    // Hit-testing a 400x100 box scaled by 0.5 (drawn from x=100..300, y=25..75).
+    let mut hit_arena = UiArena::default();
+    let box_id = div()
+        .w(400.0)
+        .h(100.0)
+        .scale(0.5)
+        .on_click(Action::from_id(7))
+        .build(&mut hit_arena);
+    compute_layout(&mut hit_arena, box_id, 400.0, 100.0, &mut text_engine).expect("layout");
+    assert_eq!(hit_arena.hit_test(5.0, 5.0), None);
+    assert_eq!(hit_arena.hit_test(150.0, 50.0), Some(7));
+
+    // Nested 90° + 90° = 180° rotation composes cleanly.
+    let mut rot_arena = UiArena::default();
+    let inner = div()
+        .w(20.0)
+        .h(20.0)
+        .rotate(90.0)
+        .on_click(Action::from_id(9))
+        .build(&mut rot_arena);
+    let outer = div()
+        .w(100.0)
+        .h(100.0)
+        .rotate(90.0)
+        .child(inner)
+        .build(&mut rot_arena);
+    compute_layout(&mut rot_arena, outer, 100.0, 100.0, &mut text_engine).expect("layout");
+    let b = rot_arena.nodes[inner].computed_bounds;
+    let (cx, cy) = crate::element::transform::transform_point(
+        rot_arena.nodes[inner].effective_transform,
+        b.x + b.width * 0.5,
+        b.y + b.height * 0.5,
+    );
+    // Inner center (10, 10) rotated 90° around outer center (50, 50) lands at (90, 10).
+    assert!((cx - 90.0).abs() < 1e-3 && (cy - 10.0).abs() < 1e-3);
+    assert_eq!(rot_arena.hit_test(90.0, 10.0), Some(9));
+    assert_eq!(rot_arena.hit_test(10.0, 10.0), None);
+}

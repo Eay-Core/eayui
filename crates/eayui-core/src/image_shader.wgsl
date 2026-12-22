@@ -58,15 +58,13 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: ImageInput) -> VertexOutput {
     let phys_rect = inst.rect * scale;
     var pixel_pos = phys_rect.xy + corner * phys_rect.zw;
 
-    let x_scale = inst.transform.z;
-    let x_rot = inst.transform.w;
-    if (abs(x_scale - 1.0) > 0.0001 || abs(x_rot) > 0.0001) {
-        let pivot = inst.transform.xy * scale;
-        let d = (pixel_pos - pivot) * x_scale;
-        let c = cos(x_rot);
-        let s = sin(x_rot);
-        pixel_pos = pivot + vec2<f32>(d.x * c - d.y * s, d.x * s + d.y * c);
-    }
+    let xa = inst.transform.x;
+    let xb = inst.transform.y;
+    let xt = inst.transform.zw * scale;
+    pixel_pos = vec2<f32>(
+        xa * pixel_pos.x - xb * pixel_pos.y,
+        xb * pixel_pos.x + xa * pixel_pos.y
+    ) + xt;
 
     let ndc = vec2<f32>(
         (pixel_pos.x / globals.viewport_size.x) * 2.0 - 1.0,

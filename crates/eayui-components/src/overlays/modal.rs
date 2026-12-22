@@ -308,7 +308,6 @@ impl<'a> Modal<'a> {
             .opacity(t)
             .scale(scale)
             .translate(0.0, lift_y)
-            .z_index(s.z_index + 1)
             .accessible(Accessible::new(AccessRole::Dialog, title_label).modal(interactive))
             .children(dialog_children);
         if interactive {
@@ -334,7 +333,7 @@ impl<'a> Modal<'a> {
             .justify_center()
             .px(theme.space.xl)
             .py(theme.space.lg)
-            .z_index(s.z_index + 1)
+            .z_index(1)
             .child(dialog)
             .build(arena);
 
@@ -343,8 +342,7 @@ impl<'a> Modal<'a> {
             .inset_all(0.0)
             .w_full()
             .h_full()
-            .bg(s.scrim_bg.with_alpha(s.scrim_bg.a * t))
-            .z_index(s.z_index);
+            .bg(s.scrim_bg.with_alpha(s.scrim_bg.a * t));
         if interactive {
             scrim = scrim
                 .blocks_pointer()
@@ -361,5 +359,67 @@ impl<'a> Modal<'a> {
             .z_index(s.z_index)
             .children([scrim.build(arena), centered])
             .build(arena)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{DataTable, TableColumn, TableRow};
+    use eayui_core::layout::compute_layout;
+    use eayui_core::text::TextEngine;
+
+    #[test]
+    fn data_table_sticky_header_inside_modal_stays_above_modal_in_paint_order() {
+        let mut arena = UiArena::default();
+        let theme = EayTheme::default();
+        let mut text_engine = TextEngine::new();
+
+        let cols = [TableColumn::new("Name"), TableColumn::new("Role")];
+        let rows = [TableRow::new(["Alice", "Admin"])];
+        let table = DataTable::new(cols, rows)
+            .sticky_header(180.0, 10)
+            .build(&mut arena, &theme);
+
+        let modal = Modal::new("Members", Action::from_id(500))
+            .child(table)
+            .build(&mut arena, &theme);
+        let root = div().w(800.0).h(600.0).child(modal).build(&mut arena);
+
+        compute_layout(&mut arena, root, 800.0, 600.0, &mut text_engine).expect("layout");
+
+        let modal_z = arena.nodes[modal].effective_z;
+        let modal_pos = arena
+            .paint_order
+            .iter()
+            .position(|&id| id == modal)
+            .expect("modal in paint_order");
+        let table_pos = arena
+            .paint_order
+            .iter()
+            .position(|&id| id == table)
+            .expect("table in paint_order");
+        assert!(
+            arena.nodes[table].effective_z > modal_z,
+            "table effective_z ({}) must exceed modal_z ({modal_z})",
+            arena.nodes[table].effective_z
+        );
+        assert!(table_pos > modal_pos, "table must paint after modal");
+        // Verify every descendant of the table (including sticky header) stays above the modal.
+        let mut stack = vec![table];
+        while let Some(id) = stack.pop() {
+            assert!(
+                arena.nodes[id].effective_z > modal_z,
+                "descendant {id} effective_z ({}) must exceed modal_z ({modal_z})",
+                arena.nodes[id].effective_z
+            );
+            let pos = arena
+                .paint_order
+                .iter()
+                .position(|&n| n == id)
+                .expect("descendant in paint_order");
+            assert!(pos > modal_pos, "descendant {id} must paint after modal");
+            stack.extend_from_slice(&arena.nodes[id].children);
+        }
     }
 }
