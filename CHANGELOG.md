@@ -59,6 +59,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Native clipboard through `arboard`.** Copy, cut, and paste on macOS, Windows, X11, and Wayland no longer spawn `pbcopy`, PowerShell, `wl-copy`, `xclip`, or `xsel` per operation. A clipboard failure falls back to the in-app clipboard without panicking. The web path is unchanged.
 - **Breaking: `Pagination::new` takes a `make` closure** instead of a family base id: `Pagination::new(page, total, prev, next, |i| Msg::Page(i))`. Use the new `Pagination::uncontrolled(page, total)` for arena-owned state (the old `AUTO_ACTION` form).
 
+### Fixed
+- **Command (⌘) shortcuts work in the web build.** Copy, cut, paste, undo, and select-all now accept Command on wasm32, not only Control. Previously the web build accepted only Control on macOS.
+- **Enabled `InputGroup` outlines meet 3:1 contrast.** The enabled border uses `ColorTokens::input_border` instead of `border_strong`, and the disabled border uses `input_border` too.
+
 ## [0.21.0] - 2026-12-20
 
 ### Added

@@ -22,7 +22,7 @@ eayui = "<!-- gen:version_pin -->0.21<!-- /gen:version_pin -->"
 use eayui::prelude::*;
 ```
 
-> **Status:** `v<!-- gen:version -->0.21.0<!-- /gen:version -->`, pre-1.0. The renderer, layout, and component catalog are in place. IME input, async tasks, multi-window, custom fonts, and screen-reader accessibility are not yet implemented; see the [Roadmap](docs/ROADMAP.md) before building a production app.
+> **Status:** `v<!-- gen:version -->0.21.1<!-- /gen:version -->`, pre-1.0. The renderer, layout, and component catalog are in place. IME input, async tasks, multi-window, custom fonts, and screen-reader accessibility are not yet implemented; see the [Roadmap](docs/ROADMAP.md) before building a production app.
 
 ---
 

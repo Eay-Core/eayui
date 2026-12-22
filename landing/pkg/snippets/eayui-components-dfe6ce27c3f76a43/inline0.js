@@ -1,0 +1,1 @@
+export function eayui_fill_random_bytes(buf) { globalThis.crypto.getRandomValues(buf); }
