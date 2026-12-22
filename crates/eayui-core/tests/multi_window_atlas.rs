@@ -21,7 +21,9 @@ const FG: Rgba = Rgba {
 };
 
 fn count_bright_pixels(rgba: &[u8]) -> usize {
-    rgba.chunks_exact(4)
+    rgba.as_chunks::<4>()
+        .0
+        .iter()
         .filter(|px| px[0] > 120 || px[1] > 120 || px[2] > 120)
         .count()
 }
