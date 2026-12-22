@@ -79,16 +79,16 @@ pub struct MarkdownEditor<'a> {
 impl<'a> MarkdownEditor<'a> {
     /// Creates a full interactive [`MarkdownEditor`] bound to `value`.
     ///
-    /// - `on_mode_base..+3` switches `Write`, `Split`, `Preview`.
-    /// - `on_insert_base..+8` inserts `H2`, `Bold`, `Italic`, `Code`, `List`, `Task`, `Quote`, `Table`
+    /// - `on_mode(0..3)` switches `Write`, `Split`, `Preview`.
+    /// - `on_insert(0..8)` inserts `H2`, `Bold`, `Italic`, `Code`, `List`, `Task`, `Quote`, `Table`
     ///   (app-wired editors only; built-in ones format the selection themselves).
     #[must_use]
-    pub fn new(
+    pub fn new<Mm: eayui_core::Message, Mi: eayui_core::Message>(
         value: &'a str,
         mode: MarkdownEditorMode,
         on_focus: impl Into<Action>,
-        on_mode_base: ActionId,
-        on_insert_base: ActionId,
+        on_mode: impl Fn(usize) -> Mm + 'static,
+        on_insert: impl Fn(usize) -> Mi + 'static,
     ) -> Self {
         Self {
             value,
@@ -96,8 +96,8 @@ impl<'a> MarkdownEditor<'a> {
             variant: MarkdownEditorVariant::Default,
             focused: false,
             on_focus: on_focus.into().id(),
-            on_mode_base,
-            on_insert_base,
+            on_mode_base: eayui_core::indexed(on_mode),
+            on_insert_base: eayui_core::indexed(on_insert),
             on_copy: None,
             title: None,
             placeholder: "Write Markdown here...",
@@ -141,10 +141,10 @@ impl<'a> MarkdownEditor<'a> {
 
     /// Creates a dedicated editor-only Markdown composer (hides mode switcher & preview pane).
     #[must_use]
-    pub fn editor_only(
+    pub fn editor_only<M: eayui_core::Message>(
         value: &'a str,
         on_focus: impl Into<Action>,
-        on_insert_base: ActionId,
+        on_insert: impl Fn(usize) -> M + 'static,
     ) -> Self {
         Self {
             value,
@@ -153,7 +153,7 @@ impl<'a> MarkdownEditor<'a> {
             focused: false,
             on_focus: on_focus.into().id(),
             on_mode_base: 0,
-            on_insert_base,
+            on_insert_base: eayui_core::indexed(on_insert),
             on_copy: None,
             title: None,
             placeholder: "Write Markdown here...",

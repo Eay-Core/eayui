@@ -183,7 +183,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Live case-insensitive substring row filter",
             ),
             (
-                "on_sort_col_base / on_select_row_base",
+                "on_sort_col / on_select_row",
                 "ActionId",
                 "Header sort & row selection actions",
             ),

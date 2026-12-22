@@ -206,9 +206,7 @@ Write clean **Markdown** with `eayui-components` formatting shortcuts.
                 MarkdownEditor::editor_only(
                     editor_only_doc,
                     eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
-                    eayui_core::indexed(|i| {
-                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
-                    }),
+                    |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i))),
                 )
                 .title("NOTES.md")
                 .min_height(155.0)
@@ -240,12 +238,8 @@ Ships **{components} GPU widgets** & `{icons}` SDF icons.
                     &split_doc,
                     MarkdownEditorMode::Split,
                     eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
-                    eayui_core::indexed(|i| {
-                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdMode(i)))
-                    }),
-                    eayui_core::indexed(|i| {
-                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
-                    }),
+                    |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdMode(i))),
+                    |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i))),
                 )
                 .title("RELEASE.md")
                 .show_mode_switcher(false)
@@ -264,9 +258,7 @@ Ships **{components} GPU widgets** & `{icons}` SDF icons.
                 MarkdownEditor::editor_only(
                     minimal_doc,
                     eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
-                    eayui_core::indexed(|i| {
-                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
-                    }),
+                    |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i))),
                 )
                 .variant(MarkdownEditorVariant::Minimal)
                 .show_line_numbers(false)
@@ -287,14 +279,12 @@ Ships **{components} GPU widgets** & `{icons}` SDF icons.
                     comment_doc,
                     p.md_comment_mode,
                     eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
-                    eayui_core::indexed(|i| {
+                    |i| {
                         crate::Msg::Demo(crate::DemoMsg::Pro(
                             crate::demo_msg::ProMsg::MdCommentMode(i),
                         ))
-                    }),
-                    eayui_core::indexed(|i| {
-                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i)))
-                    }),
+                    },
+                    |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i))),
                 )
                 .variant(MarkdownEditorVariant::Minimal)
                 .show_line_numbers(false)
@@ -376,9 +366,7 @@ let card = MarkdownEditor::preview_only(doc)
         let minimal = DateRangePicker::new(
             2026,
             12,
-            eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i)))
-            }),
+            |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i))),
             crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
             crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
         )
@@ -391,9 +379,7 @@ let card = MarkdownEditor::preview_only(doc)
         let with_presets = DateRangePicker::new(
             2026,
             12,
-            eayui_core::indexed(|i| {
-                crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i)))
-            }),
+            |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i))),
             crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
             crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
         )

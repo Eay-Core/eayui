@@ -40,11 +40,11 @@ impl DocsApp {
                 ColorSwatch::new("Rose", Rgba::rgba8(244, 63, 94, 255)),
             ],
             b.settings_accent_idx,
-            eayui_core::indexed(|i| {
+            |i| {
                 crate::Msg::Block(crate::BlockMsg::Explorer(
                     crate::block_msg::ExplorerBlockMsg::BlocksSetAccentBase(i),
                 ))
-            }),
+            },
         )
         .label("Workspace Accent Token")
         .build(arena, t);

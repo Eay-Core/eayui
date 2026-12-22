@@ -28,7 +28,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Custom headers for the left and right shuttle columns.",
             ),
             (
-                "on_toggle_base",
+                "on_toggle",
                 "ActionId",
                 "Dispatches `base + index` when clicking an item row.",
             ),
@@ -115,7 +115,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Toggles the live monospace SQL WHERE footer bar.",
             ),
             (
-                "on_cycle_op_base",
+                "on_cycle_op",
                 "ActionId",
                 "Cycles comparison operators (`is`, `!=`, `contains`, `>`, `<`, `in`) on click.",
             ),
@@ -192,7 +192,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Renders a dashed average line and peak/trough highlight dots.",
             ),
             (
-                "on_select_base",
+                "on_select",
                 "ActionId",
                 "Optional interactive point inspection dispatching `base + idx`.",
             ),
@@ -266,7 +266,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Switches to the completion card with a Restart button.",
             ),
             (
-                "on_nav / on_step_base",
+                "on_nav / on_step",
                 "ActionId",
                 "Wires Back, Next/Finish, Skip, and direct step-dot jumps.",
             ),
@@ -336,7 +336,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Bitmask controlling expanded state for up to 64 containers.",
             ),
             (
-                "on_toggle_base",
+                "on_toggle",
                 "ActionId",
                 "Dispatches `base + container_idx` when toggling a node.",
             ),

@@ -535,7 +535,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         code_example: "TagInput::new(&state.tags, &state.draft, ACT_FOCUS, ACT_REMOVE_BASE)\n    .field_id(FIELD_TAG_DRAFT) // edits -> on_field_change, Enter -> on_field_submit\n    .focused(is_focused)\n    .max_tags(8)\n    .suggestions([(\"taffy\", ACT_SUG_0), (\"sdf\", ACT_SUG_1)])\n    .build(arena, theme)",
         props: &[
             (
-                "new(tags, draft, on_focus, on_remove_base)",
+                "new(tags, draft, on_focus, on_remove)",
                 "&[String], &str, ActionId, ActionId",
                 "Binds tag list, active draft buffer, focus click, and per-tag remove IDs",
             ),

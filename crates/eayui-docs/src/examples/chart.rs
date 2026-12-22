@@ -196,7 +196,7 @@ impl DocsApp {
                 "Step 3 - Add an Axis: Display formatted 3-letter month ticks along the X-axis via .show_x_axis(true)."
             }
             3 => {
-                "Step 4 - Add Tooltip: Attach click/select inspection (.on_select_base) and floating ChartTooltip. Click any month bar!"
+                "Step 4 - Add Tooltip: Attach click/select inspection (.on_select) and floating ChartTooltip. Click any month bar!"
             }
             _ => {
                 "Step 5 - Add Legend: Enable interactive series legend (.show_legend(true).legend_bottom(true)). Click Desktop or Mobile!"

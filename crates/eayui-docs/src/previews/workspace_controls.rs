@@ -55,11 +55,9 @@ pub(super) fn build_workspace_controls_preview(
                 ColorSwatch::new("Rose", Rgba::hex(0xF43F5E)),
                 ColorSwatch::new("Amber", Rgba::hex(0xF59E0B)),
             ];
-            let picker = ColorPicker::new(
-                swatches,
-                state.color.selected,
-                eayui_core::indexed(|i| crate::Msg::Preview(crate::PreviewMsg::Color(i))),
-            )
+            let picker = ColorPicker::new(swatches, state.color.selected, |i| {
+                crate::Msg::Preview(crate::PreviewMsg::Color(i))
+            })
             .label("Accent Token Swatch")
             .build(arena, theme);
             div().col().w(bar_w).child(picker).build(arena)

@@ -80,7 +80,7 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         faqs: &[
             (
                 "Can bottom dock panes host multiple tabs without manual state?",
-                "Yes. DockPane::tabs(&[(label, body)]) tracks its active tab automatically, or pass .active_tab(idx, on_tab_base) when you want full state control.",
+                "Yes. DockPane::tabs(&[(label, body)]) tracks its active tab automatically, or pass .active_tab(idx, Msg::Tab) when you want full state control.",
             ),
             STD_FAQ_THEME,
             STD_FAQ_RESPONSIVE,

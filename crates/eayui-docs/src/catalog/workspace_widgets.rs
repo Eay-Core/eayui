@@ -279,7 +279,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Gutter error/warning markers & diagnostic strip",
             ),
             (
-                "on_line_click_base",
+                "on_line_click",
                 "ActionId",
                 "Click any line to move cursor directly",
             ),
@@ -391,7 +391,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
             ),
             ("size", "ControlSize", "Sm (14px), Md (18px), Lg (24px)"),
             ("read_only", "bool", "Disables click interaction"),
-            ("on_select_base", "ActionId", "Dispatches base + star_index"),
+            ("on_select", "impl Fn(usize) -> M", "Delivers star index"),
         ],
     },
     ComponentDoc {
@@ -410,11 +410,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Selectable named colours",
             ),
             ("selected", "usize", "Currently active swatch index"),
-            (
-                "on_select_base",
-                "ActionId",
-                "Dispatches base + swatch_index",
-            ),
+            ("on_select", "ActionId", "Dispatches base + swatch_index"),
             (
                 "style",
                 "ColorPickerStyle",

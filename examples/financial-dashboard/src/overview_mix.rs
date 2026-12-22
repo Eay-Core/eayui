@@ -205,7 +205,7 @@ fn controls_theme_card(app: &FinancialApp, arena: &mut UiArena, t: &EayTheme) ->
     let swatches = ACCENT_HEXES.iter().map(|(name, hex)| {
         ColorSwatch::new(*name, Rgba::parse_hex(hex).unwrap_or(t.colors.accent))
     });
-    let picker = ColorPicker::new(swatches, app.accent_idx, indexed(Msg::Accent))
+    let picker = ColorPicker::new(swatches, app.accent_idx, Msg::Accent)
         .label("Live App Accent")
         .build(arena, t);
     let rating = Rating::new(app.rating, 5)

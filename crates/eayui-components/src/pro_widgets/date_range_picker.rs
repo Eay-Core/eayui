@@ -59,10 +59,10 @@ pub struct DateRangePicker<'a> {
 impl<'a> DateRangePicker<'a> {
     /// Creates a new [`DateRangePicker`] for `year`/`month`.
     #[must_use]
-    pub fn new(
+    pub fn new<M: eayui_core::Message>(
         year: i32,
         month: u32,
-        on_day_base: ActionId,
+        on_day: impl Fn(usize) -> M + 'static,
         on_prev_month: impl Into<Action>,
         on_next_month: impl Into<Action>,
     ) -> Self {
@@ -72,7 +72,7 @@ impl<'a> DateRangePicker<'a> {
             start_day: None,
             end_day: None,
             presets: Vec::new(),
-            on_day_base,
+            on_day_base: eayui_core::indexed(on_day),
             on_prev_month: on_prev_month.into().id(),
             on_next_month: on_next_month.into().id(),
             on_clear: None,
