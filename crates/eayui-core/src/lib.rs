@@ -31,8 +31,8 @@ pub mod theme;
 pub use app::spawn_local;
 pub use app::{
     AppHandle, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DroppedFile, EayApp, FileDialogKind,
-    FileDialogRequest, FileDialogResult, FileFilter, UiContext, WindowConfig, WindowIcon,
-    WindowKey, run_app, spawn,
+    FileDialogRequest, FileDialogResult, FileFilter, InputEvent, InputOutcome, PointerButton,
+    TestHarness, TouchPhaseKind, UiContext, WindowConfig, WindowIcon, WindowKey, run_app, spawn,
 };
 pub use element::{
     AUTO_ACTION, AccessRequest, AccessRole, AccessSort, Accessible, Action, ActionId, AdjustSpec,

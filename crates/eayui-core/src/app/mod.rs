@@ -14,6 +14,9 @@ mod gpu_backdrop_parts;
 mod gpu_effects;
 mod gpu_glass;
 mod handle;
+mod harness;
+mod input_state;
+mod input_state_keys;
 mod runner;
 mod runner_adjust;
 mod runner_ime;
@@ -34,6 +37,8 @@ pub use file_drop::DroppedFile;
 #[cfg(target_arch = "wasm32")]
 pub use handle::spawn_local;
 pub use handle::{AppHandle, spawn};
+pub use harness::TestHarness;
+pub use input_state::{InputEvent, InputOutcome, PointerButton, TouchPhaseKind};
 pub use window_config::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, WindowConfig, WindowIcon};
 pub use window_state::WindowKey;
 
