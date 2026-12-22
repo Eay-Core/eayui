@@ -1,11 +1,15 @@
 //! Month [`Calendar`] grid with weekday alignment, range selection, dropdown captions,
 //! booked/disabled days, custom cell sizes, week numbers, Persian/Jalali system, and RTL support.
 
+#[path = "calendar_menus.rs"]
+mod menus;
 #[path = "calendar_rules.rs"]
 mod rules;
 #[path = "calendar_style.rs"]
 mod style;
-pub use rules::{CalendarDate, FirstDayOfWeek, iso_week_of};
+pub use rules::{
+    CalendarDate, FirstDayOfWeek, format_calendar_date_range, iso_week_of, next_month, prev_month,
+};
 pub use style::{
     CalendarDirection, CalendarStyle, CalendarSystem, ResolvedCalendarStyle, resolve_calendar_style,
 };
@@ -218,6 +222,9 @@ impl Calendar {
     }
 
     fn build_caption(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if self.rules.on_select_month_base.is_some() || self.rules.on_select_year_base.is_some() {
+            return self.build_menu_caption(arena, theme);
+        }
         let c = &theme.colors;
         let m_label = match self.system {
             CalendarSystem::Gregorian => month_name(self.month),
@@ -320,14 +327,12 @@ impl Calendar {
         cell_w: f32,
         cell_h: f32,
         is_tab_stop: bool,
+        hovered: Option<CalendarDate>,
     ) -> NodeId {
         let c = &theme.colors;
         let is_booked = self.is_blocked(day);
-        let is_range_edge = self
-            .selected_range
-            .is_some_and(|(a, b)| day == a || day == b);
-        let is_in_range = self.selected_range.is_some_and(|(a, b)| day > a && day < b);
-        let is_sel = !is_booked && (self.selected_day == Some(day) || is_range_edge);
+        let (sel_raw, is_in_range, is_preview) = self.day_selection_state(day, hovered);
+        let is_sel = !is_booked && sel_raw;
         let is_today = self.is_today(day);
         let subtitle = self
             .cell_subtitles
@@ -378,8 +383,10 @@ impl Calendar {
         }
         if is_sel {
             cell = cell.bg(s.selected_bg);
-        } else if is_in_range && !is_booked {
-            cell = cell.bg(s.selected_bg.with_alpha(0.16));
+        } else if (is_in_range || is_preview) && !is_booked {
+            cell = cell.bg(s
+                .selected_bg
+                .with_alpha(if is_preview { 0.10 } else { 0.16 }));
         } else if is_today {
             cell = cell.border(BORDER_W, c.border_strong);
         }
@@ -492,6 +499,7 @@ impl Calendar {
         let total_slots = start_wd + total_days as usize;
         let num_weeks = total_slots.div_ceil(7);
         let tab_stop_day = self.tab_stop_day(arena.focused_action(), total_days);
+        let hovered = self.resolve_hover(arena.hovered_action, total_days);
 
         let mut rows = Vec::with_capacity(4);
         rows.push(hdr);
@@ -526,6 +534,7 @@ impl Calendar {
                         cell_w,
                         cell_h,
                         day == tab_stop_day,
+                        hovered,
                     ));
                 } else {
                     week.push(div().w(cell_w).h(cell_h).build(arena));

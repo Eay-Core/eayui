@@ -1,12 +1,11 @@
-//! `DateRangePicker` (dual-end date range selector with quick presets).
+//! `DateRangePicker` (dual-end date range selector with quick presets, built on [`Calendar`]).
 
-use crate::forms_extended::{days_in_month, month_name, month_short, weekday_of_day};
+use crate::forms_extended::{
+    Calendar, CalendarDate, FirstDayOfWeek, format_calendar_date_range, month_short, next_month,
+};
 use crate::icons::{Icon, IconKind};
 use crate::{Button, ButtonSize, ButtonVariant, Separator};
-use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text, text_medium,
-    text_semibold,
-};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, UiArena, div, text_medium, text_semibold};
 
 /// Quick preset option displayed beside a [`DateRangePicker`].
 #[derive(Debug, Clone, Copy)]
@@ -41,19 +40,33 @@ pub fn format_date_range(year: i32, month: u32, start: Option<u32>, end: Option<
     }
 }
 
-/// Interactive dual-end calendar range picker with quick presets, range highlight
-/// band, day count summary, and clear action.
+/// Interactive dual-end calendar range picker built on [`Calendar`], with quick presets,
+/// cross-month ranges, optional two-month view, hover preview, and calendar rules (#212).
 #[derive(Debug, Clone)]
 pub struct DateRangePicker<'a> {
     year: i32,
     month: u32,
     start_day: Option<u32>,
     end_day: Option<u32>,
+    start_date: Option<CalendarDate>,
+    end_date: Option<CalendarDate>,
+    hover_date: Option<CalendarDate>,
+    two_months: bool,
     presets: Vec<DateRangePreset<'a>>,
     on_day_base: ActionId,
+    on_second_month_day_base: Option<ActionId>,
     on_prev_month: ActionId,
     on_next_month: ActionId,
     on_clear: Option<ActionId>,
+    min_date: Option<CalendarDate>,
+    max_date: Option<CalendarDate>,
+    disabled: Option<fn(CalendarDate) -> bool>,
+    first_dow: Option<FirstDayOfWeek>,
+    iso_weeks: bool,
+    today_date: Option<CalendarDate>,
+    on_select_month_base: Option<ActionId>,
+    on_select_year_base: Option<ActionId>,
+    year_range: Option<(i32, i32)>,
 }
 
 impl<'a> DateRangePicker<'a> {
@@ -71,19 +84,140 @@ impl<'a> DateRangePicker<'a> {
             month: month.clamp(1, 12),
             start_day: None,
             end_day: None,
+            start_date: None,
+            end_date: None,
+            hover_date: None,
+            two_months: false,
             presets: Vec::new(),
             on_day_base: eayui_core::indexed(on_day),
+            on_second_month_day_base: None,
             on_prev_month: on_prev_month.into().id(),
             on_next_month: on_next_month.into().id(),
             on_clear: None,
+            min_date: None,
+            max_date: None,
+            disabled: None,
+            first_dow: None,
+            iso_weeks: false,
+            today_date: None,
+            on_select_month_base: None,
+            on_select_year_base: None,
+            year_range: None,
         }
     }
 
-    /// Sets the active `(start_day, end_day)` selection within the month.
+    /// Sets the active `(start_day, end_day)` selection within the displayed month.
+    ///
+    /// Prefer [`DateRangePicker::date_range`] for ranges that can span months.
     #[must_use]
     pub const fn range(mut self, start_day: Option<u32>, end_day: Option<u32>) -> Self {
         self.start_day = start_day;
         self.end_day = end_day;
+        self
+    }
+
+    /// Sets the active `(start, end)` [`CalendarDate`] selection (may span months or years).
+    #[must_use]
+    pub const fn date_range(
+        mut self,
+        start: Option<CalendarDate>,
+        end: Option<CalendarDate>,
+    ) -> Self {
+        self.start_date = start;
+        self.end_date = end;
+        self
+    }
+
+    /// Explicitly sets the hovered [`CalendarDate`] for range preview.
+    #[must_use]
+    pub const fn hover_date(mut self, date: Option<CalendarDate>) -> Self {
+        self.hover_date = date;
+        self
+    }
+
+    /// Shows two consecutive months side-by-side (#212).
+    #[must_use]
+    pub const fn two_months(mut self, two: bool) -> Self {
+        self.two_months = two;
+        self
+    }
+
+    /// Day-click callback for the second month in `two_months(true)` mode (`0..days`).
+    #[must_use]
+    pub fn on_second_month_day<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_second_month_day_base = Some(eayui_core::indexed(make));
+        self
+    }
+
+    /// Earliest selectable date; earlier days are disabled.
+    #[must_use]
+    pub const fn min_date(mut self, date: Option<CalendarDate>) -> Self {
+        self.min_date = date;
+        self
+    }
+
+    /// Latest selectable date; later days are disabled.
+    #[must_use]
+    pub const fn max_date(mut self, date: Option<CalendarDate>) -> Self {
+        self.max_date = date;
+        self
+    }
+
+    /// Disables every day for which `rule` returns `true` (e.g. weekends).
+    #[must_use]
+    pub fn disabled_when(mut self, rule: fn(CalendarDate) -> bool) -> Self {
+        self.disabled = Some(rule);
+        self
+    }
+
+    /// Sets the first column of the week grid; `None` keeps the locale default.
+    #[must_use]
+    pub const fn first_day_of_week(mut self, first: Option<FirstDayOfWeek>) -> Self {
+        self.first_dow = first;
+        self
+    }
+
+    /// Numbers weeks by ISO 8601 instead of the US rule.
+    #[must_use]
+    pub const fn iso_week_numbers(mut self, iso: bool) -> Self {
+        self.iso_weeks = iso;
+        self
+    }
+
+    /// Highlights `date` as today while its month is shown.
+    #[must_use]
+    pub const fn today_date(mut self, date: Option<CalendarDate>) -> Self {
+        self.today_date = date;
+        self
+    }
+
+    /// Wires a real 12-month dropdown list on the calendar caption.
+    #[must_use]
+    pub fn on_select_month<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_month_base = Some(eayui_core::indexed(make));
+        self
+    }
+
+    /// Wires a real year dropdown list on the calendar caption.
+    #[must_use]
+    pub fn on_select_year<M: eayui_core::Message>(
+        mut self,
+        make: impl Fn(usize) -> M + 'static,
+    ) -> Self {
+        self.on_select_year_base = Some(eayui_core::indexed(make));
+        self
+    }
+
+    /// Sets the inclusive `(start_year, end_year)` shown in the year dropdown list.
+    #[must_use]
+    pub const fn year_range(mut self, start_year: i32, end_year: i32) -> Self {
+        self.year_range = Some((start_year, end_year));
         self
     }
 
@@ -101,11 +235,16 @@ impl<'a> DateRangePicker<'a> {
         self
     }
 
-    /// Builds the interactive GPU date range picker tree.
+    /// Builds the interactive GPU date range picker tree on top of [`Calendar`].
     #[must_use]
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
-        let summary_text = format_date_range(self.year, self.month, self.start_day, self.end_day);
+        let uses_dates = self.start_date.is_some() || self.end_date.is_some();
+        let summary_text = if uses_dates {
+            format_calendar_date_range(self.start_date, self.end_date)
+        } else {
+            format_date_range(self.year, self.month, self.start_day, self.end_day)
+        };
 
         let mut summary_kids = vec![
             Icon::new(IconKind::Calendar)
@@ -144,115 +283,83 @@ impl<'a> DateRangePicker<'a> {
             .children(summary_kids)
             .build(arena);
 
-        let nav_bar = div()
-            .row()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .children([
-                Button::new("‹")
-                    .a11y_label("Previous month")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::Xs)
-                    .on_click(Action::from_id(self.on_prev_month))
-                    .build(arena, theme),
-                text_semibold(
-                    arena,
-                    format!("{} {}", month_name(self.month), self.year),
-                    c.text,
-                    theme.type_scale.small,
+        let (ny, nm) = next_month(self.year, self.month);
+        let hovered = self.hover_date.or_else(|| {
+            let act = arena.hovered_action?;
+            if let Some(off) = act.checked_sub(self.on_day_base)
+                && off < 31
+            {
+                return Some(CalendarDate::new(self.year, self.month, off as u32 + 1));
+            }
+            if self.two_months
+                && let Some(base2) = self.on_second_month_day_base
+                && let Some(off) = act.checked_sub(base2)
+                && off < 31
+            {
+                return Some(CalendarDate::new(ny, nm, off as u32 + 1));
+            }
+            None
+        });
+
+        let (date_range, range_start) = match (self.start_date, self.end_date) {
+            (Some(a), Some(b)) => (Some((a, b)), None),
+            (Some(a), None) => (None, Some(a)),
+            _ => match (self.start_day, self.end_day) {
+                (Some(a), Some(b)) => (
+                    Some((
+                        CalendarDate::new(self.year, self.month, a),
+                        CalendarDate::new(self.year, self.month, b),
+                    )),
+                    None,
                 ),
-                Button::new("›")
-                    .a11y_label("Next month")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::Xs)
-                    .on_click(Action::from_id(self.on_next_month))
-                    .build(arena, theme),
-            ])
-            .build(arena);
-
-        let weekday_row = div()
-            .row()
-            .w_full()
-            .gap(2.0)
-            .children(
-                ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
-                    .into_iter()
-                    .map(|d| {
-                        div()
-                            .row()
-                            .w(34.0)
-                            .h(22.0)
-                            .items_center()
-                            .justify_center()
-                            .child(text(arena, d, c.text_muted, 11.0))
-                            .build(arena)
-                    }),
-            )
-            .build(arena);
-
-        let first_wd = weekday_of_day(self.year, self.month, 1);
-        let total_days = days_in_month(self.year, self.month);
-        let (lo, hi) = match (self.start_day, self.end_day) {
-            (Some(s), Some(e)) => (Some(s.min(e)), Some(s.max(e))),
-            (Some(s), None) => (Some(s), None),
-            _ => (None, None),
+                (Some(a), None) => (None, Some(CalendarDate::new(self.year, self.month, a))),
+                _ => (None, None),
+            },
         };
 
-        let mut weeks = Vec::new();
-        let mut day = 1u32;
-        for w in 0..6 {
-            if day > total_days {
-                break;
+        let configure = |mut cal: Calendar| {
+            cal = cal
+                .selected_date_range(date_range)
+                .range_start(range_start)
+                .hover_date(hovered)
+                .min_date(self.min_date)
+                .max_date(self.max_date)
+                .first_day_of_week(self.first_dow)
+                .iso_week_numbers(self.iso_weeks)
+                .today_date(self.today_date);
+            if let Some(rule) = self.disabled {
+                cal = cal.disabled_when(rule);
             }
-            let mut cells = Vec::with_capacity(7);
-            for col in 0..7 {
-                if (w == 0 && col < first_wd) || day > total_days {
-                    cells.push(div().w(34.0).h(30.0).build(arena));
-                } else {
-                    let d = day;
-                    day += 1;
-                    let is_edge = lo == Some(d) || hi == Some(d);
-                    let in_span = matches!((lo, hi), (Some(a), Some(b)) if d > a && d < b);
-                    let bg = if is_edge {
-                        c.accent
-                    } else if in_span {
-                        c.accent.with_alpha(0.20)
-                    } else {
-                        c.surface
-                    };
-                    let fg = if is_edge { c.on_accent } else { c.text };
-                    let day_lbl = crate::forms_extended::date_math::format_full_date(
-                        self.year, self.month, d,
-                    );
-                    let cell = div()
-                        .row()
-                        .w(34.0)
-                        .h(30.0)
-                        .items_center()
-                        .justify_center()
-                        .bg(bg)
-                        .hover_bg(if is_edge { c.accent } else { c.hover })
-                        .rounded(if is_edge { theme.radius.sm } else { 2.0 })
-                        .on_click(Action::from_id(self.on_day_base + (d - 1) as u64))
-                        .accessible(
-                            Accessible::new(AccessRole::Button, day_lbl)
-                                .selected(is_edge || in_span),
-                        )
-                        .child(text_medium(arena, format!("{d}"), fg, 12.0))
-                        .build(arena);
-                    cells.push(cell);
-                }
+            if let Some((sy, ey)) = self.year_range {
+                cal = cal.year_range(sy, ey);
             }
-            weeks.push(div().row().gap(2.0).children(cells).build(arena));
+            cal
+        };
+
+        let mut cal1 = configure(Calendar::new(self.year, self.month))
+            .on_navigate(
+                Action::from_id(self.on_prev_month),
+                Action::from_id(self.on_next_month),
+            )
+            .on_select_day_indexed(self.on_day_base);
+        if let Some(mb) = self.on_select_month_base {
+            cal1 = cal1.on_select_month_indexed(mb);
+        }
+        if let Some(yb) = self.on_select_year_base {
+            cal1 = cal1.on_select_year_indexed(yb);
         }
 
-        let cal_col = div()
-            .col()
-            .gap(4.0)
-            .children([nav_bar, weekday_row])
-            .children(weeks)
-            .build(arena);
+        let cal_col = if self.two_months {
+            let first = cal1.build(arena, theme);
+            let mut cal2 = configure(Calendar::new(ny, nm));
+            if let Some(base2) = self.on_second_month_day_base {
+                cal2 = cal2.on_select_day_indexed(base2);
+            }
+            let second = cal2.build(arena, theme);
+            div().row().gap(10.0).children([first, second]).build(arena)
+        } else {
+            cal1.build(arena, theme)
+        };
 
         let body = if self.presets.is_empty() {
             cal_col
