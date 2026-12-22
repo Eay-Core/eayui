@@ -3,6 +3,7 @@ mod caret;
 mod emoji;
 mod fonts;
 mod glyph_raster;
+mod line_fit;
 #[cfg(test)]
 mod tests;
 
@@ -13,6 +14,7 @@ pub use atlas::{
 };
 pub use caret::{CaretStop, caret_index_at};
 pub use fonts::FontRegistry;
+pub use line_fit::{TextAlign, TextLayout};
 
 use crate::element::{FontFamily, FontWeight};
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, SwashCache, Weight, Wrap};
@@ -62,6 +64,7 @@ struct ShapeCacheKey {
     scale_hundredths: u32,
     weight: FontWeight,
     family: FontFamily,
+    align: TextAlign,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -392,7 +395,7 @@ impl TextEngine {
         measured
     }
 
-    /// Shapes `content` with explicit `weight` and `family` into `out`.
+    /// Shapes `content` with explicit `weight` and `family` into `out`, start-aligned.
     #[allow(clippy::too_many_arguments)]
     pub fn shape_text_styled_into(
         &mut self,
@@ -404,6 +407,38 @@ impl TextEngine {
         weight: FontWeight,
         family: FontFamily,
         scale_factor: f32,
+        color: [f32; 4],
+        out: &mut Vec<GlyphInstance>,
+    ) {
+        self.shape_text_aligned_into(
+            content,
+            x,
+            y,
+            max_width,
+            font_size,
+            weight,
+            family,
+            scale_factor,
+            TextAlign::Start,
+            color,
+            out,
+        );
+    }
+
+    /// Shapes `content` like [`Self::shape_text_styled_into`], aligning each line to `align`
+    /// within `max_width` (alignment has no effect without a width).
+    #[allow(clippy::too_many_arguments)]
+    pub fn shape_text_aligned_into(
+        &mut self,
+        content: &str,
+        x: f32,
+        y: f32,
+        max_width: Option<f32>,
+        font_size: f32,
+        weight: FontWeight,
+        family: FontFamily,
+        scale_factor: f32,
+        align: TextAlign,
         color: [f32; 4],
         out: &mut Vec<GlyphInstance>,
     ) {
@@ -425,6 +460,7 @@ impl TextEngine {
             scale_hundredths: (scale * 100.0).round() as u32,
             weight,
             family,
+            align,
         };
 
         if let Some(cached) = self.shape_cache.get(&cache_key) {
@@ -482,6 +518,11 @@ impl TextEngine {
             content,
             text_attrs(weight, family),
         );
+        if let Some(line_align) = align.line_align() {
+            for line in &mut buffer.lines {
+                line.set_align(Some(line_align));
+            }
+        }
         buffer.shape_until_scroll(&mut self.font_system, false);
 
         let mut cached_glyphs: Vec<CachedGlyph> = Vec::new();

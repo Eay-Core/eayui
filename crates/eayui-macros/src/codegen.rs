@@ -192,7 +192,7 @@ impl Ctx<'_> {
         })
     }
 
-    /// `Text(content, color:, size:, weight:, family:, no_wrap)` with theme defaults for
+    /// `Text(content, color:, size:, weight:, family:, align:, max_lines:, no_wrap)` with theme defaults for
     /// omitted props.
     fn text(&self, w: &Widget) -> Result<TokenStream> {
         let span = w.path.span();
@@ -211,6 +211,8 @@ impl Ctx<'_> {
         let mut weight = quote!(::eayui_core::FontWeight::Regular);
         let mut family = quote!(::eayui_core::FontFamily::Sans);
         let mut no_wrap = false;
+        let mut align = None;
+        let mut max_lines = None;
         for Prop { key, value } in &w.props {
             if key == "no_wrap" {
                 no_wrap = match value {
@@ -225,6 +227,14 @@ impl Ctx<'_> {
             let Some(Arg::Expr(value)) = value else {
                 return Err(Error::new(key.span(), "`Text` props need a plain value"));
             };
+            if key == "align" {
+                align = Some(enum_or_expr(value, "TextAlign"));
+                continue;
+            }
+            if key == "max_lines" {
+                max_lines = Some(quote!(::core::option::Option::Some(#value)));
+                continue;
+            }
             let slot = match key.to_string().as_str() {
                 "color" => &mut color,
                 "size" => &mut size,
@@ -233,7 +243,7 @@ impl Ctx<'_> {
                 _ => {
                     return Err(Error::new(
                         key.span(),
-                        "unknown `Text` prop (expected `color`, `size`, `weight`, `family` or `no_wrap`)",
+                        "unknown `Text` prop (expected `color`, `size`, `weight`, `family`, `align`, `max_lines` or `no_wrap`)",
                     ));
                 }
             };
@@ -254,14 +264,21 @@ impl Ctx<'_> {
         let text = quote!(::eayui_core::text_with_family(
             #arena, #content, #color, #size, #weight, #family
         ));
-        Ok(if no_wrap {
-            quote!({
-                let __eay_text = #text;
-                ::eayui_core::text_no_wrap(#arena, __eay_text)
-            })
-        } else {
-            text
-        })
+        // Each step takes the previous node as a `NodeId`, so bind it first; passing `arena`
+        // twice in one call would borrow it mutably twice.
+        let mut node = quote!(__eay_text);
+        if no_wrap {
+            node = quote!(::eayui_core::text_no_wrap(#arena, #node));
+        }
+        if align.is_some() || max_lines.is_some() {
+            let align = align.unwrap_or_else(|| quote!(::eayui_core::TextAlign::Start));
+            let max_lines = max_lines.unwrap_or_else(|| quote!(::core::option::Option::None));
+            node = quote!(::eayui_core::text_layout(#arena, #node, #align, #max_lines));
+        }
+        Ok(quote!({
+            let __eay_text = #text;
+            #node
+        }))
     }
 
     /// Statements that push each item into the enclosing child list.
@@ -341,6 +358,17 @@ fn is_upper(ident: &Ident) -> bool {
     ident
         .to_string()
         .starts_with(|c: char| c.is_ascii_uppercase())
+}
+
+/// `Center` → `::eayui_core::TextAlign::Center`; other expressions pass through unchanged.
+fn enum_or_expr(value: &Expr, ty: &str) -> TokenStream {
+    let ty = Ident::new(ty, Span::mixed_site());
+    match value {
+        Expr::Path(p) if p.path.get_ident().is_some_and(is_upper) => {
+            quote!(::eayui_core::#ty::#p)
+        }
+        _ => quote!(#value),
+    }
 }
 
 /// `pat [if guard] => { body }`

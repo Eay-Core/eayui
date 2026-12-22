@@ -55,7 +55,7 @@ use proc_macro::TokenStream;
 ///   centres its child, `Padding(insets, child:)` takes a number or `EdgeInsets`, and
 ///   `Spacer(flex:)` is an empty growing box. They are recognised only as bare names, so a
 ///   type with the same name still works through a path, e.g. `my_ui::Padding(..)`.
-///   `Text(content, color:, size:, weight:, family:, no_wrap)` defaults to
+///   `Text(content, color:, size:, weight:, family:, align:, max_lines:, no_wrap)` defaults to
 ///   `theme.colors.text`, `theme.type_scale.body`, `FontWeight::Regular` and
 ///   `FontFamily::Sans`; `weight: SemiBold` / `family: Mono` are short for
 ///   `FontWeight::SemiBold` / `FontFamily::Mono`.
