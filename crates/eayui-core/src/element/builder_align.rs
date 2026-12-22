@@ -92,3 +92,39 @@ pub fn text_style(
     }
     node
 }
+
+/// Makes a static text leaf node selectable with mouse drag, double-click word selection,
+/// `Cmd/Ctrl+A`, and `Cmd/Ctrl+C` copy, without allowing edits or showing a caret (#255).
+pub fn text_selectable(
+    arena: &mut super::UiArena,
+    node: super::NodeId,
+    selection_color: crate::theme::Rgba,
+) -> super::NodeId {
+    let content = match arena.nodes.get(node).map(|n| &n.kind) {
+        Some(super::NodeKind::Text { content, .. }) => content.clone(),
+        _ => return node,
+    };
+    arena.bind_selectable_text(node, &content, selection_color);
+    node
+}
+
+/// Allocates a rich-text paragraph node with mixed per-span styles and optional clickable links
+/// (#254). Each span inherits `default_color` and `default_size` unless overridden.
+pub fn rich_text(
+    arena: &mut super::UiArena,
+    spans: impl IntoIterator<Item = crate::text::TextSpan>,
+    default_color: crate::theme::Rgba,
+    default_size: f32,
+) -> super::NodeId {
+    let spans: Vec<crate::text::TextSpan> = spans.into_iter().collect();
+    let content: String = spans.iter().map(|s| s.text.as_str()).collect();
+    let has_links = spans.iter().any(|s| s.on_click.is_some());
+    let id = super::text(arena, content, default_color, default_size);
+    if let Some(n) = arena.nodes.get_mut(id) {
+        if has_links {
+            n.style.cursor = Some(super::CursorStyle::Pointer);
+        }
+        n.style.rich_spans = Some(spans);
+    }
+    id
+}

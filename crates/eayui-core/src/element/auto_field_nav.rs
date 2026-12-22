@@ -300,4 +300,48 @@ impl UiArena {
         }
         true
     }
+
+    /// Binds a static text node as read-only selectable text (#255): supports pointer drag,
+    /// double-click word selection, Shift+arrows, `Cmd/Ctrl+A`, and `Cmd/Ctrl+C` copy, while
+    /// blocking edits, IME, and blinking caret frames.
+    pub(crate) fn bind_selectable_text(
+        &mut self,
+        node: crate::element::NodeId,
+        content: &str,
+        selection_color: crate::theme::Rgba,
+    ) {
+        const SELECTABLE_SEED: u64 = 0x5345_4C45_4354_0001;
+        let key = self.auto_field_key(SELECTABLE_SEED);
+        self.touch_state(key);
+        let field = self.auto_fields.entry(key).or_insert_with(|| {
+            let mut f = AutoField::new(content, None);
+            f.read_only = true;
+            f
+        });
+        field.read_only = true;
+        if field.buf.text != content {
+            field.buf.text = normalize_line_endings(content).into_owned();
+            field.buf.clamp();
+        }
+        let (caret, anchor) = (field.buf.caret, field.buf.anchor);
+        self.auto_field_nodes.insert(key, node);
+        let focused = self.auto_field_focus == Some(key);
+        if let Some(n) = self.nodes.get_mut(node) {
+            n.style.cursor = Some(crate::element::CursorStyle::Text);
+            if n.on_click.is_none() {
+                n.on_click = Some(auto_field_action(key));
+            }
+            if focused && caret != anchor {
+                let clear = selection_color.with_alpha(0.0);
+                n.style.text_edit = Some(crate::element::TextEdit {
+                    caret,
+                    anchor,
+                    caret_color: clear,
+                    selection_color,
+                    compose: None,
+                    compose_color: clear,
+                });
+            }
+        }
+    }
 }

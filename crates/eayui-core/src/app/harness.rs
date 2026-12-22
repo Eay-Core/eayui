@@ -355,4 +355,10 @@ impl<A: EayApp> TestHarness<A> {
             })
             .collect()
     }
+
+    /// Returns the simulated clipboard contents of the primary window (e.g. after `Cmd/Ctrl+C`).
+    #[must_use]
+    pub fn clipboard(&self) -> &str {
+        self.windows.first().map_or("", |w| w.clipboard.as_str())
+    }
 }

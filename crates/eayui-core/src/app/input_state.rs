@@ -170,7 +170,7 @@ pub(crate) fn process_input_event<A: EayApp>(
         InputEvent::PointerUp {
             button: PointerButton::Left,
         } => {
-            handle_left_up(app, win, *modifiers, &mut out);
+            handle_left_up(app, win, text_engine, *modifiers, &mut out);
         }
         InputEvent::PointerDown {
             button: PointerButton::Right,
@@ -449,8 +449,10 @@ fn handle_left_down<A: EayApp>(
         win.auto_field_drag = Some(key);
     }
     win.arena.active_node = hit.map(|(n, _)| n);
-    win.arena.active_action = hit.and_then(|(_, a)| a);
-    if win.arena.active_node.is_some() {
+    win.arena.active_action = hit
+        .and_then(|(_, a)| a)
+        .or_else(|| crate::text::rich::hit_test_rich_link(&win.arena, text_engine, cx, cy));
+    if win.arena.active_node.is_some() || win.arena.active_action.is_some() {
         out.dirty = true;
     }
 }
@@ -458,6 +460,7 @@ fn handle_left_down<A: EayApp>(
 fn handle_left_up<A: EayApp>(
     app: &mut A,
     win: &mut WindowInput,
+    text_engine: &mut TextEngine,
     modifiers: ModifiersState,
     out: &mut InputOutcome,
 ) {
@@ -502,7 +505,17 @@ fn handle_left_up<A: EayApp>(
     let repeated = pressed.is_some_and(|a| win.arena.repeat_fired_for(a));
     win.arena.clear_repeat_hold();
     win.arena.active_node = None;
-    let hit = win.arena.hit_test(win.cursor_pos.0, win.cursor_pos.1);
+    let hit = win
+        .arena
+        .hit_test(win.cursor_pos.0, win.cursor_pos.1)
+        .or_else(|| {
+            crate::text::rich::hit_test_rich_link(
+                &win.arena,
+                text_engine,
+                win.cursor_pos.0,
+                win.cursor_pos.1,
+            )
+        });
     if let Some(action) = should_activate_release(pressed, hit) {
         if !repeated && !win.arena.auto_field_click(Some(action)) {
             win.arena.set_pointer_focus_action(Some(action));

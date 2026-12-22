@@ -38,6 +38,41 @@ pub(super) fn emit_text_glyphs(
         (bounds.width > 0.0).then_some(bounds.width + 1.0)
     };
     let layout = node.style.text_layout;
+    if let Some(spans) = &node.style.rich_spans {
+        if invisible {
+            return;
+        }
+        let shown: Cow<'_, [crate::text::TextSpan]> = match (layout.max_lines, max_width) {
+            (Some(lines), Some(width)) => {
+                Cow::Owned(text_engine.fit_rich_to_lines(spans, *font_size, width, lines, layout))
+            }
+            _ => Cow::Borrowed(spans.as_slice()),
+        };
+        let glyph_spans = text_engine.shape_rich_text_into(
+            &shown,
+            bounds.x,
+            bounds.y,
+            max_width,
+            *font_size,
+            *color,
+            scale_factor,
+            layout,
+            node_opacity,
+            &mut draw_list.glyphs,
+        );
+        emit_rich_decorations(
+            text_engine,
+            draw_list,
+            node,
+            &shown,
+            &glyph_spans,
+            start,
+            *font_size,
+            *color,
+            scale_factor,
+        );
+        return;
+    }
     let shown = match (layout.max_lines, max_width) {
         (Some(lines), Some(width)) if !invisible => {
             text_engine.fit_to_lines(content, *font_size, *weight, *family, width, lines)
@@ -114,6 +149,86 @@ pub(super) fn emit_text_glyphs(
             edit,
             node_opacity,
         );
+    }
+}
+
+/// Emits per-span underline and strikethrough bars for a rich-text node.
+#[allow(clippy::too_many_arguments)]
+fn emit_rich_decorations(
+    text_engine: &TextEngine,
+    draw_list: &mut FrameDrawList,
+    node: &UiNode,
+    spans: &[crate::text::TextSpan],
+    glyph_spans: &[usize],
+    glyph_start: usize,
+    default_size: f32,
+    default_color: Rgba,
+    scale_factor: f32,
+) {
+    let layout = node.style.text_layout;
+    let any_dec = layout.underline
+        || layout.strikethrough
+        || spans.iter().any(|s| s.underline || s.strikethrough);
+    if !any_dec {
+        return;
+    }
+    let bounds = node.computed_bounds;
+    let node_opacity = node.effective_opacity;
+    let line_height = text_engine.line_height_for(default_size);
+    let (clip_rect, clip_radii) = match node.rounded_clip {
+        Some((r, radii)) => ([r.x, r.y, r.width, r.height], radii.to_array()),
+        None => ([0.0; 4], [0.0; 4]),
+    };
+    for (span_idx, span) in spans.iter().enumerate() {
+        let do_u = layout.underline || span.underline;
+        let do_s = layout.strikethrough || span.strikethrough;
+        if !do_u && !do_s {
+            continue;
+        }
+        let span_glyphs: Vec<GlyphInstance> = draw_list.glyphs[glyph_start..]
+            .iter()
+            .zip(glyph_spans.iter())
+            .filter_map(|(g, &idx)| (idx == span_idx).then_some(*g))
+            .collect();
+        if span_glyphs.is_empty() {
+            continue;
+        }
+        let font_size = span.size.unwrap_or(default_size);
+        let thickness = (font_size / 14.0).clamp(1.0, 2.5);
+        let c = span.color.unwrap_or(default_color);
+        let fill = c.with_alpha(c.a * node_opacity).to_array();
+        for (x0, x1, line_top) in
+            decoration_line_spans(&span_glyphs, scale_factor, bounds.y, line_height)
+        {
+            let w = (x1 - x0).max(0.0);
+            if w <= 0.0 {
+                continue;
+            }
+            if do_u {
+                draw_list.push_rect(
+                    node.clip_rect,
+                    decoration_rect(
+                        [x0, line_top + font_size * 1.12, w, thickness],
+                        fill,
+                        node.effective_transform,
+                        clip_rect,
+                        clip_radii,
+                    ),
+                );
+            }
+            if do_s {
+                draw_list.push_rect(
+                    node.clip_rect,
+                    decoration_rect(
+                        [x0, line_top + font_size * 0.62, w, thickness],
+                        fill,
+                        node.effective_transform,
+                        clip_rect,
+                        clip_radii,
+                    ),
+                );
+            }
+        }
     }
 }
 
@@ -233,7 +348,9 @@ pub(super) fn emit_text_edit(
             );
         }
     }
-    if let Some(c) = stops.get(edit.caret.min(last)) {
+    if edit.caret_color.a > 0.0
+        && let Some(c) = stops.get(edit.caret.min(last))
+    {
         draw_list.push_rect(
             clip,
             solid(
