@@ -150,7 +150,7 @@ pub trait EayApp {
 }
 ```
 
-While the numeric callbacks still exist (steps 1 to 5), the message versions of the three drag callbacks are named `on_drag_msg`, `on_drag_end_msg`, and `on_drop_msg`. Step 6 removes the numeric ones and renames these to the names above.
+While the numeric callbacks still existed (steps 1 to 5), the message versions of the three drag callbacks were named `on_drag_msg`, `on_drag_end_msg`, and `on_drop_msg`. Step 6 removed the numeric ones and renamed these to the names above.
 
 - `Message` is an explicit marker rather than implemented for every `Clone + Eq + Hash` type. Builders take `impl Into<Action>`, where an `Action` is a message or a plain `ActionId`; a blanket implementation would make `u64` a message and the two could not be told apart. It can become a blanket implementation in step 6, when plain ids are gone.
 - `Action` is a `Copy` wrapper around the node's `ActionId`. The id of a message is `[16-bit tag][48-bit hash of (TypeId, msg)]`.
@@ -179,7 +179,7 @@ A component that takes a base and emits `base + index` is given a family of mess
 // after:  .on_select_base(indexed(Msg::Tab))   -> delivers Msg::Tab(index)
 ```
 
-`indexed(make)` returns a base id in its own tag range (`[16-bit tag][28-bit family][20-bit index]`); the arena maps `base + i` back to `make(i)`. Families are told apart by `make(0)`. The component's own arithmetic is untouched. Step 6 can rename these methods to drop `_base` and take the function directly.
+`indexed(make)` returns a base id in its own tag range (`[16-bit tag][28-bit family][20-bit index]`); the arena maps `base + i` back to `make(i)`. Families are told apart by `make(0)`. The component's own arithmetic is untouched. Step 6 dropped the `_base` names and takes the function directly where the component supports it.
 
 ### Reusable stateful widgets
 
@@ -259,4 +259,4 @@ Each step lands separately and passes `cargo xtask check --full`. The numeric AP
 | 5 | Done in steps 5 and 6. The portal's remaining `ACT_*` constants are internal routing keys: every node carries a typed message, and `Msg::action_id()` maps it back for the portal's own handlers. **5a done:** the portal has its `Msg` (`crates/eayui-docs/src/msg.rs`); navbar, sidebars, table of contents, code copy, and the command palette put messages on their nodes. Their old numeric ids still work and run the same code. The other areas (1,212 `ACT_*` constants) still use ids. |
 | 6 | **Done.** Removed `on_action`, the numeric overloads, and the `*_base` methods; renamed the drag callbacks to `on_drag`, `on_drag_end`, and `on_drop(DropEvent<Msg>)`; deleted `examples/state-model`; updated the docs, the agent skill, the portal snippets, and the starter template. Released as `0.21.0` with a breaking-change note. |
 
-`examples/state-model` is deleted in step 6; until then it is the reference for the intended app-side code.
+`examples/state-model` was the reference for the intended app-side code until step 6 deleted it. The typed counter pattern now lives in `examples/counter`.

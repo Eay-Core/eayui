@@ -225,7 +225,7 @@ impl<'a> RotaryKnob<'a> {
         self
     }
 
-    /// Attaches a click step/reset action (`EayApp::on_action`).
+    /// Attaches a click step/reset action, delivered to `EayApp::update`.
     #[must_use]
     pub fn on_click(mut self, action: impl Into<Action>) -> Self {
         self.on_click = Some(action.into().id());

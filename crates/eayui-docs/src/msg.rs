@@ -1,9 +1,9 @@
 //! Typed messages of the docs portal: what a click means, instead of a number.
 //!
-//! The portal is moving from numeric action ids to messages one area at a
-//! time (state model RFC, step 5). Areas already moved put a [`Msg`] on their
-//! nodes and handle it in [`DocsApp::update`]; the rest still use ids and
-//! `on_action`. Both work side by side until the last area is moved.
+//! The portal moved from numeric action ids to messages one area at a time
+//! (state model RFC, step 5). Nodes carry a [`Msg`] and [`DocsApp::update`]
+//! handles it. Some demos still route through numeric ids internally, but no
+//! numeric id reaches the app directly.
 
 use crate::{DocsApp, Route};
 use eayui_core::Message;
