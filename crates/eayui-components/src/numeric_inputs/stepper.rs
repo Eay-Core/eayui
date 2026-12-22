@@ -2,10 +2,32 @@
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W, Icon, IconKind};
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium,
-    text_mono,
+    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, SpinBinding, UiArena, div,
+    text_medium, text_mono,
 };
 use std::borrow::Cow;
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+fn accept_int_char(ch: char) -> bool {
+    ch.is_ascii_digit() || matches!(ch, '-' | ',' | ' ')
+}
+
+fn parse_stepper_int(text: &str) -> Option<i64> {
+    let mut out = String::with_capacity(text.len());
+    let mut saw_digit = false;
+    for ch in text.chars() {
+        if ch.is_ascii_digit() {
+            saw_digit = true;
+            out.push(ch);
+        } else if ch == '-' && !saw_digit && out.is_empty() {
+            out.push('-');
+        }
+    }
+    if !saw_digit {
+        return None;
+    }
+    out.parse().ok()
+}
 
 // ---------------------------------------------------------------------------
 // Stepper
@@ -115,9 +137,11 @@ pub struct Stepper<'a> {
     value: i64,
     min: i64,
     max: i64,
+    page_step: u8,
     label: Option<Cow<'a, str>>,
     size: ControlSize,
     state: ControlState,
+    field_id: Option<u64>,
     on_decrement: Option<ActionId>,
     on_increment: Option<ActionId>,
     style: StepperStyle,
@@ -131,13 +155,30 @@ impl<'a> Stepper<'a> {
             value,
             min,
             max,
+            page_step: 10,
             label: None,
             size: ControlSize::Md,
             state: ControlState::default(),
+            field_id: None,
             on_decrement: None,
             on_increment: None,
             style: StepperStyle::default(),
         }
+    }
+
+    /// Sets the larger step used by `PageUp` / `PageDown` (defaults to `10`).
+    #[must_use]
+    pub fn page_step(mut self, step: u8) -> Self {
+        self.page_step = step.max(1);
+        self
+    }
+
+    /// Binds a controlled built-in text field (`UiArena::text_field`) so typed edits reach
+    /// `EayApp::on_field_change(id, text)` and Enter reaches `EayApp::on_field_submit(id, text)`.
+    #[must_use]
+    pub const fn field_id(mut self, id: u64) -> Self {
+        self.field_id = Some(id);
+        self
     }
 
     /// Attaches an optional label beside the stepper.
@@ -198,23 +239,70 @@ impl<'a> Stepper<'a> {
 
     /// Emits the stepper node tree into `arena`.
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let (lo, hi) = (self.min.min(self.max), self.max.max(self.min));
+        let mut auto_int_key: Option<u64> = None;
         if !self.state.disabled
             && crate::auto::is_auto(self.on_decrement)
             && crate::auto::is_auto(self.on_increment)
         {
-            let (lo, hi) = (self.min.min(self.max), self.max.max(self.min));
             let seed = ("stepper", self.label.as_deref(), lo, hi);
             let k = crate::auto::int(arena, &mut self.value, lo, hi, seed);
             self.on_decrement = Some(crate::auto::step(k, -1));
             self.on_increment = Some(crate::auto::step(k, 1));
+            auto_int_key = Some(k);
         }
+        let mut clamped = clamp_stepper_value(self.value, lo, hi);
+        let mut display_text = clamped.to_string();
+        let mut bound_field_key: Option<u64> = None;
+        let mut field_action: Option<ActionId> = None;
+
+        if !self.state.disabled {
+            if let Some(id) = self.field_id {
+                let key =
+                    eayui_core::auto_field_of(eayui_core::auto_field_action(id)).unwrap_or(id);
+                let (txt, focused) = arena.text_field(id, &display_text, Some(accept_int_char));
+                display_text = txt;
+                self.state.focused |= focused;
+                bound_field_key = Some(key);
+                field_action = Some(eayui_core::auto_field_action(key));
+            } else if let Some(k) = auto_int_key {
+                let mut h = DefaultHasher::new();
+                ("stepper-text", self.label.as_deref(), lo, hi).hash(&mut h);
+                let field_key = arena.auto_field_key(h.finish());
+                let focus_flag = crate::auto::key(arena, ("stepper-focus", field_key));
+                let last_val = crate::auto::key(arena, ("stepper-last", field_key));
+
+                let was_focused = arena.peek_auto_f32(focus_flag).unwrap_or(0.0) > 0.5;
+                let focused = arena.is_auto_field_focused(field_key);
+                let submitted = arena.take_auto_field_submitted(field_key);
+                let just_blurred = was_focused && !focused;
+                let (raw_text, _) =
+                    arena.auto_field(field_key, &display_text, Some(accept_int_char));
+                let prev_v = arena.peek_auto_f32(last_val);
+
+                if submitted || just_blurred {
+                    if let Some(parsed) = parse_stepper_int(&raw_text) {
+                        clamped = clamp_stepper_value(parsed, lo, hi);
+                        self.value = clamped;
+                        arena.set_auto_int(k, clamped);
+                    }
+                    display_text = clamped.to_string();
+                    arena.set_auto_field_text(field_key, &display_text);
+                } else if !focused || prev_v.is_some_and(|p| (p - clamped as f32).abs() > 0.5) {
+                    arena.set_auto_field_text(field_key, &display_text);
+                } else {
+                    display_text = raw_text;
+                }
+
+                arena.set_auto_f32(focus_flag, if focused { 1.0 } else { 0.0 });
+                arena.set_auto_f32(last_val, clamped as f32);
+                self.state.focused |= focused;
+                bound_field_key = Some(field_key);
+                field_action = Some(eayui_core::auto_field_action(field_key));
+            }
+        }
+
         let s = resolve_stepper_style(theme, self.size, self.state, self.style);
-        let (lo, hi) = if self.min <= self.max {
-            (self.min, self.max)
-        } else {
-            (self.max, self.min)
-        };
-        let clamped = clamp_stepper_value(self.value, lo, hi);
         let can_dec = !self.state.disabled && clamped > lo;
         let can_inc = !self.state.disabled && clamped < hi;
 
@@ -252,15 +340,35 @@ impl<'a> Stepper<'a> {
             .accessible(Accessible::new(AccessRole::Button, "Decrement").disabled(!can_dec))
             .build(arena);
 
-        let val_txt = text_mono(arena, clamped.to_string(), s.fg, s.font_size);
-        let val_box = div()
+        let value_a11y = display_text.clone();
+        let val_txt = text_mono(arena, display_text, s.fg, s.font_size);
+        if let Some(key) = bound_field_key {
+            arena.bind_auto_field_text(
+                key,
+                val_txt,
+                theme.colors.accent,
+                theme.colors.accent.with_alpha(0.28),
+            );
+        }
+        let mut val_box_b = div()
             .row()
             .items_center()
             .justify_center()
             .min_w((s.button_size * 1.3).max(36.0))
             .px(theme.space.sm)
-            .child(val_txt)
-            .build(arena);
+            .accessible(
+                Accessible::new(
+                    AccessRole::TextInput,
+                    self.label.as_deref().unwrap_or("Stepper"),
+                )
+                .value(value_a11y)
+                .disabled(self.state.disabled),
+            )
+            .child(val_txt);
+        if let Some(act) = field_action {
+            val_box_b = val_box_b.on_click(Action::from_id(act));
+        }
+        let val_box = val_box_b.build(arena);
 
         let inc_icon = Icon::new(IconKind::Plus)
             .size(icon_sz)
@@ -295,8 +403,27 @@ impl<'a> Stepper<'a> {
         if let (Some(dec), Some(inc)) = (self.on_decrement, self.on_increment)
             && !self.state.disabled
         {
-            // Assistive technology steps the spin button through its two buttons (#185).
-            arena.bind_spin(inc, dec, inc);
+            arena.bind_repeat(dec);
+            arena.bind_repeat(inc);
+            let page_steps = self.page_step.max(1);
+            let (page_dec, page_inc) = auto_int_key.map_or((None, None), |k| {
+                (
+                    Some(crate::auto::step(k, -i64::from(page_steps))),
+                    Some(crate::auto::step(k, i64::from(page_steps))),
+                )
+            });
+            let binding = SpinBinding {
+                decrement: dec,
+                increment: inc,
+                page_decrement: page_dec,
+                page_increment: page_inc,
+                page_steps,
+            };
+            // Assistive technology and keyboard stepping (#185, #210).
+            if let Some(act) = field_action {
+                arena.bind_spin_page(act, binding);
+            }
+            arena.bind_spin_page(inc, binding);
         }
         let control = div()
             .row()

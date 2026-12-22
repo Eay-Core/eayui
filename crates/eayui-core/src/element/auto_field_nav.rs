@@ -146,6 +146,34 @@ impl UiArena {
         true
     }
 
+    /// Programmatically replaces auto field `key`'s buffer text (e.g. after clamping
+    /// a committed numeric input) and clears its undo/redo stack.
+    pub fn set_auto_field_text(&mut self, key: u64, text: &str) {
+        if let Some(field) = self.auto_fields.get_mut(&key) {
+            if field.buf.text != text {
+                field.buf = EditBuffer::new(text);
+                field.undo.clear();
+                field.redo.clear();
+            }
+            if field.synced.is_some() {
+                field.synced = Some(text.to_owned());
+            }
+        }
+    }
+
+    /// Returns `true` once if Enter submitted auto field `key` since the last check.
+    pub fn take_auto_field_submitted(&mut self, key: u64) -> bool {
+        self.auto_fields
+            .get_mut(&key)
+            .is_some_and(|f| std::mem::take(&mut f.submitted))
+    }
+
+    /// Whether auto field `key` currently holds keyboard focus.
+    #[must_use]
+    pub fn is_auto_field_focused(&self, key: u64) -> bool {
+        self.auto_field_focus == Some(key)
+    }
+
     pub(super) fn navigate(
         buf: &mut EditBuffer,
         key: NamedKey,

@@ -415,10 +415,12 @@ impl<A: EayApp> EayWindowRunner<A> {
                     return;
                 }
                 let pressed = win.arena.active_action.take();
+                let repeated = pressed.is_some_and(|a| win.arena.repeat_fired_for(a));
+                win.arena.clear_repeat_hold();
                 win.arena.active_node = None;
                 let hit = self.hit_test(win, win.cursor_pos.0, win.cursor_pos.1);
                 if let Some(action) = super::runner_touch::should_activate_release(pressed, hit) {
-                    if !win.arena.auto_field_click(Some(action)) {
+                    if !repeated && !win.arena.auto_field_click(Some(action)) {
                         win.arena.set_pointer_focus_action(Some(action));
                         self.dispatch_action(win, action);
                     }

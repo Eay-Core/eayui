@@ -220,6 +220,9 @@ impl<A: EayApp> EayWindowRunner<A> {
 
         let dt = win.pacer.step(elapsed);
         let animating = win.arena.step_animations(dt);
+        if let Some(repeat_act) = win.arena.step_repeat(dt) {
+            self.dispatch_action(win, repeat_act);
+        }
         let target_theme = *self.app.theme();
         let theme_changing =
             win.theme_target != Some(target_theme) || win.theme_visual != Some(target_theme);
