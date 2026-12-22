@@ -158,6 +158,8 @@ pub struct ColorTokens {
     pub border: Rgba,
     /// Higher-contrast border for emphasis (e.g. hovered or selected outlines).
     pub border_strong: Rgba,
+    /// Control outline for inputs, checkboxes, and radios (>= 3:1 contrast against surface, #218).
+    pub input_border: Rgba,
     /// Outline drawn around the keyboard-focused element.
     pub focus_ring: Rgba,
     /// Primary text and icons.
@@ -302,6 +304,7 @@ impl EayTheme {
                 hover: Rgba::hex(0x222226),
                 border: Rgba::hex(0x27272A),
                 border_strong: Rgba::hex(0x3F3F46),
+                input_border: Rgba::hex(0x6E6E78),
                 focus_ring: Rgba::hex(0xA1A1AA),
                 text: Rgba::hex(0xFAFAFA),
                 text_secondary: Rgba::hex(0xB4B4BD),
@@ -339,6 +342,7 @@ impl EayTheme {
                 hover: Rgba::hex(0xE4E4E7),
                 border: Rgba::hex(0xD4D4D8),
                 border_strong: Rgba::hex(0xA1A1AA),
+                input_border: Rgba::hex(0x71717A),
                 focus_ring: Rgba::hex(0x52525B),
                 text: Rgba::hex(0x09090B),
                 text_secondary: Rgba::hex(0x3F3F46),
@@ -349,7 +353,7 @@ impl EayTheme {
                 on_accent: Rgba::hex(0xFAFAFA),
                 success: Rgba::hex(0x047857),
                 warning: Rgba::hex(0xB45309),
-                danger: Rgba::hex(0xDC2626),
+                danger: Rgba::hex(0xB91C1C),
                 info: Rgba::hex(0x2563EB),
                 chart: CHART_LIGHT,
             },
@@ -375,6 +379,7 @@ impl EayTheme {
                 hover: a.hover.lerp(b.hover, t),
                 border: a.border.lerp(b.border, t),
                 border_strong: a.border_strong.lerp(b.border_strong, t),
+                input_border: a.input_border.lerp(b.input_border, t),
                 focus_ring: a.focus_ring.lerp(b.focus_ring, t),
                 text: a.text.lerp(b.text, t),
                 text_secondary: a.text_secondary.lerp(b.text_secondary, t),

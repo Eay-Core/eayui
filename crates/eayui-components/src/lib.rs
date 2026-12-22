@@ -60,6 +60,7 @@ pub mod spatial_tools;
 pub mod split_drawer;
 pub mod switch;
 pub mod tabs;
+mod text_field_extras;
 pub mod text_input;
 pub mod treemap_canvas;
 pub mod typeset;

@@ -7,17 +7,8 @@
 use super::edit_buffer::EditBuffer;
 use super::{ActionId, NodeId, NodeKind, TextEdit, UiArena};
 use crate::theme::Rgba;
-use std::borrow::Cow;
+use nav::normalize_line_endings;
 use winit::keyboard::NamedKey;
-
-/// Normalises Windows (`\r\n`) and lone `\r` line endings to `\n` without allocating
-/// when the input contains no `\r` (#184).
-fn normalize_line_endings(s: &str) -> Cow<'_, str> {
-    if !s.contains('\r') {
-        return Cow::Borrowed(s);
-    }
-    Cow::Owned(s.replace("\r\n", "\n").replace('\r', "\n"))
-}
 
 /// High bits that mark an [`ActionId`] as an auto-field focus action.
 const AUTO_FIELD_TAG: ActionId = 0xA0F0 << 48;
@@ -66,6 +57,8 @@ pub(crate) struct AutoField {
     code: bool,
     /// Masked password field: blocks copy/cut and treats the value as one word (#179).
     pub(crate) masked: bool,
+    /// Optional visible-character (grapheme cluster) limit (#216).
+    pub(crate) max_graphemes: Option<usize>,
 }
 
 impl AutoField {
@@ -436,6 +429,7 @@ impl UiArena {
         };
         let norm = normalize_line_endings(text);
         let accepted: String = norm.chars().filter(|&c| field.accepts(c)).collect();
+        let accepted = Self::clamp_insert_graphemes(field, &accepted, start, end);
         field.edit(EditKind::Other, |b| {
             b.caret = start;
             b.anchor = end;
@@ -457,6 +451,11 @@ impl UiArena {
         };
         let norm = normalize_line_endings(text);
         let accepted: String = norm.chars().filter(|&c| field.accepts(c)).collect();
+        let (sel_start, sel_end) = field
+            .buf
+            .selection()
+            .unwrap_or((field.buf.caret, field.buf.caret));
+        let accepted = Self::clamp_insert_graphemes(field, &accepted, sel_start, sel_end);
         let mut chars = accepted.chars();
         let kind = match (chars.next(), chars.next()) {
             (Some(c), None) if !c.is_whitespace() => EditKind::Typing,
@@ -587,6 +586,7 @@ impl UiArena {
 
 #[path = "auto_field_nav.rs"]
 mod nav;
+pub use nav::grapheme_count;
 
 #[cfg(test)]
 #[path = "auto_field_tests.rs"]

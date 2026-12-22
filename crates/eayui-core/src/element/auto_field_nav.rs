@@ -5,6 +5,26 @@ use super::{EditBuffer, EditKind, LastPress, MULTI_CLICK_SECS, auto_field_action
 use crate::element::{ActionId, UiArena};
 use winit::keyboard::NamedKey;
 
+use super::{AUTO_FIELD_MASK, AutoField};
+
+/// High bits that mark an [`ActionId`] as a clear-and-refocus button of a field (#216).
+const CLEAR_TAG: ActionId = 0xA0F6 << 48;
+
+/// Counts visible characters (Unicode extended grapheme clusters) in `s` (#216).
+#[must_use]
+pub fn grapheme_count(s: &str) -> usize {
+    unicode_segmentation::UnicodeSegmentation::graphemes(s, true).count()
+}
+
+/// Normalises Windows (`\r\n`) and lone `\r` line endings to `\n` without allocating (#184).
+pub(super) fn normalize_line_endings(s: &str) -> std::borrow::Cow<'_, str> {
+    if !s.contains('\r') {
+        std::borrow::Cow::Borrowed(s)
+    } else {
+        std::borrow::Cow::Owned(s.replace("\r\n", "\n").replace('\r', "\n"))
+    }
+}
+
 impl UiArena {
     /// Routes a click: focuses the auto field `action` belongs to and returns `true`,
     /// or blurs any focused auto field and returns `false` (the app handles it).
@@ -172,6 +192,94 @@ impl UiArena {
     #[must_use]
     pub fn is_auto_field_focused(&self, key: u64) -> bool {
         self.auto_field_focus == Some(key)
+    }
+
+    /// Sets a visible-character (grapheme cluster) length limit on auto field `key` (#216).
+    ///
+    /// Applies to typing, paste, and IME input, and truncates existing content on whole
+    /// grapheme boundaries if it already exceeds `max`.
+    pub fn set_auto_field_max_length(&mut self, key: u64, max: Option<usize>) {
+        if let Some(field) = self.auto_fields.get_mut(&key) {
+            field.max_graphemes = max;
+            if let Some(limit) = max {
+                let text = &field.buf.text;
+                if grapheme_count(text) > limit {
+                    let cut: usize =
+                        unicode_segmentation::UnicodeSegmentation::graphemes(text.as_str(), true)
+                            .take(limit)
+                            .map(str::len)
+                            .sum();
+                    field.buf.text.truncate(cut);
+                    field.buf.clamp();
+                }
+            }
+        }
+    }
+
+    /// Trims `accepted` so replacing `start..end` (char indices) stays within `field.max_graphemes`.
+    pub(super) fn clamp_insert_graphemes(
+        field: &AutoField,
+        accepted: &str,
+        start: usize,
+        end: usize,
+    ) -> String {
+        let Some(limit) = field.max_graphemes else {
+            return accepted.to_string();
+        };
+        let (lo, hi) = if start <= end {
+            (start, end)
+        } else {
+            (end, start)
+        };
+        let total = grapheme_count(&field.buf.text);
+        let lo_b = field
+            .buf
+            .text
+            .char_indices()
+            .nth(lo)
+            .map_or(field.buf.text.len(), |(b, _)| b);
+        let hi_b = field
+            .buf
+            .text
+            .char_indices()
+            .nth(hi)
+            .map_or(field.buf.text.len(), |(b, _)| b);
+        let replaced = grapheme_count(&field.buf.text[lo_b..hi_b]);
+        let budget = limit.saturating_sub(total.saturating_sub(replaced));
+        unicode_segmentation::UnicodeSegmentation::graphemes(accepted, true)
+            .take(budget)
+            .collect()
+    }
+
+    /// Returns an [`ActionId`] that clears auto field `key` and returns focus to it (#216).
+    #[must_use]
+    pub const fn auto_field_clear_action(&self, key: u64) -> ActionId {
+        CLEAR_TAG | (key & !AUTO_FIELD_MASK)
+    }
+
+    /// Applies an [`Self::auto_field_clear_action`], clearing the field and returning focus (#216).
+    pub fn auto_field_clear_apply(&mut self, action: ActionId) -> bool {
+        if action & AUTO_FIELD_MASK != CLEAR_TAG {
+            return false;
+        }
+        let masked = action & !AUTO_FIELD_MASK;
+        let Some(&key) = self
+            .auto_fields
+            .keys()
+            .find(|&&k| (k & !AUTO_FIELD_MASK) == masked)
+        else {
+            return false;
+        };
+        if let Some(field) = self.auto_fields.get_mut(&key) {
+            field.edit(EditKind::Other, |b| {
+                b.select_all();
+                b.insert("");
+            });
+        }
+        self.auto_field_focus = Some(key);
+        self.keyboard_focus_action = Some(auto_field_action(key));
+        self.keyboard_focus_visible = true;
+        true
     }
 
     pub(super) fn navigate(

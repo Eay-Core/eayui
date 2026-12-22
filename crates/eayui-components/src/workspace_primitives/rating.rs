@@ -44,6 +44,7 @@ pub fn resolve_rating_style(theme: &EayTheme, overrides: RatingStyle) -> Resolve
 #[derive(Debug, Clone)]
 pub struct Rating<'a> {
     value: usize,
+    value_f32: Option<f32>,
     max: usize,
     size: ControlSize,
     label: Option<Cow<'a, str>>,
@@ -60,6 +61,7 @@ impl<'a> Rating<'a> {
         let clamped_max = max.clamp(1, 10);
         Self {
             value: value.min(clamped_max),
+            value_f32: None,
             max: clamped_max,
             size: ControlSize::Md,
             label: None,
@@ -68,6 +70,15 @@ impl<'a> Rating<'a> {
             on_select_base: None,
             style: RatingStyle::default(),
         }
+    }
+
+    /// Sets a fractional rating value (e.g. `3.5`) so half stars render with [`IconKind::StarHalf`] (#218).
+    #[must_use]
+    pub fn value_f32(mut self, value: f32) -> Self {
+        let clamped = value.clamp(0.0, self.max as f32);
+        self.value_f32 = Some(clamped);
+        self.value = clamped.floor() as usize;
+        self
     }
 
     /// Sets the star size tier (`Sm`, `Md`, `Lg`).
@@ -133,20 +144,29 @@ impl<'a> Rating<'a> {
             ControlSize::Lg => 24.0,
         };
 
+        let effective = self.value_f32.unwrap_or(self.value as f32);
         let stars: Vec<NodeId> = (0..self.max)
             .map(|idx| {
-                let filled = idx < self.value;
-                let col = if filled {
-                    s.active_color
+                let threshold = (idx + 1) as f32;
+                let (kind, filled, col) = if effective >= threshold {
+                    (IconKind::Star, true, s.active_color)
+                } else if effective >= threshold - 0.5 {
+                    (IconKind::StarHalf, true, s.active_color)
                 } else {
-                    s.inactive_color
+                    (IconKind::Star, false, s.inactive_color)
                 };
-                let icon = Icon::new(IconKind::Star)
-                    .size(star_px)
-                    .color(col)
-                    .build(arena, theme);
+                let icon = if filled {
+                    Icon::filled(kind)
+                } else {
+                    Icon::new(kind)
+                }
+                .size(star_px)
+                .color(col)
+                .build(arena, theme);
                 let mut cell = div()
                     .row()
+                    .min_w(24.0)
+                    .min_h(24.0)
                     .items_center()
                     .justify_center()
                     .p(3.0)
@@ -184,10 +204,28 @@ impl<'a> Rating<'a> {
                 .children(stars)
                 .build(arena),
         );
+        let (readout, a11y_val) = if let Some(v) = self.value_f32 {
+            if v.fract().abs() > 0.01 {
+                (
+                    format!("{v:.1} / {}", self.max),
+                    format!("{v:.1}/{}", self.max),
+                )
+            } else {
+                (
+                    format!("{} / {}", v as usize, self.max),
+                    format!("{}/{}", v as usize, self.max),
+                )
+            }
+        } else {
+            (
+                format!("{} / {}", self.value, self.max),
+                format!("{}/{}", self.value, self.max),
+            )
+        };
         if self.show_value {
             parts.push(text_mono(
                 arena,
-                format!("{} / {}", self.value, self.max),
+                readout,
                 c.text_muted,
                 theme.type_scale.caption,
             ));
@@ -199,8 +237,8 @@ impl<'a> Rating<'a> {
             .gap(theme.space.sm)
             .accessible(
                 eayui_core::Accessible::new(eayui_core::AccessRole::Slider, "Rating")
-                    .value(format!("{}/{}", self.value, self.max))
-                    .numeric_range(self.value as f64, 0.0, self.max as f64)
+                    .value(a11y_val)
+                    .numeric_range(f64::from(effective), 0.0, self.max as f64)
                     .disabled(self.read_only),
             )
             .children(parts)

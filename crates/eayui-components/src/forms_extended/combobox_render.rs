@@ -454,8 +454,8 @@ fn build_chips_area(
                 .row()
                 .items_center()
                 .justify_center()
-                .w(14.0)
-                .h(14.0)
+                .w(24.0)
+                .h(24.0)
                 .rounded(theme.radius.sm)
                 .hover_bg(c.hover)
                 .child(x_ic);
