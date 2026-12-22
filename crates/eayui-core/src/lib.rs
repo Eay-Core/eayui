@@ -48,7 +48,7 @@ pub use element::{
     auto_step_action, auto_toggle_action, decode_rgba8, decode_svg_rgba8, decorate_node, div,
     drag_layout_key, indexed, is_message_id, is_primary_modifier, message_id, shortcut_ascii_key,
     step_spring, text, text_bold, text_layout, text_medium, text_mono, text_no_wrap, text_semibold,
-    text_weighted, text_with_family,
+    text_style, text_weighted, text_with_family,
 };
 pub use error::{EayError, Result};
 pub use locale::{DateOrder, Locale, UiDirection, UiStrings};

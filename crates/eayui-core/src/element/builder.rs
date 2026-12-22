@@ -2,7 +2,6 @@ use super::{
     Accessible, Action, ActionId, Align, BoxStyle, CursorStyle, FlexDir, FocusNav, FontFamily,
     FontWeight, GpuShape, Justify, NodeId, NodeKind, Rect, ScrollId, UiArena, UiNode,
 };
-use crate::text::{TextAlign, TextLayout};
 use crate::theme::{EayTheme, Rgba};
 
 #[path = "builder_align.rs"]
@@ -577,16 +576,4 @@ pub fn text_no_wrap(arena: &mut UiArena, node: NodeId) -> NodeId {
     node
 }
 
-/// Sets the horizontal `align` and optional `max_lines` limit of a text leaf node and returns
-/// its [`NodeId`]. Alignment needs a box width, so it has no effect on a shrink-to-fit node.
-pub fn text_layout(
-    arena: &mut UiArena,
-    node: NodeId,
-    align: TextAlign,
-    max_lines: Option<u32>,
-) -> NodeId {
-    if let Some(n) = arena.nodes.get_mut(node) {
-        n.style.text_layout = TextLayout { align, max_lines };
-    }
-    node
-}
+pub use align::{text_layout, text_style};

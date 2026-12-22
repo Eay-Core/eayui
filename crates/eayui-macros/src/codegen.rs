@@ -213,6 +213,10 @@ impl Ctx<'_> {
         let mut no_wrap = false;
         let mut align = None;
         let mut max_lines = None;
+        let mut italic = None;
+        let mut underline = None;
+        let mut strikethrough = None;
+        let mut letter_spacing = None;
         for Prop { key, value } in &w.props {
             if key == "no_wrap" {
                 no_wrap = match value {
@@ -222,6 +226,27 @@ impl Ctx<'_> {
                     }))) => b.value,
                     _ => return Err(Error::new(key.span(), "`no_wrap` takes `true` / `false`")),
                 };
+                continue;
+            }
+            if matches!(
+                key.to_string().as_str(),
+                "italic" | "underline" | "strikethrough"
+            ) {
+                let flag = match value {
+                    None => quote!(true),
+                    Some(Arg::Expr(e)) => quote!(#e),
+                    _ => {
+                        return Err(Error::new(
+                            key.span(),
+                            format!("`{key}` takes a boolean expression"),
+                        ));
+                    }
+                };
+                match key.to_string().as_str() {
+                    "italic" => italic = Some(flag),
+                    "underline" => underline = Some(flag),
+                    _ => strikethrough = Some(flag),
+                }
                 continue;
             }
             let Some(Arg::Expr(value)) = value else {
@@ -235,6 +260,10 @@ impl Ctx<'_> {
                 max_lines = Some(quote!(::core::option::Option::Some(#value)));
                 continue;
             }
+            if key == "letter_spacing" {
+                letter_spacing = Some(quote!(#value));
+                continue;
+            }
             let slot = match key.to_string().as_str() {
                 "color" => &mut color,
                 "size" => &mut size,
@@ -243,7 +272,7 @@ impl Ctx<'_> {
                 _ => {
                     return Err(Error::new(
                         key.span(),
-                        "unknown `Text` prop (expected `color`, `size`, `weight`, `family`, `align`, `max_lines` or `no_wrap`)",
+                        "unknown `Text` prop (expected `color`, `size`, `weight`, `family`, `align`, `max_lines`, `italic`, `underline`, `strikethrough`, `letter_spacing` or `no_wrap`)",
                     ));
                 }
             };
@@ -266,18 +295,39 @@ impl Ctx<'_> {
         ));
         // Each step takes the previous node as a `NodeId`, so bind it first; passing `arena`
         // twice in one call would borrow it mutably twice.
-        let mut node = quote!(__eay_text);
+        let mut stmts = quote!(let __eay_text = #text;);
         if no_wrap {
-            node = quote!(::eayui_core::text_no_wrap(#arena, #node));
+            stmts.extend(quote!(let __eay_text = ::eayui_core::text_no_wrap(#arena, __eay_text);));
         }
-        if align.is_some() || max_lines.is_some() {
+        if align.is_some()
+            || max_lines.is_some()
+            || italic.is_some()
+            || underline.is_some()
+            || strikethrough.is_some()
+            || letter_spacing.is_some()
+        {
             let align = align.unwrap_or_else(|| quote!(::eayui_core::TextAlign::Start));
             let max_lines = max_lines.unwrap_or_else(|| quote!(::core::option::Option::None));
-            node = quote!(::eayui_core::text_layout(#arena, #node, #align, #max_lines));
+            let italic = italic.unwrap_or_else(|| quote!(false));
+            let underline = underline.unwrap_or_else(|| quote!(false));
+            let strikethrough = strikethrough.unwrap_or_else(|| quote!(false));
+            let letter_spacing = letter_spacing.unwrap_or_else(|| quote!(0.0));
+            stmts.extend(quote!(let __eay_text = ::eayui_core::text_style(
+                #arena,
+                __eay_text,
+                ::eayui_core::TextLayout {
+                    align: #align,
+                    max_lines: #max_lines,
+                    italic: #italic,
+                    underline: #underline,
+                    strikethrough: #strikethrough,
+                    letter_spacing: #letter_spacing,
+                }
+            );));
         }
         Ok(quote!({
-            let __eay_text = #text;
-            #node
+            #stmts
+            __eay_text
         }))
     }
 

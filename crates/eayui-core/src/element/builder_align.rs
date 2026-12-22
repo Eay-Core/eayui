@@ -64,3 +64,31 @@ impl DivBuilder {
         self
     }
 }
+
+/// Sets the horizontal `align` and optional `max_lines` limit of a text leaf node and returns
+/// its [`crate::NodeId`]. Alignment needs a box width, so it has no effect on a shrink-to-fit node.
+pub fn text_layout(
+    arena: &mut super::UiArena,
+    node: super::NodeId,
+    align: crate::text::TextAlign,
+    max_lines: Option<u32>,
+) -> super::NodeId {
+    if let Some(n) = arena.nodes.get_mut(node) {
+        n.style.text_layout.align = align;
+        n.style.text_layout.max_lines = max_lines;
+    }
+    node
+}
+
+/// Sets the full [`crate::text::TextLayout`] (`align`, `max_lines`, `italic`, `underline`,
+/// `strikethrough`, `letter_spacing`) on a text leaf node and returns its [`crate::NodeId`].
+pub fn text_style(
+    arena: &mut super::UiArena,
+    node: super::NodeId,
+    layout: crate::text::TextLayout,
+) -> super::NodeId {
+    if let Some(n) = arena.nodes.get_mut(node) {
+        n.style.text_layout = layout;
+    }
+    node
+}

@@ -165,3 +165,100 @@ fn shaping_with_an_ellipsis_ends_the_last_line_with_dots() {
     let cut = engine.fit_to_lines(LONG, 14.0, FontWeight::Regular, FontFamily::Sans, 120.0, 2);
     assert!(cut.ends_with('…'), "{cut:?}");
 }
+
+/// Lays out `root` and returns the full `FrameDrawList`.
+fn draw_list(arena: &mut UiArena, root: NodeId, width: f32, height: f32) -> FrameDrawList {
+    let mut text = TextEngine::new();
+    compute_layout(arena, root, width, height, &mut text).unwrap();
+    let mut list = FrameDrawList::default();
+    collect_instances(arena, root, arena.scale_factor, &mut text, &mut list);
+    list
+}
+
+#[test]
+fn italic_shapes_glyphs_via_ui_macro() {
+    let theme = EayTheme::default();
+    let mut arena = UiArena::default();
+    let root = ui!(&mut arena, &theme =>
+        Column(w: 200.0, children: [Text("Hello", italic)])
+    );
+    let list = draw_list(&mut arena, root, 200.0, 100.0);
+    assert_eq!(list.glyphs.len(), 5, "italic text emits all 5 glyphs");
+    let text_node = arena.nodes[root].children[0];
+    assert!(arena.nodes[text_node].style.text_layout.italic);
+}
+
+#[test]
+fn underline_and_strikethrough_emit_decoration_rects_per_line() {
+    let theme = EayTheme::default();
+
+    let mut arena = UiArena::default();
+    let plain = ui!(&mut arena, &theme =>
+        Column(w: 200.0, children: [Text("Decorated")])
+    );
+    let plain_rects = draw_list(&mut arena, plain, 200.0, 100.0).rects.len();
+
+    let mut arena = UiArena::default();
+    let decorated = ui!(&mut arena, &theme =>
+        Column(w: 200.0, children: [Text("Decorated", underline, strikethrough)])
+    );
+    let dec_list = draw_list(&mut arena, decorated, 200.0, 100.0);
+    assert_eq!(
+        dec_list.rects.len(),
+        plain_rects + 2,
+        "one underline rect + one strikethrough rect"
+    );
+    let underline_y = dec_list.rects[plain_rects].rect[1];
+    let strike_y = dec_list.rects[plain_rects + 1].rect[1];
+    assert!(
+        underline_y > strike_y,
+        "underline ({underline_y}) sits below strikethrough ({strike_y})"
+    );
+
+    // Multi-line wrapped text emits one underline per visual line.
+    let mut arena = UiArena::default();
+    let wrapped = ui!(&mut arena, &theme =>
+        Column(w: 120.0, children: [Text(LONG, underline, max_lines: 2)])
+    );
+    let wrapped_list = draw_list(&mut arena, wrapped, 120.0, 200.0);
+    assert_eq!(
+        wrapped_list.rects.len(),
+        plain_rects + 2,
+        "2-line wrapped text emits 2 underline rects"
+    );
+}
+
+#[test]
+fn letter_spacing_widens_measured_width_and_glyph_positions() {
+    let theme = EayTheme::default();
+
+    let mut arena = UiArena::default();
+    let normal = ui!(&mut arena, &theme =>
+        Row(children: [Text("ABCDE", no_wrap)])
+    );
+    let normal_list = draw_list(&mut arena, normal, 400.0, 100.0);
+    let normal_w = arena.nodes[arena.nodes[normal].children[0]]
+        .computed_bounds
+        .width;
+
+    let mut arena = UiArena::default();
+    let spaced = ui!(&mut arena, &theme =>
+        Row(children: [Text("ABCDE", no_wrap, letter_spacing: 5.0)])
+    );
+    let spaced_list = draw_list(&mut arena, spaced, 400.0, 100.0);
+    let spaced_w = arena.nodes[arena.nodes[spaced].children[0]]
+        .computed_bounds
+        .width;
+
+    // 5 glyphs -> 4 gaps * 5.0 px = +20.0 px.
+    assert!(
+        (spaced_w - normal_w - 20.0).abs() <= 1.0,
+        "measured width increases by ~20px: normal={normal_w}, spaced={spaced_w}"
+    );
+    let normal_last_x = normal_list.glyphs.last().unwrap().rect[0];
+    let spaced_last_x = spaced_list.glyphs.last().unwrap().rect[0];
+    assert!(
+        (spaced_last_x - normal_last_x - 20.0).abs() <= 1.0,
+        "last glyph shifts by ~20px: normal={normal_last_x}, spaced={spaced_last_x}"
+    );
+}

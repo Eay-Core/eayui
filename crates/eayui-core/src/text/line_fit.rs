@@ -26,13 +26,21 @@ pub enum TextAlign {
     Justify,
 }
 
-/// Alignment and line limit of a `Text` node.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+/// Style, alignment and line limit of a `Text` node.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct TextLayout {
     /// Horizontal alignment of each line.
     pub align: TextAlign,
     /// Maximum visible lines. Text past the limit is cut and its last visible line ends with `…`.
     pub max_lines: Option<u32>,
+    /// Italic style (uses a registered italic face, or a synthetic slant when none is registered).
+    pub italic: bool,
+    /// Draws a horizontal underline beneath each visual line.
+    pub underline: bool,
+    /// Draws a horizontal strikethrough line across each visual line.
+    pub strikethrough: bool,
+    /// Extra horizontal spacing between consecutive glyphs in logical pixels (`0.0` = default).
+    pub letter_spacing: f32,
 }
 
 impl TextAlign {

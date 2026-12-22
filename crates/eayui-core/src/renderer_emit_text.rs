@@ -44,7 +44,7 @@ pub(super) fn emit_text_glyphs(
         }
         _ => Cow::Borrowed(content.as_str()),
     };
-    text_engine.shape_text_aligned_into(
+    text_engine.shape_text_with_layout_into(
         if invisible { "" } else { &shown },
         bounds.x,
         bounds.y,
@@ -53,10 +53,53 @@ pub(super) fn emit_text_glyphs(
         *weight,
         *family,
         scale_factor,
-        layout.align,
+        layout,
         color.with_alpha(color.a * node_opacity).to_array(),
         &mut draw_list.glyphs,
     );
+    if (layout.underline || layout.strikethrough) && !invisible {
+        let line_height = text_engine.line_height_for(*font_size);
+        let glyphs = &draw_list.glyphs[start..];
+        let spans = decoration_line_spans(glyphs, scale_factor, bounds.y, line_height);
+        let thickness = (*font_size / 14.0).clamp(1.0, 2.5);
+        let fill = color.with_alpha(color.a * node_opacity).to_array();
+        let (clip_rect, clip_radii) = match node.rounded_clip {
+            Some((r, radii)) => ([r.x, r.y, r.width, r.height], radii.to_array()),
+            None => ([0.0; 4], [0.0; 4]),
+        };
+        for (x0, x1, line_top) in spans {
+            let w = (x1 - x0).max(0.0);
+            if w <= 0.0 {
+                continue;
+            }
+            if layout.underline {
+                let y = line_top + *font_size * 1.12;
+                draw_list.push_rect(
+                    node.clip_rect,
+                    decoration_rect(
+                        [x0, y, w, thickness],
+                        fill,
+                        node.effective_transform,
+                        clip_rect,
+                        clip_radii,
+                    ),
+                );
+            }
+            if layout.strikethrough {
+                let y = line_top + *font_size * 0.62;
+                draw_list.push_rect(
+                    node.clip_rect,
+                    decoration_rect(
+                        [x0, y, w, thickness],
+                        fill,
+                        node.effective_transform,
+                        clip_rect,
+                        clip_radii,
+                    ),
+                );
+            }
+        }
+    }
     if let Some(runs) = &node.style.text_runs {
         let glyphs = &mut draw_list.glyphs[start..];
         recolor_runs(glyphs, text_engine.last_glyph_bytes(), runs, node_opacity);
@@ -71,6 +114,61 @@ pub(super) fn emit_text_glyphs(
             edit,
             node_opacity,
         );
+    }
+}
+
+/// Groups shaped glyphs into visual lines and returns `(x0, x1, line_top)` in logical pixels.
+fn decoration_line_spans(
+    glyphs: &[GlyphInstance],
+    scale_factor: f32,
+    origin_y: f32,
+    line_height: f32,
+) -> Vec<(f32, f32, f32)> {
+    let inv_scale = 1.0 / scale_factor.max(0.1);
+    let lh = line_height.max(1.0);
+    let mut by_line: Vec<(usize, f32, f32)> = Vec::new();
+    for g in glyphs {
+        let gx0 = g.rect[0] * inv_scale;
+        let gx1 = (g.rect[0] + g.rect[2]) * inv_scale;
+        let gy = g.rect[1] * inv_scale;
+        let line_idx = ((gy - origin_y).max(0.0) / lh).floor() as usize;
+        if let Some(entry) = by_line.iter_mut().find(|(idx, _, _)| *idx == line_idx) {
+            entry.1 = entry.1.min(gx0);
+            entry.2 = entry.2.max(gx1);
+        } else {
+            by_line.push((line_idx, gx0, gx1));
+        }
+    }
+    by_line.sort_by_key(|(idx, _, _)| *idx);
+    by_line
+        .into_iter()
+        .map(|(idx, x0, x1)| (x0, x1, origin_y + idx as f32 * lh))
+        .collect()
+}
+
+/// Builds a solid horizontal decoration bar (underline or strikethrough).
+fn decoration_rect(
+    rect: [f32; 4],
+    fill_color: [f32; 4],
+    transform: [f32; 4],
+    clip_rect: [f32; 4],
+    clip_radii: [f32; 4],
+) -> RectInstance {
+    RectInstance {
+        rect,
+        fill_color,
+        border_color: [0.0; 4],
+        params: [0.0; 4],
+        radii: [0.0; 4],
+        border_widths: [0.0; 4],
+        transform,
+        clip_rect,
+        clip_radii,
+        grad_color1: [0.0; 4],
+        grad_color2: [0.0; 4],
+        grad_params: [0.0; 4],
+        grad_color3: [0.0; 4],
+        grad_color4: [0.0; 4],
     }
 }
 

@@ -151,8 +151,17 @@ fn layout_pass(
             };
 
             let no_wrap = nodes_ref[*node_idx].style.no_wrap;
+            let text_layout = nodes_ref[*node_idx].style.text_layout;
             let (tw, th) = if no_wrap {
-                text_engine.measure_text_styled(content, *font_size, *weight, *family, None)
+                text_engine.measure_text_with_style(
+                    content,
+                    *font_size,
+                    *weight,
+                    *family,
+                    None,
+                    text_layout.italic,
+                    text_layout.letter_spacing,
+                )
             } else if known_dimensions.width.is_none()
                 && matches!(available_space.width, AvailableSpace::MinContent)
             {
@@ -163,27 +172,28 @@ fn layout_pass(
                     AvailableSpace::MinContent | AvailableSpace::MaxContent => None,
                 });
                 // A `max_lines` limit measures the cut text, so the height matches what paints.
-                match (
-                    width_constraint,
-                    nodes_ref[*node_idx].style.text_layout.max_lines,
-                ) {
+                match (width_constraint, text_layout.max_lines) {
                     (Some(width), Some(lines)) => {
                         let shown = text_engine
                             .fit_to_lines(content, *font_size, *weight, *family, width, lines);
-                        text_engine.measure_text_styled(
+                        text_engine.measure_text_with_style(
                             &shown,
                             *font_size,
                             *weight,
                             *family,
                             Some(width),
+                            text_layout.italic,
+                            text_layout.letter_spacing,
                         )
                     }
-                    _ => text_engine.measure_text_styled(
+                    _ => text_engine.measure_text_with_style(
                         content,
                         *font_size,
                         *weight,
                         *family,
                         width_constraint,
+                        text_layout.italic,
+                        text_layout.letter_spacing,
                     ),
                 }
             };
