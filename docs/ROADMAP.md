@@ -18,7 +18,7 @@ Current release: **`v<!-- gen:version -->0.21.0<!-- /gen:version -->`**. Phases 
 | Window configuration, multi-window, OS file drop | Missing |
 | Custom and system fonts, colour emoji | Missing |
 | Screen-reader accessibility | Missing |
-| Composable component state | Missing (single global `on_action`) |
+| Composable component state | Partial (typed messages done; reusable stateful units not started) |
 | Incremental layout | Missing (full rebuild per frame) |
 | CSS Grid, custom paint, SVG | Missing |
 | CI on macOS and Windows, GPU pixel tests, benchmarks | Missing |

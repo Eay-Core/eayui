@@ -28,7 +28,7 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 - **Images:** `Image::{new(ImageId), asset, memory, file, network, cached_network, empty}` (`.fit`, `.shape(ImageShape)`, `.aspect_ratio`, `.phase(ImagePhase)` for loading/error fallbacks, `.caption`, `.cache_key` / `.cache_policy(ImageCachePolicy)`), `ImageSource`, `ImageCache::new(max_entries, max_bytes)` (LRU `put_rgba` / `put_encoded` / `evict` / `stats`), `image_id_for_key` / `image_id_for_bytes`; full-screen `ImageLightbox::new(open, image, on_close)` (`.on_navigate`, `.on_zoom_controls`, `clamp_zoom`; Builder-only: `build` returns `Option<NodeId>`)
 - **Media & file preview (`media_preview`):** `AudioPlayer::new(title, duration_secs)` (`.peaks` waveform), `VideoPlayer::new(title, duration_secs)` (`.chapters([VideoChapter])`, `.buffered_secs`), `ImageCompare::new(before, after)` (`.split(f32)`), `ImageCropper` (`compute_crop_rect`, `CropAspect`), `FilePreview::new(filename)` (`detect_file_preview_kind`), `DocumentViewer::new(filename, [DocumentPage])`, `CsvViewer::new(raw)` (`parse_csv`; `.scroll_y(id)` shows all rows instead of truncating at `max_rows`), `JsonViewer::new(raw)` (`parse_json`, `.collapsed_paths`, `.scroll_y(id)`), `QrCode::new(value)` (`encode_qr`), `Terminal::new(title, [TerminalLine::{out, command, toned}])` (`.scroll_y(id)` for full history); `format_media_time`
 - **Drag & drop (`drag_drop`):** `Draggable::new(msg, |arena, theme| child)` (`.feedback(build)` for a different widget under the pointer, `.feedback_variant(DragFeedback::{Lift, Tilt, Ghost, Plain})`, `.placeholder(DragPlaceholder::{Ghost, Outline, Hidden, Keep})`, `.axis(DragAxis)`), `DragTarget::new(action, |arena, theme, DropState| child)` (`.accepts(pred)`, `.variant(DropZoneVariant::{Outline, Fill, Glow, Bare})`, `.grow()`), helpers `drop_position`, `move_item`, `drop_indicator`. Handle drops in `EayApp::on_drop(&mut self, drop: DragSession)` (`source`, `target`, `start`/`pos`, bounds, `is_dragging()`); the press starts the drag, so children of a `Draggable` don't get clicks.
-- **Spatial & canvas tools (`spatial_tools`):** `FlowEditor::new(&nodes, &edges)` (`FlowNode` + `FlowNodeVariant::{Card, Compact, Stripe, Solid, Outline}`, `FlowEdge::{dashed, curve, anim}`, `.edge_curve(FlowEdgeCurve::{Smooth, Soft, Step, Orthogonal, Straight})`, `.edge_anim(FlowEdgeAnim::{None, Flow, Dash, Pulse})`, `.on_node_drag_base` + `.snap_to_grid` decoded by `flow_node_move`, `hit_test_flow_node`, `.on_canvas_drag`), `GanttBoard::new(title, &tasks)` (`GanttTask`, `GanttZoom`, `.scroll_x_id`, `.on_drag_base` → drag bars to move / right edge to resize, decode with `gantt_edit` → `GanttEdit::apply`), `Spreadsheet::new(&rows)` (`evaluate_formula`, `parse_cell_ref`, `col_index_to_label`), `SignaturePad::new(&strokes)` (`.on_draw_drag`, `sample_signature_strokes`)
+- **Spatial & canvas tools (`spatial_tools`):** `FlowEditor::new(&nodes, &edges)` (`FlowNode` + `FlowNodeVariant::{Card, Compact, Stripe, Solid, Outline}`, `FlowEdge::{dashed, curve, anim}`, `.edge_curve(FlowEdgeCurve::{Smooth, Soft, Step, Orthogonal, Straight})`, `.edge_anim(FlowEdgeAnim::{None, Flow, Dash, Pulse})`, `.on_node_drag(Msg::Node)` + `.snap_to_grid` decoded by `flow_node_move`, `hit_test_flow_node`, `.on_canvas_drag`), `GanttBoard::new(title, &tasks)` (`GanttTask`, `GanttZoom`, `.scroll_x_id`, `.on_drag(Msg::Bar)` → drag bars to move / right edge to resize, decode with `gantt_edit` → `GanttEdit::apply`), `Spreadsheet::new(&rows)` (`evaluate_formula`, `parse_cell_ref`, `col_index_to_label`), `SignaturePad::new(&strokes)` (`.on_draw_drag`, `sample_signature_strokes`)
 - **Progress, Code & Prose:** `ProgressBar` (`.indeterminate(bool)` via `loop_phase`; `.animated(key)` eases the fill to each new value), `CircularProgress`, `Meter`, `CodeBlock` (`.language`, `.highlight`, token colours via `highlight_code`), `CodeEditor::new(source)` (`.filename` / `.language` / `.tabs([CodeEditorTab])` / `.diagnostics([CodeDiagnostic::{error, warning}])`; text editing state in `CodeEditorBuffer`; Builder-only), `LogViewer`, `DiffViewer` (`line_diff`), `Kbd`, `ChatBubble` / `ChatMessage`, `Typeset` (Markdown prose; fenced code uses `CodeBlock`)
 
 ## Layout & Views (20)
@@ -46,14 +46,17 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 - **Menus & Popovers:** `DropdownMenu`, `ContextMenu`, `Popover`, `HoverCard`, `Tooltip`
 - **Status & Notifications:** `AlertBanner`, `Toast`, `Sonner`, `NotificationCenter`, `Spinner`, `Status`, `SpotlightTour` (`TourStep`, multi-step onboarding coachmark card with progress bar & completion state), `PulseRings` (live / recording beacon)
 
-### Builder-only components & `*_base` actions
+### Builder-only components & indexed actions
 Only `ImageLightbox` (its `build` returns `Option<NodeId>`) and closure-based helpers like `Presence` lack `UiMount`; call `.build(..)` and pass the `NodeId` into `children: [...]`.
-Authoring inputs, media preview and spatial tools are mostly **controlled**: the app owns all state (value, focus, selection, zoom) and passes it in every frame. Methods named `on_*_base(base)` emit `base + i` for item `i` — reserve a contiguous `ActionId` range and decode it in `on_action`:
+Authoring inputs, media preview and spatial tools are mostly **controlled**: the app owns all state (value, focus, selection, zoom) and passes it in every frame. Indexed controls take a message constructor that receives the item index, so no id range is reserved by hand. The app matches on its own `Msg` in `update`:
 
 ```rust
-const ACT_EMOJI_PICK: ActionId = 9_000; // 9_000..9_000 + EMOJI_CATALOG.len()
-let picker = EmojiPicker::new(&self.query).on_pick_base(ACT_EMOJI_PICK).build(arena, theme);
-// on_action: if (ACT_EMOJI_PICK..ACT_EMOJI_PICK + EMOJI_CATALOG.len() as u64).contains(&id) { let i = (id - ACT_EMOJI_PICK) as usize; ... }
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+enum Msg { EmojiPick(usize) }
+impl Message for Msg {}
+
+let picker = EmojiPicker::new(&self.query).on_pick(Msg::EmojiPick).build(arena, theme);
+// update: Msg::EmojiPick(i) => self.picked = EMOJI_CATALOG[i],
 ```
 
 ---

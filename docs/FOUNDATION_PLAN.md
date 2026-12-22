@@ -110,7 +110,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 ### S1. Composable state and scoped actions
 
-- **Today:** every event arrives at one `EayApp::on_action(ActionId)` with `ActionId = u64`. Apps reserve numeric ranges by hand (`on_*_base(base)` emits `base + index`). Arena-owned auto-state (`auto_int`, `auto_bool`, …) covers simple widgets, but there is no way to package state, view, and update as a reusable unit.
+- **Was:** every event arrived at one `EayApp::on_action(ActionId)` with `ActionId = u64`. Apps reserved numeric ranges by hand (`on_*_base(base)` emitted `base + index`). Arena-owned auto-state (`auto_int`, `auto_bool`, …) covers simple widgets, but there is no way to package state, view, and update as a reusable unit.
 - **Decided 2026-12-19:** typed messages, replacing the numeric API. The three candidates, the prototype, the engine design, and the six migration steps are in [`RFC_STATE_MODEL.md`](RFC_STATE_MODEL.md).
 - **Build:** the migration steps in the RFC, in order. The numeric API keeps working until the last step and is then removed.
 - **Done when:** a non-trivial widget (for example `DataTable` with sort, filter, and paging state) can be dropped into an app twice with no manual id-range bookkeeping.

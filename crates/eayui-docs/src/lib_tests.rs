@@ -350,7 +350,7 @@ fn chrome_messages_and_their_old_ids_do_the_same_thing() {
     app.apply(crate::Msg::Nav(crate::Nav::Blocks));
     assert_eq!(app.route, Route::Blocks);
 
-    // A message reaches the app through the engine's table, not through on_action.
+    // A message reaches the app through the engine's table, not through a numeric id.
     let mut arena = eayui_core::UiArena::default();
     arena.clear();
     let id = arena.message(crate::Msg::Nav(crate::Nav::Charts));
