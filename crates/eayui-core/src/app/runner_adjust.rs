@@ -7,7 +7,7 @@ use super::runner::EayWindowRunner;
 use super::window_state::WindowState;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::element::AccessRequest;
-use crate::element::{ActionId, adjusted_ratio};
+use crate::element::{ActionId, KeyBinding, adjusted_ratio};
 use winit::keyboard::NamedKey;
 
 impl<A: EayApp> EayWindowRunner<A> {
@@ -18,9 +18,17 @@ impl<A: EayApp> EayWindowRunner<A> {
         key: NamedKey,
         shift: bool,
     ) -> bool {
-        if let Some(act) = win.arena.focus_key_action(key) {
-            self.dispatch_action(win, act);
-            return true;
+        match win.arena.focus_key_binding(key) {
+            Some(KeyBinding::Dispatch(act)) => {
+                self.dispatch_action(win, act);
+                return true;
+            }
+            Some(KeyBinding::Focus(act)) => {
+                win.arena.set_keyboard_focus_action(Some(act));
+                win.arena.set_keyboard_focus_visible(true);
+                return true;
+            }
+            None => {}
         }
         match win.arena.focus_group_key_mod(key, shift) {
             crate::element::FocusGroupStep::Unhandled => false,

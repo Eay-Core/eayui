@@ -6,6 +6,7 @@ use eayui_components::{
     ContextMenuAlign, ContextMenuEntry, ControlSize, DropdownMenu, IconKind, MenuEntry, MenuItem,
     Menubar, MenubarMenu, MultiSelect, MultiSelectOption, SelectStyle,
 };
+use eayui_core::element::KeyBinding;
 use eayui_core::element::NodeKind;
 use eayui_core::{AccessRole, Action, EayTheme, Message, NamedKey, UiArena, div, text};
 
@@ -85,8 +86,8 @@ fn multiselect_matches_select_chrome_collapses_chips_and_enforces_max_and_backsp
     // Focusing trigger and pressing Backspace targets the last selected chip (Gamma = Opt(2)).
     arena.set_keyboard_focus_action(Some(Action::from(Msg::Toggle).id()));
     assert_eq!(
-        arena.focus_key_action(NamedKey::Backspace),
-        Some(Action::from(Msg::Opt(2)).id())
+        arena.focus_key_binding(NamedKey::Backspace),
+        Some(KeyBinding::Dispatch(Action::from(Msg::Opt(2)).id()))
     );
 }
 
@@ -139,8 +140,8 @@ fn dropdown_menu_shares_menu_entry_supports_custom_trigger_alignment_typeahead_a
     // Right arrow on closed submenu trigger dispatches SubToggle to open it.
     arena.set_keyboard_focus_action(Some(Action::from(Msg::SubToggle).id()));
     assert_eq!(
-        arena.focus_key_action(NamedKey::ArrowRight),
-        Some(Action::from(Msg::SubToggle).id())
+        arena.focus_key_binding(NamedKey::ArrowRight),
+        Some(KeyBinding::Dispatch(Action::from(Msg::SubToggle).id()))
     );
 
     // When submenu is open, Left arrow on a child item dispatches SubToggle to close it.
@@ -157,8 +158,8 @@ fn dropdown_menu_shares_menu_entry_supports_custom_trigger_alignment_typeahead_a
         .build(&mut arena, &theme);
     arena.set_keyboard_focus_action(Some(Action::from(Msg::SubItem).id()));
     assert_eq!(
-        arena.focus_key_action(NamedKey::ArrowLeft),
-        Some(Action::from(Msg::SubToggle).id())
+        arena.focus_key_binding(NamedKey::ArrowLeft),
+        Some(KeyBinding::Dispatch(Action::from(Msg::SubToggle).id()))
     );
 
     // 3. Menubar also accepts MenuEntry (checkboxes, separators, submenus) and legacy MenuItem.

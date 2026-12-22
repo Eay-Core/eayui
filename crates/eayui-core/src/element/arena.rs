@@ -126,8 +126,7 @@ pub struct UiArena {
     pub(crate) repeat_hold: (Option<ActionId>, f32, u32),
     pub(crate) focus_grids: std::collections::HashMap<NodeId, super::arena_focus::FocusGridSpec>,
     /// Per-focused-action key bindings (e.g. Right/Left submenu, Backspace chip removal).
-    pub(crate) focus_key_bindings:
-        std::collections::HashMap<(ActionId, winit::keyboard::NamedKey), ActionId>,
+    pub(crate) focus_key_bindings: super::arena_focus::KeyBindings,
     pub(crate) auto_bools: HashMap<u64, bool>,
     pub(crate) auto_ints: HashMap<u64, (i64, i64, i64)>,
     pub(crate) auto_ratios: HashMap<u64, f32>,
@@ -225,7 +224,7 @@ impl Default for UiArena {
             repeat_actions: std::collections::HashSet::new(),
             repeat_hold: (None, 0.0, 0),
             focus_grids: std::collections::HashMap::new(),
-            focus_key_bindings: std::collections::HashMap::new(),
+            focus_key_bindings: Default::default(),
             text_capture: false,
             auto_fields: HashMap::new(),
             auto_field_seen: HashMap::new(),

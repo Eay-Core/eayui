@@ -179,6 +179,9 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// Handles `Cmd/Ctrl` keyboard shortcuts (`A`, `C`, `X`, `V`, `K`).
     /// Applies uncontrolled widget actions in the arena; forwards the rest to the app.
     pub(super) fn dispatch_action(&mut self, win: &mut WindowState, action: crate::ActionId) {
+        let action = win
+            .arena
+            .shift_alternate(action, self.modifiers.shift_key());
         if win.arena.auto_field_wrap_apply(action) {
             self.flush_auto_field_events(win);
             self.reveal_auto_field_caret(win);

@@ -270,6 +270,10 @@ pub struct TableRow<'a> {
     pub on_action: Option<ActionId>,
     /// Optional custom inline row-action widget subtree rendered in the `Actions` column.
     pub action_node: Option<NodeId>,
+    /// Action for this row's selection checkbox (plain click / Space).
+    pub on_select: Option<ActionId>,
+    /// Action used instead of `on_select` while Shift is held (range selection, #213).
+    pub on_select_range: Option<ActionId>,
 }
 
 impl<'a> TableRow<'a> {
@@ -289,7 +293,20 @@ impl<'a> TableRow<'a> {
             on_move_down: None,
             on_action: None,
             action_node: None,
+            on_select: None,
+            on_select_range: None,
         }
+    }
+
+    /// Attaches the selection checkbox action and the Shift-click range action (#213).
+    ///
+    /// The core runner delivers `shift` instead of `toggle` while Shift is held, so an app
+    /// can select every row between its anchor and this row.
+    #[must_use]
+    pub fn select_actions(mut self, toggle: impl Into<Action>, shift: impl Into<Action>) -> Self {
+        self.on_select = Some(toggle.into().id());
+        self.on_select_range = Some(shift.into().id());
+        self
     }
 
     /// Assigns a stable identity to this row so selection animations follow the row across
