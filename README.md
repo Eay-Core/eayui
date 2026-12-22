@@ -103,7 +103,18 @@ eayui = { version = "0.21", default-features = false, features = ["components", 
 # eayui = { ..., features = ["components", "macros", "arabic-font"] }
 ```
 
-`examples/minimal` opts out, and its release `.wasm` is about 9 MB (about 2.3 MB gzip) against 20 MB with the defaults. Loading the emoji font after the first frame is not supported yet.
+`examples/minimal` opts out, and its release `.wasm` is about 9 MB (about 2.3 MB gzip) against 20 MB with the defaults.
+
+An app that shows emoji can still leave the font out of the download and load it after the first frame. Host the file next to your `.wasm` and start the download in `on_start`; emoji appear when it arrives:
+
+```rust
+fn on_start(&mut self, handle: AppHandle) {
+    #[cfg(target_arch = "wasm32")]
+    handle.load_font_from_url("Noto Color Emoji", "NotoColorEmoji.ttf");
+}
+```
+
+`AppHandle::load_font(family, bytes)` does the same with bytes you already have, on every target. The files are in `crates/eayui-core/assets`.
 
 ### Testing an App
 
