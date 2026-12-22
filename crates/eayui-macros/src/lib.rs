@@ -51,6 +51,10 @@ use proc_macro::TokenStream;
 ///   widget (except `Some` / `Ok` / `Err`); wrap other tuple-struct values in `{ .. }`.
 /// - Built-ins: `Column` / `Row` / `Container` / `SizedBox` are `div()` (+ `.col()` /
 ///   `.row()`); on these, `flag: true` calls `.flag()` and `flag: false` skips it.
+/// - Layout shorthands: `Expanded(child:, flex:)` grows and shrinks to zero, `Center(child:)`
+///   centres its child, `Padding(insets, child:)` takes a number or `EdgeInsets`, and
+///   `Spacer(flex:)` is an empty growing box. They are recognised only as bare names, so a
+///   type with the same name still works through a path, e.g. `my_ui::Padding(..)`.
 ///   `Text(content, color:, size:, weight:, family:, no_wrap)` defaults to
 ///   `theme.colors.text`, `theme.type_scale.body`, `FontWeight::Regular` and
 ///   `FontFamily::Sans`; `weight: SemiBold` / `family: Mono` are short for

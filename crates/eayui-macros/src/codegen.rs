@@ -7,6 +7,8 @@ use syn::{Error, Expr, ExprLit, Ident, Lit, Result};
 
 use crate::parse::{Arg, DIV_SHORTHANDS, Item, MatchArm, Node, Prop, UiInput, Widget};
 
+mod layout;
+
 /// Context shared by every node: the user's `arena` / `theme` expressions.
 struct Ctx<'a> {
     arena: &'a Expr,
@@ -88,6 +90,9 @@ impl Ctx<'_> {
         let builtin = w.path.get_ident().is_some();
         if builtin && name == "Text" {
             return self.text(w);
+        }
+        if builtin && layout::LAYOUT_SHORTHANDS.contains(&name) {
+            return self.layout_shorthand(w, name);
         }
         let is_div = builtin && DIV_SHORTHANDS.contains(&name);
         let mut pre = TokenStream::new();
