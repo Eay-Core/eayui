@@ -13,8 +13,8 @@ mod fields;
 mod label;
 
 pub use calendar::{
-    Calendar, CalendarDirection, CalendarStyle, CalendarSystem, ResolvedCalendarStyle,
-    resolve_calendar_style,
+    Calendar, CalendarDate, CalendarDirection, CalendarStyle, CalendarSystem, FirstDayOfWeek,
+    ResolvedCalendarStyle, iso_week_of, resolve_calendar_style,
 };
 pub use combobox::{
     Combobox, ComboboxDirection, ComboboxOption, ComboboxStyle, ResolvedComboboxStyle,
