@@ -141,4 +141,61 @@ impl UiArena {
     pub fn focus_group_key_mod(&mut self, key: NamedKey, shift: bool) -> FocusGroupStep {
         self.focus_group_key_inner(key, shift)
     }
+
+    /// Binds `key` to dispatch `fire_action` while `focused_action` has keyboard focus
+    /// (used for submenu Right/Left, MultiSelect Backspace, and TreeView expand/collapse).
+    pub fn bind_focus_key(
+        &mut self,
+        focused_action: ActionId,
+        key: NamedKey,
+        fire_action: ActionId,
+    ) {
+        self.focus_key_bindings
+            .insert((focused_action, key), fire_action);
+    }
+
+    /// Returns the bound action for `key` on the currently focused node, if any.
+    #[must_use]
+    pub fn focus_key_action(&self, key: NamedKey) -> Option<ActionId> {
+        let act = self.keyboard_focus_action?;
+        self.focus_key_bindings.get(&(act, key)).copied()
+    }
+
+    /// Jumps keyboard focus inside an active focus trap (e.g. an open menu) to the next
+    /// focusable item whose accessible label starts with `ch` (case-insensitive).
+    pub fn focus_group_typeahead(&mut self, ch: char) -> Option<ActionId> {
+        if !ch.is_alphanumeric() {
+            return None;
+        }
+        let trap = self.focus_trap_root?;
+        let mut seen = std::collections::HashSet::new();
+        let mut items = Vec::new();
+        self.collect_focusable(trap, false, &mut seen, &mut items);
+        if items.is_empty() {
+            return None;
+        }
+        let cur = self.keyboard_focus_action.and_then(|act| {
+            items
+                .iter()
+                .position(|&id| self.nodes[id].on_click == Some(act))
+        });
+        let start = cur.map_or(0, |i| (i + 1) % items.len());
+        let needle = ch.to_lowercase().next()?;
+        for offset in 0..items.len() {
+            let id = items[(start + offset) % items.len()];
+            let label = self.nodes[id]
+                .accessible
+                .as_ref()
+                .map(|a| a.label.as_str())
+                .unwrap_or("");
+            if label.chars().next().and_then(|c| c.to_lowercase().next()) == Some(needle)
+                && let Some(act) = self.nodes[id].on_click
+            {
+                self.keyboard_focus_action = Some(act);
+                self.keyboard_focus_visible = true;
+                return Some(act);
+            }
+        }
+        None
+    }
 }
