@@ -437,6 +437,15 @@ impl EayApp for DocsApp {
         }
     }
 
+    fn on_key_char(&mut self, key: &str, modifiers: ModifiersState) {
+        if key == "k" && (modifiers.super_key() || modifiers.control_key()) {
+            self.palette_open = !self.palette_open;
+            self.palette_query.clear();
+            self.palette_selected = 0;
+            self.palette_scroll_sync.set(true);
+        }
+    }
+
     fn on_system_theme(&mut self, dark: bool) {
         self.handle_system_theme(dark);
     }

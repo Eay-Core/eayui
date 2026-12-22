@@ -7,7 +7,17 @@
 use super::edit_buffer::EditBuffer;
 use super::{ActionId, NodeId, NodeKind, TextEdit, UiArena};
 use crate::theme::Rgba;
+use std::borrow::Cow;
 use winit::keyboard::NamedKey;
+
+/// Normalises Windows (`\r\n`) and lone `\r` line endings to `\n` without allocating
+/// when the input contains no `\r` (#184).
+fn normalize_line_endings(s: &str) -> Cow<'_, str> {
+    if !s.contains('\r') {
+        return Cow::Borrowed(s);
+    }
+    Cow::Owned(s.replace("\r\n", "\n").replace('\r', "\n"))
+}
 
 /// High bits that mark an [`ActionId`] as an auto-field focus action.
 const AUTO_FIELD_TAG: ActionId = 0xA0F0 << 48;
@@ -52,12 +62,15 @@ pub(crate) struct AutoField {
     focus_action: Option<ActionId>,
     /// Code editing: Tab / Shift+Tab indent, Enter keeps the line's indent.
     code: bool,
+    /// Masked password field: blocks copy/cut and treats the value as one word (#179).
+    pub(crate) masked: bool,
 }
 
 impl AutoField {
     fn new(initial: &str, accept: Option<fn(char) -> bool>) -> Self {
+        let initial = normalize_line_endings(initial);
         Self {
-            buf: EditBuffer::new(initial),
+            buf: EditBuffer::new(&initial),
             accept,
             ..Self::default()
         }
@@ -170,19 +183,28 @@ impl UiArena {
         accept: Option<fn(char) -> bool>,
     ) -> (String, bool) {
         let key = id & !AUTO_FIELD_MASK;
+        let norm = normalize_line_endings(value);
         let field = self
             .auto_fields
             .entry(key)
-            .or_insert_with(|| AutoField::new(value, accept));
-        if field.synced.as_deref() != Some(value) {
-            if field.buf.text != value {
-                field.buf = EditBuffer::new(value);
+            .or_insert_with(|| AutoField::new(&norm, accept));
+        if field.synced.as_deref() != Some(norm.as_ref()) {
+            if field.buf.text != norm.as_ref() {
+                field.buf = EditBuffer::new(&norm);
                 field.undo.clear();
                 field.redo.clear();
             }
-            field.synced = Some(value.to_owned());
+            field.synced = Some(norm.into_owned());
         }
         self.auto_field(key, value, accept)
+    }
+
+    /// Marks auto field `key` as masked (password). Masked fields ignore copy and cut
+    /// and treat the whole value as a single word for jumps and double-click (#179).
+    pub fn set_auto_field_masked(&mut self, key: u64, masked: bool) {
+        if let Some(f) = self.auto_fields.get_mut(&key) {
+            f.masked = masked;
+        }
     }
 
     /// Makes Enter submit auto field `key` (`EayApp::on_field_submit`, plus
@@ -396,7 +418,8 @@ impl UiArena {
         let Some(field) = self.auto_fields.get_mut(&key) else {
             return false;
         };
-        let accepted: String = text.chars().filter(|&c| field.accepts(c)).collect();
+        let norm = normalize_line_endings(text);
+        let accepted: String = norm.chars().filter(|&c| field.accepts(c)).collect();
         field.edit(EditKind::Other, |b| {
             b.caret = start;
             b.anchor = end;
@@ -416,7 +439,8 @@ impl UiArena {
         let Some(field) = self.focused_field_mut() else {
             return false;
         };
-        let accepted: String = text.chars().filter(|&c| field.accepts(c)).collect();
+        let norm = normalize_line_endings(text);
+        let accepted: String = norm.chars().filter(|&c| field.accepts(c)).collect();
         let mut chars = accepted.chars();
         let kind = match (chars.next(), chars.next()) {
             (Some(c), None) if !c.is_whitespace() => EditKind::Typing,
@@ -434,9 +458,12 @@ impl UiArena {
     }
 
     /// Copies (or cuts) the focused auto field's selection. `None` when no auto field
-    /// is focused; `Some("")` when focused with nothing selected.
+    /// is focused; `Some("")` when focused with nothing selected or when masked (#179).
     pub fn auto_field_copy(&mut self, cut: bool) -> Option<String> {
         let field = self.focused_field_mut()?;
+        if field.masked {
+            return Some(String::new());
+        }
         let text = field.buf.selected_text();
         if cut {
             field.edit(EditKind::Other, |b| {
@@ -505,16 +532,31 @@ impl UiArena {
         let Some(field) = self.focused_field_mut() else {
             return false;
         };
+        // Masked password fields treat the entire value as one word (#179).
+        let (eff_word, eff_line) = if field.masked && word {
+            (false, true)
+        } else {
+            (word, line)
+        };
         match key {
             // Empty field: let the app handle it (e.g. Backspace removes the last tag).
             NamedKey::Backspace | NamedKey::Delete if field.buf.text.is_empty() => return false,
-            NamedKey::Backspace => field.edit(EditKind::Deleting, |b| b.backspace(word)),
-            NamedKey::Delete => field.edit(EditKind::Deleting, |b| b.delete(word)),
+            NamedKey::Backspace if field.masked && word => field.edit(EditKind::Deleting, |b| {
+                b.move_to(0, true);
+                b.backspace(false);
+            }),
+            NamedKey::Delete if field.masked && word => field.edit(EditKind::Deleting, |b| {
+                let end = b.len();
+                b.move_to(end, true);
+                b.delete(false);
+            }),
+            NamedKey::Backspace => field.edit(EditKind::Deleting, |b| b.backspace(eff_word)),
+            NamedKey::Delete => field.edit(EditKind::Deleting, |b| b.delete(eff_word)),
             NamedKey::ArrowUp | NamedKey::ArrowDown if !field.accepts('\n') => return false,
             _ => {
                 field.last = EditKind::Other;
                 field.goal_x = None;
-                return Self::navigate(&mut field.buf, key, shift, word, line);
+                return Self::navigate(&mut field.buf, key, shift, eff_word, eff_line);
             }
         }
         true

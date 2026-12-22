@@ -44,6 +44,15 @@ All rows below are verified by `crates/eayui-components/tests/a11y_keyboard_audi
 
 Whenever focus moves via `focus_next`, `focus_prev`, or `focus_group_key`, `arena.is_keyboard_focus_visible()` is set to `true` and `arena.apply_keyboard_focus_ring(color)` applies a visible `Outline` on the focused node (unless the node already defines an explicit `Outline`). Pointer clicks call `set_pointer_focus_action`, which suppresses the keyboard focus ring until the next keyboard navigation key (matching `:focus-visible`).
 
+## Application Keyboard Shortcuts
+
+Apps can handle character shortcuts in two ways (#174):
+
+1. **Typed shortcuts per frame** via `arena.on_shortcut(Shortcut::primary('s'), Msg::Save)`. `Shortcut::primary(key)` matches `Cmd+<key>` on macOS and `Ctrl+<key>` on Windows, Linux, and WebAssembly; chain `.shift()` or `.alt()` for extra modifiers.
+2. **Fallback callback** via `EayApp::on_key_char(&mut self, key: &str, modifiers: ModifiersState)` for any character shortcut not consumed by a focused text field or `on_shortcut`.
+
+Built-in text-field shortcuts (`A`, `C`, `X`, `V`, `Z`, `Y` with the platform primary modifier) keep priority while a text field is focused. Physical key fallback ensures shortcuts work on Cyrillic, Greek, and other non-Latin layouts.
+
 ## Known Limits
 
 - **Sliders / RangeSlider / RotaryKnob:** `ArrowLeft` / `ArrowRight` value stepping is not yet wired in the builder; pointer drag or app-level `on_key_named` handles fine adjustment.

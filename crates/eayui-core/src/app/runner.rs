@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, MouseButton, TouchPhase, WindowEvent};
+use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::event_loop::EventLoopProxy;
 use winit::keyboard::{Key, ModifiersState};
@@ -381,28 +381,39 @@ impl<A: EayApp> EayWindowRunner<A> {
                     win.request_redraw();
                     return;
                 }
+                let pressed = win.arena.active_action.take();
                 win.arena.active_node = None;
-                win.arena.active_action = None;
                 let hit = self.hit_test(win, win.cursor_pos.0, win.cursor_pos.1);
-                if win.arena.auto_field_click(hit) {
-                    // An uncontrolled text field took focus; the app never sees it.
-                } else if let Some(action) = hit {
-                    win.arena.set_pointer_focus_action(Some(action));
-                    self.dispatch_action(win, action);
-                } else {
+                if let Some(action) = super::runner_touch::should_activate_release(pressed, hit) {
+                    if !win.arena.auto_field_click(Some(action)) {
+                        win.arena.set_pointer_focus_action(Some(action));
+                        self.dispatch_action(win, action);
+                    }
+                } else if hit.is_none() {
+                    win.arena.auto_field_click(None);
                     win.arena.set_keyboard_focus_visible(false);
                 }
                 win.request_redraw();
+            }
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Right,
+                ..
+            } => {
+                win.right_press_action = win
+                    .arena
+                    .hit_test_context_menu(win.cursor_pos.0, win.cursor_pos.1);
             }
             WindowEvent::MouseInput {
                 state: ElementState::Released,
                 button: MouseButton::Right,
                 ..
             } => {
-                if let Some(action) = win
+                let pressed = win.right_press_action.take();
+                let hit = win
                     .arena
-                    .hit_test_context_menu(win.cursor_pos.0, win.cursor_pos.1)
-                {
+                    .hit_test_context_menu(win.cursor_pos.0, win.cursor_pos.1);
+                if let Some(action) = super::runner_touch::should_activate_release(pressed, hit) {
                     self.deliver_action(win, action);
                     win.request_redraw();
                 }
@@ -413,28 +424,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 }
             }
             WindowEvent::Touch(touch) => {
-                let (lx, ly) =
-                    physical_to_logical(touch.location.x, touch.location.y, win.scale_factor);
-                win.cursor_pos = (lx, ly);
-                match touch.phase {
-                    TouchPhase::Started => {
-                        win.touch_scroll = Some((touch.id, ly));
-                    }
-                    TouchPhase::Moved => {
-                        if let Some((tid, last_y)) = win.touch_scroll
-                            && tid == touch.id
-                        {
-                            let dy = ly - last_y;
-                            win.touch_scroll = Some((tid, ly));
-                            if win.arena.scroll_by(lx, ly, dy) {
-                                win.request_redraw();
-                            }
-                        }
-                    }
-                    TouchPhase::Ended | TouchPhase::Cancelled => {
-                        win.touch_scroll = None;
-                    }
-                }
+                self.handle_touch(win, touch);
             }
             #[cfg(not(target_arch = "wasm32"))]
             WindowEvent::Ime(ime) => self.handle_ime(win, ime),
@@ -442,6 +432,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 event:
                     KeyEvent {
                         logical_key,
+                        physical_key,
                         state: ElementState::Pressed,
                         text,
                         ..
@@ -452,7 +443,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     Key::Named(named) => self.handle_named_key(win, named),
                     Key::Character(ref ch) => {
                         if self.modifiers.super_key() || self.modifiers.control_key() {
-                            self.handle_shortcut(win, ch);
+                            self.handle_shortcut(win, ch, physical_key);
                         } else if let Some(txt) = text
                             && !win.arena.auto_field_insert(txt.as_str())
                         {

@@ -50,6 +50,7 @@ impl UiArena {
         field.last = EditKind::Other;
         field.goal_x = None;
         match count {
+            2 if field.masked => field.buf.select_all(),
             2 => field.buf.select_word(index),
             3 => field.buf.select_all(),
             _ => field.buf.move_to(index, extend),

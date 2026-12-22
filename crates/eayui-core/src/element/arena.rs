@@ -106,18 +106,15 @@ pub struct UiArena {
     pub(crate) auto_field_scrolls: HashMap<u64, NodeId>,
     /// This frame's formatting buttons: `(field key, before, after)` by action index.
     pub(crate) auto_field_wraps: Vec<(u64, &'static str, &'static str)>,
-    /// Focused auto field last reported to the app (`EayApp::on_field_focus`).
     pub(crate) auto_field_reported_focus: Option<u64>,
-    /// Caret blink restart: `(key, caret, anchor, at elapsed secs)`.
     pub(crate) auto_field_blink: (u64, usize, usize, f32),
     pub(crate) auto_field_last_press: super::auto_field::LastPress,
+    pub(crate) shortcuts: Vec<(super::Shortcut, ActionId)>,
     pub(crate) auto_bools: HashMap<u64, bool>,
     pub(crate) auto_ints: HashMap<u64, (i64, i64, i64)>,
     pub(crate) auto_ratios: HashMap<u64, f32>,
-    /// Free-form persisted floats (`UiArena::auto_f32`).
     pub(crate) auto_floats: HashMap<u64, f32>,
-    /// Active theme motion tokens; runners copy `theme.motion` here every frame so
-    /// motion widgets default to the theme's `normal_ms` duration.
+    /// Active theme motion tokens; runners copy `theme.motion` here every frame.
     pub motion: crate::theme::MotionScale,
     /// Live pointer drag maintained by the runner (survives per-frame `clear`).
     pub drag: Option<super::DragSession>,
@@ -207,6 +204,7 @@ impl Default for UiArena {
             modal_dismiss_action: None,
             messages: super::message::MessageTable::new(),
             expected_message: None,
+            shortcuts: Vec::new(),
             text_capture: false,
             auto_fields: HashMap::new(),
             auto_field_seen: HashMap::new(),
@@ -237,6 +235,7 @@ impl UiArena {
         self.focus_trap_root = None;
         self.modal_dismiss_action = None;
         self.messages.clear();
+        self.shortcuts.clear();
         super::message::clear_staged_messages();
         self.text_capture = false;
         self.auto_field_seen.clear();

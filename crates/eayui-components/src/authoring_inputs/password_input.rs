@@ -317,6 +317,9 @@ impl<'a> PasswordInput<'a> {
     /// Builds the password input into `arena`.
     fn build_inner(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         // Focused built-in field: the core paints caret + selection on the raw text.
+        if let Some(k) = self.auto_key {
+            arena.set_auto_field_masked(k, !self.revealed);
+        }
         let bound = self
             .auto_key
             .filter(|_| self.focused && !self.value.is_empty());

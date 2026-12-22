@@ -261,3 +261,60 @@ fn code_tab_indents_every_selected_line() {
     arena.auto_field_key_named(NamedKey::Tab, true, false, false);
     assert_eq!(arena.auto_fields[&6].buf.text, "a\nb\nc");
 }
+
+#[test]
+fn masked_password_field_blocks_copy_cut_and_word_structure() {
+    let mut arena = UiArena::default();
+    arena.text_field(7, "alpha beta gamma", None);
+    arena.set_auto_field_masked(7, true);
+    arena.auto_field_click(Some(auto_field_action(7)));
+    arena.auto_field_select_all();
+
+    // Copy and cut return empty and leave the secret untouched (#179).
+    assert_eq!(arena.auto_field_copy(false), Some(String::new()));
+    assert_eq!(arena.auto_field_copy(true), Some(String::new()));
+    assert_eq!(arena.auto_fields[&7].buf.text, "alpha beta gamma");
+
+    // Word jump treats the whole password as one word (caret moves to 0, not "gamma").
+    arena.auto_field_press(7, 16, false);
+    arena.auto_field_key_named(NamedKey::ArrowLeft, false, true, false);
+    assert_eq!(arena.auto_field_caret(7), Some(0));
+
+    // Double-click selects the entire value rather than a single word.
+    arena.auto_field_press(7, 8, false);
+    arena.auto_field_press(7, 8, false);
+    assert_eq!(
+        arena.auto_fields[&7].buf.selected_text(),
+        "alpha beta gamma"
+    );
+
+    // Pasting into a masked field still works.
+    assert!(arena.auto_field_insert("new-secret"));
+    assert_eq!(arena.auto_fields[&7].buf.text, "new-secret");
+
+    // Unmasking (e.g. PasswordInput reveal toggle) allows copy again.
+    arena.set_auto_field_masked(7, false);
+    arena.auto_field_select_all();
+    assert_eq!(arena.auto_field_copy(false), Some("new-secret".to_string()));
+}
+
+#[test]
+fn line_endings_from_windows_and_lone_cr_are_normalised() {
+    let mut arena = UiArena::default();
+    // Initial \r\n is normalised without triggering a controlled reset loop (#184).
+    let (v1, _) = arena.text_field(8, "ab\r\ncd\ref", Some(|_| true));
+    assert_eq!(v1, "ab\ncd\nef");
+    assert!(arena.take_auto_field_changes().is_empty());
+
+    // Passing the same \r\n value on the next frame does not reset undo/caret.
+    arena.auto_field_click(Some(auto_field_action(8)));
+    arena.auto_field_press(8, 2, false);
+    let (v2, _) = arena.text_field(8, "ab\r\ncd\ref", Some(|_| true));
+    assert_eq!(v2, "ab\ncd\nef");
+    assert_eq!(arena.auto_field_caret(8), Some(2));
+
+    // Pasting \r\n and lone \r inserts only \n.
+    assert!(arena.auto_field_insert("1\r\n2\r3"));
+    assert_eq!(arena.auto_fields[&8].buf.text, "ab1\n2\n3\ncd\nef");
+    assert!(!arena.auto_fields[&8].buf.text.contains('\r'));
+}
