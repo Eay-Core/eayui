@@ -6,12 +6,15 @@ use crate::renderer::{DrawCmd, FrameDrawList, GlobalsUniform, ImageInstance, Rec
 use crate::text::{GlyphAtlas, GlyphInstance};
 use bytemuck::bytes_of;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use wgpu::util::DeviceExt;
 use winit::window::Window;
 
+pub(crate) mod recovery;
 mod replay;
 mod text_atlas;
 
+pub(crate) use recovery::{DeviceLostNotify, RenderOutcome};
 use text_atlas::GlyphTextures;
 
 pub(crate) struct GpuContext {
@@ -20,6 +23,8 @@ pub(crate) struct GpuContext {
     pub(crate) queue: wgpu::Queue,
     pub(crate) config: wgpu::SurfaceConfiguration,
     pub(super) scale_factor: f32,
+    device_lost: Arc<AtomicBool>,
+    out_of_memory: Arc<AtomicBool>,
     pipeline: wgpu::RenderPipeline,
     text_pipeline: wgpu::RenderPipeline,
     glyphs: GlyphTextures,
@@ -30,11 +35,14 @@ pub(crate) struct GpuContext {
 
 impl GpuContext {
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn new(window: Arc<Window>) -> Result<Self> {
-        pollster::block_on(Self::new_async(window))
+    pub(super) fn new(window: Arc<Window>, on_lost: Option<DeviceLostNotify>) -> Result<Self> {
+        pollster::block_on(Self::new_async(window, on_lost))
     }
 
-    pub(super) async fn new_async(window: Arc<Window>) -> Result<Self> {
+    pub(super) async fn new_async(
+        window: Arc<Window>,
+        on_lost: Option<DeviceLostNotify>,
+    ) -> Result<Self> {
         let size = window.inner_size();
         let scale_factor = (window.scale_factor() as f32).max(0.1);
         #[cfg(not(target_arch = "wasm32"))]
@@ -131,13 +139,14 @@ impl GpuContext {
             )
             .await?;
 
-        device.on_uncaptured_error(Box::new(|err| {
-            let msg = format!("eayui wgpu uncaptured error: {err}");
-            #[cfg(target_arch = "wasm32")]
-            web_sys::console::error_1(&msg.into());
-            #[cfg(not(target_arch = "wasm32"))]
-            eprintln!("{msg}");
-        }));
+        let device_lost = Arc::new(AtomicBool::new(false));
+        let out_of_memory = Arc::new(AtomicBool::new(false));
+        recovery::attach_device_callbacks(
+            &device,
+            device_lost.clone(),
+            out_of_memory.clone(),
+            on_lost,
+        );
 
         let caps = surface.get_capabilities(&adapter);
         let format = *caps
@@ -176,6 +185,8 @@ impl GpuContext {
             queue,
             config,
             scale_factor,
+            device_lost,
+            out_of_memory,
         ))
     }
 
@@ -225,12 +236,22 @@ impl GpuContext {
                 view_formats: vec![],
                 desired_maximum_frame_latency: 1,
             };
+            let device_lost = Arc::new(AtomicBool::new(false));
+            let out_of_memory = Arc::new(AtomicBool::new(false));
+            recovery::attach_device_callbacks(
+                &device,
+                device_lost.clone(),
+                out_of_memory.clone(),
+                None,
+            );
             Ok(Self::build_context(
                 None,
                 device,
                 queue,
                 config,
                 scale_factor.max(0.1),
+                device_lost,
+                out_of_memory,
             ))
         })
     }
@@ -241,6 +262,8 @@ impl GpuContext {
         queue: wgpu::Queue,
         config: wgpu::SurfaceConfiguration,
         scale_factor: f32,
+        device_lost: Arc<AtomicBool>,
+        out_of_memory: Arc<AtomicBool>,
     ) -> Self {
         let format = config.format;
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -374,6 +397,8 @@ impl GpuContext {
             queue,
             config,
             scale_factor,
+            device_lost,
+            out_of_memory,
             pipeline,
             text_pipeline,
             glyphs,
@@ -381,74 +406,6 @@ impl GpuContext {
             globals_bind_group,
             effects,
         }
-    }
-
-    fn write_globals(&self) {
-        let globals = GlobalsUniform::new(self.config.width, self.config.height, self.scale_factor);
-        self.queue
-            .write_buffer(&self.globals_buffer, 0, bytes_of(&globals));
-    }
-
-    pub(super) fn set_scale_factor(&mut self, scale_factor: f32) {
-        self.scale_factor = scale_factor.max(0.1);
-        self.write_globals();
-    }
-
-    pub(super) fn resize(&mut self, width: u32, height: u32) {
-        if width > 0 && height > 0 {
-            let max_dim = self.device.limits().max_texture_dimension_2d.max(1);
-            let next_w = width.clamp(1, max_dim);
-            let next_h = height.clamp(1, max_dim);
-            if self.config.width == next_w && self.config.height == next_h {
-                return;
-            }
-            self.config.width = next_w;
-            self.config.height = next_h;
-            if let Some(surface) = &self.surface {
-                surface.configure(&self.device, &self.config);
-            }
-            self.write_globals();
-        }
-    }
-
-    pub(super) fn render_frame(
-        &mut self,
-        clear_color: wgpu::Color,
-        draw_list: &FrameDrawList,
-        atlas: &mut GlyphAtlas,
-        colour_atlas: &mut GlyphAtlas,
-        image_registry: &ImageRegistry,
-    ) {
-        let Some(surface) = &self.surface else {
-            return;
-        };
-        let frame = match surface.get_current_texture() {
-            Ok(frame) => frame,
-            Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
-                surface.configure(&self.device, &self.config);
-                return;
-            }
-            Err(_) => return,
-        };
-        let fb_width = frame.texture.width();
-        let fb_height = frame.texture.height();
-        if fb_width == 0 || fb_height == 0 {
-            return;
-        }
-        let surface_view = frame
-            .texture
-            .create_view(&wgpu::TextureViewDescriptor::default());
-        self.render_into_view(
-            &surface_view,
-            fb_width,
-            fb_height,
-            clear_color,
-            draw_list,
-            atlas,
-            colour_atlas,
-            image_registry,
-        );
-        frame.present();
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -459,11 +416,12 @@ impl GpuContext {
         fb_height: u32,
         clear_color: wgpu::Color,
         draw_list: &FrameDrawList,
-        atlas: &mut GlyphAtlas,
-        colour_atlas: &mut GlyphAtlas,
+        atlas: &GlyphAtlas,
+        colour_atlas: &GlyphAtlas,
         image_registry: &ImageRegistry,
     ) {
-        self.glyphs.upload(&self.queue, atlas, colour_atlas);
+        self.glyphs
+            .upload(&self.device, &self.queue, atlas, colour_atlas);
         if !draw_list.images.is_empty() {
             self.effects
                 .sync_images(&self.device, &self.queue, image_registry);

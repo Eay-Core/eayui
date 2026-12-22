@@ -200,3 +200,175 @@ fn bundled_noto_colour_emoji_should_render_as_colour_bitmaps() {
         "both emoji should be colour glyphs, got {colour}"
     );
 }
+
+#[test]
+fn colour_atlas_should_store_four_bytes_per_texel_in_place() {
+    let mut atlas = GlyphAtlas::new_colour(64);
+    assert_eq!(atlas.data.len(), 64 * 64 * 4);
+    let pixels = [
+        255, 0, 0, 255, 0, 255, 0, 128, //
+        0, 0, 255, 64, 255, 255, 255, 0,
+    ];
+    let entry = atlas
+        .insert(dummy_key(7), 2, 2, 0, 2, &pixels)
+        .expect("glyph should fit");
+    let stride = 64 * 4;
+    let row0 = (entry.atlas_y as usize) * stride + entry.atlas_x as usize * 4;
+    let row1 = row0 + stride;
+    assert_eq!(&atlas.data[row0..row0 + 8], &pixels[..8]);
+    assert_eq!(&atlas.data[row1..row1 + 8], &pixels[8..]);
+}
+
+#[test]
+fn colour_atlas_should_reject_monochrome_sized_pixels() {
+    let mut atlas = GlyphAtlas::new_colour(64);
+    assert!(atlas.insert(dummy_key(8), 2, 2, 0, 0, &[255; 4]).is_none());
+}
+
+#[test]
+fn two_consumers_receive_identical_updates_and_resync_after_clear() {
+    let mut atlas = GlyphAtlas::new(64);
+    let mut win_a = AtlasSyncState {
+        epoch: 0,
+        revision: 0,
+        size: 64,
+    };
+    let mut win_b = win_a;
+
+    // Window A shapes glyphs 1 and 2, then uploads.
+    let px = vec![200u8; 8 * 8];
+    atlas.insert(dummy_key(1), 8, 8, 0, 8, &px).unwrap();
+    atlas.insert(dummy_key(2), 8, 8, 0, 8, &px).unwrap();
+
+    let (up_a, next_a) = atlas.plan_upload(win_a);
+    assert!(matches!(up_a, AtlasUpload::Regions(ref r) if !r.is_empty()));
+    win_a = next_a;
+    assert_eq!(atlas.plan_upload(win_a).0, AtlasUpload::UpToDate);
+
+    // Window B renders the exact same text later and MUST still upload those glyphs (#171).
+    let (up_b, next_b) = atlas.plan_upload(win_b);
+    assert_eq!(up_b, up_a);
+    win_b = next_b;
+
+    // Window B inserts glyph 3 -> Window A sees only the new dirty region.
+    atlas.insert(dummy_key(3), 8, 8, 0, 8, &px).unwrap();
+    let (up_b2, next_b2) = atlas.plan_upload(win_b);
+    assert!(matches!(up_b2, AtlasUpload::Regions(ref r) if r.len() == 1));
+    win_b = next_b2;
+    let (up_a2, next_a2) = atlas.plan_upload(win_a);
+    assert_eq!(up_a2, up_b2);
+    win_a = next_a2;
+
+    // Clearing bumps epoch so BOTH windows perform a full upload and drop stale texels.
+    atlas.clear();
+    assert_eq!(
+        atlas.plan_upload(win_a).0,
+        AtlasUpload::Full { resize: false }
+    );
+    assert_eq!(
+        atlas.plan_upload(win_b).0,
+        AtlasUpload::Full { resize: false }
+    );
+}
+
+#[test]
+fn atlas_grows_up_to_max_size_preserving_existing_pixels() {
+    let mut atlas = GlyphAtlas::new(64);
+    atlas.set_max_size(128);
+    let px = vec![170u8; 30 * 30];
+    let mut entries = Vec::new();
+    for i in 0..8 {
+        entries.push(atlas.insert(dummy_key(i), 30, 30, 0, 30, &px).unwrap());
+    }
+    assert_eq!(atlas.size, 128);
+    let e0 = entries[0];
+    let offset = (e0.atlas_y as usize) * 128 + e0.atlas_x as usize;
+    assert_eq!(atlas.data[offset], 170);
+    let stale = AtlasSyncState {
+        epoch: 1,
+        revision: 1,
+        size: 64,
+    };
+    assert_eq!(
+        atlas.plan_upload(stale).0,
+        AtlasUpload::Full { resize: true }
+    );
+}
+
+#[test]
+fn atlas_evicts_unused_glyphs_before_full_clear() {
+    let mut atlas = GlyphAtlas::new(64);
+    atlas.set_max_size(64);
+    let px = vec![255u8; 28 * 28];
+    for i in 0..4 {
+        assert!(atlas.insert(dummy_key(i), 28, 28, 0, 28, &px).is_some());
+    }
+    assert!(atlas.insert(dummy_key(99), 28, 28, 0, 28, &px).is_none());
+
+    atlas.advance_frame();
+    atlas.touch(dummy_key(0));
+    atlas.touch(dummy_key(1));
+    let evicted = atlas.evict_unused();
+    assert_eq!(evicted, 2);
+    assert!(atlas.lookup(dummy_key(0)).is_some());
+    assert!(atlas.lookup(dummy_key(1)).is_some());
+    assert!(atlas.lookup(dummy_key(2)).is_none());
+    assert!(atlas.lookup(dummy_key(3)).is_none());
+    assert!(atlas.insert(dummy_key(99), 28, 28, 0, 28, &px).is_some());
+}
+
+#[test]
+fn text_engine_grows_atlas_for_many_large_sizes_without_overflow_loop() {
+    // Reproduces the #182 audit case: printable ASCII at 9 sizes from 40..=128 px at 2x scale.
+    let mut engine = TextEngine::new();
+    let ascii: String = (33u8..=126u8).map(char::from).collect();
+    let sizes = [40.0, 51.0, 62.0, 73.0, 84.0, 95.0, 106.0, 117.0, 128.0];
+    let mut out = Vec::new();
+    engine.prepare_frame();
+    for (idx, &size) in sizes.iter().enumerate() {
+        engine.shape_line_into(
+            &ascii,
+            0.0,
+            idx as f32 * 140.0,
+            size,
+            2.0,
+            [1.0; 4],
+            &mut out,
+        );
+    }
+    assert!(
+        !engine.atlas_overflowed,
+        "atlas should grow instead of overflowing"
+    );
+    assert!(
+        engine.atlas.size > ATLAS_INITIAL_SIZE,
+        "expected atlas to grow past {ATLAS_INITIAL_SIZE}, got {}",
+        engine.atlas.size
+    );
+    // Compare against a single small-size pass to account for font ligatures (e.g. `<=`, `=>`).
+    let mut baseline = Vec::new();
+    let mut base_engine = TextEngine::new();
+    base_engine.shape_line_into(&ascii, 0.0, 0.0, 16.0, 1.0, [1.0; 4], &mut baseline);
+    assert_eq!(out.len(), baseline.len() * sizes.len());
+    // Every UV stays valid in [0, 1] after mid-frame growth rescaling.
+    for g in &out {
+        assert!(g.uv_rect[0] >= 0.0 && g.uv_rect[1] >= 0.0);
+        assert!(g.uv_rect[2] <= 1.0 && g.uv_rect[3] <= 1.0);
+        assert!(g.uv_rect[2] > g.uv_rect[0] && g.uv_rect[3] > g.uv_rect[1]);
+    }
+}
+
+#[test]
+fn text_engine_renders_oversized_glyph_via_scaled_path() {
+    // Reproduces the #182 audit case: 'W' at 1100 px, 2x scale.
+    let mut engine = TextEngine::new();
+    let mut out = Vec::new();
+    engine.shape_line_into("W", 0.0, 0.0, 1100.0, 2.0, [1.0; 4], &mut out);
+    assert_eq!(out.len(), 1, "oversized glyph must still emit a quad");
+    assert!(
+        out[0].rect[2] > 1000.0 && out[0].rect[3] > 1000.0,
+        "scaled quad should preserve full physical size, got {:?}",
+        out[0].rect
+    );
+    assert!(!engine.atlas_overflowed);
+}

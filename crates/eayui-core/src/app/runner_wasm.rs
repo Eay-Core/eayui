@@ -8,7 +8,7 @@ use wasm_bindgen::JsCast;
 use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
 use winit::event_loop::ActiveEventLoop;
-use winit::platform::web::WindowAttributesExtWebSys;
+use winit::platform::web::{WindowAttributesExtWebSys, WindowExtWebSys};
 use winit::window::{Window, WindowId};
 
 fn read_web_viewport(win: &web_sys::Window) -> (f64, f64) {
@@ -114,8 +114,35 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         let file_proxy = proxy.clone();
         super::file_drop::install_web_listeners(file_proxy);
         self.web_ime = super::web_ime::WebImeHelper::install(proxy.clone());
+        if let Some(canvas_el) = window.canvas() {
+            let lost_proxy = proxy.clone();
+            let on_lost = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(
+                move |ev: web_sys::Event| {
+                    ev.prevent_default();
+                    let _ = lost_proxy.send_event(UserEvent::WebContextLost);
+                },
+            );
+            let _ = canvas_el.add_event_listener_with_callback(
+                "webglcontextlost",
+                on_lost.as_ref().unchecked_ref(),
+            );
+            on_lost.forget();
+
+            let restored_proxy = proxy.clone();
+            let on_restored = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(
+                move |_ev: web_sys::Event| {
+                    let _ = restored_proxy.send_event(UserEvent::WebContextRestored);
+                },
+            );
+            let _ = canvas_el.add_event_listener_with_callback(
+                "webglcontextrestored",
+                on_restored.as_ref().unchecked_ref(),
+            );
+            on_restored.forget();
+        }
+        let notify = self.wasm_device_lost_notify();
         wasm_bindgen_futures::spawn_local(async move {
-            let res = GpuContext::new_async(window.clone())
+            let res = GpuContext::new_async(window.clone(), notify)
                 .await
                 .map(|gpu| (window, gpu));
             let _ = proxy.send_event(UserEvent::GpuReady(res));
@@ -138,6 +165,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             }
             UserEvent::GpuReady(Ok((window, mut gpu))) => {
                 let id = window.id();
+                self.text_engine
+                    .set_max_atlas_size(gpu.max_texture_dimension_2d());
                 if let Some(web_win) = web_sys::window() {
                     let (vw, vh) = read_web_viewport(&web_win);
                     let _ = window.request_inner_size(winit::dpi::LogicalSize::new(vw, vh));
@@ -151,10 +180,16 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 self.with_window(id, |_, win| {
                     win.scale_factor = scale;
                     win.gpu = Some(gpu);
+                    win.gpu_rebuilding = false;
+                    win.context_lost = false;
+                    win.device_recovery_attempts = 0;
                     win.request_redraw();
                 });
             }
             UserEvent::GpuReady(Err(err)) => {
+                self.with_primary(|_, win| {
+                    win.gpu_rebuilding = false;
+                });
                 let msg = format!("eayui GPU init failed: {err}");
                 web_sys::console::error_1(&msg.clone().into());
                 if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
@@ -168,6 +203,27 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 }
                 self.startup_error = Some(err);
                 event_loop.exit();
+            }
+            UserEvent::WebContextLost => {
+                self.with_primary(|_, win| {
+                    win.context_lost = true;
+                    win.gpu = None;
+                    win.gpu_rebuilding = false;
+                });
+            }
+            UserEvent::WebContextRestored => {
+                self.with_primary(|s, win| {
+                    win.context_lost = false;
+                    win.device_recovery_attempts = 0;
+                    s.spawn_wasm_gpu_recovery(win);
+                });
+            }
+            UserEvent::GpuDeviceLost => {
+                self.with_primary(|s, win| {
+                    if !win.context_lost {
+                        s.spawn_wasm_gpu_recovery(win);
+                    }
+                });
             }
             UserEvent::ViewportResized(vw, vh) => {
                 self.with_primary(|_, win| {
@@ -219,6 +275,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                         s.reveal_auto_field_caret(win);
                     } else {
                         s.app.on_text_input(&text);
+                        s.mark_app_mutated();
                     }
                     win.request_redraw();
                 });

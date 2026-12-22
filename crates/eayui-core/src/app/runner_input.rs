@@ -187,11 +187,10 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
     }
 
-    /// Hands an activation to the app (see [`super::deliver`]) and wakes other windows.
+    /// Hands an activation to the app (see [`super::deliver`]) and marks sibling windows dirty.
     pub(super) fn deliver_action(&mut self, win: &mut WindowState, action: crate::ActionId) {
-        super::deliver::action(&mut self.app, &win.arena, action);
-        for other in self.windows.values() {
-            other.request_redraw();
+        if super::deliver::action(&mut self.app, &win.arena, action) {
+            self.mark_app_mutated();
         }
     }
 
@@ -254,6 +253,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 // field still needs it as a typed character.
                 if win.arena.text_capture {
                     self.app.on_text_input(" ");
+                    self.mark_app_mutated();
                     consumed = true;
                 } else if win.arena.is_keyboard_focus_visible()
                     && let Some(action) = win.arena.focused_action()
@@ -287,6 +287,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
         if !consumed {
             self.app.on_key_named(named, self.modifiers);
+            self.mark_app_mutated();
         }
     }
 
@@ -351,6 +352,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         if let Some((blurred, focused, action)) = win.arena.take_auto_field_focus_change() {
             if let Some(field) = blurred {
                 self.app.on_field_focus(field, false);
+                self.mark_app_mutated();
             }
             if let Some(field) = focused {
                 // App focus action first: some toggle focus based on the previous state.
@@ -358,13 +360,16 @@ impl<A: EayApp> EayWindowRunner<A> {
                     self.deliver_action(win, action);
                 }
                 self.app.on_field_focus(field, true);
+                self.mark_app_mutated();
             }
         }
         for (field, text) in win.arena.take_auto_field_changes() {
             self.app.on_field_change(field, &text);
+            self.mark_app_mutated();
         }
         if let Some((field, action)) = win.arena.take_auto_field_submit() {
             self.app.on_field_submit(field);
+            self.mark_app_mutated();
             if let Some(action) = action {
                 self.dispatch_action(win, action);
             }
@@ -506,6 +511,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             match k {
                 'a' => {
                     self.app.on_select_all();
+                    self.mark_app_mutated();
                     return;
                 }
                 'c' => {
@@ -513,6 +519,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                         self.clipboard_text = copied.clone();
                         write_system_clipboard(&copied);
                     }
+                    self.mark_app_mutated();
                     return;
                 }
                 'x' => {
@@ -520,6 +527,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                         self.clipboard_text = cut.clone();
                         write_system_clipboard(&cut);
                     }
+                    self.mark_app_mutated();
                     return;
                 }
                 'v' => {
@@ -529,6 +537,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 'z' | 'y' => {
                     let redo = k == 'y' || self.modifiers.shift_key();
                     self.app.on_undo(redo);
+                    self.mark_app_mutated();
                     return;
                 }
                 _ => {}
@@ -539,6 +548,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         let mut buf = [0u8; 4];
         let eff = key.map_or(ch, |k| k.encode_utf8(&mut buf));
         self.app.on_key_char(eff, self.modifiers);
+        self.mark_app_mutated();
     }
 
     /// Pastes the OS/browser clipboard into the focused field, falling back to
@@ -575,6 +585,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             self.reveal_auto_field_caret(win);
         } else {
             self.app.on_paste(&text);
+            self.mark_app_mutated();
         }
     }
 }

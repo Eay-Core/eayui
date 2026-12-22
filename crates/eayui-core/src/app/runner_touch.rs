@@ -69,8 +69,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                     });
                     let rx = ((lx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
                     let ry = ((ly - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
-                    if !win.arena.auto_state_drag(action_id, rx) {
-                        super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry);
+                    if !win.arena.auto_state_drag(action_id, rx)
+                        && super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry)
+                    {
+                        self.mark_app_mutated();
                     }
                     win.touch = Some(TouchState {
                         id: touch.id,
@@ -112,8 +114,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                     let rx = ((lx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
                     let ry = ((ly - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
                     let _ = win.arena.update_drag(lx, ly);
-                    if !win.arena.auto_state_drag(action_id, rx) {
-                        super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry);
+                    if !win.arena.auto_state_drag(action_id, rx)
+                        && super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry)
+                    {
+                        self.mark_app_mutated();
                     }
                     ts.last = (lx, ly);
                     win.touch = Some(ts);
@@ -159,7 +163,9 @@ impl<A: EayApp> EayWindowRunner<A> {
                         win.arena.last_drop = drop;
                     }
                     win.arena.drag = None;
-                    super::deliver::drag_end(&mut self.app, &win.arena, action_id, drop);
+                    if super::deliver::drag_end(&mut self.app, &win.arena, action_id, drop) {
+                        self.mark_app_mutated();
+                    }
                     win.request_redraw();
                     return;
                 }

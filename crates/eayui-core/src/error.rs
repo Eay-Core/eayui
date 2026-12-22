@@ -73,6 +73,10 @@ pub enum EayError {
     /// Event loop has already exited and can no longer accept commands.
     #[error("event loop has closed")]
     EventLoopClosed,
+
+    /// The GPU reported out of memory while acquiring or rendering a frame (#181).
+    #[error("GPU out of memory")]
+    GpuOutOfMemory,
 }
 
 /// Convenience `Result` alias using [`EayError`].

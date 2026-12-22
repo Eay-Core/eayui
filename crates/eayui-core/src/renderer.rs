@@ -1,5 +1,7 @@
 #[path = "renderer_backdrop.rs"]
 pub(crate) mod backdrop;
+#[path = "renderer_cull.rs"]
+mod cull;
 #[path = "renderer_emit.rs"]
 mod emit;
 #[path = "renderer_emit_text.rs"]
@@ -311,7 +313,7 @@ pub fn collect_instances(
 fn emit_scrollbar(arena: &UiArena, node_id: NodeId, draw_list: &mut FrameDrawList) {
     let node = &arena.nodes[node_id];
     let opacity = node.effective_opacity;
-    if opacity <= 0.001 {
+    if opacity <= 0.001 || !cull::rect_is_visible(arena, node.computed_bounds, node.clip_rect) {
         return;
     }
     let clip = Some(match node.clip_rect {

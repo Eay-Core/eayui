@@ -290,6 +290,46 @@ fn bench_caret_typing_2k_lines(iters: usize) -> BenchResult {
     summarize("caret_typing_2k_lines", samples)
 }
 
+/// Draw-list emission for a 300 px scroll view with 2,000 rows: culling skips
+/// off-screen rows and avoids shaping their text (#186).
+fn bench_scroll_list_2k(iters: usize) -> BenchResult {
+    let mut arena = UiArena::default();
+    let mut text_engine = TextEngine::new();
+    let mut draw_list = FrameDrawList::default();
+    let bg_row = Rgba::rgba8(24, 24, 27, 255);
+    let fg = Rgba::rgba8(244, 244, 245, 255);
+    let mut rows = Vec::with_capacity(2_000);
+    for i in 0..2_000 {
+        let label = text(&mut arena, format!("Scroll row #{i:04}"), fg, 13.0);
+        rows.push(
+            div()
+                .w(400.0)
+                .h(30.0)
+                .bg(bg_row)
+                .child(label)
+                .build(&mut arena),
+        );
+    }
+    let root = div()
+        .w(420.0)
+        .h(300.0)
+        .scroll_y(1)
+        .children(rows)
+        .build(&mut arena);
+    compute_layout(&mut arena, root, 420.0, 300.0, &mut text_engine).unwrap();
+    collect_instances(&arena, root, 1.0, &mut text_engine, &mut draw_list);
+
+    let mut samples = Vec::with_capacity(iters);
+    for _ in 0..iters {
+        draw_list.clear();
+        let start = Instant::now();
+        collect_instances(&arena, root, 1.0, &mut text_engine, &mut draw_list);
+        black_box((draw_list.rects.len(), draw_list.glyphs.len()));
+        samples.push(start.elapsed());
+    }
+    summarize("scroll_list_2k_draw", samples)
+}
+
 fn main() {
     let json_mode = env::args().any(|a| a == "--json");
 
@@ -299,6 +339,7 @@ fn main() {
     results.extend(bench_tree_stages(25_000, "100k", 3));
     results.push(bench_layout_churn(2_500, "layout_churn_10k", 9));
     results.push(bench_anim_only_10k(25));
+    results.push(bench_scroll_list_2k(50));
     results.push(bench_text_shaping_cold(5));
     results.push(bench_text_shaping_warm(50));
     results.push(bench_caret_typing_2k_lines(20));

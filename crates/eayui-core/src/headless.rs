@@ -89,6 +89,7 @@ impl HeadlessRenderer {
         arena.scale_factor = self.scale_factor;
         arena.viewport_width = logical_w;
         arena.viewport_height = logical_h;
+        text_engine.set_max_atlas_size(self.gpu.max_texture_dimension_2d());
         compute_layout(arena, root, logical_w, logical_h, text_engine)?;
         let mut draw_list = FrameDrawList::default();
         collect_instances(arena, root, self.scale_factor, text_engine, &mut draw_list);
@@ -104,8 +105,8 @@ impl HeadlessRenderer {
             self.height,
             clear_color,
             &draw_list,
-            &mut text_engine.atlas,
-            &mut text_engine.colour_atlas,
+            &text_engine.atlas,
+            &text_engine.colour_atlas,
             &arena.images,
         );
         Ok(self.readback_rgba())

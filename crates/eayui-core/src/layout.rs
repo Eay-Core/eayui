@@ -34,6 +34,8 @@ pub fn compute_layout(
         return Err(EayError::InvalidRootNode(root));
     }
     arena.root_node = Some(root);
+    arena.viewport_width = viewport_width;
+    arena.viewport_height = viewport_height;
 
     let non_shrinking = non_shrinking_children(arena);
     // Taken out so the retained tree can be borrowed alongside the arena; put back
