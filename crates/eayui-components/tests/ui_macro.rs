@@ -6,7 +6,12 @@ use eayui_components::{
 use eayui_core::{EayTheme, FontWeight, NodeId, UiArena, div, text, text_weighted};
 
 fn dump(arena: &UiArena, root: NodeId) -> String {
-    format!("{root} {:?}", arena.nodes)
+    #[cfg_attr(not(feature = "devtools"), allow(unused_mut))]
+    let mut nodes = arena.nodes.clone();
+    // Only `ui!` names its nodes for developer tools; everything else must match.
+    #[cfg(feature = "devtools")]
+    nodes.iter_mut().for_each(|n| n.debug = None);
+    format!("{root} {nodes:?}")
 }
 
 #[test]
