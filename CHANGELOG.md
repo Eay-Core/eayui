@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-23
+
 ### Breaking
 - **Toast default surface is solid and tone-aware announcements changed (#220).** `Toast` backgrounds are now opaque `colors.elevated` (was an 8% tint of the tone colour, which let page content show through). Only `Danger` toasts use `AccessRole::Alert` (assertive); other tones use `AccessRole::Status` (polite). Code that matched the default toast as an `Alert` must match `Status` instead.
 - **`generate_strong_password()` now draws from the OS / Web CSPRNG and no longer takes a `seed` (#205).** Previously it used a deterministic LCG with fixed character-class positions; apps that generated user credentials with the old seeded function should rotate/regenerate those passwords. Added `PasswordGeneratorConfig`, `generate_password(&PasswordGeneratorConfig)`, and `generate_strong_password_for_tests(seed)` for deterministic tests.
@@ -494,7 +496,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/Eay-Core/eayui/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Eay-Core/eayui/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/Eay-Core/eayui/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Eay-Core/eayui/compare/v0.18.0...v0.19.0
