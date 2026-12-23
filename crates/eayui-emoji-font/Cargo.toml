@@ -1,0 +1,15 @@
+[package]
+name = "eayui-emoji-font"
+description = "Noto Color Emoji for the web builds of eayui. Used through the `color-emoji` feature of eayui."
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+# The font, which is all this crate contains, is not under the MIT license of the workspace.
+license = "OFL-1.1"
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["emoji", "font", "eayui"]
+
+[lints]
+workspace = true
