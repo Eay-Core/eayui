@@ -99,7 +99,7 @@ Component `*Style` structs are not `#[non_exhaustive]`. Always build them with `
    git tag -a vX.Y.Z -m "vX.Y.Z — <short summary>"
    git push origin vX.Y.Z
    ```
-5. `.github/workflows/release.yml` will automatically run full CI verification and publish the GitHub Release.
+5. `.github/workflows/release.yml` waits for the CI run of that commit on `main` to be green, runs the semver check, and publishes the GitHub Release. If CI failed, re-run CI first, then the release workflow.
 6. Once that is green, publish to crates.io (the workflow does not):
    ```bash
    cargo publish --locked -p eayui-emoji-font -p eayui-core -p eayui-icons -p eayui-macros -p eayui-components -p eayui
