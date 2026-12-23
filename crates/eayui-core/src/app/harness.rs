@@ -8,11 +8,11 @@
 //! assert!(harness.find_by_role_and_label(AccessRole::Status, "Saved").is_some());
 //! ```
 
-use super::EayApp;
 use super::input_state::{
     InputEvent, PointerButton, TouchPhaseKind, WindowInput, process_input_event,
 };
 use super::window_state::WindowKey;
+use super::{DroppedFile, EayApp};
 use crate::element::{AccessRole, NodeId, NodeKind, Rect, UiArena};
 use crate::layout::compute_layout;
 use crate::text::TextEngine;
@@ -219,6 +219,33 @@ impl<A: EayApp> TestHarness<A> {
             bounds.y + bounds.height * 0.5,
         );
         true
+    }
+
+    /// Drags files from the OS to `(x, y)` without dropping them. Call it again to move them.
+    pub fn hover_files(&mut self, x: f32, y: f32) {
+        self.arena_mut().set_files_hover(Some((x, y)));
+        self.render();
+        // Like a real window, which keeps looking what is under the files.
+        if self.arena_mut().set_files_hover(Some((x, y))) {
+            self.render();
+        }
+    }
+
+    /// Drags files out of the window again.
+    pub fn leave_files(&mut self) {
+        self.arena_mut().clear_files_hover();
+        self.render();
+    }
+
+    /// Drops `file` at `(x, y)`.
+    pub fn drop_file(&mut self, file: DroppedFile, x: f32, y: f32) {
+        let zone = self.arena().file_zone_at((x, y));
+        self.arena_mut().clear_files_hover();
+        self.app.on_file_drop_in(zone, file, (x, y));
+        for win in &mut self.windows[1..] {
+            win.dirty = true;
+        }
+        self.render();
     }
 
     /// Types UTF-8 text into the currently focused field or [`EayApp::on_text_input`].

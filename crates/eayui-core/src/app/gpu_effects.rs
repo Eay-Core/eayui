@@ -325,8 +325,10 @@ impl GpuEffects {
         list: &FrameDrawList,
         scale: f32,
         fb: (u32, u32),
+        canvas_opaque: bool,
     ) {
         let gpu = BackdropGpu {
+            canvas_opaque,
             device,
             queue,
             format,

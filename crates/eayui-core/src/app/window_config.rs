@@ -79,7 +79,8 @@ pub struct WindowConfig {
     pub resizable: bool,
     /// Whether the OS title bar and borders are shown (default `true`).
     pub decorations: bool,
-    /// Whether the window surface allows transparency (default `false`).
+    /// Whether the desktop shows through where the canvas colour is transparent (default
+    /// `false`). The window stays opaque where the platform has no transparent surface.
     pub transparent: bool,
     /// Optional OS window/taskbar icon.
     pub icon: Option<WindowIcon>,

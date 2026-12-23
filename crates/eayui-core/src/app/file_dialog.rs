@@ -9,7 +9,7 @@ use super::DroppedFile;
 pub struct FileFilter {
     /// Human-readable filter name (e.g. `"Images"`).
     pub name: String,
-    /// Lowercase extensions without a leading dot (e.g. `["png", "jpg"]`).
+    /// Lowercase extensions without a leading dot (e.g. `["png", "jpg"]`). `"*"` allows any file.
     pub extensions: Vec<String>,
 }
 
@@ -54,7 +54,7 @@ pub enum FileDialogKind {
 pub struct FileDialogRequest {
     /// Dialog operation kind.
     pub kind: FileDialogKind,
-    /// Optional window title (native desktop).
+    /// Optional dialog title (native desktop).
     pub title: Option<String>,
     /// Optional starting directory (native desktop).
     pub directory: Option<PathBuf>,
@@ -136,185 +136,123 @@ pub enum FileDialogResult {
     Error(String),
 }
 
-/// Runs a native OS file dialog synchronously (called on a background thread).
-#[cfg(not(target_arch = "wasm32"))]
-pub(super) fn run_native_dialog(req: FileDialogRequest) -> FileDialogResult {
-    #[cfg(target_os = "macos")]
-    {
-        run_macos_dialog(req)
+/// Shows the system's file dialog as a child of `parent` and calls `done` on another thread when
+/// it closes. Must run on the main thread, because macOS opens dialogs only there.
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+pub(super) fn show_native_dialog(
+    req: FileDialogRequest,
+    parent: std::sync::Arc<winit::window::Window>,
+    done: impl FnOnce(FileDialogResult) + Send + 'static,
+) {
+    let mut dialog = rfd::AsyncFileDialog::new().set_parent(&*parent);
+    if let Some(title) = req.title {
+        dialog = dialog.set_title(title);
     }
-    #[cfg(target_os = "linux")]
-    {
-        run_linux_dialog(req)
+    if let Some(directory) = req.directory {
+        dialog = dialog.set_directory(directory);
     }
-    #[cfg(target_os = "windows")]
-    {
-        run_windows_dialog(req)
+    let saves = matches!(req.kind, FileDialogKind::SaveFile { .. });
+    for filter in native_filters(req.filters, saves) {
+        dialog = dialog.add_filter(&filter.name, &filter.extensions);
     }
-    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
-    {
-        let _ = req;
-        FileDialogResult::Error("File dialogs are not supported on this platform".into())
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn run_macos_dialog(req: FileDialogRequest) -> FileDialogResult {
-    use std::process::Command;
-
-    let prompt = req
-        .title
-        .as_deref()
-        .map(|t| format!(" with prompt \"{}\"", escape_applescript(t)))
-        .unwrap_or_default();
-
-    let script = match &req.kind {
-        FileDialogKind::OpenFile => format!("POSIX path of (choose file{prompt})"),
-        FileDialogKind::OpenFiles => format!(
-            "set picked to choose file{prompt} with multiple selections allowed\n\
-             set out to \"\"\n\
-             repeat with f in picked\n\
-               set out to out & (POSIX path of f) & linefeed\n\
-             end repeat\n\
-             return out"
-        ),
-        FileDialogKind::PickFolder => format!("POSIX path of (choose folder{prompt})"),
-        FileDialogKind::SaveFile { default_name, .. } => {
-            let def = default_name
-                .as_deref()
-                .map(|n| format!(" default name \"{}\"", escape_applescript(n)))
-                .unwrap_or_default();
-            format!("POSIX path of (choose file name{prompt}{def})")
+    let one = |file: Option<rfd::FileHandle>| file.into_iter().collect::<Vec<_>>();
+    match req.kind {
+        FileDialogKind::OpenFile => {
+            let picked = dialog.pick_file();
+            finish(async move { one(picked.await) }, None, parent, done);
         }
-    };
-
-    let output = match Command::new("osascript").arg("-e").arg(&script).output() {
-        Ok(o) => o,
-        Err(e) => return FileDialogResult::Error(format!("failed to launch osascript: {e}")),
-    };
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        if stderr.contains("-128") || stderr.to_ascii_lowercase().contains("cancel") {
-            return FileDialogResult::Cancelled;
-        }
-        return FileDialogResult::Error(stderr.trim().to_string());
-    }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let paths: Vec<PathBuf> = stdout
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(PathBuf::from)
-        .collect();
-    finalize_native_paths(req.kind, paths)
-}
-
-#[cfg(target_os = "macos")]
-fn escape_applescript(s: &str) -> String {
-    s.replace('\\', "\\\\").replace('"', "\\\"")
-}
-
-#[cfg(target_os = "linux")]
-fn run_linux_dialog(req: FileDialogRequest) -> FileDialogResult {
-    use std::process::Command;
-
-    let mut cmd = Command::new("zenity");
-    cmd.arg("--file-selection");
-    if let Some(t) = &req.title {
-        cmd.arg("--title").arg(t);
-    }
-    match &req.kind {
-        FileDialogKind::OpenFile => {}
         FileDialogKind::OpenFiles => {
-            cmd.arg("--multiple").arg("--separator=\n");
+            let picked = dialog.pick_files();
+            finish(
+                async move { picked.await.unwrap_or_default() },
+                None,
+                parent,
+                done,
+            );
         }
         FileDialogKind::PickFolder => {
-            cmd.arg("--directory");
+            let picked = dialog.pick_folder();
+            finish(async move { one(picked.await) }, None, parent, done);
         }
-        FileDialogKind::SaveFile { default_name, .. } => {
-            cmd.arg("--save").arg("--confirm-overwrite");
+        FileDialogKind::SaveFile {
+            default_name,
+            bytes,
+        } => {
             if let Some(name) = default_name {
-                cmd.arg(format!("--filename={name}"));
+                dialog = dialog.set_file_name(name);
             }
+            let picked = dialog.save_file();
+            finish(async move { one(picked.await) }, Some(bytes), parent, done);
         }
     }
-    let output = match cmd.output() {
-        Ok(o) => o,
-        Err(e) => return FileDialogResult::Error(format!("failed to launch zenity: {e}")),
-    };
-    if !output.status.success() {
-        return FileDialogResult::Cancelled;
-    }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let paths: Vec<PathBuf> = stdout
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(PathBuf::from)
-        .collect();
-    finalize_native_paths(req.kind, paths)
 }
 
-#[cfg(target_os = "windows")]
-fn run_windows_dialog(req: FileDialogRequest) -> FileDialogResult {
-    use std::process::Command;
-
-    let ps = match &req.kind {
-        FileDialogKind::OpenFile => "Add-Type -AssemblyName System.Windows.Forms; \
-             $d = New-Object System.Windows.Forms.OpenFileDialog; \
-             if ($d.ShowDialog() -eq 'OK') { $d.FileName }"
-            .to_string(),
-        FileDialogKind::OpenFiles => "Add-Type -AssemblyName System.Windows.Forms; \
-             $d = New-Object System.Windows.Forms.OpenFileDialog; \
-             $d.Multiselect = $true; \
-             if ($d.ShowDialog() -eq 'OK') { $d.FileNames -join \"`n\" }"
-            .to_string(),
-        FileDialogKind::PickFolder => "Add-Type -AssemblyName System.Windows.Forms; \
-             $d = New-Object System.Windows.Forms.FolderBrowserDialog; \
-             if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }"
-            .to_string(),
-        FileDialogKind::SaveFile { default_name, .. } => {
-            let def = default_name
-                .as_deref()
-                .map(|n| format!("$d.FileName = '{}'; ", n.replace('\'', "''")))
-                .unwrap_or_default();
-            format!(
-                "Add-Type -AssemblyName System.Windows.Forms; \
-                 $d = New-Object System.Windows.Forms.SaveFileDialog; \
-                 {def}if ($d.ShowDialog() -eq 'OK') {{ $d.FileName }}"
-            )
+/// The filters as the system's dialog understands them.
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+fn native_filters(mut filters: Vec<FileFilter>, saves: bool) -> Vec<FileFilter> {
+    let any_file = |filter: &FileFilter| filter.extensions.iter().any(|e| e == "*");
+    if cfg!(target_os = "macos") {
+        // macOS joins the filters of an open dialog into one and knows no wildcard.
+        if !saves && filters.iter().any(any_file) {
+            return Vec::new();
         }
-    };
-    let output = match Command::new("powershell")
-        .args(["-NoProfile", "-STA", "-Command", &ps])
-        .output()
-    {
-        Ok(o) => o,
-        Err(e) => return FileDialogResult::Error(format!("failed to launch powershell: {e}")),
-    };
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let paths: Vec<PathBuf> = stdout
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(PathBuf::from)
-        .collect();
-    finalize_native_paths(req.kind, paths)
+        for filter in filters.iter_mut().filter(|f| any_file(f)) {
+            filter.extensions.clear();
+        }
+    }
+    // Not for saving: KDE takes the extension it adds to a name from the pattern.
+    if cfg!(target_os = "linux") && !saves {
+        for extension in filters.iter_mut().flat_map(|f| &mut f.extensions) {
+            *extension = any_case(extension);
+        }
+    }
+    filters
+}
+
+/// `jpg` as the pattern `[jJ][pP][gG]`: Linux dialogs tell `a.JPG` from `a.jpg`.
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+fn any_case(extension: &str) -> String {
+    let mut pattern = String::new();
+    for c in extension.chars() {
+        if c.is_ascii_alphabetic() {
+            pattern.extend(['[', c.to_ascii_lowercase(), c.to_ascii_uppercase(), ']']);
+        } else {
+            pattern.push(c);
+        }
+    }
+    pattern
+}
+
+/// Waits for the dialog without blocking the window, then writes `save` to the chosen file.
+/// `parent` stays alive until then, because the dialog refers to it.
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+fn finish(
+    picked: impl Future<Output = Vec<rfd::FileHandle>> + Send + 'static,
+    save: Option<Vec<u8>>,
+    parent: std::sync::Arc<winit::window::Window>,
+    done: impl FnOnce(FileDialogResult) + Send + 'static,
+) {
+    std::thread::spawn(move || {
+        let paths = pollster::block_on(picked)
+            .iter()
+            .map(|file| file.path().to_path_buf())
+            .collect();
+        drop(parent);
+        done(finalize_native_paths(save, paths));
+    });
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
-fn finalize_native_paths(kind: FileDialogKind, paths: Vec<PathBuf>) -> FileDialogResult {
-    if paths.is_empty() {
+fn finalize_native_paths(save: Option<Vec<u8>>, paths: Vec<PathBuf>) -> FileDialogResult {
+    let Some(first) = paths.first() else {
         return FileDialogResult::Cancelled;
+    };
+    if let Some(bytes) = save
+        && let Err(e) = std::fs::write(first, bytes)
+    {
+        return FileDialogResult::Error(format!("failed to write {}: {e}", first.display()));
     }
-    if let FileDialogKind::SaveFile { bytes, .. } = kind {
-        let dest = &paths[0];
-        if let Err(e) = std::fs::write(dest, &bytes) {
-            return FileDialogResult::Error(format!("failed to write {}: {e}", dest.display()));
-        }
-    }
-    let files = paths.into_iter().map(DroppedFile::from_path_raw).collect();
-    FileDialogResult::Selected(files)
+    FileDialogResult::Selected(paths.into_iter().map(DroppedFile::from_path_raw).collect())
 }
 
 /// Runs a browser file dialog asynchronously and invokes `done` with the [`FileDialogResult`].
@@ -344,12 +282,13 @@ pub(super) fn run_web_dialog(
         }
         FileDialogKind::OpenFile | FileDialogKind::OpenFiles => {
             let multiple = matches!(req.kind, FileDialogKind::OpenFiles);
-            let accept: String = req
-                .filters
-                .iter()
-                .flat_map(|f| f.extensions.iter().map(|e| format!(".{e}")))
-                .collect::<Vec<_>>()
-                .join(",");
+            let extensions = || req.filters.iter().flat_map(|f| &f.extensions);
+            let accept = if extensions().any(|e| e == "*") {
+                String::new()
+            } else {
+                let dotted: Vec<_> = extensions().map(|e| format!(".{e}")).collect();
+                dotted.join(",")
+            };
             let done = std::rc::Rc::new(std::cell::RefCell::new(Some(done)));
             let done_ok = done.clone();
             let on_picked = Closure::once(move |names: js_sys::Array, blobs: js_sys::Array| {
@@ -433,5 +372,60 @@ export function eayui_core_download_blob(name, bytes) {
         );
         #[wasm_bindgen(js_name = eayui_core_download_blob)]
         pub(super) fn download_blob(name: &str, bytes: &JsValue);
+    }
+}
+
+#[cfg(all(
+    test,
+    any(target_os = "macos", target_os = "linux", target_os = "windows")
+))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn filters_match_any_file_and_any_case() {
+        assert_eq!(any_case("jpg"), "[jJ][pP][gG]");
+        assert_eq!(any_case("*"), "*");
+        assert_eq!(any_case("mp3"), "[mM][pP]3");
+
+        let filters = || {
+            vec![
+                FileFilter::new("Images", ["png"]),
+                FileFilter::new("All", ["*"]),
+            ]
+        };
+        let (open, save) = (
+            native_filters(filters(), false),
+            native_filters(filters(), true),
+        );
+        if cfg!(target_os = "macos") {
+            assert!(open.is_empty());
+            assert_eq!(save[0].extensions, ["png"]);
+            assert!(save[1].extensions.is_empty());
+        } else {
+            assert_eq!(save[0].extensions, ["png"]);
+            assert_eq!(open[1].extensions, ["*"]);
+        }
+    }
+
+    #[test]
+    fn saving_writes_to_the_chosen_name_in_any_language() {
+        let dir = std::env::temp_dir().join(format!("eayui-dialog-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let path = dir.join("文件-é.txt");
+        let result = finalize_native_paths(Some(b"hello".to_vec()), vec![path.clone()]);
+        let FileDialogResult::Selected(files) = result else {
+            panic!("expected a file, got {result:?}");
+        };
+        assert_eq!(files[0].path(), Some(path.as_path()));
+        assert_eq!(files[0].read_bytes().expect("read back"), b"hello");
+        std::fs::remove_dir_all(&dir).expect("clean up");
+
+        let missing = finalize_native_paths(Some(Vec::new()), vec![path]);
+        assert!(matches!(missing, FileDialogResult::Error(_)));
+        assert_eq!(
+            finalize_native_paths(None, Vec::new()),
+            FileDialogResult::Cancelled
+        );
     }
 }

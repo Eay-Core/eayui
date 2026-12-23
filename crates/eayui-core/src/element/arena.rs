@@ -1,3 +1,6 @@
+#[path = "file_zones.rs"]
+mod file_zones;
+
 use super::{ActionId, ImageRegistry, NodeId, PointerTracker, Rect, ScrollId, UiNode};
 use crate::motion::{Spring, Tween};
 use std::collections::HashMap;
@@ -44,8 +47,11 @@ pub struct UiArena {
     /// runner redraws at the display's full refresh rate instead of the ambient rate.
     pub wants_smooth_frame: bool,
     /// `true` while files dragged from the OS hover over the window. Read it in `view`
-    /// to highlight drop areas such as `Dropzone`.
+    /// to highlight drop areas such as `Dropzone`, see also [`Self::files_over`].
     pub files_hovering: bool,
+    /// Where those files are, in logical pixels, if the platform says so.
+    pub files_hover_pos: Option<(f32, f32)>,
+    pub(crate) file_zones: file_zones::FileZones,
     /// Current logical viewport width in pixels (populated each frame before `view`).
     pub viewport_width: f32,
     /// Current logical viewport height in pixels (populated each frame before `view`).
@@ -173,6 +179,7 @@ impl UiArena {
     pub fn clear(&mut self) {
         self.nodes.clear();
         self.paint_order.clear();
+        self.clear_file_zones();
         self.root_node = None;
         self.focus_order.clear();
         self.focus_trap_root = None;

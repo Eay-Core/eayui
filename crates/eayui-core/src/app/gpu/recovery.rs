@@ -153,6 +153,7 @@ impl GpuContext {
         let surface_view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
+        let clear_color = super::alpha::canvas_color(clear_color, self.see_through);
         self.render_into_view(
             &surface_view,
             fb_width,

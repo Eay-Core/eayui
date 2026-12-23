@@ -83,6 +83,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             1.0,
             super::arena_for::<A>(),
         );
+        let transparent = self.app.window().transparent;
+        state.transparent = transparent;
         state.arena.prefers_reduced_motion = web_win
             .as_ref()
             .and_then(|w| w.match_media("(prefers-reduced-motion: reduce)").ok())
@@ -158,7 +160,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         }
         let notify = self.wasm_device_lost_notify();
         wasm_bindgen_futures::spawn_local(async move {
-            let res = GpuContext::new_async(window.clone(), notify)
+            let res = GpuContext::new_async(window.clone(), transparent, notify)
                 .await
                 .map(|gpu| (window, gpu));
             let _ = proxy.send_event(UserEvent::GpuReady(res));
@@ -276,11 +278,15 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                     win.request_redraw();
                 });
             }
-            UserEvent::FileHover(hovering) => {
-                self.with_primary(|s, win| s.apply_file_hover(win, hovering));
+            UserEvent::FileHover(pos) => {
+                self.with_primary(|s, win| s.apply_file_hover(win, pos.is_some(), pos));
             }
-            UserEvent::FileDropped(file, x, y) => {
-                self.with_primary(|s, win| s.apply_file_drop(win, file, x, y));
+            UserEvent::FilesLanded(drop, pos) => {
+                self.with_primary(|s, win| s.files_landed(win, drop, pos));
+            }
+            UserEvent::FileDropped(drop, file, pos) => {
+                let zone = self.landed_zones.get(&drop).copied().flatten();
+                self.with_primary(|s, win| s.apply_file_drop(win, zone, file, pos));
             }
             UserEvent::WebAccess(id, request) => {
                 if let Some(action) = super::access_tree::action_of(id) {

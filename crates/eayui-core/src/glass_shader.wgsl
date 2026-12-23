@@ -117,9 +117,10 @@ fn lens(depth: f32) -> f32 {
         - g.lens.x * bevel(depth / max(g.lens.y, 0.5));
 }
 
-fn sample_bg(p: vec2<f32>) -> vec3<f32> {
+// Premultiplied: alpha is below 1 where a transparent window has nothing behind the glass.
+fn sample_bg(p: vec2<f32>) -> vec4<f32> {
     let q = clamp(p, vec2<f32>(0.5), globals.viewport_size - vec2<f32>(0.5));
-    return textureSampleLevel(src_tex, src_sampler, q * g.backdrop.xy, 0.0).rgb;
+    return textureSampleLevel(src_tex, src_sampler, q * g.backdrop.xy, 0.0);
 }
 
 // Element space to screen space for directions (the element's own rotation).
@@ -134,13 +135,14 @@ fn to_screen(v: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(v.x * c - v.y * sn, v.x * sn + v.y * c);
 }
 
-@fragment
-fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
+fn outline(in: VOut) -> vec3<f32> {
     let k = globals.scale_factor;
-    let half_box = g.rect.zw * k * 0.5;
-    let f = sd_box_n(in.local, half_box, g.radii * k);
-    let d = f.x;
-    let n = f.yz;
+    return sd_box_n(in.local, g.rect.zw * k * 0.5, g.radii * k);
+}
+
+// How much of this pixel the outline (at distance `d`) and rounded clip cover.
+fn coverage(in: VOut, d: f32) -> f32 {
+    let k = globals.scale_factor;
     let cov = smoothstep(0.72, -0.72, d);
 
     var mask = 1.0;
@@ -150,11 +152,15 @@ fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
         let dc = sd_box(in.screen - (phys.xy + hc), hc, g.clip_radii * k);
         mask = 1.0 - smoothstep(-0.75, 0.75, dc);
     }
-    let a = cov * mask;
-    if (a <= 0.001) {
-        discard;
-    }
+    return cov * mask;
+}
 
+// The glass body, premultiplied: opaque wherever the backdrop is.
+fn shade(in: VOut, f: vec3<f32>) -> vec4<f32> {
+    let k = globals.scale_factor;
+    let half_box = g.rect.zw * k * 0.5;
+    let d = f.x;
+    let n = f.yz;
     let half = min(half_box.x, half_box.y);
     let depth = max(-d, 0.0);
     let xs = length(g.transform.xy);
@@ -179,6 +185,7 @@ fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
     let spread = abs(shift * dispersion);
 
     var c: vec3<f32>;
+    var a = 0.0;
     if (spread > 0.35 || foot > 1.3) {
         var sum = vec3<f32>(0.0);
         var wsum = vec3<f32>(0.0);
@@ -189,40 +196,51 @@ fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
             let w = max(vec3<f32>(1.0) - abs(vec3<f32>(t) - vec3<f32>(0.0, 0.5, 1.0)) * 1.9, vec3<f32>(0.0));
             let hue = 1.0 - 2.0 * t;
             let kk = lens(max(depth + sub, 0.0)) * (1.0 + dispersion * hue) - sub;
-            sum += sample_bg(in.screen + ns * kk) * w;
+            let s = sample_bg(in.screen + ns * kk);
+            sum += s.rgb * w;
+            a += s.a / 8.0;
             wsum += w;
         }
         c = sum / wsum;
     } else {
-        c = sample_bg(in.screen + ns * shift);
+        let s = sample_bg(in.screen + ns * shift);
+        c = s.rgb;
+        a = s.a;
     }
 
     // Face: vibrancy, range compression, tint.
     c = vibrance(c, g.face.y);
-    let lum = luma(c);
-    c = vec3<f32>(g.face.z) + c * (g.face.w - g.face.z);
+    let lum = luma(c) / max(a, 0.004);
+    c = vec3<f32>(g.face.z * a) + c * (g.face.w - g.face.z);
     if (g.tint.a > 0.0) {
         let toned = g.tint.rgb * (0.86 + 0.26 * lum) + vec3<f32>(0.05 * lum);
         c = mix(c, mix(g.tint.rgb, toned, g.light.w), g.tint.a);
+        a = mix(a, 1.0, g.tint.a);
     }
     // Pressed glass lights up from within.
     let press = clamp(g.backdrop.z, 0.0, 1.0);
-    c = mix(c, vec3<f32>(1.0), press * mix(0.10, 0.07, g.light.z));
+    let lit = press * mix(0.10, 0.07, g.light.z);
+    c = mix(c, vec3<f32>(1.0), lit);
+    a = mix(a, 1.0, lit);
 
     // Directional light: soft shade on the near side, focused light far side.
     let body = max(min(half * 0.95, 34.0 * k), 1.0);
     let e = 1.0 - smoothstep(0.0, body, depth);
     c = c * (1.0 - g.light.y * e * e * near);
-    c = mix(c, vec3<f32>(1.0), g.light.x * e * e * far);
+    let glow = g.light.x * e * e * far;
+    c = mix(c, vec3<f32>(1.0), glow);
+    a = mix(a, 1.0, glow);
 
     // Dark line just inside the outline, coloured by the body behind it.
     let sd = -d;
     let edge = gauss(max(sd - 0.18 * k, 0.0) / max(0.40 * k, 0.7));
     if (edge > 0.01 && g.rim.w > 0.0) {
         let q = mix(in.local - n * half, vec2<f32>(0.0), 0.8);
-        let body_c = vibrance(sample_bg(in.screen + to_screen(q - in.local) * xs), 3.0);
+        let behind = sample_bg(in.screen + to_screen(q - in.local) * xs);
+        let body_c = vibrance(behind.rgb, 3.0);
         let kd = g.rim.w * edge * (1.0 - 0.92 * smoothstep(0.1, 0.8, far));
         c = mix(c, body_c * 0.5, kd);
+        a = mix(a, behind.a, kd);
     }
 
     // The surface curving away: a band a shade darker on light glass and
@@ -230,7 +248,9 @@ fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
     let dark = g.light.z;
     let band_w = max(min(g.lens.y * 0.55, half * 0.5), 2.0 * k);
     let band = 1.0 - smoothstep(0.0, band_w, depth);
-    c = mix(c, vec3<f32>(dark), band * band * mix(0.05, 0.0, dark));
+    let turn = band * band * mix(0.05, 0.0, dark);
+    c = mix(c, vec3<f32>(dark), turn);
+    a = mix(a, 1.0, turn);
 
     // Specular rim: a fine line that fades softly into the body.
     let rw = max(g.rim.y, 0.9);
@@ -243,6 +263,33 @@ fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
     let rim_rgb = mix(vec3<f32>(1.0), min(vibrance(c, 1.4) * 1.5 + 0.15, vec3<f32>(1.0)), 0.25);
     let rim_a = clamp(g.rim.x * (1.0 + 0.35 * press) * (key * profile + dir * halo), 0.0, 1.0);
     c = mix(c, rim_rgb, rim_a);
+    a = clamp(mix(a, 1.0, rim_a), 0.0, 1.0);
 
-    return vec4<f32>(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)), a);
+    return vec4<f32>(clamp(c, vec3<f32>(0.0), vec3<f32>(a)), a);
+}
+
+@fragment
+fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
+    let f = outline(in);
+    let cov = coverage(in, f.x);
+    if (cov <= 0.001) {
+        discard;
+    }
+    return vec4<f32>(shade(in, f).rgb, cov);
+}
+
+// The two draws of a canvas that lets the desktop through; see `fs_frost_erase`.
+@fragment
+fn fs_glass_erase(in: VOut) -> @location(0) vec4<f32> {
+    return vec4<f32>(0.0, 0.0, 0.0, coverage(in, outline(in).x));
+}
+
+@fragment
+fn fs_glass_add(in: VOut) -> @location(0) vec4<f32> {
+    let f = outline(in);
+    let cov = coverage(in, f.x);
+    if (cov <= 0.001) {
+        discard;
+    }
+    return shade(in, f) * cov;
 }

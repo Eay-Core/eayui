@@ -29,6 +29,9 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) web_ime: Option<super::web_ime::WebImeHelper>,
     #[cfg(target_arch = "wasm32")]
     pub(super) web_access: Option<super::web_access::WebAccess>,
+    /// Drop area of each browser file drop, by its number.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) landed_zones: std::collections::HashMap<u32, Option<u64>>,
     /// Shared text shaping and glyph atlas for every window.
     /// Routes AccessKit requests from the OS back into the event loop.
     #[cfg(not(target_arch = "wasm32"))]
@@ -78,9 +81,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             return;
         }
         // Hidden until the AccessKit adapter exists; AccessKit requires that ordering.
-        let attrs = self
-            .app
-            .window()
+        let config = self.app.window();
+        let attrs = config
             .to_winit_attributes(self.app.title())
             .with_visible(false);
         let window = match event_loop.create_window(attrs) {
@@ -94,7 +96,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         let access = super::access_runner::attach(self, event_loop, &window);
         window.set_visible(true);
         let notify = self.device_lost_notify(window.id());
-        match GpuContext::new(window.clone(), Some(notify)) {
+        match GpuContext::new(window.clone(), config.transparent, Some(notify)) {
             Ok(gpu) => {
                 self.text_engine
                     .set_max_atlas_size(gpu.max_texture_dimension_2d());
@@ -106,6 +108,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 let arena = super::arena_for::<A>();
                 let mut state = WindowState::new(WindowKey::MAIN, window, Some(gpu), scale, arena);
                 state.access = Some(access);
+                state.transparent = config.transparent;
                 #[cfg(any(target_os = "ios", target_os = "android"))]
                 {
                     state.keyboard = super::mobile::SoftKeyboard::install(
@@ -149,6 +152,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             UserEvent::OpenWindow { key, config } => {
                 self.open_secondary_window(event_loop, key, config);
             }
+            UserEvent::OpenFileDialog { req, done } => self.open_file_dialog(req, done),
             UserEvent::CloseWindow(key) => {
                 self.close_window_by_key(event_loop, key);
             }

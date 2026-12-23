@@ -67,6 +67,14 @@ pub(super) struct BackdropGpu<'a> {
     pub(super) format: wgpu::TextureFormat,
     pub(super) tex_bgl: &'a wgpu::BindGroupLayout,
     pub(super) sampler: &'a wgpu::Sampler,
+    /// Whether the frame starts from an opaque colour.
+    pub(super) canvas_opaque: bool,
+}
+
+/// `[erase, add]` pipelines that also mix the alpha of the scene.
+struct SeeThrough {
+    frost: [wgpu::RenderPipeline; 2],
+    glass: [wgpu::RenderPipeline; 2],
 }
 
 pub(super) struct BackdropPass {
@@ -74,6 +82,12 @@ pub(super) struct BackdropPass {
     gauss_pipeline: wgpu::RenderPipeline,
     frost_pipeline: wgpu::RenderPipeline,
     glass_pipeline: wgpu::RenderPipeline,
+    /// Used while the canvas lets the desktop through; built by the first such frame.
+    see_through: Option<SeeThrough>,
+    canvas_opaque: bool,
+    layout: wgpu::PipelineLayout,
+    blur_shader: wgpu::ShaderModule,
+    glass_shader: wgpu::ShaderModule,
     uniform_bgl: wgpu::BindGroupLayout,
     blur_uniforms: UniformPool,
     glass_uniforms: UniformPool,
@@ -84,6 +98,41 @@ pub(super) struct BackdropPass {
     steps: Vec<Step>,
     group_steps: Vec<Range<usize>>,
     inline: Vec<Option<InlineDraw>>,
+}
+
+fn pipeline(
+    device: &wgpu::Device,
+    format: wgpu::TextureFormat,
+    layout: &wgpu::PipelineLayout,
+    module: &wgpu::ShaderModule,
+    (vs, fs): (&str, &str),
+    blend: Option<wgpu::BlendState>,
+) -> wgpu::RenderPipeline {
+    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some(fs),
+        layout: Some(layout),
+        vertex: wgpu::VertexState {
+            module,
+            entry_point: Some(vs),
+            buffers: &[],
+            compilation_options: Default::default(),
+        },
+        fragment: Some(wgpu::FragmentState {
+            module,
+            entry_point: Some(fs),
+            targets: &[Some(wgpu::ColorTargetState {
+                format,
+                blend,
+                write_mask: wgpu::ColorWrites::ALL,
+            })],
+            compilation_options: Default::default(),
+        }),
+        primitive: wgpu::PrimitiveState::default(),
+        depth_stencil: None,
+        multisample: wgpu::MultisampleState::default(),
+        multiview: None,
+        cache: None,
+    })
 }
 
 impl BackdropPass {
@@ -119,39 +168,20 @@ impl BackdropPass {
             label: Some("eayui_glass_shader"),
             source: wgpu::ShaderSource::Wgsl(GLASS_SHADER.into()),
         });
-        let make = |module: &wgpu::ShaderModule, vs: &str, fs: &str, blend| {
-            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(fs),
-                layout: Some(&layout),
-                vertex: wgpu::VertexState {
-                    module,
-                    entry_point: Some(vs),
-                    buffers: &[],
-                    compilation_options: Default::default(),
-                },
-                fragment: Some(wgpu::FragmentState {
-                    module,
-                    entry_point: Some(fs),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format,
-                        blend,
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                    compilation_options: Default::default(),
-                }),
-                primitive: wgpu::PrimitiveState::default(),
-                depth_stencil: None,
-                multisample: wgpu::MultisampleState::default(),
-                multiview: None,
-                cache: None,
-            })
-        };
         let alpha = Some(wgpu::BlendState::ALPHA_BLENDING);
+        let make = |module: &wgpu::ShaderModule, vs: &str, fs: &str, blend| {
+            pipeline(device, format, &layout, module, (vs, fs), blend)
+        };
         Self {
             down_pipeline: make(&blur, "vs_blit", "fs_down", None),
             gauss_pipeline: make(&blur, "vs_blit", "fs_gauss", None),
             frost_pipeline: make(&blur, "vs_frost", "fs_frost", alpha),
             glass_pipeline: make(&glass, "vs_glass", "fs_glass", alpha),
+            see_through: None,
+            canvas_opaque: true,
+            layout,
+            blur_shader: blur,
+            glass_shader: glass,
             uniform_bgl,
             blur_uniforms: UniformPool::new(size_of::<BlurUniform>() as u64),
             glass_uniforms: UniformPool::new(size_of::<GlassUniform>() as u64),
@@ -161,6 +191,40 @@ impl BackdropPass {
             steps: Vec::new(),
             group_steps: Vec::new(),
             inline: Vec::new(),
+        }
+    }
+
+    fn see_through_pipelines(&self, gpu: &BackdropGpu<'_>) -> SeeThrough {
+        use wgpu::BlendFactor::{One, OneMinusSrcAlpha, Zero};
+        let make = |module, vs, fs, src_factor, dst_factor| {
+            let both = wgpu::BlendComponent {
+                src_factor,
+                dst_factor,
+                operation: wgpu::BlendOperation::Add,
+            };
+            let blend = Some(wgpu::BlendState {
+                color: both,
+                alpha: both,
+            });
+            pipeline(
+                gpu.device,
+                gpu.format,
+                &self.layout,
+                module,
+                (vs, fs),
+                blend,
+            )
+        };
+        let (blur, glass) = (&self.blur_shader, &self.glass_shader);
+        SeeThrough {
+            frost: [
+                make(blur, "vs_frost", "fs_frost_erase", Zero, OneMinusSrcAlpha),
+                make(blur, "vs_frost", "fs_frost_add", One, One),
+            ],
+            glass: [
+                make(glass, "vs_glass", "fs_glass_erase", Zero, OneMinusSrcAlpha),
+                make(glass, "vs_glass", "fs_glass_add", One, One),
+            ],
         }
     }
 
@@ -317,6 +381,10 @@ impl BackdropPass {
         fb: (u32, u32),
     ) {
         self.clear();
+        self.canvas_opaque = gpu.canvas_opaque;
+        if !gpu.canvas_opaque && self.see_through.is_none() {
+            self.see_through = Some(self.see_through_pipelines(gpu));
+        }
         if self.size != fb {
             self.size = fb;
             self.levels.clear();
@@ -473,18 +541,26 @@ impl BackdropPass {
         let Some((_, src_bg)) = self.target(targets, draw.src) else {
             return false;
         };
-        let (pipeline, pool) = if draw.glass {
-            (&self.glass_pipeline, &self.glass_uniforms)
+        let pool = if draw.glass {
+            &self.glass_uniforms
         } else {
-            (&self.frost_pipeline, &self.blur_uniforms)
+            &self.blur_uniforms
+        };
+        let pipelines = match (&self.see_through, draw.glass) {
+            (Some(two), true) if !self.canvas_opaque => two.glass.as_slice(),
+            (Some(two), false) if !self.canvas_opaque => two.frost.as_slice(),
+            (_, true) => std::slice::from_ref(&self.glass_pipeline),
+            (_, false) => std::slice::from_ref(&self.frost_pipeline),
         };
         let [x, y, w, h] = draw.scissor;
-        pass.set_pipeline(pipeline);
         pass.set_bind_group(0, globals_bg, &[]);
         pass.set_bind_group(1, src_bg, &[]);
         pass.set_bind_group(2, pool.bind_group(draw.uniform), &[]);
         pass.set_scissor_rect(x, y, w, h);
-        pass.draw(0..6, 0..1);
+        for pipeline in pipelines {
+            pass.set_pipeline(pipeline);
+            pass.draw(0..6, 0..1);
+        }
         true
     }
 }

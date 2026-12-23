@@ -53,6 +53,8 @@ pub(super) struct WindowState {
     pub(super) window: Arc<Window>,
     /// `None` on web until the asynchronous GPU setup finishes.
     pub(super) gpu: Option<GpuContext>,
+    /// [`WindowConfig::transparent`], needed again when the GPU context is rebuilt.
+    pub(super) transparent: bool,
     pub(super) arena: UiArena,
     pub(super) draw_list: FrameDrawList,
     #[cfg(feature = "devtools")]
@@ -129,6 +131,7 @@ impl WindowState {
             key,
             window,
             gpu,
+            transparent: false,
             arena,
             draw_list: FrameDrawList::default(),
             #[cfg(feature = "devtools")]
@@ -234,11 +237,20 @@ impl<A: EayApp> EayWindowRunner<A> {
                 event_loop.exit();
             } else {
                 let key = state.key;
-                drop(state);
+                close(state);
                 self.app.on_window_closed(key);
                 self.request_redraw_other_windows();
             }
         }
+    }
+}
+
+/// Drops a closed window and its `GpuContext`, releasing GPU resources.
+fn close(state: WindowState) {
+    // A file dialog that is still open keeps its parent window alive, so hide it. Not on macOS,
+    // where the dialog is attached to the window and would disappear with it.
+    if cfg!(not(target_os = "macos")) {
+        state.window.set_visible(false);
     }
 }
 
@@ -251,6 +263,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         key: WindowKey,
         config: WindowConfig,
     ) {
+        let transparent = config.transparent;
         let attrs = config
             .to_winit_attributes(self.app.title())
             .with_visible(false);
@@ -266,7 +279,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         let access = super::access_runner::attach(self, event_loop, &window);
         window.set_visible(true);
         let notify = self.device_lost_notify(window.id());
-        match GpuContext::new(window.clone(), Some(notify)) {
+        match GpuContext::new(window.clone(), transparent, Some(notify)) {
             Ok(gpu) => {
                 self.text_engine
                     .set_max_atlas_size(gpu.max_texture_dimension_2d());
@@ -275,6 +288,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 let arena = super::arena_for::<A>();
                 let mut state = WindowState::new(key, window, Some(gpu), scale, arena);
                 state.access = Some(access);
+                state.transparent = transparent;
                 state.request_redraw();
                 self.windows.insert(id, state);
             }
@@ -283,6 +297,31 @@ impl<A: EayApp> EayWindowRunner<A> {
                 self.app.on_window_closed(key);
                 self.request_redraw_other_windows();
             }
+        }
+    }
+
+    /// Shows a file dialog that belongs to the window in use.
+    pub(super) fn open_file_dialog(
+        &self,
+        req: super::FileDialogRequest,
+        done: Box<dyn FnOnce(super::FileDialogResult) + Send>,
+    ) {
+        #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+        {
+            let windows = || self.windows.values();
+            let parent = windows()
+                .find(|win| win.window.has_focus())
+                .or_else(|| windows().find(|win| win.key.is_main()));
+            if let Some(win) = parent {
+                super::file_dialog::show_native_dialog(req, win.window.clone(), done);
+            }
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+        {
+            let _ = req;
+            done(super::FileDialogResult::Error(
+                "File dialogs are not supported on this platform".into(),
+            ));
         }
     }
 
@@ -298,8 +337,9 @@ impl<A: EayApp> EayWindowRunner<A> {
             .iter()
             .find_map(|(&id, state)| (state.key == key).then_some(id));
         if let Some(id) = target_id {
-            // Removing drops `WindowState` and its `GpuContext`, releasing GPU resources.
-            self.windows.remove(&id);
+            if let Some(state) = self.windows.remove(&id) {
+                close(state);
+            }
             self.app.on_window_closed(key);
             self.request_redraw_other_windows();
         }

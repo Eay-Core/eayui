@@ -9,6 +9,8 @@ mod android;
 mod deliver;
 #[cfg(feature = "dev-state")]
 mod dev_state;
+#[cfg(not(target_arch = "wasm32"))]
+mod drag_pointer;
 mod file_dialog;
 mod file_drop;
 mod frame_pacer;
@@ -95,6 +97,11 @@ enum UserEvent {
         config: WindowConfig,
     },
     #[cfg(not(target_arch = "wasm32"))]
+    OpenFileDialog {
+        req: FileDialogRequest,
+        done: Box<dyn FnOnce(FileDialogResult) + Send>,
+    },
+    #[cfg(not(target_arch = "wasm32"))]
     CloseWindow(WindowKey),
     #[cfg(not(target_arch = "wasm32"))]
     Access(accesskit_winit::Event),
@@ -103,9 +110,11 @@ enum UserEvent {
     #[cfg(any(target_os = "ios", target_os = "android"))]
     Keyboard(mobile::KeyboardEvent),
     #[cfg(target_arch = "wasm32")]
-    FileHover(bool),
+    FileHover(Option<(f32, f32)>),
     #[cfg(target_arch = "wasm32")]
-    FileDropped(DroppedFile, f32, f32),
+    FilesLanded(u32, (f32, f32)),
+    #[cfg(target_arch = "wasm32")]
+    FileDropped(u32, DroppedFile, (f32, f32)),
     #[cfg(target_arch = "wasm32")]
     GpuReady(Result<(Arc<Window>, GpuContext)>),
     #[cfg(target_arch = "wasm32")]
@@ -272,9 +281,15 @@ pub trait EayApp {
 
     /// Dispatched once per file dropped onto the window, from the OS file manager (native)
     /// or the browser (web). `pos` is the pointer position in logical pixels relative to the
-    /// window. On native, winit does not report the position during a drop, so this is the
-    /// last known cursor position.
+    /// window.
     fn on_file_drop(&mut self, _file: DroppedFile, _pos: (f32, f32)) {}
+
+    /// Like [`Self::on_file_drop`], with the drop area that received the file: the
+    /// `Dropzone::zone` id (the id of its browse action when none is set), or a name given to
+    /// [`UiArena::file_zone`]. `None` means outside every area. Implement this one instead when a window has more than one area.
+    fn on_file_drop_in(&mut self, _zone: Option<u64>, file: DroppedFile, pos: (f32, f32)) {
+        self.on_file_drop(file, pos);
+    }
 
     /// Duration in seconds for automatic theme transitions (`0.0` = instant).
     fn theme_transition_secs(&self) -> f32 {
@@ -349,6 +364,8 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             proxy: Some(proxy),
             web_ime: None,
             web_access: None,
+            #[cfg(target_arch = "wasm32")]
+            landed_zones: Default::default(),
             text_engine,
             windows: HashMap::new(),
             modifiers: ModifiersState::default(),

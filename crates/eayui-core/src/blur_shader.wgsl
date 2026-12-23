@@ -144,13 +144,9 @@ fn vs_frost(@builtin(vertex_index) vid: u32) -> VertexOutput {
     return out;
 }
 
-// Draws the blurred backdrop through the rounded outline and rounded clip.
-@fragment
-fn fs_frost(in: VertexOutput) -> @location(0) vec4<f32> {
+// How much of this pixel the rounded outline and rounded clip cover.
+fn frost_mask(in: VertexOutput) -> f32 {
     let scale = in.world_meta.z;
-    let px = clamp(in.world_meta.xy, vec2<f32>(0.5), globals.viewport_size - vec2<f32>(0.5));
-    let color = textureSampleLevel(src_tex, src_sampler, px * blur.source.xy, 0.0);
-
     var mask = 1.0;
     if (blur.clip_rect.z > 0.0 && blur.clip_rect.w > 0.0) {
         let phys = blur.clip_rect * scale;
@@ -159,9 +155,33 @@ fn fs_frost(in: VertexOutput) -> @location(0) vec4<f32> {
         mask = 1.0 - smoothstep(-0.75, 0.75, dc);
     }
     let d = sd_rounded_box_4(in.loc_half.xy, in.loc_half.zw, blur.radii * scale);
-    mask = mask * (1.0 - smoothstep(-0.75, 0.75, d));
+    return mask * (1.0 - smoothstep(-0.75, 0.75, d));
+}
+
+fn frost_color(in: VertexOutput) -> vec4<f32> {
+    let px = clamp(in.world_meta.xy, vec2<f32>(0.5), globals.viewport_size - vec2<f32>(0.5));
+    return textureSampleLevel(src_tex, src_sampler, px * blur.source.xy, 0.0);
+}
+
+// Draws the blurred backdrop through the rounded outline and rounded clip.
+@fragment
+fn fs_frost(in: VertexOutput) -> @location(0) vec4<f32> {
+    let color = frost_color(in);
+    let mask = frost_mask(in);
     if (mask <= 0.001) {
         discard;
     }
     return vec4<f32>(color.rgb, mask);
+}
+
+// A canvas that lets the desktop through needs the same mix on alpha too, which one draw cannot
+// blend: first take `mask` of the scene away, then add `mask` of the blurred (premultiplied) one.
+@fragment
+fn fs_frost_erase(in: VertexOutput) -> @location(0) vec4<f32> {
+    return vec4<f32>(0.0, 0.0, 0.0, frost_mask(in));
+}
+
+@fragment
+fn fs_frost_add(in: VertexOutput) -> @location(0) vec4<f32> {
+    return frost_color(in) * frost_mask(in);
 }
