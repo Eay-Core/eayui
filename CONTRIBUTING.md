@@ -99,8 +99,6 @@ Component `*Style` structs are not `#[non_exhaustive]`. Always build them with `
    git tag -a vX.Y.Z -m "vX.Y.Z — <short summary>"
    git push origin vX.Y.Z
    ```
-5. `.github/workflows/release.yml` will automatically run full CI verification and publish the GitHub Release.
-6. Once that is green, publish to crates.io (the workflow does not):
-   ```bash
-   cargo publish --locked -p eayui-emoji-font -p eayui-core -p eayui-icons -p eayui-macros -p eayui-components -p eayui
-   ```
+5. `.github/workflows/release.yml` waits for the CI run of that commit on `main` to be green, runs the semver check, publishes every crate to crates.io, and creates the GitHub Release. A published version is permanent, so push the tag only when the release is final. If CI failed, re-run CI first, then the failed jobs of the release workflow; crates that are already published are skipped.
+
+crates.io accepts the workflow through [trusted publishing](https://crates.io/docs/trusted-publishing). Each crate needs it set once under Settings → Trusted Publishing: owner `Eay-Core`, repository `eayui`, workflow `release.yml`. Publish a new crate by hand the first time (`cargo publish --locked -p <crate>`), before tagging, then add it there.
