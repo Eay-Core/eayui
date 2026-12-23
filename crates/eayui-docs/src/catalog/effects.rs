@@ -292,7 +292,7 @@ Countdown::new(7, remaining)
         slug: "glass-panel",
         name: "GlassPanel",
         category: Category::Effects,
-        summary: "Liquid glass container that bends, colour-splits and rim-lights the content behind it (optics ported from rust-glass). Any div can use it via `.liquid_glass(..)`, and any component via `.decoration(BoxDecoration::new().liquid_glass(..))`. Try the playground below.",
+        summary: "Liquid glass container that bends, colour-splits and rim-lights the content behind it (optics ported from rust-glass). Any div can use it via `.liquid_glass(..)`, and any component via `.decoration(BoxDecoration::new().liquid_glass(..))`. It sees only this window; to see the desktop through a transparent window, use `div().system_glass(SystemGlass::REGULAR)`. Try the playground below.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{GlassPanel, LiquidGlass};",
         code_example: r#"GlassPanel::new(content)

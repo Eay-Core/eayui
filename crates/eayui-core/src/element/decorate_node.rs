@@ -88,6 +88,9 @@ pub trait DecorateNode: Sized {
     /// Enables frosted-glass GPU backdrop blur behind this node.
     fn with_backdrop_blur(self, arena: &mut UiArena, radius: f32) -> NodeId;
 
+    /// Puts a material of the operating system behind this node, see [`crate::SystemGlass`].
+    fn with_system_glass(self, arena: &mut UiArena, glass: crate::SystemGlass) -> NodeId;
+
     /// Applies a GPU [`DecorationImage`] texture background to this node.
     fn with_bg_image(self, arena: &mut UiArena, image: DecorationImage) -> NodeId;
 
@@ -168,6 +171,13 @@ impl DecorateNode for NodeId {
     fn with_bg_image(self, arena: &mut UiArena, image: DecorationImage) -> NodeId {
         if let Some(n) = arena.nodes.get_mut(self) {
             n.style.bg_image = Some(image);
+        }
+        self
+    }
+
+    fn with_system_glass(self, arena: &mut UiArena, glass: crate::SystemGlass) -> NodeId {
+        if let Some(n) = arena.nodes.get_mut(self) {
+            n.style.system_glass = Some(glass);
         }
         self
     }

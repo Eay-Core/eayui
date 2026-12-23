@@ -23,7 +23,7 @@ pub(super) fn pointer_in_window(window: &Window) -> Option<(f32, f32)> {
 }
 
 #[cfg(target_os = "macos")]
-fn ns_view(window: &Window) -> Option<std::ptr::NonNull<objc2::runtime::NSObject>> {
+pub(super) fn ns_view(window: &Window) -> Option<std::ptr::NonNull<objc2::runtime::NSObject>> {
     match window.window_handle().ok()?.as_raw() {
         RawWindowHandle::AppKit(handle) => Some(handle.ns_view.cast()),
         _ => None,

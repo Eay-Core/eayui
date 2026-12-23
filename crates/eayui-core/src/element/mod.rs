@@ -234,6 +234,8 @@ pub struct BoxStyle {
     pub backdrop_blur: f32,
     /// Optional refracting [`LiquidGlass`] material.
     pub liquid_glass: Option<LiquidGlass>,
+    /// Optional material of the operating system, which shows what is behind the window.
+    pub system_glass: Option<SystemGlass>,
     /// Whether descendants are scissored (and rounded-clipped when `radii` is non-zero) to this container's bounds.
     pub clip: bool,
     /// Optional vertical scroll identifier for retaining scroll position.
@@ -347,6 +349,7 @@ impl Default for BoxStyle {
             shadows: Vec::new(),
             backdrop_blur: 0.0,
             liquid_glass: None,
+            system_glass: None,
             clip: false,
             scroll_id: None,
             scroll_x_id: None,
@@ -471,66 +474,6 @@ pub struct UiNode {
     pub max_scroll_x: f32,
 }
 
-/// Axis-aligned rectangle in logical pixels.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct Rect {
-    /// Left edge X coordinate.
-    pub x: f32,
-    /// Top edge Y coordinate.
-    pub y: f32,
-    /// Rectangle width.
-    pub width: f32,
-    /// Rectangle height.
-    pub height: f32,
-}
-
-impl Rect {
-    /// Returns `true` if `(px, py)` lies inside or on the boundary of `self`.
-    pub fn contains(&self, px: f32, py: f32) -> bool {
-        px >= self.x && px <= self.x + self.width && py >= self.y && py <= self.y + self.height
-    }
-
-    /// Returns the overlapping region between `self` and `other`.
-    pub fn intersect(&self, other: &Rect) -> Rect {
-        let x1 = self.x.max(other.x);
-        let y1 = self.y.max(other.y);
-        let x2 = (self.x + self.width).min(other.x + other.width);
-        let y2 = (self.y + self.height).min(other.y + other.height);
-        Rect {
-            x: x1,
-            y: y1,
-            width: (x2 - x1).max(0.0),
-            height: (y2 - y1).max(0.0),
-        }
-    }
-
-    /// Converts this logical rect into a clamped physical `[x, y, width, height]` scissor rect.
-    pub fn to_physical_scissor(
-        &self,
-        scale_factor: f32,
-        fb_width: u32,
-        fb_height: u32,
-    ) -> [u32; 4] {
-        let scale = scale_factor.max(0.1);
-        let x0 = (self.x * scale).floor().max(0.0) as u32;
-        let y0 = (self.y * scale).floor().max(0.0) as u32;
-        let x1 = ((self.x + self.width) * scale).ceil().max(0.0) as u32;
-        let y1 = ((self.y + self.height) * scale).ceil().max(0.0) as u32;
-
-        let clamped_x0 = x0.min(fb_width);
-        let clamped_y0 = y0.min(fb_height);
-        let clamped_x1 = x1.min(fb_width).max(clamped_x0);
-        let clamped_y1 = y1.min(fb_height).max(clamped_y0);
-
-        [
-            clamped_x0,
-            clamped_y0,
-            clamped_x1 - clamped_x0,
-            clamped_y1 - clamped_y0,
-        ]
-    }
-}
-
 mod accessible;
 mod adjust;
 mod arena;
@@ -558,9 +501,11 @@ mod liquid_glass;
 mod message;
 mod micro;
 mod pointer;
+mod rect;
 mod retained_anim;
 mod shortcut;
 mod state_scope;
+mod system_glass;
 #[cfg(test)]
 mod tests;
 
@@ -596,5 +541,8 @@ pub use layout_anim::drag_layout_key;
 pub use liquid_glass::LiquidGlass;
 pub use message::{Action, Message, indexed, is_message_id, message_id};
 pub use pointer::PointerTracker;
+pub use rect::Rect;
 pub use shortcut::{Shortcut, is_primary_modifier, shortcut_ascii_key};
+pub(crate) use system_glass::NativeGlass;
+pub use system_glass::SystemGlass;
 pub use {canvas_paint::CanvasPainter, debug_tag::debug_tag};

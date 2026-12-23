@@ -74,6 +74,7 @@ fn paints_at(node: &UiNode, x: f32, y: f32) -> bool {
         || style.bg_image.is_some()
         || style.backdrop_blur > 0.0
         || style.liquid_glass.is_some()
+        || style.system_glass.is_some()
         || style.shadows.iter().any(|s| s.inset && s.color.a > 0.0);
     filled || (style.border_color.is_some_and(|c| c.a > 0.0) && on_border(node, x, y))
 }

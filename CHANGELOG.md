@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Long text can be cut in the middle or at the start (#285).** `Text(name, cut: Middle)`, `text_cut` and `TableColumn::cut` keep `meeting-rec…final.mp4` on one line, with the file extension. Emoji and combined characters stay whole. `TextLayout` has a new `cut` field, so add it or `..Default::default()` to struct literals.
 - **`BarList`**: ranked rows with a bar for their share, for the largest folders, top pages or spending by category (#288). Rows can have an icon, a second line, a value and a percentage, and can be clicked. `BarList::lazy` with `max_height` builds only the visible rows of a very long list.
 - **`Breadcrumb::one_line` and `max_items`** move the middle of a long trail into a menu behind `…` (#284). `one_line` hides only what does not fit and suits a `Navbar`; when the first and last names alone are too long, they end in `…`, or are cut where `cut` says.
+- **`SystemGlass`**: the operating system's own glass behind a node, which shows the desktop and other apps (#276). `div().system_glass(..)` gives Liquid Glass on macOS 26 and later, `NSVisualEffectView` on older macOS, and Mica or acrylic behind a whole window on Windows 11. It follows the node while it moves and grows. Elsewhere, and with "Reduce transparency" on, the node is solid. It needs a transparent window.
 - **`UiArena::watched_width`** returns the last width of a tracked node and draws one more frame when it changes, for views that depend on their own width.
 - **`VirtualList::shrink_to_fit`** makes `viewport_height` the maximum, so a short list is as tall as its rows and does not scroll (#283).
 - **`WindowConfig::low_memory(true)`** saves GPU memory with Vulkan and Direct3D 12 (#287). An idle `examples/minimal` went from 225 to 105 MB of private memory on Windows. It is off by default, because frames that draw very much can take longer; see `docs/BENCHMARKS.md`.
@@ -23,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Locale::format_bytes`** writes file sizes such as `1.5 MB` with the locale's decimal separator. `format_bytes_in` takes `ByteUnits::Binary` for `MiB`, and `ByteUnits::split` returns the number and the unit apart (#289).
 
 ### Changed
+- **`UiArena::reduced_transparency` follows the system** on macOS, iOS and Windows too, so frosted and glass surfaces are solid for users who turned transparency off. An app that sets it keeps its own value.
 - **One-line text (`max_lines: 1`) can now shrink** in a row, so it is cut instead of pushing its siblings out. This includes rich text, and text with letter spacing is cut at its real width.
 - **`Navbar`** keeps its right side at full width and lets the left side shrink.
 
