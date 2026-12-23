@@ -78,11 +78,14 @@ pub enum ClickThrough {
     Off,
     /// Every click goes through.
     On,
-    /// Clicks go through where nothing is drawn, and controls keep theirs.
+    /// Clicks go through where nothing is drawn. Controls and file drop areas keep theirs.
     ///
     /// Needs [`WindowConfig::transparent`] and a theme whose `canvas` colour has zero alpha;
     /// otherwise the canvas counts as drawn. Text, images and vector shapes count with their
-    /// whole box, shadows around a box do not count.
+    /// whole box; shadows around a box and text that runs out of its box do not count.
+    ///
+    /// This follows the mouse pointer. While the pointer rests on an empty part of the window, a
+    /// tap on a touch screen goes to the window behind, also on a control.
     ///
     /// The app wakes up to 60 times a second while the pointer is over the window, and 10 times
     /// while it is elsewhere, without drawing.

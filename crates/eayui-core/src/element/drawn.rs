@@ -1,28 +1,42 @@
 //! Where something is painted, for windows that let clicks through elsewhere (#275).
 
 use super::super::transform::inverse_transform_point;
-use super::super::{BorderRadius, NodeKind, Rect, UiNode};
+use super::super::{BorderRadius, GpuShape, NodeKind, Rect, UiNode};
 use super::UiArena;
 
 impl UiArena {
     /// Whether a window that lets clicks through where it is empty must keep one at `(x, y)`:
-    /// something takes the click there, or something is painted there. Outer shadows and outlines
-    /// do not count.
-    // shortcut: text, images and vector shapes count with their whole box, use their coverage if
-    // an app needs exact pixels.
+    /// something takes clicks or files there, or something is painted there. Outer shadows and
+    /// outlines do not count.
+    // shortcut: text, images and vector shapes count with their whole box and not beyond it, use
+    // their coverage if an app needs exact pixels.
     pub(crate) fn drawn_at(&self, x: f32, y: f32) -> bool {
         self.hit_test_scrollbar(x, y).is_some()
             || self.hit_test_node(x, y).is_some()
-            || self
-                .paint_order
-                .iter()
-                .any(|&id| paints_at(&self.nodes[id], x, y))
+            || self.file_zone_at((x, y)).is_some()
+            || self.paint_order.iter().any(|&id| {
+                let node = &self.nodes[id];
+                paints_at(node, x, y) || on_scrollbar_x(node, x, y)
+            })
     }
 
     /// Whether a logical position is inside the window.
     pub(crate) fn in_viewport(&self, (x, y): (f32, f32)) -> bool {
         (0.0..self.viewport_width).contains(&x) && (0.0..self.viewport_height).contains(&y)
     }
+}
+
+/// The horizontal scrollbar only shows the position, so no hit test knows it.
+fn on_scrollbar_x(node: &UiNode, x: f32, y: f32) -> bool {
+    node.style.scroll_x_id.is_some()
+        && node.effective_opacity > 0.001
+        && node.clip_rect.is_none_or(|clip| clip.contains(x, y))
+        && UiArena::scrollbar_rects_x(
+            node.computed_bounds,
+            node.scroll_offset_x,
+            node.max_scroll_x,
+        )
+        .is_some_and(|(track, _)| track.contains(x, y))
 }
 
 fn paints_at(node: &UiNode, x: f32, y: f32) -> bool {
@@ -34,9 +48,14 @@ fn paints_at(node: &UiNode, x: f32, y: f32) -> bool {
     if clipped || node.effective_opacity <= 0.001 || !node.contains_point(x, y) {
         return false;
     }
-    if style.blocks_pointer
-        || matches!(&node.kind, NodeKind::Text { content, .. } if !content.is_empty())
-    {
+    let visible_text = match &node.kind {
+        NodeKind::Text { content, color, .. } => {
+            let coloured = color.a > 0.0 || style.text_runs.is_some() || style.text_edit.is_some();
+            !content.is_empty() && coloured
+        }
+        NodeKind::Container => false,
+    };
+    if style.blocks_pointer || visible_text {
         return true;
     }
     let Some((x, y)) = inverse_transform_point(node.effective_transform, x, y) else {
@@ -46,7 +65,11 @@ fn paints_at(node: &UiNode, x: f32, y: f32) -> bool {
     if !in_rounded(bounds, style.radii, x, y) {
         return false;
     }
-    let filled = style.bg.is_some_and(|bg| bg.a > 0.0)
+    let bottom = match style.gpu_shape {
+        Some(GpuShape::AreaTrap { bottom_color, .. }) => bottom_color.a,
+        _ => 0.0,
+    };
+    let filled = style.bg.is_some_and(|bg| bg.a.max(bottom) > 0.0)
         || style.gradient.is_some()
         || style.bg_image.is_some()
         || style.backdrop_blur > 0.0
@@ -125,6 +148,24 @@ mod tests {
         assert!(!arena.drawn_at(50.0, 20.0));
         let arena = window(|a, _| text(a, "Hello", RED, 14.0));
         assert!(arena.drawn_at(5.0, 8.0));
+        let arena = window(|a, _| text(a, "Hello", RED.with_alpha(0.0), 14.0));
+        assert!(!arena.drawn_at(5.0, 8.0));
+    }
+
+    #[test]
+    fn drop_areas_and_the_horizontal_scrollbar_count() {
+        let arena = window(|a, b| {
+            let area = b.build(a);
+            a.file_zone(7, area);
+            area
+        });
+        assert!(arena.drawn_at(50.0, 20.0) && !arena.drawn_at(150.0, 20.0));
+        let arena = window(|a, b| {
+            let wide = div().w(300.0).h(10.0).shrink_0().build(a);
+            b.scroll_x(9).child(wide).build(a)
+        });
+        assert!(arena.nodes.iter().any(|node| node.max_scroll_x > 0.5));
+        assert!(arena.drawn_at(50.0, 35.0) && !arena.drawn_at(50.0, 20.0));
     }
 
     #[test]
