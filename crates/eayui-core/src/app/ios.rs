@@ -187,11 +187,17 @@ impl SoftKeyboard {
         Some(Self { field, height: 0.0 })
     }
 
+    /// Forgets the text being composed. Otherwise iOS would add it to the next field.
+    pub(super) fn clear(&self) {
+        // SAFETY: called from the event loop, which runs on the main thread.
+        unsafe { self.field.setText(None) };
+    }
+
     /// Opens or closes the keyboard.
     pub(super) fn set_open(&self, open: bool) {
+        self.clear();
         // SAFETY: called from the event loop, which runs on the main thread.
         unsafe {
-            self.field.setText(None);
             if open {
                 self.field.becomeFirstResponder();
             } else {

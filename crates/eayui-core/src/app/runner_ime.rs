@@ -37,6 +37,13 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// Enables the input method while a text field has focus, and positions the
     /// candidate window next to the field's caret.
     pub(super) fn sync_ime(&mut self, win: &mut WindowState) {
+        #[cfg(target_os = "ios")]
+        if win.arena.auto_field_commit_stale_preedit() {
+            if let Some(keyboard) = &win.keyboard {
+                keyboard.clear();
+            }
+            self.flush_auto_field_events(win);
+        }
         win.arena.auto_field_drop_stale_preedit();
         let focused = win.arena.focused_auto_field();
         let allowed = focused.is_some();
