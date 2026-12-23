@@ -2,7 +2,7 @@
 
 use eayui_components::{
     Accordion, AccordionItem, AlertDialog, Breadcrumb, BreadcrumbItem, DropdownMenu, MenuItem,
-    Modal, NavLink, NavLinks, TabsList, TabsTrigger, Toast,
+    Modal, NavLink, NavLinks, Select, SelectOption, TabsList, TabsTrigger, Toast,
 };
 use eayui_core::{AccessRole, Accessible, Action, EayTheme, NodeId, UiArena};
 
@@ -198,4 +198,31 @@ fn nav_links_mark_the_active_link_as_current() {
         .find(|info| info.label == "Inbox")
         .expect("inbox link");
     assert!(!inbox.current);
+}
+
+#[test]
+fn select_exposes_its_options_only_while_open() {
+    let theme = EayTheme::dark();
+    let options = |open: bool| {
+        let mut arena = UiArena::default();
+        let mut gone = SelectOption::new("Gone", Action::from_id(3));
+        gone.disabled = true;
+        let live = SelectOption::new("Live", Action::from_id(2));
+        let _ = Select::new([live, gone], Some(0))
+            .open(open)
+            .build(&mut arena, &theme);
+        let found = arena.nodes.iter().filter_map(|n| n.accessible.clone());
+        found
+            .filter(|a| a.role == AccessRole::ListBoxOption)
+            .map(|a| (a.label.to_string(), a.selected, a.disabled))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        options(true),
+        [
+            ("Live".to_string(), Some(true), false),
+            ("Gone".to_string(), Some(false), true),
+        ]
+    );
+    assert!(options(false).is_empty());
 }

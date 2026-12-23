@@ -298,12 +298,13 @@ impl<A: EayApp> EayWindowRunner<A> {
                 win.request_redraw();
             }
             win.arena.apply_keyboard_focus_ring(theme.colors.focus_ring);
-            #[cfg(not(target_arch = "wasm32"))]
-            super::access_runner::publish(&mut win.access, &win.arena, &win.window);
             #[cfg(target_arch = "wasm32")]
             self.publish_web_access(win);
             (root, theme)
         };
+        // Also after animation-only frames, because controls move in them.
+        #[cfg(not(target_arch = "wasm32"))]
+        super::access_runner::publish(&mut win.access, &win.arena, &win.window);
         #[cfg(feature = "devtools")]
         win.recorder.layout_done(skip_view);
         collect_instances(

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Screen readers know where controls are.** Native apps publish the visible position of each control, so touch exploration on phones and the focus box work. Controls that are scrolled away or covered by an open menu have no position. Tried with TalkBack in the Android emulator.
+
+### Fixed
+- **`Select`**: screen readers now see the options of an open menu, with the selected and disabled ones marked.
+
 ## [0.23.0] - 2026-12-23
 
 ### Added

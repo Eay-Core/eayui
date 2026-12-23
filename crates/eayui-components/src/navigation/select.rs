@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, ScrollId, UiArena, div, text, text_medium,
-    text_mono, text_no_wrap,
+    AccessRole, Accessible, Action, ActionId, EayTheme, FocusNav, NodeId, Rgba, ScrollId, UiArena,
+    div, text, text_medium, text_mono, text_no_wrap,
 };
 
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W, Icon, IconKind, Separator};
@@ -319,8 +319,8 @@ impl<'a> Select<'a> {
             .map(|o| o.label.to_string());
         let trigger_node = trigger
             .accessible(
-                eayui_core::Accessible::new(
-                    eayui_core::AccessRole::ComboBox,
+                Accessible::new(
+                    AccessRole::ComboBox,
                     self.label.as_deref().unwrap_or(self.placeholder.as_ref()),
                 )
                 .maybe_value(sel_val)
@@ -448,30 +448,30 @@ impl<'a> Select<'a> {
                 } else {
                     s.fg
                 };
-                let marker_slot = if is_selected {
-                    div()
-                        .row()
-                        .items_center()
-                        .justify_center()
-                        .w(14.0)
-                        .h(14.0)
-                        .shrink_0()
-                        .child(
-                            Icon::new(IconKind::Check)
-                                .size(12.0)
-                                .color(theme.colors.accent)
-                                .build(arena, theme),
-                        )
-                        .build(arena)
-                } else {
-                    div().w(14.0).h(14.0).shrink_0().build(arena)
-                };
+                let mut marker_slot = div()
+                    .row()
+                    .items_center()
+                    .justify_center()
+                    .w(14.0)
+                    .h(14.0)
+                    .shrink_0();
+                if is_selected {
+                    marker_slot = marker_slot.child(
+                        Icon::new(IconKind::Check)
+                            .size(12.0)
+                            .color(theme.colors.accent)
+                            .build(arena, theme),
+                    );
+                }
+                let marker_slot = marker_slot.build(arena);
+                let access = Accessible::new(AccessRole::ListBoxOption, opt.label.as_ref())
+                    .selected(is_selected)
+                    .disabled(opt.disabled);
                 let lbl = if is_selected {
                     text_medium(arena, opt.label, label_color, s.font_size)
                 } else {
                     text(arena, opt.label, label_color, s.font_size)
                 };
-
                 let row_children = if self.rtl {
                     let mut rc = Vec::with_capacity(4);
                     if let Some(detail) = opt.detail {
@@ -511,10 +511,13 @@ impl<'a> Select<'a> {
                     .rounded(row_radius)
                     .children(row_children);
 
-                if !opt.disabled && is_open {
-                    row = row
-                        .hover_bg(theme.colors.hover)
-                        .on_click(Action::from_id(opt.on_select));
+                if is_open {
+                    row = row.accessible(access);
+                    if !opt.disabled {
+                        row = row
+                            .hover_bg(theme.colors.hover)
+                            .on_click(Action::from_id(opt.on_select));
+                    }
                 }
                 menu_rows.push(row.build(arena));
             }

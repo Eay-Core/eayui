@@ -317,3 +317,66 @@ fn table_publishes_rows_headers_sort_state_and_chart_summary() {
     );
     assert_ne!(table_id, row_id);
 }
+
+fn button(arena: &mut UiArena, id: u64, h: f32, z: i32) -> ArenaNode {
+    div()
+        .w(100.0)
+        .h(h)
+        .shrink_0()
+        .z_index(z)
+        .on_click(Action::from_id(id))
+        .accessible(Accessible::new(AccessRole::Button, "b"))
+        .build(arena)
+}
+
+/// Bounds each button id publishes after a layout at scale 2.
+fn bounds(arena: &mut UiArena, root: ArenaNode) -> impl Fn(u64) -> Option<Rect> {
+    arena.root_node = Some(root);
+    arena.scale_factor = 2.0;
+    (arena.viewport_width, arena.viewport_height) = (400.0, 300.0);
+    let mut text = crate::text::TextEngine::new();
+    crate::layout::compute_layout(arena, root, 400.0, 300.0, &mut text).expect("layout");
+    let nodes = build_tree(arena, "").nodes;
+    assert_eq!(nodes[0].1.transform(), Some(&Affine::scale(2.0)));
+    assert_eq!(nodes[0].1.bounds(), Some(Rect::new(0.0, 0.0, 400.0, 300.0)));
+    move |id| nodes.iter().find(|(n, _)| n.0 == id).unwrap().1.bounds()
+}
+
+#[test]
+fn bounds_are_the_visible_part_of_a_scrolled_control() {
+    let mut arena = UiArena::default();
+    arena.set_scroll_offset(7, 25.0);
+    let rows = [
+        button(&mut arena, 1, 20.0, 0),
+        button(&mut arena, 2, 20.0, 0),
+        button(&mut arena, 3, 200.0, 0),
+    ];
+    let root = div()
+        .col()
+        .w(120.0)
+        .h(80.0)
+        .scroll_y(7)
+        .children(rows)
+        .build(&mut arena);
+    let at = bounds(&mut arena, root);
+    assert_eq!(at(1), None, "scrolled out");
+    assert_eq!(at(2), Some(Rect::new(0.0, 0.0, 100.0, 15.0)));
+    assert_eq!(at(3), Some(Rect::new(0.0, 15.0, 100.0, 80.0)));
+}
+
+#[test]
+fn control_under_a_higher_layer_has_no_bounds() {
+    let mut arena = UiArena::default();
+    let item = button(&mut arena, 1, 60.0, 50);
+    let menu = div().absolute().child(item).build(&mut arena);
+    let covered = button(&mut arena, 2, 60.0, 0);
+    let free = button(&mut arena, 3, 60.0, 0);
+    let root = div()
+        .col()
+        .children([menu, covered, free])
+        .build(&mut arena);
+    let at = bounds(&mut arena, root);
+    assert_eq!(at(1), Some(Rect::new(0.0, 0.0, 100.0, 60.0)));
+    assert_eq!(at(2), None, "the menu item is on top");
+    assert_eq!(at(3), Some(Rect::new(0.0, 60.0, 100.0, 120.0)));
+}
