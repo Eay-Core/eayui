@@ -584,4 +584,4 @@ pub fn text_no_wrap(arena: &mut UiArena, node: NodeId) -> NodeId {
     node
 }
 
-pub use align::{rich_text, text_layout, text_selectable, text_style};
+pub use align::{rich_text, text_cut, text_layout, text_selectable, text_style};

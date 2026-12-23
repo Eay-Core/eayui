@@ -1,11 +1,16 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text,
-    text_medium, text_no_wrap,
+    AUTO_ACTION, AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Rgba, TextCut,
+    UiArena, auto_toggle_action, div, text, text_cut, text_medium, text_no_wrap,
 };
 
-use crate::{Icon, IconKind};
+use crate::{DropdownMenu, Icon, IconKind, MenuItem};
+
+/// Horizontal padding of a segment, on each side.
+const SEGMENT_PAD: f32 = 6.0;
+/// Size of the `…` icon.
+const MORE_ICON: f32 = 13.0;
 
 /// A single navigation segment in a [`Breadcrumb`] trail.
 #[derive(Debug, Clone)]
@@ -94,6 +99,8 @@ pub struct Breadcrumb<'a> {
     items: Vec<BreadcrumbItem<'a>>,
     separator: Cow<'a, str>,
     style: BreadcrumbStyle,
+    max_items: Option<usize>,
+    one_line: bool,
 }
 
 impl<'a> Breadcrumb<'a> {
@@ -104,6 +111,8 @@ impl<'a> Breadcrumb<'a> {
             items: items.into_iter().collect(),
             separator: Cow::Borrowed("/"),
             style: BreadcrumbStyle::default(),
+            max_items: None,
+            one_line: false,
         }
     }
 
@@ -121,70 +130,256 @@ impl<'a> Breadcrumb<'a> {
         self
     }
 
+    /// Shows at most `max_items` segments: the first and the last ones. The others move into a
+    /// menu behind `…`. At least 2.
+    #[must_use]
+    pub fn max_items(mut self, max_items: usize) -> Self {
+        self.max_items = Some(max_items.max(2));
+        self
+    }
+
+    /// Keeps the trail on one line, e.g. in a [`crate::Navbar`]. Segments that do not fit move
+    /// into a menu behind `…`, starting after the first one. When the first and the last alone
+    /// are too long, their names end in `…`.
+    #[must_use]
+    pub fn one_line(mut self) -> Self {
+        self.one_line = true;
+        self
+    }
+
     /// Emits the breadcrumb trail into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_breadcrumb_style(theme, self.style);
         let count = self.items.len();
+        let always_hidden = count.saturating_sub(self.max_items.unwrap_or(count));
+        let mut hidden = always_hidden;
+        let mut cut_names = false;
+        let mut ruler = None;
+        if self.one_line {
+            let key = 0x4243_0000_0000_0000 | crate::auto::key(arena, "breadcrumb");
+            (hidden, cut_names) = self.fit(arena, key, &s, always_hidden);
+            ruler = Some((key, self.build_ruler(arena, theme, &s, key)));
+        }
+
         let mut nodes = Vec::with_capacity(count.saturating_mul(2));
-
-        for (idx, item) in self.items.into_iter().enumerate() {
-            let is_last = idx + 1 == count;
-            let color = if is_last { s.current_fg } else { s.link_fg };
-            let lbl = if is_last {
-                text_medium(arena, item.label.as_ref(), color, s.font_size)
+        for (idx, item) in self.items.iter().enumerate() {
+            if (1..=hidden).contains(&idx) {
+                if idx > 1 {
+                    continue;
+                }
+                nodes.push(self.build_more(arena, theme, &s, hidden));
             } else {
-                text(arena, item.label.as_ref(), color, s.font_size)
-            };
-            let lbl = text_no_wrap(arena, lbl);
-            let a11y = Accessible::new(AccessRole::Link, item.label.as_ref()).current(is_last);
-
-            let seg = if let Some(action) = item.on_click {
-                div()
-                    .row()
-                    .items_center()
-                    .shrink_0()
-                    .px(6.0)
-                    .py(3.0)
-                    .hover_bg(s.hover_bg)
-                    .rounded(theme.radius.sm)
-                    .on_click(Action::from_id(action))
-                    .accessible(a11y)
-                    .child(lbl)
-                    .build(arena)
-            } else {
-                div()
-                    .row()
-                    .items_center()
-                    .shrink_0()
-                    .px(6.0)
-                    .py(3.0)
-                    .accessible(a11y)
-                    .child(lbl)
-                    .build(arena)
-            };
-            nodes.push(seg);
-
-            if !is_last {
-                let sep_node = if self.separator.as_ref() == "/" {
-                    Icon::new(IconKind::ChevronRight)
-                        .size(11.0)
-                        .color(s.separator_fg)
-                        .build(arena, theme)
-                } else {
-                    let sep_lbl = text(arena, self.separator.as_ref(), s.separator_fg, s.font_size);
-                    text_no_wrap(arena, sep_lbl)
-                };
-                nodes.push(sep_node);
+                nodes.push(build_segment(
+                    arena,
+                    theme,
+                    &s,
+                    item,
+                    idx + 1 == count,
+                    cut_names,
+                ));
+            }
+            if idx + 1 < count {
+                nodes.push(self.build_separator(arena, theme, &s));
             }
         }
 
+        let label = Accessible::new(AccessRole::Navigation, "Breadcrumb");
+        let row = div().row().items_center().gap(s.gap).children(nodes);
+        let Some((key, ruler)) = ruler else {
+            return row.wrap().accessible(label).build(arena);
+        };
+        let row = row.min_w(0.0).build(arena);
+        div()
+            .col()
+            .min_w(0.0)
+            .track_bounds(key)
+            .accessible(label)
+            .children([ruler, row])
+            .build(arena)
+    }
+
+    /// How many segments after the first one to hide so the rest fits the width of the last
+    /// layout, and whether the names left must be cut as well.
+    fn fit(
+        &self,
+        arena: &mut UiArena,
+        key: u64,
+        s: &ResolvedBreadcrumbStyle,
+        always_hidden: usize,
+    ) -> (usize, bool) {
+        let count = self.items.len();
+        let most = count.saturating_sub(2);
+        let mut width_of = |part: usize| arena.watched_width(part_key(key, part));
+        let room = width_of(0);
+        let separator = width_of(1).unwrap_or(0.0);
+        let widths: Vec<_> = (0..count).map(|i| width_of(i + 2)).collect();
+        let Some(room) = room else {
+            // Nothing is measured on the first frame, so take the smallest form.
+            return (most, true);
+        };
+        let step = separator + s.gap * 2.0;
+        let needed = |hidden: usize| -> f32 {
+            let shown = (0..count).filter(|i| !(1..=hidden).contains(i));
+            let names: f32 = shown.map(|i| widths[i].unwrap_or(0.0) + step).sum();
+            let more = MORE_ICON + SEGMENT_PAD * 2.0 + step;
+            names - step + if hidden > 0 { more } else { 0.0 }
+        };
+        (always_hidden..=most)
+            .find(|&hidden| needed(hidden) <= room + 0.5)
+            .map_or((most, true), |hidden| (hidden, false))
+    }
+
+    /// An invisible row of no height with every segment at its full width. It gives the trail
+    /// its natural width and measures the segments that are hidden.
+    fn build_ruler(
+        &self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        s: &ResolvedBreadcrumbStyle,
+        key: u64,
+    ) -> NodeId {
+        let count = self.items.len();
+        let clear = s.link_fg.with_alpha(0.0);
+        let mut nodes = Vec::with_capacity(count.saturating_mul(2));
+        for (idx, item) in self.items.iter().enumerate() {
+            let label = build_label(arena, item, clear, s.font_size, idx + 1 == count);
+            let label = text_no_wrap(arena, label);
+            nodes.push(
+                div()
+                    .shrink_0()
+                    .px(SEGMENT_PAD)
+                    .track_bounds(part_key(key, idx + 2))
+                    .child(label)
+                    .build(arena),
+            );
+            if idx + 1 < count {
+                let separator = self.build_separator(arena, theme, s);
+                let mut holder = div().shrink_0().child(separator);
+                if idx == 0 {
+                    holder = holder.track_bounds(part_key(key, 1));
+                }
+                nodes.push(holder.build(arena));
+            }
+        }
         div()
             .row()
-            .wrap()
-            .items_center()
+            .h(0.0)
+            .clip()
             .gap(s.gap)
-            .accessible(Accessible::new(AccessRole::Navigation, "Breadcrumb"))
             .children(nodes)
             .build(arena)
     }
+
+    /// The `…` button with the menu of the `hidden` segments after the first one.
+    fn build_more(
+        &self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        s: &ResolvedBreadcrumbStyle,
+        hidden: usize,
+    ) -> NodeId {
+        // The names are part of the key, so the menu is closed again on another page.
+        let names: Vec<&str> = self.items.iter().map(|i| i.label.as_ref()).collect();
+        let key = crate::auto::key(arena, ("breadcrumb-more", names));
+        let open = arena.auto_bool(key, false);
+        let toggle = Action::from_id(auto_toggle_action(key));
+        let icon = Icon::new(IconKind::MoreHorizontal)
+            .size(MORE_ICON)
+            .color(s.link_fg)
+            .build(arena, theme);
+        let trigger = div()
+            .row()
+            .items_center()
+            .shrink_0()
+            .px(SEGMENT_PAD)
+            .py(3.0)
+            .hover_bg(s.hover_bg)
+            .rounded(theme.radius.sm)
+            .on_click(toggle)
+            .accessible(Accessible::new(AccessRole::Button, "Show hidden items"))
+            .child(icon)
+            .build(arena);
+        let entries = self.items[1..=hidden].iter().map(|item| {
+            let action = Action::from_id(item.on_click.unwrap_or(AUTO_ACTION));
+            MenuItem::new(item.label.clone(), action).disabled(item.on_click.is_none())
+        });
+        let menu = DropdownMenu::with_trigger(trigger, "Hidden items", entries)
+            .open(open)
+            .on_toggle(toggle)
+            .on_dismiss(toggle)
+            .build(arena, theme);
+        div().shrink_0().child(menu).build(arena)
+    }
+
+    fn build_separator(
+        &self,
+        arena: &mut UiArena,
+        theme: &EayTheme,
+        s: &ResolvedBreadcrumbStyle,
+    ) -> NodeId {
+        if self.separator.as_ref() == "/" {
+            Icon::new(IconKind::ChevronRight)
+                .size(11.0)
+                .color(s.separator_fg)
+                .build(arena, theme)
+        } else {
+            let label = text(arena, self.separator.as_ref(), s.separator_fg, s.font_size);
+            text_no_wrap(arena, label)
+        }
+    }
+}
+
+/// Key of a measured part of the trail: 0 is the trail itself, 1 a separator, then the segments.
+fn part_key(key: u64, part: usize) -> u64 {
+    key ^ ((part as u64) << 32)
+}
+
+fn build_label(
+    arena: &mut UiArena,
+    item: &BreadcrumbItem<'_>,
+    color: Rgba,
+    font_size: f32,
+    is_last: bool,
+) -> NodeId {
+    if is_last {
+        text_medium(arena, item.label.as_ref(), color, font_size)
+    } else {
+        text(arena, item.label.as_ref(), color, font_size)
+    }
+}
+
+fn build_segment(
+    arena: &mut UiArena,
+    theme: &EayTheme,
+    s: &ResolvedBreadcrumbStyle,
+    item: &BreadcrumbItem<'_>,
+    is_last: bool,
+    cut: bool,
+) -> NodeId {
+    let color = if is_last { s.current_fg } else { s.link_fg };
+    let label = build_label(arena, item, color, s.font_size, is_last);
+    let label = if cut {
+        text_cut(arena, label, TextCut::End)
+    } else {
+        text_no_wrap(arena, label)
+    };
+    let mut segment = div()
+        .row()
+        .items_center()
+        .px(SEGMENT_PAD)
+        .py(3.0)
+        .accessible(Accessible::new(AccessRole::Link, item.label.as_ref()).current(is_last))
+        .child(label);
+    segment = if cut {
+        segment.min_w(0.0)
+    } else {
+        segment.shrink_0()
+    };
+    if let Some(action) = item.on_click {
+        segment = segment
+            .hover_bg(s.hover_bg)
+            .rounded(theme.radius.sm)
+            .on_click(Action::from_id(action));
+    }
+    segment.build(arena)
 }

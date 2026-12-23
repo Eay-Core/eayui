@@ -160,6 +160,7 @@ impl Navbar {
 
         let left_group = div()
             .row()
+            .min_w(0.0)
             .items_center()
             .gap(theme.space.sm)
             .children(left_children)
@@ -167,6 +168,7 @@ impl Navbar {
 
         let right_group = div()
             .row()
+            .shrink_0()
             .items_center()
             .gap(theme.space.sm)
             .children(self.right)

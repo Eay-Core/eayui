@@ -441,6 +441,53 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         ],
     },
     ComponentDoc {
+        id: ComponentId::BarList,
+        slug: "bar-list",
+        name: "BarList",
+        category: Category::DataDisplay,
+        summary: "Ranked rows with a bar for their share, such as the largest folders or top pages, with optional icon, detail, value and percentage.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{BarList, BarListItem, IconKind};",
+        code_example: "BarList::new([\n    BarListItem::new(\"Videos\", 104.0).icon(IconKind::Folder).detail(\"6 items\").value(\"104 MB\"),\n    BarListItem::new(\"Projects\", 27.0).icon(IconKind::Folder).detail(\"2 items\").value(\"27 MB\"),\n])\n.percent(true)\n.on_select(Msg::Open) // Msg::Open(usize)\n.build(arena, theme)",
+        props: &[
+            (
+                "items",
+                "IntoIterator<Item = BarListItem>",
+                "Rows in the order to show, each with a label and an amount",
+            ),
+            (
+                "total",
+                "f64",
+                "Compares rows with a total instead of the largest row",
+            ),
+            (
+                "percent",
+                "bool",
+                "Shows each row's percentage of the total or of the sum",
+            ),
+            (
+                "placement",
+                "BarPlacement",
+                "Bars in their own Column (default) or Behind the row",
+            ),
+            (
+                "on_select",
+                "Fn(usize) -> Msg",
+                "Makes rows clickable, also with Tab and Enter",
+            ),
+            (
+                "max_height",
+                "f32, ScrollId",
+                "Scrolls past this height and builds only the visible rows",
+            ),
+            (
+                "lazy",
+                "usize, f64, Fn(usize) -> BarListItem",
+                "Constructor that makes rows on demand, for very long lists",
+            ),
+        ],
+    },
+    ComponentDoc {
         id: ComponentId::VirtualList,
         slug: "virtual-list",
         name: "VirtualList",
@@ -456,7 +503,16 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Total virtual row count (e.g. 1_000_000)",
             ),
             ("row_height", "f32", "Fixed logical height per row"),
-            ("viewport_height", "f32", "Scrollable container height"),
+            (
+                "viewport_height",
+                "f32",
+                "Outer height, with row gaps, padding and border",
+            ),
+            (
+                "shrink_to_fit",
+                "builder",
+                "Makes viewport_height the maximum, for lists with few rows",
+            ),
             ("scroll_id", "ScrollId", "Arena scroll state key"),
         ],
     },

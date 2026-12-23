@@ -29,15 +29,16 @@ let node: NodeId = ui!(arena, theme => <RootItem>);
 | `Container(...)` | `div()...` | Generic box container |
 | `Grid(...)` | `div()...` | CSS Grid container (set `grid_cols`, `grid_columns`, or `grid_rows`) |
 | `SizedBox(...)` | `div()...` | Fixed-size box (`w:`, `h:`) |
-| `Text(content, ...)` | `text_with_family(...)` | Optional `color:`, `size:`, `weight: SemiBold`, `family: Mono`, `align: Center`, `max_lines: 2`, `italic`, `underline`, `strikethrough`, `letter_spacing: 0.5`, `selectable`, `no_wrap` |
+| `Text(content, ...)` | `text_with_family(...)` | Optional `color:`, `size:`, `weight: SemiBold`, `family: Mono`, `align: Center`, `max_lines: 2`, `cut: Middle`, `italic`, `underline`, `strikethrough`, `letter_spacing: 0.5`, `selectable`, `no_wrap` |
 | `Rich(spans, ...)` | `rich_text(...)` | Mixed-style `TextSpan` paragraph with optional per-span colour, weight, family, size, italic, underline, strikethrough, and `on_click` links |
 
 ### Text Alignment, Decorations, Rich Spans & Selectable Text (#189, #253, #254, #255)
 
-`Text(.., align:, max_lines:, italic, underline, strikethrough, letter_spacing:, selectable)` lowers to `text_style` and `text_selectable`. `Rich([TextSpan::new(..), TextSpan::link(..)], ..)` lowers to `rich_text`.
+`Text(.., align:, max_lines:, cut:, italic, underline, strikethrough, letter_spacing:, selectable)` lowers to `text_style` and `text_selectable`. `Rich([TextSpan::new(..), TextSpan::link(..)], ..)` lowers to `rich_text`.
 
 - `align:` takes `Start` (default), `Center`, `End` or `Justify`. `Start` and `End` follow the paragraph direction, so Arabic `Start` sits on the right. `Justify` stretches every wrapped line except the last. Alignment needs a box width: a text node in a `Column` stretches to its width, but a text node in a `Row` shrinks to its content, so it has nothing to align within.
 - `max_lines: n` cuts the text (or rich spans) to `n` lines at the box width and ends the last visible line with `…`. The node's height is the cut height.
+- `cut: Middle` keeps one line and both ends, with the file extension (`meeting-rec…final.mp4`); `cut: Start` keeps the end. Add `max_lines` for more lines. Not for `Rich`.
 - `italic` uses a registered italic face, or falls back to a synthetic 14° slant when none is registered.
 - `underline` and `strikethrough` draw per-line horizontal bars matching the text (or span) colour.
 - `letter_spacing: px` adds extra logical spacing between consecutive glyphs and updates measured widths.

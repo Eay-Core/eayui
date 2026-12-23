@@ -262,3 +262,27 @@ fn letter_spacing_widens_measured_width_and_glyph_positions() {
         "last glyph shifts by ~20px: normal={normal_last_x}, spaced={spaced_last_x}"
     );
 }
+
+#[test]
+fn cut_middle_stays_on_one_line_and_follows_the_box_width() {
+    let theme = EayTheme::default();
+    let name = "meeting-recording-2026-12-23-final.mp4";
+    let mut arena = UiArena::default();
+    let mut glyphs = |width: f32| {
+        arena.clear();
+        let root = ui!(&mut arena, &theme =>
+            Column(w: width, children: [Text(name, cut: Middle)])
+        );
+        let rects = glyph_rects(&mut arena, root, 800.0, 400.0);
+        let node = arena.nodes[root].children[0];
+        assert!(arena.nodes[node].computed_bounds.height < 30.0, "one line");
+        assert!(
+            rects.iter().all(|r| r[0] + r[2] <= width + 2.0),
+            "in the box"
+        );
+        rects.len()
+    };
+    let (narrow, wide, full) = (glyphs(100.0), glyphs(200.0), glyphs(600.0));
+    assert!(narrow < wide && wide < full, "{narrow} {wide} {full}");
+    assert_eq!(full, name.len());
+}

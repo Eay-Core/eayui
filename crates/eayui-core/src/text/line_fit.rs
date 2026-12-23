@@ -5,8 +5,10 @@ use std::borrow::Cow;
 
 use cosmic_text::Align;
 
-use super::TextEngine;
-use crate::element::{FontFamily, FontWeight};
+use unicode_segmentation::UnicodeSegmentation;
+
+use super::{CaretStop, TextEngine};
+use crate::element::{FontFamily, FontWeight, NodeKind, UiNode};
 
 /// Horizontal alignment of each line of a `Text` node within its box.
 ///
@@ -26,13 +28,27 @@ pub enum TextAlign {
     Justify,
 }
 
+/// Which part of a text gives way to `…` when it passes [`TextLayout::max_lines`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum TextCut {
+    /// Keeps the beginning: `meeting-recor…`.
+    #[default]
+    End,
+    /// Keeps both ends and the file extension: `meeting…final.mp4`.
+    Middle,
+    /// Keeps the end: `…ing-final.mp4`.
+    Start,
+}
+
 /// Style, alignment and line limit of a `Text` node.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct TextLayout {
     /// Horizontal alignment of each line.
     pub align: TextAlign,
-    /// Maximum visible lines. Text past the limit is cut and its last visible line ends with `…`.
+    /// Maximum visible lines. Text past the limit is cut and shows `…`, see [`Self::cut`].
     pub max_lines: Option<u32>,
+    /// Where text past [`Self::max_lines`] is cut. Rich text is always cut at the end.
+    pub cut: TextCut,
     /// Italic style (uses a registered italic face, or a synthetic slant when none is registered).
     pub italic: bool,
     /// Draws a horizontal underline beneath each visual line.
@@ -57,14 +73,27 @@ impl TextAlign {
     }
 }
 
-/// Font settings and width for one line-count probe.
+/// Font settings and width of a text that may be cut.
 #[derive(Clone, Copy)]
-struct Probe {
-    size: f32,
-    weight: FontWeight,
-    family: FontFamily,
-    width: f32,
-    line_height: f32,
+pub(crate) struct FitSpec {
+    pub size: f32,
+    pub weight: FontWeight,
+    pub family: FontFamily,
+    pub width: f32,
+    pub layout: TextLayout,
+}
+
+/// What stays of a text that was cut: the bytes before `head` and from `tail` on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Kept {
+    head: usize,
+    tail: usize,
+}
+
+impl Kept {
+    fn show(self, content: &str) -> String {
+        format!("{}…{}", &content[..self.head], &content[self.tail..])
+    }
 }
 
 impl TextEngine {
@@ -79,51 +108,132 @@ impl TextEngine {
         max_width: f32,
         max_lines: u32,
     ) -> Cow<'a, str> {
-        let max_lines = max_lines.max(1);
-        let size = font_size.max(1.0);
-        let probe = Probe {
-            size,
+        let spec = FitSpec {
+            size: font_size,
             weight,
             family,
             width: max_width,
-            line_height: (size * self.line_height).ceil(),
+            layout: TextLayout {
+                max_lines: Some(max_lines),
+                ..TextLayout::default()
+            },
         };
-        if self.wrapped_lines(content, probe) <= max_lines {
-            return Cow::Borrowed(content);
-        }
+        self.fit_text(content, spec)
+    }
 
-        // Largest prefix (cut at a char boundary) whose text plus `…` still fits. Prefix
-        // length is monotone in fit, so a binary search finds it in O(log n) probes.
-        let starts: Vec<usize> = content.char_indices().map(|(i, _)| i).collect();
-        let (mut lo, mut hi) = (0, starts.len());
+    /// Returns `content` as it is drawn: cut as its layout says, or unchanged when it fits.
+    pub(crate) fn fit_text<'a>(&mut self, content: &'a str, spec: FitSpec) -> Cow<'a, str> {
+        match self.find_cut(content, spec) {
+            Some(kept) => Cow::Owned(kept.show(content)),
+            None => Cow::Borrowed(content),
+        }
+    }
+
+    /// The largest part of `content` that fits with `…`, or `None` when all of it fits.
+    fn find_cut(&mut self, content: &str, spec: FitSpec) -> Option<Kept> {
+        let max_lines = spec.layout.max_lines?.max(1);
+        if self.wrapped_lines(content, spec) <= max_lines {
+            return None;
+        }
+        // Cut between graphemes, so emoji and combined characters stay whole.
+        let mut bounds: Vec<usize> = content.grapheme_indices(true).map(|(i, _)| i).collect();
+        bounds.push(content.len());
+        let total = bounds.len() - 1;
+        let extension = extension_graphemes(content);
+        let keep = |count: usize| {
+            let tail = match spec.layout.cut {
+                TextCut::End => 0,
+                TextCut::Middle => (count / 2).max(extension).min(count),
+                TextCut::Start => count,
+            };
+            let (head, tail) = (bounds[count - tail], bounds[total - tail]);
+            Kept {
+                head: content[..head].trim_end().len(),
+                tail: content.len() - content[tail..].trim_start().len(),
+            }
+        };
+        // Keeping one more grapheme only adds to the shown text, so a binary search finds the
+        // most that fits in O(log n) probes.
+        let (mut lo, mut hi) = (0, total);
         while lo + 1 < hi {
             let mid = (lo + hi) / 2;
-            let shown = with_ellipsis(&content[..starts[mid]]);
-            if self.wrapped_lines(&shown, probe) <= max_lines {
+            if self.wrapped_lines(&keep(mid).show(content), spec) <= max_lines {
                 lo = mid;
             } else {
                 hi = mid;
             }
         }
-        Cow::Owned(with_ellipsis(&content[..starts[lo]]))
+        Some(keep(lo))
     }
 
-    /// Number of wrapped lines `text` takes at the probe's width.
-    fn wrapped_lines(&mut self, text: &str, probe: Probe) -> u32 {
-        let (_, height) = self.measure_text_styled(
+    /// Caret stops of a text node, one per char boundary of its full text. Characters hidden
+    /// by a cut sit at the `…`.
+    pub(crate) fn node_caret_stops(&mut self, node: &UiNode) -> Vec<CaretStop> {
+        let NodeKind::Text {
+            content,
+            font_size,
+            weight,
+            family,
+            ..
+        } = &node.kind
+        else {
+            return Vec::new();
+        };
+        let (size, weight, family) = (*font_size, *weight, *family);
+        let width = node.computed_bounds.width;
+        let max_width = (!node.style.no_wrap && width > 0.0).then_some(width + 1.0);
+        let kept = max_width.and_then(|width| {
+            let layout = node.style.text_layout;
+            let spec = FitSpec {
+                size,
+                weight,
+                family,
+                width,
+                layout,
+            };
+            self.find_cut(content, spec)
+        });
+        let Some(kept) = kept else {
+            return self.caret_stops(content, size, weight, family, max_width);
+        };
+        let shown = self.caret_stops(&kept.show(content), size, weight, family, max_width);
+        let head = content[..kept.head].chars().count();
+        let hidden = content[kept.head..kept.tail].chars().count();
+        let mut stops = shown[..head].to_vec();
+        stops.extend(std::iter::repeat_n(shown[head], hidden));
+        stops.extend_from_slice(&shown[head + 1..]);
+        stops
+    }
+
+    /// Number of wrapped lines `text` takes at the width of `spec`.
+    fn wrapped_lines(&mut self, text: &str, spec: FitSpec) -> u32 {
+        let size = spec.size.max(1.0);
+        let (_, height) = self.measure_text_with_style(
             text,
-            probe.size,
-            probe.weight,
-            probe.family,
-            Some(probe.width),
+            size,
+            spec.weight,
+            spec.family,
+            Some(spec.width),
+            spec.layout.italic,
+            spec.layout.letter_spacing,
         );
-        (height / probe.line_height).round() as u32
+        (height / (size * self.line_height).ceil()).round() as u32
     }
 }
 
-/// `prefix` without trailing whitespace, followed by an ellipsis.
-fn with_ellipsis(prefix: &str) -> String {
-    format!("{}…", prefix.trim_end())
+/// Graphemes in the file extension of `name` with its dot, or 0 without one.
+fn extension_graphemes(name: &str) -> usize {
+    let file = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    match file.rsplit_once('.') {
+        Some((stem, ext))
+            if !stem.is_empty()
+                && (1..=8).contains(&ext.len())
+                && ext.bytes().all(|b| b.is_ascii_alphanumeric()) =>
+        {
+            ext.len() + 1
+        }
+        _ => 0,
+    }
 }
 
 #[cfg(test)]
@@ -171,16 +281,87 @@ mod tests {
         );
         assert!(content.starts_with(shown.trim_end_matches('…').trim_end()));
         assert!(shown.len() < content.len());
-        let lines = engine.wrapped_lines(
-            &shown,
-            Probe {
-                size: 14.0,
-                weight: FontWeight::Regular,
-                family: FontFamily::Sans,
-                width: 120.0,
-                line_height: (14.0 * engine.line_height).ceil(),
+        assert!(engine.wrapped_lines(&shown, spec(120.0, 2, TextCut::End)) <= 2);
+    }
+
+    fn spec(width: f32, max_lines: u32, cut: TextCut) -> FitSpec {
+        FitSpec {
+            size: 14.0,
+            weight: FontWeight::Regular,
+            family: FontFamily::Sans,
+            width,
+            layout: TextLayout {
+                max_lines: Some(max_lines),
+                cut,
+                ..TextLayout::default()
             },
+        }
+    }
+
+    #[test]
+    fn a_file_name_cut_in_the_middle_keeps_its_start_and_extension() {
+        let mut engine = TextEngine::new();
+        let name = "meeting-recording-2026-12-23-final.mp4";
+        let mut last = 0;
+        for width in [60.0, 90.0, 140.0, 200.0] {
+            let shown = engine.fit_text(name, spec(width, 1, TextCut::Middle));
+            let (head, tail) = shown.split_once('…').expect("cut");
+            assert!(name.starts_with(head) && !head.is_empty(), "{shown}");
+            assert!(name.ends_with(tail) && tail.ends_with(".mp4"), "{shown}");
+            assert!(shown.len() > last, "a wider box shows more: {shown}");
+            last = shown.len();
+            assert_eq!(
+                engine.wrapped_lines(&shown, spec(width, 1, TextCut::End)),
+                1
+            );
+        }
+        assert_eq!(engine.fit_text(name, spec(900.0, 1, TextCut::Middle)), name);
+        let start = engine.fit_text(name, spec(120.0, 1, TextCut::Start));
+        assert!(
+            start.starts_with('…') && start.ends_with("final.mp4"),
+            "{start}"
         );
-        assert!(lines <= 2, "{shown:?} wraps to {lines} lines");
+    }
+
+    #[test]
+    fn a_cut_never_splits_an_emoji_or_a_combined_character() {
+        let mut engine = TextEngine::new();
+        for unit in ["👩‍👩‍👧", "e\u{301}", "🇮🇩", "مرحبا "] {
+            let text = unit.repeat(30);
+            for cut in [TextCut::End, TextCut::Middle, TextCut::Start] {
+                for width in [40.0, 77.0, 130.0] {
+                    let shown = engine.fit_text(&text, spec(width, 1, cut));
+                    let whole: Vec<&str> = text.graphemes(true).collect();
+                    assert!(shown.contains('…'), "{shown}");
+                    for g in shown.split('…').flat_map(|part| part.graphemes(true)) {
+                        assert!(whole.contains(&g), "{g:?} is not a whole character");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn extensions_are_found_in_names_and_paths() {
+        assert_eq!(extension_graphemes("a.mp4"), 4);
+        assert_eq!(extension_graphemes("/usr/x.y/readme"), 0);
+        assert_eq!(extension_graphemes("C:\\dir\\photo.jpeg"), 5);
+        assert_eq!(extension_graphemes(".gitignore"), 0);
+        assert_eq!(extension_graphemes("End of a sentence. More"), 0);
+    }
+
+    #[test]
+    fn caret_stops_cover_the_full_text_of_a_cut_node() {
+        let mut arena = crate::UiArena::default();
+        let name = "meeting-recording-2026-12-23-final.mp4";
+        let color = crate::EayTheme::dark().colors.text;
+        let node = crate::text(&mut arena, name, color, 14.0);
+        crate::text_cut(&mut arena, node, TextCut::Middle);
+        arena.nodes[node].computed_bounds.width = 140.0;
+        let mut engine = TextEngine::new();
+        let stops = engine.node_caret_stops(&arena.nodes[node]);
+        assert_eq!(stops.len(), name.chars().count() + 1);
+        assert!(stops.windows(2).all(|w| w[0].x <= w[1].x));
+        assert!(stops.last().is_some_and(|s| s.x > 100.0 && s.x <= 141.0));
     }
 }

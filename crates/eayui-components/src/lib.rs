@@ -14,6 +14,7 @@ pub mod app_shell;
 pub mod attachment;
 pub mod authoring_inputs;
 mod auto;
+pub mod bar_list;
 pub mod button;
 pub mod button_group;
 pub mod chart;
@@ -110,6 +111,9 @@ pub use authoring_inputs::{
     is_valid_phone, resolve_currency_input_style, resolve_emoji_picker_style,
     resolve_mention_input_style, resolve_password_input_style, resolve_phone_input_style,
     resolve_rich_text_editor_style,
+};
+pub use bar_list::{
+    BarList, BarListItem, BarListStyle, BarPlacement, ResolvedBarListStyle, resolve_bar_list_style,
 };
 pub use button::{
     Button, ButtonDirection, ButtonIconPosition, ButtonSize, ButtonStyle, ButtonVariant,

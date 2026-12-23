@@ -80,6 +80,22 @@ pub fn text_layout(
     node
 }
 
+/// Keeps a text leaf node on one line and chooses which part gives way to `…` when it does not
+/// fit, e.g. [`crate::text::TextCut::Middle`] for file names. Returns its [`crate::NodeId`].
+///
+/// Screen readers and copying still get the full text.
+pub fn text_cut(
+    arena: &mut super::UiArena,
+    node: super::NodeId,
+    cut: crate::text::TextCut,
+) -> super::NodeId {
+    if let Some(n) = arena.nodes.get_mut(node) {
+        n.style.text_layout.cut = cut;
+        n.style.text_layout.max_lines = Some(1);
+    }
+    node
+}
+
 /// Sets the full [`crate::text::TextLayout`] (`align`, `max_lines`, `italic`, `underline`,
 /// `strikethrough`, `letter_spacing`) on a text leaf node and returns its [`crate::NodeId`].
 pub fn text_style(

@@ -10,7 +10,7 @@ use crate::layout_retain::RetainedLayout;
 use crate::layout_style::{
     implicit_col_stretch_children, node_style, non_shrinking_children, root_available,
 };
-use crate::text::TextEngine;
+use crate::text::{FitSpec, TextEngine};
 use taffy::prelude::{AvailableSpace, Size, TaffyTree};
 
 /// Computes Flexbox layout for `root` inside `(viewport_width, viewport_height)`
@@ -55,6 +55,7 @@ pub fn compute_layout(
     arena.retained_layout = retained;
     result?;
 
+    arena.check_watched_widths();
     arena.layout_anims_end();
     rebuild_paint_order(arena, root);
     Ok(())
@@ -199,10 +200,16 @@ fn layout_pass(
                     AvailableSpace::MinContent | AvailableSpace::MaxContent => None,
                 });
                 // A `max_lines` limit measures the cut text, so the height matches what paints.
-                match (width_constraint, text_layout.max_lines) {
-                    (Some(width), Some(lines)) => {
-                        let shown = text_engine
-                            .fit_to_lines(content, *font_size, *weight, *family, width, lines);
+                match width_constraint {
+                    Some(width) if text_layout.max_lines.is_some() => {
+                        let spec = FitSpec {
+                            size: *font_size,
+                            weight: *weight,
+                            family: *family,
+                            width,
+                            layout: text_layout,
+                        };
+                        let shown = text_engine.fit_text(content, spec);
                         text_engine.measure_text_with_style(
                             &shown,
                             *font_size,

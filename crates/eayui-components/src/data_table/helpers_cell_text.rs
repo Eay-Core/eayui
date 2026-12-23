@@ -1,7 +1,7 @@
 //! Text of a [`super::super::DataTable`] body cell: wrapped, or on one line with the full text in
 //! a tooltip (#280).
 
-use eayui_core::{FontFamily, NodeId, Rgba, TextAlign, UiArena, div, text, text_layout, text_mono};
+use eayui_core::{FontFamily, NodeId, Rgba, TextCut, UiArena, div, text, text_cut, text_mono};
 
 use super::super::model::TableColumn;
 use crate::Tooltip;
@@ -35,6 +35,7 @@ pub(super) fn build_cell_text(
     font_size: f32,
     family: FontFamily,
     one_line: Option<u64>,
+    cut: TextCut,
     pad_x: f32,
 ) -> Vec<NodeId> {
     let label = if family == FontFamily::Mono {
@@ -45,7 +46,7 @@ pub(super) fn build_cell_text(
     let Some(key) = one_line else {
         return vec![label];
     };
-    let label = text_layout(arena, label, TextAlign::Start, Some(1));
+    let label = text_cut(arena, label, cut);
     // Text that was cut fills the cell, except for the glyph that did not fit.
     let text_w = arena.tracked_bounds(key ^ 1).map_or(0.0, |b| b.width);
     arena.nodes[label].style.track_bounds_key = Some(key ^ 1);

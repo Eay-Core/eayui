@@ -14,12 +14,15 @@ pub struct PointerTracker {
     pub last_indices: HashMap<u64, usize>,
     /// Per-frame monotonic counter used to assign deterministic fallback keys to untracked widgets.
     pub auto_key_counter: u64,
+    /// Widths this frame's view was built from, see [`UiArena::watched_width`].
+    watched_widths: Vec<(u64, f32)>,
 }
 
 impl PointerTracker {
     /// Resets per-frame counters at the start of a new UI pass.
     pub fn begin_frame(&mut self) {
         self.auto_key_counter = 0;
+        self.watched_widths.clear();
     }
 
     /// Returns `true` if logical point `(x, y)` lies inside any tracked region.
@@ -81,6 +84,27 @@ impl UiArena {
     #[must_use]
     pub fn tracked_bounds(&self, key: u64) -> Option<Rect> {
         self.pointer.tracked_rects.get(&key).map(|(b, _)| *b)
+    }
+
+    /// Width that tracked node `key` got in the last layout, for a view that depends on it.
+    /// One more frame is drawn when this frame's layout gives it another width, so the view
+    /// never stays on an old one. `None` until the node has been laid out once.
+    pub fn watched_width(&mut self, key: u64) -> Option<f32> {
+        let width = self.tracked_bounds(key).map(|b| b.width);
+        self.pointer
+            .watched_widths
+            .push((key, width.unwrap_or(-1.0)));
+        width
+    }
+
+    /// Asks for one more frame when a [`Self::watched_width`] changed in this layout.
+    pub(crate) fn check_watched_widths(&mut self) {
+        let tracked = &self.pointer.tracked_rects;
+        self.wants_continuous_frame |= self.pointer.watched_widths.iter().any(|(key, used)| {
+            tracked
+                .get(key)
+                .is_some_and(|(b, _)| (b.width - used).abs() > 0.1)
+        });
     }
 
     /// Whether tracked node `key` was visible last frame: its bounds overlap its clip

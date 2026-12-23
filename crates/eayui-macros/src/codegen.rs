@@ -242,6 +242,7 @@ impl Ctx<'_> {
         let mut no_wrap = false;
         let mut align = None;
         let mut max_lines = None;
+        let mut cut = None;
         let mut italic = None;
         let mut underline = None;
         let mut strikethrough = None;
@@ -290,6 +291,10 @@ impl Ctx<'_> {
                 align = Some(enum_or_expr(value, "TextAlign"));
                 continue;
             }
+            if key == "cut" && !is_rich {
+                cut = Some(enum_or_expr(value, "TextCut"));
+                continue;
+            }
             if key == "max_lines" {
                 max_lines = Some(quote!(::core::option::Option::Some(#value)));
                 continue;
@@ -307,7 +312,7 @@ impl Ctx<'_> {
                     return Err(Error::new(
                         key.span(),
                         format!(
-                            "unknown `{label}` prop (expected `color`, `size`, `weight`, `family`, `align`, `max_lines`, `italic`, `underline`, `strikethrough`, `letter_spacing`, `selectable` or `no_wrap`)"
+                            "unknown `{label}` prop (expected `color`, `size`, `weight`, `family`, `align`, `max_lines`, `cut`, `italic`, `underline`, `strikethrough`, `letter_spacing`, `selectable` or `no_wrap`)"
                         ),
                     ));
                 }
@@ -341,13 +346,19 @@ impl Ctx<'_> {
         }
         if align.is_some()
             || max_lines.is_some()
+            || cut.is_some()
             || italic.is_some()
             || underline.is_some()
             || strikethrough.is_some()
             || letter_spacing.is_some()
         {
             let align = align.unwrap_or_else(|| quote!(::eayui_core::TextAlign::Start));
-            let max_lines = max_lines.unwrap_or_else(|| quote!(::core::option::Option::None));
+            // `cut` alone means one line.
+            let max_lines = max_lines.unwrap_or_else(|| match cut {
+                Some(_) => quote!(::core::option::Option::Some(1)),
+                None => quote!(::core::option::Option::None),
+            });
+            let cut = cut.unwrap_or_else(|| quote!(::eayui_core::TextCut::End));
             let italic = italic.unwrap_or_else(|| quote!(false));
             let underline = underline.unwrap_or_else(|| quote!(false));
             let strikethrough = strikethrough.unwrap_or_else(|| quote!(false));
@@ -358,6 +369,7 @@ impl Ctx<'_> {
                 ::eayui_core::TextLayout {
                     align: #align,
                     max_lines: #max_lines,
+                    cut: #cut,
                     italic: #italic,
                     underline: #underline,
                     strikethrough: #strikethrough,

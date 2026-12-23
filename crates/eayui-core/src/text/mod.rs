@@ -16,7 +16,8 @@ pub use atlas::{
 };
 pub use caret::{CaretStop, caret_index_at};
 pub use fonts::FontRegistry;
-pub use line_fit::{TextAlign, TextLayout};
+pub(crate) use line_fit::FitSpec;
+pub use line_fit::{TextAlign, TextCut, TextLayout};
 pub use rich::TextSpan;
 
 use crate::element::{FontFamily, FontWeight};
