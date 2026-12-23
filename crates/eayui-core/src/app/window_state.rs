@@ -121,8 +121,10 @@ impl WindowState {
         window: Arc<Window>,
         gpu: Option<GpuContext>,
         scale_factor: f32,
-        arena: UiArena,
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))] mut arena: UiArena,
     ) -> Self {
+        #[cfg(not(target_arch = "wasm32"))]
+        arena.follow_reduced_motion(super::system_motion::prefers_reduced_motion());
         Self {
             key,
             window,

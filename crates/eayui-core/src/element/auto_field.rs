@@ -172,6 +172,7 @@ impl UiArena {
             .or_insert_with(|| AutoField::new(initial, accept));
         field.accept = accept;
         let text = field.buf.text.clone();
+        self.apply_pending_field_focus(key);
         let focused = self.auto_field_focus == Some(key);
         if focused {
             self.text_capture = true;
@@ -273,14 +274,6 @@ impl UiArena {
     pub fn set_auto_field_code(&mut self, key: u64, code: bool) {
         if let Some(f) = self.auto_fields.get_mut(&key) {
             f.code = code;
-        }
-    }
-
-    /// Gives auto field `key` keyboard focus (e.g. a modal's search input on open).
-    pub fn focus_auto_field(&mut self, key: u64) {
-        if self.auto_fields.contains_key(&key) {
-            self.auto_field_focus = Some(key);
-            self.keyboard_focus_action = Some(auto_field_action(key));
         }
     }
 

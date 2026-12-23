@@ -87,6 +87,8 @@ pub struct TableColumn<'a> {
     pub mono: bool,
     /// Renders body cells in secondary/muted foreground colour.
     pub muted: bool,
+    /// Lets long text continue on more lines (default `true`), see [`TableColumn::wrap`].
+    pub wrap: bool,
     /// Whether this column is currently visible (default `true`).
     pub visible: bool,
     /// Optional action to move this column one position toward the start (`‹`).
@@ -112,6 +114,7 @@ impl<'a> TableColumn<'a> {
             on_sort: None,
             mono: false,
             muted: false,
+            wrap: true,
             visible: true,
             on_move_left: None,
             on_move_right: None,
@@ -153,6 +156,17 @@ impl<'a> TableColumn<'a> {
     #[must_use]
     pub fn muted(mut self, muted: bool) -> Self {
         self.muted = muted;
+        self
+    }
+
+    /// Chooses what happens to [`TableCell::Text`] wider than the column: `true` (the default)
+    /// continues on more lines, `false` cuts it with `…` and shows all of it in a tooltip.
+    ///
+    /// Rows of fixed height ([`DataTable::fixed_height`]) have room for one line, so text is
+    /// always cut there.
+    #[must_use]
+    pub fn wrap(mut self, wrap: bool) -> Self {
+        self.wrap = wrap;
         self
     }
 

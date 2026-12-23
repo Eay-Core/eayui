@@ -173,7 +173,7 @@ impl Skeleton {
     /// Emits the skeleton node into `arena` with subtle live shimmer modulation.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let s = resolve_skeleton_style(theme, self.shape, self.style);
-        let fill_bg = if self.animate {
+        let fill_bg = if self.animate && !arena.reduced_motion {
             arena.wants_continuous_frame = true;
             let pulse = ((arena.elapsed_secs * 2.6 + self.phase_offset).sin() * 0.5 + 0.5) * 0.55;
             let hi = theme.colors.hover;

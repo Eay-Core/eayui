@@ -163,6 +163,17 @@ impl UiArena {
             .any(|tw| tw.is_active(self.elapsed_secs))
     }
 
+    /// Takes over the system's reduced motion setting; `true` when it changed. An app that set
+    /// [`Self::reduced_motion`] differently keeps its own value.
+    #[cfg(any(test, not(target_arch = "wasm32")))]
+    pub(crate) fn follow_reduced_motion(&mut self, system: bool) -> bool {
+        let before = std::mem::replace(&mut self.prefers_reduced_motion, system);
+        if self.reduced_motion == before {
+            self.reduced_motion = system;
+        }
+        before != system
+    }
+
     /// Repeating phase `0..1` with the given period, for ambient loops (spin, pulse, float).
     ///
     /// Requests continuous frames for as long as it is called each frame.
@@ -473,6 +484,23 @@ mod tests {
         assert_eq!(arena.animate_spring(1, 1.0), 1.0);
         arena.animate_value(2, 5.0);
         assert!(arena.has_pending_motion());
+    }
+
+    #[test]
+    fn system_reduced_motion_should_not_replace_the_apps_choice() {
+        let mut arena = UiArena::default();
+        assert!(arena.follow_reduced_motion(true));
+        assert!(arena.reduced_motion);
+        assert!(!arena.follow_reduced_motion(true));
+        arena.reduced_motion = false;
+        assert!(arena.follow_reduced_motion(false));
+        arena.reduced_motion = true;
+        assert!(arena.follow_reduced_motion(true));
+        assert!(arena.follow_reduced_motion(false));
+        assert!(
+            !arena.reduced_motion,
+            "same as the system again, so it follows"
+        );
     }
 
     #[test]

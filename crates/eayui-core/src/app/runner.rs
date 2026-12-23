@@ -224,6 +224,14 @@ impl<A: EayApp> EayWindowRunner<A> {
             if let Some(access) = win.access.as_mut() {
                 access.process_event(&win.window, &event);
             }
+            // Coming back from the system settings, where the user may have changed it.
+            #[cfg(not(target_arch = "wasm32"))]
+            if matches!(
+                event,
+                WindowEvent::Focused(true) | WindowEvent::Occluded(false)
+            ) {
+                s.sync_reduced_motion(win);
+            }
             #[cfg(target_os = "android")]
             let mut event = event;
             #[cfg(target_os = "android")]

@@ -44,6 +44,27 @@ All rows below are verified by `crates/eayui-components/tests/a11y_keyboard_audi
 
 Whenever focus moves via `focus_next`, `focus_prev`, or `focus_group_key`, `arena.is_keyboard_focus_visible()` is set to `true` and `arena.apply_keyboard_focus_ring(color)` applies a visible `Outline` on the focused node (unless the node already defines an explicit `Outline`). Pointer clicks call `set_pointer_focus_action`, which suppresses the keyboard focus ring until the next keyboard navigation key (matching `:focus-visible`).
 
+## Focusing a Field When a Dialog Opens
+
+`arena.focus_auto_field(id)` also works for a field that does not exist yet. Set a flag in `update` when the dialog opens, and use it once in `on_frame`, which runs before `view`:
+
+```rust
+fn update(&mut self, msg: Msg) {
+    if msg == Msg::OpenSearch {
+        self.search_open = true;
+        self.focus_search = true;
+    }
+}
+
+fn on_frame(&mut self, arena: &mut UiArena, _theme: &EayTheme) {
+    if std::mem::take(&mut self.focus_search) {
+        arena.focus_auto_field(SEARCH_FIELD); // the `field_id` of the `TextInput`
+    }
+}
+```
+
+If the field does not appear, the request is dropped, so it cannot take focus later.
+
 ## Application Keyboard Shortcuts
 
 Apps can handle character shortcuts in two ways (#174):

@@ -36,6 +36,8 @@ mod runner_render;
 mod runner_touch;
 #[cfg(target_arch = "wasm32")]
 mod runner_wasm;
+#[cfg(not(target_arch = "wasm32"))]
+mod system_motion;
 #[cfg(test)]
 mod tests;
 #[cfg(target_arch = "wasm32")]

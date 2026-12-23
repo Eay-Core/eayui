@@ -1,6 +1,6 @@
 use eayui_core::Action;
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
+    ActionId, CursorStyle, EayTheme, FontFamily, NodeId, Rgba, UiArena, div, text, text_medium,
     text_no_wrap, text_semibold,
 };
 
@@ -10,6 +10,10 @@ use super::model::{
 };
 use crate::{BORDER_W, Button, ButtonVariant, ControlSize, Icon, IconKind};
 
+#[path = "helpers_cell_text.rs"]
+mod cell_text;
+use cell_text::build_cell_text;
+pub(super) use cell_text::one_line_key;
 #[path = "helpers_pagination.rs"]
 mod pagination;
 pub(super) use pagination::build_pagination_footer;
@@ -471,19 +475,30 @@ pub(super) fn build_body_cell(
     col: &TableColumn<'_>,
     resolved_width: Option<f32>,
     is_rtl: bool,
+    one_line: Option<u64>,
 ) -> NodeId {
     let c = &theme.colors;
-    let content_node = match cell_data {
-        Some(TableCell::Node { node, .. }) => *node,
+    let content = match cell_data {
+        Some(TableCell::Node { node, .. }) => vec![*node],
         Some(TableCell::Text(content)) => {
             let fg = if col.muted { c.text_secondary } else { color };
-            if col.mono {
-                text_mono(arena, content.as_ref(), fg, theme.type_scale.caption)
+            let (size, family) = if col.mono {
+                (theme.type_scale.caption, FontFamily::Mono)
             } else {
-                text(arena, content.as_ref(), fg, font_size)
-            }
+                (font_size, FontFamily::Sans)
+            };
+            build_cell_text(
+                arena,
+                theme,
+                content,
+                fg,
+                size,
+                family,
+                one_line,
+                s.cell_pad_x,
+            )
         }
-        None => text(arena, "", color, font_size),
+        None => vec![text(arena, "", color, font_size)],
     };
     let mut cell = div()
         .col()
@@ -496,10 +511,13 @@ pub(super) fn build_body_cell(
     } else {
         cell = cell.grow(1.0).basis_0().min_w(0.0);
     }
+    if let Some(key) = one_line {
+        cell = cell.track_bounds(key);
+    }
     match col.align.resolve_dir(is_rtl) {
-        ColumnAlign::Left => cell.items_start().child(content_node).build(arena),
-        ColumnAlign::Center => cell.items_center().child(content_node).build(arena),
-        ColumnAlign::Right => cell.items_end().child(content_node).build(arena),
+        ColumnAlign::Left => cell.items_start().children(content).build(arena),
+        ColumnAlign::Center => cell.items_center().children(content).build(arena),
+        ColumnAlign::Right => cell.items_end().children(content).build(arena),
     }
 }
 

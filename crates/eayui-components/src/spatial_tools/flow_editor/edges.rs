@@ -65,6 +65,7 @@ pub(super) fn emit_edge_path(
     let mut out = Vec::new();
     let phase = match anim {
         FlowEdgeAnim::None => 0.0,
+        _ if arena.reduced_motion => 0.0,
         _ => arena.loop_phase(1.6),
     };
     let base_dash = if dashed { 6.0 } else { 0.0 };

@@ -55,7 +55,7 @@ Token names that do not exist and are commonly guessed: `surface_elevated` (use 
 - **Universal Decoration:** Any node accepts a `BoxDecoration` through `.decoration(..)`, `.decorate(arena, deco)` (`DecorateNode` on `NodeId`), or `DecoratedBox::new(child, deco)`. See [`skills/eayui/references/box-decoration.md`](../skills/eayui/references/box-decoration.md).
 - **RTL & Directionality:** Key layout, form, overlay, and visualization components (`Button`, `ButtonGroup`, `Card`, `Avatar`, `Calendar`, `DataTable`, `Tooltip`, `Carousel`, `Chart`, `ModalDialog`) expose explicit `Ltr` / `Rtl` direction controls.
 - **Responsive:** Branch on `arena.is_compact()` / `arena.breakpoint()` or `Responsive::new(..).md(..).get(arena)` rather than comparing viewport widths by hand. See [`skills/eayui/references/responsive.md`](../skills/eayui/references/responsive.md).
-- **Reduced Motion:** Ambient effects and entrance animations honour `arena.reduced_motion`.
+- **Reduced Motion:** Ambient effects and entrance animations honour `arena.reduced_motion`. It follows the system setting on every platform. Loading indicators and text carets keep moving.
 - **Reduced Transparency:** Frosted (`backdrop_blur`) and `LiquidGlass` surfaces become opaque fills under `arena.reduced_transparency`.
 - **Chart Palettes:** Charts read `theme.colors.chart` by default. `chart_light_palette`, `chart_dark_palette`, and `chart_blue_palette` remain available for explicit overrides through `ChartConfig`.
 - **Theme Tokens First:** No `Rgba::hex` / `rgba8` in component production code; `cargo xtask lint-tokens` enforces it.

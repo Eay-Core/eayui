@@ -83,6 +83,7 @@ impl Default for UiArena {
             auto_fields: HashMap::new(),
             auto_field_seen: HashMap::new(),
             auto_field_focus: None,
+            auto_field_pending_focus: None,
             auto_field_preedit: None,
             auto_field_nodes: HashMap::new(),
             auto_field_scrolls: HashMap::new(),

@@ -26,6 +26,41 @@ pub(super) fn normalize_line_endings(s: &str) -> std::borrow::Cow<'_, str> {
 }
 
 impl UiArena {
+    /// Gives auto field `key` (or a [`Self::text_field`] id) keyboard focus.
+    ///
+    /// The field may not exist yet: call this once when a dialog opens, from `EayApp::on_frame`
+    /// or before `view` builds the field, and the field takes focus when it appears. If it does
+    /// not appear in this frame or the next one, the request is dropped.
+    pub fn focus_auto_field(&mut self, key: u64) {
+        let key = key & !AUTO_FIELD_MASK;
+        if self.auto_fields.contains_key(&key) && self.touched_this_frame(key) {
+            self.set_field_focus(key);
+        } else {
+            self.auto_field_pending_focus = Some((key, false));
+        }
+    }
+
+    /// Focuses field `key` if a [`Self::focus_auto_field`] call was waiting for it.
+    pub(super) fn apply_pending_field_focus(&mut self, key: u64) {
+        if self.auto_field_pending_focus.is_some_and(|(k, _)| k == key) {
+            self.set_field_focus(key);
+        }
+    }
+
+    /// Drops a focus request that the frame just finished did not use.
+    pub(crate) fn age_pending_field_focus(&mut self) {
+        self.auto_field_pending_focus = self
+            .auto_field_pending_focus
+            .filter(|&(_, waited)| !waited)
+            .map(|(key, _)| (key, true));
+    }
+
+    fn set_field_focus(&mut self, key: u64) {
+        self.auto_field_pending_focus = None;
+        self.auto_field_focus = Some(key);
+        self.keyboard_focus_action = Some(auto_field_action(key));
+    }
+
     /// Routes a click: focuses the auto field `action` belongs to and returns `true`,
     /// or blurs any focused auto field and returns `false` (the app handles it).
     pub fn auto_field_click(&mut self, action: Option<ActionId>) -> bool {

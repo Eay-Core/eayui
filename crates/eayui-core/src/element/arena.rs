@@ -111,6 +111,8 @@ pub struct UiArena {
     pub(crate) auto_fields: HashMap<u64, super::auto_field::AutoField>,
     pub(crate) auto_field_seen: HashMap<u64, u32>,
     pub(crate) auto_field_focus: Option<u64>,
+    /// Field to focus once it is built, and whether a frame has already started since.
+    pub(crate) auto_field_pending_focus: Option<(u64, bool)>,
     /// IME composition in progress for an auto field (see `auto_field_ime.rs`).
     pub(crate) auto_field_preedit: Option<super::auto_field_ime::Preedit>,
     pub(crate) auto_field_nodes: HashMap<u64, NodeId>,
@@ -150,7 +152,8 @@ pub struct UiArena {
     pub locale: crate::Locale,
     /// Skip non-essential motion (starts as [`Self::prefers_reduced_motion`]).
     pub reduced_motion: bool,
-    /// The platform's reduce-motion preference (web: `prefers-reduced-motion`, read at startup).
+    /// The platform's reduce-motion preference (read at startup, and on native again when
+    /// the window gets focus).
     pub prefers_reduced_motion: bool,
     /// Draw frosted and glass surfaces opaque (starts as [`Self::prefers_reduced_transparency`]).
     pub reduced_transparency: bool,
@@ -187,6 +190,7 @@ impl UiArena {
         super::message::clear_staged_messages();
         self.text_capture = false;
         self.auto_field_seen.clear();
+        self.age_pending_field_focus();
         self.sweep_idle_state();
         self.auto_field_nodes.clear();
         self.auto_field_scrolls.clear();

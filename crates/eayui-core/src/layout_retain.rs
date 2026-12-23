@@ -8,6 +8,7 @@
 use crate::element::{FontFamily, FontWeight, NodeId, NodeKind, UiArena};
 use crate::error::Result;
 use crate::layout_style::is_text;
+use crate::text::{TextLayout, TextSpan};
 use taffy::prelude::{Style, TaffyTree};
 
 /// Text inputs that affect measurement. A change marks the text leaf dirty.
@@ -17,6 +18,9 @@ struct TextKey {
     font_size: f32,
     weight: FontWeight,
     family: FontFamily,
+    no_wrap: bool,
+    layout: TextLayout,
+    spans: Option<Vec<TextSpan>>,
 }
 
 /// One arena index's Taffy node and the inputs it was last synced with.
@@ -113,6 +117,9 @@ impl RetainedLayout {
                         k.font_size == *font_size
                             && k.weight == *weight
                             && k.family == *family
+                            && k.no_wrap == node.style.no_wrap
+                            && k.layout == node.style.text_layout
+                            && k.spans == node.style.rich_spans
                             && k.content == *content
                     });
                     if !same {
@@ -121,6 +128,9 @@ impl RetainedLayout {
                             font_size: *font_size,
                             weight: *weight,
                             family: *family,
+                            no_wrap: node.style.no_wrap,
+                            layout: node.style.text_layout,
+                            spans: node.style.rich_spans.clone(),
                         });
                         self.taffy.mark_dirty(slot.taffy_id)?;
                     }
