@@ -10,8 +10,32 @@ use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 /// One handle for the whole app, kept open: X11 drops copied content once the last one is gone.
 static CLIPBOARD: Mutex<Option<Clipboard>> = Mutex::new(None);
 
+/// What text fields copied. They do not queue, so an older request must not overwrite them.
+#[derive(Default)]
+struct Copied {
+    count: u64,
+    /// The newest text, while it waits for a request to finish.
+    waiting: Option<String>,
+}
+
+static COPIED: Mutex<Copied> = Mutex::new(Copied {
+    count: 0,
+    waiting: None,
+});
+
 fn lock() -> MutexGuard<'static, Option<Clipboard>> {
     CLIPBOARD.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Never held while waiting for [`lock`].
+fn copied() -> MutexGuard<'static, Copied> {
+    COPIED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Whether the handle itself may be the problem, and not the content.
+fn is_broken<T>(result: &Result<T, arboard::Error>) -> bool {
+    use arboard::Error::{ContentNotAvailable, ConversionFailure};
+    !matches!(result, Ok(_) | Err(ContentNotAvailable | ConversionFailure))
 }
 
 /// Runs `op` on the kept handle, opening it first if needed. After a failure the next call opens
@@ -20,14 +44,13 @@ fn on<T>(
     slot: &mut Option<Clipboard>,
     op: impl FnOnce(&mut Clipboard) -> Result<T, arboard::Error>,
 ) -> Result<T, arboard::Error> {
-    use arboard::Error::{ContentNotAvailable, ConversionFailure};
     let handle = match slot {
         Some(handle) => handle,
         None => slot.insert(Clipboard::new()?),
     };
     let result = op(handle);
-    // These two say something about the content. Closing would lose what this app copied.
-    if !matches!(result, Ok(_) | Err(ContentNotAvailable | ConversionFailure)) {
+    // Closing for any other reason would lose what this app copied.
+    if is_broken(&result) {
         *slot = None;
     }
     result
@@ -45,7 +68,11 @@ fn with<T>(op: impl FnOnce(&mut Clipboard) -> Result<T, arboard::Error>) -> Repl
     let result = {
         let opened = on(&mut slot, |_| Clipboard::new());
         drop(slot);
-        opened.and_then(|mut handle| op(&mut handle))
+        let result = opened.and_then(|mut handle| op(&mut handle));
+        if is_broken(&result) {
+            *lock() = None;
+        }
+        result
     };
     result.map_err(|err| match err {
         arboard::Error::ContentNotAvailable => ClipboardError::Empty,
@@ -55,27 +82,42 @@ fn with<T>(op: impl FnOnce(&mut Clipboard) -> Result<T, arboard::Error>) -> Repl
 
 /// Copies text from a text field.
 pub(super) fn write_text(text: &str) {
-    let copied = match CLIPBOARD.try_lock() {
+    let number = {
+        let mut copied = copied();
+        copied.count += 1;
+        copied.waiting = None;
+        copied.count
+    };
+    let written = match CLIPBOARD.try_lock() {
         Ok(mut slot) => on(&mut slot, |handle| handle.set_text(text)),
         Err(TryLockError::Poisoned(slot)) => {
             on(&mut slot.into_inner(), |handle| handle.set_text(text))
         }
         // A request is reading, which can take a while.
         Err(TryLockError::WouldBlock) => {
-            let text = text.to_owned();
+            copied().waiting = Some(text.to_owned());
+            let write = write(ClipboardData::Text(text.to_owned()));
             run(move || {
-                let _ = write(ClipboardData::Text(text));
+                let _ = write();
+                let mut copied = copied();
+                if copied.count == number {
+                    copied.waiting = None;
+                }
             });
             Ok(())
         }
     };
     // The caller keeps the text as well and pastes that when there is no system clipboard.
-    let _ = copied;
+    let _ = written;
 }
 
 /// The text to paste into a text field: `Some("")` when the clipboard holds none, `None` when
 /// there is no clipboard.
 pub(super) fn read_text() -> Option<String> {
+    let waiting = copied().waiting.clone();
+    if waiting.is_some() {
+        return waiting;
+    }
     match on(&mut lock(), Clipboard::get_text) {
         Ok(text) => Some(text),
         Err(arboard::Error::ContentNotAvailable) => Some(String::new()),
@@ -117,18 +159,28 @@ fn some_or_empty(some: bool, data: ClipboardData) -> Reply<ClipboardData> {
     }
 }
 
-pub(super) fn write(data: ClipboardData) -> Reply<()> {
+/// The request to write `data`. It does nothing if a text field copied something since it was
+/// made.
+pub(super) fn write(data: ClipboardData) -> impl FnOnce() -> Reply<()> + Send {
+    let number = copied().count;
+    move || put(data, || copied().count == number)
+}
+
+fn put(data: ClipboardData, is_newest: impl Fn() -> bool) -> Reply<()> {
+    let with = |op: &mut dyn FnMut(&mut Clipboard) -> Result<(), arboard::Error>| {
+        with(|handle| if is_newest() { op(handle) } else { Ok(()) })
+    };
     match data {
-        ClipboardData::Text(text) => with(|handle| handle.set_text(text)),
+        ClipboardData::Text(text) => with(&mut |handle| handle.set_text(text.as_str())),
         ClipboardData::Image {
             width,
             height,
             rgba,
-        } => with(|handle| {
+        } => with(&mut |handle| {
             handle.set_image(arboard::ImageData {
                 width: width as usize,
                 height: height as usize,
-                bytes: rgba.into(),
+                bytes: rgba.as_slice().into(),
             })
         }),
         ClipboardData::Files(paths) => {
@@ -137,7 +189,7 @@ pub(super) fn write(data: ClipboardData) -> Reply<()> {
                 path.canonicalize()
                     .map_err(|err| ClipboardError::Failed(format!("{}: {err}", path.display())))?;
             }
-            with(|handle| {
+            with(&mut |handle| {
                 // arboard would leave older text beside the files on Windows.
                 #[cfg(target_os = "windows")]
                 handle.clear()?;
@@ -150,6 +202,20 @@ pub(super) fn write(data: ClipboardData) -> Reply<()> {
 /// Lets go of the clipboard, see [`super::clipboard::close`].
 pub(super) fn release() {
     *lock() = None;
+}
+
+/// Calls [`release`] also when this thread ends by a panic or `std::process::exit`, so that X11
+/// keeps the copied text then as well.
+#[cfg(target_os = "linux")]
+pub(super) fn release_at_exit() {
+    struct AtExit;
+    impl Drop for AtExit {
+        fn drop(&mut self) {
+            release();
+        }
+    }
+    thread_local!(static AT_EXIT: AtExit = const { AtExit });
+    AT_EXIT.with(|_| ());
 }
 
 #[cfg(target_os = "linux")]
@@ -371,7 +437,7 @@ mod tests {
             ClipboardData::Files(vec![file.clone()]),
         ] {
             while changes.try_recv().is_ok() {}
-            write(data.clone()).unwrap();
+            write(data.clone())().unwrap();
             changes.recv_timeout(soon).expect("a change is told");
             let content = read(&[data.format()]).unwrap();
             assert!(!content.secret, "{data:?}");
@@ -401,7 +467,20 @@ mod tests {
         assert_eq!(content.data, ClipboardData::Text("hunter2".into()));
         assert!(content.secret);
         assert_eq!(read_text().as_deref(), Some("hunter2"));
+        // A field copies while a request waits, and pastes at once.
+        let older = write(ClipboardData::Text("older".into()));
         write_text("over");
+        assert_eq!(older(), Ok(()));
+        assert_eq!(read_text().as_deref(), Some("over"));
+        let busy = lock();
+        write_text("later");
+        assert_eq!(read_text().as_deref(), Some("later"));
+        drop(busy);
+        let (done, finished) = mpsc::channel();
+        run(move || done.send(()).unwrap());
+        finished.recv_timeout(soon).unwrap();
+        assert!(copied().waiting.is_none());
+        assert_eq!(read_text().as_deref(), Some("later"));
         assert!(!read(&[ClipboardFormat::Text]).unwrap().secret);
         release();
     }

@@ -387,7 +387,6 @@ pub(super) fn read_clipboard() -> Option<String> {
             .l()?;
         env.cast_local::<JString>(text)?.try_to_string(env)
     })
-    .filter(|text| !text.is_empty())
 }
 
 /// Whether the app that copied the content marked it as sensitive.

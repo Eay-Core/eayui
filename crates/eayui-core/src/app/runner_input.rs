@@ -59,11 +59,11 @@ export function eayui_core_write_clipboard(text) {
 export function eayui_core_read_clipboard(cb) {
   try {
     if (navigator && navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
-      navigator.clipboard.readText().then((t) => cb(t || ''), () => cb(''));
+      navigator.clipboard.readText().then((t) => cb(t || ''), () => cb());
       return;
     }
   } catch (_) {}
-  cb('');
+  cb();
 }
 export function eayui_core_paste_text(ev) {
   try {
@@ -529,7 +529,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 self.paste_text(win, cached);
                 return;
             };
-            let cb = wasm_bindgen::closure::Closure::once_into_js(move |text: String| {
+            let cb = wasm_bindgen::closure::Closure::once_into_js(move |text: Option<String>| {
                 let _ = proxy.send_event(super::UserEvent::ClipboardRead(text));
             });
             wasm_clip::read_clipboard(&cb);

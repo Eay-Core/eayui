@@ -252,7 +252,9 @@ pub(super) fn handle_shortcut<A: EayApp>(
         }
         if k == 'v' && win.arena.focused_auto_field().is_some() {
             let clip = win.clipboard.clone();
-            win.arena.auto_field_insert(&clip);
+            if !clip.is_empty() {
+                win.arena.auto_field_insert(&clip);
+            }
             return;
         }
         if (k == 'z' || k == 'y') && win.arena.auto_field_undo(k == 'y' || m.shift_key()) {
@@ -287,9 +289,10 @@ pub(super) fn handle_shortcut<A: EayApp>(
                 return;
             }
             'v' => {
-                let clip = win.clipboard.clone();
-                app.on_paste(&clip);
-                out.app_mutated = true;
+                if !win.clipboard.is_empty() {
+                    app.on_paste(&win.clipboard);
+                    out.app_mutated = true;
+                }
                 return;
             }
             'z' | 'y' => {

@@ -77,7 +77,8 @@ impl AppHandle {
     /// | [`Self::watch_clipboard`] | yes | no | no | no |
     ///
     /// Browsers ask the user first, and allow it only on HTTPS or localhost, during a click or a
-    /// key press.
+    /// key press. Images are converted on the page's own thread there, so a large one pauses the
+    /// page for a moment.
     ///
     /// ```
     /// use eayui_core::{AppHandle, ClipboardContent, ClipboardError, ClipboardFormat, Message};
@@ -112,7 +113,11 @@ impl AppHandle {
     }
 
     /// Replaces the clipboard with `data` and reports the outcome through `map`. The window does
-    /// not wait for it. Requests run in the order they were made.
+    /// not wait for it. Requests run in the order they were made, except in browsers: wait for the
+    /// answer before the next request there.
+    ///
+    /// When the user copies in a text field before the request had its turn, that text stays on
+    /// the clipboard, and the answer is still `Ok`.
     ///
     /// The table at [`Self::read_clipboard`] says what each platform supports.
     pub fn write_clipboard<M: Message + Send>(
@@ -134,7 +139,10 @@ impl AppHandle {
         }
         let handle = self.clone();
         #[cfg(not(target_arch = "wasm32"))]
-        run(move || handle.dispatch(map(native::write(data))));
+        {
+            let write = native::write(data);
+            run(move || handle.dispatch(map(write())));
+        }
         #[cfg(target_arch = "wasm32")]
         super::clipboard_web::write(data, move |result| handle.dispatch(map(result)));
     }
@@ -281,6 +289,7 @@ mod native {
     pub(super) fn read(formats: &[ClipboardFormat]) -> Reply<ClipboardContent> {
         let data = super::first_of(formats, |format| match format {
             ClipboardFormat::Text => mobile::read_clipboard()
+                .filter(|text| !text.is_empty())
                 .map(ClipboardData::Text)
                 .ok_or(ClipboardError::Empty),
             _ => Err(TEXT_ONLY),
@@ -289,12 +298,14 @@ mod native {
         Ok(ClipboardContent { data, secret })
     }
 
-    pub(super) fn write(data: ClipboardData) -> Reply<()> {
-        let ClipboardData::Text(text) = data else {
-            return Err(TEXT_ONLY);
-        };
-        mobile::write_clipboard(&text);
-        Ok(())
+    pub(super) fn write(data: ClipboardData) -> impl FnOnce() -> Reply<()> + Send {
+        move || {
+            let ClipboardData::Text(text) = data else {
+                return Err(TEXT_ONLY);
+            };
+            mobile::write_clipboard(&text);
+            Ok(())
+        }
     }
 }
 

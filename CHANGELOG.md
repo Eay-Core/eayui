@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Navbar`** keeps its right side at full width and lets the left side shrink.
 
 ### Fixed
-- **Pasting into a text field** when the clipboard holds an image or files no longer inserts the text last copied in the app, and on X11 it no longer clears what the app copied.
+- **Pasting into a text field** when the clipboard holds no text no longer inserts the text last copied in the app, and on X11 it no longer clears what the app copied.
 - **`Select`**: screen readers now see the options of an open menu, with the selected and disabled ones marked.
 - **`DataTable` cut long text in the middle (#280).** In rows of fixed height, text now stays on one line and ends in `…`. Resting the pointer on it shows all of it. Other tables still wrap; `TableColumn::wrap(false)` turns that off per column.
 - **`Status` with `StatusKind::Online` redrew the window all the time (#281).** It is steady now; `.pulse(true)` brings the animation back. `Building` still pulses, but not under reduced motion. `Skeleton`, `Carousel` autoplay and animated `FlowEditor` edges also hold still then.

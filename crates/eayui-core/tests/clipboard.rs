@@ -1,8 +1,9 @@
 //! The app clipboard in `TestHarness` (#274).
 
 use eayui_core::{
-    AppHandle, ClipboardContent, ClipboardData, ClipboardError, ClipboardFormat, DroppedFile,
-    EayApp, EayTheme, Message, NodeId, TestHarness, UiArena, div, text,
+    Action, AppHandle, ClipboardContent, ClipboardData, ClipboardError, ClipboardFormat,
+    DroppedFile, EayApp, EayTheme, Message, NodeId, TestHarness, UiArena, auto_field_action, div,
+    text,
 };
 use winit::keyboard::ModifiersState;
 
@@ -23,6 +24,7 @@ struct App {
     selected: Option<String>,
     got: Vec<Msg>,
     typed: Vec<String>,
+    field: String,
 }
 
 impl EayApp for App {
@@ -49,6 +51,10 @@ impl EayApp for App {
         self.selected.clone()
     }
 
+    fn on_field_change(&mut self, _field: u64, text: &str) {
+        self.field = text.into();
+    }
+
     fn on_paste(&mut self, text: &str) {
         self.typed.push(text.into());
     }
@@ -62,8 +68,12 @@ impl EayApp for App {
         let label = text(arena, "Copy", theme.colors.text, 14.0);
         let copy = div().w(80.0).h(30.0).on_click(Msg::Copy).child(label);
         let copy = copy.build(arena);
-        let (value, _) = arena.text_field(1, "", None);
+        let (value, _) = arena.text_field(1, &self.field, None);
         let field = text(arena, value, theme.colors.text, 14.0);
+        let field = div()
+            .on_click(Action::from_id(auto_field_action(1)))
+            .child(field)
+            .build(arena);
         div().w_full().child(copy).child(field).build(arena)
     }
 }
@@ -76,6 +86,7 @@ fn harness() -> TestHarness<App> {
         selected: None,
         got: vec![],
         typed: vec![],
+        field: String::new(),
     });
     let handle = harness.handle();
     harness.app_mut().on_start(handle);
@@ -202,4 +213,24 @@ fn messages_arrive_from_other_threads_and_from_file_drops() {
     harness.drop_file(DroppedFile::from_bytes_raw("a.txt", vec![]), 5.0, 5.0);
     assert_eq!(harness.app().got.len(), 2);
     assert_eq!(harness.clipboard(), "dropped");
+}
+
+#[test]
+fn a_paste_uses_what_is_there_now_and_only_text() {
+    let mut harness = harness();
+    let put = |harness: &TestHarness<App>, data| {
+        harness.handle().write_clipboard(data, Msg::Copied);
+    };
+    put(&harness, ClipboardData::Text("new".into()));
+    primary(&mut harness, "v");
+    assert_eq!(harness.app().typed, ["new"]);
+
+    harness.arena_mut().focus_auto_field(1);
+    harness.render();
+    harness.type_text("kept");
+    primary(&mut harness, "a");
+    put(&harness, ClipboardData::Files(vec!["/tmp/a.txt".into()]));
+    primary(&mut harness, "v");
+    assert_eq!(harness.app().typed, ["new"]);
+    assert_eq!(harness.app().field, "kept", "the selection stays");
 }

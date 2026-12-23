@@ -126,6 +126,15 @@ impl<A: EayApp> TestHarness<A> {
                 self.app.update(*message);
             }
         }
+        for win in &mut self.windows {
+            win.dirty |= any;
+        }
+        self.sync_clipboard();
+        any
+    }
+
+    /// Gives text fields the text on the clipboard.
+    fn sync_clipboard(&mut self) {
         let text = match self.host.content() {
             Some(ClipboardContent {
                 data: ClipboardData::Text(text),
@@ -135,9 +144,7 @@ impl<A: EayApp> TestHarness<A> {
         };
         for win in &mut self.windows {
             win.clipboard.clone_from(&text);
-            win.dirty |= any;
         }
-        any
     }
 
     /// Primary window's [`UiArena`].
@@ -235,6 +242,7 @@ impl<A: EayApp> TestHarness<A> {
         let Some(idx) = self.windows.iter().position(|w| w.key == key) else {
             return;
         };
+        self.sync_clipboard();
         let out = process_input_event(
             &mut self.app,
             &mut self.windows[idx],
@@ -460,7 +468,8 @@ impl<A: EayApp> TestHarness<A> {
             .collect()
     }
 
-    /// Returns the simulated clipboard contents of the primary window (e.g. after `Cmd/Ctrl+C`).
+    /// The text on the simulated clipboard as of the last input, or `""` when it holds something
+    /// else. See also [`Self::clipboard_content`].
     #[must_use]
     pub fn clipboard(&self) -> &str {
         self.windows.first().map_or("", |w| w.clipboard.as_str())

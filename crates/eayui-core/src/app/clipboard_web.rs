@@ -49,7 +49,7 @@ pub(super) fn read(
     });
 }
 
-/// `[type, bytes]`, or null when the clipboard holds none of the types.
+/// `[type, bytes]`, or null when the clipboard holds none of the types or only empty ones.
 fn content(found: JsValue) -> Reply<ClipboardContent> {
     if found.is_null() {
         return Err(ClipboardError::Empty);
@@ -65,8 +65,6 @@ fn content(found: JsValue) -> Reply<ClipboardContent> {
             height: image.height(),
             rgba: image.into_raw(),
         }
-    } else if bytes.is_empty() {
-        return Err(ClipboardError::Empty);
     } else {
         ClipboardData::Text(String::from_utf8_lossy(&bytes).into_owned())
     };
@@ -115,14 +113,18 @@ function clipboard() {
 }
 export async function eayui_core_clipboard_get(types) {
   const items = await clipboard().read();
+  let error;
   for (const type of types) {
     for (const item of items) {
-      if (item.types.includes(type)) {
+      if (!item.types.includes(type)) continue;
+      try {
         const blob = await item.getType(type);
-        return [type, new Uint8Array(await blob.arrayBuffer())];
-      }
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        if (bytes.length) return [type, bytes];
+      } catch (err) { error = error || err; }
     }
   }
+  if (error) throw error;
   return null;
 }
 export async function eayui_core_clipboard_set(type, bytes) {
