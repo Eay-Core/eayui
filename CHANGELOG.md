@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-23
+
 ### Added
 - **iOS target (#125).** Apps run on iPhone and iPad. Focusing a built-in text field opens the keyboard, with composition for Japanese and other input methods, and the page shrinks to stay above it. Rendering pauses in the background. Copy uses the iOS clipboard. Tested in the simulator, not yet on a device. See `docs/IOS.md` for build steps and limits.
 - **Android target (#124).** `run_android_app` starts an app from `android_main`, and `examples/minimal/android` has the Gradle project and a build script. Focusing a built-in text field opens the keyboard, with suggestions, and a physical keyboard works with its shortcuts. The app gives up its surface in the background and restores it later. The clipboard and the system's dark mode work. Tested in the emulator, not on a phone yet. See `docs/ANDROID.md`.
@@ -510,7 +512,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/Eay-Core/eayui/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/Eay-Core/eayui/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Eay-Core/eayui/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/Eay-Core/eayui/compare/v0.19.0...v0.20.0
