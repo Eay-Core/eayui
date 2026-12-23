@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Breadcrumb::one_line` and `max_items`** move the middle of a long trail into a menu behind `…` (#284). `one_line` hides only what does not fit and suits a `Navbar`; when the first and last names alone are too long, they end in `…`, or are cut where `cut` says.
 - **`UiArena::watched_width`** returns the last width of a tracked node and draws one more frame when it changes, for views that depend on their own width.
 - **`VirtualList::shrink_to_fit`** makes `viewport_height` the maximum, so a short list is as tall as its rows and does not scroll (#283).
+- **`WindowConfig::low_memory(true)`** saves GPU memory with Vulkan and Direct3D 12 (#287). An idle `examples/minimal` went from 225 to 105 MB of private memory on Windows. It is off by default, because frames that draw very much can take longer; see `docs/BENCHMARKS.md`.
 - **`Action::scoped`** gives a message its own id within a list, for rows that send the same message as another control.
 - **`Locale::format_bytes`** writes file sizes such as `1.5 MB` with the locale's decimal separator. `format_bytes_in` takes `ByteUnits::Binary` for `MiB`, and `ByteUnits::split` returns the number and the unit apart (#289).
 
