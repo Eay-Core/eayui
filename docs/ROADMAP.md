@@ -8,20 +8,20 @@ Current release: **`v<!-- gen:version -->0.23.0<!-- /gen:version -->`**. Phases 
 | :--- | :--- |
 | GPU renderer (SDF shapes, text, images, backdrop blur, liquid glass) | Shipped |
 | Flexbox layout, scroll physics, springs, FLIP layout animation | Shipped |
-| Native desktop + WebAssembly runners | Shipped |
+| Desktop and web runners | Shipped |
 | <!-- gen:components -->171<!-- /gen:components --> documented components, <!-- gen:icons -->1,064<!-- /gen:icons --> icons, `ui!` macro, theming | Shipped |
-| Keyboard focus (Tab cycle, focus traps, roving groups) | Shipped, coverage not audited |
+| Keyboard focus (Tab cycle, focus traps, roving groups) | Shipped |
 | Touch input | Pointer and scroll only |
-| Clipboard | Works, through shell tools on native |
-| IME / composition input | Missing |
-| Async tasks and event-loop wake | Missing |
-| Window configuration, multi-window, OS file drop | Missing |
-| Custom and system fonts, colour emoji | Missing |
-| Screen-reader accessibility | Missing |
+| Clipboard | Text only |
+| IME / composition input | Shipped, manual pass pending |
+| Async tasks and event-loop wake | Shipped |
+| Window configuration, multi-window, OS file drop | Shipped |
+| Custom and system fonts, colour emoji | Shipped |
+| Screen-reader accessibility | Shipped, tried only with TalkBack in the emulator |
 | Composable component state | Partial (typed messages done; reusable stateful units not started) |
-| Incremental layout | Missing (full rebuild per frame) |
-| CSS Grid, custom paint, SVG | Missing |
-| CI on macOS and Windows, GPU pixel tests, benchmarks | Missing |
+| Incremental layout | Layout is kept between frames; `view()` still rebuilds the tree |
+| CSS Grid, custom paint, SVG | Shipped |
+| CI on macOS and Windows, GPU pixel tests, benchmarks | Shipped |
 | iOS | Runs in the simulator ([guide](IOS.md)); device test pending |
 | Android | Runs in the emulator ([guide](ANDROID.md)); device tests pending |
 
@@ -65,30 +65,29 @@ Current release: **`v<!-- gen:version -->0.23.0<!-- /gen:version -->`**. Phases 
 New components and blocks are paused until Phase 5 is complete.
 
 ### Phase 5: Application Foundations
-Blocks real applications today.
-- **F1** IME and composition input (CJK, dead keys).
+- ~~**F1** IME and composition input (CJK, dead keys).~~ Done, except a manual pass on macOS and Windows.
 - ~~**F2** Async tasks and a `Send` handle to wake the event loop.~~ Done.
-- **F3** Window configuration, multi-window, OS file drop.
-- **F4** Custom fonts, system fallback, colour emoji.
+- ~~**F3** Window configuration, multi-window, OS file drop.~~ Done.
+- ~~**F4** Custom fonts, system fallback, colour emoji.~~ Done.
 - ~~**F5** Clipboard through `arboard` instead of shell tools.~~ Done.
 
 ### Phase 6: Accessibility
-- **A1** Accessibility tree through AccessKit.
-- **A2** Roles and labels on every component.
-- **A3** Keyboard navigation audit with per-component tests.
+- **A1** Accessibility tree through AccessKit. Built; a pass with VoiceOver and NVDA is open.
+- ~~**A2** Roles and labels on every component.~~ Done.
+- ~~**A3** Keyboard navigation audit with per-component tests.~~ Done.
 
 ### Phase 7: Architecture at Scale
 - **S1** Composable state and scoped actions (design RFC first).
-- **S2** Incremental layout and build.
-- **S3** CSS Grid on `DivBuilder` and in `ui!`.
-- **S4** Custom paint node, paths, SVG.
+- **S2** Incremental layout and build. Layout is done.
+- ~~**S3** CSS Grid on `DivBuilder` and in `ui!`.~~ Done.
+- ~~**S4** Custom paint node, paths, SVG.~~ Done.
 
 ### Phase 8: Quality and Trust
-- **Q1** CI matrix on Linux, macOS, and Windows.
-- **Q2** GPU pixel regression tests.
-- **Q3** Benchmarks tracked in CI.
-- **Q4** Doc counts and `COMPONENTS.md` generated from code.
-- **Q5** API stability policy and 1.0 criteria.
+- ~~**Q1** CI matrix on Linux, macOS, and Windows.~~ Done.
+- ~~**Q2** GPU pixel regression tests.~~ Done.
+- ~~**Q3** Benchmarks tracked in CI.~~ Done.
+- ~~**Q4** Doc counts and `COMPONENTS.md` generated from code.~~ Done.
+- ~~**Q5** API stability policy and 1.0 criteria.~~ Done.
 
 ### Phase 9: Reach
 - **R1** Tests of the Android and iOS targets on devices.
@@ -96,12 +95,10 @@ Blocks real applications today.
 
 ### Suggested Order
 
-1. F1, F2, F5, Q1 — independent and unblock the most.
-2. F3, F4, Q3.
-3. S1 design RFC in parallel with A1.
-4. A2, A3, S3, Q2, Q4.
-5. S2, S4, Q5.
-6. R2 as soon as Phase 5 is done; R1 last.
+1. Manual passes for F1 (IME) and A1 (screen readers).
+2. R2, because a real application shows what is missing.
+3. R1, once phones are at hand.
+4. The rest of S1 and S2.
 
 ## 1.0 Criteria
 

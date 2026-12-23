@@ -1,11 +1,12 @@
 //! Builds the AccessKit tree for a window from its arena (shared by the native adapter and the web mirror).
 
 use crate::element::{
-    AUTO_ACTION, AccessRole, AccessSort, Accessible, ActionId, NodeId as ArenaNode, UiArena,
+    AUTO_ACTION, AccessRole, AccessSort, Accessible, ActionId, NodeId as ArenaNode, UiArena, UiNode,
 };
+use crate::renderer::backdrop::transformed_aabb;
 use accesskit::{
-    Action as AkAction, AriaCurrent, Invalid, Live, Node, NodeId, Role, SortDirection, Toggled,
-    TreeId, TreeInfo, TreeUpdate,
+    Action as AkAction, Affine, AriaCurrent, Invalid, Live, Node, NodeId, Point, Rect, Role,
+    SortDirection, Toggled, TreeId, TreeInfo, TreeUpdate,
 };
 use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
@@ -39,6 +40,7 @@ pub(crate) fn build_tree(arena: &UiArena, title: &str) -> TreeUpdate {
         arena,
         seen: HashSet::new(),
         nodes: Vec::new(),
+        places: Vec::new(),
         ordinal: 0,
     };
     let top_level = match topmost_modal(arena) {
@@ -49,8 +51,13 @@ pub(crate) fn build_tree(arena: &UiArena, title: &str) -> TreeUpdate {
             .unwrap_or_default(),
     };
 
+    builder.set_bounds();
+
     let mut window = Node::new(Role::Window);
     window.set_label(title);
+    // AccessKit wants physical pixels; the arena has logical ones.
+    window.set_transform(Affine::scale(f64::from(arena.scale_factor)));
+    window.set_bounds(viewport(arena));
     window.set_children(top_level);
     let mut nodes = vec![(ROOT, window)];
     nodes.append(&mut builder.nodes);
@@ -73,7 +80,16 @@ struct TreeBuilder<'a> {
     arena: &'a UiArena,
     seen: HashSet<NodeId>,
     nodes: Vec<(NodeId, Node)>,
+    /// Where each entry of `nodes` is on screen.
+    places: Vec<Place>,
     ordinal: usize,
+}
+
+struct Place {
+    /// `None` when the control is scrolled or clipped away.
+    rect: Option<Rect>,
+    layer: i32,
+    clickable: bool,
 }
 
 impl TreeBuilder<'_> {
@@ -111,8 +127,56 @@ impl TreeBuilder<'_> {
         let mut published = control_node(info, clickable);
         published.set_children(children);
         self.nodes.push((id, published));
+        self.places.push(Place {
+            rect: visible_rect(arena, node),
+            layer: node.effective_z,
+            clickable,
+        });
         vec![id]
     }
+
+    /// Gives every visible node its place. AccessKit looks up a touched control in tree order and
+    /// knows no layers, so a control under an open menu gets none, or it would be found instead.
+    fn set_bounds(&mut self) {
+        for ((_, node), place) in self.nodes.iter_mut().zip(&self.places) {
+            let Some(rect) = place.rect else { continue };
+            let center = Point::new(
+                f64::midpoint(rect.x0, rect.x1),
+                f64::midpoint(rect.y0, rect.y1),
+            );
+            let covered = self.places.iter().any(|top| {
+                top.clickable
+                    && top.layer > place.layer
+                    && top.rect.is_some_and(|r| r.contains(center))
+            });
+            if !covered {
+                node.set_bounds(rect);
+            }
+        }
+    }
+}
+
+fn viewport(arena: &UiArena) -> Rect {
+    Rect::new(
+        0.0,
+        0.0,
+        f64::from(arena.viewport_width),
+        f64::from(arena.viewport_height),
+    )
+}
+
+/// The part of `node` the user can see, in logical pixels.
+fn visible_rect(arena: &UiArena, node: &UiNode) -> Option<Rect> {
+    let b = node.computed_bounds;
+    let [x0, y0, x1, y1] =
+        transformed_aabb([b.x, b.y, b.width, b.height], node.effective_transform, 0.0)
+            .map(f64::from);
+    let mut rect = Rect::new(x0, y0, x1, y1).intersect(viewport(arena));
+    if let Some(c) = node.clip_rect {
+        let [x, y, w, h] = [c.x, c.y, c.width, c.height].map(f64::from);
+        rect = rect.intersect(Rect::new(x, y, x + w, y + h));
+    }
+    (rect.width() > 0.0 && rect.height() > 0.0).then_some(rect)
 }
 
 /// Topmost attached modal dialog, if any. Later nodes in paint order draw on top.

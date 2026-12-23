@@ -1,13 +1,13 @@
 # `eayui` — Custom UI Engine Architecture
 
-`eayui` is a pure-Rust, GPU-accelerated UI engine and design system for native desktop and WebAssembly applications across the EAY ecosystem (`eay-sweep`, `eay-workspace`, and future EAY tools).
+`eayui` is a pure-Rust, GPU-accelerated UI engine and design system for desktop, web, iOS, and Android applications across the EAY ecosystem (`eay-sweep`, `eay-workspace`, and future EAY tools).
 
 ---
 
 ## 1. Core Architectural Pillars
 
 1. **Zero Widget Framework Lock-in:** `eayui` owns the entire frame lifecycle directly above OS/GPU hardware abstractions (`winit` + `wgpu` + `taffy` + `cosmic-text`), with no webview and no third-party widget layer.
-2. **Dual-Target Native & WebAssembly:** The same Rust UI code compiles natively (Metal, Vulkan, DX12) and to `wasm32-unknown-unknown` (WebGPU with WebGL2 downlevel fallback) with every pixel drawn on the GPU canvas and no HTML/CSS or DOM rendering. On web, invisible helper elements are allowed for text composition and assistive technology only (see [section 6](#6-web-dom-scope)).
+2. **One Codebase for Desktop, Web & Phones:** The same Rust UI code compiles natively (Metal, Vulkan, DX12, OpenGL ES) and to `wasm32-unknown-unknown` (WebGPU with WebGL2 downlevel fallback) with every pixel drawn on the GPU canvas and no HTML/CSS or DOM rendering. On web, invisible helper elements are allowed for text composition and assistive technology only (see [section 6](#6-web-dom-scope)).
 3. **Data-Oriented Flat Arena Tree:** Every frame allocates lightweight `UiNode` structs inside a contiguous `Vec<UiNode>` (`UiArena`), referencing children by integer `NodeId` with no `Rc<RefCell<T>>` pointer chasing.
 4. **4-Phase Frame Pipeline (0% Idle CPU):**
    - **Update:** State mutation in `EayApp` callbacks, triggered by `ActionId` clicks, drags and drops, text and key input, scroll, or theme changes. Simple widgets can instead keep arena-owned auto-state (`arena.auto_int`, `auto_bool`, …).
@@ -29,10 +29,32 @@
 | `crates/eayui-macros` | Proc-macro crate providing the compile-time `ui!(arena, theme => ...)` DSL. |
 | `crates/eayui-icons` | <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories (`IconKind`), re-exported by `eayui-components`. |
 | `crates/eayui-components` | <!-- gen:components -->171<!-- /gen:components --> documented Builder + `ui!` components, the `viz` chart gallery, and motion helpers, with `#![deny(missing_docs)]`. |
+| `crates/eayui-emoji-font` | The colour emoji font as data, for web builds and tests. Its own crate, because crates.io limits the size of one. |
 | `crates/eayui-docs` | Interactive documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Icons`, `Typeset`, `Motion`, `Themes`, `AI`, `Skills`, `Changelog`, `Benchmarks`) compiled natively and to WASM for GitHub Pages (`landing/`). |
 | `crates/eayui-showcase` | Native desktop component kitchen-sink binary. |
 | `examples/*` | Six runnable apps: `minimal` (canonical starter), `counter`, `styling`, `dashboard`, `financial-dashboard`, `chat`. |
 | `xtask` | `cargo xtask check` pipeline: fmt, clippy, tests, 600-line guardrail, token lint, and optionally rustdoc + wasm32. |
+
+### Platforms
+
+There is no wrapper around native widgets. Every platform runs the same app code, components, and engine, and draws the same pixels. Only a thin layer in `crates/eayui-core/src/app/` differs, for what the OS has to do itself:
+
+```text
+your app (EayApp)            same everywhere
+eayui-components             same everywhere
+eayui-core                   same everywhere: layout, text, motion, focus, drawing
+platform layer               differs: app/ios.rs, app/android.rs, app/runner_wasm.rs, ...
+winit + wgpu                 windows, input, and GPU for all platforms
+```
+
+| Platform | Starts with | What its layer adds |
+| :--- | :--- | :--- |
+| macOS, Windows, Linux | `run_app` | Clipboard, file dialogs and drops, extra windows |
+| Web | `run_app` | Hidden elements for text input and screen readers ([section 6](#6-web-dom-scope)) |
+| iOS ([guide](IOS.md)) | `run_app` | Soft keyboard, safe area, clipboard, pause in the background |
+| Android ([guide](ANDROID.md)) | `run_android_app` | The same as iOS, plus Back and the end of the activity |
+
+The price is that nothing looks or behaves like the OS by itself. Each OS service an app needs has to be connected here once.
 
 ---
 
@@ -80,7 +102,7 @@
 - **Decoration:** `BoxDecoration` (gradients, layered and inset shadows, per-corner radii, per-side dashed/dotted borders, outline rings, images, backdrop blur, liquid glass, 2D transforms) applies to any node.
 - **Z-Layered Overlay Compositing:** `FrameDrawList` partitions rects and glyphs by z-layer so modals, popovers, drawers, and tooltips occlude underlying text and controls. Details in [`GPU_PIPELINE.md`](GPU_PIPELINE.md).
 - **Responsive:** `Breakpoint`, `Responsive<T>`, and `arena.is_compact()` drive layout changes from the viewport width.
-- **Quality & CI Guardrails:** `.github/workflows/ci.yml` runs `cargo fmt --check`, `cargo clippy --all-targets --all-features --locked -- -D warnings`, workspace tests, `RUSTDOCFLAGS="-D warnings" cargo doc`, and a `wasm32-unknown-unknown` check on Linux, plus the 600-line file guardrail.
+- **Quality & CI Guardrails:** `.github/workflows/ci.yml` runs `cargo fmt --check`, `cargo clippy --all-targets --all-features --locked -- -D warnings`, and workspace tests with GPU pixel tests on Linux, macOS, and Windows. Linux also builds the docs with `RUSTDOCFLAGS="-D warnings"` and checks the web, iOS, and Android targets. Benchmarks run in their own job. `cargo xtask check` adds the 600-line file guardrail.
 
 ---
 
@@ -90,25 +112,19 @@ The engine does not yet provide the following. Each is specified in [`FOUNDATION
 
 | Limit | Plan item |
 | :--- | :--- |
-| No IME / composition input (native or web) | F1 |
-| No async task API; background threads cannot wake the native event loop | F2 |
-| One window at a fixed initial size; no OS file drop | F3 |
-| Bundled fonts only; no colour emoji | F4 |
-| Native clipboard shells out to platform tools | F5 |
-| No screen-reader accessibility tree (native or web) | A1, A2 |
-| Reusable stateful units (state, view, and update packaged together) are not yet designed; events are typed messages (see [`RFC_STATE_MODEL.md`](RFC_STATE_MODEL.md)) | S1 |
-| Arena and `TaffyTree` are rebuilt on every frame | S2 |
-| Flexbox only; CSS Grid is not exposed | S3 |
-| No custom paint, path, or SVG API | S4 |
-| CI runs on Linux only; no GPU pixel tests or benchmarks | Q1, Q2, Q3 |
-| iOS and Android not tested on a device | R1 |
+| `view()` runs again for every frame that is not animation-only. Layout is kept between frames | S2 |
+| Reusable units that package state, view, and update together are not designed yet (see [`RFC_STATE_MODEL.md`](RFC_STATE_MODEL.md)) | S1 |
+| The clipboard carries text only | F5 |
+| IME input still needs a manual pass on macOS, Windows, and browsers | F1 |
+| iOS and Android run in the simulator and emulator, but are not tested on a device | R1 |
 
 ### Accessibility limits (A1, A2, #109)
 
-- **Native only.** The AccessKit tree is built only while an assistive technology is listening. Web builds publish no tree until the hidden-DOM work in A1 lands.
-- **Not yet verified with a screen reader.** The tree is checked by unit tests and the catalog gate, but not yet by VoiceOver, NVDA, or Orca.
+- **Cost.** Native builds make the tree only while an assistive technology is listening. The web cannot detect one, so it always keeps the hidden tree.
+- **Positions.** Native controls publish where they are on screen. A control that is scrolled away, or that has another control on top of it, publishes none, so touching the screen does not find it. The web publishes no positions (see [section 6](#6-web-dom-scope)).
+- **Barely tried with real screen readers.** The tree is checked by unit tests and the catalog gate. TalkBack was tried briefly in the Android emulator; VoiceOver, NVDA, and Orca were not.
 - **Full rebuild per frame** while an assistive technology is active. There is no diffing yet.
-- **Actions.** Assistive technology can Focus and Click published controls. `SetValue` is not implemented, so text fields cannot be edited through the tree.
+- **Actions.** Assistive technology can focus and click controls, set the value of text fields, and step sliders and number fields.
 - **Disabled and read-only** controls publish their state. Disabled controls do not expose a Click action.
 - **Modals.** Only the topmost attached modal dialog is published; background content is hidden from assistive technology. Non-modal overlays stay visible.
 - **Charts** expose a text summary of their first 12 values (or series names). Hover tooltips are not announced.
