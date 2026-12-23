@@ -55,6 +55,11 @@ pub(super) struct WindowState {
     pub(super) gpu: Option<GpuContext>,
     /// Needed again when the GPU context is rebuilt.
     pub(super) gpu_options: super::window_config::GpuOptions,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) click_through: super::ClickThrough,
+    /// Whether the OS sends the window no mouse events now.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) ignores_mouse: bool,
     pub(super) arena: UiArena,
     pub(super) draw_list: FrameDrawList,
     #[cfg(feature = "devtools")]
@@ -132,6 +137,10 @@ impl WindowState {
             window,
             gpu,
             gpu_options: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            click_through: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            ignores_mouse: false,
             arena,
             draw_list: FrameDrawList::default(),
             #[cfg(feature = "devtools")]
@@ -183,6 +192,22 @@ impl WindowState {
     /// Asks the OS for an animation-only redraw without invalidating the retained view tree.
     pub(super) fn request_animation_redraw(&self) {
         self.window.request_redraw();
+    }
+
+    /// The pointer is no longer over the window: ends every hover.
+    pub(super) fn pointer_left(&mut self) {
+        let had_hover = self.arena.pointer.pos.is_some()
+            || self.arena.hovered_node.is_some()
+            || self.arena.hovered_action.is_some()
+            || self.arena.pointer.was_in_tracked;
+        self.arena.pointer.pos = None;
+        self.arena.pointer.was_in_tracked = false;
+        self.arena.hovered_scrollbar = None;
+        self.arena.hovered_node = None;
+        self.arena.hovered_action = None;
+        if had_hover {
+            self.request_redraw();
+        }
     }
 }
 
@@ -277,7 +302,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             }
         };
         let access = super::access_runner::attach(self, event_loop, &window);
-        window.set_visible(true);
+        super::overlay::show(&window, &config);
         let notify = self.device_lost_notify(window.id());
         match GpuContext::new(window.clone(), options, Some(notify)) {
             Ok(gpu) => {
@@ -289,6 +314,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 let mut state = WindowState::new(key, window, Some(gpu), scale, arena);
                 state.access = Some(access);
                 state.gpu_options = options;
+                state.click_through = config.click_through;
                 state.request_redraw();
                 self.windows.insert(id, state);
             }

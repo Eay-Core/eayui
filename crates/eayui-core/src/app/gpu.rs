@@ -26,7 +26,7 @@ pub(crate) struct GpuContext {
     pub(crate) queue: wgpu::Queue,
     pub(crate) config: wgpu::SurfaceConfiguration,
     /// Whether what is behind the window shows through a transparent canvas.
-    see_through: bool,
+    pub(super) see_through: bool,
     pub(super) scale_factor: f32,
     device_lost: Arc<AtomicBool>,
     out_of_memory: Arc<AtomicBool>,

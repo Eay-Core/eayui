@@ -28,6 +28,9 @@ mod ios;
 #[cfg(any(target_os = "android", test))]
 mod keyboard_view;
 mod late_font;
+mod monitor;
+#[cfg(not(target_arch = "wasm32"))]
+mod overlay;
 mod runner;
 mod runner_adjust;
 #[cfg(feature = "devtools")]
@@ -64,7 +67,11 @@ pub use handle::spawn_local;
 pub use handle::{AppHandle, spawn};
 pub use harness::TestHarness;
 pub use input_state::{InputEvent, InputOutcome, PointerButton, TouchPhaseKind};
-pub use window_config::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, WindowConfig, WindowIcon};
+pub use monitor::Monitor;
+pub use window_config::{
+    ClickThrough, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, WindowConfig, WindowIcon,
+    WindowLevel,
+};
 pub use window_state::WindowKey;
 
 use crate::element::{DropEvent, Message, NodeId, UiArena};
@@ -103,6 +110,10 @@ enum UserEvent {
     },
     #[cfg(not(target_arch = "wasm32"))]
     CloseWindow(WindowKey),
+    #[cfg(not(target_arch = "wasm32"))]
+    SetClickThrough(WindowKey, ClickThrough),
+    #[cfg(not(target_arch = "wasm32"))]
+    RefreshMonitors,
     #[cfg(not(target_arch = "wasm32"))]
     Access(accesskit_winit::Event),
     #[cfg(not(target_arch = "wasm32"))]
@@ -170,6 +181,10 @@ pub trait EayApp {
     fn window(&self) -> WindowConfig {
         WindowConfig::default()
     }
+
+    /// The connected monitors: once before the first call of [`Self::window`], and after
+    /// [`AppHandle::refresh_monitors`]. Not called on the web.
+    fn on_monitors(&mut self, _monitors: &[Monitor]) {}
 
     /// Active design theme used to style the frame.
     fn theme(&self) -> &EayTheme;
@@ -406,6 +421,7 @@ fn run_native<A: EayApp + 'static>(event_loop: EventLoop<UserEvent>, mut app: A)
         #[cfg(feature = "dev-state")]
         dev_state,
         startup_error: None,
+        follow_at: None,
     };
     event_loop.run_app(&mut runner)?;
     if let Some(err) = runner.startup_error {

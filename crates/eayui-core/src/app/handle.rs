@@ -106,6 +106,22 @@ impl AppHandle {
         }
     }
 
+    /// Changes which clicks go through `window` to the one behind it. Unknown keys are ignored.
+    /// No-op on WebAssembly.
+    pub fn set_click_through(&self, window: WindowKey, mode: super::ClickThrough) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.send(UserEvent::SetClickThrough(window, mode));
+        #[cfg(target_arch = "wasm32")]
+        let _ = (window, mode);
+    }
+
+    /// Calls [`super::EayApp::on_monitors`] again with the monitors connected now, for example
+    /// before opening a window. No-op on WebAssembly.
+    pub fn refresh_monitors(&self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.send(UserEvent::RefreshMonitors);
+    }
+
     /// Closes the window identified by `key`.
     ///
     /// Closing [`WindowKey::MAIN`] exits the application; closing a secondary
