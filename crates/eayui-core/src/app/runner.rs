@@ -5,7 +5,6 @@ use super::gpu::GpuContext;
 #[cfg(not(target_arch = "wasm32"))]
 use super::window_state::WindowKey;
 use super::window_state::WindowState;
-use crate::element::ActionId;
 use crate::error::EayError;
 use crate::text::TextEngine;
 use std::collections::HashMap;
@@ -44,6 +43,8 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     /// Set whenever an `&mut self` callback runs on `app` during a window event (#180).
     pub(super) other_windows_dirty: bool,
     pub(super) startup_error: Option<EayError>,
+    #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+    pub(super) drag_out: super::drag_out::DragOuts<A::Msg>,
     /// When the loop wakes only to look for the pointer, see [`Self::follow_pointer`].
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) follow_at: Option<std::time::Instant>,
@@ -63,12 +64,6 @@ pub(crate) fn physical_to_logical(x: f64, y: f64, scale_factor: f32) -> (f32, f3
 pub(crate) fn logical_viewport_size(width: u32, height: u32, scale_factor: f32) -> (f32, f32) {
     let scale = scale_factor.max(0.1);
     (width as f32 / scale, height as f32 / scale)
-}
-
-impl<A: EayApp> EayWindowRunner<A> {
-    fn hit_test(&self, win: &WindowState, x: f32, y: f32) -> Option<ActionId> {
-        win.arena.hit_test(x, y)
-    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -177,6 +172,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                     win.click_through = mode;
                 }
             }
+            #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+            UserEvent::DragOutEnded(outcome) => self.finish_drag_out(outcome),
             UserEvent::RefreshMonitors => self.tell_monitors(event_loop),
             UserEvent::Access(event) => self.handle_access_event(event),
             #[cfg(any(target_os = "ios", target_os = "android"))]
@@ -201,6 +198,12 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         #[cfg(target_os = "android")]
         self.poll_android(event_loop);
         self.follow_pointer(event_loop);
+    }
+
+    /// winit closes its Wayland connection after this.
+    #[cfg(target_os = "linux")]
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        self.drag_out = Default::default();
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
@@ -352,6 +355,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                     win.request_redraw();
                     return;
                 }
+                #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+                if self.begin_drag_out(win) {
+                    return;
+                }
                 let hit_sb = win.arena.hit_test_scrollbar(cx, cy).map(|(sid, ..)| sid);
                 let hit = win.arena.hit_test_node(cx, cy);
                 let hit_node = hit.map(|(n, _)| n);
@@ -434,6 +441,8 @@ impl<A: EayApp> EayWindowRunner<A> {
                     let shift = self.modifiers.shift_key();
                     win.arena.auto_field_press(key, index, shift);
                     win.auto_field_drag = Some(key);
+                } else {
+                    win.arena.hold_drag_source((cx, cy));
                 }
                 win.arena.active_node = hit.map(|(n, _)| n);
                 win.arena.active_action = hit.and_then(|(_, a)| a).or_else(|| {
@@ -489,12 +498,14 @@ impl<A: EayApp> EayWindowRunner<A> {
                     win.request_redraw();
                     return;
                 }
+                win.arena.release_drag_source();
                 let pressed = win.arena.active_action.take();
                 let repeated = pressed.is_some_and(|a| win.arena.repeat_fired_for(a));
                 win.arena.clear_repeat_hold();
                 win.arena.active_node = None;
-                let hit = self
-                    .hit_test(win, win.cursor_pos.0, win.cursor_pos.1)
+                let hit = win
+                    .arena
+                    .hit_test(win.cursor_pos.0, win.cursor_pos.1)
                     .or_else(|| {
                         crate::text::rich::hit_test_rich_link(
                             &win.arena,

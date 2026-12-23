@@ -45,6 +45,7 @@ impl Default for UiArena {
             files_hovering: false,
             files_hover_pos: None,
             file_zones: Default::default(),
+            drag_sources: Default::default(),
             viewport_width: 1280.0,
             viewport_height: 800.0,
             safe_area: EdgeInsets::ZERO,

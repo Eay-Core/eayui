@@ -55,6 +55,8 @@ pub struct UiArena {
     /// Where those files are, in logical pixels, if the platform says so.
     pub files_hover_pos: Option<(f32, f32)>,
     pub(crate) file_zones: file_zones::FileZones,
+    /// Nodes that can be dragged out of the window (#273).
+    pub(crate) drag_sources: super::drag_out::DragSources,
     /// Current logical viewport width in pixels (populated each frame before `view`).
     pub viewport_width: f32,
     /// Current logical viewport height in pixels (populated each frame before `view`).
@@ -188,6 +190,7 @@ impl UiArena {
         self.nodes.clear();
         self.paint_order.clear();
         self.clear_file_zones();
+        self.clear_drag_sources();
         self.root_node = None;
         self.focus_order.clear();
         self.focus_trap_root = None;

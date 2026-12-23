@@ -494,6 +494,7 @@ mod decorate_node;
 mod decoration;
 mod decoration_media;
 mod drag;
+mod drag_out;
 mod edit_buffer;
 mod grid;
 mod layout_anim;
@@ -536,6 +537,7 @@ pub use decoration_media::{
     decode_rgba8, decode_svg_rgba8,
 };
 pub use drag::{DRAG_SLOP, DragSession, DropEvent};
+pub use drag_out::{DragOut, DragOutcome};
 pub use grid::{GridPlacement, GridTrack};
 pub use layout_anim::drag_layout_key;
 pub use liquid_glass::LiquidGlass;

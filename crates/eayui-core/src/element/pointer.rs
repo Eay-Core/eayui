@@ -40,6 +40,11 @@ impl PointerTracker {
 }
 
 impl UiArena {
+    /// Whether a logical position is inside the window.
+    pub(crate) fn in_viewport(&self, (x, y): (f32, f32)) -> bool {
+        (0.0..self.viewport_width).contains(&x) && (0.0..self.viewport_height).contains(&y)
+    }
+
     /// Returns a deterministic per-frame auto key (reset every frame in [`Self::clear`]).
     pub fn next_auto_key(&mut self) -> u64 {
         self.pointer.auto_key_counter = self.pointer.auto_key_counter.wrapping_add(1);
