@@ -166,9 +166,12 @@ pub struct UiArena {
     /// The platform's reduce-motion preference (read at startup, and on native again when
     /// the window gets focus).
     pub prefers_reduced_motion: bool,
+    /// What the operating system can draw for [`super::SystemGlass`] in this window.
+    pub(crate) native_glass: super::NativeGlass,
     /// Draw frosted and glass surfaces opaque (starts as [`Self::prefers_reduced_transparency`]).
     pub reduced_transparency: bool,
-    /// The platform's preference (web: `prefers-reduced-transparency`, read at startup).
+    /// The platform's preference (read at startup, and on native again when the window gets
+    /// focus). Always `false` on Linux and Android, which have no such setting.
     pub prefers_reduced_transparency: bool,
     /// Fill used by [`Self::reduced_transparency`]; runners copy `theme.colors.elevated` here.
     pub solid_surface: crate::theme::Rgba,

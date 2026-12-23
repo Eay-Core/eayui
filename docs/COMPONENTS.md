@@ -218,7 +218,7 @@ Related references:
 | `PulseRings` | Beacon with staggered rings that expand and fade from a coloured core, for live, recording or call-to-action states. |
 | `WordRotate` | Hero headline word that cycles through a list, sliding each new word up into place. |
 | `AnimatedIcon` | Any icon in the set with a spin, pulse, bounce, wiggle, heartbeat or fade motion, looping or only on hover. |
-| `GlassPanel` | Liquid glass container that bends, colour-splits and rim-lights the content behind it (optics ported from rust-glass). Any div can use it via `.liquid_glass(..)`, and any component via `.decoration(BoxDecoration::new().liquid_glass(..))`. Try the playground below. |
+| `GlassPanel` | Liquid glass container that bends, colour-splits and rim-lights the content behind it (optics ported from rust-glass). Any div can use it via `.liquid_glass(..)`, and any component via `.decoration(BoxDecoration::new().liquid_glass(..))`. It sees only this window; to see the desktop through a transparent window, use `div().system_glass(SystemGlass::REGULAR)`. Try the playground below. |
 | `PatternBackground` | Dot, grid or plus pattern that fades towards its edges and swells under the pointer. Put it behind a hero or section. |
 | `DeviceMockup` | Sculpted 3D hardware frames for iPhone, Android, Tablet, and Laptop with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax. |
 | `TextReveal` | Headline that assembles itself: each word or letter fades and slides into place a beat after the one before it. Plays once per key, or when scrolled into view. |

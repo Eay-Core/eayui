@@ -252,6 +252,7 @@ fn style(node: &InspectNode, out: &mut Vec<Property>) {
         None,
     );
     add("glass", s.liquid_glass.map(|_| "yes".into()), None);
+    add("system glass", s.system_glass.map(|_| "yes".into()), None);
     let opacity = format!("{} (own {})", num(node.opacity), num(s.opacity));
     add("opacity", (node.opacity < 1.0).then_some(opacity), None);
     let moved = s.translate_x != 0.0 || s.translate_y != 0.0;

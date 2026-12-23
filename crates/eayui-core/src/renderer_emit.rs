@@ -230,6 +230,10 @@ pub(super) fn emit_single_node(
         (None, Some(hover)) if hover_t > 0.0 => Some(hover.with_alpha(hover.a * hover_t)),
         (base, _) => base,
     };
+    let effective_bg = match node.style.system_glass {
+        Some(glass) => arena.system_glass_fill(node_id, glass, effective_bg),
+        None => effective_bg,
+    };
 
     // 1. Legacy single drop shadow + layered outer BoxShadows
     if let Some(shadow_color) = node.style.shadow_color

@@ -304,6 +304,8 @@ impl<A: EayApp> EayWindowRunner<A> {
             self.publish_web_access(win);
             (root, theme)
         };
+        #[cfg(not(target_arch = "wasm32"))]
+        win.update_glass_support(&theme);
         // Also after animation-only frames, because controls move in them.
         #[cfg(not(target_arch = "wasm32"))]
         super::access_runner::publish(&mut win.access, &win.arena, &win.window);
@@ -381,8 +383,13 @@ impl<A: EayApp> EayWindowRunner<A> {
             RenderOutcome::Skipped => return,
         }
 
+        #[cfg(not(target_arch = "wasm32"))]
+        let glass_moves = win.sync_glass(&theme);
+        #[cfg(target_arch = "wasm32")]
+        let glass_moves = false;
         // `animating` predates `view`, so also ask about targets set this frame.
         let full_rate = animating
+            || glass_moves
             || win.arena.has_pending_motion()
             || win.arena.wants_smooth_frame
             || self.text_engine.needs_overflow_retry();

@@ -137,7 +137,7 @@ let wrapped = DecoratedBox::new(
 - `BoxDecoration::new().color(c.surface.with_alpha(0.55)).backdrop_blur(14.0)`
 - Blurs the scene behind the box and draws it back through the box's per-corner `BorderRadius`. The scene is scaled down before it is blurred, so any radius up to `48` stays smooth (no repeated copies of sharp content) and a larger radius costs no more than a small one.
 - Neighbouring surfaces with the same radius share one snapshot of the scene, so a toolbar of frosted or glass buttons interrupts the frame once. A surface that sits on top of another (a glass button on a glass panel) takes its own snapshot and sees the one beneath it. Surfaces scrolled or clipped out of view cost nothing.
-- `arena.reduced_transparency = true` draws every frosted and glass surface as an opaque fill of `theme.colors.elevated` with a hairline edge. On the web it starts from `prefers-reduced-transparency` (`arena.prefers_reduced_transparency`); set it in `view` from a user setting. A surface's own `bg` still paints over the fill.
+- `arena.reduced_transparency = true` draws every frosted and glass surface as an opaque fill of `theme.colors.elevated` with a hairline edge. It starts from the system setting (`arena.prefers_reduced_transparency`) on the web, macOS, iOS and Windows; set it in `view` from a user setting. A surface's own `bg` still paints over the fill.
 
 ### Liquid Glass (`liquid_glass`)
 - `div().liquid_glass(LiquidGlass::REGULAR).rounded(24.0)`: refracting glass. The curved edge bends the backdrop inwards, with colour dispersion, a specular rim and a dark inner edge. Presets are `REGULAR`, `CLEAR`, `THICK` and `LENS`; `.tinted(color)` and `.dark(bool)` adjust them, and every field is public.
@@ -147,3 +147,9 @@ let wrapped = DecoratedBox::new(
 - Pressed glass brightens and its rim sharpens (any node with `on_click`); add `.press_scale(0.97)` for the squeeze.
 - Glass controls: `SegmentedControl::glass(true)` (frosted strip, clear thumb that swells while pressed), `Switch::glass(true)` and `Slider::glass(true)` (the knob turns into a `LENS` while held). Use them on controls that float over content.
 - Prefer `GlassPanel` from `eayui-components` when you want padding plus theme-aware dark/light glass.
+
+### System Glass (`system_glass`)
+- `GlassPanel`, `liquid_glass` and `backdrop_blur` see only what this window painted. To see the desktop and other apps through a window, use `div().system_glass(SystemGlass::REGULAR).rounded(24.0)`, or `.with_system_glass(arena, ..)` on a built `NodeId` such as an `Island`. `SystemGlass::CLEAR` lets more through, and `.tint(color)` mixes in a colour as strong as its alpha.
+- It needs `WindowConfig::transparent(true)`, a theme whose `canvas` is not opaque, and nothing painted between the node and the canvas.
+- macOS 26 and later draws Liquid Glass and older macOS `NSVisualEffectView`, behind any number of nodes. Windows 11 22H2 and later draws Mica (`REGULAR`) or acrylic (`CLEAR`), only for a node that covers the whole window and only where the graphics driver can make a window transparent.
+- Everywhere else, and with "Reduce transparency" on, the node is solid: its own `bg`, or `theme.colors.elevated`. So choose text colours that also read well on that colour.

@@ -174,6 +174,16 @@ impl UiArena {
         before != system
     }
 
+    /// The same for [`Self::reduced_transparency`].
+    #[cfg(any(test, not(target_arch = "wasm32")))]
+    pub(crate) fn follow_reduced_transparency(&mut self, system: bool) -> bool {
+        let before = std::mem::replace(&mut self.prefers_reduced_transparency, system);
+        if self.reduced_transparency == before {
+            self.reduced_transparency = system;
+        }
+        before != system
+    }
+
     /// Repeating phase `0..1` with the given period, for ambient loops (spin, pulse, float).
     ///
     /// Requests continuous frames for as long as it is called each frame.

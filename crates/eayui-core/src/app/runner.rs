@@ -257,7 +257,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 event,
                 WindowEvent::Focused(true) | WindowEvent::Occluded(false)
             ) {
-                s.sync_reduced_motion(win);
+                s.sync_system_settings(win);
             }
             #[cfg(target_os = "android")]
             let mut event = event;

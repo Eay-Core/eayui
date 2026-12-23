@@ -18,6 +18,7 @@ impl Default for UiArena {
             prefers_reduced_motion: false,
             reduced_transparency: false,
             prefers_reduced_transparency: false,
+            native_glass: super::NativeGlass::None,
             solid_surface: crate::theme::Rgba::rgba8(32, 32, 36, 255),
             motion_time_scale: 1.0,
             #[cfg(feature = "devtools")]

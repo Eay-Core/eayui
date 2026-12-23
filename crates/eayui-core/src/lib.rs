@@ -52,7 +52,7 @@ pub use element::{
     GridPlacement, GridTrack, ImageData, ImageDecodeError, ImageFit, ImageId, ImageRegistry,
     Justify, LineCap, LineJoin, LiquidGlass, Message, NodeId, Outline, PathBuilder,
     REPEAT_INITIAL_DELAY_SECS, REPEAT_INTERVAL_SECS, Rect, Responsive, ScrollId, Shortcut,
-    SpinBinding, StrokeStyle, TextEdit, UiArena, UiMount, UiNode, VectorPath,
+    SpinBinding, StrokeStyle, SystemGlass, TextEdit, UiArena, UiMount, UiNode, VectorPath,
     WIDGET_STATE_IDLE_SECS, auto_drag_action, auto_field_action, auto_field_of, auto_set_action,
     auto_step_action, auto_toggle_action, decode_rgba8, decode_svg_rgba8, decorate_node, div,
     drag_layout_key, indexed, is_message_id, is_primary_modifier, message_id, rich_text,

@@ -60,6 +60,8 @@ pub(super) struct WindowState {
     /// Whether the OS sends the window no mouse events now.
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) ignores_mouse: bool,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) glass: super::system_glass::GlassState,
     pub(super) arena: UiArena,
     pub(super) draw_list: FrameDrawList,
     #[cfg(feature = "devtools")]
@@ -131,7 +133,10 @@ impl WindowState {
         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))] mut arena: UiArena,
     ) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
-        arena.follow_reduced_motion(super::system_motion::prefers_reduced_motion());
+        {
+            arena.follow_reduced_motion(super::system_motion::prefers_reduced_motion());
+            arena.follow_reduced_transparency(super::system_motion::prefers_reduced_transparency());
+        }
         Self {
             key,
             window,
@@ -141,6 +146,8 @@ impl WindowState {
             click_through: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             ignores_mouse: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            glass: Default::default(),
             arena,
             draw_list: FrameDrawList::default(),
             #[cfg(feature = "devtools")]
