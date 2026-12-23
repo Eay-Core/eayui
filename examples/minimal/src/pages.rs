@@ -6,11 +6,12 @@ use eayui_components::{
 };
 use eayui_core::{EayTheme, NodeId, UiArena};
 
-use crate::{DemoApp, FocusField, Msg};
+use crate::{DemoApp, EMAIL_FIELD, Msg, PASSWORD_FIELD};
 
 pub(crate) fn dashboard(app: &DemoApp, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
     let t = theme;
     let c = &t.colors;
+    let bar = arena.fit_width(420.0, 64.0);
     let pct = (app.progress * 100.0) as u32;
 
     ui!(arena, t =>
@@ -44,9 +45,9 @@ pub(crate) fn dashboard(app: &DemoApp, arena: &mut UiArena, theme: &EayTheme) ->
                     "Pipeline",
                     subtitle: format!("{pct}% determinate · indeterminate below"),
                     children: [
-                        ProgressBar(420.0, app.progress),
+                        ProgressBar(bar, app.progress),
                         Text("Indeterminate", color: c.text_secondary, size: t.type_scale.small, weight: Medium),
-                        ProgressBar(420.0, 0.0, indeterminate: true),
+                        ProgressBar(bar, 0.0, indeterminate: true),
                         Button(
                             "Advance pipeline",
                             variant: ButtonVariant::Primary,
@@ -92,16 +93,14 @@ pub(crate) fn account(app: &DemoApp, arena: &mut UiArena, theme: &EayTheme) -> N
                     app.email.as_str(),
                     label: "Work email",
                     placeholder: "name@company.com",
-                    focused: app.focus == FocusField::Email,
-                    on_click: Msg::Focus(FocusField::Email),
+                    field_id: EMAIL_FIELD,
                 ),
                 TextInput(
                     app.password.as_str(),
                     label: "Password",
                     placeholder: "••••••••",
                     password: !app.show_password,
-                    focused: app.focus == FocusField::Password,
-                    on_click: Msg::Focus(FocusField::Password),
+                    field_id: PASSWORD_FIELD,
                 ),
                 Switch("Show password", app.show_password, on_click: Msg::ToggleShowPassword),
                 TextInput(

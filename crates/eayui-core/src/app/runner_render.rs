@@ -6,7 +6,7 @@ use super::UserEvent;
 use super::gpu::GpuContext;
 use super::gpu::{DeviceLostNotify, RenderOutcome};
 use super::runner::{EayWindowRunner, logical_viewport_size};
-use super::window_state::WindowState;
+use super::window_state::{WindowState, surface_size};
 use crate::error::EayError;
 use crate::layout::{compute_layout, reemit_retained_layout};
 use crate::renderer::collect_instances;
@@ -196,10 +196,14 @@ impl<A: EayApp> EayWindowRunner<A> {
         if win.context_lost {
             return;
         }
+        #[cfg(target_os = "ios")]
+        if win.in_background {
+            return;
+        }
         if win.gpu.is_none() {
             return;
         }
-        let size = win.window.inner_size();
+        let size = surface_size(&win.window);
         if size.width == 0 || size.height == 0 {
             return;
         }
@@ -253,6 +257,11 @@ impl<A: EayApp> EayWindowRunner<A> {
             win.arena.viewport_width = logical_w;
             win.arena.viewport_height = logical_h;
             win.arena.scale_factor = win.scale_factor;
+            #[cfg(target_os = "ios")]
+            {
+                let keyboard = win.keyboard.as_ref().map_or(0.0, |k| k.height);
+                win.arena.safe_area = super::ios::safe_area(&win.window, keyboard);
+            }
 
             let theme = super::window_state::resolve_frame_theme(
                 &mut win.arena,
@@ -283,6 +292,11 @@ impl<A: EayApp> EayWindowRunner<A> {
                 self.startup_error = Some(err);
                 event_loop.exit();
                 return;
+            }
+            #[cfg(target_os = "ios")]
+            if std::mem::take(&mut win.reveal_field) {
+                win.arena.reveal_focused_node();
+                win.request_redraw();
             }
             win.arena.apply_keyboard_focus_ring(theme.colors.focus_ring);
             #[cfg(not(target_arch = "wasm32"))]
@@ -316,7 +330,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             if first == RenderOutcome::RetryNow {
                 // Swapchain was reconfigured after Lost/Outdated: retry once right away
                 // with the current surface dimensions and already-built draw list (#181).
-                let latest = win.window.inner_size();
+                let latest = surface_size(&win.window);
                 gpu.resize(latest.width, latest.height);
                 gpu.render_frame(
                     clear_color,

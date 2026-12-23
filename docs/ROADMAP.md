@@ -22,7 +22,8 @@ Current release: **`v<!-- gen:version -->0.22.0<!-- /gen:version -->`**. Phases 
 | Incremental layout | Missing (full rebuild per frame) |
 | CSS Grid, custom paint, SVG | Missing |
 | CI on macOS and Windows, GPU pixel tests, benchmarks | Missing |
-| Android and iOS | Missing |
+| iOS | Runs in the simulator ([guide](IOS.md)); device test pending |
+| Android | Missing |
 
 ---
 
@@ -90,7 +91,7 @@ Blocks real applications today.
 - **Q5** API stability policy and 1.0 criteria.
 
 ### Phase 9: Reach
-- **R1** Android and iOS targets.
+- **R1** Android target, and an iOS test on a device.
 - **R2** First real application on `eayui` (`eay-sweep` or `eay-workspace`).
 
 ### Suggested Order

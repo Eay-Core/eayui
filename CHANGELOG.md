@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **iOS target (#125).** Apps run on iPhone and iPad. Focusing a built-in text field opens the keyboard, with composition for Japanese and other input methods, and the page shrinks to stay above it. Rendering pauses in the background. Copy uses the iOS clipboard. Tested in the simulator, not yet on a device. See `docs/IOS.md` for build steps and limits.
+- **`UiArena::safe_area`**: space covered by the notch, the home indicator and the soft keyboard. `AppShell` keeps its content out of it. It is zero on desktop and the web.
+
+### Changed
+- **`AppShell` body no longer grows past the window**, so a `scroll_y` column in it scrolls without a fixed height.
+- **`examples/minimal`** uses built-in text fields, scrolls, and has a drawer menu on phones.
+
+### Fixed
+- **`AppShell::compact_drawer`**: page text no longer shows through the open drawer.
+
 ## [0.22.0] - 2026-12-23
 
 ### Breaking

@@ -8,7 +8,7 @@ use eayui_core::{
     AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, Responsive, Rgba, UiArena, div,
 };
 
-use crate::{BORDER_W, Icon, IconKind};
+use crate::{BORDER_W, DRAWER_Z_INDEX, Icon, IconKind};
 
 // ---------------------------------------------------------------------------
 // Navbar
@@ -351,6 +351,7 @@ impl AppShell {
             .col()
             .w_full()
             .grow(1.0)
+            .min_h(0.0)
             .p(pad)
             .gap(theme.space.md)
             .child(self.content)
@@ -359,6 +360,7 @@ impl AppShell {
         let main_col = div()
             .col()
             .grow(1.0)
+            .min_h(0.0)
             .bg(c.canvas)
             .children([self.navbar, body])
             .build(arena);
@@ -370,6 +372,7 @@ impl AppShell {
             let scrim = div()
                 .absolute()
                 .inset_all(0.0)
+                .z_index(DRAWER_Z_INDEX)
                 .bg(c.canvas.with_alpha(0.52))
                 .on_click(Action::from_id(on_dismiss))
                 .build(arena);
@@ -377,9 +380,14 @@ impl AppShell {
                 .col()
                 .absolute()
                 .inset(Some(0.0), None, Some(0.0), Some(0.0))
+                .z_index(DRAWER_Z_INDEX + 1)
                 .max_w(arena.fit_width(320.0, 24.0))
                 .bg(c.surface)
                 .border(BORDER_W, c.border)
+                .padding(eayui_core::EdgeInsets {
+                    right: 0.0,
+                    ..arena.safe_area
+                })
                 .box_shadow(theme.shadow.lg)
                 .blocks_pointer()
                 .child(self.sidebar)
@@ -393,6 +401,7 @@ impl AppShell {
             .bg(c.canvas)
             .border(BORDER_W, c.border)
             .rounded(theme.radius.lg)
+            .padding(arena.safe_area)
             .clip()
             .children(children)
             .build(arena)
@@ -450,6 +459,23 @@ mod tests {
             .compact_drawer(true, Action::from_id(9))
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[open].children.len(), 3);
+    }
+
+    #[test]
+    fn app_shell_keeps_content_out_of_the_safe_area() {
+        let t = EayTheme::dark();
+        let mut arena = UiArena::default();
+        arena.safe_area.top = 47.0;
+        arena.safe_area.bottom = 34.0;
+        let nav = div().w_full().h(52.0).build(&mut arena);
+        let (side, body) = (div().build(&mut arena), div().build(&mut arena));
+        let shell = AppShell::new(side, nav, body).build(&mut arena, &t);
+        let mut text = eayui_core::text::TextEngine::new();
+        eayui_core::layout::compute_layout(&mut arena, shell, 390.0, 800.0, &mut text).unwrap();
+        assert!(arena.nodes[nav].computed_bounds.y >= 47.0);
+        let main = arena.nodes[shell].children[0];
+        let main = arena.nodes[main].computed_bounds;
+        assert!(main.y + main.height <= 800.0 - 34.0);
     }
 
     #[test]

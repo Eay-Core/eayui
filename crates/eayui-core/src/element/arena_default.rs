@@ -1,7 +1,7 @@
 //! Default values for [`UiArena`] persistent state (kept apart so `arena.rs`
 //! stays within the 600-line guardrail).
 
-use super::{ImageRegistry, PointerTracker, UiArena};
+use super::{EdgeInsets, ImageRegistry, PointerTracker, UiArena};
 use std::collections::HashMap;
 
 impl Default for UiArena {
@@ -44,6 +44,7 @@ impl Default for UiArena {
             files_hovering: false,
             viewport_width: 1280.0,
             viewport_height: 800.0,
+            safe_area: EdgeInsets::ZERO,
             scale_factor: 1.0,
             scroll_offsets: HashMap::new(),
             visual_scroll_offsets: HashMap::new(),

@@ -163,6 +163,17 @@ impl TextEngine {
         let mut db = bundled_font_db();
         #[cfg(all(not(target_arch = "wasm32"), feature = "system-fonts"))]
         db.load_system_fonts();
+        // `fontdb` does not know where iOS keeps its fonts.
+        // shortcut: no Chinese; iOS has only PingFang in a private outline format (`hvgl`), so apps
+        // register their own font until `swash` can read it.
+        #[cfg(all(target_os = "ios", feature = "system-fonts"))]
+        {
+            // The simulator runs on the Mac's file system, with iOS under this folder.
+            let root = std::env::var("SIMULATOR_ROOT").unwrap_or_default();
+            for dir in ["Core", "CoreAddition", "LanguageSupport", "UnicodeSupport"] {
+                db.load_fonts_dir(format!("{root}/System/Library/Fonts/{dir}"));
+            }
+        }
         db.set_sans_serif_family("Inter");
         db.set_monospace_family("JetBrains Mono");
         let font_system = FontSystem::new_with_locale_and_db("en-US".to_string(), db);

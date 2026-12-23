@@ -22,7 +22,7 @@ eayui = "<!-- gen:version_pin -->0.22<!-- /gen:version_pin -->"
 use eayui::prelude::*;
 ```
 
-> **Status:** `v<!-- gen:version -->0.22.0<!-- /gen:version -->`, pre-1.0. The renderer, layout, component catalog, IME input, async tasks, multiple windows, custom fonts, and the accessibility tree are in place. Android and iOS are not supported, and screen readers still need a manual test pass; see the [Roadmap](docs/ROADMAP.md) before building a production app.
+> **Status:** `v<!-- gen:version -->0.22.0<!-- /gen:version -->`, pre-1.0. The renderer, layout, component catalog, IME input, async tasks, multiple windows, custom fonts, and the accessibility tree are in place. iOS runs in the simulator but is new and not tested on a device yet, Android is not supported, and screen readers still need a manual test pass; see the [Roadmap](docs/ROADMAP.md) before building a production app.
 
 ---
 
@@ -65,6 +65,7 @@ use eayui::prelude::*;
 - [GPU Shader & Rendering Pipeline](docs/GPU_PIPELINE.md)
 - [`ui!` Macro DSL](docs/MACRO_DSL_PLAN.md)
 - [Product Roadmap](docs/ROADMAP.md) and [Foundation Plan](docs/FOUNDATION_PLAN.md)
+- [Running on iOS](docs/IOS.md)
 - [Hot reload study](docs/HOT_RELOAD.md)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [AI Agent Skill](skills/eayui/SKILL.md)
 

@@ -82,6 +82,13 @@ pub(super) struct WindowState {
     pub(super) theme_target: Option<EayTheme>,
     pub(super) theme_visual: Option<EayTheme>,
     pub(super) theme_gen: u64,
+    #[cfg(target_os = "ios")]
+    pub(super) keyboard: Option<super::ios::SoftKeyboard>,
+    /// Scroll to the focused field after the next layout, because the keyboard just opened.
+    #[cfg(target_os = "ios")]
+    pub(super) reveal_field: bool,
+    #[cfg(target_os = "ios")]
+    pub(super) in_background: bool,
     /// Whether the input method is enabled for this window.
     pub(super) ime_allowed: bool,
     /// Set whenever input, actions, resize, or theme changes require a full `view()` rebuild.
@@ -96,6 +103,15 @@ pub(super) struct WindowState {
     /// True while an asynchronous Web GPU rebuild is already in flight (#181).
     #[cfg(target_arch = "wasm32")]
     pub(super) gpu_rebuilding: bool,
+}
+
+/// Size of the drawable in physical pixels. On iOS `inner_size` leaves out the safe area.
+pub(super) fn surface_size(window: &Window) -> winit::dpi::PhysicalSize<u32> {
+    if cfg!(target_os = "ios") {
+        window.outer_size()
+    } else {
+        window.inner_size()
+    }
 }
 
 impl WindowState {
@@ -136,6 +152,12 @@ impl WindowState {
             theme_target: None,
             theme_visual: None,
             theme_gen: 0,
+            #[cfg(target_os = "ios")]
+            keyboard: None,
+            #[cfg(target_os = "ios")]
+            reveal_field: false,
+            #[cfg(target_os = "ios")]
+            in_background: false,
             ime_allowed: false,
             needs_view_rebuild: Cell::new(true),
             device_recovery_attempts: 0,

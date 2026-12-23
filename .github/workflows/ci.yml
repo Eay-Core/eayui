@@ -29,7 +29,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
-          targets: ${{ matrix.os == 'ubuntu-latest' && 'wasm32-unknown-unknown' || '' }}
+          targets: ${{ matrix.os == 'ubuntu-latest' && 'wasm32-unknown-unknown,aarch64-apple-ios' || '' }}
 
       - uses: Swatinem/rust-cache@v2
 
@@ -70,6 +70,11 @@ jobs:
       - name: Check wasm32 target (eayui-core + eayui-docs)
         if: matrix.os == 'ubuntu-latest'
         run: cargo check -p eayui-docs --target wasm32-unknown-unknown --locked
+
+      # Type checking needs no Apple SDK, so this does not wait for a macOS runner.
+      - name: Check iOS target
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo clippy -p eayui-minimal --target aarch64-apple-ios --locked -- -D warnings
 
       - name: Minimal web build stays under its size limit
         if: matrix.os == 'ubuntu-latest'

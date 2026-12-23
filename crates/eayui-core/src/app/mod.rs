@@ -19,6 +19,8 @@ mod handle;
 mod harness;
 mod input_state;
 mod input_state_keys;
+#[cfg(target_os = "ios")]
+mod ios;
 mod late_font;
 mod runner;
 mod runner_adjust;
@@ -84,6 +86,8 @@ enum UserEvent {
     Access(accesskit_winit::Event),
     #[cfg(not(target_arch = "wasm32"))]
     DeviceLost(winit::window::WindowId),
+    #[cfg(target_os = "ios")]
+    Keyboard(ios::KeyboardEvent),
     #[cfg(target_arch = "wasm32")]
     FileHover(bool),
     #[cfg(target_arch = "wasm32")]

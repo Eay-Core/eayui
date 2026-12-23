@@ -98,6 +98,11 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 let arena = super::arena_for::<A>();
                 let mut state = WindowState::new(WindowKey::MAIN, window, Some(gpu), scale, arena);
                 state.access = Some(access);
+                #[cfg(target_os = "ios")]
+                {
+                    state.keyboard =
+                        super::ios::SoftKeyboard::install(&state.window, self.access_proxy.clone());
+                }
                 self.windows.insert(id, state);
             }
             Err(err) => {
@@ -138,6 +143,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 self.close_window_by_key(event_loop, key);
             }
             UserEvent::Access(event) => self.handle_access_event(event),
+            #[cfg(target_os = "ios")]
+            UserEvent::Keyboard(event) => self.handle_keyboard(event),
             UserEvent::DeviceLost(window_id) => {
                 self.with_window(window_id, |s, win| s.recover_lost_device(win, event_loop));
             }
@@ -168,8 +175,8 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
     }
 
-    /// Runs `f` on the only window a web build has (its canvas), if it exists yet.
-    #[cfg(target_arch = "wasm32")]
+    /// Runs `f` on the only window a web or iOS build has, if it exists yet.
+    #[cfg(any(target_arch = "wasm32", target_os = "ios"))]
     pub(super) fn with_primary(&mut self, f: impl FnOnce(&mut Self, &mut WindowState)) {
         if let Some(id) = self.windows.keys().next().copied() {
             self.with_window(id, f);
@@ -237,6 +244,12 @@ impl<A: EayApp> EayWindowRunner<A> {
                     gpu.set_scale_factor(scale);
                     gpu.resize(size.width, size.height);
                 }
+                win.request_redraw();
+            }
+            // iOS stops an app that uses the GPU in the background, so `handle_redraw` waits.
+            #[cfg(target_os = "ios")]
+            WindowEvent::Occluded(hidden) => {
+                win.in_background = hidden;
                 win.request_redraw();
             }
             WindowEvent::CursorMoved { position, .. } => {

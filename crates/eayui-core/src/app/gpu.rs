@@ -43,7 +43,7 @@ impl GpuContext {
         window: Arc<Window>,
         on_lost: Option<DeviceLostNotify>,
     ) -> Result<Self> {
-        let size = window.inner_size();
+        let size = super::window_state::surface_size(&window);
         let scale_factor = (window.scale_factor() as f32).max(0.1);
         #[cfg(not(target_arch = "wasm32"))]
         let (surface, adapter) = {
