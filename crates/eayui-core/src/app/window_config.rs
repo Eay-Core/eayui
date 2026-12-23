@@ -180,10 +180,13 @@ impl WindowConfig {
         let title = self.title.as_deref().unwrap_or(fallback_title);
         let mut attrs = Window::default_attributes()
             .with_title(title)
-            .with_inner_size(LogicalSize::new(self.width, self.height))
             .with_resizable(self.resizable)
             .with_decorations(self.decorations)
             .with_transparent(self.transparent);
+        // A phone window always fills the screen; winit would create one of this size.
+        if !cfg!(target_os = "ios") {
+            attrs = attrs.with_inner_size(LogicalSize::new(self.width, self.height));
+        }
         if let Some((w, h)) = self.min_size {
             attrs = attrs.with_min_inner_size(LogicalSize::new(w, h));
         }

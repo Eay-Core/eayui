@@ -18,7 +18,8 @@ use winit::keyboard::{ModifiersState, NamedKey};
 pub(crate) enum Msg {
     Nav(Page),
     ToggleTheme,
-    Focus(FocusField),
+    /// Open or close the sidebar drawer on phones.
+    Menu(bool),
     ToggleNotifs,
     ToggleShowPassword,
     ToggleSelect,
@@ -44,7 +45,7 @@ pub(crate) struct DemoApp {
     theme: EayTheme,
     pub(crate) email: String,
     pub(crate) password: String,
-    pub(crate) focus: FocusField,
+    menu_open: bool,
     pub(crate) show_password: bool,
     pub(crate) notifs: bool,
     pub(crate) region: Option<usize>,
@@ -53,12 +54,11 @@ pub(crate) struct DemoApp {
     pub(crate) saved_flash: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) enum FocusField {
-    None,
-    Email,
-    Password,
-}
+/// Ids of the text fields: the engine edits them and reports changes to `on_field_change`.
+pub(crate) const EMAIL_FIELD: u64 = 1;
+pub(crate) const PASSWORD_FIELD: u64 = 2;
+/// Scroll position of the page body.
+const PAGE_SCROLL: u64 = 1;
 
 impl DemoApp {
     fn new() -> Self {
@@ -68,7 +68,7 @@ impl DemoApp {
             theme: EayTheme::dark(),
             email: "ada@eay.core".into(),
             password: "wgpu-120fps!".into(),
-            focus: FocusField::None,
+            menu_open: false,
             show_password: false,
             notifs: true,
             region: Some(0),
@@ -101,12 +101,15 @@ impl EayApp for DemoApp {
     fn update(&mut self, msg: Msg) {
         self.saved_flash = false;
         match msg {
-            Msg::Nav(page) => self.page = page,
+            Msg::Nav(page) => {
+                self.page = page;
+                self.menu_open = false;
+            }
             Msg::ToggleTheme => {
                 self.dark = !self.dark;
                 self.apply_theme();
             }
-            Msg::Focus(field) => self.focus = field,
+            Msg::Menu(open) => self.menu_open = open,
             Msg::ToggleNotifs => self.notifs = !self.notifs,
             Msg::ToggleShowPassword => self.show_password = !self.show_password,
             Msg::ToggleSelect => self.select_open = !self.select_open,
@@ -122,31 +125,17 @@ impl EayApp for DemoApp {
         }
     }
 
-    fn on_text_input(&mut self, text: &str) {
-        match self.focus {
-            FocusField::Email => self.email.push_str(text),
-            FocusField::Password => self.password.push_str(text),
-            FocusField::None => {}
+    fn on_field_change(&mut self, field: u64, text: &str) {
+        match field {
+            EMAIL_FIELD => self.email = text.into(),
+            PASSWORD_FIELD => self.password = text.into(),
+            _ => {}
         }
     }
 
     fn on_key_named(&mut self, key: NamedKey, _modifiers: ModifiersState) {
         if key == NamedKey::Escape {
-            self.focus = FocusField::None;
             self.select_open = false;
-            return;
-        }
-        if key != NamedKey::Backspace {
-            return;
-        }
-        match self.focus {
-            FocusField::Email => {
-                self.email.pop();
-            }
-            FocusField::Password => {
-                self.password.pop();
-            }
-            FocusField::None => {}
         }
     }
 
@@ -162,6 +151,25 @@ impl EayApp for DemoApp {
             Page::Account => pages::account(self, arena, theme),
             Page::Feedback => pages::feedback(self, arena, theme),
         };
+
+        let mut navbar = Navbar::new()
+            .left([ui!(arena, t => Text(title, weight: SemiBold))])
+            .right([
+                ui!(arena, t => Badge("local", tone: BadgeTone::Accent)),
+                ui!(arena, t =>
+                    Button(
+                        if self.dark { "Light" } else { "Dark" },
+                        variant: ButtonVariant::Ghost,
+                        size: ControlSize::Sm,
+                        on_click: Msg::ToggleTheme,
+                    )
+                ),
+            ]);
+        // On phones the sidebar is a drawer, so the bar needs a button to open it.
+        if arena.is_compact() {
+            navbar = navbar.on_toggle_sidebar(Msg::Menu(true));
+        }
+        let navbar = navbar.build(arena, t);
 
         ui!(arena, t =>
             AppShell(
@@ -182,19 +190,9 @@ impl EayApp for DemoApp {
                     width: 200.0,
                     header: UserTile("EAY Corp", subtitle: "eayui starter"),
                 ),
-                Navbar(
-                    left: [Text(title, weight: SemiBold)],
-                    right: [
-                        Badge("local", tone: BadgeTone::Accent),
-                        Button(
-                            if self.dark { "Light" } else { "Dark" },
-                            variant: ButtonVariant::Ghost,
-                            size: ControlSize::Sm,
-                            on_click: Msg::ToggleTheme,
-                        ),
-                    ],
-                ),
-                body,
+                navbar,
+                Column(w_full, grow: 1.0, min_h: 0.0, clip, scroll_y: PAGE_SCROLL, children: [body]),
+                compact_drawer: (self.menu_open, Msg::Menu(false)),
             )
         )
     }

@@ -302,7 +302,7 @@ fn run_windows_dialog(req: FileDialogRequest) -> FileDialogResult {
     finalize_native_paths(req.kind, paths)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 fn finalize_native_paths(kind: FileDialogKind, paths: Vec<PathBuf>) -> FileDialogResult {
     if paths.is_empty() {
         return FileDialogResult::Cancelled;

@@ -5,7 +5,7 @@
 use super::EayApp;
 use super::runner::EayWindowRunner;
 use super::window_state::WindowState;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
 use winit::dpi::{LogicalPosition, LogicalSize};
 use winit::event::Ime;
 
@@ -41,8 +41,12 @@ impl<A: EayApp> EayWindowRunner<A> {
         let focused = win.arena.focused_auto_field();
         let allowed = focused.is_some();
         if allowed != win.ime_allowed {
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
             win.window.set_ime_allowed(allowed);
+            #[cfg(target_os = "ios")]
+            if let Some(keyboard) = &win.keyboard {
+                keyboard.set_open(allowed);
+            }
             #[cfg(target_arch = "wasm32")]
             if let Some(helper) = self.web_ime.as_mut() {
                 helper.set_focused(allowed);
@@ -62,9 +66,13 @@ impl<A: EayApp> EayWindowRunner<A> {
             let x = f64::from(origin_x + stop.x);
             let y = f64::from(origin_y + stop.top);
             let h = f64::from(stop.height);
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
             win.window
                 .set_ime_cursor_area(LogicalPosition::new(x, y), LogicalSize::new(1.0, h));
+            #[cfg(target_os = "ios")]
+            if let Some(keyboard) = &win.keyboard {
+                keyboard.set_caret(x, y, h);
+            }
             #[cfg(target_arch = "wasm32")]
             if let Some(helper) = self.web_ime.as_ref() {
                 helper.set_caret_rect(x, y, h);

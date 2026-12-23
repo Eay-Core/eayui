@@ -48,8 +48,15 @@ toml = { workspace = true, optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 pollster.workspace = true
-arboard.workspace = true
 accesskit_winit = "0.34"
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "ios")))'.dependencies]
+arboard.workspace = true
+
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2.workspace = true
+objc2-foundation = { workspace = true, features = ["NSArray", "NSDictionary", "NSGeometry", "NSNotification", "NSObject", "NSString", "NSValue"] }
+objc2-ui-kit = { workspace = true, features = ["UIControl", "UIGeometry", "UIPasteboard", "UIResponder", "UIScreen", "UITextField", "UITextInput", "UITextInputTraits", "UIView", "UIWindow"] }
 
 # Wayland clipboard through the data-control protocol; X11 stays the fallback.
 [target.'cfg(all(not(target_arch = "wasm32"), target_os = "linux"))'.dependencies]

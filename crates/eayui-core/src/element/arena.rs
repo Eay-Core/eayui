@@ -50,6 +50,10 @@ pub struct UiArena {
     pub viewport_width: f32,
     /// Current logical viewport height in pixels (populated each frame before `view`).
     pub viewport_height: f32,
+    /// Space at each edge covered by a notch, the home indicator or the soft keyboard, in
+    /// logical pixels (populated each frame before `view`; zero on desktop and the web).
+    /// `AppShell` keeps its content out of it.
+    pub safe_area: super::EdgeInsets,
     /// Current display scale factor (`1.0` on standard DPI, `2.0` on Retina/HiDPI).
     pub scale_factor: f32,
     /// Persistent target vertical scroll offsets keyed by [`ScrollId`].
