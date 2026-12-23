@@ -33,9 +33,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Install software Vulkan adapter (lavapipe) for headless GPU tests, and CJK fonts
+      - name: Install software Vulkan adapter (lavapipe) for headless GPU tests, CJK fonts and an X server
         if: matrix.os == 'ubuntu-latest'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers fonts-noto-cjk
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers fonts-noto-cjk xvfb
 
       - name: Check formatting
         if: matrix.os == 'ubuntu-latest'
@@ -52,6 +52,11 @@ jobs:
         env:
           EAYUI_EXPECT_CJK_FONTS: 1
         run: cargo test --workspace --all-features --locked
+
+      # Ignored by default, because it replaces what a developer has on the clipboard.
+      - name: Test the real clipboard
+        shell: bash
+        run: ${{ matrix.os == 'ubuntu-latest' && 'xvfb-run -a' || '' }} cargo test --workspace --all-features --locked --lib -- --ignored the_real_clipboard
 
       - name: Upload pixel regression diffs on failure
         if: failure()

@@ -390,6 +390,44 @@ pub(super) fn read_clipboard() -> Option<String> {
     .filter(|text| !text.is_empty())
 }
 
+/// Whether the app that copied the content marked it as sensitive.
+pub(super) fn clipboard_is_secret() -> bool {
+    with_activity(|env, activity| {
+        let clipboard = clipboard(env, activity)?;
+        let description = env
+            .call_method(
+                &clipboard,
+                jni_str!("getPrimaryClipDescription"),
+                jni_sig!("()Landroid/content/ClipDescription;"),
+                &[],
+            )?
+            .l()?;
+        if description.is_null() {
+            return Ok(false);
+        }
+        let extras = env
+            .call_method(
+                &description,
+                jni_str!("getExtras"),
+                jni_sig!("()Landroid/os/PersistableBundle;"),
+                &[],
+            )?
+            .l()?;
+        if extras.is_null() {
+            return Ok(false);
+        }
+        let key = env.new_string("android.content.extra.IS_SENSITIVE")?;
+        env.call_method(
+            &extras,
+            jni_str!("getBoolean"),
+            jni_sig!("(Ljava/lang/String;)Z"),
+            &[JValue::Object(&key)],
+        )?
+        .z()
+    })
+    .unwrap_or(false)
+}
+
 /// Whether Android has ended the activity. It then waits for `android_main` to return.
 fn activity_ended() -> bool {
     with_activity(|env, activity| {

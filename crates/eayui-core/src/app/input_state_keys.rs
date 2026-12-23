@@ -243,8 +243,10 @@ pub(super) fn handle_shortcut<A: EayApp>(
             return;
         }
         if (k == 'c' || k == 'x') && win.arena.focused_auto_field().is_some() {
-            if let Some(text) = win.arena.auto_field_copy(k == 'x') {
-                win.clipboard = text;
+            if let Some(text) = win.arena.auto_field_copy(k == 'x')
+                && !text.is_empty()
+            {
+                win.copy(text);
             }
             return;
         }
@@ -272,14 +274,14 @@ pub(super) fn handle_shortcut<A: EayApp>(
             }
             'c' => {
                 if let Some(copied) = app.on_copy() {
-                    win.clipboard = copied;
+                    win.copy(copied);
                 }
                 out.app_mutated = true;
                 return;
             }
             'x' => {
                 if let Some(cut) = app.on_cut() {
-                    win.clipboard = cut;
+                    win.copy(cut);
                 }
                 out.app_mutated = true;
                 return;

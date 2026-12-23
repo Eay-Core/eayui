@@ -838,6 +838,7 @@ dependencies = [
  "accesskit_winit",
  "arboard",
  "bytemuck",
+ "clipboard-win",
  "cosmic-text",
  "eayui-emoji-font",
  "image",
@@ -862,6 +863,7 @@ dependencies = [
  "wgpu",
  "windows-sys 0.52.0",
  "winit",
+ "wl-clipboard-rs",
  "x11rb",
 ]
 

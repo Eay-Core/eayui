@@ -1,8 +1,10 @@
 use super::UserEvent;
+use super::test_host::TestHost;
 use super::window_config::WindowConfig;
 use super::window_state::WindowKey;
 use crate::element::Message;
 use crate::error::{EayError, Result};
+use std::sync::Arc;
 use winit::event_loop::EventLoopProxy;
 
 /// Cloneable, thread-safe handle to the running `eayui` event loop.
@@ -12,7 +14,13 @@ use winit::event_loop::EventLoopProxy;
 /// or deliver a typed message with [`Self::dispatch`].
 #[derive(Clone)]
 pub struct AppHandle {
-    proxy: EventLoopProxy<UserEvent>,
+    target: Target,
+}
+
+#[derive(Clone)]
+enum Target {
+    EventLoop(EventLoopProxy<UserEvent>),
+    Test(Arc<TestHost>),
 }
 
 impl std::fmt::Debug for AppHandle {
@@ -23,12 +31,39 @@ impl std::fmt::Debug for AppHandle {
 
 impl AppHandle {
     pub(super) fn new(proxy: EventLoopProxy<UserEvent>) -> Self {
-        Self { proxy }
+        let target = Target::EventLoop(proxy);
+        Self { target }
     }
 
-    /// Queues `event` for the UI thread; ignored if the event loop has already exited.
-    pub(super) fn send(&self, event: UserEvent) {
-        let _ = self.proxy.send_event(event);
+    pub(super) fn for_test(host: Arc<TestHost>) -> Self {
+        let target = Target::Test(host);
+        Self { target }
+    }
+
+    /// The harness behind this handle, if this is a test.
+    pub(super) fn test_host(&self) -> Option<&TestHost> {
+        match &self.target {
+            Target::EventLoop(_) => None,
+            Target::Test(host) => Some(host),
+        }
+    }
+
+    /// Queues `event` for the UI thread. Returns `false` if the event loop has already exited.
+    /// A test has no event loop and takes only messages.
+    pub(super) fn send(&self, event: UserEvent) -> bool {
+        match (&self.target, event) {
+            (Target::EventLoop(proxy), event) => proxy.send_event(event).is_ok(),
+            (Target::Test(host), UserEvent::Message(message)) => {
+                host.send(message);
+                true
+            }
+            (Target::Test(_), _) => true,
+        }
+    }
+
+    /// [`Self::dispatch`] that tells whether the app still runs.
+    pub(super) fn send_message<M: Message + Send>(&self, msg: M) -> bool {
+        self.send(UserEvent::Message(Box::new(msg)))
     }
 
     /// Wakes the event loop and requests a redraw of the active window.
@@ -36,7 +71,7 @@ impl AppHandle {
     /// Safe to call from any thread. Silently ignored if the event loop has
     /// already exited.
     pub fn request_redraw(&self) {
-        let _ = self.proxy.send_event(UserEvent::Redraw);
+        self.send(UserEvent::Redraw);
     }
 
     /// Sends a typed message to [`super::EayApp::update`] on the UI thread and
@@ -45,7 +80,7 @@ impl AppHandle {
     /// `M` must match the running app's `EayApp::Msg` type; a mismatch triggers
     /// a `debug_assert!` in debug builds and is ignored in release builds.
     pub fn dispatch<M: Message + Send>(&self, msg: M) {
-        let _ = self.proxy.send_event(UserEvent::Message(Box::new(msg)));
+        self.send_message(msg);
     }
 
     /// Opens a native or browser file dialog without blocking the window and
@@ -92,10 +127,11 @@ impl AppHandle {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let key = WindowKey::next();
-            self.proxy
-                .send_event(UserEvent::OpenWindow { key, config })
-                .map_err(|_| EayError::EventLoopClosed)?;
-            Ok(key)
+            if self.send(UserEvent::OpenWindow { key, config }) {
+                Ok(key)
+            } else {
+                Err(EayError::EventLoopClosed)
+            }
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -130,7 +166,7 @@ impl AppHandle {
     pub fn close_window(&self, key: WindowKey) {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let _ = self.proxy.send_event(UserEvent::CloseWindow(key));
+            self.send(UserEvent::CloseWindow(key));
         }
         #[cfg(target_arch = "wasm32")]
         {

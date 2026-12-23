@@ -164,6 +164,14 @@ h.advance(0.5);
 assert!(h.find_by_role_and_label(AccessRole::Status, "Saved").is_some());
 ```
 
+An app that keeps the `AppHandle` from `on_start` gets one from the harness, with a clipboard in memory:
+
+```rust
+let handle = h.handle();
+h.app_mut().on_start(handle);
+h.set_clipboard(Some(ClipboardContent { data: ClipboardData::Text("hi".into()), secret: false }));
+```
+
 `TestHarness` runs real Flexbox layout, hit-testing, press/release matching, touch gestures, keyboard shortcuts, and multi-window dirty tracking (`open_window` / `window_dirty`).
 
 ---

@@ -35,10 +35,11 @@ pub use app::run_android_app;
 #[cfg(target_arch = "wasm32")]
 pub use app::spawn_local;
 pub use app::{
-    AppHandle, ClickThrough, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DroppedFile, EayApp,
-    FileDialogKind, FileDialogRequest, FileDialogResult, FileFilter, InputEvent, InputOutcome,
-    Monitor, PointerButton, TestHarness, TouchPhaseKind, UiContext, WindowConfig, WindowIcon,
-    WindowKey, WindowLevel, run_app, spawn,
+    AppHandle, ClickThrough, ClipboardContent, ClipboardData, ClipboardError, ClipboardFormat,
+    DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DroppedFile, EayApp, FileDialogKind,
+    FileDialogRequest, FileDialogResult, FileFilter, InputEvent, InputOutcome, Monitor,
+    PointerButton, TestHarness, TouchPhaseKind, UiContext, WindowConfig, WindowIcon, WindowKey,
+    WindowLevel, run_app, spawn,
 };
 #[doc(hidden)]
 pub use element::debug_tag;

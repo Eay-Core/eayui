@@ -116,6 +116,8 @@ pub(crate) struct WindowInput {
     pub(crate) right_press_action: Option<ActionId>,
     pub(crate) dirty: bool,
     pub(crate) clipboard: String,
+    /// Whether this event copied text to `clipboard`.
+    pub(crate) copied: bool,
 }
 
 impl WindowInput {
@@ -131,7 +133,13 @@ impl WindowInput {
             right_press_action: None,
             dirty: true,
             clipboard: String::new(),
+            copied: false,
         }
+    }
+
+    pub(super) fn copy(&mut self, text: String) {
+        self.clipboard = text;
+        self.copied = true;
     }
 }
 

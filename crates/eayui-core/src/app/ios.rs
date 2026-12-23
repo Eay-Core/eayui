@@ -259,6 +259,11 @@ pub(super) fn read_clipboard() -> Option<String> {
         .filter(|text| !text.is_empty())
 }
 
+/// iOS has no such mark.
+pub(super) fn clipboard_is_secret() -> bool {
+    false
+}
+
 impl<A: EayApp> EayWindowRunner<A> {
     /// Applies what the soft keyboard did to the app's window.
     pub(super) fn handle_keyboard(&mut self, event: KeyboardEvent) {
