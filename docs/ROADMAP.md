@@ -23,7 +23,7 @@ Current release: **`v<!-- gen:version -->0.22.0<!-- /gen:version -->`**. Phases 
 | CSS Grid, custom paint, SVG | Missing |
 | CI on macOS and Windows, GPU pixel tests, benchmarks | Missing |
 | iOS | Runs in the simulator ([guide](IOS.md)); device test pending |
-| Android | Builds ([guide](ANDROID.md)); emulator and device tests pending |
+| Android | Runs in the emulator ([guide](ANDROID.md)); device tests pending |
 
 ---
 

@@ -47,17 +47,33 @@ impl GpuContext {
         let scale_factor = (window.scale_factor() as f32).max(0.1);
         #[cfg(not(target_arch = "wasm32"))]
         let (surface, adapter) = {
-            let instance = wgpu::Instance::default();
-            let surface = instance.create_surface(window)?;
-            let adapter = instance
-                .request_adapter(&wgpu::RequestAdapterOptions {
-                    power_preference: wgpu::PowerPreference::HighPerformance,
-                    compatible_surface: Some(&surface),
-                    force_fallback_adapter: false,
-                })
-                .await
-                .ok_or(EayError::NoGpuAdapter)?;
-            (surface, adapter)
+            // On Android a Vulkan surface takes the window for itself, even if OpenGL is chosen
+            // in the end. So OpenGL gets its turn only after the Vulkan surface is gone.
+            let turns: &[wgpu::Backends] = if cfg!(target_os = "android") {
+                &[wgpu::Backends::VULKAN, wgpu::Backends::GL]
+            } else {
+                &[wgpu::Backends::all()]
+            };
+            let mut found = None;
+            for &backends in turns {
+                let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+                    backends,
+                    ..Default::default()
+                });
+                let surface = instance.create_surface(window.clone())?;
+                let adapter = instance
+                    .request_adapter(&wgpu::RequestAdapterOptions {
+                        power_preference: wgpu::PowerPreference::HighPerformance,
+                        compatible_surface: Some(&surface),
+                        force_fallback_adapter: false,
+                    })
+                    .await;
+                if let Some(adapter) = adapter {
+                    found = Some((surface, adapter));
+                    break;
+                }
+            }
+            found.ok_or(EayError::NoGpuAdapter)?
         };
         #[cfg(target_arch = "wasm32")]
         let (surface, adapter) = {

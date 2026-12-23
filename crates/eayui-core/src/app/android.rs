@@ -13,7 +13,9 @@ use jni::objects::{JObject, JString, JValue};
 use jni::refs::{Global, LoaderContext};
 use jni::{Env, JavaVM, jni_sig, jni_str};
 use std::sync::OnceLock;
+use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy};
+use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::platform::android::EventLoopBuilderExtAndroid;
 use winit::platform::android::activity::AndroidApp;
 use winit::platform::android::activity::input::{ImeOptions, InputType};
@@ -153,18 +155,24 @@ fn on_java_thread(f: impl FnOnce() + Send + 'static) {
     }
 }
 
+fn surface_view<'local>(
+    env: &mut Env<'local>,
+    activity: &JObject,
+) -> jni::errors::Result<JObject<'local>> {
+    env.get_field(
+        activity,
+        jni_str!("mSurfaceView"),
+        jni_sig!("Lcom/google/androidgamesdk/GameActivity$InputEnabledSurfaceView;"),
+    )?
+    .l()
+}
+
 /// `GameActivity`'s connection to the keyboard.
 fn input_connection<'local>(
     env: &mut Env<'local>,
     activity: &JObject,
 ) -> jni::errors::Result<JObject<'local>> {
-    let view = env
-        .get_field(
-            activity,
-            jni_str!("mSurfaceView"),
-            jni_sig!("Lcom/google/androidgamesdk/GameActivity$InputEnabledSurfaceView;"),
-        )?
-        .l()?;
+    let view = surface_view(env, activity)?;
     env.get_field(
         &view,
         jni_str!("mInputConnection"),
@@ -222,6 +230,15 @@ fn give_text(
         ],
     )?;
     let input = input_connection(env, activity)?;
+    // The connection listens for key presses and types their letter, even with Ctrl held. Without
+    // it, keys reach winit like on a desktop.
+    let view = surface_view(env, activity)?;
+    env.call_method(
+        &view,
+        jni_str!("setOnKeyListener"),
+        jni_sig!("(Landroid/view/View$OnKeyListener;)V"),
+        &[JValue::Object(&JObject::null())],
+    )?;
     env.call_method(
         &input,
         jni_str!("setState"),
@@ -376,6 +393,36 @@ impl<A: EayApp> EayWindowRunner<A> {
                 keyboard.pending = keyboard.pending.saturating_sub(1);
             }
         });
+    }
+
+    /// Prepares for a key press: applies text typed before it, names the keys that winit reports
+    /// as a character on Android, and keeps track of Ctrl, Shift, Alt and Meta, which it leaves out.
+    pub(super) fn before_window_event(&mut self, win: &mut WindowState, event: &mut WindowEvent) {
+        match event {
+            WindowEvent::KeyboardInput { event, .. } => {
+                self.sync_keyboard_text(win);
+                if let Key::Character(ch) = &event.logical_key {
+                    let named = match ch.as_str() {
+                        "\t" => NamedKey::Tab,
+                        "\n" | "\r" => NamedKey::Enter,
+                        " " => NamedKey::Space,
+                        _ => return,
+                    };
+                    event.logical_key = Key::Named(named);
+                }
+                let modifier = match event.logical_key {
+                    Key::Named(NamedKey::Control) => ModifiersState::CONTROL,
+                    Key::Named(NamedKey::Shift) => ModifiersState::SHIFT,
+                    Key::Named(NamedKey::Alt) => ModifiersState::ALT,
+                    Key::Named(NamedKey::Super) => ModifiersState::SUPER,
+                    _ => return,
+                };
+                self.modifiers.set(modifier, event.state.is_pressed());
+            }
+            // The release goes to another app.
+            WindowEvent::Focused(false) => self.modifiers = ModifiersState::empty(),
+            _ => {}
+        }
     }
 
     /// Picks up what winit does not report: the end of the activity, the safe area, the colour

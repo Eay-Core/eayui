@@ -224,6 +224,10 @@ impl<A: EayApp> EayWindowRunner<A> {
             if let Some(access) = win.access.as_mut() {
                 access.process_event(&win.window, &event);
             }
+            #[cfg(target_os = "android")]
+            let mut event = event;
+            #[cfg(target_os = "android")]
+            s.before_window_event(win, &mut event);
             s.handle_window_event_inner(win, event_loop, event);
             // Clicks, keys and paste can all change built-in field focus / text.
             s.flush_auto_field_events(win);

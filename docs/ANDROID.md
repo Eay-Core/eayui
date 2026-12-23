@@ -2,7 +2,7 @@
 
 `eayui` apps run on Android 8.0 (API 26) and later from the same code as desktop and web. This guide builds `examples/minimal`.
 
-> **Status:** the code compiles for Android but has not been run on an emulator or a phone yet (#124).
+> **Status:** tested in the emulator (Android 17) with Gboard and a physical keyboard. Not tested yet: a real phone, Vulkan (the emulator uses OpenGL ES), keyboards that compose text such as Japanese or Chinese, and TalkBack.
 
 ## Set up
 
@@ -56,6 +56,7 @@ Copy `examples/minimal/android` next to your crate, and then:
 ## Known limits
 
 - Text being composed is not underlined, and the app sees it in `on_field_change` before it is final.
+- TalkBack gets the name and role of each control, but not its position yet, so exploring by touch does not find controls.
 - There is no edit menu, but the keyboard's own clipboard can paste.
 - When Android ends the activity, the process ends too. Save what must survive when `on_field_change` or `update` runs.
 - File dialogs and extra windows are not available.

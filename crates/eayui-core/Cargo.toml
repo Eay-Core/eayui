@@ -60,6 +60,8 @@ objc2-ui-kit = { workspace = true, features = ["UIControl", "UIGeometry", "UIPas
 
 # AccessKit's Android adapter needs `GameActivity`, which also brings the soft keyboard support.
 [target.'cfg(target_os = "android")'.dependencies]
+# Off by default upstream; without it TalkBack finds nothing to read.
+accesskit_winit = { version = "0.34", features = ["accesskit_android"] }
 jni.workspace = true
 winit = { workspace = true, features = ["android-game-activity"] }
 
