@@ -4,6 +4,8 @@ mod access_dom;
 mod access_runner;
 mod access_tree;
 mod access_tree_edit;
+#[cfg(target_os = "android")]
+mod android;
 mod deliver;
 #[cfg(feature = "dev-state")]
 mod dev_state;
@@ -21,6 +23,8 @@ mod input_state;
 mod input_state_keys;
 #[cfg(target_os = "ios")]
 mod ios;
+#[cfg(any(target_os = "android", test))]
+mod keyboard_view;
 mod late_font;
 mod runner;
 mod runner_adjust;
@@ -41,6 +45,14 @@ mod web_ime;
 mod window_config;
 mod window_state;
 
+/// Soft keyboard, safe area and clipboard of the phone this build is for.
+#[cfg(target_os = "android")]
+use android as mobile;
+#[cfg(target_os = "ios")]
+use ios as mobile;
+
+#[cfg(target_os = "android")]
+pub use android::run_android_app;
 pub use file_dialog::{FileDialogKind, FileDialogRequest, FileDialogResult, FileFilter};
 pub use file_drop::DroppedFile;
 #[cfg(target_arch = "wasm32")]
@@ -86,8 +98,8 @@ enum UserEvent {
     Access(accesskit_winit::Event),
     #[cfg(not(target_arch = "wasm32"))]
     DeviceLost(winit::window::WindowId),
-    #[cfg(target_os = "ios")]
-    Keyboard(ios::KeyboardEvent),
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    Keyboard(mobile::KeyboardEvent),
     #[cfg(target_arch = "wasm32")]
     FileHover(bool),
     #[cfg(target_arch = "wasm32")]
@@ -209,6 +221,13 @@ pub trait EayApp {
     /// Dispatched on named key presses (arrows, Enter, Escape, shortcuts).
     fn on_key_named(&mut self, _key: NamedKey, _modifiers: ModifiersState) {}
 
+    /// Dispatched for the Android Back button or gesture. Return `true` after using it, for
+    /// example to close a menu or to return to the previous page. On `false`, the default, the
+    /// app goes to the background. An open modal closes first, without this call.
+    fn on_back(&mut self) -> bool {
+        false
+    }
+
     /// Dispatched for character key shortcuts (e.g. `Ctrl+S`, `Cmd+K`, `Ctrl+Shift+P`)
     /// not consumed by a focused text field or [`UiArena::on_shortcut`] (#174).
     /// `key` is the lowercase ASCII key (with physical-key fallback for non-Latin layouts).
@@ -298,45 +317,19 @@ fn arena_for<A: EayApp>() -> UiArena {
 
 /// Initializes the window, `wgpu` surface, and event loop for `app`.
 ///
+/// Android starts an app differently: use `run_android_app` there.
+///
 /// # Errors
 /// Returns [`EayError`] if the event loop, window, or GPU device cannot be created.
-pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
+pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
-        event_loop.set_control_flow(ControlFlow::Wait);
-        #[cfg(feature = "dev-state")]
-        let dev_state = {
-            let mut state = dev_state::DevState::open();
-            state.restore(&mut app);
-            state
-        };
-        let handle = AppHandle::new(event_loop.create_proxy());
-        let access_proxy = event_loop.create_proxy();
-        app.on_start(handle);
-        let mut text_engine = TextEngine::new();
-        app.register_fonts(&mut FontRegistry::new(&mut text_engine))?;
-        let mut runner = EayWindowRunner {
-            app,
-            access_proxy,
-            text_engine,
-            windows: HashMap::new(),
-            modifiers: ModifiersState::default(),
-            clipboard_text: String::new(),
-            other_windows_dirty: false,
-            #[cfg(feature = "dev-state")]
-            dev_state,
-            startup_error: None,
-        };
-        event_loop.run_app(&mut runner)?;
-        if let Some(err) = runner.startup_error {
-            return Err(err);
-        }
-        Ok(())
+        run_native(EventLoop::<UserEvent>::with_user_event().build()?, app)
     }
     #[cfg(target_arch = "wasm32")]
     {
         use winit::platform::web::EventLoopExtWebSys;
+        let mut app = app;
         let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
         event_loop.set_control_flow(ControlFlow::Wait);
         let proxy = event_loop.create_proxy();
@@ -366,4 +359,38 @@ pub fn run_app<A: EayApp + 'static>(mut app: A) -> Result<()> {
         event_loop.spawn_app(runner);
         Ok(())
     }
+}
+
+/// Runs `app` on a native event loop until it exits.
+#[cfg(not(target_arch = "wasm32"))]
+fn run_native<A: EayApp + 'static>(event_loop: EventLoop<UserEvent>, mut app: A) -> Result<()> {
+    event_loop.set_control_flow(ControlFlow::Wait);
+    #[cfg(feature = "dev-state")]
+    let dev_state = {
+        let mut state = dev_state::DevState::open();
+        state.restore(&mut app);
+        state
+    };
+    let handle = AppHandle::new(event_loop.create_proxy());
+    let access_proxy = event_loop.create_proxy();
+    app.on_start(handle);
+    let mut text_engine = TextEngine::new();
+    app.register_fonts(&mut FontRegistry::new(&mut text_engine))?;
+    let mut runner = EayWindowRunner {
+        app,
+        access_proxy,
+        text_engine,
+        windows: HashMap::new(),
+        modifiers: ModifiersState::default(),
+        clipboard_text: String::new(),
+        other_windows_dirty: false,
+        #[cfg(feature = "dev-state")]
+        dev_state,
+        startup_error: None,
+    };
+    event_loop.run_app(&mut runner)?;
+    if let Some(err) = runner.startup_error {
+        return Err(err);
+    }
+    Ok(())
 }

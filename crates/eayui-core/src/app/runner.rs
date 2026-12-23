@@ -16,6 +16,8 @@ use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::event_loop::EventLoopProxy;
+#[cfg(target_os = "android")]
+use winit::keyboard::NamedKey;
 use winit::keyboard::{Key, ModifiersState};
 use winit::window::WindowId;
 
@@ -66,6 +68,12 @@ impl<A: EayApp> EayWindowRunner<A> {
 #[cfg(not(target_arch = "wasm32"))]
 impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        // Android takes the surface away in the background; `suspended` dropped the GPU state.
+        #[cfg(target_os = "android")]
+        self.with_primary(|s, win| {
+            win.device_recovery_attempts = 0;
+            s.recover_lost_device(win, event_loop);
+        });
         if !self.windows.is_empty() {
             return;
         }
@@ -98,10 +106,12 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 let arena = super::arena_for::<A>();
                 let mut state = WindowState::new(WindowKey::MAIN, window, Some(gpu), scale, arena);
                 state.access = Some(access);
-                #[cfg(target_os = "ios")]
+                #[cfg(any(target_os = "ios", target_os = "android"))]
                 {
-                    state.keyboard =
-                        super::ios::SoftKeyboard::install(&state.window, self.access_proxy.clone());
+                    state.keyboard = super::mobile::SoftKeyboard::install(
+                        &state.window,
+                        self.access_proxy.clone(),
+                    );
                 }
                 self.windows.insert(id, state);
             }
@@ -143,12 +153,27 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 self.close_window_by_key(event_loop, key);
             }
             UserEvent::Access(event) => self.handle_access_event(event),
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "android"))]
             UserEvent::Keyboard(event) => self.handle_keyboard(event),
             UserEvent::DeviceLost(window_id) => {
-                self.with_window(window_id, |s, win| s.recover_lost_device(win, event_loop));
+                self.with_window(window_id, |s, win| {
+                    // Without GPU state the app is in the background and has no surface.
+                    if win.gpu.is_some() {
+                        s.recover_lost_device(win, event_loop);
+                    }
+                });
             }
         }
+    }
+
+    #[cfg(target_os = "android")]
+    fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
+        self.with_primary(|_, win| win.gpu = None);
+    }
+
+    #[cfg(target_os = "android")]
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        self.poll_android(event_loop);
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
@@ -175,8 +200,8 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
     }
 
-    /// Runs `f` on the only window a web or iOS build has, if it exists yet.
-    #[cfg(any(target_arch = "wasm32", target_os = "ios"))]
+    /// Runs `f` on the only window a web or phone build has, if it exists yet.
+    #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
     pub(super) fn with_primary(&mut self, f: impl FnOnce(&mut Self, &mut WindowState)) {
         if let Some(id) = self.windows.keys().next().copied() {
             self.with_window(id, f);
@@ -509,6 +534,8 @@ impl<A: EayApp> EayWindowRunner<A> {
                 ..
             } if !win.arena.auto_field_composing() => {
                 match logical_key {
+                    #[cfg(target_os = "android")]
+                    Key::Named(NamedKey::BrowserBack) => self.handle_back(win),
                     Key::Named(named) => self.handle_named_key(win, named),
                     Key::Character(ref ch) => {
                         if self.modifiers.super_key() || self.modifiers.control_key() {

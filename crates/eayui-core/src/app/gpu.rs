@@ -116,9 +116,10 @@ impl GpuContext {
             found.ok_or(EayError::NoGpuAdapter)?
         };
 
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
         let limits = wgpu::Limits::default();
-        #[cfg(target_arch = "wasm32")]
+        // Older phones with only OpenGL ES 3.0 offer about as much as WebGL 2.
+        #[cfg(any(target_arch = "wasm32", target_os = "android"))]
         let limits = {
             let adapter_limits = adapter.limits();
             let mut l =

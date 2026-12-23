@@ -5,6 +5,10 @@ version.workspace = true
 edition.workspace = true
 publish = false
 
+[lib]
+name = "eayui_minimal"
+path = "src/lib.rs"
+
 [[bin]]
 name = "eayui-minimal"
 path = "src/main.rs"

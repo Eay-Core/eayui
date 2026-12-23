@@ -257,10 +257,9 @@ impl<A: EayApp> EayWindowRunner<A> {
             win.arena.viewport_width = logical_w;
             win.arena.viewport_height = logical_h;
             win.arena.scale_factor = win.scale_factor;
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "android"))]
             {
-                let keyboard = win.keyboard.as_ref().map_or(0.0, |k| k.height);
-                win.arena.safe_area = super::ios::safe_area(&win.window, keyboard);
+                win.arena.safe_area = super::mobile::safe_area(win);
             }
 
             let theme = super::window_state::resolve_frame_theme(
@@ -293,7 +292,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 event_loop.exit();
                 return;
             }
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "android"))]
             if std::mem::take(&mut win.reveal_field) {
                 win.arena.reveal_focused_node();
                 win.request_redraw();

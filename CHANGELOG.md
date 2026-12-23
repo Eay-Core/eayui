@@ -9,11 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **iOS target (#125).** Apps run on iPhone and iPad. Focusing a built-in text field opens the keyboard, with composition for Japanese and other input methods, and the page shrinks to stay above it. Rendering pauses in the background. Copy uses the iOS clipboard. Tested in the simulator, not yet on a device. See `docs/IOS.md` for build steps and limits.
+- **Android target (#124).** `run_android_app` starts an app from `android_main`, and `examples/minimal/android` has the Gradle project and a build script. Focusing a built-in text field opens the keyboard, with suggestions and composition. The app gives up its surface in the background and restores it later. The clipboard and the system's dark mode work. It compiles, but has not been run on an emulator or a phone yet. See `docs/ANDROID.md`.
+- **`EayApp::on_back`** for the Android Back button and gesture.
 - **`UiArena::safe_area`**: space covered by the notch, the home indicator and the soft keyboard. `AppShell` keeps its content out of it. It is zero on desktop and the web.
 
 ### Changed
 - **`AppShell` body no longer grows past the window**, so a `scroll_y` column in it scrolls without a fixed height.
-- **`examples/minimal`** uses built-in text fields, scrolls, and has a drawer menu on phones.
+- **`examples/minimal`** is a library with a small `main.rs`, because Android loads the app as a library. It uses built-in text fields, scrolls, and has a drawer menu on phones.
 
 ### Fixed
 - **`AppShell::compact_drawer`**: page text no longer shows through the open drawer.

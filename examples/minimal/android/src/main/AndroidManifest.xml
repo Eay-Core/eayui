@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- enableOnBackInvokedCallback: with `true`, Android stops sending Back to native code. -->
+    <application
+        android:enableOnBackInvokedCallback="false"
+        android:hasCode="true"
+        android:label="eayui minimal"
+        android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+
+        <!-- configChanges: without it, Android restarts the app when the phone is rotated. -->
+        <activity
+            android:name="com.google.androidgamesdk.GameActivity"
+            android:configChanges="colorMode|density|fontScale|fontWeightAdjustment|grammaticalGender|keyboard|keyboardHidden|layoutDirection|locale|mcc|mnc|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <!-- The library name, without `lib` and `.so`. -->
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="eayui_minimal" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -82,10 +82,10 @@ pub(super) struct WindowState {
     pub(super) theme_target: Option<EayTheme>,
     pub(super) theme_visual: Option<EayTheme>,
     pub(super) theme_gen: u64,
-    #[cfg(target_os = "ios")]
-    pub(super) keyboard: Option<super::ios::SoftKeyboard>,
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    pub(super) keyboard: Option<super::mobile::SoftKeyboard>,
     /// Scroll to the focused field after the next layout, because the keyboard just opened.
-    #[cfg(target_os = "ios")]
+    #[cfg(any(target_os = "ios", target_os = "android"))]
     pub(super) reveal_field: bool,
     #[cfg(target_os = "ios")]
     pub(super) in_background: bool,
@@ -152,9 +152,9 @@ impl WindowState {
             theme_target: None,
             theme_visual: None,
             theme_gen: 0,
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "android"))]
             keyboard: None,
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "android"))]
             reveal_field: false,
             #[cfg(target_os = "ios")]
             in_background: false,

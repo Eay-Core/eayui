@@ -7,6 +7,7 @@
 use super::EayApp;
 use super::UserEvent;
 use super::runner::EayWindowRunner;
+use super::window_state::WindowState;
 use crate::element::EdgeInsets;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject, Sel};
@@ -224,7 +225,9 @@ fn caret_frame(x: f64, y: f64, height: f64) -> CGRect {
 }
 
 /// Space at each edge that the notch, the home indicator or the keyboard covers.
-pub(super) fn safe_area(window: &Window, keyboard_height: f32) -> EdgeInsets {
+pub(super) fn safe_area(win: &WindowState) -> EdgeInsets {
+    let window = &win.window;
+    let keyboard_height = win.keyboard.as_ref().map_or(0.0, |k| k.height);
     let scale = window.scale_factor() as f32;
     let (outer, inner) = (window.outer_size(), window.inner_size());
     let (Ok(outer_pos), Ok(inner_pos)) = (window.outer_position(), window.inner_position()) else {

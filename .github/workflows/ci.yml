@@ -29,7 +29,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
-          targets: ${{ matrix.os == 'ubuntu-latest' && 'wasm32-unknown-unknown,aarch64-apple-ios' || '' }}
+          targets: ${{ matrix.os == 'ubuntu-latest' && 'wasm32-unknown-unknown,aarch64-apple-ios,aarch64-linux-android' || '' }}
 
       - uses: Swatinem/rust-cache@v2
 
@@ -75,6 +75,16 @@ jobs:
       - name: Check iOS target
         if: matrix.os == 'ubuntu-latest'
         run: cargo clippy -p eayui-minimal --target aarch64-apple-ios --locked -- -D warnings
+
+      # The runner image has the NDK, which android-activity needs for its C++ part.
+      - name: Check Android target
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          tools=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
+          export CC_aarch64_linux_android=$tools/aarch64-linux-android26-clang
+          export CXX_aarch64_linux_android=$tools/aarch64-linux-android26-clang++
+          export AR_aarch64_linux_android=$tools/llvm-ar
+          cargo clippy -p eayui-minimal --target aarch64-linux-android --locked -- -D warnings
 
       - name: Minimal web build stays under its size limit
         if: matrix.os == 'ubuntu-latest'

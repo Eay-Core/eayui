@@ -50,13 +50,18 @@ toml = { workspace = true, optional = true }
 pollster.workspace = true
 accesskit_winit = "0.34"
 
-[target.'cfg(not(any(target_arch = "wasm32", target_os = "ios")))'.dependencies]
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))'.dependencies]
 arboard.workspace = true
 
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2.workspace = true
 objc2-foundation = { workspace = true, features = ["NSArray", "NSDictionary", "NSGeometry", "NSNotification", "NSObject", "NSString", "NSValue"] }
 objc2-ui-kit = { workspace = true, features = ["UIControl", "UIGeometry", "UIPasteboard", "UIResponder", "UIScreen", "UITextField", "UITextInput", "UITextInputTraits", "UIView", "UIWindow"] }
+
+# AccessKit's Android adapter needs `GameActivity`, which also brings the soft keyboard support.
+[target.'cfg(target_os = "android")'.dependencies]
+jni.workspace = true
+winit = { workspace = true, features = ["android-game-activity"] }
 
 # Wayland clipboard through the data-control protocol; X11 stays the fallback.
 [target.'cfg(all(not(target_arch = "wasm32"), target_os = "linux"))'.dependencies]

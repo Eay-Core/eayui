@@ -28,23 +28,23 @@ pub(super) fn cursor_style_to_winit(style: CursorStyle) -> CursorIcon {
 pub(super) fn write_system_clipboard(text: &str) {
     #[cfg(target_arch = "wasm32")]
     wasm_clip::write_clipboard(text);
-    #[cfg(target_os = "ios")]
-    super::ios::write_clipboard(text);
-    #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    super::mobile::write_clipboard(text);
+    #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
     let _ = native_clip::write(text);
 }
 
 /// Reads plain text from the OS clipboard (native only; the web reads asynchronously).
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn read_system_clipboard() -> Option<String> {
-    #[cfg(target_os = "ios")]
-    return super::ios::read_clipboard();
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    return super::mobile::read_clipboard();
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
     native_clip::read()
 }
 
 /// Desktop clipboard through `arboard`: no child process per operation.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
 mod native_clip {
     use std::cell::RefCell;
 
