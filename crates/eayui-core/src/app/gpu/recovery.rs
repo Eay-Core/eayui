@@ -153,6 +153,11 @@ impl GpuContext {
         let surface_view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
+        let clear_color = if self.config.alpha_mode == wgpu::CompositeAlphaMode::Opaque {
+            clear_color
+        } else {
+            super::alpha::premultiplied(clear_color)
+        };
         self.render_into_view(
             &surface_view,
             fb_width,

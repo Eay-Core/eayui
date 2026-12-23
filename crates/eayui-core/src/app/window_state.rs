@@ -53,6 +53,8 @@ pub(super) struct WindowState {
     pub(super) window: Arc<Window>,
     /// `None` on web until the asynchronous GPU setup finishes.
     pub(super) gpu: Option<GpuContext>,
+    /// [`WindowConfig::transparent`], needed again when the GPU context is rebuilt.
+    pub(super) transparent: bool,
     pub(super) arena: UiArena,
     pub(super) draw_list: FrameDrawList,
     #[cfg(feature = "devtools")]
@@ -129,6 +131,7 @@ impl WindowState {
             key,
             window,
             gpu,
+            transparent: false,
             arena,
             draw_list: FrameDrawList::default(),
             #[cfg(feature = "devtools")]
@@ -251,6 +254,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         key: WindowKey,
         config: WindowConfig,
     ) {
+        let transparent = config.transparent;
         let attrs = config
             .to_winit_attributes(self.app.title())
             .with_visible(false);
@@ -266,7 +270,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         let access = super::access_runner::attach(self, event_loop, &window);
         window.set_visible(true);
         let notify = self.device_lost_notify(window.id());
-        match GpuContext::new(window.clone(), Some(notify)) {
+        match GpuContext::new(window.clone(), transparent, Some(notify)) {
             Ok(gpu) => {
                 self.text_engine
                     .set_max_atlas_size(gpu.max_texture_dimension_2d());
@@ -275,6 +279,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 let arena = super::arena_for::<A>();
                 let mut state = WindowState::new(key, window, Some(gpu), scale, arena);
                 state.access = Some(access);
+                state.transparent = transparent;
                 state.request_redraw();
                 self.windows.insert(id, state);
             }

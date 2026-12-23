@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Native apps ignored the system's reduced motion setting (#282).** `prefers_reduced_motion` now follows it on Windows, macOS, Linux (GNOME and KDE settings), iOS and Android, from the first frame on and again when the window gets focus. An app that sets `arena.reduced_motion` itself keeps its value.
 - **`focus_auto_field` did nothing for a field that was not built yet (#286).** The field now takes focus when it appears in that frame or the next one. See `docs/KEYBOARD_NAVIGATION.md` for a dialog that opens with its field focused.
 - **Text kept its old size** when only its line limit, wrapping or rich-text spans changed.
+- **`WindowConfig::transparent(true)` was still opaque on macOS (#271).** The surface now uses a transparent mode where the platform has one. A canvas colour with zero alpha is clear, whatever its RGB.
 
 ## [0.23.0] - 2026-12-23
 

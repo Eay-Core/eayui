@@ -78,9 +78,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             return;
         }
         // Hidden until the AccessKit adapter exists; AccessKit requires that ordering.
-        let attrs = self
-            .app
-            .window()
+        let config = self.app.window();
+        let attrs = config
             .to_winit_attributes(self.app.title())
             .with_visible(false);
         let window = match event_loop.create_window(attrs) {
@@ -94,7 +93,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         let access = super::access_runner::attach(self, event_loop, &window);
         window.set_visible(true);
         let notify = self.device_lost_notify(window.id());
-        match GpuContext::new(window.clone(), Some(notify)) {
+        match GpuContext::new(window.clone(), config.transparent, Some(notify)) {
             Ok(gpu) => {
                 self.text_engine
                     .set_max_atlas_size(gpu.max_texture_dimension_2d());
@@ -106,6 +105,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 let arena = super::arena_for::<A>();
                 let mut state = WindowState::new(WindowKey::MAIN, window, Some(gpu), scale, arena);
                 state.access = Some(access);
+                state.transparent = config.transparent;
                 #[cfg(any(target_os = "ios", target_os = "android"))]
                 {
                     state.keyboard = super::mobile::SoftKeyboard::install(

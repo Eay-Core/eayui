@@ -10,10 +10,12 @@ use std::sync::atomic::AtomicBool;
 use wgpu::util::DeviceExt;
 use winit::window::Window;
 
+mod alpha;
 pub(crate) mod recovery;
 mod replay;
 mod text_atlas;
 
+use alpha::pick_alpha_mode;
 pub(crate) use recovery::{DeviceLostNotify, RenderOutcome};
 use text_atlas::GlyphTextures;
 
@@ -35,12 +37,17 @@ pub(crate) struct GpuContext {
 
 impl GpuContext {
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn new(window: Arc<Window>, on_lost: Option<DeviceLostNotify>) -> Result<Self> {
-        pollster::block_on(Self::new_async(window, on_lost))
+    pub(super) fn new(
+        window: Arc<Window>,
+        transparent: bool,
+        on_lost: Option<DeviceLostNotify>,
+    ) -> Result<Self> {
+        pollster::block_on(Self::new_async(window, transparent, on_lost))
     }
 
     pub(super) async fn new_async(
         window: Arc<Window>,
+        transparent: bool,
         on_lost: Option<DeviceLostNotify>,
     ) -> Result<Self> {
         let size = super::window_state::surface_size(&window);
@@ -176,10 +183,8 @@ impl GpuContext {
             .find(|f| !f.is_srgb())
             .or(caps.formats.first())
             .ok_or(EayError::UnsupportedSurface)?;
-        let alpha_mode = *caps
-            .alpha_modes
-            .first()
-            .ok_or(EayError::UnsupportedSurface)?;
+        let alpha_mode =
+            pick_alpha_mode(&caps.alpha_modes, transparent).ok_or(EayError::UnsupportedSurface)?;
         let present_mode = if caps.present_modes.contains(&wgpu::PresentMode::Fifo) {
             wgpu::PresentMode::Fifo
         } else {
