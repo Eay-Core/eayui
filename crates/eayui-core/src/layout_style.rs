@@ -131,6 +131,9 @@ pub(crate) fn node_style(
     let min_size = Size {
         width: if let Some(mw) = node.style.min_width {
             length(mw)
+        } else if node.style.text_layout.max_lines == Some(1) && !node.style.no_wrap {
+            // One-line text is cut to the room there is, so it can shrink past its longest word.
+            length(0.0_f32)
         } else if node.style.flex_grow > 0.0
             && (node.style.clip
                 || node.style.scroll_id.is_some()

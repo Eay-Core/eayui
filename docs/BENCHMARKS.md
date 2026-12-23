@@ -55,6 +55,21 @@ Same-session comparison on macOS (Apple Silicon, release profile, median ms):
 
 The churn case is the fully changing worst case. It did not regress: the retained tree also avoids allocating a new Taffy node per frame.
 
+## Memory of an Idle Window (#287)
+
+Release build of `examples/minimal` at `5adede3`, 6 seconds after start, on Windows 11 with Intel UHD Graphics 730. Each was run twice:
+
+| | Working set | Private memory |
+| --- | ---: | ---: |
+| Default | 263 / 262 MB | 225 / 225 MB |
+| `WindowConfig::low_memory(true)` | 142 / 141 MB | 105 / 105 MB |
+
+The difference is memory that wgpu reserves up front, so that later frames need no new blocks. Every window reserves its own. Metal, OpenGL and browsers ignore the option.
+
+Frame times of both settings have not been compared yet, which is why the default favours speed. The blocks of Direct3D 12 are the smallest: by their size, frames with more than about 9,400 shapes or 21,000 characters need a new one each time.
+
+To compare them, measure frames in a real window, or call `GpuContext::render_into_view` with two frames in flight. `cargo xtask bench` creates no GPU device, and `HeadlessRenderer` waits for every frame and copies it back, which hides the difference. Useful scenes are 5,000, 15,000, 30,000, 50,000 and 100,000 shapes, one with much text, and one where the glyph atlas grows.
+
 ## Baseline Numbers
 
 Measured on macOS (Apple Silicon, release profile, `cargo xtask bench --write-baseline`):

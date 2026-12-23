@@ -1,6 +1,6 @@
-# `eayui` — Component Catalog (<!-- gen:components -->171<!-- /gen:components --> Documented Components)
+# `eayui` — Component Catalog (<!-- gen:components -->172<!-- /gen:components --> Documented Components)
 
-This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->171<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
+This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->172<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
 
 **Generated file.** Everything between the `gen:catalog` markers below is written by `cargo xtask docs` from the catalog in code. Do not edit it by hand. To add a component, add its `ComponentDoc` entry in `crates/eayui-docs/src/catalog/`, then run `cargo xtask docs`. `cargo xtask check` fails until the catalog is regenerated.
 
@@ -20,9 +20,9 @@ Related references:
 | Layout & Views | 21 |
 | Navigation | 19 |
 | Overlays & Feedback | 20 |
-| Data & Display | 43 |
+| Data & Display | 44 |
 | Effects & Motion | 20 |
-| **Total** | **171** |
+| **Total** | **172** |
 
 ---
 
@@ -154,7 +154,7 @@ Related references:
 | `EmojiPicker` | Categorized, searchable GPU symbol & reaction picker with recent strip, colour tone swatches, and shortcode preview. |
 | `SpotlightTour` | Multi-step interactive onboarding walkthrough and coachmark card with linear progress bar, target anchor tag, clickable dots, and completion summary. |
 
-## Data & Display (43)
+## Data & Display (44)
 
 | Component | Description |
 | :--- | :--- |
@@ -168,6 +168,7 @@ Related references:
 | `DescriptionList` | Read-only label and value pairs for detail pages such as orders or profiles, in one to four columns that drop to one on compact windows. |
 | `StatTile` | KPI metric tile pairing a muted label with a large value and optional status badge. |
 | `TreemapCanvas` | GPU squarified treemap with hatched/cross/dot patterns, staggered entrance animation, legend, and live inspector. |
+| `BarList` | Ranked rows with a bar for their share, such as the largest folders or top pages, with optional icon, detail, value and percentage. |
 | `Carousel` | Smooth 120 FPS spring-animated carousel with swipe/drag scrubbing, multi-item basis sizing, custom spacing, vertical orientation, autoplay, RTL, and CarouselApi. |
 | `Chart` | Composable Pure-GPU SDF chart engine covering Area, Bar, NegativeBar, HorizontalBar, Line, Pie/Donut, Radar, Radial gauges, ChartConfig, ChartTooltip, ChartLegend, and RTL. |
 | `Table` | Lightweight semantic table primitive supporting both plain text and rich TableCell::node structured object rows (avatars, badges, progress bars). |

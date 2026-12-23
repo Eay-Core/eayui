@@ -303,22 +303,9 @@ impl<A: EayApp> EayWindowRunner<A> {
             .arena
             .auto_field_text_node(key)
             .and_then(|n| win.arena.nodes.get(n))?;
-        let crate::element::NodeKind::Text {
-            content,
-            font_size,
-            weight,
-            family,
-            ..
-        } = &node.kind
-        else {
-            return None;
-        };
         let b = node.computed_bounds;
-        let max_width = (!node.style.no_wrap && b.width > 0.0).then_some(b.width + 1.0);
-        let stops = self
-            .text_engine
-            .caret_stops(content, *font_size, *weight, *family, max_width);
-        Some((stops, b.x, b.y))
+        let stops = self.text_engine.node_caret_stops(node);
+        (!stops.is_empty()).then_some((stops, b.x, b.y))
     }
 
     /// Char index in auto field `key` under logical point `(x, y)`, using the same

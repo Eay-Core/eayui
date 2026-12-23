@@ -83,8 +83,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             1.0,
             super::arena_for::<A>(),
         );
-        let transparent = self.app.window().transparent;
-        state.transparent = transparent;
+        let options = self.app.window().gpu_options();
+        state.gpu_options = options;
         state.arena.prefers_reduced_motion = web_win
             .as_ref()
             .and_then(|w| w.match_media("(prefers-reduced-motion: reduce)").ok())
@@ -160,7 +160,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         }
         let notify = self.wasm_device_lost_notify();
         wasm_bindgen_futures::spawn_local(async move {
-            let res = GpuContext::new_async(window.clone(), transparent, notify)
+            let res = GpuContext::new_async(window.clone(), options, notify)
                 .await
                 .map(|gpu| (window, gpu));
             let _ = proxy.send_event(UserEvent::GpuReady(res));

@@ -5,7 +5,7 @@ use std::borrow::Cow;
 
 use super::{FrameDrawList, RectInstance};
 use crate::element::{NodeKind, Rect, UiNode};
-use crate::text::{GlyphInstance, TextEngine};
+use crate::text::{FitSpec, GlyphInstance, TextEngine};
 use crate::theme::Rgba;
 
 /// Paints one `Text` node's glyphs: cut to `text_layout.max_lines` with an ellipsis, aligned
@@ -32,12 +32,10 @@ pub(super) fn emit_text_glyphs(
     let start = draw_list.glyphs.len();
     // Fully transparent text (layout-only shadows) emits no glyphs.
     let invisible = color.a <= 0.0 && node.style.text_runs.is_none();
-    let max_width = if node.style.no_wrap {
-        None
-    } else {
-        (bounds.width > 0.0).then_some(bounds.width + 1.0)
-    };
     let layout = node.style.text_layout;
+    // Text with a line limit is cut even in a box squeezed to nothing.
+    let limited = bounds.width > 0.0 || layout.max_lines.is_some();
+    let max_width = (!node.style.no_wrap && limited).then_some(bounds.width + 1.0);
     if let Some(spans) = &node.style.rich_spans {
         if invisible {
             return;
@@ -73,9 +71,16 @@ pub(super) fn emit_text_glyphs(
         );
         return;
     }
-    let shown = match (layout.max_lines, max_width) {
-        (Some(lines), Some(width)) if !invisible => {
-            text_engine.fit_to_lines(content, *font_size, *weight, *family, width, lines)
+    let shown = match max_width {
+        Some(width) if !invisible => {
+            let spec = FitSpec {
+                size: *font_size,
+                weight: *weight,
+                family: *family,
+                width,
+                layout,
+            };
+            text_engine.fit_text(content, spec)
         }
         _ => Cow::Borrowed(content.as_str()),
     };
@@ -140,7 +145,7 @@ pub(super) fn emit_text_glyphs(
         recolor_runs(glyphs, text_engine.last_glyph_bytes(), runs, node_opacity);
     }
     if let Some(edit) = node.style.text_edit {
-        let stops = text_engine.caret_stops(content, *font_size, *weight, *family, max_width);
+        let stops = text_engine.node_caret_stops(node);
         emit_text_edit(
             draw_list,
             node.clip_rect,

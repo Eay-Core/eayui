@@ -9,7 +9,7 @@ use super::EayApp;
 use super::input_state_keys::{handle_named_key, handle_shortcut, handle_touch};
 use super::runner_touch::{TouchState, should_activate_release};
 use super::window_state::WindowKey;
-use crate::element::{ActionId, NodeKind, Rect, ScrollId, UiArena};
+use crate::element::{ActionId, Rect, ScrollId, UiArena};
 use crate::text::TextEngine;
 use winit::keyboard::{ModifiersState, NamedKey};
 
@@ -265,19 +265,11 @@ pub(super) fn auto_field_index_at(
     else {
         return usize::MAX;
     };
-    let NodeKind::Text {
-        content,
-        font_size,
-        weight,
-        family,
-        ..
-    } = &node.kind
-    else {
-        return usize::MAX;
-    };
     let b = node.computed_bounds;
-    let max_width = (!node.style.no_wrap && b.width > 0.0).then_some(b.width + 1.0);
-    let stops = text_engine.caret_stops(content, *font_size, *weight, *family, max_width);
+    let stops = text_engine.node_caret_stops(node);
+    if stops.is_empty() {
+        return usize::MAX;
+    }
     crate::text::caret_index_at(&stops, x - b.x, y - b.y)
 }
 

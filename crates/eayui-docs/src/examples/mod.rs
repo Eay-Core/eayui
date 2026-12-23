@@ -6,6 +6,7 @@ pub(crate) mod aspect_ratio;
 mod attachment;
 mod avatar;
 mod avatar_extra;
+mod bar_list;
 mod basic;
 mod button;
 mod button_group;
@@ -133,6 +134,7 @@ impl DocsApp {
             ComponentId::Label => self.examples_label(arena),
             ComponentId::LayoutGrid => self.examples_layout_grid(arena),
             ComponentId::Menubar => self.examples_menubar(arena),
+            ComponentId::BarList => self.examples_bar_list(arena),
             ComponentId::Meter => self.examples_meter(arena),
             ComponentId::MultiSelect => self.examples_multi_select(arena),
             ComponentId::Navbar => self.examples_navbar(arena),

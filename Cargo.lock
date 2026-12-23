@@ -854,6 +854,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tiny-skia",
  "toml",
+ "unicode-bidi",
  "unicode-segmentation",
  "wasm-bindgen",
  "wasm-bindgen-futures",

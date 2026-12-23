@@ -142,6 +142,7 @@ impl Navbar {
                 .build(arena, theme);
             let btn = div()
                 .row()
+                .shrink_0()
                 .w(28.0)
                 .h(28.0)
                 .items_center()
@@ -152,7 +153,8 @@ impl Navbar {
                 .accessible(Accessible::new(AccessRole::Button, "Toggle sidebar"))
                 .child(icon)
                 .build(arena);
-            let divider = div().w(1.0).h(16.0).bg(c.border).build(arena);
+            let divider = div().shrink_0().w(1.0).h(16.0).bg(c.border);
+            let divider = divider.build(arena);
             left_children.push(btn);
             left_children.push(divider);
         }
@@ -160,6 +162,7 @@ impl Navbar {
 
         let left_group = div()
             .row()
+            .min_w(0.0)
             .items_center()
             .gap(theme.space.sm)
             .children(left_children)
@@ -167,6 +170,7 @@ impl Navbar {
 
         let right_group = div()
             .row()
+            .shrink_0()
             .items_center()
             .gap(theme.space.sm)
             .children(self.right)
@@ -360,6 +364,7 @@ impl AppShell {
         let main_col = div()
             .col()
             .grow(1.0)
+            .min_w(0.0)
             .min_h(0.0)
             .bg(c.canvas)
             .children([self.navbar, body])

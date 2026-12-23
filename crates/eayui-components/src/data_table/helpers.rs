@@ -495,6 +495,7 @@ pub(super) fn build_body_cell(
                 size,
                 family,
                 one_line,
+                col.cut,
                 s.cell_pad_x,
             )
         }

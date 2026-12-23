@@ -210,6 +210,7 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::KanbanBoard => IconKind::Kanban,
         ComponentId::Kbd => IconKind::Keyboard,
         ComponentId::LogViewer => IconKind::ScrollText,
+        ComponentId::BarList => IconKind::ChartBarDecreasing,
         ComponentId::Meter => IconKind::Gauge,
         ComponentId::ProgressBar => IconKind::TrendingUp,
         ComponentId::QrCode => IconKind::QrCode,

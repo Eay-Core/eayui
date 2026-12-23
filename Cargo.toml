@@ -67,6 +67,7 @@ objc2-foundation = "0.2"
 objc2-ui-kit = "0.2"
 # Same version as android-activity and accesskit_android use.
 jni = "0.22"
+unicode-bidi = "0.3"
 unicode-segmentation = "1.12"
 
 [workspace.lints.clippy]

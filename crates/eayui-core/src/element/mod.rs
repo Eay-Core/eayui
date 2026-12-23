@@ -577,12 +577,11 @@ pub use auto_state::{
 };
 pub use breakpoint::{Breakpoint, Responsive};
 pub use builder::{
-    DivBuilder, UiMount, div, rich_text, text, text_bold, text_layout, text_medium, text_mono,
-    text_no_wrap, text_selectable, text_semibold, text_style, text_weighted, text_with_family,
+    DivBuilder, UiMount, div, rich_text, text, text_bold, text_cut, text_layout, text_medium,
+    text_mono, text_no_wrap, text_selectable, text_semibold, text_style, text_weighted,
+    text_with_family,
 };
 pub use canvas::{Canvas, FillRule, LineCap, LineJoin, PathBuilder, StrokeStyle, VectorPath};
-pub use canvas_paint::CanvasPainter;
-pub use debug_tag::debug_tag;
 pub use decorate_node::{DecorateNode, DecoratedBox, decorate_node};
 pub use decoration::{
     BorderRadius, BorderSides, BorderStyle, BoxShadow, EdgeInsets, Gradient, GradientStop, Outline,
@@ -598,3 +597,4 @@ pub use liquid_glass::LiquidGlass;
 pub use message::{Action, Message, indexed, is_message_id, message_id};
 pub use pointer::PointerTracker;
 pub use shortcut::{Shortcut, is_primary_modifier, shortcut_ascii_key};
+pub use {canvas_paint::CanvasPainter, debug_tag::debug_tag};

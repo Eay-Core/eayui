@@ -9,7 +9,7 @@ Before writing or modifying `eayui` code, load the official Agent Skill in [`ski
 Progressive-disclosure reference files (read on demand):
 - [`skills/eayui/references/ui-macro.md`](skills/eayui/references/ui-macro.md) — `ui!` Flutter-style macro DSL grammar, shorthands, control flow, and Flexbox layout rules.
 - [`skills/eayui/references/box-decoration.md`](skills/eayui/references/box-decoration.md) — universal GPU styling via `BoxDecoration`, `DecorateNode` (`.decorate(arena, dec)`), `DecoratedBox`, and direct `.decoration(...)`.
-- [`skills/eayui/references/components.md`](skills/eayui/references/components.md) — full catalog of all <!-- gen:components -->171<!-- /gen:components --> documented `eayui-components` widgets across 6 categories and the `/blocks` templates.
+- [`skills/eayui/references/components.md`](skills/eayui/references/components.md) — full catalog of all <!-- gen:components -->172<!-- /gen:components --> documented `eayui-components` widgets across 6 categories and the `/blocks` templates.
 - [`skills/eayui/references/contributing.md`](skills/eayui/references/contributing.md) — workspace architecture, shader rules, and contributor guardrails.
 
 ## Core Conventions

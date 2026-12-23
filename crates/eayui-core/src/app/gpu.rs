@@ -15,6 +15,7 @@ pub(crate) mod recovery;
 mod replay;
 mod text_atlas;
 
+use super::window_config::GpuOptions;
 use alpha::surface_alpha;
 pub(crate) use recovery::{DeviceLostNotify, RenderOutcome};
 use text_atlas::GlyphTextures;
@@ -41,15 +42,15 @@ impl GpuContext {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn new(
         window: Arc<Window>,
-        transparent: bool,
+        options: GpuOptions,
         on_lost: Option<DeviceLostNotify>,
     ) -> Result<Self> {
-        pollster::block_on(Self::new_async(window, transparent, on_lost))
+        pollster::block_on(Self::new_async(window, options, on_lost))
     }
 
     pub(super) async fn new_async(
         window: Arc<Window>,
-        transparent: bool,
+        options: GpuOptions,
         on_lost: Option<DeviceLostNotify>,
     ) -> Result<Self> {
         let size = super::window_state::surface_size(&window);
@@ -163,7 +164,7 @@ impl GpuContext {
                     label: Some("eayui_device"),
                     required_features: wgpu::Features::empty(),
                     required_limits: limits,
-                    memory_hints: wgpu::MemoryHints::default(),
+                    memory_hints: options.memory_hints(),
                 },
                 None,
             )
@@ -186,8 +187,9 @@ impl GpuContext {
             .or(caps.formats.first())
             .ok_or(EayError::UnsupportedSurface)?;
         let backend = adapter.get_info().backend;
-        let (alpha_mode, see_through) = surface_alpha(&caps.alpha_modes, backend, transparent)
-            .ok_or(EayError::UnsupportedSurface)?;
+        let (alpha_mode, see_through) =
+            surface_alpha(&caps.alpha_modes, backend, options.transparent)
+                .ok_or(EayError::UnsupportedSurface)?;
         let present_mode = if caps.present_modes.contains(&wgpu::PresentMode::Fifo) {
             wgpu::PresentMode::Fifo
         } else {

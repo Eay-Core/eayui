@@ -54,14 +54,15 @@ pub use element::{
     WIDGET_STATE_IDLE_SECS, auto_drag_action, auto_field_action, auto_field_of, auto_set_action,
     auto_step_action, auto_toggle_action, decode_rgba8, decode_svg_rgba8, decorate_node, div,
     drag_layout_key, indexed, is_message_id, is_primary_modifier, message_id, rich_text,
-    shortcut_ascii_key, step_spring, text, text_bold, text_layout, text_medium, text_mono,
-    text_no_wrap, text_selectable, text_semibold, text_style, text_weighted, text_with_family,
+    shortcut_ascii_key, step_spring, text, text_bold, text_cut, text_layout, text_medium,
+    text_mono, text_no_wrap, text_selectable, text_semibold, text_style, text_weighted,
+    text_with_family,
 };
 pub use error::{EayError, Result};
-pub use locale::{DateOrder, Locale, UiDirection, UiStrings};
+pub use locale::{ByteUnits, DateOrder, Locale, UiDirection, UiStrings};
 pub use motion::{Easing, Spring, Tween};
 pub use snapshot::draw_list_fingerprint;
-pub use text::{FontRegistry, TextAlign, TextLayout, TextSpan};
+pub use text::{FontRegistry, TextAlign, TextCut, TextLayout, TextSpan};
 pub use theme::{
     BaseColor, ColorRole, ColorTokens, Density, EayTheme, EayThemeBuilder, FontTokens, MotionScale,
     NamedTheme, RadiusScale, Rgba, ShadowScale, SpaceScale, ThemeMode, TypeScale,

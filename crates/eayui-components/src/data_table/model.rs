@@ -3,7 +3,7 @@ use std::cmp::Ordering;
 
 #[cfg(doc)]
 use super::DataTable;
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, ScrollId};
+use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, ScrollId, TextCut};
 
 /// Width of the leading checkbox column when row selection is enabled.
 pub(super) const SELECT_COL_W: f32 = 36.0;
@@ -89,6 +89,8 @@ pub struct TableColumn<'a> {
     pub muted: bool,
     /// Lets long text continue on more lines (default `true`), see [`TableColumn::wrap`].
     pub wrap: bool,
+    /// Which part of text that is too wide gives way to `…`, see [`TableColumn::cut`].
+    pub cut: TextCut,
     /// Whether this column is currently visible (default `true`).
     pub visible: bool,
     /// Optional action to move this column one position toward the start (`‹`).
@@ -115,6 +117,7 @@ impl<'a> TableColumn<'a> {
             mono: false,
             muted: false,
             wrap: true,
+            cut: TextCut::End,
             visible: true,
             on_move_left: None,
             on_move_right: None,
@@ -168,6 +171,14 @@ impl<'a> TableColumn<'a> {
     pub fn wrap(mut self, wrap: bool) -> Self {
         self.wrap = wrap;
         self
+    }
+
+    /// Keeps text on one line and chooses which part gives way to `…`, e.g.
+    /// [`TextCut::Middle`] for file names.
+    #[must_use]
+    pub fn cut(mut self, cut: TextCut) -> Self {
+        self.cut = cut;
+        self.wrap(false)
     }
 
     /// Controls column visibility (`false` hides the column header and all its cells).

@@ -32,7 +32,7 @@ impl_ui_mount!(themed:
     Accordion<'_>, AlertBanner<'_>, AlertDialog<'_>, AppShell, AspectRatio, Attachment<'_>,
     AttachmentAction<'_>, AttachmentActions, AttachmentContent, AttachmentDescription<'_>,
     AttachmentGroup, AttachmentMedia, AttachmentTitle<'_>,
-    Avatar<'_>, AvatarGroupCount<'_>, Badge<'_>, Breadcrumb<'_>, Button<'_>, ButtonGroup<'_>,
+    Avatar<'_>, AvatarGroupCount<'_>, Badge<'_>, BarList<'_>, Breadcrumb<'_>, Button<'_>, ButtonGroup<'_>,
     ButtonGroupSeparator, ButtonGroupText<'_>, Calendar, Card<'_>, CardAction, CardContent,
     CardDescription<'_>, CardFooter, CardHeader<'_>, CardTitle<'_>, Carousel, CarouselItem,
     CarouselNavButton, ChainOfThought<'_>, Chart<'_>, ChartLegend<'_>, ChartTooltip<'_>, ChatBubble<'_>,

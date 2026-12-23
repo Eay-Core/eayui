@@ -10,6 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Screen readers know where controls are.** Native apps publish the visible position of each control, so touch exploration on phones and the focus box work. Controls that are scrolled away or covered by an open menu have no position. Tried with TalkBack in the Android emulator.
 - **`EayApp::on_file_drop_in`** tells which drop area received a file. Name areas with `Dropzone::zone`, or make your own with `UiArena::file_zone`. `TestHarness` can hover and drop files.
+- **Long text can be cut in the middle or at the start (#285).** `Text(name, cut: Middle)`, `text_cut` and `TableColumn::cut` keep `meeting-rec…final.mp4` on one line, with the file extension. Emoji and combined characters stay whole. `TextLayout` has a new `cut` field, so add it or `..Default::default()` to struct literals.
+- **`BarList`**: ranked rows with a bar for their share, for the largest folders, top pages or spending by category (#288). Rows can have an icon, a second line, a value and a percentage, and can be clicked. `BarList::lazy` with `max_height` builds only the visible rows of a very long list.
+- **`Breadcrumb::one_line` and `max_items`** move the middle of a long trail into a menu behind `…` (#284). `one_line` hides only what does not fit and suits a `Navbar`; when the first and last names alone are too long, they end in `…`, or are cut where `cut` says.
+- **`UiArena::watched_width`** returns the last width of a tracked node and draws one more frame when it changes, for views that depend on their own width.
+- **`VirtualList::shrink_to_fit`** makes `viewport_height` the maximum, so a short list is as tall as its rows and does not scroll (#283).
+- **`WindowConfig::low_memory(true)`** saves GPU memory with Vulkan and Direct3D 12 (#287). An idle `examples/minimal` went from 225 to 105 MB of private memory on Windows. It is off by default, because frames that draw very much can take longer; see `docs/BENCHMARKS.md`.
+- **`Action::scoped`** gives a message its own id within a list, for rows that send the same message as another control.
+- **`Locale::format_bytes`** writes file sizes such as `1.5 MB` with the locale's decimal separator. `format_bytes_in` takes `ByteUnits::Binary` for `MiB`, and `ByteUnits::split` returns the number and the unit apart (#289).
+
+### Changed
+- **One-line text (`max_lines: 1`) can now shrink** in a row, so it is cut instead of pushing its siblings out. This includes rich text, and text with letter spacing is cut at its real width.
+- **`Navbar`** keeps its right side at full width and lets the left side shrink.
 
 ### Fixed
 - **`Select`**: screen readers now see the options of an open menu, with the selected and disabled ones marked.
@@ -17,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Status` with `StatusKind::Online` redrew the window all the time (#281).** It is steady now; `.pulse(true)` brings the animation back. `Building` still pulses, but not under reduced motion. `Skeleton`, `Carousel` autoplay and animated `FlowEditor` edges also hold still then.
 - **Native apps ignored the system's reduced motion setting (#282).** `prefers_reduced_motion` now follows it on Windows, macOS, Linux (GNOME and KDE settings), iOS and Android, from the first frame on and again when the window gets focus. An app that sets `arena.reduced_motion` itself keeps its value.
 - **`focus_auto_field` did nothing for a field that was not built yet (#286).** The field now takes focus when it appears in that frame or the next one. See `docs/KEYBOARD_NAVIGATION.md` for a dialog that opens with its field focused.
+- **Selecting text that was cut with `max_lines`** highlighted the wrong place.
 - **Text kept its old size** when only its line limit, wrapping or rich-text spans changed.
 - **`WindowConfig::transparent(true)` was still opaque on macOS (#271).** The surface now uses a transparent mode where the platform has one. A canvas colour with zero alpha is clear, whatever its RGB. In the browser the page behind the canvas shows through, and frosted and glass surfaces stay see-through where nothing is behind them. Without `transparent(true)` the canvas is always opaque.
 - **File drops had an old position on macOS, and every `Dropzone` lit up at once (#272).** Drops now report where the files landed, and `UiArena::files_hover_pos` follows them while they hover. Only the `Dropzone` under the files highlights.

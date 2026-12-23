@@ -70,7 +70,10 @@ pub fn compute_virtual_window(
 }
 
 /// Scrolls `scroll_id` just enough to bring row `index` of a [`VirtualList`]
-/// fully into its `viewport_height` (e.g. after keyboard selection).
+/// fully into view (e.g. after keyboard selection).
+///
+/// `viewport_height` is the room for rows here: the height of the list without its padding and
+/// border, `height - 2.0 * theme.space.sm - 2.0`.
 pub fn virtual_reveal(
     arena: &mut UiArena,
     scroll_id: ScrollId,
@@ -98,6 +101,7 @@ pub struct VirtualList<F> {
     row_height: f32,
     row_gap: f32,
     viewport_height: f32,
+    shrink_to_fit: bool,
     overscan: usize,
     scroll_id: ScrollId,
     render_row: F,
@@ -111,6 +115,11 @@ where
     F: FnMut(&mut UiArena, &EayTheme, usize) -> NodeId,
 {
     /// Create a new virtualized list over `total_items` fixed-height rows.
+    ///
+    /// `viewport_height` is the outer height of the list. Besides the rows it holds a gap
+    /// under each row ([`Self::row_gap`]), padding (`theme.space.sm`) and a border at the
+    /// top and bottom, so `total_items * row_height` is too small to show every row. Use
+    /// [`Self::shrink_to_fit`] for a list that is only as tall as its rows need.
     pub fn new(
         total_items: usize,
         row_height: f32,
@@ -123,6 +132,7 @@ where
             row_height,
             row_gap: 4.0,
             viewport_height,
+            shrink_to_fit: false,
             overscan: DEFAULT_OVERSCAN,
             scroll_id,
             render_row,
@@ -135,6 +145,13 @@ where
     /// Set the vertical gap between rows in logical pixels.
     pub fn row_gap(mut self, gap: f32) -> Self {
         self.row_gap = gap.max(0.0);
+        self
+    }
+
+    /// Makes `viewport_height` the maximum: a list with fewer rows is only as tall as they
+    /// need, and does not scroll.
+    pub fn shrink_to_fit(mut self) -> Self {
+        self.shrink_to_fit = true;
         self
     }
 
@@ -169,7 +186,14 @@ where
     pub fn build(mut self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         let c = &theme.colors;
         let pad = theme.space.sm;
-        let inner_h = (self.viewport_height - pad * 2.0 - BORDER_W * 2.0).max(1.0);
+        let stride = (self.row_height.max(1.0) + self.row_gap).max(1.0);
+        let frame = (pad + BORDER_W) * 2.0;
+        if self.shrink_to_fit {
+            // An empty list keeps one row for its message.
+            let rows = self.total_items.max(1) as f32 * stride;
+            self.viewport_height = self.viewport_height.min(rows + frame);
+        }
+        let inner_h = (self.viewport_height - frame).max(1.0);
         // Cover both the scroll target and the spring-animated visual offset, so a
         // fast fling never shows blank space before the window catches up.
         let (target, visual) = (
@@ -187,7 +211,6 @@ where
             )
         };
         let (a, b) = (window_at(target.min(visual)), window_at(target.max(visual)));
-        let stride = (self.row_height.max(1.0) + self.row_gap).max(1.0);
         // Merge overlapping/adjacent windows for smooth short scrolls; keep them
         // separate with a middle spacer on long jumps so row count stays O(viewport).
         let (first_range, second_range) = if a.visible_range.end >= b.visible_range.start {
@@ -329,6 +352,39 @@ mod tests {
 
         // Even with 1,000,000 logical items, arena holds only the visible slots + spacers.
         assert!(arena.nodes.len() < 60);
+    }
+
+    #[test]
+    fn shrink_to_fit_shows_every_row_without_scrolling() {
+        let theme = EayTheme::default();
+        // (frame height, bottom of the last row, inner bottom of the frame)
+        let lay = |rows: usize, gap: f32| {
+            let mut arena = UiArena::default();
+            let list = VirtualList::new(rows, 28.0, 200.0, 77, |a, t, idx| {
+                text(a, format!("Row #{idx}"), t.colors.text, t.type_scale.small)
+            })
+            .row_gap(gap)
+            .shrink_to_fit()
+            .build(&mut arena, &theme);
+            let mut fonts = eayui_core::text::TextEngine::new();
+            eayui_core::layout::compute_layout(&mut arena, list, 400.0, 600.0, &mut fonts)
+                .expect("layout");
+            let frame = arena.nodes[list].computed_bounds;
+            let last = *arena.nodes[list].children.last().expect("row");
+            let last = arena.nodes[last].computed_bounds;
+            let inner = frame.y + frame.height - theme.space.sm - BORDER_W;
+            (frame.height, last.y + last.height, inner)
+        };
+        for (rows, gap) in [(0, 4.0), (1, 4.0), (3, 4.0), (3, 0.0), (5, 7.5)] {
+            let (height, last, inner) = lay(rows, gap);
+            assert!(height < 200.0, "{rows} rows: {height}");
+            assert!(last <= inner, "{rows} rows are cut: {last} vs {inner}");
+            assert!(
+                last > inner - 2.0,
+                "{rows} rows leave a gap: {last} vs {inner}"
+            );
+        }
+        assert_eq!(lay(50, 4.0).0, 200.0, "the height stays the maximum");
     }
 
     #[test]

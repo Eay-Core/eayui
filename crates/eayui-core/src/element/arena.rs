@@ -140,6 +140,8 @@ pub struct UiArena {
     /// Per-focused-action key bindings (e.g. Right/Left submenu, Backspace chip removal).
     pub(crate) focus_key_bindings: super::arena_focus::KeyBindings,
     pub(crate) auto_bools: HashMap<u64, bool>,
+    /// See [`Self::close_on_action`]; filled again by every view.
+    pub(crate) auto_closers: Vec<(super::ActionId, u64)>,
     pub(crate) auto_ints: HashMap<u64, (i64, i64, i64)>,
     pub(crate) auto_ratios: HashMap<u64, f32>,
     pub(crate) auto_floats: HashMap<u64, f32>,
@@ -206,6 +208,7 @@ impl UiArena {
         self.wants_smooth_frame = false;
         self.retained_anim.clear();
         self.pointer.begin_frame();
+        self.auto_closers.clear();
     }
 
     /// Allocates `node` in the arena and returns its [`NodeId`].

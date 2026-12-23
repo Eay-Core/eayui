@@ -1,9 +1,9 @@
 mod theme_lab;
 
 use eayui_components::{
-    AlertBanner, Badge, BadgeTone, Button, ButtonStyle, ButtonVariant, Card, CommandItem,
-    CommandPalette, ControlSize, Image, ProgressBar, SplitDrawer, StatTile, Switch, Tabs,
-    TextInput, TreemapCanvas, TreemapItem, TreemapTone, VirtualList, filter_commands, ui,
+    AlertBanner, Badge, BadgeTone, BarList, BarListItem, Button, ButtonStyle, ButtonVariant, Card,
+    CommandItem, CommandPalette, ControlSize, Image, ProgressBar, SplitDrawer, StatTile, Switch,
+    Tabs, TextInput, TreemapCanvas, TreemapItem, TreemapTone, VirtualList, filter_commands, ui,
 };
 use eayui_core::app::{EayApp, run_app};
 use eayui_core::{
@@ -420,6 +420,15 @@ impl EayApp for ShowcaseApp {
                     .tone(TreemapTone::Neutral)
                     .on_click(Msg::Treemap(4)),
             ];
+            let folders = [
+                ("target/debug", "1.8 GB", 1800.0),
+                ("node_modules", "920 MB", 920.0),
+            ]
+            .map(|(name, value, size)| BarListItem::new(name, size).value(value));
+            let folders = BarList::new(folders)
+                .percent(true)
+                .on_select(Msg::Treemap)
+                .build(arena, theme);
             let selected_label = self
                 .treemap_selected
                 .and_then(|idx| treemap_items.get(idx))
@@ -437,7 +446,14 @@ impl EayApp for ShowcaseApp {
 
             let right_card = Card::new("VirtualList (1M) & Treemap")
                 .subtitle("Windowed 1M+ row list + GPU-instanced treemap visualizer")
-                .children([toggles, dry_run_banner, vlist, treemap, treemap_caption])
+                .children([
+                    toggles,
+                    dry_run_banner,
+                    vlist,
+                    treemap,
+                    treemap_caption,
+                    folders,
+                ])
                 .build(arena, theme);
 
             div()

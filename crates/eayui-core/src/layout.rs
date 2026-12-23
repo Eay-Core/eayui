@@ -10,7 +10,7 @@ use crate::layout_retain::RetainedLayout;
 use crate::layout_style::{
     implicit_col_stretch_children, node_style, non_shrinking_children, root_available,
 };
-use crate::text::TextEngine;
+use crate::text::{FitSpec, TextEngine, slice_rich_spans};
 use taffy::prelude::{AvailableSpace, Size, TaffyTree};
 
 /// Computes Flexbox layout for `root` inside `(viewport_width, viewport_height)`
@@ -55,6 +55,7 @@ pub fn compute_layout(
     arena.retained_layout = retained;
     result?;
 
+    arena.check_watched_widths();
     arena.layout_anims_end();
     rebuild_paint_order(arena, root);
     Ok(())
@@ -161,7 +162,17 @@ fn layout_pass(
                         AvailableSpace::MinContent | AvailableSpace::MaxContent => None,
                     })
                 };
+                let min_content = known_dimensions.width.is_none()
+                    && matches!(available_space.width, AvailableSpace::MinContent);
                 match (width_constraint, text_layout.max_lines) {
+                    (None, Some(1)) if !no_wrap && min_content => {
+                        let dots = slice_rich_spans(spans, 0, true);
+                        let (dots, _) =
+                            text_engine.measure_rich_text(&dots, *font_size, None, text_layout);
+                        let (whole, height) =
+                            text_engine.measure_rich_text(spans, *font_size, None, text_layout);
+                        (dots.min(whole), height)
+                    }
                     (Some(width), Some(lines)) => {
                         let cut = text_engine.fit_rich_to_lines(
                             spans,
@@ -192,23 +203,46 @@ fn layout_pass(
             } else if known_dimensions.width.is_none()
                 && matches!(available_space.width, AvailableSpace::MinContent)
             {
-                text_engine.measure_min_content_styled(content, *font_size, *weight, *family)
+                if text_layout.max_lines == Some(1) {
+                    // One-line text can be cut down to `…`, unless it is shorter than that.
+                    let (dots, height) =
+                        text_engine.measure_min_content_styled("…", *font_size, *weight, *family);
+                    let (whole, _) = text_engine.measure_text_with_style(
+                        content,
+                        *font_size,
+                        *weight,
+                        *family,
+                        None,
+                        text_layout.italic,
+                        text_layout.letter_spacing,
+                    );
+                    (dots.min(whole), height)
+                } else {
+                    text_engine.measure_min_content_styled(content, *font_size, *weight, *family)
+                }
             } else {
                 let width_constraint = known_dimensions.width.or(match available_space.width {
                     AvailableSpace::Definite(w) => Some(w),
                     AvailableSpace::MinContent | AvailableSpace::MaxContent => None,
                 });
                 // A `max_lines` limit measures the cut text, so the height matches what paints.
-                match (width_constraint, text_layout.max_lines) {
-                    (Some(width), Some(lines)) => {
-                        let shown = text_engine
-                            .fit_to_lines(content, *font_size, *weight, *family, width, lines);
+                match width_constraint {
+                    Some(width) if text_layout.max_lines.is_some() => {
+                        let spec = FitSpec {
+                            size: *font_size,
+                            weight: *weight,
+                            family: *family,
+                            width,
+                            layout: text_layout,
+                        };
+                        let shown = text_engine.fit_text(content, spec);
                         text_engine.measure_text_with_style(
                             &shown,
                             *font_size,
                             *weight,
                             *family,
-                            Some(width),
+                            // One line is painted without wrapping.
+                            (text_layout.max_lines != Some(1)).then_some(width),
                             text_layout.italic,
                             text_layout.letter_spacing,
                         )

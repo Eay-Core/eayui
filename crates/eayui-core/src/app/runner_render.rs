@@ -138,7 +138,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             }
             win.device_recovery_attempts = win.device_recovery_attempts.saturating_add(1);
             let notify = self.device_lost_notify(win.window.id());
-            match GpuContext::new(win.window.clone(), win.transparent, Some(notify)) {
+            match GpuContext::new(win.window.clone(), win.gpu_options, Some(notify)) {
                 Ok(mut gpu) => {
                     let scale = (win.window.scale_factor() as f32).max(0.1);
                     win.scale_factor = scale;
@@ -179,9 +179,9 @@ impl<A: EayApp> EayWindowRunner<A> {
             return;
         };
         let notify = self.wasm_device_lost_notify();
-        let (window, transparent) = (win.window.clone(), win.transparent);
+        let (window, options) = (win.window.clone(), win.gpu_options);
         wasm_bindgen_futures::spawn_local(async move {
-            let res = super::gpu::GpuContext::new_async(window.clone(), transparent, notify)
+            let res = super::gpu::GpuContext::new_async(window.clone(), options, notify)
                 .await
                 .map(|gpu| (window, gpu));
             let _ = proxy.send_event(UserEvent::GpuReady(res));

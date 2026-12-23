@@ -1,5 +1,4 @@
 use crate::DocsApp;
-use crate::previews::ACT_PREVIEW_SECONDARY;
 use eayui_components::{
     Accordion, AccordionItem, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Collapsible, MenuItem,
     Menubar, MenubarMenu, Pagination,
@@ -142,10 +141,12 @@ impl DocsApp {
 
         let collapsed = Breadcrumb::new([
             BreadcrumbItem::link("Root", crate::previews::ACT_PREVIEW_SECONDARY),
-            BreadcrumbItem::link("...", ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("Library", crate::previews::ACT_PREVIEW_SECONDARY),
+            BreadcrumbItem::link("Components", crate::previews::ACT_PREVIEW_SECONDARY),
             BreadcrumbItem::link("Forms", crate::previews::ACT_PREVIEW_SECONDARY),
             BreadcrumbItem::current("Field"),
         ])
+        .max_items(3)
         .build(arena, t);
 
         vec![
@@ -158,7 +159,7 @@ impl DocsApp {
             self.example_frame(
                 arena,
                 "Collapsed Deep Hierarchy",
-                "Compact ellipsis segment for deep multi-level routes.",
+                "max_items keeps the first and last segments and moves the rest into a menu.",
                 collapsed,
             ),
         ]

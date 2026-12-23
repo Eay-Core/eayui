@@ -41,6 +41,7 @@ pub(crate) struct CaretLineKey {
     len: usize,
     size_tenths: u32,
     max_w_px: Option<u32>,
+    one_line: bool,
     line_height_px: u32,
     weight: FontWeight,
     family: FontFamily,
@@ -53,6 +54,7 @@ pub(crate) struct CaretTextKey {
     len: usize,
     size_tenths: u32,
     max_w_px: Option<u32>,
+    one_line: bool,
     line_height_px: u32,
     weight: FontWeight,
     family: FontFamily,
@@ -75,6 +77,19 @@ impl TextEngine {
         family: FontFamily,
         max_width: Option<f32>,
     ) -> Vec<CaretStop> {
+        self.caret_stops_in(content, font_size, weight, family, max_width, false)
+    }
+
+    /// Like [`Self::caret_stops`]; with `one_line` the text never wraps at `max_width`.
+    pub(crate) fn caret_stops_in(
+        &mut self,
+        content: &str,
+        font_size: f32,
+        weight: FontWeight,
+        family: FontFamily,
+        max_width: Option<f32>,
+        one_line: bool,
+    ) -> Vec<CaretStop> {
         let size = font_size.max(1.0);
         let line_height = (size * self.line_height).ceil();
         let family = self.resolve_family(family);
@@ -84,6 +99,7 @@ impl TextEngine {
             len: content.len(),
             size_tenths: (size * 10.0) as u32,
             max_w_px,
+            one_line,
             line_height_px: line_height.to_bits(),
             weight,
             family,
@@ -100,6 +116,7 @@ impl TextEngine {
                 len: line.len(),
                 size_tenths: text_key.size_tenths,
                 max_w_px,
+                one_line,
                 line_height_px: text_key.line_height_px,
                 weight,
                 family,
@@ -107,8 +124,15 @@ impl TextEngine {
             let shaped = match self.caret_line_cache.get(&key) {
                 Some(hit) => hit.clone(),
                 None => {
-                    let shaped =
-                        self.shape_line_stops(line, size, line_height, weight, family, max_width);
+                    let shaped = self.shape_line_stops(
+                        line,
+                        size,
+                        line_height,
+                        weight,
+                        family,
+                        max_width,
+                        one_line,
+                    );
                     if self.caret_line_cache.len() >= MAX_CARET_LINE_ENTRIES {
                         self.caret_line_cache.clear();
                     }
@@ -134,6 +158,7 @@ impl TextEngine {
     }
 
     /// Shapes one hard line (no `\n`) and returns its caret stops.
+    #[allow(clippy::too_many_arguments)]
     fn shape_line_stops(
         &mut self,
         line: &str,
@@ -142,9 +167,10 @@ impl TextEngine {
         weight: FontWeight,
         family: FontFamily,
         max_width: Option<f32>,
+        one_line: bool,
     ) -> LineStops {
         let mut buffer = Buffer::new(&mut self.font_system, Metrics::new(size, line_height));
-        let wrap = if max_width.is_some() {
+        let wrap = if max_width.is_some() && !one_line {
             Wrap::WordOrGlyph
         } else {
             Wrap::None

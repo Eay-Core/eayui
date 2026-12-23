@@ -55,6 +55,16 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "Separator glyph between segments (default \"/\")",
             ),
             (
+                "max_items",
+                "usize",
+                "Shows the first and last segments; the rest go into a menu behind `…`",
+            ),
+            (
+                "one_line",
+                "builder",
+                "Stays on one line and hides only the segments that do not fit",
+            ),
+            (
                 "style",
                 "BreadcrumbStyle",
                 "Override link_fg, current_fg, separator_fg, gap",

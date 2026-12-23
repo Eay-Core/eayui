@@ -230,6 +230,8 @@ pub enum ComponentId {
     ColorPicker,
     /// `Meter` threshold-aware resource usage gauge (continuous or segmented).
     Meter,
+    /// `BarList` ranked rows with a bar for their share.
+    BarList,
     /// `InteractiveTabs` multi-variant tab bar with icons, badges, closable tabs, and integrated panels.
     InteractiveTabs,
     /// `ModalDialog` sized, tone-aware modal dialog overlay with scrollable body and split footer.
@@ -443,7 +445,7 @@ mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 171] {
+const fn build_components() -> [ComponentDoc; 172] {
     let groups: [&[ComponentDoc]; 17] = [
         form::DOCS,
         nav_overlays::DOCS,
@@ -463,7 +465,7 @@ const fn build_components() -> [ComponentDoc; 171] {
         effects::DOCS,
         motion_fx::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 171];
+    let mut out = [form::DOCS[0]; 172];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -475,14 +477,14 @@ const fn build_components() -> [ComponentDoc; 171] {
         }
         g += 1;
     }
-    assert!(dst == 171, "COMPONENTS count mismatch");
+    assert!(dst == 172, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 171 documented `eayui` builders.
+/// Complete ordered catalog of all 172 documented `eayui` builders.
 // Const keeps `COMPONENTS.len()` usable in const contexts; it is built once at compile time.
 #[allow(clippy::large_const_arrays)]
-pub const COMPONENTS: [ComponentDoc; 171] = build_components();
+pub const COMPONENTS: [ComponentDoc; 172] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -510,11 +512,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_171_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 171);
+    fn catalog_should_cover_all_172_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 172);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 171);
+        assert_eq!(slugs.len(), 172);
     }
 }

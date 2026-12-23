@@ -37,6 +37,7 @@ taffy.workspace = true
 bytemuck.workspace = true
 thiserror.workspace = true
 cosmic-text.workspace = true
+unicode-bidi.workspace = true
 unicode-segmentation.workspace = true
 # The tree model only; native windows add `accesskit_winit`, the web mirrors the tree into the DOM.
 accesskit = "0.25"

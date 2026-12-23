@@ -24,6 +24,44 @@ pub enum DateOrder {
     Ymd,
 }
 
+/// Which units [`Locale::format_bytes_in`] counts in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ByteUnits {
+    /// Steps of 1,000: KB, MB, GB. What disks, networks, macOS and most Linux apps use.
+    #[default]
+    Decimal,
+    /// Steps of 1,024: KiB, MiB, GiB.
+    Binary,
+}
+
+impl ByteUnits {
+    /// Splits a byte count into the number to show and its unit, for a number and a unit
+    /// that are drawn apart (such as a `RollingNumber`).
+    ///
+    /// The number is already rounded: to one decimal below 100, to a whole number above.
+    #[must_use]
+    pub fn split(self, bytes: u64) -> (f64, &'static str) {
+        let (step, units) = match self {
+            Self::Decimal => (1000.0, ["B", "KB", "MB", "GB", "TB", "PB", "EB"]),
+            Self::Binary => (1024.0, ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"]),
+        };
+        let round = |v: f64| {
+            if v < 99.95 {
+                (v * 10.0).round() / 10.0
+            } else {
+                v.round()
+            }
+        };
+        let (mut value, mut unit) = (bytes as f64, 0);
+        // Round before comparing, so 999,999 bytes reads "1 MB" and not "1000 KB".
+        while round(value) >= step && unit + 1 < units.len() {
+            value /= step;
+            unit += 1;
+        }
+        (round(value), units[unit])
+    }
+}
+
 /// Built-in visible text and screen-reader labels used by `eayui` components.
 ///
 /// Defaults to English via [`UiStrings::en`]; replace individual fields or use
@@ -307,6 +345,20 @@ impl Locale {
             _ => format!("{sign}{grouped}"),
         }
     }
+
+    /// Formats a byte count for people, in units of 1,000: `1.5 MB`.
+    #[must_use]
+    pub fn format_bytes(&self, bytes: u64) -> String {
+        self.format_bytes_in(bytes, ByteUnits::Decimal)
+    }
+
+    /// Like [`Self::format_bytes`], with the units to count in: `1.4 MiB`.
+    #[must_use]
+    pub fn format_bytes_in(&self, bytes: u64, units: ByteUnits) -> String {
+        let (value, unit) = units.split(bytes);
+        let decimals = usize::from(value.fract() != 0.0);
+        format!("{} {unit}", self.format_number(value, decimals))
+    }
 }
 
 fn group_digits(digits: &str, sep: char) -> String {
@@ -322,4 +374,35 @@ fn group_digits(digits: &str, sep: char) -> String {
         out.push(ch);
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn byte_sizes_use_the_right_unit_and_separator() {
+        let en = Locale::en();
+        for (bytes, decimal, binary) in [
+            (0, "0 B", "0 B"),
+            (999, "999 B", "999 B"),
+            (1_000, "1 KB", "1,000 B"),
+            (1_024, "1 KB", "1 KiB"),
+            (1_500_000, "1.5 MB", "1.4 MiB"),
+            (99_960, "100 KB", "97.6 KiB"),
+            (999_949, "1 MB", "977 KiB"),
+            (125_000_000, "125 MB", "119 MiB"),
+            (1_048_575, "1 MB", "1 MiB"),
+            (u64::MAX, "18.4 EB", "16 EiB"),
+        ] {
+            assert_eq!(en.format_bytes(bytes), decimal, "{bytes}");
+            assert_eq!(
+                en.format_bytes_in(bytes, ByteUnits::Binary),
+                binary,
+                "{bytes}"
+            );
+        }
+        assert_eq!(Locale::id().format_bytes(1_500_000), "1,5 MB");
+        assert_eq!(ByteUnits::Decimal.split(1_540_000), (1.5, "MB"));
+    }
 }
