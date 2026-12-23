@@ -62,9 +62,47 @@ jobs:
           # The emoji font crate is one data constant, and v0.21.0 does not have it.
           cargo semver-checks check-release --workspace --exclude eayui-emoji-font --baseline-rev "$PREV"
 
+  crates:
+    name: Publish to crates.io
+    needs: [ci, semver]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # trusted publishing: crates.io gives this job a short-lived token
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Skipping versions that are already there makes this job safe to re-run after a partial publish.
+      - name: List the crates that still need this version
+        id: todo
+        run: |
+          ARGS=""
+          LIST=$(cargo metadata --no-deps --locked --format-version 1 | jq -r '.packages[] | select(.publish == null) | "\(.name) \(.version)"')
+          while read -r NAME VER; do
+            [ "v$VER" = "$GITHUB_REF_NAME" ] || { echo "::error::$NAME is $VER but the tag is $GITHUB_REF_NAME"; exit 1; }
+            CODE=$(curl -sS --retry 3 -o index.txt -w '%{http_code}' "https://index.crates.io/${NAME:0:2}/${NAME:2:2}/$NAME")
+            case "$CODE" in 200) ;; 404) : > index.txt ;; *) echo "::error::crates.io index answered $CODE for $NAME"; exit 1 ;; esac
+            if grep -qF "\"vers\":\"$VER\"" index.txt; then echo "$NAME $VER is already published"; else ARGS="$ARGS -p $NAME"; fi
+          done <<< "$LIST"
+          rm -f index.txt
+          echo "To publish:${ARGS:- nothing}"
+          echo "args=$ARGS" >> "$GITHUB_OUTPUT"
+
+      - uses: rust-lang/crates-io-auth-action@v1
+        if: steps.todo.outputs.args != ''
+        id: auth
+
+      - name: Publish
+        if: steps.todo.outputs.args != ''
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked ${{ steps.todo.outputs.args }}
+
   release:
     name: Publish GitHub Release
-    needs: [ci, semver]
+    needs: crates
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
