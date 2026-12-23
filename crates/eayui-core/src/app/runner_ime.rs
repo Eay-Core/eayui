@@ -5,7 +5,7 @@
 use super::EayApp;
 use super::runner::EayWindowRunner;
 use super::window_state::WindowState;
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
 use winit::dpi::{LogicalPosition, LogicalSize};
 use winit::event::Ime;
 
@@ -37,14 +37,21 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// Enables the input method while a text field has focus, and positions the
     /// candidate window next to the field's caret.
     pub(super) fn sync_ime(&mut self, win: &mut WindowState) {
+        #[cfg(target_os = "ios")]
+        if win.arena.auto_field_commit_stale_preedit() {
+            if let Some(keyboard) = &win.keyboard {
+                keyboard.clear();
+            }
+            self.flush_auto_field_events(win);
+        }
         win.arena.auto_field_drop_stale_preedit();
         let focused = win.arena.focused_auto_field();
         let allowed = focused.is_some();
         if allowed != win.ime_allowed {
-            #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
             win.window.set_ime_allowed(allowed);
-            #[cfg(target_os = "ios")]
-            if let Some(keyboard) = &win.keyboard {
+            #[cfg(any(target_os = "ios", target_os = "android"))]
+            if let Some(keyboard) = win.keyboard.as_mut() {
                 keyboard.set_open(allowed);
             }
             #[cfg(target_arch = "wasm32")]
@@ -66,10 +73,10 @@ impl<A: EayApp> EayWindowRunner<A> {
             let x = f64::from(origin_x + stop.x);
             let y = f64::from(origin_y + stop.top);
             let h = f64::from(stop.height);
-            #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+            #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
             win.window
                 .set_ime_cursor_area(LogicalPosition::new(x, y), LogicalSize::new(1.0, h));
-            #[cfg(target_os = "ios")]
+            #[cfg(any(target_os = "ios", target_os = "android"))]
             if let Some(keyboard) = &win.keyboard {
                 keyboard.set_caret(x, y, h);
             }

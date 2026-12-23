@@ -163,7 +163,7 @@ impl TextEngine {
         let mut db = bundled_font_db();
         #[cfg(all(not(target_arch = "wasm32"), feature = "system-fonts"))]
         db.load_system_fonts();
-        // `fontdb` does not know where iOS keeps its fonts.
+        // `fontdb` does not know where iOS and Android keep their fonts.
         // shortcut: no Chinese; iOS has only PingFang in a private outline format (`hvgl`), so apps
         // register their own font until `swash` can read it.
         #[cfg(all(target_os = "ios", feature = "system-fonts"))]
@@ -174,6 +174,8 @@ impl TextEngine {
                 db.load_fonts_dir(format!("{root}/System/Library/Fonts/{dir}"));
             }
         }
+        #[cfg(all(target_os = "android", feature = "system-fonts"))]
+        db.load_fonts_dir("/system/fonts");
         db.set_sans_serif_family("Inter");
         db.set_monospace_family("JetBrains Mono");
         let font_system = FontSystem::new_with_locale_and_db("en-US".to_string(), db);

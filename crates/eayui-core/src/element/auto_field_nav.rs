@@ -77,6 +77,22 @@ impl UiArena {
         }
     }
 
+    /// Whether auto field `key` hides its text.
+    #[cfg(target_os = "android")]
+    pub(crate) fn auto_field_masked(&self, key: u64) -> bool {
+        self.auto_fields.get(&key).is_some_and(|f| f.masked)
+    }
+
+    /// Selects chars `start..end` of auto field `key`, with the caret at `end`.
+    #[cfg(any(target_os = "android", test))]
+    pub(crate) fn auto_field_select(&mut self, key: u64, start: usize, end: usize) {
+        if let Some(field) = self.auto_fields.get_mut(&key) {
+            field.buf.anchor = start;
+            field.buf.caret = end;
+            field.buf.clamp();
+        }
+    }
+
     /// Pointer drag to char `index` while pressed: extends the selection.
     pub fn auto_field_drag(&mut self, key: u64, index: usize) {
         if self.auto_field_last_press.count > 1 {

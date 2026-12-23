@@ -101,7 +101,7 @@ The engine does not yet provide the following. Each is specified in [`FOUNDATION
 | Flexbox only; CSS Grid is not exposed | S3 |
 | No custom paint, path, or SVG API | S4 |
 | CI runs on Linux only; no GPU pixel tests or benchmarks | Q1, Q2, Q3 |
-| No Android target; iOS not tested on a device | R1 |
+| iOS and Android not tested on a device | R1 |
 
 ### Accessibility limits (A1, A2, #109)
 

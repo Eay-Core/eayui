@@ -181,6 +181,13 @@ impl<A: EayApp> EayWindowRunner<A> {
                         win.arena.set_keyboard_focus_visible(false);
                     }
                     self.sync_ime(win);
+                    // Android's Back closes the keyboard but the field keeps focus.
+                    #[cfg(target_os = "android")]
+                    if ts.pressed_action.and_then(crate::auto_field_of).is_some()
+                        && let Some(keyboard) = win.keyboard.as_mut()
+                    {
+                        keyboard.set_open(true);
+                    }
                 }
                 win.request_redraw();
             }

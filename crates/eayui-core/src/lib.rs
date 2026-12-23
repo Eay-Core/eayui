@@ -30,6 +30,8 @@ pub mod snapshot;
 pub mod text;
 pub mod theme;
 
+#[cfg(target_os = "android")]
+pub use app::run_android_app;
 #[cfg(target_arch = "wasm32")]
 pub use app::spawn_local;
 pub use app::{

@@ -178,8 +178,8 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 ### R1. Android and iOS
 
-- **Status:** iOS runs in the simulator with the soft keyboard, composition, safe area and backgrounding (`app/ios.rs`, [guide](IOS.md)). A test on a device is open.
-- **Today:** no Android target. Touch is mapped to pointer and scroll in `runner.rs`, and components already adapt to narrow breakpoints.
+- **Status:** iOS runs in the simulator with the soft keyboard, composition, safe area and backgrounding (`app/ios.rs`, [guide](IOS.md)). Android runs in the emulator with the same features, composition untested (`app/android.rs`, [guide](ANDROID.md)). Tests on devices are open.
+- **Before:** no phone target. Touch is mapped to pointer and scroll in `runner.rs`, and components already adapt to narrow breakpoints.
 - **Build:** `winit` supports both; the work is the soft keyboard (needs F1), safe-area insets exposed on the arena, surface loss and resume handling, and packaging examples (`cargo-apk` / Xcode project).
 - **Done when:** `examples/minimal` runs on an Android device and an iPhone with working text input.
 

@@ -49,6 +49,18 @@ impl UiArena {
         }
     }
 
+    /// Keeps the text of a composition whose field no longer has focus, as native iOS fields do.
+    /// Returns `true` if there was one.
+    #[cfg(any(target_os = "ios", test))]
+    pub(crate) fn auto_field_commit_stale_preedit(&mut self) -> bool {
+        let focus = self.auto_field_focus;
+        let Some(p) = self.auto_field_preedit.take_if(|p| Some(p.key) != focus) else {
+            return false;
+        };
+        self.auto_field_replace(p.key, p.range.0, p.range.1, &p.text);
+        true
+    }
+
     /// Shows the IME's composing `text` in the focused field. `cursor` is the byte range
     /// the IME reports inside `text`. Empty `text` ends the composition without changing
     /// the field. Returns `false` when no text field is focused.

@@ -87,6 +87,19 @@ fn losing_focus_drops_the_composition() {
 }
 
 #[test]
+fn stale_composition_is_kept_in_its_own_field_on_phones() {
+    let mut arena = focused("ab");
+    arena.auto_field(2, "cd", None);
+    assert!(arena.auto_field_set_preedit("か", None));
+    assert!(!arena.auto_field_commit_stale_preedit(), "still focused");
+
+    arena.auto_field_focus = Some(2);
+    assert!(arena.auto_field_commit_stale_preedit());
+    assert!(arena.auto_field(1, "ignored", None).0.contains('か'));
+    assert_eq!(arena.auto_field(2, "ignored", None).0, "cd");
+}
+
+#[test]
 fn ime_cursor_inside_composition_moves_the_drawn_caret() {
     let mut arena = focused("ab");
     assert!(arena.auto_field_select_all());
