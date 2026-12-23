@@ -200,7 +200,8 @@ fn native_filters(mut filters: Vec<FileFilter>, saves: bool) -> Vec<FileFilter> 
             filter.extensions.clear();
         }
     }
-    if cfg!(target_os = "linux") {
+    // Not for saving: KDE takes the extension it adds to a name from the pattern.
+    if cfg!(target_os = "linux") && !saves {
         for extension in filters.iter_mut().flat_map(|f| &mut f.extensions) {
             *extension = any_case(extension);
         }
@@ -402,7 +403,7 @@ mod tests {
             assert_eq!(save[0].extensions, ["png"]);
             assert!(save[1].extensions.is_empty());
         } else {
-            assert_eq!(open, save);
+            assert_eq!(save[0].extensions, ["png"]);
             assert_eq!(open[1].extensions, ["*"]);
         }
     }

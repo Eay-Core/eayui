@@ -237,11 +237,20 @@ impl<A: EayApp> EayWindowRunner<A> {
                 event_loop.exit();
             } else {
                 let key = state.key;
-                drop(state);
+                close(state);
                 self.app.on_window_closed(key);
                 self.request_redraw_other_windows();
             }
         }
+    }
+}
+
+/// Drops a closed window and its `GpuContext`, releasing GPU resources.
+fn close(state: WindowState) {
+    // A file dialog that is still open keeps its parent window alive, so hide it. Not on macOS,
+    // where the dialog is attached to the window and would disappear with it.
+    if cfg!(not(target_os = "macos")) {
+        state.window.set_visible(false);
     }
 }
 
@@ -328,8 +337,9 @@ impl<A: EayApp> EayWindowRunner<A> {
             .iter()
             .find_map(|(&id, state)| (state.key == key).then_some(id));
         if let Some(id) = target_id {
-            // Removing drops `WindowState` and its `GpuContext`, releasing GPU resources.
-            self.windows.remove(&id);
+            if let Some(state) = self.windows.remove(&id) {
+                close(state);
+            }
             self.app.on_window_closed(key);
             self.request_redraw_other_windows();
         }
