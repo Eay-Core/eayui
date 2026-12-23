@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`WindowConfig::low_memory(true)`** saves GPU memory with Vulkan and Direct3D 12 (#287). An idle `examples/minimal` went from 225 to 105 MB of private memory on Windows. It is off by default, because frames that draw very much can take longer; see `docs/BENCHMARKS.md`.
 - **Overlay windows (#275).** `WindowConfig::level` keeps a window above others, also above the macOS menu bar. `click_through` lets clicks pass everywhere or only where nothing is drawn, and `AppHandle::set_click_through` changes it later. `taskbar(false)` removes the Dock or taskbar entry, and `all_spaces(true)` shows the window on every Space. The table at `WindowConfig` says what each platform supports.
 - **`EayApp::on_monitors`** gives the size, position and scale of each monitor before the first window opens, and on a MacBook where the camera housing is. `AppHandle::refresh_monitors` asks again.
+- **Clipboard access for apps (#274).** `AppHandle::read_clipboard` and `write_clipboard` handle text, images and files without blocking the window, and `watch_clipboard` sends a message after every change. `ClipboardContent::secret` tells when a password manager marked the content. The table at `read_clipboard` says what the web and phones support. `TestHarness::handle` gives a test an `AppHandle` with a clipboard in memory.
 - **`Action::scoped`** gives a message its own id within a list, for rows that send the same message as another control.
 - **`Locale::format_bytes`** writes file sizes such as `1.5 MB` with the locale's decimal separator. `format_bytes_in` takes `ByteUnits::Binary` for `MiB`, and `ByteUnits::split` returns the number and the unit apart (#289).
 
@@ -26,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Navbar`** keeps its right side at full width and lets the left side shrink.
 
 ### Fixed
+- **Pasting into a text field** when the clipboard holds no text no longer inserts the text last copied in the app, and on X11 it no longer clears what the app copied.
 - **`Select`**: screen readers now see the options of an open menu, with the selected and disabled ones marked.
 - **`DataTable` cut long text in the middle (#280).** In rows of fixed height, text now stays on one line and ends in `…`. Resting the pointer on it shows all of it. Other tables still wrap; `TableColumn::wrap(false)` turns that off per column.
 - **`Status` with `StatusKind::Online` redrew the window all the time (#281).** It is steady now; `.pulse(true)` brings the animation back. `Building` still pulses, but not under reduced motion. `Skeleton`, `Carousel` autoplay and animated `FlowEditor` edges also hold still then.

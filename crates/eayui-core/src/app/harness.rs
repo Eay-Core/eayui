@@ -8,14 +8,17 @@
 //! assert!(harness.find_by_role_and_label(AccessRole::Status, "Saved").is_some());
 //! ```
 
+use super::clipboard::{ClipboardContent, ClipboardData};
 use super::input_state::{
     InputEvent, PointerButton, TouchPhaseKind, WindowInput, process_input_event,
 };
+use super::test_host::TestHost;
 use super::window_state::WindowKey;
-use super::{DroppedFile, EayApp};
+use super::{AppHandle, DroppedFile, EayApp};
 use crate::element::{AccessRole, NodeId, NodeKind, Rect, UiArena};
 use crate::layout::compute_layout;
 use crate::text::TextEngine;
+use std::sync::Arc;
 use winit::keyboard::{ModifiersState, NamedKey};
 
 /// Drives an [`EayApp`] headlessly in plain `cargo test` with real layout,
@@ -28,6 +31,7 @@ pub struct TestHarness<A: EayApp> {
     width: f32,
     height: f32,
     next_window_id: u64,
+    host: Arc<TestHost>,
 }
 
 impl<A: EayApp> TestHarness<A> {
@@ -54,6 +58,7 @@ impl<A: EayApp> TestHarness<A> {
             width,
             height,
             next_window_id: 1,
+            host: Arc::default(),
         };
         harness.render();
         harness
@@ -68,6 +73,78 @@ impl<A: EayApp> TestHarness<A> {
     /// Mutable reference to the application state.
     pub fn app_mut(&mut self) -> &mut A {
         &mut self.app
+    }
+
+    /// An [`AppHandle`] for the app under test, with a clipboard in memory. Give it to
+    /// [`EayApp::on_start`], which the harness does not call. Messages sent through it arrive with
+    /// the next input, or with [`Self::deliver_messages`]. Windows, fonts and file dialogs asked
+    /// for through it are ignored.
+    ///
+    /// ```ignore
+    /// let handle = harness.handle();
+    /// harness.app_mut().on_start(handle);
+    /// ```
+    #[must_use]
+    pub fn handle(&self) -> AppHandle {
+        AppHandle::for_test(self.host.clone())
+    }
+
+    /// Puts `content` on the simulated clipboard as another app would, or clears it with `None`,
+    /// and delivers the messages that this causes.
+    pub fn set_clipboard(&mut self, content: Option<ClipboardContent>) {
+        self.host.set(content);
+        self.deliver_messages();
+    }
+
+    /// What is on the simulated clipboard.
+    #[must_use]
+    pub fn clipboard_content(&self) -> Option<ClipboardContent> {
+        self.host.content()
+    }
+
+    /// Delivers the messages sent through [`Self::handle`], for example from another thread, and
+    /// draws the primary window again if there were any.
+    pub fn deliver_messages(&mut self) {
+        if self.run_messages() {
+            self.render();
+        }
+    }
+
+    /// Gives waiting messages to the app until none is left. Returns whether there were any.
+    fn run_messages(&mut self) -> bool {
+        let mut any = false;
+        loop {
+            let messages = self.host.take_messages();
+            if messages.is_empty() {
+                break;
+            }
+            any = true;
+            for message in messages {
+                let message = message
+                    .downcast::<A::Msg>()
+                    .expect("the app sent a message that is not its `EayApp::Msg`");
+                self.app.update(*message);
+            }
+        }
+        for win in &mut self.windows {
+            win.dirty |= any;
+        }
+        self.sync_clipboard();
+        any
+    }
+
+    /// Gives text fields the text on the clipboard.
+    fn sync_clipboard(&mut self) {
+        let text = match self.host.content() {
+            Some(ClipboardContent {
+                data: ClipboardData::Text(text),
+                ..
+            }) => text,
+            _ => String::new(),
+        };
+        for win in &mut self.windows {
+            win.clipboard.clone_from(&text);
+        }
     }
 
     /// Primary window's [`UiArena`].
@@ -104,6 +181,7 @@ impl<A: EayApp> TestHarness<A> {
         if let Some(pos) = self.windows.iter().position(|w| w.key == key) {
             self.windows.remove(pos);
             self.app.on_window_closed(key);
+            self.run_messages();
         }
     }
 
@@ -164,6 +242,7 @@ impl<A: EayApp> TestHarness<A> {
         let Some(idx) = self.windows.iter().position(|w| w.key == key) else {
             return;
         };
+        self.sync_clipboard();
         let out = process_input_event(
             &mut self.app,
             &mut self.windows[idx],
@@ -178,7 +257,12 @@ impl<A: EayApp> TestHarness<A> {
                 }
             }
         }
-        if out.dirty {
+        if std::mem::take(&mut self.windows[idx].copied) {
+            let data = ClipboardData::Text(self.windows[idx].clipboard.clone());
+            let secret = false;
+            self.host.set(Some(ClipboardContent { data, secret }));
+        }
+        if self.run_messages() || out.dirty {
             self.render_window(key);
         }
     }
@@ -245,6 +329,7 @@ impl<A: EayApp> TestHarness<A> {
         for win in &mut self.windows[1..] {
             win.dirty = true;
         }
+        self.run_messages();
         self.render();
     }
 
@@ -383,7 +468,8 @@ impl<A: EayApp> TestHarness<A> {
             .collect()
     }
 
-    /// Returns the simulated clipboard contents of the primary window (e.g. after `Cmd/Ctrl+C`).
+    /// The text on the simulated clipboard as of the last input, or `""` when it holds something
+    /// else. See also [`Self::clipboard_content`].
     #[must_use]
     pub fn clipboard(&self) -> &str {
         self.windows.first().map_or("", |w| w.clipboard.as_str())

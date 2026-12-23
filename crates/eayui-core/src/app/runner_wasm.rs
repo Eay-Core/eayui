@@ -268,12 +268,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             }
             UserEvent::ClipboardRead(text) => {
                 self.with_primary(|s, win| {
-                    // Empty means the browser denied/failed the read: use the in-app clipboard.
-                    let text = if text.is_empty() {
-                        s.clipboard_text.clone()
-                    } else {
-                        text
-                    };
+                    // The browser refused or failed the read: use the in-app clipboard.
+                    let text = text.unwrap_or_else(|| s.clipboard_text.clone());
                     s.paste_text(win, text);
                     win.request_redraw();
                 });

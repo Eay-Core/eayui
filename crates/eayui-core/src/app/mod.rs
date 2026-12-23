@@ -6,6 +6,13 @@ mod access_tree;
 mod access_tree_edit;
 #[cfg(target_os = "android")]
 mod android;
+mod clipboard;
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+mod clipboard_desktop;
+#[cfg(target_os = "linux")]
+mod clipboard_linux;
+#[cfg(target_arch = "wasm32")]
+mod clipboard_web;
 mod deliver;
 #[cfg(feature = "dev-state")]
 mod dev_state;
@@ -43,6 +50,7 @@ mod runner_touch;
 mod runner_wasm;
 #[cfg(not(target_arch = "wasm32"))]
 mod system_motion;
+mod test_host;
 #[cfg(test)]
 mod tests;
 #[cfg(target_arch = "wasm32")]
@@ -60,6 +68,7 @@ use ios as mobile;
 
 #[cfg(target_os = "android")]
 pub use android::run_android_app;
+pub use clipboard::{ClipboardContent, ClipboardData, ClipboardError, ClipboardFormat};
 pub use file_dialog::{FileDialogKind, FileDialogRequest, FileDialogResult, FileFilter};
 pub use file_drop::DroppedFile;
 #[cfg(target_arch = "wasm32")]
@@ -138,9 +147,9 @@ enum UserEvent {
     ViewportResized(f64, f64),
     #[cfg(target_arch = "wasm32")]
     ClipboardPaste(String),
-    /// Result of an explicit `navigator.clipboard.readText()` on Cmd/Ctrl+V ("" on failure).
+    /// Result of an explicit `navigator.clipboard.readText()` on Cmd/Ctrl+V (`None` on failure).
     #[cfg(target_arch = "wasm32")]
-    ClipboardRead(String),
+    ClipboardRead(Option<String>),
     /// A screen reader activated or focused a mirrored control.
     #[cfg(target_arch = "wasm32")]
     WebAccess(accesskit::NodeId, crate::AccessRequest),
@@ -423,7 +432,12 @@ fn run_native<A: EayApp + 'static>(event_loop: EventLoop<UserEvent>, mut app: A)
         startup_error: None,
         follow_at: None,
     };
-    event_loop.run_app(&mut runner)?;
+    #[cfg(target_os = "linux")]
+    clipboard_desktop::release_at_exit();
+    let outcome = event_loop.run_app(&mut runner);
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    clipboard::close();
+    outcome?;
     if let Some(err) = runner.startup_error {
         return Err(err);
     }

@@ -77,7 +77,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 ### F5. Clipboard through a crate
 
-- **Status: Done.** Native copy/paste uses `arboard` (text), with the Wayland data-control feature on Linux. No child process. Images are still open for `Image` and `Attachment`. The WASM path is unchanged.
+- **Status: Done.** Text fields copy and paste through `arboard`, with the Wayland data-control feature on Linux. No child process. Apps read, write and watch text, images and files through `AppHandle` (#274). Paste is still open for `Image` and `Attachment`.
 
 ---
 

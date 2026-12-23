@@ -253,10 +253,15 @@ pub(super) fn write_clipboard(text: &str) {
     unsafe { UIPasteboard::generalPasteboard().setString(Some(&NSString::from_str(text))) };
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "same signature as on Android")]
 pub(super) fn read_clipboard() -> Option<String> {
-    unsafe { UIPasteboard::generalPasteboard().string() }
-        .map(|text| text.to_string())
-        .filter(|text| !text.is_empty())
+    let text = unsafe { UIPasteboard::generalPasteboard().string() };
+    Some(text.map(|text| text.to_string()).unwrap_or_default())
+}
+
+/// iOS has no such mark.
+pub(super) fn clipboard_is_secret() -> bool {
+    false
 }
 
 impl<A: EayApp> EayWindowRunner<A> {

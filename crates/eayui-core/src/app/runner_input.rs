@@ -31,51 +31,17 @@ pub(super) fn write_system_clipboard(text: &str) {
     #[cfg(any(target_os = "ios", target_os = "android"))]
     super::mobile::write_clipboard(text);
     #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
-    let _ = native_clip::write(text);
+    super::clipboard_desktop::write_text(text);
 }
 
-/// Reads plain text from the OS clipboard (native only; the web reads asynchronously).
+/// Reads plain text from the OS clipboard (native only; the web reads asynchronously). Empty when
+/// it holds something else, `None` when there is no clipboard.
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn read_system_clipboard() -> Option<String> {
     #[cfg(any(target_os = "ios", target_os = "android"))]
     return super::mobile::read_clipboard();
     #[cfg(not(any(target_os = "ios", target_os = "android")))]
-    native_clip::read()
-}
-
-/// Desktop clipboard through `arboard`: no child process per operation.
-#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
-mod native_clip {
-    use std::cell::RefCell;
-
-    thread_local! {
-        // Kept alive on the UI thread: X11 drops copied text once the last handle is gone.
-        static CLIPBOARD: RefCell<Option<arboard::Clipboard>> = const { RefCell::new(None) };
-    }
-
-    /// Runs `op` on the shared handle, opening it on first use. A failed call drops the
-    /// handle so the next call reopens it (for example after the display server restarts).
-    fn with<T>(op: impl FnOnce(&mut arboard::Clipboard) -> Result<T, arboard::Error>) -> Option<T> {
-        CLIPBOARD.with(|cell| {
-            let mut slot = cell.borrow_mut();
-            if slot.is_none() {
-                *slot = arboard::Clipboard::new().ok();
-            }
-            let result = op(slot.as_mut()?);
-            if result.is_err() {
-                *slot = None;
-            }
-            result.ok()
-        })
-    }
-
-    pub(super) fn write(text: &str) -> bool {
-        with(|cb| cb.set_text(text)).is_some()
-    }
-
-    pub(super) fn read() -> Option<String> {
-        with(|cb| cb.get_text()).filter(|text| !text.is_empty())
-    }
+    super::clipboard_desktop::read_text()
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -93,11 +59,11 @@ export function eayui_core_write_clipboard(text) {
 export function eayui_core_read_clipboard(cb) {
   try {
     if (navigator && navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
-      navigator.clipboard.readText().then((t) => cb(t || ''), () => cb(''));
+      navigator.clipboard.readText().then((t) => cb(t || ''), () => cb());
       return;
     }
   } catch (_) {}
-  cb('');
+  cb();
 }
 export function eayui_core_paste_text(ev) {
   try {
@@ -551,7 +517,7 @@ impl<A: EayApp> EayWindowRunner<A> {
     fn paste_system_clipboard(&mut self, win: &mut WindowState) {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let text = read_system_clipboard().filter(|t| !t.is_empty());
+            let text = read_system_clipboard();
             self.paste_text(win, text.unwrap_or_else(|| self.clipboard_text.clone()));
         }
         #[cfg(target_arch = "wasm32")]
@@ -563,7 +529,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 self.paste_text(win, cached);
                 return;
             };
-            let cb = wasm_bindgen::closure::Closure::once_into_js(move |text: String| {
+            let cb = wasm_bindgen::closure::Closure::once_into_js(move |text: Option<String>| {
                 let _ = proxy.send_event(super::UserEvent::ClipboardRead(text));
             });
             wasm_clip::read_clipboard(&cb);

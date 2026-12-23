@@ -12,7 +12,7 @@ Current release: **`v<!-- gen:version -->0.23.0<!-- /gen:version -->`**. Phases 
 | <!-- gen:components -->172<!-- /gen:components --> documented components, <!-- gen:icons -->1,064<!-- /gen:icons --> icons, `ui!` macro, theming | Shipped |
 | Keyboard focus (Tab cycle, focus traps, roving groups) | Shipped |
 | Touch input | Pointer and scroll only |
-| Clipboard | Text only |
+| Clipboard | Text, images and files; no files on the web, text only on iOS and Android |
 | IME / composition input | Shipped, manual pass pending |
 | Async tasks and event-loop wake | Shipped |
 | Window configuration, multi-window, OS file drop | Shipped |

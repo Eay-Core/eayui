@@ -114,7 +114,7 @@ The engine does not yet provide the following. Each is specified in [`FOUNDATION
 | :--- | :--- |
 | `view()` runs again for every frame that is not animation-only. Layout is kept between frames | S2 |
 | Reusable units that package state, view, and update together are not designed yet (see [`RFC_STATE_MODEL.md`](RFC_STATE_MODEL.md)) | S1 |
-| The clipboard carries text only | F5 |
+| The clipboard carries only text on iOS and Android, and no files on the web | F5 |
 | IME input still needs a manual pass on macOS, Windows, and browsers | F1 |
 | iOS and Android run in the simulator and emulator, but are not tested on a device | R1 |
 
