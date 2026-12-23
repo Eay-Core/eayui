@@ -121,6 +121,7 @@ pub(super) fn build_workspace_controls_preview(
             let list = BarList::new(folders).percent(true).build(arena, theme);
             div().col().w(bar_w).child(list).build(arena)
         }
+        ComponentId::Island => crate::examples::island::status_island(arena, theme, true),
         ComponentId::InteractiveTabs => {
             let variants = [
                 ("Underline", TabVariant::Underline),

@@ -120,6 +120,7 @@ impl UiArena {
         self.tweens.retain(|k, _| live(k));
         self.stagger_starts.retain(|k, _| live(k));
         self.measured_heights.retain(|k, _| live(k));
+        self.pointer.last_sizes.retain(|k, _| live(k));
         self.anchor_positions.retain(|k, _| live(k));
         self.scoped.touched = touched;
     }

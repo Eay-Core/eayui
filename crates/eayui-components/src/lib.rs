@@ -37,6 +37,7 @@ pub use eayui_icons as icons;
 pub use glass_lens::lens_pose;
 mod glass_lens;
 pub mod input_group;
+pub mod island;
 pub mod item;
 pub mod keyframes;
 pub mod layout_nav;
@@ -211,6 +212,7 @@ pub use input_group::{
     InputGroupDirection, InputGroupInput, InputGroupStyle, InputGroupText, InputGroupTextarea,
     ResolvedInputGroupStyle, resolve_input_group_style,
 };
+pub use island::{Island, IslandAnchor, IslandStyle, ResolvedIslandStyle, resolve_island_style};
 pub use item::{
     Item, ItemActions, ItemContent, ItemDescription, ItemDirection, ItemFooter, ItemGroup,
     ItemHeader, ItemMedia, ItemMediaVariant, ItemSeparator, ItemSize, ItemStyle, ItemTitle,

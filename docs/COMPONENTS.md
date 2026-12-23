@@ -1,6 +1,6 @@
-# `eayui` — Component Catalog (<!-- gen:components -->172<!-- /gen:components --> Documented Components)
+# `eayui` — Component Catalog (<!-- gen:components -->173<!-- /gen:components --> Documented Components)
 
-This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->172<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
+This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->173<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
 
 **Generated file.** Everything between the `gen:catalog` markers below is written by `cargo xtask docs` from the catalog in code. Do not edit it by hand. To add a component, add its `ComponentDoc` entry in `crates/eayui-docs/src/catalog/`, then run `cargo xtask docs`. `cargo xtask check` fails until the catalog is regenerated.
 
@@ -19,10 +19,10 @@ Related references:
 | Form Controls | 48 |
 | Layout & Views | 21 |
 | Navigation | 19 |
-| Overlays & Feedback | 20 |
+| Overlays & Feedback | 21 |
 | Data & Display | 44 |
 | Effects & Motion | 20 |
-| **Total** | **172** |
+| **Total** | **173** |
 
 ---
 
@@ -129,7 +129,7 @@ Related references:
 | `StatusBar` | Thin footer bar for branch, FPS, and status actions. |
 | `NavLinks` | Navigation link row with a spring-animated sliding indicator: hover-following underline or highlight, segmented pill, or tab underline. Works uncontrolled out of the box. |
 
-## Overlays & Feedback (20)
+## Overlays & Feedback (21)
 
 | Component | Description |
 | :--- | :--- |
@@ -139,6 +139,7 @@ Related references:
 | `SplitDrawer` | Z-layered slide-over inspector panel with dismissal scrim and close action. |
 | `Toast` | Semantic status notification (Info, Success, Warning, Danger) with optional dismiss action. |
 | `Tooltip` | A GPU spring-animated popup that displays information related to an element when hovered or focused, with zero layout shift, 4-side placement, keyboard shortcuts, disabled trigger wrapping, and RTL mirroring. |
+| `Island` | Small surface that grows from a pill into a panel and back with one interruptible spring, for live status, media players and action menus. |
 | `AlertDialog` | High-emphasis confirmation dialog requiring an explicit Cancel or destructive Confirm action. |
 | `ContextMenu` | Displays a spring-animated menu of actions triggered by a right click — supporting groups, icons, shortcuts, checkboxes, radios, submenus, sides, and RTL. |
 | `DropdownMenu` | Trigger button with z-layered floating menu of items, shortcuts, and destructive actions. |

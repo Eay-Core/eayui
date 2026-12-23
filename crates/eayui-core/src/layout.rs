@@ -55,7 +55,7 @@ pub fn compute_layout(
     arena.retained_layout = retained;
     result?;
 
-    arena.check_watched_widths();
+    arena.check_watched_sizes();
     arena.layout_anims_end();
     rebuild_paint_order(arena, root);
     Ok(())

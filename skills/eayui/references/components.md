@@ -1,4 +1,4 @@
-# `eayui-components` Catalog Reference (<!-- gen:components -->172<!-- /gen:components --> Documented Components & 20 Flagship Blocks)
+# `eayui-components` Catalog Reference (<!-- gen:components -->173<!-- /gen:components --> Documented Components & 20 Flagship Blocks)
 
 All components live in `eayui_components` (most re-exported at the crate root) and follow the Builder + `*Style` pattern or declarative `ui!(arena, theme => ...)`.
 
@@ -43,7 +43,7 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 
 ## Overlays & Feedback (18)
 - **Dialogs & Drawers:** `Modal`, `ModalDialog`, `AlertDialog`, `Drawer`, `SplitDrawer`, `Sheet`, `CommandPalette`
-- **Menus & Popovers:** `DropdownMenu`, `ContextMenu`, `Popover`, `HoverCard`, `Tooltip`
+- **Menus & Popovers:** `DropdownMenu`, `ContextMenu`, `Popover`, `HoverCard`, `Tooltip`, `Island::new(pill, panel)` (pill that grows into a panel; `.open`, `.width`, `.max_height`, `.anchor(IslandAnchor)`, `.on_toggle`; put it in an absolute container when it should not push content)
 - **Status & Notifications:** `AlertBanner`, `Toast`, `ToastManager` (queue, six positions, timeouts that pause on hover and focus, `update` for loading→success, render above dialogs), `Sonner`, `NotificationCenter`, `Spinner`, `Status`, `SpotlightTour` (`TourStep`, multi-step onboarding coachmark card with progress bar & completion state), `PulseRings` (live / recording beacon)
 
 ### Builder-only components & indexed actions
