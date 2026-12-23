@@ -30,7 +30,7 @@ fn shapes_and_text_over_nothing_are_premultiplied() {
         .expect("render");
 
     let mut edges = 0;
-    for px in pixels.chunks_exact(4) {
+    for px in pixels.as_chunks::<4>().0 {
         let (value, alpha) = (px[0], px[3]);
         assert!(
             value.abs_diff(alpha) <= 1,
@@ -86,7 +86,7 @@ fn frost_and_glass_let_the_desktop_through() {
         let Some(pixels) = over_a_block(Rgba::rgba8(0, 0, 0, 0), surface) else {
             return;
         };
-        for px in pixels.chunks_exact(4) {
+        for px in pixels.as_chunks::<4>().0 {
             assert!(
                 px[..3].iter().all(|v| *v <= px[3].saturating_add(1)),
                 "{name}: a colour above its alpha: {px:?}"
