@@ -59,7 +59,7 @@ rfd = "0.18"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2.workspace = true
-objc2-foundation = { workspace = true, features = ["NSGeometry"] }
+objc2-foundation = { workspace = true, features = ["NSGeometry", "NSProcessInfo"] }
 
 # Same version as winit 0.30 uses.
 [target.'cfg(target_os = "windows")'.dependencies]

@@ -44,6 +44,9 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     /// Set whenever an `&mut self` callback runs on `app` during a window event (#180).
     pub(super) other_windows_dirty: bool,
     pub(super) startup_error: Option<EayError>,
+    /// When the loop wakes only to look for the pointer, see [`Self::follow_pointer`].
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) follow_at: Option<std::time::Instant>,
     #[cfg(feature = "dev-state")]
     pub(super) dev_state: super::dev_state::DevState,
 }
@@ -81,7 +84,12 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             return;
         }
         // Hidden until the AccessKit adapter exists; AccessKit requires that ordering.
+        self.tell_monitors(event_loop);
         let config = self.app.window();
+        #[cfg(target_os = "macos")]
+        if !config.taskbar {
+            super::overlay::hide_dock_icon();
+        }
         let attrs = config
             .to_winit_attributes(self.app.title())
             .with_visible(false);
@@ -94,7 +102,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             }
         };
         let access = super::access_runner::attach(self, event_loop, &window);
-        window.set_visible(true);
+        super::overlay::show(&window, &config);
         let notify = self.device_lost_notify(window.id());
         match GpuContext::new(window.clone(), config.gpu_options(), Some(notify)) {
             Ok(gpu) => {
@@ -109,6 +117,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 let mut state = WindowState::new(WindowKey::MAIN, window, Some(gpu), scale, arena);
                 state.access = Some(access);
                 state.gpu_options = config.gpu_options();
+                state.click_through = config.click_through;
                 #[cfg(any(target_os = "ios", target_os = "android"))]
                 {
                     state.keyboard = super::mobile::SoftKeyboard::install(
@@ -126,8 +135,14 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
     }
 
     fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: winit::event::StartCause) {
-        if let winit::event::StartCause::ResumeTimeReached { .. } = cause {
+        if let winit::event::StartCause::ResumeTimeReached {
+            requested_resume, ..
+        } = cause
+        {
             event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
+            if self.follow_at == Some(requested_resume) {
+                return;
+            }
             for win in self.windows.values_mut() {
                 win.request_redraw();
             }
@@ -156,6 +171,13 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             UserEvent::CloseWindow(key) => {
                 self.close_window_by_key(event_loop, key);
             }
+            UserEvent::SetClickThrough(key, mode) => {
+                // `follow_pointer` applies it before the loop waits again.
+                if let Some(win) = self.windows.values_mut().find(|win| win.key == key) {
+                    win.click_through = mode;
+                }
+            }
+            UserEvent::RefreshMonitors => self.tell_monitors(event_loop),
             UserEvent::Access(event) => self.handle_access_event(event),
             #[cfg(any(target_os = "ios", target_os = "android"))]
             UserEvent::Keyboard(event) => self.handle_keyboard(event),
@@ -175,9 +197,10 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         self.with_primary(|_, win| win.gpu = None);
     }
 
-    #[cfg(target_os = "android")]
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        #[cfg(target_os = "android")]
         self.poll_android(event_loop);
+        self.follow_pointer(event_loop);
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
@@ -348,20 +371,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 }
                 self.sync_cursor(win);
             }
-            WindowEvent::CursorLeft { .. } => {
-                let had_hover = win.arena.pointer.pos.is_some()
-                    || win.arena.hovered_node.is_some()
-                    || win.arena.hovered_action.is_some()
-                    || win.arena.pointer.was_in_tracked;
-                win.arena.pointer.pos = None;
-                win.arena.pointer.was_in_tracked = false;
-                win.arena.hovered_scrollbar = None;
-                win.arena.hovered_node = None;
-                win.arena.hovered_action = None;
-                if had_hover {
-                    win.request_redraw();
-                }
-            }
+            WindowEvent::CursorLeft { .. } => win.pointer_left(),
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
                 button: MouseButton::Left,

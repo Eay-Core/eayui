@@ -1,3 +1,6 @@
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "drawn.rs"]
+mod drawn;
 #[path = "file_zones.rs"]
 mod file_zones;
 

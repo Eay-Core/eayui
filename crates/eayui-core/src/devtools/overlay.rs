@@ -42,6 +42,12 @@ pub(crate) struct Overlay {
 }
 
 impl Overlay {
+    /// Whether the overlay shows and takes clicks.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_open(&self) -> bool {
+        self.open
+    }
+
     /// F12 opens and closes the overlay; Escape ends picking, then drops the selection.
     /// Returns `true` when the key was meant for the overlay.
     pub(crate) fn key(&mut self, key: NamedKey) -> bool {

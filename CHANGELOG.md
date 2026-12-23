@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`UiArena::watched_width`** returns the last width of a tracked node and draws one more frame when it changes, for views that depend on their own width.
 - **`VirtualList::shrink_to_fit`** makes `viewport_height` the maximum, so a short list is as tall as its rows and does not scroll (#283).
 - **`WindowConfig::low_memory(true)`** saves GPU memory with Vulkan and Direct3D 12 (#287). An idle `examples/minimal` went from 225 to 105 MB of private memory on Windows. It is off by default, because frames that draw very much can take longer; see `docs/BENCHMARKS.md`.
+- **Overlay windows (#275).** `WindowConfig::level` keeps a window above others, also above the macOS menu bar. `click_through` lets clicks pass everywhere or only where nothing is drawn, and `AppHandle::set_click_through` changes it later. `taskbar(false)` removes the Dock or taskbar entry, and `all_spaces(true)` shows the window on every Space. The table at `WindowConfig` says what each platform supports.
+- **`EayApp::on_monitors`** gives the size, position and scale of each monitor before the first window opens, and on a MacBook where the camera housing is. `AppHandle::refresh_monitors` asks again.
 - **`Action::scoped`** gives a message its own id within a list, for rows that send the same message as another control.
 - **`Locale::format_bytes`** writes file sizes such as `1.5 MB` with the locale's decimal separator. `format_bytes_in` takes `ByteUnits::Binary` for `MiB`, and `ByteUnits::split` returns the number and the unit apart (#289).
 

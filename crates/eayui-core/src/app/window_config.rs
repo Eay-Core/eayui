@@ -55,11 +55,59 @@ impl WindowIcon {
     }
 }
 
+/// How high a window sits above the windows of other apps.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum WindowLevel {
+    /// Ordered like any other window.
+    #[default]
+    Normal,
+    /// Stays above normal windows.
+    AlwaysOnTop,
+    /// Also above the macOS menu bar, for a window around the camera housing. The same as
+    /// `AlwaysOnTop` on other platforms.
+    AboveMenuBar,
+}
+
+/// Which clicks go to the window behind this one.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ClickThrough {
+    /// The window takes every click.
+    #[default]
+    Off,
+    /// Every click goes through.
+    On,
+    /// Clicks go through where nothing is drawn. Controls and file drop areas keep theirs.
+    ///
+    /// Needs [`WindowConfig::transparent`] and a theme whose `canvas` colour has zero alpha;
+    /// otherwise the canvas counts as drawn. Text, images and vector shapes count with their
+    /// whole box; shadows around a box and text that runs out of its box do not count.
+    ///
+    /// This follows the mouse pointer. While the pointer rests on an empty part of the window, a
+    /// tap on a touch screen goes to the window behind, also on a control.
+    ///
+    /// The app wakes up to 60 times a second while the pointer is over the window, and 10 times
+    /// while it is elsewhere, without drawing.
+    WhereEmpty,
+}
+
 /// Initial window configuration returned by [`super::EayApp::window`].
 ///
 /// On native desktop, every field is applied when the window is created. On
 /// WebAssembly, desktop-only options (size constraints, decorations, position,
 /// transparency, icon) are ignored.
+///
+/// The options for overlay windows depend on the platform and are ignored elsewhere, also on
+/// phones:
+///
+/// | | macOS | Windows | X11 | Wayland |
+/// |---|---|---|---|---|
+/// | `level` | yes | yes | yes | no |
+/// | `click_through`: `On` | yes | yes | yes | yes |
+/// | `click_through`: `WhereEmpty` | yes | depends on the graphics driver | yes, with a compositor | no |
+/// | `taskbar(false)` | whole app, by the main window | yes | yes | no |
+/// | `all_spaces` | yes | no | no | no |
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct WindowConfig {
@@ -89,6 +137,18 @@ pub struct WindowConfig {
     /// measure an app that draws that much. Set it for every window. Metal, OpenGL and browsers
     /// ignore it.
     pub low_memory: bool,
+    /// Whether the window stays above others (default [`WindowLevel::Normal`]).
+    pub level: WindowLevel,
+    /// Which clicks go to the window behind (default [`ClickThrough::Off`]).
+    /// [`AppHandle::set_click_through`](super::AppHandle::set_click_through) changes it later.
+    pub click_through: ClickThrough,
+    /// Whether the taskbar shows the window (default `true`). On macOS, `false` for the main
+    /// window removes the app's Dock icon and menu bar; set `LSUIElement` in the bundle as well,
+    /// so that the icon does not show for a moment at launch.
+    pub taskbar: bool,
+    /// Whether the window appears on every Space and next to full-screen apps on macOS (default
+    /// `false`).
+    pub all_spaces: bool,
     /// Optional OS window/taskbar icon.
     pub icon: Option<WindowIcon>,
 }
@@ -123,6 +183,10 @@ impl Default for WindowConfig {
             decorations: true,
             transparent: false,
             low_memory: false,
+            level: WindowLevel::Normal,
+            click_through: ClickThrough::Off,
+            taskbar: true,
+            all_spaces: false,
             icon: None,
         }
     }
@@ -200,6 +264,34 @@ impl WindowConfig {
         self
     }
 
+    /// Sets whether the window stays above others.
+    #[must_use]
+    pub const fn level(mut self, level: WindowLevel) -> Self {
+        self.level = level;
+        self
+    }
+
+    /// Sets which clicks go to the window behind.
+    #[must_use]
+    pub const fn click_through(mut self, click_through: ClickThrough) -> Self {
+        self.click_through = click_through;
+        self
+    }
+
+    /// Sets whether the Dock or taskbar shows an entry, see the field of the same name.
+    #[must_use]
+    pub const fn taskbar(mut self, taskbar: bool) -> Self {
+        self.taskbar = taskbar;
+        self
+    }
+
+    /// Sets whether the window appears on every Space and next to full-screen apps on macOS.
+    #[must_use]
+    pub const fn all_spaces(mut self, all_spaces: bool) -> Self {
+        self.all_spaces = all_spaces;
+        self
+    }
+
     /// The settings that the GPU context of the window needs.
     pub(super) const fn gpu_options(&self) -> GpuOptions {
         GpuOptions {
@@ -225,6 +317,14 @@ impl WindowConfig {
             .with_resizable(self.resizable)
             .with_decorations(self.decorations)
             .with_transparent(self.transparent);
+        if self.level != WindowLevel::Normal {
+            attrs = attrs.with_window_level(winit::window::WindowLevel::AlwaysOnTop);
+        }
+        #[cfg(target_os = "windows")]
+        {
+            use winit::platform::windows::WindowAttributesExtWindows;
+            attrs = attrs.with_skip_taskbar(!self.taskbar);
+        }
         // A phone window always fills the screen; winit would create one of this size.
         if !cfg!(target_os = "ios") {
             attrs = attrs.with_inner_size(LogicalSize::new(self.width, self.height));
@@ -265,6 +365,9 @@ mod tests {
         assert!(!cfg.transparent);
         let hints = cfg.gpu_options().memory_hints();
         assert!(matches!(hints, wgpu::MemoryHints::Performance));
+        assert_eq!(cfg.level, WindowLevel::Normal);
+        assert_eq!(cfg.click_through, ClickThrough::Off);
+        assert!(cfg.taskbar && !cfg.all_spaces);
         assert_eq!(cfg.icon, None);
     }
 
@@ -281,6 +384,10 @@ mod tests {
             .decorations(false)
             .transparent(true)
             .low_memory(true)
+            .level(WindowLevel::AlwaysOnTop)
+            .click_through(ClickThrough::WhereEmpty)
+            .taskbar(false)
+            .all_spaces(true)
             .icon(icon.clone());
         assert_eq!(cfg.title.as_deref(), Some("Settings"));
         assert_eq!((cfg.width, cfg.height), (640.0, 480.0));
@@ -292,6 +399,11 @@ mod tests {
         assert!(cfg.transparent && cfg.gpu_options().transparent);
         let hints = cfg.gpu_options().memory_hints();
         assert!(matches!(hints, wgpu::MemoryHints::MemoryUsage));
+        assert_eq!(cfg.level, WindowLevel::AlwaysOnTop);
+        assert_eq!(cfg.click_through, ClickThrough::WhereEmpty);
+        assert!(!cfg.taskbar && cfg.all_spaces);
+        let level = cfg.to_winit_attributes("").window_level;
+        assert_eq!(level, winit::window::WindowLevel::AlwaysOnTop);
         assert_eq!(cfg.icon, Some(icon));
     }
 
