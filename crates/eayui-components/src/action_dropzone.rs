@@ -151,6 +151,7 @@ pub struct Dropzone<'a> {
     on_browse: ActionId,
     error: Option<Cow<'a, str>>,
     files: Vec<DropzoneFile<'a>>,
+    zone: Option<u64>,
 }
 
 impl<'a> Dropzone<'a> {
@@ -163,6 +164,7 @@ impl<'a> Dropzone<'a> {
             on_browse: on_browse.into().id(),
             error: None,
             files: Vec::new(),
+            zone: None,
         }
     }
 
@@ -184,6 +186,13 @@ impl<'a> Dropzone<'a> {
     #[must_use]
     pub fn files(mut self, files: impl IntoIterator<Item = DropzoneFile<'a>>) -> Self {
         self.files = files.into_iter().collect();
+        self
+    }
+
+    /// Names this area, so that `EayApp::on_file_drop_in` can tell which one received a file.
+    #[must_use]
+    pub const fn zone(mut self, zone: u64) -> Self {
+        self.zone = Some(zone);
         self
     }
 
@@ -215,10 +224,11 @@ impl<'a> Dropzone<'a> {
             .on_click(Action::from_id(self.on_browse))
             .build(arena, theme);
 
-        // Highlight while files dragged from the OS hover over the window.
+        // Highlight while files dragged from the OS hover over this card.
+        let zone = self.zone.unwrap_or(self.on_browse);
         let (bg, border) = if self.error.is_some() {
             (c.danger.with_alpha(0.06), c.danger)
-        } else if arena.files_hovering {
+        } else if arena.files_over(zone) {
             (c.accent.with_alpha(0.08), c.accent)
         } else {
             (c.surface, c.border_strong)
@@ -244,6 +254,7 @@ impl<'a> Dropzone<'a> {
                 btn,
             ])
             .build(arena);
+        arena.file_zone(zone, card);
 
         if self.error.is_none() && self.files.is_empty() {
             return card;

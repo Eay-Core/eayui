@@ -278,8 +278,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                     win.request_redraw();
                 });
             }
-            UserEvent::FileHover(hovering) => {
-                self.with_primary(|s, win| s.apply_file_hover(win, hovering));
+            UserEvent::FileHover(pos) => {
+                self.with_primary(|s, win| s.apply_file_hover(win, pos.is_some(), pos));
             }
             UserEvent::FileDropped(file, x, y) => {
                 self.with_primary(|s, win| s.apply_file_drop(win, file, x, y));

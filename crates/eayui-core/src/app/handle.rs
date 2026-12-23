@@ -50,6 +50,17 @@ impl AppHandle {
 
     /// Opens a native or browser file dialog without blocking the window and
     /// delivers the [`super::FileDialogResult`] back to `EayApp::update` via `map`.
+    ///
+    /// | | Windows, macOS | Linux | Web |
+    /// |---|---|---|---|
+    /// | Open files, save | yes | yes | yes |
+    /// | Pick a folder | yes | yes | error |
+    /// | `title`, `directory` | yes | yes (`zenity`: no `title`) | ignored |
+    /// | `filter` | yes; macOS shows no names when opening | yes | extensions only |
+    /// | Belongs to the focused window | yes | yes (`zenity`: no) | - |
+    ///
+    /// Linux uses the desktop portal, or `zenity` when there is no portal. With neither, the
+    /// result is `Cancelled`. iOS and Android have no file dialogs yet and give an `Error`.
     pub fn open_file_dialog<M: Message + Send>(
         &self,
         req: super::FileDialogRequest,
@@ -58,10 +69,8 @@ impl AppHandle {
         let handle = self.clone();
         #[cfg(not(target_arch = "wasm32"))]
         {
-            std::thread::spawn(move || {
-                let result = super::file_dialog::run_native_dialog(req);
-                handle.dispatch(map(result));
-            });
+            let done = Box::new(move |result| handle.dispatch(map(result)));
+            self.send(UserEvent::OpenFileDialog { req, done });
         }
         #[cfg(target_arch = "wasm32")]
         {

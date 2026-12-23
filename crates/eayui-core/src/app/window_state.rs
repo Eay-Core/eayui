@@ -291,6 +291,31 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
     }
 
+    /// Shows a file dialog that belongs to the window in use.
+    pub(super) fn open_file_dialog(
+        &self,
+        req: super::FileDialogRequest,
+        done: Box<dyn FnOnce(super::FileDialogResult) + Send>,
+    ) {
+        #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+        {
+            let windows = || self.windows.values();
+            let parent = windows()
+                .find(|win| win.window.has_focus())
+                .or_else(|| windows().find(|win| win.key.is_main()));
+            if let Some(win) = parent {
+                super::file_dialog::show_native_dialog(req, &win.window, done);
+            }
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+        {
+            let _ = req;
+            done(super::FileDialogResult::Error(
+                "File dialogs are not supported on this platform".into(),
+            ));
+        }
+    }
+
     /// Closes a window by its [`WindowKey`]. Closing the main window exits the app;
     /// closing a secondary window drops its `WindowState` (releasing GPU resources).
     pub(super) fn close_window_by_key(&mut self, event_loop: &ActiveEventLoop, key: WindowKey) {

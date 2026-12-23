@@ -149,6 +149,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             UserEvent::OpenWindow { key, config } => {
                 self.open_secondary_window(event_loop, key, config);
             }
+            UserEvent::OpenFileDialog { req, done } => self.open_file_dialog(req, done),
             UserEvent::CloseWindow(key) => {
                 self.close_window_by_key(event_loop, key);
             }

@@ -192,6 +192,8 @@ impl<A: EayApp> EayWindowRunner<A> {
     pub(super) fn handle_redraw(&mut self, win: &mut WindowState, event_loop: &ActiveEventLoop) {
         self.update_auto_field_drag(win);
         self.sync_ime(win);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.track_file_hover(win);
         #[cfg(target_arch = "wasm32")]
         if win.context_lost {
             return;
@@ -388,9 +390,12 @@ impl<A: EayApp> EayWindowRunner<A> {
             .set_idle(!full_rate && !win.arena.wants_continuous_frame);
         if full_rate {
             win.request_animation_redraw();
-        } else if win.arena.wants_continuous_frame {
+        } else if win.arena.wants_continuous_frame
+            || (win.arena.files_hovering && cfg!(not(target_arch = "wasm32")))
+        {
             // Ambient-only motion (spinners, shimmer) is capped at ~60 fps;
             // rebuilding the UI at 120 Hz for a spinner pins a core.
+            // Hovering files are followed at the same rate, see `track_file_hover`.
             #[cfg(not(target_arch = "wasm32"))]
             event_loop.set_control_flow(winit::event_loop::ControlFlow::WaitUntil(
                 win.last_frame + AMBIENT_FRAME_INTERVAL,

@@ -1,8 +1,11 @@
 use super::EayApp;
 #[cfg(target_arch = "wasm32")]
 use super::UserEvent;
+#[cfg(not(target_arch = "wasm32"))]
+use super::drag_pointer::pointer_in_window;
 use super::runner::EayWindowRunner;
 use super::window_state::WindowState;
+use crate::element::UiArena;
 use std::path::{Path, PathBuf};
 #[cfg(not(target_arch = "wasm32"))]
 use winit::event::WindowEvent;
@@ -108,26 +111,58 @@ impl DroppedFile {
     }
 }
 
+/// Ends the hover and hands `file` to the app, with the drop area at `pos`.
+pub(super) fn deliver_file_drop<A: EayApp>(
+    app: &mut A,
+    arena: &mut UiArena,
+    file: DroppedFile,
+    pos: (f32, f32),
+) {
+    let zone = arena.file_zone_at(pos);
+    arena.clear_files_hover();
+    app.on_file_drop_in(zone, file, pos);
+}
+
 impl<A: EayApp> EayWindowRunner<A> {
     /// Routes native OS file-drop events from `window_event`.
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn handle_file_event(&mut self, win: &mut WindowState, event: WindowEvent) {
         match event {
-            WindowEvent::HoveredFile(_) => self.apply_file_hover(win, true),
-            WindowEvent::HoveredFileCancelled => self.apply_file_hover(win, false),
+            WindowEvent::HoveredFile(_) => {
+                self.apply_file_hover(win, true, pointer_in_window(&win.window));
+            }
+            WindowEvent::HoveredFileCancelled => self.apply_file_hover(win, false, None),
             WindowEvent::DroppedFile(path) => {
-                let (x, y) = win.cursor_pos;
+                let (x, y) = pointer_in_window(&win.window).unwrap_or(win.cursor_pos);
                 self.apply_file_drop(win, DroppedFile::from_path(path), x, y);
             }
             _ => {}
         }
     }
 
-    /// Sets the arena's hover flag while files are dragged over the window.
-    pub(super) fn apply_file_hover(&mut self, win: &mut WindowState, hovering: bool) {
-        if win.arena.files_hovering != hovering {
-            win.arena.files_hovering = hovering;
-            win.request_redraw();
+    /// Updates where files hover over the window, or that none do.
+    pub(super) fn apply_file_hover(
+        &mut self,
+        win: &mut WindowState,
+        hovering: bool,
+        pos: Option<(f32, f32)>,
+    ) {
+        if (win.arena.files_hovering, win.arena.files_hover_pos) == (hovering, pos) {
+            return;
+        }
+        if hovering {
+            win.arena.set_files_hover(pos);
+        } else {
+            win.arena.clear_files_hover();
+        }
+        win.request_redraw();
+    }
+
+    /// Follows files that hover over the window; winit sends no event when they move.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn track_file_hover(&mut self, win: &mut WindowState) {
+        if win.arena.files_hovering {
+            self.apply_file_hover(win, true, pointer_in_window(&win.window));
         }
     }
 
@@ -139,8 +174,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         x: f32,
         y: f32,
     ) {
-        win.arena.files_hovering = false;
-        self.app.on_file_drop(file, (x, y));
+        deliver_file_drop(&mut self.app, &mut win.arena, file, (x, y));
         self.mark_app_mutated();
         win.request_redraw();
     }
@@ -157,9 +191,11 @@ pub(super) fn install_web_listeners(proxy: EventLoopProxy<UserEvent>) {
     use wasm_bindgen::closure::Closure;
 
     let hover_proxy = proxy.clone();
-    let on_hover = Closure::<dyn FnMut(bool)>::new(move |hovering: bool| {
-        let _ = hover_proxy.send_event(UserEvent::FileHover(hovering));
-    });
+    let on_hover =
+        Closure::<dyn FnMut(bool, f64, f64)>::new(move |hovering: bool, x: f64, y: f64| {
+            let pos = hovering.then_some((x as f32, y as f32));
+            let _ = hover_proxy.send_event(UserEvent::FileHover(pos));
+        });
     let on_drop = Closure::<dyn FnMut(JsValue, JsValue, f64, f64)>::new(
         move |name: JsValue, bytes: JsValue, x: f64, y: f64| {
             let name = name.as_string().unwrap_or_default();
@@ -188,27 +224,32 @@ export function eayui_core_install_file_drop(onHover, onDrop) {
     const r = el ? el.getBoundingClientRect() : { left: 0, top: 0 };
     return [r.left, r.top];
   };
+  const hover = (ev) => {
+    const [left, top] = canvasOffset();
+    onHover(true, ev.clientX - left, ev.clientY - top);
+  };
   window.addEventListener('dragenter', (ev) => {
     if (!hasFiles(ev)) return;
     ev.preventDefault();
     depth += 1;
-    onHover(true);
+    hover(ev);
   });
   window.addEventListener('dragover', (ev) => {
     if (!hasFiles(ev)) return;
     ev.preventDefault();
     ev.dataTransfer.dropEffect = 'copy';
+    hover(ev);
   });
   window.addEventListener('dragleave', (ev) => {
     if (!hasFiles(ev)) return;
     depth = Math.max(0, depth - 1);
-    if (depth === 0) onHover(false);
+    if (depth === 0) onHover(false, 0, 0);
   });
   window.addEventListener('drop', (ev) => {
     if (!hasFiles(ev)) return;
     ev.preventDefault();
     depth = 0;
-    onHover(false);
+    onHover(false, 0, 0);
     const [left, top] = canvasOffset();
     const x = ev.clientX - left;
     const y = ev.clientY - top;

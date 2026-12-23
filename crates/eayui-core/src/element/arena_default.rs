@@ -42,6 +42,8 @@ impl Default for UiArena {
             wants_continuous_frame: false,
             wants_smooth_frame: false,
             files_hovering: false,
+            files_hover_pos: None,
+            file_zones: Default::default(),
             viewport_width: 1280.0,
             viewport_height: 800.0,
             safe_area: EdgeInsets::ZERO,
