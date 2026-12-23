@@ -53,6 +53,13 @@ accesskit_winit = "0.34"
 [target.'cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))'.dependencies]
 arboard.workspace = true
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+
+# Same version as winit 0.30 uses.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.52", features = ["Win32_UI_WindowsAndMessaging"] }
+
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2.workspace = true
 objc2-foundation = { workspace = true, features = ["NSArray", "NSDictionary", "NSGeometry", "NSNotification", "NSObject", "NSString", "NSValue"] }

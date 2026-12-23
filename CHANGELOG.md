@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`Select`**: screen readers now see the options of an open menu, with the selected and disabled ones marked.
+- **`DataTable` cut long text in the middle (#280).** In rows of fixed height, text now stays on one line and ends in `…`. Resting the pointer on it shows all of it. Other tables still wrap; `TableColumn::wrap(false)` turns that off per column.
+- **`Status` with `StatusKind::Online` redrew the window all the time (#281).** It is steady now; `.pulse(true)` brings the animation back. `Building` still pulses, but not under reduced motion. `Skeleton`, `Carousel` autoplay and animated `FlowEditor` edges also hold still then.
+- **Native apps ignored the system's reduced motion setting (#282).** `prefers_reduced_motion` now follows it on Windows, macOS, Linux (GNOME and KDE settings), iOS and Android, from the first frame on and again when the window gets focus. An app that sets `arena.reduced_motion` itself keeps its value.
+- **`focus_auto_field` did nothing for a field that was not built yet (#286).** The field now takes focus when it appears in that frame or the next one. See `docs/KEYBOARD_NAVIGATION.md` for a dialog that opens with its field focused.
+- **Text kept its old size** when only its line limit, wrapping or rich-text spans changed.
 
 ## [0.23.0] - 2026-12-23
 

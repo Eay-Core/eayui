@@ -21,7 +21,7 @@ fn action_primitives_should_build_cleanly() {
     assert_eq!(arena.nodes[chips].children.len(), 2);
 
     let st = Status::new("All systems operational", StatusKind::Online).build(&mut arena, &t);
-    assert!(arena.wants_continuous_frame);
+    assert!(!arena.wants_continuous_frame, "Online is a resting state");
     assert_eq!(arena.nodes[st].children.len(), 2);
 
     let tb = Toolbar::new([st]).build(&mut arena, &t);
@@ -56,4 +56,17 @@ fn dropzone_highlights_while_files_hover() {
         idle.nodes[idle_dz].style.bg,
         hovering.nodes[hover_dz].style.bg
     );
+}
+
+#[test]
+fn building_status_should_pulse_unless_motion_is_reduced() {
+    let mut arena = UiArena::default();
+    let t = EayTheme::dark();
+    Status::new("Building", StatusKind::Building).build(&mut arena, &t);
+    assert!(arena.wants_continuous_frame);
+    arena.clear();
+    arena.reduced_motion = true;
+    Status::new("Building", StatusKind::Building).build(&mut arena, &t);
+    crate::Skeleton::new(80.0, 12.0).build(&mut arena, &t);
+    assert!(!arena.wants_continuous_frame);
 }

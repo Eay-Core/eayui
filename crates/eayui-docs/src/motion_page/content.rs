@@ -160,7 +160,7 @@ pub(super) const LAYOUT_MD: &str = "\
 
 Give list items a stable `.layout_key(id)` and they glide to their new slot whenever layout moves them (reorder, insert, filter), sprung over `theme.motion.normal_ms`. Scrolling never triggers it. `Draggable` uses the same mechanism for its drop settle and snap-back.
 
-`arena.reduced_motion` makes tweens, springs, staggers and layout animations jump to their end value. On the web it starts from `prefers-reduced-motion` (`arena.prefers_reduced_motion`); override it in `view` from a user setting. Ambient loops such as spinners keep running because they carry state.
+`arena.reduced_motion` makes tweens, springs, staggers and layout animations jump to their end value. It starts from the system setting (`arena.prefers_reduced_motion`), and native apps read that again when the window gets focus; override it in `view` from a user setting. Spinners and other loading indicators keep running because they carry state.
 ";
 
 pub(super) const LAYOUT_CODE: &str = "\

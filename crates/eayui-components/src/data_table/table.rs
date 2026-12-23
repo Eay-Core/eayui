@@ -5,7 +5,7 @@ use eayui_core::{Action, CursorStyle, EayTheme, FocusNav, NodeId, ScrollId, UiAr
 use super::helpers::{
     build_action_header_cell, build_action_row_cell, build_body_cell, build_checkbox_cell,
     build_header_cell, build_reorder_header_cell, build_reorder_row_cell, min_content_width,
-    resolve_col_width, resolve_row_surface, row_identity_key,
+    one_line_key, resolve_col_width, resolve_row_surface, row_identity_key,
 };
 use super::model::{
     ACTION_COL_W, ACTION_NODE_COL_W, ColDragConfig, DataTableStyle, PaginationConfig,
@@ -444,6 +444,7 @@ impl<'a> DataTable<'a> {
                         col,
                         col_w,
                         is_rtl,
+                        one_line_key(col, row_h, table_id, abs_idx, col_idx),
                     ));
                 }
 

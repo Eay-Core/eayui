@@ -168,7 +168,7 @@ impl<'a> Chips<'a> {
 /// Operational health state for [`Status`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum StatusKind {
-    /// Healthy / online (`success`, subtle pulse).
+    /// Healthy / online (`success`, steady).
     #[default]
     Online,
     /// In-progress / building (`warning`, animated pulse).
@@ -195,12 +195,15 @@ impl<'a> Status<'a> {
         Self {
             label: label.into(),
             kind,
-            pulse: matches!(kind, StatusKind::Online | StatusKind::Building),
+            pulse: kind == StatusKind::Building,
             align_self: None,
         }
     }
 
-    /// Enables or disables the live pulsing dot animation.
+    /// Turns the pulsing dot on or off (default: on for [`StatusKind::Building`] only).
+    ///
+    /// A pulsing dot redraws the window all the time. It stays still under
+    /// [`UiArena::reduced_motion`].
     #[must_use]
     pub fn pulse(mut self, pulse: bool) -> Self {
         self.pulse = pulse;
@@ -229,7 +232,7 @@ impl<'a> Status<'a> {
             StatusKind::Degraded => c.danger,
             StatusKind::Offline => c.text_muted,
         };
-        let alpha = if self.pulse {
+        let alpha = if self.pulse && !arena.reduced_motion {
             arena.wants_continuous_frame = true;
             0.45 + 0.55 * ((arena.elapsed_secs * 3.2).sin() * 0.5 + 0.5)
         } else {

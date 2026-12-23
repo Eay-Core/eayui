@@ -1,8 +1,8 @@
 //! Retained layout must match a fresh full layout frame for frame.
 
-use crate::element::{NodeId, Rect, UiArena, div, text};
+use crate::element::{NodeId, Rect, UiArena, div, rich_text, text, text_layout, text_no_wrap};
 use crate::layout::compute_layout;
-use crate::text::TextEngine;
+use crate::text::{TextAlign, TextEngine, TextSpan};
 use crate::theme::{FONT_DEFAULT, FontTokens, Rgba};
 
 #[derive(Clone, Copy)]
@@ -164,4 +164,35 @@ fn mixed_sequence_matches_fresh() {
         BASE,
     ];
     assert_frames_match_fresh(&frames);
+}
+
+#[test]
+fn text_style_change_is_remeasured() {
+    const LONG: &str = "a sentence that needs several lines in a narrow column";
+    let color = Rgba::rgba8(255, 255, 255, 255);
+    let builds: [fn(&mut UiArena, Rgba) -> NodeId; 5] = [
+        |a, c| text(a, LONG, c, 13.0),
+        |a, c| {
+            let node = text(a, LONG, c, 13.0);
+            text_layout(a, node, TextAlign::Start, Some(1))
+        },
+        |a, c| {
+            let node = text(a, LONG, c, 13.0);
+            text_no_wrap(a, node)
+        },
+        |a, c| rich_text(a, [TextSpan::new(LONG).size(13.0)], c, 13.0),
+        |a, c| rich_text(a, [TextSpan::new(LONG).size(26.0)], c, 13.0),
+    ];
+    let mut kept = UiArena::default();
+    let mut engine = TextEngine::new();
+    for build_text in builds {
+        let mut fresh = UiArena::default();
+        for arena in [&mut kept, &mut fresh] {
+            arena.clear();
+            let node = build_text(arena, color);
+            let root = div().col().w(120.0).child(node).build(arena);
+            compute_layout(arena, root, 800.0, 600.0, &mut engine).expect("layout");
+        }
+        assert_eq!(bounds(&kept), bounds(&fresh));
+    }
 }

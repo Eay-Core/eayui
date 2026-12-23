@@ -88,6 +88,11 @@ impl UiArena {
         self.scoped.touched.insert(key, now);
     }
 
+    /// Whether `key` was used in the newest frame.
+    pub(crate) fn touched_this_frame(&self, key: u64) -> bool {
+        self.scoped.touched.get(&key) == Some(&self.elapsed_secs)
+    }
+
     /// Drops uncontrolled and motion state untouched for [`WIDGET_STATE_IDLE_SECS`].
     ///
     /// Runs at most once per [`SWEEP_EVERY_SECS`] of clock time, from [`Self::clear`].

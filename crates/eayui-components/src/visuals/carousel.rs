@@ -189,7 +189,7 @@ impl Carousel {
         let snap_count = Self::snap_count_for(count, self.basis, self.options.align).max(1);
 
         let (effective_active, autoplay_progress) = match self.autoplay_secs {
-            Some(delay) if count > 1 && !self.autoplay_paused => {
+            Some(delay) if count > 1 && !self.autoplay_paused && !arena.reduced_motion => {
                 arena.wants_continuous_frame = true;
                 let ticks = (arena.elapsed_secs / delay).floor() as usize;
                 let prog = ((arena.elapsed_secs % delay) / delay).clamp(0.0, 1.0);

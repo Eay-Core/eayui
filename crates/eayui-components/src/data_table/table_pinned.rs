@@ -4,8 +4,8 @@ use eayui_core::{ActionId, CursorStyle, EayTheme, FocusNav, NodeId, ScrollId, Ui
 
 use super::super::helpers::{
     build_action_header_cell, build_action_row_cell, build_body_cell, build_checkbox_cell,
-    build_header_cell, build_reorder_header_cell, build_reorder_row_cell, resolve_row_surface,
-    row_identity_key,
+    build_header_cell, build_reorder_header_cell, build_reorder_row_cell, one_line_key,
+    resolve_row_surface, row_identity_key,
 };
 use super::super::model::{
     REORDER_COL_W, ResolvedDataTableStyle, SELECT_COL_W, SelectionConfig, SortDirection,
@@ -220,6 +220,7 @@ fn build_pane(
                 col,
                 effective_w,
                 ctx.is_rtl,
+                one_line_key(col, None, ctx.table_id, row_idx, col_idx),
             ));
         }
         if include_trailing {

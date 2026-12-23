@@ -293,6 +293,20 @@ pub(super) fn safe_area(win: &WindowState) -> EdgeInsets {
     }
 }
 
+/// `false` when the user chose "Remove animations", or an animator scale of zero.
+pub(super) fn animations_enabled() -> bool {
+    with_activity(|env, _| {
+        env.call_static_method(
+            jni_str!("android/animation/ValueAnimator"),
+            jni_str!("areAnimatorsEnabled"),
+            jni_sig!("()Z"),
+            &[],
+        )?
+        .z()
+    })
+    .unwrap_or(true)
+}
+
 fn clipboard<'local>(
     env: &mut Env<'local>,
     activity: &JObject,
