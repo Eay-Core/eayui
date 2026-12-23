@@ -27,6 +27,7 @@ All rows below are verified by `crates/eayui-components/tests/a11y_keyboard_audi
 | `Accordion` | Enters accordion | Expands / collapses section | `ArrowUp` / `ArrowDown` | First / last header | — | No |
 | `TreeView` | Enters tree | Selects / toggles node | `ArrowUp` / `ArrowDown` | First / last visible node | — | No |
 | `DataTable` | Enters table | Activates row / sorts header | `ArrowUp` / `ArrowDown` | First / last row | — | No |
+| `BarList` with `on_select` | One stop: the last used row, or the first in view | Selects row | `ArrowUp` / `ArrowDown` | First / last built row (a scrolling list builds only the rows near the view) | — | No |
 | `TransferList` | Enters list | Toggles item selection | `ArrowUp` / `ArrowDown` | First / last item | — | No |
 | `Select` (open) | Cycles inside menu | Selects option | `ArrowUp` / `ArrowDown` | First / last option | Dismisses menu | Yes |
 | `Combobox` (open) | Cycles input & options | Selects option | `ArrowUp` / `ArrowDown` | First / last option | — (app-controlled) | No |

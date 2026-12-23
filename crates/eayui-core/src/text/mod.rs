@@ -19,6 +19,7 @@ pub use fonts::FontRegistry;
 pub(crate) use line_fit::FitSpec;
 pub use line_fit::{TextAlign, TextCut, TextLayout};
 pub use rich::TextSpan;
+pub(crate) use rich::slice_rich_spans;
 
 use crate::element::{FontFamily, FontWeight};
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, SwashCache, Weight, Wrap};
@@ -73,6 +74,7 @@ struct ShapeCacheKey {
     align: TextAlign,
     italic: bool,
     spacing_hundredths: i32,
+    one_line: bool,
 }
 
 #[derive(Debug, Clone, Copy)]

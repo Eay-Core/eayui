@@ -66,6 +66,17 @@ impl Action {
         self.0
     }
 
+    /// `msg` under an id of its own for this `scope`. Nodes with the same message share their
+    /// focus and hover state, and `Tab` stops at only one of them; a scope keeps them apart.
+    #[must_use]
+    pub fn scoped<M: Message>(scope: impl Hash, msg: M) -> Self {
+        let mut hasher = DefaultHasher::new();
+        (scope, message_id(&msg)).hash(&mut hasher);
+        let id = (TAG_MESSAGE << TAG_SHIFT) | (hasher.finish() & HASH_MASK);
+        stage(id, &msg, || Staged::One(Box::new(msg.clone())));
+        Self(id)
+    }
+
     /// Wraps an id this crate has already assigned: an arena-owned id from
     /// [`crate::auto_toggle_action`] and its siblings, a base from [`indexed`]
     /// plus an offset, or a sentinel such as [`crate::AUTO_ACTION`]. The arena

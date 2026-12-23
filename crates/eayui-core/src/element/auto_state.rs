@@ -183,8 +183,17 @@ impl UiArena {
         None
     }
 
+    /// Turns auto bool `key` off when `action` runs, in this frame's view. For a menu that keeps
+    /// its own open state, with entries that run the app's actions.
+    pub fn close_on_action(&mut self, key: u64, action: ActionId) {
+        self.auto_closers.push((action, key & KEY_MASK));
+    }
+
     /// Applies a toggle / set / step auto action; `false` for any other action.
     pub fn auto_state_action(&mut self, action: ActionId) -> bool {
+        for (_, key) in self.auto_closers.iter().filter(|(a, _)| *a == action) {
+            self.auto_bools.insert(*key, false);
+        }
         let (tag, key, payload) = unpack(action);
         if !matches!(tag, TAG_TOGGLE | TAG_SET | TAG_STEP) {
             return false;
@@ -224,6 +233,18 @@ impl UiArena {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_app_action_can_close_a_menu_and_still_reaches_the_app() {
+        let mut arena = UiArena::default();
+        let k = arena.auto_state_key(9);
+        arena.auto_state_action(auto_toggle_action(k));
+        arena.close_on_action(k, 42);
+        assert!(!arena.auto_state_action(41));
+        assert!(arena.auto_bool(k, false));
+        assert!(!arena.auto_state_action(42));
+        assert!(!arena.auto_bool(k, false));
+    }
 
     #[test]
     fn toggle_set_step_and_drag_round_trip() {

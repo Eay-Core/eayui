@@ -5,6 +5,7 @@ use std::borrow::Cow;
 
 use cosmic_text::Align;
 
+use unicode_bidi::{Direction, get_base_direction};
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::{CaretStop, TextEngine};
@@ -92,7 +93,25 @@ struct Kept {
 
 impl Kept {
     fn show(self, content: &str) -> String {
-        format!("{}…{}", &content[..self.head], &content[self.tail..])
+        let mark = self.direction_mark(content);
+        let (head, tail) = (&content[..self.head], &content[self.tail..]);
+        format!("{mark}{head}…{tail}")
+    }
+
+    /// An invisible mark for the front of the cut text, when the part that is left would read in
+    /// the other direction than the whole and so jump to the other side.
+    fn direction_mark(self, content: &str) -> &'static str {
+        let (head, tail) = (&content[..self.head], &content[self.tail..]);
+        let is_rtl = |text| get_base_direction(text) == Direction::Rtl;
+        let rtl = is_rtl(content);
+        // The first letter decides, and `…` has no direction (`Mixed`).
+        if get_base_direction(head) != Direction::Mixed || is_rtl(tail) == rtl {
+            ""
+        } else if rtl {
+            "\u{200f}"
+        } else {
+            "\u{200e}"
+        }
     }
 }
 
@@ -123,16 +142,40 @@ impl TextEngine {
 
     /// Returns `content` as it is drawn: cut as its layout says, or unchanged when it fits.
     pub(crate) fn fit_text<'a>(&mut self, content: &'a str, spec: FitSpec) -> Cow<'a, str> {
+        let content = self.without_trailing_breaks(content, spec);
         match self.find_cut(content, spec) {
             Some(kept) => Cow::Owned(kept.show(content)),
             None => Cow::Borrowed(content),
         }
     }
 
+    /// `content` without the line breaks at its end when it does not fit with them: cutting would
+    /// drop text to make room for an empty line.
+    fn without_trailing_breaks<'a>(&mut self, content: &'a str, spec: FitSpec) -> &'a str {
+        if self.fits(content, spec) {
+            content
+        } else {
+            content.trim_end_matches(['\n', '\r'])
+        }
+    }
+
+    /// Whether `text` stays within the line limit of `spec`.
+    fn fits(&mut self, text: &str, spec: FitSpec) -> bool {
+        match spec.layout.max_lines {
+            None => true,
+            _ if text.is_empty() => true,
+            // Painted without wrapping, so letter spacing counts too.
+            Some(0 | 1) => {
+                let (width, lines) = self.measured_lines(text, spec, None);
+                lines <= 1 && width <= spec.width.ceil()
+            }
+            Some(max) => self.measured_lines(text, spec, Some(spec.width)).1 <= max,
+        }
+    }
+
     /// The largest part of `content` that fits with `…`, or `None` when all of it fits.
     fn find_cut(&mut self, content: &str, spec: FitSpec) -> Option<Kept> {
-        let max_lines = spec.layout.max_lines?.max(1);
-        if self.wrapped_lines(content, spec) <= max_lines {
+        if self.fits(content, spec) {
             return None;
         }
         // Cut between graphemes, so emoji and combined characters stay whole.
@@ -157,7 +200,7 @@ impl TextEngine {
         let (mut lo, mut hi) = (0, total);
         while lo + 1 < hi {
             let mid = (lo + hi) / 2;
-            if self.wrapped_lines(&keep(mid).show(content), spec) <= max_lines {
+            if self.fits(&keep(mid).show(content), spec) {
                 lo = mid;
             } else {
                 hi = mid;
@@ -181,9 +224,12 @@ impl TextEngine {
         };
         let (size, weight, family) = (*font_size, *weight, *family);
         let width = node.computed_bounds.width;
-        let max_width = (!node.style.no_wrap && width > 0.0).then_some(width + 1.0);
+        let layout = node.style.text_layout;
+        let limited = width > 0.0 || layout.max_lines.is_some();
+        let max_width = (!node.style.no_wrap && limited).then_some(width + 1.0);
+        let one_line = layout.max_lines == Some(1);
+        let mut visible = content.as_str();
         let kept = max_width.and_then(|width| {
-            let layout = node.style.text_layout;
             let spec = FitSpec {
                 size,
                 weight,
@@ -191,33 +237,42 @@ impl TextEngine {
                 width,
                 layout,
             };
-            self.find_cut(content, spec)
+            visible = self.without_trailing_breaks(content, spec);
+            self.find_cut(visible, spec)
         });
-        let Some(kept) = kept else {
-            return self.caret_stops(content, size, weight, family, max_width);
+        let mut stops = match kept {
+            None => self.caret_stops_in(visible, size, weight, family, max_width, one_line),
+            Some(kept) => {
+                let shown = kept.show(visible);
+                let shown = self.caret_stops_in(&shown, size, weight, family, max_width, one_line);
+                let shown = &shown[usize::from(!kept.direction_mark(visible).is_empty())..];
+                let head = visible[..kept.head].chars().count();
+                let hidden = visible[kept.head..kept.tail].chars().count();
+                let mut stops = shown[..head].to_vec();
+                stops.extend(std::iter::repeat_n(shown[head], hidden));
+                stops.extend_from_slice(&shown[head + 1..]);
+                stops
+            }
         };
-        let shown = self.caret_stops(&kept.show(content), size, weight, family, max_width);
-        let head = content[..kept.head].chars().count();
-        let hidden = content[kept.head..kept.tail].chars().count();
-        let mut stops = shown[..head].to_vec();
-        stops.extend(std::iter::repeat_n(shown[head], hidden));
-        stops.extend_from_slice(&shown[head + 1..]);
+        let breaks = content.len() - visible.len();
+        stops.extend(stops.last().copied().into_iter().cycle().take(breaks));
         stops
     }
 
-    /// Number of wrapped lines `text` takes at the width of `spec`.
-    fn wrapped_lines(&mut self, text: &str, spec: FitSpec) -> u32 {
+    /// Width and number of lines of `text`, wrapped at `max_width`.
+    fn measured_lines(&mut self, text: &str, spec: FitSpec, max_width: Option<f32>) -> (f32, u32) {
         let size = spec.size.max(1.0);
-        let (_, height) = self.measure_text_with_style(
+        let (width, height) = self.measure_text_with_style(
             text,
             size,
             spec.weight,
             spec.family,
-            Some(spec.width),
+            max_width,
             spec.layout.italic,
             spec.layout.letter_spacing,
         );
-        (height / (size * self.line_height).ceil()).round() as u32
+        let lines = (height / (size * self.line_height).ceil()).round() as u32;
+        (width, lines)
     }
 }
 
@@ -281,7 +336,7 @@ mod tests {
         );
         assert!(content.starts_with(shown.trim_end_matches('…').trim_end()));
         assert!(shown.len() < content.len());
-        assert!(engine.wrapped_lines(&shown, spec(120.0, 2, TextCut::End)) <= 2);
+        assert!(engine.fits(&shown, spec(120.0, 2, TextCut::End)));
     }
 
     fn spec(width: f32, max_lines: u32, cut: TextCut) -> FitSpec {
@@ -310,10 +365,7 @@ mod tests {
             assert!(name.ends_with(tail) && tail.ends_with(".mp4"), "{shown}");
             assert!(shown.len() > last, "a wider box shows more: {shown}");
             last = shown.len();
-            assert_eq!(
-                engine.wrapped_lines(&shown, spec(width, 1, TextCut::End)),
-                1
-            );
+            assert!(engine.fits(&shown, spec(width, 1, TextCut::End)));
         }
         assert_eq!(engine.fit_text(name, spec(900.0, 1, TextCut::Middle)), name);
         let start = engine.fit_text(name, spec(120.0, 1, TextCut::Start));
@@ -342,6 +394,59 @@ mod tests {
     }
 
     #[test]
+    fn letter_spacing_counts_as_width() {
+        let mut engine = TextEngine::new();
+        let name = "meeting-recording-2026-12-23-final.mp4";
+        let mut wide = spec(200.0, 1, TextCut::Middle);
+        let plain = engine.fit_text(name, wide).into_owned();
+        wide.layout.letter_spacing = 2.0;
+        let spaced = engine.fit_text(name, wide).into_owned();
+        assert!(spaced.len() < plain.len(), "{spaced} / {plain}");
+        assert!(engine.measured_lines(&spaced, wide, None).0 <= 200.0);
+
+        // Tighter text needs less than its unspaced width, which must not cut it.
+        let mut tight = spec(0.0, 1, TextCut::End);
+        tight.layout.letter_spacing = -0.5;
+        let title = "Dashboard overview";
+        tight.width = engine.measured_lines(title, tight, None).0;
+        assert_eq!(engine.fit_text(title, tight), title);
+    }
+
+    #[test]
+    fn a_cut_keeps_the_reading_direction_of_the_whole_text() {
+        let mut engine = TextEngine::new();
+        for (text, mark) in [
+            ("/home/user/files/المستندات-المستندات", '\u{200e}'),
+            ("تقرير الاجتماع final-version-2026.mp4", '\u{200f}'),
+        ] {
+            let shown = engine.fit_text(text, spec(90.0, 1, TextCut::Start));
+            assert!(shown.starts_with(mark), "{shown:?}");
+            let bare = shown.trim_start_matches(mark);
+            assert!(bare.starts_with('…'), "{shown:?}");
+            // Direction moves the kerning around `…`, so allow a pixel.
+            let one_line = spec(90.0, 1, TextCut::Start);
+            let (with, _) = engine.measured_lines(&shown, one_line, None);
+            let (without, _) = engine.measured_lines(bare, one_line, None);
+            assert!((with - without).abs() <= 1.0, "the mark is invisible");
+            // The end of the text says the direction by itself.
+            let end = engine.fit_text(text, spec(90.0, 1, TextCut::End));
+            assert!(!end.starts_with(mark), "{end:?}");
+        }
+    }
+
+    #[test]
+    fn a_line_break_at_the_end_does_not_hide_the_text() {
+        let mut engine = TextEngine::new();
+        for cut in [TextCut::End, TextCut::Middle, TextCut::Start] {
+            let line = "fix crash on open\r\n";
+            assert_eq!(
+                engine.fit_text(line, spec(800.0, 1, cut)),
+                "fix crash on open"
+            );
+        }
+    }
+
+    #[test]
     fn extensions_are_found_in_names_and_paths() {
         assert_eq!(extension_graphemes("a.mp4"), 4);
         assert_eq!(extension_graphemes("/usr/x.y/readme"), 0);
@@ -350,15 +455,57 @@ mod tests {
         assert_eq!(extension_graphemes("End of a sentence. More"), 0);
     }
 
+    /// A title in a box that is only wide enough because of its negative letter spacing.
+    fn cut_tight(engine: &mut TextEngine) -> UiNode {
+        let mut arena = crate::UiArena::default();
+        let title = "Dashboard overview";
+        let node = crate::text(&mut arena, title, crate::EayTheme::dark().colors.text, 14.0);
+        let node = &mut arena.nodes[node];
+        let mut tight = spec(0.0, 1, TextCut::End);
+        tight.layout.letter_spacing = -0.5;
+        node.style.text_layout = tight.layout;
+        node.computed_bounds.width = engine.measured_lines(title, tight, None).0;
+        node.clone()
+    }
+
+    #[test]
+    fn nothing_is_drawn_for_empty_text() {
+        let mut engine = TextEngine::new();
+        for text in ["", "\n"] {
+            assert_eq!(engine.fit_text(text, spec(1.0, 1, TextCut::End)), "");
+        }
+    }
+
     #[test]
     fn caret_stops_cover_the_full_text_of_a_cut_node() {
         let mut arena = crate::UiArena::default();
         let name = "meeting-recording-2026-12-23-final.mp4";
         let color = crate::EayTheme::dark().colors.text;
-        let node = crate::text(&mut arena, name, color, 14.0);
-        crate::text_cut(&mut arena, node, TextCut::Middle);
-        arena.nodes[node].computed_bounds.width = 140.0;
+        let mut cut_node = |content: &str, cut, width| {
+            let node = crate::text(&mut arena, content, color, 14.0);
+            crate::text_cut(&mut arena, node, cut);
+            arena.nodes[node].computed_bounds.width = width;
+            node
+        };
+        let node = cut_node(name, TextCut::Middle, 140.0);
+        let others = [
+            ("fix crash on open\n\n", TextCut::Middle, 80.0),
+            ("fix crash on open\n", TextCut::Start, 800.0),
+            ("تقرير الاجتماع final-version.mp4", TextCut::Start, 90.0),
+            (name, TextCut::Middle, 0.0),
+        ]
+        .map(|(content, cut, width)| (content, cut_node(content, cut, width)));
         let mut engine = TextEngine::new();
+        let tight = cut_tight(&mut engine);
+        let stops = engine.node_caret_stops(&tight);
+        assert!(
+            stops.iter().all(|stop| stop.top == 0.0),
+            "painted on one line"
+        );
+        for (content, node) in others {
+            let stops = engine.node_caret_stops(&arena.nodes[node]);
+            assert_eq!(stops.len(), content.chars().count() + 1, "{content:?}");
+        }
         let stops = engine.node_caret_stops(&arena.nodes[node]);
         assert_eq!(stops.len(), name.chars().count() + 1);
         assert!(stops.windows(2).all(|w| w[0].x <= w[1].x));

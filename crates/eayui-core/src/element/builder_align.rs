@@ -83,7 +83,7 @@ pub fn text_layout(
 /// Keeps a text leaf node on one line and chooses which part gives way to `…` when it does not
 /// fit, e.g. [`crate::text::TextCut::Middle`] for file names. Returns its [`crate::NodeId`].
 ///
-/// Screen readers and copying still get the full text.
+/// Screen readers and copying still get the full text. A node with `no_wrap` is never cut.
 pub fn text_cut(
     arena: &mut super::UiArena,
     node: super::NodeId,

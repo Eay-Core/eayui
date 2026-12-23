@@ -3,16 +3,20 @@
 use std::borrow::Cow;
 
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, Locale, Message, NodeId, Rgba, ScrollId,
-    TextCut, UiArena, div, text, text_cut, text_medium, text_no_wrap,
+    AccessRole, Accessible, Action, EayTheme, FocusNav, Locale, Message, NodeId, Outline, Rgba,
+    ScrollId, TextCut, UiArena, div, text, text_cut, text_medium, text_no_wrap,
 };
 
 use crate::{Icon, IconKind, VirtualList};
 
-/// Width of the bar in its own column.
+/// Width of the bar in its own column. It gives way before the label does.
 const BAR_W: f32 = 90.0;
+/// Smallest width of the label.
+const LABEL_W: f32 = 40.0;
 /// Thickness of the bar in its own column.
 const BAR_H: f32 = 6.0;
+/// Room under each row.
+const ROW_GAP: f32 = 4.0;
 /// Smallest width of the value, so short values line up between rows.
 const VALUE_W: f32 = 64.0;
 /// Smallest width of the percentage.
@@ -137,6 +141,8 @@ enum Rows<'a> {
     Lazy(usize, Box<dyn Fn(usize) -> BarListItem<'a> + 'a>),
 }
 
+type OnSelect = Box<dyn Fn(u64, usize) -> Action>;
+
 /// Ranked rows, each with a bar for its share: largest folders, top pages, spending by category.
 ///
 /// Rows show in the order they are given. A bar is as long as its row's part of the largest row,
@@ -149,7 +155,7 @@ pub struct BarList<'a> {
     percent: bool,
     placement: BarPlacement,
     scroll: Option<(f32, ScrollId)>,
-    on_select: Option<ActionId>,
+    on_select: Option<OnSelect>,
     style: BarListStyle,
 }
 
@@ -205,9 +211,13 @@ impl<'a> BarList<'a> {
         self
     }
 
-    /// Makes rows clickable, with the mouse and with Tab and Enter. Sends `make(index)`.
+    /// Makes rows clickable. Sends `make(index)`. Tab goes to one row, the arrow keys move to the
+    /// others and Enter selects.
     pub fn on_select<M: Message>(mut self, make: impl Fn(usize) -> M + 'static) -> Self {
-        self.on_select = Some(eayui_core::indexed(make));
+        self.on_select = Some(Box::new(move |list, index| {
+            // Another control may send the same message.
+            Action::scoped((list, index), make(index))
+        }));
         self
     }
 
@@ -230,30 +240,70 @@ impl<'a> BarList<'a> {
             Rows::Items(items) => Cow::Borrowed(&items[index]),
             Rows::Lazy(_, make) => Cow::Owned(make(index)),
         };
+        let key = crate::auto::key(arena, "bar-list");
         let two_lines = count > 0 && row_at(0).detail.is_some();
         let look = RowLook {
+            key,
             style: resolve_bar_list_style(theme, self.placement, two_lines, self.style),
             placement: self.placement,
             bar_of: self.total.unwrap_or(self.largest),
             percent_of: percent_of.filter(|_| self.percent),
             on_select: self.on_select,
         };
+        let mut built = Vec::new();
+        let mut first_visible = 0;
         let list = if let Some((height, scroll_id)) = self.scroll {
+            let stride = look.style.row_height + ROW_GAP;
+            let above = arena.scroll_offset(scroll_id) - theme.space.sm;
+            first_visible = (above / stride).ceil().max(0.0) as usize;
             VirtualList::new(
                 count,
                 look.style.row_height,
                 height,
                 scroll_id,
-                |arena, theme, index| look.build(arena, theme, &row_at(index), index),
+                |arena, theme, index| {
+                    let row = look.build(arena, theme, &row_at(index), index);
+                    built.push((index, row));
+                    row
+                },
             )
+            .row_gap(ROW_GAP)
             .shrink_to_fit()
             .build(arena, theme)
         } else {
-            let rows: Vec<_> = (0..count)
-                .map(|index| look.build(arena, theme, &row_at(index), index))
+            built = (0..count)
+                .map(|index| (index, look.build(arena, theme, &row_at(index), index)))
                 .collect();
-            div().col().w_full().gap(4.0).children(rows).build(arena)
+            let rows = built.iter().map(|(_, row)| *row);
+            div()
+                .col()
+                .w_full()
+                .gap(ROW_GAP)
+                .children(rows)
+                .build(arena)
         };
+        if look.on_select.is_some() {
+            arena.nodes[list].style.focus_nav = Some(FocusNav::Vertical);
+            // Tab stops at one row, not at all of them: the last used one, or the first in view.
+            let mut last = arena.auto_int(key, -1, -1, i64::MAX);
+            if let Some(focused) = arena.focused_action()
+                && let Some((index, _)) = built
+                    .iter()
+                    .find(|(_, row)| arena.nodes[*row].on_click == Some(focused))
+            {
+                last = *index as i64;
+                arena.set_auto_int(key, last);
+            }
+            let stop = built
+                .iter()
+                .find(|(index, _)| *index as i64 == last)
+                .or_else(|| built.iter().find(|(index, _)| *index >= first_visible))
+                .or(built.first())
+                .map(|(_, row)| *row);
+            for (_, row) in built {
+                arena.nodes[row].style.tab_stop = Some(row) == stop;
+            }
+        }
         arena.set_accessible(list, Accessible::new(AccessRole::List, ""));
         list
     }
@@ -261,11 +311,12 @@ impl<'a> BarList<'a> {
 
 /// What every row of one list has in common.
 struct RowLook {
+    key: u64,
     style: ResolvedBarListStyle,
     placement: BarPlacement,
     bar_of: f64,
     percent_of: Option<f64>,
-    on_select: Option<ActionId>,
+    on_select: Option<OnSelect>,
 }
 
 impl RowLook {
@@ -297,7 +348,12 @@ impl RowLook {
             );
             lines.push(text_cut(arena, detail, TextCut::End));
         }
-        let lines = div().col().grow(1.0).basis(0.0).min_w(0.0).children(lines);
+        let lines = div()
+            .col()
+            .grow(1.0)
+            .basis(0.0)
+            .min_w(LABEL_W)
+            .children(lines);
         children.push(lines.build(arena));
         if self.placement == BarPlacement::Column {
             children.push(self.build_bar(arena, part, BAR_H / 2.0, false));
@@ -317,14 +373,13 @@ impl RowLook {
             children.push(cell.child(label).build(arena));
         }
 
-        let values: Vec<&str> = item
-            .value
-            .as_deref()
+        // All in the name, because Linux screen readers do not get a list item's value.
+        let name: Vec<&str> = [Some(item.label.as_ref()), item.value.as_deref()]
             .into_iter()
-            .chain(percent.as_deref())
+            .chain([percent.as_deref()])
+            .flatten()
             .collect();
-        let mut info = Accessible::new(AccessRole::ListItem, item.label.as_ref())
-            .maybe_value((!values.is_empty()).then(|| values.join(", ")));
+        let mut info = Accessible::new(AccessRole::ListItem, name.join(", "));
         if let Some(detail) = &item.detail {
             info = info.description(detail.as_ref());
         }
@@ -336,14 +391,17 @@ impl RowLook {
             .gap(theme.space.sm)
             .px(theme.space.sm)
             .rounded(theme.radius.sm);
-        if let Some(base) = self.on_select {
+        if let Some(make) = &self.on_select {
+            let action = make(self.key, index);
             let chevron = Icon::new(IconKind::ChevronRight)
                 .size(12.0)
                 .color(c.text_muted);
             children.push(chevron.build(arena, theme));
-            row = row
-                .hover_bg(c.hover)
-                .on_click(Action::from_id(base + index as u64));
+            if arena.is_keyboard_focus_visible() && arena.focused_action() == Some(action.id()) {
+                // Inside the row: the usual ring around it is clipped in a scrolling list.
+                row = row.outline(Outline::new(1.5, -1.5, c.focus_ring));
+            }
+            row = row.hover_bg(c.hover).on_click(action);
         }
         row.accessible(info).children(children).build(arena)
     }
@@ -362,7 +420,7 @@ impl RowLook {
         if behind {
             bar.absolute().inset_all(0.0).build(arena)
         } else {
-            let bar = bar.shrink_0().w(BAR_W).h(BAR_H).rounded(radius);
+            let bar = bar.min_w(0.0).w(BAR_W).h(BAR_H).rounded(radius);
             bar.bg(self.style.track).build(arena)
         }
     }
@@ -388,110 +446,5 @@ fn percent_label(locale: &Locale, part: f32) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use eayui_core::{layout::compute_layout, text::TextEngine};
-
-    #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-    struct Open(usize);
-    impl Message for Open {}
-
-    fn folders() -> [BarListItem<'static>; 3] {
-        [
-            BarListItem::new("Videos", 75.0).value("75 MB"),
-            BarListItem::new(
-                "A folder with a name that is far too long for the row",
-                24.0,
-            ),
-            BarListItem::new("Empty", 0.0),
-        ]
-    }
-
-    /// Lays out `list` 400 px wide and returns its row nodes.
-    fn rows(arena: &mut UiArena, list: BarList<'_>) -> Vec<NodeId> {
-        let list = list.build(arena, &EayTheme::dark());
-        let root = div().col().w(400.0).child(list).build(arena);
-        compute_layout(arena, root, 800.0, 600.0, &mut TextEngine::new()).expect("layout");
-        arena.nodes[list].children.to_vec()
-    }
-
-    fn fill_width(arena: &UiArena, row: NodeId, bar: usize) -> f32 {
-        let bar = arena.nodes[row].children[bar];
-        let fill = arena.nodes[bar].children[0];
-        arena.nodes[fill].computed_bounds.width
-    }
-
-    #[test]
-    fn bars_compare_with_the_largest_row_or_with_the_total() {
-        let mut arena = UiArena::default();
-        let row = rows(&mut arena, BarList::new(folders()));
-        for (&row, part) in row.iter().zip([1.0, 24.0 / 75.0, 0.0]) {
-            let width = fill_width(&arena, row, 1);
-            assert!((width - BAR_W * part).abs() <= 1.0, "{width} for {part}");
-        }
-
-        let mut arena = UiArena::default();
-        let list = BarList::new(folders()).total(150.0);
-        let row = rows(&mut arena, list.placement(BarPlacement::Behind));
-        assert!(
-            (fill_width(&arena, row[0], 0) - 200.0).abs() <= 1.0,
-            "half the row"
-        );
-    }
-
-    #[test]
-    fn screen_readers_get_the_label_value_and_percentage() {
-        let mut arena = UiArena::default();
-        let row = rows(
-            &mut arena,
-            BarList::new(folders()).percent(true).on_select(Open),
-        );
-        let info = arena.accessible(row[0]).expect("row");
-        assert_eq!(
-            (info.label.as_str(), info.role),
-            ("Videos", AccessRole::ListItem)
-        );
-        assert_eq!(info.value.as_deref(), Some("75 MB, 76%"));
-        let third = Action::from(Open(2)).id();
-        assert_eq!(arena.nodes[row[2]].on_click.is_some(), third != 0);
-    }
-
-    #[test]
-    fn a_long_label_leaves_the_bar_in_the_row() {
-        let mut arena = UiArena::default();
-        let row = rows(&mut arena, BarList::new(folders()).percent(true));
-        for id in row {
-            let bounds = arena.nodes[id].computed_bounds;
-            let last = *arena.nodes[id].children.last().expect("cells");
-            let last = arena.nodes[last].computed_bounds;
-            assert!(last.x + last.width <= bounds.x + bounds.width, "{last:?}");
-            assert_eq!(bounds.height, 36.0);
-        }
-    }
-
-    #[test]
-    fn a_long_list_makes_only_the_visible_rows() {
-        let mut arena = UiArena::default();
-        let made = std::cell::Cell::new(0);
-        let list = BarList::lazy(500_000, 500_000.0, |i| {
-            made.set(made.get() + 1);
-            BarListItem::new(format!("Row {i}"), (500_000 - i) as f64)
-        });
-        list.max_height(300.0, 77)
-            .build(&mut arena, &EayTheme::dark());
-        assert!(made.get() < 30, "{} rows made", made.get());
-    }
-
-    #[test]
-    fn percentages_are_short_and_never_hide_a_small_part() {
-        let en = Locale::en();
-        let label = |part| percent_label(&en, part);
-        assert_eq!(label(0.0), "0%");
-        assert_eq!(label(0.0001), "<0.1%");
-        assert_eq!(label(0.073), "7.3%");
-        assert_eq!(label(0.42), "42%");
-        assert_eq!(label(1.0), "100%");
-        assert_eq!(share(5.0, 0.0), 0.0);
-        assert_eq!(BarListItem::new("x", f64::NAN).size(), 0.0);
-    }
-}
+#[path = "bar_list_tests.rs"]
+mod tests;

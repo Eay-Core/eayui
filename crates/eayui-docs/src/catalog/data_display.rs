@@ -473,7 +473,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
             (
                 "on_select",
                 "Fn(usize) -> Msg",
-                "Makes rows clickable, also with Tab and Enter",
+                "Makes rows clickable. Tab enters the list, arrow keys move, Enter selects",
             ),
             (
                 "max_height",
@@ -495,7 +495,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         summary: "Viewport-windowed list rendering 1,000,000+ rows at 120 FPS with constant arena nodes.",
         supports_control_matrix: false,
         import_path: "use eayui_components::VirtualList;",
-        code_example: "VirtualList::new(1_000_000, 28.0, 220.0, scroll_id, |a, t, idx| {\n    row_builder(a, t, idx)\n})\n.selected(state.selected)\n.on_row_click(|i| Msg::Row(i)) // row i -> ACT_ROW_BASE + i\n.empty_text(\"No events yet\")\n.build(arena, theme)\n\n// Keep a row in view (e.g. after arrow-key selection):\nvirtual_reveal(arena, scroll_id, row, 28.0, 4.0, viewport_h);",
+        code_example: "VirtualList::new(1_000_000, 28.0, 220.0, scroll_id, |a, t, idx| {\n    row_builder(a, t, idx)\n})\n.selected(state.selected)\n.on_row_click(|i| Msg::Row(i)) // row i -> ACT_ROW_BASE + i\n.empty_text(\"No events yet\")\n.build(arena, theme)\n\n// Keep a row in view (e.g. after arrow-key selection):\nlet inner_h = 220.0 - 2.0 * theme.space.sm - 2.0; // without padding and border\nvirtual_reveal(arena, scroll_id, row, 28.0, 4.0, inner_h);",
         props: &[
             (
                 "total_items",

@@ -32,12 +32,10 @@ pub(super) fn emit_text_glyphs(
     let start = draw_list.glyphs.len();
     // Fully transparent text (layout-only shadows) emits no glyphs.
     let invisible = color.a <= 0.0 && node.style.text_runs.is_none();
-    let max_width = if node.style.no_wrap {
-        None
-    } else {
-        (bounds.width > 0.0).then_some(bounds.width + 1.0)
-    };
     let layout = node.style.text_layout;
+    // Text with a line limit is cut even in a box squeezed to nothing.
+    let limited = bounds.width > 0.0 || layout.max_lines.is_some();
+    let max_width = (!node.style.no_wrap && limited).then_some(bounds.width + 1.0);
     if let Some(spans) = &node.style.rich_spans {
         if invisible {
             return;

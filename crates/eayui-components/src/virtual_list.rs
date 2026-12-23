@@ -70,7 +70,10 @@ pub fn compute_virtual_window(
 }
 
 /// Scrolls `scroll_id` just enough to bring row `index` of a [`VirtualList`]
-/// fully into its `viewport_height` (e.g. after keyboard selection).
+/// fully into view (e.g. after keyboard selection).
+///
+/// `viewport_height` is the room for rows here: the height of the list without its padding and
+/// border, `height - 2.0 * theme.space.sm - 2.0`.
 pub fn virtual_reveal(
     arena: &mut UiArena,
     scroll_id: ScrollId,

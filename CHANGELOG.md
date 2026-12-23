@@ -12,13 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`EayApp::on_file_drop_in`** tells which drop area received a file. Name areas with `Dropzone::zone`, or make your own with `UiArena::file_zone`. `TestHarness` can hover and drop files.
 - **Long text can be cut in the middle or at the start (#285).** `Text(name, cut: Middle)`, `text_cut` and `TableColumn::cut` keep `meeting-rec…final.mp4` on one line, with the file extension. Emoji and combined characters stay whole. `TextLayout` has a new `cut` field, so add it or `..Default::default()` to struct literals.
 - **`BarList`**: ranked rows with a bar for their share, for the largest folders, top pages or spending by category (#288). Rows can have an icon, a second line, a value and a percentage, and can be clicked. `BarList::lazy` with `max_height` builds only the visible rows of a very long list.
-- **`Breadcrumb::one_line` and `max_items`** move the middle of a long trail into a menu behind `…` (#284). `one_line` hides only what does not fit and suits a `Navbar`; when the first and last names alone are too long, they end in `…`.
+- **`Breadcrumb::one_line` and `max_items`** move the middle of a long trail into a menu behind `…` (#284). `one_line` hides only what does not fit and suits a `Navbar`; when the first and last names alone are too long, they end in `…`, or are cut where `cut` says.
 - **`UiArena::watched_width`** returns the last width of a tracked node and draws one more frame when it changes, for views that depend on their own width.
 - **`VirtualList::shrink_to_fit`** makes `viewport_height` the maximum, so a short list is as tall as its rows and does not scroll (#283).
+- **`Action::scoped`** gives a message its own id within a list, for rows that send the same message as another control.
 - **`Locale::format_bytes`** writes file sizes such as `1.5 MB` with the locale's decimal separator. `format_bytes_in` takes `ByteUnits::Binary` for `MiB`, and `ByteUnits::split` returns the number and the unit apart (#289).
 
 ### Changed
-- **One-line text (`max_lines: 1`) can now shrink** in a row, so it is cut instead of pushing its siblings out.
+- **One-line text (`max_lines: 1`) can now shrink** in a row, so it is cut instead of pushing its siblings out. This includes rich text, and text with letter spacing is cut at its real width.
 - **`Navbar`** keeps its right side at full width and lets the left side shrink.
 
 ### Fixed

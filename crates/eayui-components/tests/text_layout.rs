@@ -4,8 +4,8 @@
 use eayui_components::ui;
 use eayui_core::layout::compute_layout;
 use eayui_core::renderer::{FrameDrawList, collect_instances};
-use eayui_core::text::TextEngine;
-use eayui_core::{EayTheme, FontFamily, FontWeight, NodeId, UiArena};
+use eayui_core::text::{TextEngine, TextSpan};
+use eayui_core::{EayTheme, FontFamily, FontWeight, NodeId, UiArena, div, rich_text, text};
 
 const LONG: &str = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu";
 
@@ -285,4 +285,35 @@ fn cut_middle_stays_on_one_line_and_follows_the_box_width() {
     let (narrow, wide, full) = (glyphs(100.0), glyphs(200.0), glyphs(600.0));
     assert!(narrow < wide && wide < full, "{narrow} {wide} {full}");
     assert_eq!(full, name.len());
+}
+
+#[test]
+fn one_line_text_in_a_nested_column_is_cut_and_short_text_keeps_its_width() {
+    let long = "a very long name that does not fit in the row at all";
+    let mut arena = UiArena::default();
+    let color = EayTheme::dark().colors.text;
+    let one_line = |arena: &mut UiArena, node: NodeId| {
+        arena.nodes[node].style.text_layout.max_lines = Some(1);
+        node
+    };
+    let plain = text(&mut arena, long, color, 14.0);
+    let rich = rich_text(&mut arena, vec![TextSpan::new(long)], color, 14.0);
+    let short = text(&mut arena, "1", color, 14.0);
+    let mut rows = Vec::new();
+    for leaf in [plain, rich, short] {
+        let leaf = one_line(&mut arena, leaf);
+        let column = div().col().child(leaf).build(&mut arena);
+        let button = div().shrink_0().w(80.0).h(20.0).build(&mut arena);
+        let row = div().row().w(200.0).children([column, button]);
+        rows.push((row.build(&mut arena), column, button));
+    }
+    let root = div().col().children(rows.iter().map(|r| r.0));
+    let root = root.build(&mut arena);
+    compute_layout(&mut arena, root, 800.0, 600.0, &mut TextEngine::new()).expect("layout");
+    let bounds = |id: NodeId| arena.nodes[id].computed_bounds;
+    for (_, column, button) in &rows[..2] {
+        assert_eq!(bounds(*column).width, 120.0);
+        assert_eq!(bounds(*button).x, 120.0);
+    }
+    assert!(bounds(rows[2].1).width < 10.0, "{:?}", bounds(rows[2].1));
 }

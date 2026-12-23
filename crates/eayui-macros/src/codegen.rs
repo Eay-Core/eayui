@@ -309,10 +309,15 @@ impl Ctx<'_> {
                 (false, "weight") => &mut weight,
                 (false, "family") => &mut family,
                 _ => {
+                    let own = if is_rich {
+                        ""
+                    } else {
+                        "`weight`, `family`, `cut`, "
+                    };
                     return Err(Error::new(
                         key.span(),
                         format!(
-                            "unknown `{label}` prop (expected `color`, `size`, `weight`, `family`, `align`, `max_lines`, `cut`, `italic`, `underline`, `strikethrough`, `letter_spacing`, `selectable` or `no_wrap`)"
+                            "unknown `{label}` prop (expected `color`, `size`, {own}`align`, `max_lines`, `italic`, `underline`, `strikethrough`, `letter_spacing`, `selectable` or `no_wrap`)"
                         ),
                     ));
                 }

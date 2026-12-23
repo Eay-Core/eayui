@@ -182,6 +182,8 @@ impl TextEngine {
         let origin_x = (x * scale).round();
         let origin_y = (y * scale).round();
         let spacing_hundredths = (layout.letter_spacing * 100.0).round() as i32;
+        // Already cut to its width with the letter spacing, which wrapping here would not count.
+        let one_line = layout.max_lines == Some(1);
 
         let cache_key = ShapeCacheKey {
             text_hash: hash_text(content),
@@ -194,6 +196,7 @@ impl TextEngine {
             align: layout.align,
             italic: layout.italic,
             spacing_hundredths,
+            one_line,
         };
 
         if let Some(cached) = self.shape_cache.get(&cache_key) {
@@ -242,7 +245,7 @@ impl TextEngine {
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         buffer.set_wrap(
             &mut self.font_system,
-            if max_width.is_some() {
+            if max_width.is_some() && !one_line {
                 Wrap::WordOrGlyph
             } else {
                 Wrap::None

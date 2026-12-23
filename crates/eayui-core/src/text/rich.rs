@@ -185,7 +185,8 @@ impl TextEngine {
         let mut buffer = Buffer::new(&mut self.font_system, Metrics::new(base_size, base_lh));
         buffer.set_wrap(
             &mut self.font_system,
-            if max_width.is_some() {
+            // One line is cut to its width with the letter spacing, which wrapping does not count.
+            if max_width.is_some() && layout.max_lines != Some(1) {
                 Wrap::WordOrGlyph
             } else {
                 Wrap::None
@@ -277,12 +278,24 @@ impl TextEngine {
         max_lines: u32,
         layout: TextLayout,
     ) -> Vec<TextSpan> {
-        let max_lines = max_lines.max(1) as usize;
-        let count_lines = |engine: &mut Self, sp: &[TextSpan]| -> usize {
-            let buf = engine.build_rich_buffer(sp, default_size, Some(max_width), 1.0, layout);
-            buf.layout_runs().count().max(1)
+        let max_lines = max_lines.max(1);
+        let layout = TextLayout {
+            max_lines: Some(max_lines),
+            ..layout
         };
-        if count_lines(self, spans) <= max_lines {
+        let fits = |engine: &mut Self, sp: &[TextSpan]| -> bool {
+            if sp.iter().all(|s| s.text.is_empty()) {
+                return true;
+            }
+            let width = Some(max_width);
+            let buf = engine.build_rich_buffer(sp, default_size, width, 1.0, layout);
+            if max_lines > 1 {
+                return buf.layout_runs().count() <= max_lines as usize;
+            }
+            buf.layout_runs().count() <= 1
+                && engine.measure_rich_text(sp, default_size, width, layout).0 <= max_width.ceil()
+        };
+        if fits(self, spans) {
             return spans.to_vec();
         }
         let total: String = spans.iter().map(|s| s.text.as_str()).collect();
@@ -291,7 +304,7 @@ impl TextEngine {
         while lo + 1 < hi {
             let mid = (lo + hi) / 2;
             let candidate = slice_rich_spans(spans, starts[mid], true);
-            if count_lines(self, &candidate) <= max_lines {
+            if fits(self, &candidate) {
                 lo = mid;
             } else {
                 hi = mid;

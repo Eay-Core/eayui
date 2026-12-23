@@ -101,6 +101,17 @@ pub struct Breadcrumb<'a> {
     style: BreadcrumbStyle,
     max_items: Option<usize>,
     one_line: bool,
+    cut: TextCut,
+}
+
+/// How a one-line trail fits its room.
+struct Fit {
+    /// Segments after the first one that move into the menu.
+    hidden: usize,
+    /// Whether the names left must be cut as well.
+    cut_names: bool,
+    /// Whether the first name stays whole even then.
+    whole_first: bool,
 }
 
 impl<'a> Breadcrumb<'a> {
@@ -113,6 +124,7 @@ impl<'a> Breadcrumb<'a> {
             style: BreadcrumbStyle::default(),
             max_items: None,
             one_line: false,
+            cut: TextCut::End,
         }
     }
 
@@ -140,10 +152,21 @@ impl<'a> Breadcrumb<'a> {
 
     /// Keeps the trail on one line, e.g. in a [`crate::Navbar`]. Segments that do not fit move
     /// into a menu behind `…`, starting after the first one. When the first and the last alone
-    /// are too long, their names end in `…`.
+    /// are too long, their names are cut, see [`Self::cut`].
+    ///
+    /// A column or row around it that grows needs `min_w(0.0)`, or it becomes as wide as the
+    /// whole trail and nothing is ever hidden. [`crate::AppShell`] does that.
     #[must_use]
     pub fn one_line(mut self) -> Self {
         self.one_line = true;
+        self
+    }
+
+    /// Where a name is cut that does not fit in a [`Self::one_line`] trail (default
+    /// [`TextCut::End`]). `Middle` keeps the extension of a file name.
+    #[must_use]
+    pub fn cut(mut self, cut: TextCut) -> Self {
+        self.cut = cut;
         self
     }
 
@@ -152,14 +175,21 @@ impl<'a> Breadcrumb<'a> {
         let s = resolve_breadcrumb_style(theme, self.style);
         let count = self.items.len();
         let always_hidden = count.saturating_sub(self.max_items.unwrap_or(count));
-        let mut hidden = always_hidden;
-        let mut cut_names = false;
-        let mut ruler = None;
-        if self.one_line {
-            let key = 0x4243_0000_0000_0000 | crate::auto::key(arena, "breadcrumb");
-            (hidden, cut_names) = self.fit(arena, key, &s, always_hidden);
-            ruler = Some((key, self.build_ruler(arena, theme, &s, key)));
-        }
+        let key = self
+            .one_line
+            .then(|| 0x4243_0000_0000_0000 | crate::auto::key(arena, "breadcrumb"));
+        let Fit {
+            hidden,
+            cut_names,
+            whole_first,
+        } = match key {
+            Some(key) => self.fit(arena, key, &s, always_hidden),
+            None => Fit {
+                hidden: always_hidden,
+                cut_names: false,
+                whole_first: true,
+            },
+        };
 
         let mut nodes = Vec::with_capacity(count.saturating_mul(2));
         for (idx, item) in self.items.iter().enumerate() {
@@ -175,7 +205,7 @@ impl<'a> Breadcrumb<'a> {
                     &s,
                     item,
                     idx + 1 == count,
-                    cut_names,
+                    (cut_names && !(whole_first && idx == 0)).then_some(self.cut),
                 ));
             }
             if idx + 1 < count {
@@ -185,10 +215,13 @@ impl<'a> Breadcrumb<'a> {
 
         let label = Accessible::new(AccessRole::Navigation, "Breadcrumb");
         let row = div().row().items_center().gap(s.gap).children(nodes);
-        let Some((key, ruler)) = ruler else {
+        let Some(key) = key else {
             return row.wrap().accessible(label).build(arena);
         };
-        let row = row.min_w(0.0).build(arena);
+        // Out of the flow, so the room for the trail never depends on what it shows.
+        let row = row.absolute().inset_all(0.0).build(arena);
+        // Built last, so a search for a name finds the visible one first.
+        let ruler = self.build_ruler(arena, theme, &s, key);
         div()
             .col()
             .min_w(0.0)
@@ -198,15 +231,14 @@ impl<'a> Breadcrumb<'a> {
             .build(arena)
     }
 
-    /// How many segments after the first one to hide so the rest fits the width of the last
-    /// layout, and whether the names left must be cut as well.
+    /// Hides as few segments as possible so the rest fits the width of the last layout.
     fn fit(
         &self,
         arena: &mut UiArena,
         key: u64,
         s: &ResolvedBreadcrumbStyle,
         always_hidden: usize,
-    ) -> (usize, bool) {
+    ) -> Fit {
         let count = self.items.len();
         let most = count.saturating_sub(2);
         let mut width_of = |part: usize| arena.watched_width(part_key(key, part));
@@ -215,7 +247,11 @@ impl<'a> Breadcrumb<'a> {
         let widths: Vec<_> = (0..count).map(|i| width_of(i + 2)).collect();
         let Some(room) = room else {
             // Nothing is measured on the first frame, so take the smallest form.
-            return (most, true);
+            return Fit {
+                hidden: most,
+                cut_names: true,
+                whole_first: false,
+            };
         };
         let step = separator + s.gap * 2.0;
         let needed = |hidden: usize| -> f32 {
@@ -224,13 +260,32 @@ impl<'a> Breadcrumb<'a> {
             let more = MORE_ICON + SEGMENT_PAD * 2.0 + step;
             names - step + if hidden > 0 { more } else { 0.0 }
         };
-        (always_hidden..=most)
-            .find(|&hidden| needed(hidden) <= room + 0.5)
-            .map_or((most, true), |hidden| (hidden, false))
+        if let Some(hidden) = (always_hidden..=most).find(|&h| needed(h) <= room + 0.5) {
+            return Fit {
+                hidden,
+                cut_names: false,
+                whole_first: true,
+            };
+        }
+        // `…` can be wider than the names it stands for, which is no reason to hide them.
+        let hidden = if needed(most) < needed(always_hidden) {
+            most
+        } else {
+            always_hidden
+        };
+        let shown = (0..count).filter(|i| !(1..=hidden).contains(i));
+        let names: f32 = shown.map(|i| widths[i].unwrap_or(0.0)).sum();
+        let room_for_names = room - (needed(hidden) - names);
+        let first = widths.first().copied().flatten().unwrap_or(0.0);
+        Fit {
+            hidden,
+            cut_names: true,
+            whole_first: count > 1 && first <= room_for_names * 0.5,
+        }
     }
 
-    /// An invisible row of no height with every segment at its full width. It gives the trail
-    /// its natural width and measures the segments that are hidden.
+    /// An invisible row with every segment at its full width. It gives the trail its natural
+    /// size and measures the segments that are hidden.
     fn build_ruler(
         &self,
         arena: &mut UiArena,
@@ -248,6 +303,7 @@ impl<'a> Breadcrumb<'a> {
                 div()
                     .shrink_0()
                     .px(SEGMENT_PAD)
+                    .py(3.0)
                     .track_bounds(part_key(key, idx + 2))
                     .child(label)
                     .build(arena),
@@ -263,8 +319,9 @@ impl<'a> Breadcrumb<'a> {
         }
         div()
             .row()
-            .h(0.0)
+            .items_center()
             .clip()
+            .opacity(0.0)
             .gap(s.gap)
             .children(nodes)
             .build(arena)
@@ -299,6 +356,12 @@ impl<'a> Breadcrumb<'a> {
             .accessible(Accessible::new(AccessRole::Button, "Show hidden items"))
             .child(icon)
             .build(arena);
+        if open {
+            // The app's action may leave the trail as it is, or lead back to it later.
+            for action in self.items[1..=hidden].iter().filter_map(|i| i.on_click) {
+                arena.close_on_action(key, action);
+            }
+        }
         let entries = self.items[1..=hidden].iter().map(|item| {
             let action = Action::from_id(item.on_click.unwrap_or(AUTO_ACTION));
             MenuItem::new(item.label.clone(), action).disabled(item.on_click.is_none())
@@ -354,12 +417,12 @@ fn build_segment(
     s: &ResolvedBreadcrumbStyle,
     item: &BreadcrumbItem<'_>,
     is_last: bool,
-    cut: bool,
+    cut: Option<TextCut>,
 ) -> NodeId {
     let color = if is_last { s.current_fg } else { s.link_fg };
     let label = build_label(arena, item, color, s.font_size, is_last);
-    let label = if cut {
-        text_cut(arena, label, TextCut::End)
+    let label = if let Some(cut) = cut {
+        text_cut(arena, label, cut)
     } else {
         text_no_wrap(arena, label)
     };
@@ -370,7 +433,7 @@ fn build_segment(
         .py(3.0)
         .accessible(Accessible::new(AccessRole::Link, item.label.as_ref()).current(is_last))
         .child(label);
-    segment = if cut {
+    segment = if cut.is_some() {
         segment.min_w(0.0)
     } else {
         segment.shrink_0()
