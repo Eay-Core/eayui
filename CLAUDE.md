@@ -7,7 +7,7 @@
 `eayui` is a **Pure Rust GPU UI Framework & Design System** targeting both **native desktop** (Metal/Vulkan/DX12 via `winit` + `wgpu`) and **WebAssembly** (`wasm32-unknown-unknown` via WebGPU / WebGL2 fallback), with zero webviews and zero HTML/CSS.
 
 ### Workspace Crates
-- `crates/eayui`: Umbrella crate (`eayui = "<!-- gen:version_pin -->0.21<!-- /gen:version_pin -->"`) re-exporting core + components + `ui!` with `eayui::prelude::*`.
+- `crates/eayui`: Umbrella crate (`eayui = "<!-- gen:version_pin -->0.22<!-- /gen:version_pin -->"`) re-exporting core + components + `ui!` with `eayui::prelude::*`.
 - `crates/eayui-core`: GPU UI engine — flat `UiArena`, `taffy` Flexbox layout, `TextEngine` shaping cache (Inter 400/500/600/700 + JetBrains Mono), 5 WGSL shaders in `crates/eayui-core/src/` (`shader.wgsl` six-mode SDF, `text_shader.wgsl`, `image_shader.wgsl`, `blur_shader.wgsl`, `glass_shader.wgsl`), z-ordered scissor-batched `FrameDrawList`, spring/damped scroll physics, hierarchical GPU opacity/translate inheritance, universal `BoxDecoration` + `DecorateNode` trait on `NodeId` + `DecoratedBox` wrapper, `UiMount` trait, and `EayTheme` tokens.
 - `crates/eayui-macros`: Procedural macro crate providing the Flutter-style compile-time `ui!` DSL (`Column`, `Row`, `Container`, `SizedBox`, `Text`, named props `key: val`, `child:` / `children: [...]`, `if` / `for` / `match` / `let` control flow), re-exported behind the default-enabled `macros` feature in `eayui-components`.
 - `crates/eayui-icons`: <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories (`IconKind`), re-exported by `eayui-components`.

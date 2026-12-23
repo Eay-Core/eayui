@@ -15,14 +15,14 @@ Built on `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytemuck` with zero webvi
 
 ```toml
 [dependencies]
-eayui = "<!-- gen:version_pin -->0.21<!-- /gen:version_pin -->"
+eayui = "<!-- gen:version_pin -->0.22<!-- /gen:version_pin -->"
 ```
 
 ```rust
 use eayui::prelude::*;
 ```
 
-> **Status:** `v<!-- gen:version -->0.21.1<!-- /gen:version -->`, pre-1.0. The renderer, layout, and component catalog are in place. IME input, async tasks, multi-window, custom fonts, and screen-reader accessibility are not yet implemented; see the [Roadmap](docs/ROADMAP.md) before building a production app.
+> **Status:** `v<!-- gen:version -->0.22.0<!-- /gen:version -->`, pre-1.0. The renderer, layout, component catalog, IME input, async tasks, multiple windows, custom fonts, and the accessibility tree are in place. Android and iOS are not supported, and screen readers still need a manual test pass; see the [Roadmap](docs/ROADMAP.md) before building a production app.
 
 ---
 
@@ -101,7 +101,7 @@ node scripts/a11y-web-test.mjs   # its screen-reader tree in headless Chrome (af
 The web build embeds its fonts. On desktop, text the bundled fonts lack (Chinese, Japanese, Korean, emoji) uses the installed fonts through the `system-fonts` feature, which is on by default and has no effect on the web: register a font there. Colour emoji (about 11 MB, web only) and Arabic (about 0.5 MB) are feature flags on `eayui` and `eayui-core`, and both are on by default. For the smallest build, turn them off and add back the ones your app needs:
 
 ```toml
-eayui = { version = "0.21", default-features = false, features = ["components", "macros", "system-fonts"] }
+eayui = { version = "0.22", default-features = false, features = ["components", "macros", "system-fonts"] }
 # eayui = { ..., features = ["components", "macros", "system-fonts", "arabic-font"] }
 ```
 
@@ -123,7 +123,7 @@ fn on_start(&mut self, handle: AppHandle) {
 Turn on the `devtools` feature while developing, and leave it out of release builds:
 
 ```toml
-eayui = { version = "0.21", features = ["devtools"] }
+eayui = { version = "0.22", features = ["devtools"] }
 ```
 
 Press `F12` or `Cmd/Ctrl+Shift+I` in the running app, on desktop or web. A badge shows the frame rate, where the frame time goes, and how much was drawn.
