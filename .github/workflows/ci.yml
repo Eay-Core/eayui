@@ -35,7 +35,7 @@ jobs:
 
       - name: Install software Vulkan adapter (lavapipe) for headless GPU tests, CJK fonts and an X server
         if: matrix.os == 'ubuntu-latest'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers fonts-noto-cjk xvfb sway
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers fonts-noto-cjk xvfb
 
       - name: Check formatting
         if: matrix.os == 'ubuntu-latest'
@@ -65,6 +65,7 @@ jobs:
           WLR_LIBINPUT_NO_DEVICES: 1
           WLR_RENDERER: pixman
         run: |
+          sudo apt-get install -y --no-install-recommends sway
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           sway --config /dev/null &
           for _ in $(seq 50); do ls "$XDG_RUNTIME_DIR"/wayland-*.lock && break; sleep 0.2; done

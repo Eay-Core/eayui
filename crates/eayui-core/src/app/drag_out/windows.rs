@@ -5,14 +5,17 @@ use crate::element::{DragOut, DragOutcome};
 use std::os::windows::ffi::OsStrExt;
 use windows::Win32::Foundation::{BOOL, HGLOBAL, HWND};
 use windows::Win32::System::Com::{
-    DVASPECT_CONTENT, FORMATETC, IDataObject, STGMEDIUM, STGMEDIUM_0, TYMED_HGLOBAL,
+    DVASPECT_CONTENT, FORMATETC, IBindCtx, IDataObject, STGMEDIUM, STGMEDIUM_0, TYMED_HGLOBAL,
 };
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock};
 use windows::Win32::System::Ole::{
     CF_UNICODETEXT, CLIPBOARD_FORMAT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropSource,
 };
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
-use windows::Win32::UI::Shell::{ILFree, SHCreateDataObject, SHDoDragDrop, SHParseDisplayName};
+use windows::Win32::UI::Shell::{
+    BHID_DataObject, ILFree, SHCreateDataObject, SHCreateShellItemArrayFromIDLists, SHDoDragDrop,
+    SHParseDisplayName,
+};
 use windows::core::PCWSTR;
 use winit::window::Window;
 
@@ -53,9 +56,16 @@ fn data_object(content: &DragOut) -> windows::core::Result<IDataObject> {
         unsafe { SHParseDisplayName(PCWSTR(wide.as_ptr()), None, &raw mut name, 0, None)? };
         names.0.push(name);
     }
-    // SAFETY: full names need no parent folder, and the object copies them.
-    let data: IDataObject =
-        unsafe { SHCreateDataObject(None, Some(&names.0), None::<&IDataObject>)? };
+    // SAFETY: the names are live, and both objects copy what they need.
+    let data: IDataObject = unsafe {
+        if names.0.is_empty() {
+            SHCreateDataObject(None, None, None::<&IDataObject>)?
+        } else {
+            // `SHCreateDataObject` would leave out the list of paths that most apps read.
+            let items = SHCreateShellItemArrayFromIDLists(&names.0)?;
+            items.BindToHandler(None::<&IBindCtx>, &BHID_DataObject)?
+        }
+    };
     if let Some(text) = &content.text {
         set_text(&data, text)?;
     }
@@ -102,8 +112,8 @@ mod tests {
     #[test]
     fn other_apps_find_every_file_and_the_text() {
         let folder = std::env::temp_dir().join(format!("eayui-drag-{}", std::process::id()));
-        std::fs::create_dir_all(&folder).unwrap();
-        let files = [folder.join("a b.txt"), folder.join("é.png")];
+        std::fs::create_dir_all(folder.join("deep")).unwrap();
+        let files = [folder.join("a b.txt"), folder.join("deep").join("é.png")];
         for file in &files {
             std::fs::write(file, "x").unwrap();
         }
@@ -132,5 +142,6 @@ mod tests {
         assert!(name.ends_with("é.png"), "{name}");
         assert_eq!(text, "héllo");
         assert!(data_object(&DragOut::files([folder.join("gone")])).is_err());
+        assert!(data_object(&DragOut::default().text("only text")).is_ok());
     }
 }
