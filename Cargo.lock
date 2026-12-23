@@ -814,6 +814,7 @@ dependencies = [
  "arboard",
  "bytemuck",
  "cosmic-text",
+ "eayui-emoji-font",
  "image",
  "js-sys",
  "pollster",
@@ -859,6 +860,10 @@ dependencies = [
  "web-sys",
  "winit",
 ]
+
+[[package]]
+name = "eayui-emoji-font"
+version = "0.22.0"
 
 [[package]]
 name = "eayui-financial-dashboard"

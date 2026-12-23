@@ -73,7 +73,8 @@ jobs:
         run: |
           PREV=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -n 1)
           echo "Baseline: $PREV"
-          cargo semver-checks check-release --workspace --baseline-rev "$PREV"
+          # The emoji font crate is one data constant, and v0.21.0 does not have it.
+          cargo semver-checks check-release --workspace --exclude eayui-emoji-font --baseline-rev "$PREV"
 
   release:
     name: Publish GitHub Release

@@ -148,7 +148,7 @@ pub(crate) fn bundled_font_db() -> cosmic_text::fontdb::Database {
     db.load_font_data(include_bytes!("../../assets/NotoSansArabic-Regular.ttf").to_vec());
     // WASM has no system emoji font; emoji runs are routed here by `emoji.rs`.
     #[cfg(all(target_arch = "wasm32", feature = "color-emoji"))]
-    db.load_font_data(include_bytes!("../../assets/NotoColorEmoji.ttf").to_vec());
+    db.load_font_data(eayui_emoji_font::NOTO_COLOR_EMOJI.to_vec());
     db
 }
 

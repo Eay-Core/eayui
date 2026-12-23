@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/eayui",
     "crates/eayui-core",
+    "crates/eayui-emoji-font",
     "crates/eayui-icons",
     "crates/eayui-components",
     "crates/eayui-macros",
@@ -23,6 +24,7 @@ members = [
 default-members = [
     "crates/eayui",
     "crates/eayui-core",
+    "crates/eayui-emoji-font",
     "crates/eayui-icons",
     "crates/eayui-components",
     "crates/eayui-macros",

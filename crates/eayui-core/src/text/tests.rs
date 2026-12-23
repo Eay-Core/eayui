@@ -190,10 +190,7 @@ fn bundled_noto_colour_emoji_should_render_as_colour_bitmaps() {
     const EMOJI: &str = "Noto Color Emoji";
     let mut engine = TextEngine::new();
     engine
-        .register_font(
-            EMOJI,
-            include_bytes!("../../assets/NotoColorEmoji.ttf").to_vec(),
-        )
+        .register_font(EMOJI, eayui_emoji_font::NOTO_COLOR_EMOJI.to_vec())
         .expect("bundled emoji font should load");
     let mut out = Vec::new();
     engine.shape_text_styled_into(

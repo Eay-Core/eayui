@@ -17,7 +17,7 @@ default = ["color-emoji", "arabic-font", "system-fonts"]
 theme-file = ["dep:serde", "dep:toml"]
 # Embeds Noto Color Emoji (about 11 MB) in web builds. Native builds use system emoji
 # fonts and ignore this flag. Without it, emoji on the web render as missing glyphs.
-color-emoji = []
+color-emoji = ["dep:eayui-emoji-font"]
 # Embeds Noto Sans Arabic (about 0.5 MB) on every target for right-to-left text.
 # Without it, native builds fall back to system fonts and web builds show missing glyphs.
 arabic-font = []
@@ -56,11 +56,15 @@ accesskit_winit = "0.34"
 arboard = { workspace = true, features = ["wayland-data-control"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+eayui-emoji-font = { path = "../eayui-emoji-font", version = "0.22.0", optional = true }
 wgpu = { workspace = true, features = ["webgl", "webgpu"] }
 wasm-bindgen.workspace = true
 wasm-bindgen-futures.workspace = true
 js-sys.workspace = true
 web-sys.workspace = true
+
+[dev-dependencies]
+eayui-emoji-font = { path = "../eayui-emoji-font", version = "0.22.0" }
 
 [lints]
 workspace = true

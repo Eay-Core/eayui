@@ -116,7 +116,7 @@ fn on_start(&mut self, handle: AppHandle) {
 }
 ```
 
-`AppHandle::load_font(family, bytes)` does the same with bytes you already have, on every target. The files are in `crates/eayui-core/assets`.
+`AppHandle::load_font(family, bytes)` does the same with bytes you already have, on every target. The emoji font is `crates/eayui-emoji-font/src/NotoColorEmoji.ttf`.
 
 ### Developer Tools
 
