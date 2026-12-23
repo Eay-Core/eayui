@@ -44,11 +44,16 @@ impl UiArena {
         None
     }
 
-    /// Files are over the window, at `pos` if the platform says where.
-    pub(crate) fn set_files_hover(&mut self, pos: Option<(f32, f32)>) {
-        self.files_hovering = true;
-        self.files_hover_pos = pos;
-        self.file_zones.over = pos.and_then(|pos| self.file_zone_at(pos));
+    /// Files are over the window, at `pos` if the platform says where. Returns whether that
+    /// changed anything, which it can without a move when the layout under the files changed.
+    pub(crate) fn set_files_hover(&mut self, pos: Option<(f32, f32)>) -> bool {
+        let over = pos.and_then(|pos| self.file_zone_at(pos));
+        let before = (
+            std::mem::replace(&mut self.files_hovering, true),
+            std::mem::replace(&mut self.files_hover_pos, pos),
+            std::mem::replace(&mut self.file_zones.over, over),
+        );
+        before != (true, pos, over)
     }
 
     /// The files left the window or were dropped.

@@ -8,7 +8,6 @@
 //! assert!(harness.find_by_role_and_label(AccessRole::Status, "Saved").is_some());
 //! ```
 
-use super::file_drop::deliver_file_drop;
 use super::input_state::{
     InputEvent, PointerButton, TouchPhaseKind, WindowInput, process_input_event,
 };
@@ -226,6 +225,10 @@ impl<A: EayApp> TestHarness<A> {
     pub fn hover_files(&mut self, x: f32, y: f32) {
         self.arena_mut().set_files_hover(Some((x, y)));
         self.render();
+        // Like a real window, which keeps looking what is under the files.
+        if self.arena_mut().set_files_hover(Some((x, y))) {
+            self.render();
+        }
     }
 
     /// Drags files out of the window again.
@@ -236,8 +239,12 @@ impl<A: EayApp> TestHarness<A> {
 
     /// Drops `file` at `(x, y)`.
     pub fn drop_file(&mut self, file: DroppedFile, x: f32, y: f32) {
-        let arena = &mut self.windows[0].arena;
-        deliver_file_drop(&mut self.app, arena, file, (x, y));
+        let zone = self.arena().file_zone_at((x, y));
+        self.arena_mut().clear_files_hover();
+        self.app.on_file_drop_in(zone, file, (x, y));
+        for win in &mut self.windows[1..] {
+            win.dirty = true;
+        }
         self.render();
     }
 

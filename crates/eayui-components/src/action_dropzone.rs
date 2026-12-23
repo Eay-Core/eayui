@@ -190,6 +190,9 @@ impl<'a> Dropzone<'a> {
     }
 
     /// Names this area, so that `EayApp::on_file_drop_in` can tell which one received a file.
+    ///
+    /// Without a name it is the id of the browse action, so areas that share that action also
+    /// share their name and highlight together.
     #[must_use]
     pub const fn zone(mut self, zone: u64) -> Self {
         self.zone = Some(zone);

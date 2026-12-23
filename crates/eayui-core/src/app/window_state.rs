@@ -304,7 +304,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 .find(|win| win.window.has_focus())
                 .or_else(|| windows().find(|win| win.key.is_main()));
             if let Some(win) = parent {
-                super::file_dialog::show_native_dialog(req, &win.window, done);
+                super::file_dialog::show_native_dialog(req, win.window.clone(), done);
             }
         }
         #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]

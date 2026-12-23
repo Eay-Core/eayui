@@ -15,7 +15,7 @@ pub(crate) mod recovery;
 mod replay;
 mod text_atlas;
 
-use alpha::pick_alpha_mode;
+use alpha::surface_alpha;
 pub(crate) use recovery::{DeviceLostNotify, RenderOutcome};
 use text_atlas::GlyphTextures;
 
@@ -24,6 +24,8 @@ pub(crate) struct GpuContext {
     pub(crate) device: wgpu::Device,
     pub(crate) queue: wgpu::Queue,
     pub(crate) config: wgpu::SurfaceConfiguration,
+    /// Whether what is behind the window shows through a transparent canvas.
+    see_through: bool,
     pub(super) scale_factor: f32,
     device_lost: Arc<AtomicBool>,
     out_of_memory: Arc<AtomicBool>,
@@ -183,8 +185,9 @@ impl GpuContext {
             .find(|f| !f.is_srgb())
             .or(caps.formats.first())
             .ok_or(EayError::UnsupportedSurface)?;
-        let alpha_mode =
-            pick_alpha_mode(&caps.alpha_modes, transparent).ok_or(EayError::UnsupportedSurface)?;
+        let backend = adapter.get_info().backend;
+        let (alpha_mode, see_through) = surface_alpha(&caps.alpha_modes, backend, transparent)
+            .ok_or(EayError::UnsupportedSurface)?;
         let present_mode = if caps.present_modes.contains(&wgpu::PresentMode::Fifo) {
             wgpu::PresentMode::Fifo
         } else {
@@ -205,7 +208,7 @@ impl GpuContext {
             desired_maximum_frame_latency: 2,
         };
         surface.configure(&device, &config);
-        Ok(Self::build_context(
+        let context = Self::build_context(
             Some(surface),
             device,
             queue,
@@ -213,7 +216,11 @@ impl GpuContext {
             scale_factor,
             device_lost,
             out_of_memory,
-        ))
+        );
+        Ok(Self {
+            see_through,
+            ..context
+        })
     }
 
     /// Creates a headless GPU context without a window surface, targeting `Rgba8Unorm`.
@@ -422,6 +429,7 @@ impl GpuContext {
             device,
             queue,
             config,
+            see_through: false,
             scale_factor,
             device_lost,
             out_of_memory,
@@ -527,6 +535,7 @@ impl GpuContext {
             draw_list,
             self.scale_factor,
             fb,
+            clear_color.a >= 1.0,
         );
         if let Some(targets) = &self.effects.offscreen {
             // Main pass, interrupted before each group to take its snapshot.

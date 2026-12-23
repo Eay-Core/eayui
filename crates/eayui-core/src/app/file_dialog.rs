@@ -9,7 +9,7 @@ use super::DroppedFile;
 pub struct FileFilter {
     /// Human-readable filter name (e.g. `"Images"`).
     pub name: String,
-    /// Lowercase extensions without a leading dot (e.g. `["png", "jpg"]`).
+    /// Lowercase extensions without a leading dot (e.g. `["png", "jpg"]`). `"*"` allows any file.
     pub extensions: Vec<String>,
 }
 
@@ -141,32 +141,38 @@ pub enum FileDialogResult {
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 pub(super) fn show_native_dialog(
     req: FileDialogRequest,
-    parent: &winit::window::Window,
+    parent: std::sync::Arc<winit::window::Window>,
     done: impl FnOnce(FileDialogResult) + Send + 'static,
 ) {
-    let mut dialog = rfd::AsyncFileDialog::new().set_parent(parent);
+    let mut dialog = rfd::AsyncFileDialog::new().set_parent(&*parent);
     if let Some(title) = req.title {
         dialog = dialog.set_title(title);
     }
     if let Some(directory) = req.directory {
         dialog = dialog.set_directory(directory);
     }
-    for filter in &req.filters {
+    let saves = matches!(req.kind, FileDialogKind::SaveFile { .. });
+    for filter in native_filters(req.filters, saves) {
         dialog = dialog.add_filter(&filter.name, &filter.extensions);
     }
     let one = |file: Option<rfd::FileHandle>| file.into_iter().collect::<Vec<_>>();
     match req.kind {
         FileDialogKind::OpenFile => {
             let picked = dialog.pick_file();
-            finish(async move { one(picked.await) }, None, done);
+            finish(async move { one(picked.await) }, None, parent, done);
         }
         FileDialogKind::OpenFiles => {
             let picked = dialog.pick_files();
-            finish(async move { picked.await.unwrap_or_default() }, None, done);
+            finish(
+                async move { picked.await.unwrap_or_default() },
+                None,
+                parent,
+                done,
+            );
         }
         FileDialogKind::PickFolder => {
             let picked = dialog.pick_folder();
-            finish(async move { one(picked.await) }, None, done);
+            finish(async move { one(picked.await) }, None, parent, done);
         }
         FileDialogKind::SaveFile {
             default_name,
@@ -176,16 +182,53 @@ pub(super) fn show_native_dialog(
                 dialog = dialog.set_file_name(name);
             }
             let picked = dialog.save_file();
-            finish(async move { one(picked.await) }, Some(bytes), done);
+            finish(async move { one(picked.await) }, Some(bytes), parent, done);
         }
     }
 }
 
+/// The filters as the system's dialog understands them.
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+fn native_filters(mut filters: Vec<FileFilter>, saves: bool) -> Vec<FileFilter> {
+    let any_file = |filter: &FileFilter| filter.extensions.iter().any(|e| e == "*");
+    if cfg!(target_os = "macos") {
+        // macOS joins the filters of an open dialog into one and knows no wildcard.
+        if !saves && filters.iter().any(any_file) {
+            return Vec::new();
+        }
+        for filter in filters.iter_mut().filter(|f| any_file(f)) {
+            filter.extensions.clear();
+        }
+    }
+    if cfg!(target_os = "linux") {
+        for extension in filters.iter_mut().flat_map(|f| &mut f.extensions) {
+            *extension = any_case(extension);
+        }
+    }
+    filters
+}
+
+/// `jpg` as the pattern `[jJ][pP][gG]`: Linux dialogs tell `a.JPG` from `a.jpg`.
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+fn any_case(extension: &str) -> String {
+    let mut pattern = String::new();
+    for c in extension.chars() {
+        if c.is_ascii_alphabetic() {
+            pattern.extend(['[', c.to_ascii_lowercase(), c.to_ascii_uppercase(), ']']);
+        } else {
+            pattern.push(c);
+        }
+    }
+    pattern
+}
+
 /// Waits for the dialog without blocking the window, then writes `save` to the chosen file.
+/// `parent` stays alive until then, because the dialog refers to it.
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 fn finish(
     picked: impl Future<Output = Vec<rfd::FileHandle>> + Send + 'static,
     save: Option<Vec<u8>>,
+    parent: std::sync::Arc<winit::window::Window>,
     done: impl FnOnce(FileDialogResult) + Send + 'static,
 ) {
     std::thread::spawn(move || {
@@ -193,6 +236,7 @@ fn finish(
             .iter()
             .map(|file| file.path().to_path_buf())
             .collect();
+        drop(parent);
         done(finalize_native_paths(save, paths));
     });
 }
@@ -237,12 +281,13 @@ pub(super) fn run_web_dialog(
         }
         FileDialogKind::OpenFile | FileDialogKind::OpenFiles => {
             let multiple = matches!(req.kind, FileDialogKind::OpenFiles);
-            let accept: String = req
-                .filters
-                .iter()
-                .flat_map(|f| f.extensions.iter().map(|e| format!(".{e}")))
-                .collect::<Vec<_>>()
-                .join(",");
+            let extensions = || req.filters.iter().flat_map(|f| &f.extensions);
+            let accept = if extensions().any(|e| e == "*") {
+                String::new()
+            } else {
+                let dotted: Vec<_> = extensions().map(|e| format!(".{e}")).collect();
+                dotted.join(",")
+            };
             let done = std::rc::Rc::new(std::cell::RefCell::new(Some(done)));
             let done_ok = done.clone();
             let on_picked = Closure::once(move |names: js_sys::Array, blobs: js_sys::Array| {
@@ -335,6 +380,32 @@ export function eayui_core_download_blob(name, bytes) {
 ))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn filters_match_any_file_and_any_case() {
+        assert_eq!(any_case("jpg"), "[jJ][pP][gG]");
+        assert_eq!(any_case("*"), "*");
+        assert_eq!(any_case("mp3"), "[mM][pP]3");
+
+        let filters = || {
+            vec![
+                FileFilter::new("Images", ["png"]),
+                FileFilter::new("All", ["*"]),
+            ]
+        };
+        let (open, save) = (
+            native_filters(filters(), false),
+            native_filters(filters(), true),
+        );
+        if cfg!(target_os = "macos") {
+            assert!(open.is_empty());
+            assert_eq!(save[0].extensions, ["png"]);
+            assert!(save[1].extensions.is_empty());
+        } else {
+            assert_eq!(open, save);
+            assert_eq!(open[1].extensions, ["*"]);
+        }
+    }
 
     #[test]
     fn saving_writes_to_the_chosen_name_in_any_language() {

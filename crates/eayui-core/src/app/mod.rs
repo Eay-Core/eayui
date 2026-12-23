@@ -112,7 +112,9 @@ enum UserEvent {
     #[cfg(target_arch = "wasm32")]
     FileHover(Option<(f32, f32)>),
     #[cfg(target_arch = "wasm32")]
-    FileDropped(DroppedFile, f32, f32),
+    FilesLanded(u32, (f32, f32)),
+    #[cfg(target_arch = "wasm32")]
+    FileDropped(u32, DroppedFile, (f32, f32)),
     #[cfg(target_arch = "wasm32")]
     GpuReady(Result<(Arc<Window>, GpuContext)>),
     #[cfg(target_arch = "wasm32")]
@@ -283,8 +285,8 @@ pub trait EayApp {
     fn on_file_drop(&mut self, _file: DroppedFile, _pos: (f32, f32)) {}
 
     /// Like [`Self::on_file_drop`], with the drop area that received the file: the
-    /// `Dropzone::zone` id, or a name given to [`UiArena::file_zone`]. `None` means outside every
-    /// area. Implement this one instead when a window has more than one area.
+    /// `Dropzone::zone` id (the id of its browse action when none is set), or a name given to
+    /// [`UiArena::file_zone`]. `None` means outside every area. Implement this one instead when a window has more than one area.
     fn on_file_drop_in(&mut self, _zone: Option<u64>, file: DroppedFile, pos: (f32, f32)) {
         self.on_file_drop(file, pos);
     }
@@ -362,6 +364,8 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             proxy: Some(proxy),
             web_ime: None,
             web_access: None,
+            #[cfg(target_arch = "wasm32")]
+            landed_zones: Default::default(),
             text_engine,
             windows: HashMap::new(),
             modifiers: ModifiersState::default(),

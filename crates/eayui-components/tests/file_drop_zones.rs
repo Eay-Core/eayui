@@ -18,6 +18,8 @@ impl Message for Msg {}
 struct App {
     theme: EayTheme,
     covered: bool,
+    /// Puts the areas in the other order while files hover.
+    swaps_on_hover: bool,
     received: Vec<(Option<u64>, String, (f32, f32))>,
 }
 
@@ -40,6 +42,9 @@ impl EayApp for App {
                     .build(arena, theme)
             })
             .to_vec();
+        if self.swaps_on_hover && arena.files_hovering {
+            children.reverse();
+        }
         if self.covered {
             let cover = div()
                 .absolute()
@@ -106,4 +111,17 @@ fn an_overlay_hides_the_areas_below_it() {
     assert!(!zone(&h, "Images").1);
     h.leave_files();
     assert!(!h.arena().files_hovering);
+}
+
+#[test]
+fn the_highlight_follows_a_layout_change_under_still_files() {
+    let mut h = TestHarness::new(App {
+        swaps_on_hover: true,
+        ..App::default()
+    });
+    let ((x, y), _) = zone(&h, "Images");
+    h.hover_files(x, y);
+    assert!(zone(&h, "Sounds").1 && !zone(&h, "Images").1);
+    h.drop_file(DroppedFile::from_bytes_raw("a.wav", vec![]), x, y);
+    assert_eq!(h.app().received[0].0, Some(SOUNDS));
 }

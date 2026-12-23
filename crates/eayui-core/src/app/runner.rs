@@ -29,6 +29,9 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) web_ime: Option<super::web_ime::WebImeHelper>,
     #[cfg(target_arch = "wasm32")]
     pub(super) web_access: Option<super::web_access::WebAccess>,
+    /// Drop area of each browser file drop, by its number.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) landed_zones: std::collections::HashMap<u32, Option<u64>>,
     /// Shared text shaping and glyph atlas for every window.
     /// Routes AccessKit requests from the OS back into the event loop.
     #[cfg(not(target_arch = "wasm32"))]

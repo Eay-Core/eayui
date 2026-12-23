@@ -5,7 +5,6 @@ use super::UserEvent;
 use super::drag_pointer::pointer_in_window;
 use super::runner::EayWindowRunner;
 use super::window_state::WindowState;
-use crate::element::UiArena;
 use std::path::{Path, PathBuf};
 #[cfg(not(target_arch = "wasm32"))]
 use winit::event::WindowEvent;
@@ -111,18 +110,6 @@ impl DroppedFile {
     }
 }
 
-/// Ends the hover and hands `file` to the app, with the drop area at `pos`.
-pub(super) fn deliver_file_drop<A: EayApp>(
-    app: &mut A,
-    arena: &mut UiArena,
-    file: DroppedFile,
-    pos: (f32, f32),
-) {
-    let zone = arena.file_zone_at(pos);
-    arena.clear_files_hover();
-    app.on_file_drop_in(zone, file, pos);
-}
-
 impl<A: EayApp> EayWindowRunner<A> {
     /// Routes native OS file-drop events from `window_event`.
     #[cfg(not(target_arch = "wasm32"))]
@@ -133,8 +120,17 @@ impl<A: EayApp> EayWindowRunner<A> {
             }
             WindowEvent::HoveredFileCancelled => self.apply_file_hover(win, false, None),
             WindowEvent::DroppedFile(path) => {
-                let (x, y) = pointer_in_window(&win.window).unwrap_or(win.cursor_pos);
-                self.apply_file_drop(win, DroppedFile::from_path(path), x, y);
+                // Each file is an event of its own: the ones after the first belong to the same
+                // place, wherever the pointer is by now.
+                if win.arena.files_hovering
+                    && let Some(pos) = pointer_in_window(&win.window)
+                {
+                    win.cursor_pos = pos;
+                }
+                win.arena.clear_files_hover();
+                let pos = win.cursor_pos;
+                let zone = win.arena.file_zone_at(pos);
+                self.apply_file_drop(win, zone, DroppedFile::from_path(path), pos);
             }
             _ => {}
         }
@@ -147,15 +143,16 @@ impl<A: EayApp> EayWindowRunner<A> {
         hovering: bool,
         pos: Option<(f32, f32)>,
     ) {
-        if (win.arena.files_hovering, win.arena.files_hover_pos) == (hovering, pos) {
-            return;
-        }
-        if hovering {
-            win.arena.set_files_hover(pos);
+        let changed = if hovering {
+            win.arena.set_files_hover(pos)
         } else {
+            let was_hovering = win.arena.files_hovering;
             win.arena.clear_files_hover();
+            was_hovering
+        };
+        if changed {
+            win.request_redraw();
         }
-        win.request_redraw();
     }
 
     /// Follows files that hover over the window; winit sends no event when they move.
@@ -166,15 +163,25 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
     }
 
-    /// Clears the hover flag and hands one dropped file to the app.
+    /// The browser dropped files at `pos`; their contents follow as [`UserEvent::FileDropped`]
+    /// with the same `drop` number, maybe after the layout has changed.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn files_landed(&mut self, win: &mut WindowState, drop: u32, pos: (f32, f32)) {
+        self.apply_file_hover(win, false, None);
+        // shortcut: entries stay, because a file that cannot be read never arrives; prune them if
+        // an app ever sees thousands of drops.
+        self.landed_zones.insert(drop, win.arena.file_zone_at(pos));
+    }
+
+    /// Hands one dropped file to the app.
     pub(super) fn apply_file_drop(
         &mut self,
         win: &mut WindowState,
+        zone: Option<u64>,
         file: DroppedFile,
-        x: f32,
-        y: f32,
+        pos: (f32, f32),
     ) {
-        deliver_file_drop(&mut self.app, &mut win.arena, file, (x, y));
+        self.app.on_file_drop_in(zone, file, pos);
         self.mark_app_mutated();
         win.request_redraw();
     }
@@ -196,16 +203,21 @@ pub(super) fn install_web_listeners(proxy: EventLoopProxy<UserEvent>) {
             let pos = hovering.then_some((x as f32, y as f32));
             let _ = hover_proxy.send_event(UserEvent::FileHover(pos));
         });
-    let on_drop = Closure::<dyn FnMut(JsValue, JsValue, f64, f64)>::new(
-        move |name: JsValue, bytes: JsValue, x: f64, y: f64| {
+    let landed_proxy = proxy.clone();
+    let on_landed = Closure::<dyn FnMut(u32, f64, f64)>::new(move |drop: u32, x: f64, y: f64| {
+        let _ = landed_proxy.send_event(UserEvent::FilesLanded(drop, (x as f32, y as f32)));
+    });
+    let on_drop = Closure::<dyn FnMut(u32, JsValue, JsValue, f64, f64)>::new(
+        move |drop: u32, name: JsValue, bytes: JsValue, x: f64, y: f64| {
             let name = name.as_string().unwrap_or_default();
             let bytes = js_sys::Uint8Array::new(&bytes).to_vec();
             let file = DroppedFile::from_bytes(name, bytes);
-            let _ = proxy.send_event(UserEvent::FileDropped(file, x as f32, y as f32));
+            let _ = proxy.send_event(UserEvent::FileDropped(drop, file, (x as f32, y as f32)));
         },
     );
-    web::install_file_drop(on_hover.as_ref(), on_drop.as_ref());
+    web::install_file_drop(on_hover.as_ref(), on_landed.as_ref(), on_drop.as_ref());
     on_hover.forget();
+    on_landed.forget();
     on_drop.forget();
 }
 
@@ -214,8 +226,9 @@ mod web {
     use wasm_bindgen::prelude::*;
 
     #[wasm_bindgen(inline_js = r#"
-export function eayui_core_install_file_drop(onHover, onDrop) {
+export function eayui_core_install_file_drop(onHover, onLanded, onDrop) {
   let depth = 0;
+  let drops = 0;
   const hasFiles = (ev) =>
     !!(ev.dataTransfer && ev.dataTransfer.types &&
        Array.prototype.indexOf.call(ev.dataTransfer.types, 'Files') !== -1);
@@ -249,13 +262,14 @@ export function eayui_core_install_file_drop(onHover, onDrop) {
     if (!hasFiles(ev)) return;
     ev.preventDefault();
     depth = 0;
-    onHover(false, 0, 0);
     const [left, top] = canvasOffset();
     const x = ev.clientX - left;
     const y = ev.clientY - top;
+    const drop = drops++;
+    onLanded(drop, x, y);
     for (const file of Array.from(ev.dataTransfer.files)) {
       file.arrayBuffer().then(
-        (buf) => onDrop(file.name, new Uint8Array(buf), x, y),
+        (buf) => onDrop(drop, file.name, new Uint8Array(buf), x, y),
         () => {}
       );
     }
@@ -264,7 +278,7 @@ export function eayui_core_install_file_drop(onHover, onDrop) {
 "#)]
     extern "C" {
         #[wasm_bindgen(js_name = eayui_core_install_file_drop)]
-        pub(super) fn install_file_drop(on_hover: &JsValue, on_drop: &JsValue);
+        pub(super) fn install_file_drop(on_hover: &JsValue, on_landed: &JsValue, on_drop: &JsValue);
     }
 }
 

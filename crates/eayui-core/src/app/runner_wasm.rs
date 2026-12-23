@@ -281,8 +281,12 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             UserEvent::FileHover(pos) => {
                 self.with_primary(|s, win| s.apply_file_hover(win, pos.is_some(), pos));
             }
-            UserEvent::FileDropped(file, x, y) => {
-                self.with_primary(|s, win| s.apply_file_drop(win, file, x, y));
+            UserEvent::FilesLanded(drop, pos) => {
+                self.with_primary(|s, win| s.files_landed(win, drop, pos));
+            }
+            UserEvent::FileDropped(drop, file, pos) => {
+                let zone = self.landed_zones.get(&drop).copied().flatten();
+                self.with_primary(|s, win| s.apply_file_drop(win, zone, file, pos));
             }
             UserEvent::WebAccess(id, request) => {
                 if let Some(action) = super::access_tree::action_of(id) {

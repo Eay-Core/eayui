@@ -203,6 +203,8 @@ impl DocsApp {
             "Drop .wgsl shaders or .ttf fonts here (max 10 MB)",
             crate::Msg::Preview(crate::PreviewMsg::Primary),
         )
+        // The preview above has the same browse action.
+        .zone(1)
         .build(arena, t);
         let shader_wrap = div().col().w(440.0).child(shader_dz).build(arena);
 
