@@ -3,7 +3,7 @@
 //! The snapshot and the draw itself live in [`super::gpu_backdrop`].
 
 use crate::LiquidGlass;
-use crate::renderer::BackdropBlurCmd;
+use crate::renderer::{BackdropBlurCmd, backdrop::MAX_DROPS};
 use bytemuck::{Pod, Zeroable};
 
 pub(super) const GLASS_SHADER: &str = include_str!("../glass_shader.wgsl");
@@ -27,6 +27,15 @@ pub(super) struct GlassUniform {
     tint: [f32; 4],
     /// Snapshot uv per physical pixel (x, y), press feedback, unused.
     backdrop: [f32; 4],
+    /// Touch light: x, y, strength, radius (physical px from the centre).
+    glow: [f32; 4],
+    /// Opacity, blur, offset y, tint.
+    shadow: [f32; 4],
+    /// Corner smoothing, fuse distance, shape count, padding of the quad.
+    form: [f32; 4],
+    shapes: [[f32; 4]; MAX_DROPS],
+    shape_tints: [[f32; 4]; MAX_DROPS],
+    shape_radii: [[f32; 4]; MAX_DROPS / 4],
 }
 
 impl GlassUniform {
@@ -38,6 +47,20 @@ impl GlassUniform {
     ) -> Self {
         let (lo, hi) = if g.dark { g.dark_range } else { g.light_range };
         let tint = g.tint.map_or([0.0; 4], |c| c.to_array());
+        let [x, y, w, h] = cmd.rect;
+        let from_center =
+            |px: f32, py: f32| [(px - x - w * 0.5) * scale, (py - y - h * 0.5) * scale];
+        let [glow_x, glow_y] = from_center(cmd.glow[0], cmd.glow[1]);
+        let mut shapes = [[0.0; 4]; MAX_DROPS];
+        let mut shape_tints = [[0.0; 4]; MAX_DROPS];
+        let mut shape_radii = [[0.0; 4]; MAX_DROPS / 4];
+        for (i, drop) in cmd.drops.iter().take(MAX_DROPS).enumerate() {
+            let [dx, dy, dw, dh] = drop.rect;
+            let [cx, cy] = from_center(dx + dw * 0.5, dy + dh * 0.5);
+            shapes[i] = [cx, cy, dw * 0.5 * scale, dh * 0.5 * scale];
+            shape_tints[i] = if drop.tint[3] > 0.0 { drop.tint } else { tint };
+            shape_radii[i / 4][i % 4] = drop.radius.min(dw.min(dh) * 0.5) * scale;
+        }
         Self {
             rect: cmd.rect,
             radii: cmd.radii,
@@ -60,6 +83,27 @@ impl GlassUniform {
             ],
             tint,
             backdrop,
+            glow: [
+                glow_x,
+                glow_y,
+                cmd.glow[2],
+                (w.max(h) * 0.5).clamp(22.0, 70.0) * scale,
+            ],
+            shadow: [
+                g.shadow,
+                g.shadow_blur.max(1.0) * scale,
+                g.shadow_y * scale,
+                g.shadow_tint,
+            ],
+            form: [
+                g.smoothing,
+                cmd.fuse * scale,
+                cmd.drops.len().min(MAX_DROPS) as f32,
+                2.0 + (g.shadow_reach() + cmd.fuse * 0.25) * scale,
+            ],
+            shapes,
+            shape_tints,
+            shape_radii,
         }
     }
 }

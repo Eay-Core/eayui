@@ -115,7 +115,7 @@ let total = self.count(APPLES) + self.count(ORANGES); // asks the store for each
 ```
 
 - **For:** the app writes no click handling for the widget.
-- **Against:** the largest engine change (120 lines in the prototype, built on candidate 2, using `Any` and interior mutability, and it does not support nesting yet). State moves out of the app, so the parent must ask the store to read it; summing two counters needed a helper. It introduces a second way to write a component next to the Builder pattern used by all <!-- gen:components -->173<!-- /gen:components --> existing ones.
+- **Against:** the largest engine change (120 lines in the prototype, built on candidate 2, using `Any` and interior mutability, and it does not support nesting yet). State moves out of the app, so the parent must ask the store to read it; summing two counters needed a helper. It introduces a second way to write a component next to the Builder pattern used by all <!-- gen:components -->174<!-- /gen:components --> existing ones.
 - **Coexistence with the numeric API:** as candidate 2, which it is built on.
 
 ## 4. Decision
@@ -154,7 +154,7 @@ While the numeric callbacks still existed (steps 1 to 5), the message versions o
 
 - `Message` is an explicit marker rather than implemented for every `Clone + Eq + Hash` type. Builders take `impl Into<Action>`, where an `Action` is a message or a plain `ActionId`; a blanket implementation would make `u64` a message and the two could not be told apart. It can become a blanket implementation in step 6, when plain ids are gone.
 - `Action` is a `Copy` wrapper around the node's `ActionId`. The id of a message is `[16-bit tag][48-bit hash of (TypeId, msg)]`.
-- Converting a message into an `Action` sets the message aside in a per-thread staging table and returns its id. Builders therefore keep storing a plain id and need no arena, which is what lets all <!-- gen:components -->173<!-- /gen:components --> components accept messages without changing how they use the id internally.
+- Converting a message into an `Action` sets the message aside in a per-thread staging table and returns its id. Builders therefore keep storing a plain id and need no arena, which is what lets all <!-- gen:components -->174<!-- /gen:components --> components accept messages without changing how they use the id internally.
 - After `view`, the runner moves the staged messages into the arena's per-frame table (`ActionId -> message`, type-erased). Both are emptied when the next frame starts. The arena and the component builders get **no type parameter**.
 - The runner looks an incoming id up in the table and calls `update`. Ids in the auto-state tag ranges are applied by the arena first, exactly as today.
 - An id with no entry is ignored: a click can only come from a node built in the current frame.
@@ -221,7 +221,7 @@ Still keyed by `ActionId`. Queries take a message: `arena.is_hovered(&Msg::Save)
 
 Because the table is type-erased, sending a child message without wrapping it (`CounterMsg::Inc` where `Msg::Counter(.., CounterMsg::Inc)` was meant) compiles. The arena knows the app's message type, so it reports the mismatch with both type names **when the frame has been built**, on the first frame the node appears, not when it is clicked. Debug builds panic; release builds drop the event.
 
-The alternative is a `UiArena<M>` type parameter, which makes this a compile error but adds a type parameter to every builder, to `UiMount`, and to all <!-- gen:components -->173<!-- /gen:components --> components. Rejected for now: the cost is paid everywhere and the mistake it prevents surfaces on first render anyway. It can be revisited if the runtime check proves too weak.
+The alternative is a `UiArena<M>` type parameter, which makes this a compile error but adds a type parameter to every builder, to `UiMount`, and to all <!-- gen:components -->174<!-- /gen:components --> components. Rejected for now: the cost is paid everywhere and the mistake it prevents surfaces on first render anyway. It can be revisited if the runtime check proves too weak.
 
 ## 6. What the prototype showed
 

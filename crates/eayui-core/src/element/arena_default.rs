@@ -13,6 +13,8 @@ impl Default for UiArena {
             layout_anims: HashMap::new(),
             layout_seeds: HashMap::new(),
             node_press_progress: HashMap::new(),
+            press: super::press::PressTracker::default(),
+            backdrop_sides: super::liquid_glass::BackdropSides::default(),
             locale: crate::Locale::en(),
             reduced_motion: false,
             prefers_reduced_motion: false,

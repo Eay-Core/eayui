@@ -51,14 +51,14 @@ pub use element::{
     FocusGridSpec, FocusGroupStep, FocusNav, FontFamily, FontWeight, GpuShape, Gradient,
     GradientStop, GridPlacement, GridTrack, ImageData, ImageDecodeError, ImageFit, ImageId,
     ImageRegistry, Justify, LineCap, LineJoin, LiquidGlass, Message, NodeId, Outline, PathBuilder,
-    REPEAT_INITIAL_DELAY_SECS, REPEAT_INTERVAL_SECS, Rect, Responsive, ScrollId, Shortcut,
-    SpinBinding, StrokeStyle, SystemGlass, TextEdit, UiArena, UiMount, UiNode, VectorPath,
-    WIDGET_STATE_IDLE_SECS, auto_drag_action, auto_field_action, auto_field_of, auto_set_action,
-    auto_step_action, auto_toggle_action, decode_rgba8, decode_svg_rgba8, decorate_node, div,
-    drag_layout_key, indexed, is_message_id, is_primary_modifier, message_id, rich_text,
-    shortcut_ascii_key, step_spring, text, text_bold, text_cut, text_layout, text_medium,
-    text_mono, text_no_wrap, text_selectable, text_semibold, text_style, text_weighted,
-    text_with_family,
+    PressSlide, REPEAT_INITIAL_DELAY_SECS, REPEAT_INTERVAL_SECS, Rect, Responsive, ScrollId,
+    Shortcut, SpinBinding, StrokeStyle, SystemGlass, TextEdit, UiArena, UiMount, UiNode,
+    VectorPath, WIDGET_STATE_IDLE_SECS, auto_drag_action, auto_field_action, auto_field_of,
+    auto_set_action, auto_step_action, auto_toggle_action, decode_rgba8, decode_svg_rgba8,
+    decorate_node, div, drag_layout_key, indexed, is_message_id, is_primary_modifier, message_id,
+    rich_text, rubber_band, shortcut_ascii_key, step_spring, text, text_bold, text_cut,
+    text_layout, text_medium, text_mono, text_no_wrap, text_selectable, text_semibold, text_style,
+    text_weighted, text_with_family,
 };
 pub use error::{EayError, Result};
 pub use locale::{ByteUnits, DateOrder, Locale, UiDirection, UiStrings};

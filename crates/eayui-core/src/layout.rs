@@ -325,6 +325,8 @@ fn apply_bounds(
         width: layout.size.width,
         height: layout.size.height,
     };
+    let rest = bounds;
+    let (bounds, content_scale) = arena.press_shape(node_id, rest);
     let own_scale = arena.micro_scale(node_id);
     let own_rot_rad = arena.nodes[node_id].style.rotate_deg.to_radians();
     let has_own_xform = (own_scale - 1.0).abs() > 1e-4 || own_rot_rad.abs() > 1e-4;
@@ -358,7 +360,7 @@ fn apply_bounds(
         arena
             .pointer
             .tracked_rects
-            .insert(track_key, (bounds, ctx.active_clip));
+            .insert(track_key, (rest, ctx.active_clip));
     }
 
     let (mut child_clip, mut child_rounded_clip) = (ctx.active_clip, ctx.active_rounded_clip);
@@ -407,8 +409,22 @@ fn apply_bounds(
     arena.nodes[node_id].scroll_offset_x = scroll_offset_x;
     arena.nodes[node_id].max_scroll_x = max_scroll_x;
 
-    let child_origin_x = abs_x - scroll_offset_x;
-    let child_origin_y = abs_y - scroll_offset_y;
+    // The content of a pressed surface moves and grows with it.
+    let shift_x = bounds.x - rest.x + (bounds.width - rest.width) * 0.5;
+    let shift_y = bounds.y - rest.y + (bounds.height - rest.height) * 0.5;
+    let child_transform = if content_scale == 1.0 {
+        effective_transform
+    } else {
+        let grown = crate::element::transform::transform_around_pivot(
+            bounds.x + bounds.width * 0.5,
+            bounds.y + bounds.height * 0.5,
+            content_scale,
+            0.0,
+        );
+        crate::element::transform::compose_transform(effective_transform, grown)
+    };
+    let child_origin_x = abs_x + shift_x - scroll_offset_x;
+    let child_origin_y = abs_y + shift_y - scroll_offset_y;
     let next_scroll_origin = if arena.nodes[node_id].style.scroll_id.is_some() {
         Some(child_origin_y)
     } else {
@@ -419,7 +435,7 @@ fn apply_bounds(
         parent_y: child_origin_y,
         active_clip: child_clip,
         active_rounded_clip: child_rounded_clip,
-        inherited_transform: effective_transform,
+        inherited_transform: child_transform,
         inherited_z: effective_z,
         inherited_opacity: effective_opacity,
         scroll_origin_y: next_scroll_origin,

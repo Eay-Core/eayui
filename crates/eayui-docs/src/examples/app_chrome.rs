@@ -281,6 +281,7 @@ impl DocsApp {
                 "Accent, neutral elevated Surface, and destructive Danger variants.",
                 tones,
             ),
+            self.example_glass_fab(arena),
         ]
     }
 

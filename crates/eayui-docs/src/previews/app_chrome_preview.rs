@@ -18,6 +18,7 @@ pub(super) fn build_app_chrome_preview(
     let node = match id {
         ComponentId::ExpansionTile => preview_expansion_tile(arena, theme, ac),
         ComponentId::BottomNavigationBar => preview_bottom_nav(arena, theme, ac),
+        ComponentId::FloatingTabBar => crate::examples::glass_controls::tab_bar_stage(arena, theme),
         ComponentId::FloatingActionButton => preview_fab(arena, theme, ac),
         ComponentId::NavigationRail => preview_nav_rail(arena, theme, ac),
         ComponentId::TagInput => preview_tag_input(arena, theme, ac),

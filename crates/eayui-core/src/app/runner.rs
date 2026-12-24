@@ -363,13 +363,11 @@ impl<A: EayApp> EayWindowRunner<A> {
                 let hit = win.arena.hit_test_node(cx, cy);
                 let hit_node = hit.map(|(n, _)| n);
                 let hit_action = hit.and_then(|(_, a)| a);
-                let in_tracked = win.arena.pointer.contains_any(cx, cy);
-                let tracked_changed = in_tracked || win.arena.pointer.was_in_tracked;
-                win.arena.pointer.was_in_tracked = in_tracked;
+                let followed = win.arena.pointer_followed((cx, cy));
                 if hit_sb != win.arena.hovered_scrollbar
                     || hit_node != win.arena.hovered_node
                     || hit_action != win.arena.hovered_action
-                    || tracked_changed
+                    || followed
                 {
                     win.arena.hovered_scrollbar = hit_sb;
                     win.arena.hovered_node = hit_node;
@@ -514,7 +512,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                             win.cursor_pos.1,
                         )
                     });
-                if let Some(action) = super::runner_touch::should_activate_release(pressed, hit) {
+                if let Some(action) = win.arena.released_action(pressed, hit) {
                     if !repeated && !win.arena.auto_field_click(Some(action)) {
                         win.arena.set_pointer_focus_action(Some(action));
                         self.dispatch_action(win, action);

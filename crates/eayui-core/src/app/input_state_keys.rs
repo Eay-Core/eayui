@@ -4,7 +4,7 @@ use super::EayApp;
 use super::input_state::{
     InputOutcome, TouchPhaseKind, WindowInput, auto_field_index_at, dispatch_action,
 };
-use super::runner_touch::{TOUCH_SLOP, TouchState, should_activate_release};
+use super::runner_touch::{TOUCH_SLOP, TouchState};
 use crate::element::is_primary_modifier;
 use crate::text::TextEngine;
 use winit::keyboard::{ModifiersState, NamedKey};
@@ -64,6 +64,7 @@ pub(super) fn handle_touch<A: EayApp>(
             }
             win.arena.active_node = hit.map(|(n, _)| n);
             win.arena.active_action = pressed_action;
+            win.arena.begin_press((lx, ly));
             win.touch = Some(TouchState {
                 id,
                 start: (lx, ly),
@@ -92,7 +93,9 @@ pub(super) fn handle_touch<A: EayApp>(
                 out.dirty = true;
                 return;
             }
-            if !ts.scrolling && (lx - ts.start.0).hypot(ly - ts.start.1) > TOUCH_SLOP {
+            if !ts.scrolling && win.arena.finger_slides((lx, ly)) {
+                out.dirty = true;
+            } else if !ts.scrolling && (lx - ts.start.0).hypot(ly - ts.start.1) > TOUCH_SLOP {
                 ts.scrolling = true;
                 ts.pressed_action = None;
                 win.arena.active_node = None;
@@ -131,7 +134,7 @@ pub(super) fn handle_touch<A: EayApp>(
             }
             if !ts.scrolling {
                 let hit = win.arena.hit_test(lx, ly);
-                if let Some(action) = should_activate_release(ts.pressed_action, hit) {
+                if let Some(action) = win.arena.released_action(ts.pressed_action, hit) {
                     if !win.arena.auto_field_click(Some(action)) {
                         win.arena.set_pointer_focus_action(Some(action));
                         dispatch_action(app, win, modifiers, action, out);

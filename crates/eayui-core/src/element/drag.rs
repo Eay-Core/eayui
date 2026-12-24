@@ -1,6 +1,6 @@
 //! Pointer drag sessions and drop-target hit testing.
 
-use super::{ActionId, Rect, UiArena};
+use super::{ActionId, DivBuilder, Rect, UiArena};
 
 /// Pointer travel in logical pixels before a press counts as a drag
 /// (see [`DragSession::is_dragging`]).
@@ -62,6 +62,15 @@ impl DragSession {
                 ((self.pos.1 - b.y) / b.height.max(1.0)).clamp(0.0, 1.0),
             )
         })
+    }
+}
+
+impl DivBuilder {
+    /// Measures the ratios of this node's [`Self::on_drag`] along its parent instead of the
+    /// node itself: for a thumb that is dragged along a rail.
+    pub fn drag_along_parent(mut self) -> Self {
+        self.style.drag_along_parent = true;
+        self
     }
 }
 

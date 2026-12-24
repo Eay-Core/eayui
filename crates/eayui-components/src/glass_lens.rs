@@ -1,7 +1,7 @@
 //! Glass thumbs: the knob of a [`crate::Switch`] or [`crate::Slider`] that
 //! turns into a small [`LiquidGlass::LENS`] while it is held.
 
-use eayui_core::{DivBuilder, EayTheme, LiquidGlass, Rgba, Spring, UiArena};
+use eayui_core::{DivBuilder, EayTheme, LiquidGlass, Rgba, UiArena};
 
 /// Pose of a thumb at lens progress `t` (`0` resting, `1` held): how much of
 /// its solid fill is left, and its scale when it grows by `grow` at full hold.
@@ -17,35 +17,58 @@ pub(crate) fn theme_is_dark(theme: &EayTheme) -> bool {
     0.299 * c.r + 0.587 * c.g + 0.114 * c.b < 0.5
 }
 
-/// Lens progress of the thumb keyed `key`: springs to `1` while `held`.
-pub(crate) fn lens_progress(arena: &mut UiArena, key: u64, held: bool) -> f32 {
-    let target = if held { 1.0 } else { 0.0 };
-    arena
-        .animate_spring_with(key, target, Spring::SNAPPY)
-        .clamp(0.0, 1.0)
+/// Colours for content on a glass surface that follows the page behind it. Without glass it
+/// is simply the theme.
+pub(crate) struct OnGlass {
+    /// `0` over light content, `1` over dark.
+    pub(crate) darkness: f32,
+    pub(crate) text: Rgba,
+    /// Fill of a recess in the glass.
+    pub(crate) shade: Rgba,
 }
 
-/// Fills `thumb` with `fill` at rest; as `t` rises the fill clears to a glass
-/// lens and the thumb grows by `grow`. With reduced transparency the thumb
-/// keeps its fill and only grows.
+impl OnGlass {
+    /// `key` is the one the surface passes to [`DivBuilder::watch_backdrop`].
+    pub(crate) fn new(arena: &mut UiArena, theme: &EayTheme, key: u64, glass: bool) -> Self {
+        let c = &theme.colors;
+        let dark_theme = theme_is_dark(theme);
+        let darkness = if glass {
+            arena.backdrop_darkness(key, dark_theme)
+        } else {
+            f32::from(u8::from(dark_theme))
+        };
+        let (light, dark) = if dark_theme {
+            (c.text, c.canvas)
+        } else {
+            (c.canvas, c.text)
+        };
+        Self {
+            darkness,
+            text: if glass {
+                dark.lerp(light, darkness)
+            } else {
+                c.text_secondary
+            },
+            shade: dark.with_alpha(0.09 + 0.41 * darkness),
+        }
+    }
+}
+
+/// Fills `thumb`, `height` px high, with `fill` at rest; as `lift` rises the fill clears to a
+/// glass lens. With reduced transparency the thumb keeps its fill.
 pub(crate) fn lens_thumb(
     arena: &UiArena,
     thumb: DivBuilder,
     fill: Rgba,
-    t: f32,
-    grow: f32,
+    lift: f32,
+    height: f32,
 ) -> DivBuilder {
-    if t <= 0.01 {
+    if lift <= 0.01 || arena.reduced_transparency {
         return thumb.bg(fill);
     }
-    let (solid, scale) = lens_pose(t, grow);
-    if arena.reduced_transparency {
-        return thumb.bg(fill).scale(scale);
-    }
     thumb
-        .liquid_glass(LiquidGlass::LENS)
-        .bg(fill.with_alpha(fill.a * solid))
-        .scale(scale)
+        .liquid_glass(LiquidGlass::LENS.scaled(height / 35.0).presence(lift))
+        .bg(fill.with_alpha(fill.a * lens_pose(lift, 0.0).0))
 }
 
 #[cfg(test)]
@@ -66,20 +89,19 @@ mod tests {
     fn lens_thumb_should_be_glass_only_while_held_and_transparency_is_allowed() {
         let mut arena = UiArena::default();
         let white = Rgba::rgba8(255, 255, 255, 255);
-        let rest = lens_thumb(&arena, div(), white, 0.0, 0.3).build(&mut arena);
+        let rest = lens_thumb(&arena, div(), white, 0.0, 35.0).build(&mut arena);
         assert!(arena.nodes[rest].style.liquid_glass.is_none());
         assert_eq!(arena.nodes[rest].style.bg, Some(white));
 
-        let held = lens_thumb(&arena, div(), white, 1.0, 0.3).build(&mut arena);
+        let held = lens_thumb(&arena, div(), white, 1.0, 35.0).build(&mut arena);
         assert_eq!(
             arena.nodes[held].style.liquid_glass,
             Some(LiquidGlass::LENS)
         );
         assert_eq!(arena.nodes[held].style.bg.map(|c| c.a), Some(0.0));
-        assert!((arena.nodes[held].style.scale - 1.3).abs() < 1e-6);
 
         arena.reduced_transparency = true;
-        let solid = lens_thumb(&arena, div(), white, 1.0, 0.3).build(&mut arena);
+        let solid = lens_thumb(&arena, div(), white, 1.0, 35.0).build(&mut arena);
         assert!(arena.nodes[solid].style.liquid_glass.is_none());
         assert_eq!(arena.nodes[solid].style.bg, Some(white));
     }

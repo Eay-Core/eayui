@@ -1,8 +1,10 @@
 //! [`LiquidGlass`]: refracting glass material (optics ported from
 //! `rust-glass`, MIT/Apache-2.0, <https://github.com/nannndev/rust-glass>).
 
-use super::{BoxStyle, DivBuilder};
-use crate::Rgba;
+use super::{BoxStyle, DivBuilder, UiArena};
+use crate::{Rgba, Spring};
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 
 /// Optical parameters of a liquid-glass surface. Lengths are logical pixels.
 ///
@@ -46,6 +48,18 @@ pub struct LiquidGlass {
     pub tint: Option<Rgba>,
     /// Dark glass (uses [`Self::dark_range`] and lightens its edge band).
     pub dark: bool,
+    /// How far corners blend into the sides: `0` is a circular corner, `1` the continuous
+    /// corner of Apple's shapes.
+    pub smoothing: f32,
+    /// Opacity of the drop shadow the glass casts itself (`0` = none).
+    pub shadow: f32,
+    /// Softness of that shadow.
+    pub shadow_blur: f32,
+    /// Downward offset of that shadow.
+    pub shadow_y: f32,
+    /// How much colour of the light passing through the glass the shadow carries
+    /// (`0` is gray).
+    pub shadow_tint: f32,
 }
 
 impl LiquidGlass {
@@ -68,6 +82,11 @@ impl LiquidGlass {
         inner_shadow: 0.05,
         tint: None,
         dark: false,
+        smoothing: 0.0,
+        shadow: 0.0,
+        shadow_blur: 16.0,
+        shadow_y: 6.0,
+        shadow_tint: 0.35,
     };
 
     /// Clear glass that stays transparent, for controls over photos and video.
@@ -116,7 +135,34 @@ impl LiquidGlass {
         dark_edge: 0.92,
         inner_glow: 0.20,
         inner_shadow: 0.09,
+        shadow: 0.17,
+        shadow_blur: 9.0,
+        shadow_y: 5.0,
+        shadow_tint: 0.95,
         ..Self::REGULAR
+    };
+
+    /// The held selection of a tab bar: a clear blob that stands out from the bar.
+    pub const BLOB: Self = Self {
+        refraction: 14.0,
+        depth: 12.0,
+        outer_refraction: 0.0,
+        outer_depth: 2.0,
+        dispersion: 0.45,
+        light_range: (0.0, 1.0),
+        dark_range: (0.0, 1.0),
+        saturation: 1.05,
+        rim: 0.55,
+        rim_width: 0.6,
+        rim_base: 0.12,
+        dark_edge: 0.0,
+        inner_glow: 0.05,
+        inner_shadow: 0.0,
+        smoothing: 1.0,
+        shadow: 0.13,
+        shadow_blur: 11.0,
+        shadow_tint: 0.2,
+        ..Self::LENS
     };
 
     /// Returns the material tinted with `color` (alpha = strength).
@@ -124,6 +170,72 @@ impl LiquidGlass {
     pub const fn tinted(mut self, color: Rgba) -> Self {
         self.tint = Some(color);
         self
+    }
+
+    /// Returns the same look for a surface `k` times as large. The presets are made for
+    /// controls about 35 px high.
+    #[must_use]
+    pub fn scaled(mut self, k: f32) -> Self {
+        self.refraction *= k;
+        self.depth *= k;
+        self.outer_refraction *= k;
+        self.outer_depth *= k;
+        self.rim_width *= k.max(1.0).sqrt();
+        self.shadow_blur *= k;
+        self.shadow_y *= k;
+        self
+    }
+
+    /// Returns the glass partly formed: `0` leaves the backdrop untouched, `1` is the full
+    /// material. Animate it to let glass appear by thickening instead of fading in.
+    #[must_use]
+    pub fn presence(mut self, t: f32) -> Self {
+        let t = t.clamp(0.0, 1.0);
+        let range = |(lo, hi): (f32, f32)| (lo * t, 1.0 + (hi - 1.0) * t);
+        self.refraction *= t;
+        self.outer_refraction *= t;
+        self.blur *= t;
+        self.saturation = 1.0 + (self.saturation - 1.0) * t;
+        self.light_range = range(self.light_range);
+        self.dark_range = range(self.dark_range);
+        self.rim *= t;
+        self.dark_edge *= t;
+        self.inner_glow *= t;
+        self.inner_shadow *= t;
+        self.shadow *= t;
+        self.tint = self.tint.map(|c| c.with_alpha(c.a * t));
+        self
+    }
+
+    /// Returns glass that floats over the page: continuous corners and a soft shadow coloured
+    /// by the light that passes through.
+    #[must_use]
+    pub const fn floating(mut self) -> Self {
+        self.smoothing = 1.0;
+        self.shadow = 0.16;
+        self
+    }
+
+    /// Returns glass between light (`0`) and dark (`1`), for fading from one to the other; see
+    /// [`crate::UiArena::backdrop_darkness`].
+    #[must_use]
+    pub fn darkness(mut self, t: f32) -> Self {
+        let t = t.clamp(0.0, 1.0);
+        let mix = |a: f32, b: f32| a + (b - a) * t;
+        let (light, dark) = (self.light_range, self.dark_range);
+        self.light_range = (mix(light.0, dark.0), mix(light.1, dark.1));
+        self.dark_range = self.light_range;
+        self.dark = t >= 0.5;
+        self
+    }
+
+    /// How far the shadow reaches past the outline.
+    pub(crate) fn shadow_reach(&self) -> f32 {
+        if self.shadow > 0.0 {
+            self.shadow_blur * 1.6 + self.shadow_y.abs()
+        } else {
+            0.0
+        }
     }
 
     /// Returns the dark-glass variant when `dark` is true.
@@ -148,11 +260,86 @@ pub(crate) fn apply_glass(style: &mut BoxStyle, glass: LiquidGlass, keep_fill: b
     }
 }
 
+/// Which side a watched backdrop was on when it was last painted.
+#[derive(Debug, Default)]
+pub(crate) struct BackdropSides {
+    /// By key: dark or not, and whether this frame asked for it.
+    sides: RefCell<HashMap<u64, (bool, bool)>>,
+    /// Painting changed a side, so a frame has to follow.
+    flipped: Cell<bool>,
+}
+
+impl BackdropSides {
+    pub(crate) fn begin_frame(&mut self) {
+        self.flipped.set(false);
+        self.sides
+            .get_mut()
+            .retain(|_, (_, used)| std::mem::take(used));
+    }
+
+    pub(crate) fn flipped(&self) -> bool {
+        self.flipped.get()
+    }
+}
+
+impl UiArena {
+    /// How dark the page behind a node with [`DivBuilder::watch_backdrop`]`(key)` is: `0` for
+    /// light, `1` for dark, and in between while it changes over. Pass it to
+    /// [`LiquidGlass::darkness`] and blend the label colours with it, so both stay readable
+    /// over any content. `initial` applies until the node has been painted once.
+    pub fn backdrop_darkness(&mut self, key: u64, initial: bool) -> f32 {
+        let sides = self.backdrop_sides.sides.get_mut();
+        let side = sides.entry(key).or_insert((initial, true));
+        side.1 = true;
+        let target = if side.0 { 1.0 } else { 0.0 };
+        self.animate_spring_with(
+            0xDA2C_0000_0000_0000 ^ key,
+            target,
+            Spring::with_duration(0.35, 0.0),
+        )
+    }
+
+    /// Notes the brightness painted behind the node that watches `key`.
+    pub(crate) fn see_backdrop(&self, key: u64, luma: f32) {
+        if let Some((dark, _)) = self.backdrop_sides.sides.borrow_mut().get_mut(&key) {
+            // A gap between the two limits keeps mid tones from flickering.
+            let now = if *dark { luma < 0.58 } else { luma < 0.42 };
+            if std::mem::replace(dark, now) != now {
+                self.backdrop_sides.flipped.set(true);
+            }
+        }
+    }
+}
+
 impl DivBuilder {
     /// Renders this container as refracting [`LiquidGlass`] over whatever was
     /// painted behind it. Keep the container's own `bg` empty or translucent.
     pub fn liquid_glass(mut self, glass: LiquidGlass) -> Self {
         self.style.liquid_glass = Some(glass);
+        self
+    }
+
+    /// Renders the [`Self::glass_drop`]s inside this container as one body of [`LiquidGlass`]:
+    /// drops closer than about `fuse` logical pixels run together like liquid. Animate the
+    /// drops apart to let one split off another. The first 8 drops take part.
+    pub fn glass_group(mut self, glass: LiquidGlass, fuse: f32) -> Self {
+        self.style.liquid_glass = Some(glass);
+        self.style.glass_fuse = Some(fuse.max(0.0));
+        self
+    }
+
+    /// Makes this node one shape of the [`Self::glass_group`] around it, with the node's own
+    /// size, corners and transform. `tint` colours this shape (alpha = strength). Leave the
+    /// node without a `bg`.
+    pub fn glass_drop(mut self, tint: Option<Rgba>) -> Self {
+        self.style.glass_drop = Some(tint.unwrap_or(Rgba::rgba8(0, 0, 0, 0)));
+        self
+    }
+
+    /// Watches how bright the page behind this node is, for
+    /// [`crate::UiArena::backdrop_darkness`] of the same `key`.
+    pub fn watch_backdrop(mut self, key: u64) -> Self {
+        self.style.backdrop_watch = Some(key);
         self
     }
 }

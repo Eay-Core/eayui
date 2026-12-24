@@ -451,6 +451,28 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         ],
     },
     ComponentDoc {
+        id: ComponentId::FloatingTabBar,
+        slug: "floating-tab-bar",
+        name: "FloatingTabBar",
+        category: Category::Navigation,
+        summary: "Floating capsule tab bar whose selection lifts while held and can be dragged to another tab, solid or in liquid glass.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{BottomNavItem, FloatingTabBar, IconKind};",
+        code_example: "FloatingTabBar::new(\n    [\n        BottomNavItem::new(\"Home\", IconKind::Home, Msg::Tab(0)),\n        BottomNavItem::new(\"Inbox\", IconKind::Inbox, Msg::Tab(1)).badge(\"4\"),\n        BottomNavItem::new(\"You\", IconKind::User, Msg::Tab(2)),\n    ],\n    active_tab,\n)\n.glass(true)\n.build(arena, theme)",
+        props: &[
+            (
+                "new(items, active)",
+                "iter<BottomNavItem>, usize",
+                "Tabs and the index of the selected one",
+            ),
+            (
+                "glass(bool)",
+                "bool",
+                "Liquid glass that turns light or dark with the content behind it",
+            ),
+        ],
+    },
+    ComponentDoc {
         id: ComponentId::FloatingActionButton,
         slug: "floating-action-button",
         name: "FloatingActionButton",
@@ -484,6 +506,11 @@ pub(super) const DOCS: &[ComponentDoc] = &[
                 "speed_dial(open, items)",
                 "bool, iter<FabDialItem>",
                 "Spring-animated vertical stack of secondary quick actions",
+            ),
+            (
+                "glass(bool)",
+                "bool",
+                "Tinted liquid glass; the actions split off the button like drops",
             ),
         ],
     },

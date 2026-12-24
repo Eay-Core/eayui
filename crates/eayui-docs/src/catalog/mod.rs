@@ -264,6 +264,8 @@ pub enum ComponentId {
     ExpansionTile,
     /// `BottomNavigationBar` docked or floating-pill bottom tab bar with badges.
     BottomNavigationBar,
+    /// `FloatingTabBar` floating capsule of tabs with a selection that can be dragged.
+    FloatingTabBar,
     /// `FloatingActionButton` circular/extended primary action button with Speed Dial menu.
     FloatingActionButton,
     /// `NavigationRail` adaptive compact-to-extended vertical side rail.
@@ -447,7 +449,7 @@ mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 173] {
+const fn build_components() -> [ComponentDoc; 174] {
     let groups: [&[ComponentDoc]; 17] = [
         form::DOCS,
         nav_overlays::DOCS,
@@ -467,7 +469,7 @@ const fn build_components() -> [ComponentDoc; 173] {
         effects::DOCS,
         motion_fx::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 173];
+    let mut out = [form::DOCS[0]; 174];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -479,14 +481,14 @@ const fn build_components() -> [ComponentDoc; 173] {
         }
         g += 1;
     }
-    assert!(dst == 173, "COMPONENTS count mismatch");
+    assert!(dst == 174, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 173 documented `eayui` builders.
+/// Complete ordered catalog of all 174 documented `eayui` builders.
 // Const keeps `COMPONENTS.len()` usable in const contexts; it is built once at compile time.
 #[allow(clippy::large_const_arrays)]
-pub const COMPONENTS: [ComponentDoc; 173] = build_components();
+pub const COMPONENTS: [ComponentDoc; 174] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -514,11 +516,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_173_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 173);
+    fn catalog_should_cover_all_174_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 174);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 173);
+        assert_eq!(slugs.len(), 174);
     }
 }

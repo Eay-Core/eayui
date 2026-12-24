@@ -9,7 +9,7 @@ Current release: **`v<!-- gen:version -->0.24.0<!-- /gen:version -->`**. Phases 
 | GPU renderer (SDF shapes, text, images, backdrop blur, liquid glass) | Shipped |
 | Flexbox layout, scroll physics, springs, FLIP layout animation | Shipped |
 | Desktop and web runners | Shipped |
-| <!-- gen:components -->173<!-- /gen:components --> documented components, <!-- gen:icons -->1,064<!-- /gen:icons --> icons, `ui!` macro, theming | Shipped |
+| <!-- gen:components -->174<!-- /gen:components --> documented components, <!-- gen:icons -->1,064<!-- /gen:icons --> icons, `ui!` macro, theming | Shipped |
 | Keyboard focus (Tab cycle, focus traps, roving groups) | Shipped |
 | Touch input | Pointer and scroll only |
 | Clipboard | Text, images and files; no files on the web, text only on iOS and Android |

@@ -65,6 +65,7 @@ pub mod switch;
 pub mod tabs;
 mod text_field_extras;
 pub mod text_input;
+mod thumb;
 pub mod treemap_canvas;
 pub mod typeset;
 pub mod virtual_list;
@@ -87,7 +88,8 @@ pub use animate::{
 };
 pub use app_chrome::{
     BottomNavItem, BottomNavStyle, BottomNavigationBar, ExpansionTile, FabDialItem, FabSize,
-    FabTone, FloatingActionButton, NavRailDestination, NavigationRail, TagInput, add_unique_tag,
+    FabTone, FloatingActionButton, FloatingTabBar, NavRailDestination, NavigationRail,
+    TabBarMetrics, TagInput, add_unique_tag, resolve_tab_bar_metrics,
 };
 pub use app_shell::{
     AppShell, LayoutGrid, Navbar, NavbarStyle, ResolvedNavbarStyle, ResolvedUserTileStyle,

@@ -1,7 +1,8 @@
+use crate::thumb::tuned;
 use crate::{BORDER_W, Icon, IconKind};
 use eayui_core::{
-    AccessRole, Accessible, Action, ActionId, EayTheme, NodeId, UiArena, div, text_medium,
-    text_no_wrap, text_semibold,
+    AccessRole, Accessible, Action, ActionId, DivBuilder, EayTheme, LiquidGlass, NodeId, UiArena,
+    div, text_medium, text_no_wrap, text_semibold,
 };
 
 /// Size preset for [`FloatingActionButton`].
@@ -64,6 +65,7 @@ pub struct FloatingActionButton {
     on_click: ActionId,
     dial_open: bool,
     dial_items: Vec<FabDialItem>,
+    glass: bool,
 }
 
 impl FloatingActionButton {
@@ -80,6 +82,7 @@ impl FloatingActionButton {
             on_click,
             dial_open: false,
             dial_items: Vec::new(),
+            glass: false,
         }
     }
 
@@ -118,6 +121,15 @@ impl FloatingActionButton {
     pub fn speed_dial(mut self, open: bool, items: impl IntoIterator<Item = FabDialItem>) -> Self {
         self.dial_open = open;
         self.dial_items = items.into_iter().collect();
+        self
+    }
+
+    /// Draws the button as tinted [`LiquidGlass`]; the Speed Dial actions split off it like
+    /// drops and run back into it. Meant for buttons that float over content. Falls back to
+    /// solid fills under [`UiArena::reduced_transparency`].
+    #[must_use]
+    pub const fn glass(mut self, glass: bool) -> Self {
+        self.glass = glass;
         self
     }
 
@@ -163,13 +175,18 @@ impl FloatingActionButton {
             .items_center()
             .justify_center()
             .gap(8.0)
-            .bg(bg)
-            .border(BORDER_W, border_col)
-            .box_shadow(theme.shadow.md)
             .translate(0.0, lift_y)
             .on_click(Action::from_id(self.on_click))
             .accessible(fab_a11y)
-            .press_scale(0.92);
+            .press_effect(Action::from_id(self.on_click));
+
+        fab = if self.glass {
+            fab.glass_drop(Some(bg.with_alpha(0.85)))
+        } else {
+            fab.bg(bg)
+                .border(BORDER_W, border_col)
+                .box_shadow(theme.shadow.md)
+        };
 
         fab = match self.size {
             FabSize::Small => fab.w(38.0).h(38.0).rounded(theme.radius.full),
@@ -189,7 +206,14 @@ impl FloatingActionButton {
         };
 
         if self.dial_items.is_empty() {
-            return fab_node;
+            return if self.glass {
+                glass_body(theme, 0.0).child(fab_node).build(arena)
+            } else {
+                fab_node
+            };
+        }
+        if self.glass {
+            return self.glass_dial(arena, theme, fab_node);
         }
 
         let open_t = arena
@@ -265,4 +289,108 @@ impl FloatingActionButton {
             .children(stack_kids)
             .build(arena)
     }
+}
+
+/// Size of a Speed Dial action and the gaps around it.
+const MINI: f32 = 34.0;
+const DIAL_GAP: f32 = 12.0;
+
+/// The body all drops of a glass button share.
+fn glass_body(theme: &EayTheme, fuse: f32) -> DivBuilder {
+    let dark = crate::glass_lens::theme_is_dark(theme);
+    div().glass_group(LiquidGlass::REGULAR.floating().dark(dark), fuse)
+}
+
+impl FloatingActionButton {
+    /// Speed Dial whose actions leave the button as drops of the same glass.
+    fn glass_dial(self, arena: &mut UiArena, theme: &EayTheme, fab: NodeId) -> NodeId {
+        let c = &theme.colors;
+        let (fab_w, fab_h) = match self.size {
+            FabSize::Small => (38.0, 38.0),
+            FabSize::Regular => (48.0, 48.0),
+            FabSize::Large => (56.0, 56.0),
+            FabSize::Extended => (MINI + 10.0, 44.0),
+        };
+        let target = if self.dial_open { 1.0 } else { 0.0 };
+        let count = self.dial_items.len();
+        // The nearest drop leaves first.
+        let out: Vec<f32> = (0..count)
+            .map(|i| {
+                let order = (count - 1 - i) as f32;
+                let spring = tuned(0.40 + 0.055 * order, 0.72);
+                let key = 0x4641_4247_0000_0000 ^ self.id ^ ((i as u64 + 1) << 48);
+                arena.animate_spring_with(key, target, spring)
+            })
+            .collect();
+        let lead = out.iter().copied().fold(0.0, f32::max);
+        if lead <= 0.01 && !self.dial_open {
+            return glass_body(theme, 0.0).child(fab).build(arena);
+        }
+        let tail = out.iter().copied().fold(1.0, f32::min);
+        let fuse = 22.0 * smooth(0.0, 0.25, lead) * (1.0 - smooth(0.55, 0.96, tail));
+
+        let mut rows = Vec::with_capacity(count + 1);
+        for (i, item) in self.dial_items.into_iter().enumerate() {
+            let t = out[i];
+            let action = Action::from_id(item.action);
+            let below = (count - 1 - i) as f32;
+            let way = fab_h * 0.5 + DIAL_GAP + MINI * 0.5 + below * (MINI + DIAL_GAP);
+            let seen = smooth(0.4, 1.0, t);
+            let label = text_medium(arena, &item.label, c.text, theme.type_scale.caption);
+            let label = text_no_wrap(arena, label);
+            let chip = div()
+                .px(10.0)
+                .py(5.0)
+                .rounded(theme.radius.md)
+                .bg(c.surface)
+                .border(BORDER_W, c.border)
+                .box_shadow(theme.shadow.md)
+                .opacity(seen)
+                .child(label)
+                .build(arena);
+            let icon = Icon::new(item.icon)
+                .size(14.0)
+                .color(c.text.with_alpha(seen))
+                .build(arena, theme);
+            let drop = div()
+                .row()
+                .w(MINI)
+                .h(MINI)
+                .shrink_0()
+                .items_center()
+                .justify_center()
+                .rounded(theme.radius.full)
+                .glass_drop(None)
+                .press_effect(action)
+                .translate(0.0, (1.0 - t) * way)
+                .scale(0.45 + 0.55 * t.max(0.0))
+                .child(icon)
+                .build(arena);
+            rows.push(
+                div()
+                    .row()
+                    .items_center()
+                    .gap(8.0)
+                    .pr((fab_w - MINI) * 0.5)
+                    .h(MINI)
+                    .on_click(action)
+                    .accessible(Accessible::new(AccessRole::Button, &item.label))
+                    .children([chip, drop])
+                    .build(arena),
+            );
+        }
+        rows.push(fab);
+        glass_body(theme, fuse)
+            .col()
+            .items_end()
+            .gap(DIAL_GAP)
+            .children(rows)
+            .build(arena)
+    }
+}
+
+/// Eases from `0` at `lo` to `1` at `hi`.
+fn smooth(lo: f32, hi: f32, v: f32) -> f32 {
+    let t = ((v - lo) / (hi - lo)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
 }

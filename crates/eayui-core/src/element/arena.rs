@@ -161,6 +161,8 @@ pub struct UiArena {
     pub(crate) layout_anims: HashMap<u64, super::layout_anim::LayoutAnim>,
     pub(crate) layout_seeds: HashMap<u64, (f32, f32)>,
     pub(crate) node_press_progress: HashMap<NodeId, f32>,
+    pub(crate) press: super::press::PressTracker,
+    pub(crate) backdrop_sides: super::liquid_glass::BackdropSides,
     /// App-wide locale (strings, date/number format, RTL).
     pub locale: crate::Locale,
     /// Skip non-essential motion (starts as [`Self::prefers_reduced_motion`]).
@@ -217,6 +219,8 @@ impl UiArena {
         self.wants_smooth_frame = false;
         self.retained_anim.clear();
         self.pointer.begin_frame();
+        self.press.begin_frame();
+        self.backdrop_sides.begin_frame();
         self.auto_closers.clear();
     }
 
@@ -469,7 +473,12 @@ impl UiArena {
                 continue;
             }
             if let Some(action) = node.on_drag {
-                return Some((id, action, node.computed_bounds));
+                let rail = if node.style.drag_along_parent {
+                    self.nodes.iter().find(|n| n.children.contains(&id))
+                } else {
+                    None
+                };
+                return Some((id, action, rail.unwrap_or(node).computed_bounds));
             }
             if node.style.blocks_pointer {
                 return None;

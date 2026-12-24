@@ -5,6 +5,7 @@ use crate::element::{
     UiArena,
 };
 use crate::text::TextEngine;
+use crate::theme::Rgba;
 
 pub(super) fn emit_subtree(
     arena: &UiArena,
@@ -433,6 +434,50 @@ pub(super) fn emit_single_node(
                     grad_params: gp.p,
                     grad_color3: gp.c[3],
                     grad_color4: gp.c[4],
+                },
+            );
+        }
+
+        // Light where the pointer presses it; glass draws its own.
+        if has_fill
+            && node.style.liquid_glass.is_none()
+            && let Some(([x, y], strength)) = arena.press_glow(node_id)
+        {
+            let light = |a: f32| Rgba::rgba8(255, 255, 255, 255).with_alpha(a);
+            let grad = Gradient::Radial {
+                center: [
+                    (x - bounds.x) / bounds.width.max(1.0),
+                    (y - bounds.y) / bounds.height.max(1.0),
+                ],
+                radius: 0.75,
+                stops: [
+                    light(0.2 * strength),
+                    light(0.0),
+                    light(0.0),
+                    light(0.0),
+                    light(0.0),
+                ]
+                .map(|color| crate::element::GradientStop { color, offset: 0.0 }),
+                stop_count: 2,
+            };
+            let g = encode_gradient(grad, node_opacity);
+            draw_list.push_rect(
+                node.clip_rect,
+                RectInstance {
+                    rect: [bounds.x, bounds.y, bounds.width, bounds.height],
+                    fill_color: g.c[0],
+                    border_color: [0.0; 4],
+                    params: [0.0; 4],
+                    radii: radii.to_array(),
+                    border_widths: [0.0; 4],
+                    transform: xform,
+                    clip_rect: rc.0,
+                    clip_radii: rc.1,
+                    grad_color1: g.c[1],
+                    grad_color2: g.c[2],
+                    grad_params: g.p,
+                    grad_color3: g.c[3],
+                    grad_color4: g.c[4],
                 },
             );
         }

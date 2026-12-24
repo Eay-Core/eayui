@@ -1,6 +1,6 @@
-# `eayui` — Component Catalog (<!-- gen:components -->173<!-- /gen:components --> Documented Components)
+# `eayui` — Component Catalog (<!-- gen:components -->174<!-- /gen:components --> Documented Components)
 
-This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->173<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
+This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->174<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
 
 **Generated file.** Everything between the `gen:catalog` markers below is written by `cargo xtask docs` from the catalog in code. Do not edit it by hand. To add a component, add its `ComponentDoc` entry in `crates/eayui-docs/src/catalog/`, then run `cargo xtask docs`. `cargo xtask check` fails until the catalog is regenerated.
 
@@ -18,11 +18,11 @@ Related references:
 | :--- | ---: |
 | Form Controls | 48 |
 | Layout & Views | 21 |
-| Navigation | 19 |
+| Navigation | 20 |
 | Overlays & Feedback | 21 |
 | Data & Display | 44 |
 | Effects & Motion | 20 |
-| **Total** | **173** |
+| **Total** | **174** |
 
 ---
 
@@ -105,7 +105,7 @@ Related references:
 | `PropertyInspector` | Label/control rows for inspectors and settings. |
 | `DragDrop` | Flutter-style Draggable sources and DragTarget drop areas: floating feedback that can become a different widget, slot placeholders, accept/reject zones, sortable lists and kanban moves. |
 
-## Navigation (19)
+## Navigation (20)
 
 | Component | Description |
 | :--- | :--- |
@@ -124,6 +124,7 @@ Related references:
 | `Interactive Tabs` | Full-featured tab widget with Underline, Pill, and Enclosed variants, GPU icons, badges, closable tabs, trailing slot, and integrated active panel. |
 | `ExpansionTile` | Expandable list tile with leading icon, subtitle, status badge, rotating chevron, and spring-animated body. |
 | `BottomNavigationBar` | Mobile & compact app bottom tab bar with Fixed, Shifting, and FloatingPill styles plus unread badges. |
+| `FloatingTabBar` | Floating capsule tab bar whose selection lifts while held and can be dragged to another tab, solid or in liquid glass. |
 | `FloatingActionButton` | Primary floating action button (Small, Regular, Large, Extended) with spring-animated Speed Dial menu. |
 | `NavigationRail` | Adaptive vertical side rail transitioning smoothly via GPU spring between compact 72px and extended 184px modes. |
 | `StatusBar` | Thin footer bar for branch, FPS, and status actions. |

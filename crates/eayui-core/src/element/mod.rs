@@ -234,6 +234,12 @@ pub struct BoxStyle {
     pub backdrop_blur: f32,
     /// Optional refracting [`LiquidGlass`] material.
     pub liquid_glass: Option<LiquidGlass>,
+    /// Fuse distance of a [`crate::DivBuilder::glass_group`].
+    pub glass_fuse: Option<f32>,
+    /// Tint of a [`crate::DivBuilder::glass_drop`].
+    pub glass_drop: Option<crate::Rgba>,
+    /// Key of a [`crate::DivBuilder::watch_backdrop`].
+    pub backdrop_watch: Option<u64>,
     /// Optional material of the operating system, which shows what is behind the window.
     pub system_glass: Option<SystemGlass>,
     /// Whether descendants are scissored (and rounded-clipped when `radii` is non-zero) to this container's bounds.
@@ -250,6 +256,10 @@ pub struct BoxStyle {
     pub drop_target: Option<ActionId>,
     /// Scale while pressed (`1.0` = none); see [`crate::DivBuilder::press_scale`].
     pub press_scale: f32,
+    /// Drag ratios span the parent; see [`crate::DivBuilder::drag_along_parent`].
+    pub drag_along_parent: bool,
+    /// Action whose press deforms this surface; see [`crate::DivBuilder::press_effect`].
+    pub press_effect: Option<ActionId>,
     /// Upward offset in logical pixels while hovered; see [`crate::DivBuilder::hover_lift`].
     pub hover_lift: f32,
     /// Caret / selection drawn over a text node (editable fields).
@@ -349,6 +359,9 @@ impl Default for BoxStyle {
             shadows: Vec::new(),
             backdrop_blur: 0.0,
             liquid_glass: None,
+            glass_fuse: None,
+            glass_drop: None,
+            backdrop_watch: None,
             system_glass: None,
             clip: false,
             scroll_id: None,
@@ -359,6 +372,8 @@ impl Default for BoxStyle {
             escape_clip: false,
             layout_key: None,
             press_scale: 1.0,
+            drag_along_parent: false,
+            press_effect: None,
             hover_lift: 0.0,
             text_edit: None,
             text_runs: None,
@@ -502,6 +517,7 @@ mod liquid_glass;
 mod message;
 mod micro;
 mod pointer;
+mod press;
 mod rect;
 mod retained_anim;
 mod shortcut;
@@ -543,6 +559,7 @@ pub use layout_anim::drag_layout_key;
 pub use liquid_glass::LiquidGlass;
 pub use message::{Action, Message, indexed, is_message_id, message_id};
 pub use pointer::PointerTracker;
+pub use press::{PressSlide, rubber_band};
 pub use rect::Rect;
 pub use shortcut::{Shortcut, is_primary_modifier, shortcut_ascii_key};
 pub(crate) use system_glass::NativeGlass;

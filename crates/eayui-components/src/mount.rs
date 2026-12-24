@@ -26,6 +26,8 @@ impl_ui_mount!(plain: Animate, AnimateGroup, AnimateLoop, AnimatedSwitcher, Avat
 
 impl_ui_mount!(plain: Magnetic, Swap);
 
+impl_ui_mount!(themed: FloatingTabBar);
+
 impl_ui_mount!(themed: Confetti, LoadingDots, RollingNumber, TextReveal);
 
 impl_ui_mount!(themed:
@@ -44,7 +46,7 @@ impl_ui_mount!(themed:
     Kbd<'_>, Label<'_>, LayoutGrid, LogViewer<'_>, Menubar<'_>, Meter<'_>, Modal<'_>, ModalDialog<'_>,
     NotificationCenter<'_>, NumberInput<'_>,
     MultiSelect<'_>, Navbar, NavLinks<'_>, NavigationMenu<'_>, Pagination, Popover,     ProgressBar, PropertyInspector<'_>,
-    RadioGroup<'_>, Rating<'_>, Resizable, ScrollArea, Select<'_>, Separator, Sheet<'_>,
+    RadioGroup<'_>, Rating<'_>, Resizable, ScrollArea, SegmentedControl<'_>, Select<'_>, Separator, Sheet<'_>,
     Sidebar<'_>, Skeleton, Slider<'_>, RangeSlider<'_>, Sonner<'_>, SplitButton<'_>, SplitDrawer<'_>,
     Spinner, StatTile<'_>, StatusBar<'_>, TimePicker,
     Status<'_>, Stepper<'_>, Steps<'_>, Switch<'_>, Table<'_>, Tabs<'_>, TextArea<'_>,

@@ -333,7 +333,8 @@ impl<'a> Button<'a> {
         if !effective_state.disabled
             && let Some(action) = self.on_click
         {
-            builder = builder.on_click(Action::from_id(action)).press_scale(0.97);
+            let action = Action::from_id(action);
+            builder = builder.on_click(action).press_effect(action);
         }
 
         if let Some(bg) = resolved.bg {

@@ -1,4 +1,4 @@
-# `eayui-components` Catalog Reference (<!-- gen:components -->173<!-- /gen:components --> Documented Components & 20 Flagship Blocks)
+# `eayui-components` Catalog Reference (<!-- gen:components -->174<!-- /gen:components --> Documented Components & 20 Flagship Blocks)
 
 All components live in `eayui_components` (most re-exported at the crate root) and follow the Builder + `*Style` pattern or declarative `ui!(arena, theme => ...)`.
 
@@ -37,7 +37,7 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 - **Scroll & Virtualized Views:** `ScrollArea`, `VirtualList`, `ListView`, `GridView`, `MasonryGrid`, `PageView`, `ReorderableListView`, `SliverAppBar`, `Dismissible`, `RefreshIndicator`
 
 ## Navigation (20)
-- **App Chrome:** `Navbar`, `Sidebar`, `Toolbar`, `StatusBar`, `Menubar`, `NavigationMenu` (`.open_on(NavMenuOpen::Hover)` + `NavigationMenu::hovered(arena, anim_id, count)` to resolve the open index before building the panel), `NavLinks::new(id, [NavLink::new(label).icon(..).count(n).on_click(..)])` (`.indicator(NavIndicator::{Underline, Highlight, Pill, Tab})` — Underline/Highlight glide to the hovered link, Pill/Tab mark the active one; `.icons_only(bool)`; uncontrolled when links have no `on_click`), `NavigationRail`, `BottomNavigationBar`, `FloatingActionButton`
+- **App Chrome:** `Navbar`, `Sidebar`, `Toolbar`, `StatusBar`, `Menubar`, `NavigationMenu` (`.open_on(NavMenuOpen::Hover)` + `NavigationMenu::hovered(arena, anim_id, count)` to resolve the open index before building the panel), `NavLinks::new(id, [NavLink::new(label).icon(..).count(n).on_click(..)])` (`.indicator(NavIndicator::{Underline, Highlight, Pill, Tab})` — Underline/Highlight glide to the hovered link, Pill/Tab mark the active one; `.icons_only(bool)`; uncontrolled when links have no `on_click`), `NavigationRail`, `BottomNavigationBar`, `FloatingTabBar` (takes `BottomNavItem`s; the selection can be dragged; `.glass(true)`), `FloatingActionButton` (`.glass(true)`: Speed Dial actions split off like drops)
 - **In-Page Navigation:** `Tabs`, `InteractiveTabs`, `Breadcrumb`, `Pagination` (`.variant(PaginationVariant::{Numbered, Ellipsis, Compact, Dots})`, `.max_visible`, `.siblings`; pair with `DataTable::pagination` for client-side paging or slice rows yourself for server-side), `Steps`, `TreeView`, `Accordion`, `Collapsible`, `ExpansionTile`
 - **Launchers:** `IconDock` (`DockItem`, macOS-style magnifying dock)
 - **Motion Helpers:** `Animate`, `AnimateGroup` (`.on_view` scroll reveal), `AnimatedNumber`, `Typewriter`, `Marquee`, `Keyframes`, `WordRotate`

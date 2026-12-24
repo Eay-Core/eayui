@@ -4,9 +4,11 @@
 
 mod fab;
 mod rail_tags;
+mod tab_bar;
 
 pub use fab::{FabDialItem, FabSize, FabTone, FloatingActionButton};
 pub use rail_tags::{NavRailDestination, NavigationRail, TagInput, add_unique_tag};
+pub use tab_bar::{FloatingTabBar, TabBarMetrics, resolve_tab_bar_metrics};
 
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 use eayui_core::{

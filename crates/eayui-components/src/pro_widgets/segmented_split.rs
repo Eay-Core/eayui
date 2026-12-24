@@ -1,10 +1,12 @@
 //! `SegmentedControl` (iOS/Linear-style segmented switch).
 
+use crate::glass_lens::OnGlass;
 use crate::icons::{Icon, IconKind};
+use crate::thumb::{Flex, SlideRow, Thumb, tuned};
 use crate::{Badge, BadgeTone};
 use eayui_core::{
-    Action, ActionId, DivBuilder, EayTheme, FocusNav, LiquidGlass, NodeId, Rgba, Spring, UiArena,
-    div, text_medium, text_no_wrap, text_semibold,
+    Action, ActionId, DivBuilder, EayTheme, FocusNav, LiquidGlass, NodeId, Rgba, UiArena, div,
+    rubber_band, text_medium, text_no_wrap, text_semibold,
 };
 
 const SEGMENT_KEY: u64 = 0x5345_474D_0000_0000;
@@ -156,36 +158,36 @@ impl<'a> SegmentedControl<'a> {
         let actions: Vec<ActionId> = self.options.iter().map(|o| o.action).collect();
         let key = SEGMENT_KEY ^ crate::auto::key(arena, ("segmented-thumb", &labels, &actions));
         let seg_key = |idx: usize| key ^ ((idx as u64 + 1) << 40);
-        let pos = arena.animate_spring_with(key, self.active as f32, Spring::STIFF);
         let track = arena.tracked_bounds(key);
         let segs: Option<Vec<_>> = (0..self.options.len())
             .map(|i| arena.tracked_bounds(seg_key(i)))
             .collect();
+
+        // Glass: frosted strip and a clear thumb. Either way the thumb lifts while held.
+        let glass = self.glass && !arena.reduced_transparency;
+        let on_glass = OnGlass::new(arena, theme, key, glass);
+        let darkness = on_glass.darkness;
         let thumb = track
             .zip(segs)
             .filter(|_| !self.disabled)
             .and_then(|(track, segs)| {
                 let spans: Vec<(f32, f32)> =
                     segs.iter().map(|b| (b.x - track.x, b.width)).collect();
-                let (x, w) = segmented_thumb(&spans, pos)?;
                 let row = segs.get(self.active)?;
-                Some((x, row.y - track.y, w, row.height))
+                slide_thumb(
+                    arena,
+                    key,
+                    &spans,
+                    &actions,
+                    self.active,
+                    (row.y - track.y, row.height),
+                    glass,
+                )
             });
-
-        // Glass: frosted strip, clear thumb that swells while a segment is held.
-        let dark = crate::glass_lens::theme_is_dark(theme);
-        let glass = self.glass && !arena.reduced_transparency;
-        let swell = if glass && !self.disabled {
-            let held = arena.active_action.is_some_and(|a| actions.contains(&a));
-            crate::glass_lens::lens_progress(arena, key ^ (1 << 39), held)
-        } else {
-            0.0
-        };
         let pill = |node: DivBuilder| {
             if glass {
-                let sheen = Rgba::rgba8(255, 255, 255, if dark { 36 } else { 150 });
-                node.liquid_glass(LiquidGlass::CLEAR.dark(dark).tinted(sheen))
-                    .scale(1.0 + 0.06 * swell)
+                let sheen = Rgba::rgba8(255, 255, 255, 255).with_alpha(0.59 - 0.45 * darkness);
+                node.liquid_glass(LiquidGlass::CLEAR.darkness(darkness).tinted(sheen))
             } else {
                 node.bg(c.surface)
                     .border(1.0, c.border_strong)
@@ -193,6 +195,8 @@ impl<'a> SegmentedControl<'a> {
             }
         };
 
+        // A hover fill would cover the thumb that is being dragged there.
+        let held = actions.iter().any(|&a| arena.active_action == Some(a));
         let mut items = Vec::with_capacity(self.options.len() + 1);
         if let Some((x, y, w, h)) = thumb {
             let node = div()
@@ -207,6 +211,9 @@ impl<'a> SegmentedControl<'a> {
             let is_active = idx == self.active;
             let fg = if self.disabled {
                 c.text_muted.with_alpha(0.55)
+            } else if glass {
+                let strength = if is_active { 1.0 } else { 0.72 };
+                on_glass.text.with_alpha(strength)
             } else if is_active {
                 c.text
             } else {
@@ -252,7 +259,7 @@ impl<'a> SegmentedControl<'a> {
             if is_active && thumb.is_none() {
                 // First frame (no measured boxes yet) or disabled: draw the pill in place.
                 seg = pill(seg);
-            } else if !is_active && !self.disabled {
+            } else if !is_active && !self.disabled && !held {
                 seg = seg.hover_bg(c.hover);
             }
             if !self.disabled {
@@ -277,7 +284,9 @@ impl<'a> SegmentedControl<'a> {
             .track_bounds(key)
             .children(items);
         track = if glass {
-            track.liquid_glass(LiquidGlass::REGULAR.dark(dark))
+            track
+                .watch_backdrop(key)
+                .liquid_glass(LiquidGlass::REGULAR.darkness(darkness))
         } else {
             track.bg(c.elevated).border(1.0, c.border)
         };
@@ -291,6 +300,47 @@ impl<'a> SegmentedControl<'a> {
             ))
             .build(arena)
     }
+}
+
+/// Moves the shared thumb and returns its `(x, y, width, height)`. Dragging it selects the
+/// segment it is let go over. `row` is the top edge and height of the segments.
+fn slide_thumb(
+    arena: &mut UiArena,
+    key: u64,
+    spans: &[(f32, f32)],
+    actions: &[ActionId],
+    active: usize,
+    (top, height): (f32, f32),
+    glass: bool,
+) -> Option<(f32, f32, f32, f32)> {
+    let last = spans.len().checked_sub(1)?;
+    let unit = ((spans[last].0 - spans[0].0) / last.max(1) as f32).max(1.0);
+    let slide = SlideRow::read(arena, spans, actions, active);
+    let target = slide.target + rubber_band(slide.past, 8.0) / unit;
+    let follow = if slide.dragged {
+        tuned(0.13, 0.90)
+    } else {
+        tuned(0.36, 0.80)
+    };
+    let now = Thumb::now(arena, key, target);
+    let (x, width) = segmented_thumb(spans, now)?;
+    let pose = Thumb {
+        key,
+        unit,
+        rest: (width, height),
+        lifted: if glass {
+            (width * 1.07 + 4.0, height * 1.25)
+        } else {
+            (width + 4.0, height + 4.0)
+        },
+        flex: Flex::Thumb,
+        hop: true,
+    }
+    .step(arena, target, follow, slide.held.is_some());
+    let past = (pose.pos - pose.pos.clamp(0.0, last as f32)) * unit;
+    let (w, h) = pose.size;
+    let left = x + past + (width - w) * 0.5;
+    Some((left, top + (height - h) * 0.5, w, h))
 }
 
 #[cfg(test)]
@@ -349,6 +399,7 @@ mod tests {
         );
         for _ in 0..120 {
             arena.step_animations(1.0 / 60.0);
+            frame(&mut arena, 2);
         }
         let kids = frame(&mut arena, 2);
         let settled = bounds(&arena, kids[0]).x;

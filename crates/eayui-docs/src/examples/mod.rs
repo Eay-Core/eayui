@@ -188,6 +188,7 @@ impl DocsApp {
             ComponentId::RefreshIndicator => self.examples_refresh_indicator(arena),
             ComponentId::ExpansionTile => self.examples_expansion_tile(arena),
             ComponentId::BottomNavigationBar => self.examples_bottom_navigation_bar(arena),
+            ComponentId::FloatingTabBar => self.examples_floating_tab_bar(arena),
             ComponentId::FloatingActionButton => self.examples_floating_action_button(arena),
             ComponentId::NavigationRail => self.examples_navigation_rail(arena),
             ComponentId::TagInput => self.examples_tag_input(arena),

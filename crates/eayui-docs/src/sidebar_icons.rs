@@ -127,6 +127,7 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::Animate => IconKind::Sparkle,
         ComponentId::AnimateGroup => IconKind::Sparkles,
         ComponentId::BottomNavigationBar => IconKind::PanelBottom,
+        ComponentId::FloatingTabBar => IconKind::Pill,
         ComponentId::Breadcrumb => IconKind::ChevronRight,
         ComponentId::Collapsible => IconKind::PanelTopClose,
         ComponentId::ExpansionTile => IconKind::PanelTopOpen,

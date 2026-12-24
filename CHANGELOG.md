@@ -8,10 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Controls move with the pointer.** The thumb of `Switch`, `Slider`, `RangeSlider` and `SegmentedControl` lifts and grows while held, stretches as it speeds up, and gives a little past the ends. A switch and a segmented control can now be dragged: they take the side or segment they are let go over. Sideways finger movement on them no longer scrolls the page. Reduced motion keeps every size fixed. The motion comes from `rust-glass`.
+- **`DivBuilder::press_effect`**: a pressed surface swells, leans to the pointer and lights up where it is touched. `Button`, `Checkbox`, `RadioGroup`, `Stepper` and `FloatingActionButton` use it.
+- **`FloatingTabBar`**: a floating capsule of tabs whose selection can be picked up and dragged. With `.glass(true)` the held selection is a clear blob.
+- **Fused glass**: `glass_group` draws the `glass_drop` nodes inside it as one body, so drops run together and split. `FloatingActionButton::glass(true)` uses it for its Speed Dial.
+- **`LiquidGlass`** has continuous corners (`smoothing`) and a shadow coloured by the light passing through (`shadow`, `shadow_blur`, `shadow_y`, `shadow_tint`); `floating()` turns both on. New: `BLOB`, `scaled`, `presence` and `darkness`.
+- **Glass that follows its background**: `watch_backdrop` and `UiArena::backdrop_darkness` tell how dark the content behind a node is. The glass `SegmentedControl` and `FloatingTabBar` turn light or dark with it, labels included.
+- **`UiArena::slide_press` and `slide_release`** for draggable controls of your own, and `DivBuilder::drag_along_parent` for a thumb on a rail.
 - **`SystemGlass` works behind any node on Windows 11**, as on macOS: blurred, cut to the rounded shape of the node, and following it while it moves and grows. It stays blurred while the window is not active.
+- **`SegmentedControl` can be used directly in `ui!`**, like the other components.
 - **`examples/glass-window`** shows the desktop through its window, clear, through the system's glass, or through a rounded panel of glass.
 
 ### Changed
+- **`Button` and `FloatingActionButton` grow while pressed** instead of shrinking.
+- **`BackdropBlurCmd`** has the new fields `glow`, `drops` and `fuse`, and `DrawCmd::BackdropBlur` holds it in a `Box`.
 - **`SystemGlass` behind a whole window on Windows 11** is now this blur too, instead of Mica or acrylic, which Windows draws solid in an inactive window. eayui paints `theme.colors.elevated`, or the node's `bg`, see-through over it.
 - **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 10.0 MB.
 
@@ -20,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`RollingNumber` rolled up from zero about once a second** although its value did not change (#303).
 - **A side without a border** in `BorderSides` was drawn as a faint line.
 - **`clip` inside a scaled box** cut at the unscaled place. It now cuts where the box is painted.
+- **Dragging a thumb of an uncontrolled `RangeSlider`** made it jump, because the position was measured along the thumb instead of the rail. A thumb now also stops at the other one.
 - **`WindowConfig::transparent(true)` was still opaque on Windows.** Transparent windows now use Direct3D 12 with a DirectComposition surface, so the desktop shows through. Opaque windows are drawn as before. `SetWindowRgn` no longer cuts off what a transparent window shows, so leave the canvas clear there instead.
 - **`SystemGlass` on Windows** showed title bar buttons in windows without decorations.
 
