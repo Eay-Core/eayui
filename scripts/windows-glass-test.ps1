@@ -4,7 +4,7 @@
 #   cargo build -p eayui-glass-window; ./scripts/windows-glass-test.ps1
 #
 # The pictures go to target/glass-window. Glass needs Windows 11 and "Transparency effects" to be on;
-# see ci.yml for a computer without a graphics card.
+# see ci.yml for a computer without a graphics card. The panel only grows with "Animation effects" on.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace Win -Name Api -MemberDefinition @'
@@ -64,12 +64,16 @@ $failed = @()
 foreach ($mode in 'opaque', 'clear', 'glass', 'panel') {
   $app = Start-Process $exe $mode -PassThru -RedirectStandardError "$out/$mode.log"
   Wait-Desktop 4000
-  # Halfway, to look at how the glass follows the panel.
-  if ($mode -eq 'panel') { Save-Screen 'panel-growing' | Out-Null; Wait-Desktop 6000 }
-  if ($app.HasExited) { $failed += "$mode stopped: $(Get-Content "$out/$mode.log" -Raw)"; continue }
   # The app opened a console window, which must not cover the board.
   $back.Activate()
   Wait-Desktop 1000
+  if ($mode -eq 'panel') {
+    # On the way, the glass must not be where the panel will be later.
+    Write-Host 'panel-growing:'
+    if (-not (Test-Clear (Save-Screen 'panel-growing') (632, 208) (248, 208))) { $failed += 'panel-growing: the glass is ahead of the panel' }
+    Wait-Desktop 6000
+  }
+  if ($app.HasExited) { $failed += "$mode stopped: $(Get-Content "$out/$mode.log" -Raw)"; continue }
   foreach ($name in $mode, "$mode-active") {
     if ($name -ne $mode) {
       [Win.Api]::SetForegroundWindow([Win.Api]::FindWindow([NullString]::Value, 'eayui glass window')) | Out-Null

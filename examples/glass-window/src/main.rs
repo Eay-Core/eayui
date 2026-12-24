@@ -50,8 +50,7 @@ impl EayApp for GlassApp {
             return div()
                 .w_full()
                 .h_full()
-                .items_start()
-                .justify_center()
+                .items_center()
                 .child(panel)
                 .build(arena);
         }
