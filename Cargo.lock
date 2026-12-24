@@ -805,7 +805,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "eayui"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -814,7 +814,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-async-loader"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -822,7 +822,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-canvas-gauge"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -830,7 +830,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-chat"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -839,7 +839,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-components"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-core",
  "eayui-icons",
@@ -851,7 +851,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-core"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -892,7 +892,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-counter"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -900,7 +900,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-dashboard"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -909,7 +909,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-docs"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "arboard",
  "eayui-components",
@@ -921,11 +921,11 @@ dependencies = [
 
 [[package]]
 name = "eayui-emoji-font"
-version = "0.24.0"
+version = "0.25.0"
 
 [[package]]
 name = "eayui-financial-dashboard"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -934,7 +934,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-glass-window"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -942,14 +942,14 @@ dependencies = [
 
 [[package]]
 name = "eayui-icons"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-core",
 ]
 
 [[package]]
 name = "eayui-macros"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -958,7 +958,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-minimal"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -967,7 +967,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-multi-window"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -975,7 +975,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-showcase"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -984,7 +984,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-styling"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
@@ -992,7 +992,7 @@ dependencies = [
 
 [[package]]
 name = "eayui-svg-logo"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "eayui-components",
  "eayui-core",

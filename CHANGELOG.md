@@ -7,10 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-25
+
 ### Breaking
 - **Geist replaces Inter as the bundled UI font**, so text is measured slightly differently in every app. It covers the same characters and is 150 KB smaller. To keep Inter, register it and set `FontTokens::ui_family` to it.
 - **`BackdropBlurCmd`** has the new fields `glow`, `drops` and `fuse`, and `DrawCmd::BackdropBlur` holds it in a `Box`.
-- **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 10.0 MB.
+- **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 9.9 MB.
 - **`DeviceKind` has new variants**, so a `match` on it needs a `_` arm or the new devices.
 
 ### Added
@@ -618,7 +620,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/Eay-Core/eayui/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Eay-Core/eayui/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/Eay-Core/eayui/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/Eay-Core/eayui/compare/v0.21.0...v0.22.0
