@@ -420,8 +420,10 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     var color = base_fill;
 
     // Per-side Border (Solid, Dashed, or Dotted)
-    let bw = in.border_widths * scale; // [top, right, bottom, left]
+    var bw = in.border_widths * scale; // [top, right, bottom, left]
     let max_bw = max(max(bw.x, bw.y), max(bw.z, bw.w));
+    // A side without a border ends a pixel outside, or its soft edge would show as a faint line.
+    bw = select(bw, vec4<f32>(-1.0), bw <= vec4<f32>(0.0));
     if (max_bw > 0.0 && in.border_color.a > 0.001) {
         var inner_dist: f32;
         if (abs(bw.x - bw.y) < 0.01 && abs(bw.y - bw.z) < 0.01 && abs(bw.z - bw.w) < 0.01) {

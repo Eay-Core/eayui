@@ -479,6 +479,8 @@ impl UiArena {
     }
 
     /// Returns the topmost interactive `(NodeId, Option<ActionId>)` under logical coordinates `(x, y)`.
+    ///
+    /// A node that only has a hover look passes the click on to what is below it.
     pub fn hit_test_node(&self, x: f32, y: f32) -> Option<(NodeId, Option<ActionId>)> {
         let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
             Box::new((0..self.nodes.len()).rev())
@@ -498,7 +500,8 @@ impl UiArena {
                 || node.on_drag.is_some()
                 || node.style.hover_bg.is_some();
             if is_interactive {
-                return Some((id, node.on_click.or(node.on_drag).or(node.on_context_menu)));
+                let own = node.on_click.or(node.on_drag).or(node.on_context_menu);
+                return Some((id, own.or_else(|| self.hit_test(x, y))));
             }
             if node.style.blocks_pointer {
                 return None;

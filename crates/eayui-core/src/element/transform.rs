@@ -6,7 +6,7 @@
 //! `y' = b * x + a * y + ty`
 //! where `a = s * cos(theta)` and `b = s * sin(theta)`.
 
-use super::UiNode;
+use super::{Rect, UiNode};
 
 /// Identity 2D similarity transform (`a = 1, b = 0, tx = 0, ty = 0`).
 pub(crate) const TRANSFORM_IDENTITY: [f32; 4] = [1.0, 0.0, 0.0, 0.0];
@@ -46,6 +46,25 @@ pub(crate) fn compose_transform(parent: [f32; 4], local: [f32; 4]) -> [f32; 4] {
 pub(crate) fn transform_point(transform: [f32; 4], x: f32, y: f32) -> (f32, f32) {
     let [a, b, tx, ty] = transform;
     (a * x - b * y + tx, b * x + a * y + ty)
+}
+
+/// The box around `rect` where `transform` paints it, and the scale it is painted at.
+pub(crate) fn transform_rect(transform: [f32; 4], rect: Rect) -> (Rect, f32) {
+    let [a, b, ..] = transform;
+    let (cx, cy) = transform_point(
+        transform,
+        rect.x + rect.width * 0.5,
+        rect.y + rect.height * 0.5,
+    );
+    let width = a.abs() * rect.width + b.abs() * rect.height;
+    let height = b.abs() * rect.width + a.abs() * rect.height;
+    let painted = Rect {
+        x: cx - width * 0.5,
+        y: cy - height * 0.5,
+        width,
+        height,
+    };
+    (painted, a.hypot(b))
 }
 
 /// Applies the inverse of `transform` (`[a, b, tx, ty]`) to screen-space `(x, y)`.

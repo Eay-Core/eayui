@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 10.0 MB.
 
 ### Fixed
+- **A click on the box of a `Checkbox`** did nothing; only the ring around it worked. A node with only a hover look now passes the click to the clickable node it sits in (#302).
+- **`RollingNumber` rolled up from zero about once a second** although its value did not change (#303).
+- **A side without a border** in `BorderSides` was drawn as a faint line.
+- **`clip` inside a scaled box** cut at the unscaled place. It now cuts where the box is painted.
 - **`WindowConfig::transparent(true)` was still opaque on Windows.** Transparent windows now use Direct3D 12 with a DirectComposition surface, so the desktop shows through. Opaque windows are drawn as before. `SetWindowRgn` no longer cuts off what a transparent window shows, so leave the canvas clear there instead.
 - **`SystemGlass` on Windows** showed title bar buttons in windows without decorations.
 

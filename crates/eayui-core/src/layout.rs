@@ -361,20 +361,18 @@ fn apply_bounds(
             .insert(track_key, (bounds, ctx.active_clip));
     }
 
-    let child_clip = if arena.nodes[node_id].style.clip {
-        Some(match ctx.active_clip {
-            Some(prev) => prev.intersect(&bounds),
-            None => bounds,
-        })
-    } else {
-        ctx.active_clip
-    };
-    let child_rounded_clip =
-        if arena.nodes[node_id].style.clip && arena.nodes[node_id].style.radii.is_rounded() {
-            Some((bounds, arena.nodes[node_id].style.radii))
-        } else {
-            ctx.active_rounded_clip
-        };
+    let (mut child_clip, mut child_rounded_clip) = (ctx.active_clip, ctx.active_rounded_clip);
+    if arena.nodes[node_id].style.clip {
+        // Clips are cut on the screen, so they go where the node is painted.
+        let (painted, scale) =
+            crate::element::transform::transform_rect(effective_transform, bounds);
+        child_clip = Some(child_clip.map_or(painted, |prev| prev.intersect(&painted)));
+        let radii = arena.nodes[node_id].style.radii;
+        if radii.is_rounded() {
+            let [tl, tr, br, bl] = radii.to_array().map(|r| r * scale);
+            child_rounded_clip = Some((painted, BorderRadius::only(tl, tr, br, bl)));
+        }
+    }
 
     let children = arena.nodes[node_id].children.clone();
     let (scroll_offset_y, max_scroll_y, scroll_offset_x, max_scroll_x) =

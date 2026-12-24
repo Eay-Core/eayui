@@ -257,3 +257,24 @@ fn nested_scale_and_rotation_compose_and_hit_test_through_inverse() {
     assert_eq!(rot_arena.hit_test(90.0, 10.0), Some(9));
     assert_eq!(rot_arena.hit_test(10.0, 10.0), None);
 }
+
+#[test]
+fn a_clip_inside_a_scaled_box_cuts_where_the_box_is_painted() {
+    let mut arena = UiArena::default();
+    let child = div().w(80.0).h(80.0).build(&mut arena);
+    let clip = div().w(80.0).h(40.0).rounded(10.0).clip().child(child);
+    let clip = clip.build(&mut arena);
+    let root = div().w(200.0).h(100.0).scale(0.5).child(clip);
+    let root = root.build(&mut arena);
+    compute_layout(&mut arena, root, 200.0, 100.0, &mut TextEngine::new()).expect("layout");
+
+    let painted = Rect {
+        x: 50.0,
+        y: 25.0,
+        width: 40.0,
+        height: 20.0,
+    };
+    let radii = BorderRadius::only(5.0, 5.0, 5.0, 5.0);
+    assert_eq!(arena.nodes[child].clip_rect, Some(painted));
+    assert_eq!(arena.nodes[child].rounded_clip, Some((painted, radii)));
+}
